@@ -6,7 +6,13 @@ import {
   type PasskeyDevice,
   PasskeyError,
 } from '@ah/products/lasertag/data-access';
-import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
+import {
+  applyOp,
+  type BoardServerMessage,
+  type BoardState,
+  EMPTY_BOARD,
+  FIRST_VENUE_SLUG,
+} from '@ah/products/lasertag/domain';
 import {
   createService,
   type LasertagService,
@@ -30,13 +36,14 @@ const BASE = 'http://edge.test';
  * against the same rules as production, without a network or a browser
  * authenticator.
  */
-export function fakeBackend() {
+export function fakeBackend(now?: () => Date) {
   const passkeys = fakePasskeys();
   const service = createService({
     repo: new MemoryRepository(),
     passkeys,
     secret: 'a-test-secret-that-is-long-enough-for-hmac',
     bootstrapCode: BOOTSTRAP,
+    now,
   });
   let credentialCount = 0;
   const device: PasskeyDevice & { cancelNext: boolean } = {
@@ -117,6 +124,67 @@ async function route(
   if (path === '/v1/me/matches') return s.myMatches(token);
   if (path === '/v1/me/career') return s.career(token);
   if (path === '/v1/me/progress') return s.progress(token);
+  if (path === '/v1/me/friends') {
+    return method === 'GET' ? s.friends(token) : s.addFriend(token, body);
+  }
+  const friend = /^\/v1\/me\/friends\/([0-9a-f-]{36})(\/accept)?$/.exec(path);
+  if (friend) {
+    return friend[2]
+      ? s.acceptFriend(token, friend[1])
+      : s.removeFriend(token, friend[1]);
+  }
+  if (path === '/v1/me/clan') return s.myClan(token);
+  if (path === '/v1/clans') {
+    return method === 'GET'
+      ? s.clans(token, query.get('recruiting') === '1')
+      : s.createClan(token, body);
+  }
+  const byTag = /^\/v1\/clans\/by-tag\/([^/]+)$/.exec(path);
+  if (byTag) return s.clan(token, decodeURIComponent(byTag[1]));
+  const clan =
+    /^\/v1\/clans\/([0-9a-f-]{36})(\/[a-z]+)?(?:\/([0-9a-f-]{36}))?$/.exec(
+      path,
+    );
+  if (clan) {
+    const [, id, rest = '', other] = clan;
+    if (rest === '') return s.updateClan(token, id, body);
+    if (rest === '/join') return s.askToJoin(token, id);
+    if (rest === '/invites') return s.invite(token, id, body);
+    if (rest === '/leave') return s.leaveClan(token, id);
+    if (rest === '/members' && other) {
+      return method === 'PUT'
+        ? s.setRole(token, id, other, body)
+        : s.removeMember(token, id, other);
+    }
+    if (rest === '/messages') {
+      return method === 'GET'
+        ? s.messages(token, id, query.get('after'))
+        : s.postMessage(token, id, body);
+    }
+    if (rest === '/meetings') {
+      return method === 'GET'
+        ? s.meetings(token, id)
+        : s.createMeeting(token, id, body);
+    }
+  }
+  const answer =
+    /^\/v1\/clan-requests\/([0-9a-f-]{36})\/(accept|decline)$/.exec(path);
+  if (answer) return s.answerRequest(token, answer[1], answer[2] === 'accept');
+  const message = /^\/v1\/messages\/([0-9a-f-]{36})(\/report)?$/.exec(path);
+  if (message) {
+    return message[2]
+      ? s.reportMessage(token, message[1], body)
+      : s.hideMessage(token, message[1]);
+  }
+  const meeting = /^\/v1\/meetings\/([0-9a-f-]{36})(\/rsvp|\/ticket)?$/.exec(
+    path,
+  );
+  if (meeting) {
+    const [, id, rest = ''] = meeting;
+    if (rest === '/rsvp') return s.rsvp(token, id, body);
+    if (rest === '/ticket') return s.boardTicket(token, id);
+    return s.meeting(token, id);
+  }
   const match = /^\/v1\/matches\/([0-9a-f-]{36})(\/log)?$/.exec(path);
   if (match && !match[2]) return s.match(token, match[1]);
   if (match) return s.attachLog(token, match[1], async () => undefined);
@@ -146,9 +214,11 @@ async function route(
 }
 
 /** TestBed with BARQ's routes, the fake backend and a site config naming it. */
-export function setupBarq() {
-  const backend = fakeBackend();
+export function setupBarq(now?: () => Date) {
+  const backend = fakeBackend(now);
   vi.stubGlobal('fetch', backend.fetcher);
+  vi.stubGlobal('WebSocket', FakeLiveSocket);
+  FakeLiveSocket.rooms.clear();
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -162,4 +232,66 @@ export function setupBarq() {
     ],
   });
   return backend;
+}
+
+/**
+ * The live tactic board's room in memory, behind `WebSocket`: it applies
+ * ops in order and sends each to everyone in the meeting, as the Durable
+ * Object does. The ticket was issued by the real service; the room trusts
+ * the URL, which is enough for screen tests.
+ */
+export class FakeLiveSocket extends EventTarget {
+  static readonly OPEN = 1;
+  static readonly rooms = new Map<
+    string,
+    { state: BoardState; sockets: Set<FakeLiveSocket> }
+  >();
+  readyState = 0;
+  private readonly room: { state: BoardState; sockets: Set<FakeLiveSocket> };
+
+  constructor(url: string) {
+    super();
+    const meeting =
+      /\/v1\/meetings\/([0-9a-f-]{36})\/live/.exec(url)?.[1] ?? '';
+    const rooms = FakeLiveSocket.rooms;
+    if (!rooms.has(meeting))
+      rooms.set(meeting, { state: EMPTY_BOARD, sockets: new Set() });
+    this.room = rooms.get(meeting) as {
+      state: BoardState;
+      sockets: Set<FakeLiveSocket>;
+    };
+    setTimeout(() => {
+      this.readyState = FakeLiveSocket.OPEN;
+      this.room.sockets.add(this);
+      const present = this.room.sockets.size;
+      this.receive({ type: 'state', state: this.room.state, present });
+      for (const s of this.room.sockets)
+        if (s !== this) s.receive({ type: 'present', present });
+    });
+  }
+
+  send(text: string): void {
+    const { op } = JSON.parse(text) as { op: Parameters<typeof applyOp>[1] };
+    const next = applyOp(this.room.state, op);
+    if (typeof next === 'string') {
+      this.receive({ type: 'refused', problem: next });
+      return;
+    }
+    this.room.state = next;
+    for (const s of this.room.sockets) {
+      s.receive({ type: 'op', op, version: next.version, by: 'test' });
+    }
+  }
+
+  close(): void {
+    this.readyState = 3;
+    this.room.sockets.delete(this);
+    this.dispatchEvent(new Event('close'));
+  }
+
+  private receive(message: BoardServerMessage): void {
+    this.dispatchEvent(
+      new MessageEvent('message', { data: JSON.stringify(message) }),
+    );
+  }
 }
