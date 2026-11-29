@@ -1,6 +1,21 @@
 import * as v from 'valibot';
 import {
   AGE_POLICIES,
+  type BoardPeriod,
+  type BoardScope,
+  type BoardView,
+  familyOf,
+  NEW_SKILL,
+  playerCard,
+  progression,
+  type ProgressEntry,
+  type ProgressView,
+  rateMatch,
+  type RosterSkill,
+  seasonOf,
+  skillPoints,
+  type TeamId,
+  weekOf,
   career,
   type Career,
   type MatchListItem,
@@ -106,6 +121,9 @@ export interface ServiceDeps {
   readonly bootstrapCode: string | null;
   readonly now?: () => Date;
 }
+
+/** Rows a leaderboard shows; the caller's own row comes too if lower. */
+const BOARD_SIZE = 50;
 
 /** A ceremony has five minutes between options and answer. */
 const CEREMONY_MS = 5 * 60_000;
@@ -802,8 +820,38 @@ export function createService(deps: ServiceDeps) {
           won: won(upload.summary as MatchSummary, slot),
           stats: upload.summary.slots[slot],
           heatmap: upload.summary.heatmaps[slot],
+          ratingDelta: null,
         });
       }
+      // Skill ratings move with every match; guests and bots count at a
+      // new player's skill and keep nothing.
+      const family = familyOf(upload.mode);
+      const playerIds = lines.flatMap((l) =>
+        l.wearer?.kind === 'player' ? [l.wearer.id] : [],
+      );
+      const before = await repo.skillsOf(playerIds, family);
+      const skillOf = (l: MatchPlayerRow) =>
+        l.wearer?.kind === 'player'
+          ? (before.get(l.wearer.id) ?? NEW_SKILL)
+          : NEW_SKILL;
+      const after = rateMatch(
+        upload.mode,
+        upload.summary.winner,
+        lines.map((l) => ({
+          key: l.wearer?.kind === 'player' ? l.wearer.id : `slot:${l.slot}`,
+          team: l.team as TeamId,
+          placement: l.stats.placement,
+          skill: skillOf(l),
+        })),
+      );
+      const rated = lines.map((l) => {
+        if (l.wearer?.kind !== 'player') return l;
+        const next = after.get(l.wearer.id);
+        return next
+          ? { ...l, ratingDelta: skillPoints(next) - skillPoints(skillOf(l)) }
+          : l;
+      });
+      lines.splice(0, lines.length, ...rated);
       const match: MatchRow = {
         id: matchId,
         sessionId: session.id,
@@ -824,6 +872,23 @@ export function createService(deps: ServiceDeps) {
         createdAt: now().toISOString(),
       };
       await repo.insertMatch(match, lines);
+      await repo.saveSkills(
+        playerIds.flatMap((id) => {
+          const next = after.get(id);
+          return next
+            ? [
+                {
+                  playerId: id,
+                  family,
+                  mu: next.mu,
+                  sigma: next.sigma,
+                  games: (before.get(id)?.games ?? 0) + 1,
+                  updatedAt: match.createdAt,
+                },
+              ]
+            : [];
+        }),
+      );
       return { matchId, logPath: ROUTES.matchLog(matchId) };
     },
 
@@ -889,7 +954,12 @@ export function createService(deps: ServiceDeps) {
           you: l === mine,
         })),
         mine: mine
-          ? { stats: mine.stats, won: mine.won, heatmap: mine.heatmap }
+          ? {
+              stats: mine.stats,
+              won: mine.won,
+              heatmap: mine.heatmap,
+              ratingDelta: mine.ratingDelta,
+            }
           : null,
       };
     },
@@ -929,6 +999,111 @@ export function createService(deps: ServiceDeps) {
           stats: line.stats,
         })),
       );
+    },
+
+    /** XP, level, badges, this week's challenges, the card and skill. */
+    async progress(token: string | null): Promise<ProgressView> {
+      const player = await caller(token);
+      const entries = await repo.matchesOf(
+        { kind: 'player', id: player.id },
+        2000,
+      );
+      const games: ProgressEntry[] = entries.map(({ match, line }) => ({
+        matchId: match.id,
+        at: match.startedAt,
+        mode: match.mode,
+        durationS: match.durationS,
+        won: line.won,
+        stats: line.stats,
+      }));
+      const [team, solo] = await Promise.all([
+        repo.skillsOf([player.id], 'team'),
+        repo.skillsOf([player.id], 'solo'),
+      ]);
+      return {
+        ...progression(games, now()),
+        card: playerCard(games),
+        skill: {
+          team: skillPoints(team.get(player.id) ?? NEW_SKILL),
+          solo: skillPoints(solo.get(player.id) ?? NEW_SKILL),
+        },
+        season: seasonOf(now()),
+      };
+    },
+
+    /**
+     * A leaderboard of players (never guests or bots) by score, for the
+     * venue or its country, this week, this season or all time. Weekly
+     * boards start again every Monday, so newcomers can top something.
+     */
+    async leaderboard(
+      token: string | null,
+      slug: string,
+      scope: string | null,
+      period: string | null,
+    ): Promise<BoardView> {
+      const player = await caller(token);
+      const venue = await repo.venueBySlug(slug);
+      if (!venue) fail('NOT_FOUND', 404, 'No such venue');
+      const s: BoardScope = scope === 'country' ? 'country' : 'venue';
+      const p: BoardPeriod =
+        period === 'season' || period === 'all' ? period : 'week';
+      const since =
+        p === 'week'
+          ? weekOf(now()).start
+          : p === 'season'
+            ? seasonOf(now()).start
+            : null;
+      const totals = await repo.leaderboard({
+        ...(s === 'venue' ? { venueId: venue.id } : { country: venue.country }),
+        since,
+      });
+      const rows = totals.map((r, i) => ({
+        rank: i + 1,
+        name: `@${r.handle}`,
+        games: r.games,
+        wins: r.wins,
+        tags: r.tags,
+        score: r.score,
+        you: r.playerId === player.id,
+      }));
+      const top = rows.slice(0, BOARD_SIZE);
+      const mine = rows.find((r) => r.you) ?? null;
+      return {
+        scope: s,
+        period: p,
+        since,
+        rows: top,
+        yours: mine && !top.includes(mine) ? mine : null,
+      };
+    },
+
+    /** The checked-in players' skill, for balanced teams at the counter. */
+    async rosterSkills(
+      token: string | null,
+      sessionId: string,
+      mode: string | null,
+    ): Promise<RosterSkill[]> {
+      const { session } = await staffSession(token, sessionId);
+      const family = familyOf(
+        mode === 'team-deathmatch' ? 'team-deathmatch' : 'free-for-all',
+      );
+      const active = (await repo.checkInsOf(session.id)).filter(
+        (c) => !c.releasedAt,
+      );
+      const skills = await repo.skillsOf(
+        active.flatMap((c) =>
+          c.wearer.kind === 'player' ? [c.wearer.id] : [],
+        ),
+        family,
+      );
+      return active.map((c) => ({
+        checkInId: c.id,
+        points: skillPoints(
+          (c.wearer.kind === 'player' ? skills.get(c.wearer.id) : undefined) ??
+            NEW_SKILL,
+        ),
+      }));
     },
 
     /** The daily sweep: expired guests and abandoned ceremonies. */

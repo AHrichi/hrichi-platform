@@ -3,6 +3,7 @@ import type {
   CheckIn,
   Heatmap,
   ModeId,
+  RatingFamily,
   SlotStats,
   CountryCode,
   Gear,
@@ -114,6 +115,35 @@ export interface MatchPlayerRow {
   readonly won: boolean;
   readonly stats: SlotStats;
   readonly heatmap: Heatmap;
+  /** Skill points gained or lost, for players; null for guests and bots. */
+  readonly ratingDelta: number | null;
+}
+
+/** A player's skill in one family of modes (OpenSkill's mu and sigma). */
+export interface SkillRow {
+  readonly playerId: string;
+  readonly family: RatingFamily;
+  readonly mu: number;
+  readonly sigma: number;
+  readonly games: number;
+  readonly updatedAt: string;
+}
+
+/** Which games a leaderboard sums: one venue or one country, since a date. */
+export interface BoardQuery {
+  readonly venueId?: string;
+  readonly country?: string;
+  readonly since: string | null;
+}
+
+/** One player's totals on a board, before ranking. */
+export interface BoardTotals {
+  readonly playerId: string;
+  readonly handle: string;
+  readonly games: number;
+  readonly wins: number;
+  readonly tags: number;
+  readonly score: number;
 }
 
 export interface AuditRow {
@@ -199,6 +229,14 @@ export interface LasertagRepository {
     readonly { readonly match: MatchRow; readonly line: MatchPlayerRow }[]
   >;
   setLogKey(matchId: string, key: string): Promise<void>;
+
+  skillsOf(
+    playerIds: readonly string[],
+    family: RatingFamily,
+  ): Promise<ReadonlyMap<string, SkillRow>>;
+  saveSkills(rows: readonly SkillRow[]): Promise<void>;
+  /** Players' totals over the matching games, best score first. */
+  leaderboard(query: BoardQuery): Promise<readonly BoardTotals[]>;
 
   audit(row: AuditRow): Promise<void>;
 }

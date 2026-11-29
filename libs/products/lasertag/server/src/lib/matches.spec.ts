@@ -254,3 +254,83 @@ describe('matches', () => {
     expect((await service.match(nour.token, saved.matchId)).hasLog).toBe(true);
   });
 });
+
+describe('progress', () => {
+  it('rates players after each match and shows the change', async () => {
+    const { service, boss, nour, sessionId, clock } = await venueWithPlayers();
+    const fresh = await service.progress(nour.token);
+    expect(fresh.xp).toBe(0);
+    expect(fresh.level).toBe(1);
+    expect(fresh.skill).toEqual({ team: 0, solo: 0 });
+
+    const saved = await service.uploadMatch(
+      boss.token,
+      sessionId,
+      upload(new Date(clock.getTime() + 60_000).toISOString()).body,
+    );
+    const view = await service.match(nour.token, saved.matchId);
+    expect(typeof view.mine?.ratingDelta).toBe('number');
+    // The guest is rated as a newcomer but keeps nothing.
+    const guestLine = (await service.match(boss.token, saved.matchId))
+      .players[1];
+    expect(guestLine.kind).toBe('guest');
+
+    const after = await service.progress(nour.token);
+    expect(after.xp).toBeGreaterThan(0);
+    expect(after.badges.map((b) => b.id)).toContain('first-game');
+    expect(after.week.challenges).toHaveLength(3);
+    expect(after.season.number).toBe(1);
+    expect(after.skill.solo).toBe(0);
+  });
+
+  it('ranks players on the venue board, this week, with my row', async () => {
+    const { service, boss, nour, other, sessionId, clock } =
+      await venueWithPlayers();
+    await service.uploadMatch(
+      boss.token,
+      sessionId,
+      upload(new Date(clock.getTime() + 60_000).toISOString()).body,
+    );
+    const board = await service.leaderboard(
+      nour.token,
+      FIRST_VENUE_SLUG,
+      null,
+      null,
+    );
+    expect(board.scope).toBe('venue');
+    expect(board.period).toBe('week');
+    expect(board.rows.map((r) => r.name)).toEqual(['@nour_7']);
+    expect(board.rows[0].you).toBe(true);
+    expect(board.yours).toBeNull();
+
+    const theirs = await service.leaderboard(
+      other.token,
+      FIRST_VENUE_SLUG,
+      'country',
+      'all',
+    );
+    expect(theirs.scope).toBe('country');
+    expect(theirs.since).toBeNull();
+    expect(theirs.rows[0].you).toBe(false);
+    expect(
+      await refusal(service.leaderboard(nour.token, 'nowhere', null, null)),
+    ).toBe('NOT_FOUND');
+    expect(
+      await refusal(service.leaderboard(null, FIRST_VENUE_SLUG, null, null)),
+    ).toBe('UNAUTHORIZED');
+  });
+
+  it('gives staff the roster skill for balanced teams', async () => {
+    const { service, boss, nour, sessionId } = await venueWithPlayers();
+    const roster = await service.rosterSkills(
+      boss.token,
+      sessionId,
+      'team-deathmatch',
+    );
+    expect(roster).toHaveLength(2);
+    expect(roster.every((r) => r.points === 0)).toBe(true);
+    expect(
+      await refusal(service.rosterSkills(nour.token, sessionId, null)),
+    ).not.toBe('resolved');
+  });
+});

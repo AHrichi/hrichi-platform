@@ -187,6 +187,8 @@ export interface MatchView {
       readonly cellM: number;
       readonly counts: readonly number[];
     };
+    /** Skill points this game moved; null for a guest or before P3. */
+    readonly ratingDelta: number | null;
   } | null;
 }
 

@@ -381,5 +381,33 @@ describe('lasertag-edge', () => {
       nour.token,
     );
     expect(careerAnswer.json.data).toMatchObject({ matches: 1 });
+
+    const progress = await call(
+      'GET',
+      '/v1/me/progress',
+      undefined,
+      nour.token,
+    );
+    expect(progress.status).toBe(200);
+    expect(progress.json.data?.['level']).toBe(1);
+    const board = await call(
+      'GET',
+      `/v1/venues/${FIRST_VENUE_SLUG}/leaderboard?scope=country&period=all`,
+      undefined,
+      nour.token,
+    );
+    expect(board.json.data).toMatchObject({ scope: 'country', period: 'all' });
+    const rows = board.json.data?.['rows'] as { name: string; you: boolean }[];
+    expect(rows.map((r) => [r.name, r.you])).toEqual([['@nour_7', true]]);
+    const skills = await call(
+      'GET',
+      `/v1/sessions/${sessionId}/skills?mode=free-for-all`,
+      undefined,
+      boss.token,
+    );
+    expect(skills.json.data).toHaveLength(1);
+    expect(
+      (skills.json.data as unknown as { points: number }[])[0].points,
+    ).toBeGreaterThanOrEqual(0);
   });
 });

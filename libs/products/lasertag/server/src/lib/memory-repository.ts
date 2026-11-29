@@ -12,8 +12,11 @@ import type {
   ChallengeRow,
   GuestRow,
   LasertagRepository,
+  BoardQuery,
+  BoardTotals,
   MatchPlayerRow,
   MatchRow,
+  SkillRow,
   PasskeyRow,
   PlayerRow,
   RecoveryRow,
@@ -47,6 +50,7 @@ export class MemoryRepository implements LasertagRepository {
   private checkIns: CheckIn[] = [];
   private readonly matches = new Map<string, MatchRow>();
   private matchLines: MatchPlayerRow[] = [];
+  private readonly skills = new Map<string, SkillRow>();
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
@@ -288,6 +292,56 @@ export class MemoryRepository implements LasertagRepository {
   async setLogKey(matchId: string, key: string) {
     const match = this.matches.get(matchId);
     if (match) this.matches.set(matchId, { ...match, logKey: key });
+  }
+
+  async skillsOf(playerIds: readonly string[], family: SkillRow['family']) {
+    const found = new Map<string, SkillRow>();
+    for (const id of playerIds) {
+      const row = this.skills.get(`${id}:${family}`);
+      if (row) found.set(id, row);
+    }
+    return found;
+  }
+  async saveSkills(rows: readonly SkillRow[]) {
+    for (const row of rows)
+      this.skills.set(`${row.playerId}:${row.family}`, row);
+  }
+  async leaderboard(query: BoardQuery): Promise<readonly BoardTotals[]> {
+    const totals = new Map<string, BoardTotals>();
+    for (const line of this.matchLines) {
+      if (line.wearer?.kind !== 'player') continue;
+      const match = this.matches.get(line.matchId);
+      if (!match) continue;
+      if (query.since && match.startedAt < query.since) continue;
+      if (query.venueId && match.venueId !== query.venueId) continue;
+      if (query.country) {
+        const venue = this.venues.find((v) => v.id === match.venueId);
+        if (venue?.country !== query.country) continue;
+      }
+      const player = this.players.get(line.wearer.id);
+      if (!player) continue;
+      const t = totals.get(player.id) ?? {
+        playerId: player.id,
+        handle: player.handle,
+        games: 0,
+        wins: 0,
+        tags: 0,
+        score: 0,
+      };
+      totals.set(player.id, {
+        ...t,
+        games: t.games + 1,
+        wins: t.wins + (line.won ? 1 : 0),
+        tags: t.tags + line.stats.tags,
+        score: t.score + line.stats.score,
+      });
+    }
+    return [...totals.values()].sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.tags - a.tags ||
+        a.handle.localeCompare(b.handle),
+    );
   }
 
   async audit(row: AuditRow) {

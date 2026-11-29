@@ -13,6 +13,8 @@ import type {
 } from '@ah/products/lasertag/domain';
 import type {
   AuditRow,
+  BoardQuery,
+  BoardTotals,
   ChallengeKind,
   ChallengeRow,
   GuestRow,
@@ -22,6 +24,7 @@ import type {
   PasskeyRow,
   PlayerRow,
   RecoveryRow,
+  SkillRow,
   StaffRow,
 } from '@ah/products/lasertag/server';
 
@@ -237,6 +240,23 @@ interface MatchPlayerSql {
   won: number;
   stats: string;
   heatmap: string;
+  rating_delta: number | null;
+}
+interface SkillSql {
+  player_id: string;
+  family: SkillRow['family'];
+  mu: number;
+  sigma: number;
+  games: number;
+  updated_at: string;
+}
+interface BoardSql {
+  player_id: string;
+  handle: string;
+  games: number;
+  wins: number;
+  tags: number;
+  score: number;
 }
 /** A match line's columns, joined to its match under other names. */
 interface LineColumns {
@@ -247,6 +267,7 @@ interface LineColumns {
   l_won: number;
   l_stats: string;
   l_heatmap: string;
+  l_rating_delta: number | null;
 }
 
 const matchRow = (r: MatchSql): MatchRow => ({
@@ -281,6 +302,7 @@ const matchLine = (r: MatchPlayerSql): MatchPlayerRow => ({
   won: r.won === 1,
   stats: JSON.parse(r.stats) as MatchPlayerRow['stats'],
   heatmap: JSON.parse(r.heatmap) as MatchPlayerRow['heatmap'],
+  ratingDelta: r.rating_delta,
 });
 
 const isUnique = (error: unknown) =>
@@ -726,8 +748,8 @@ export class D1LasertagRepository implements LasertagRepository {
       ...players.map((p) =>
         this.db
           .prepare(
-            `INSERT INTO match_players (match_id, slot, wearer_kind, wearer_id, label, team, weapon, won, stats, heatmap)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO match_players (match_id, slot, wearer_kind, wearer_id, label, team, weapon, won, stats, heatmap, score, tags, rating_delta)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             p.matchId,
@@ -740,6 +762,9 @@ export class D1LasertagRepository implements LasertagRepository {
             p.won ? 1 : 0,
             JSON.stringify(p.stats),
             JSON.stringify(p.heatmap),
+            p.stats.score,
+            p.stats.tags,
+            p.ratingDelta,
           ),
       ),
     ]);
@@ -762,7 +787,8 @@ export class D1LasertagRepository implements LasertagRepository {
   async matchesOf(wearer: CheckIn['wearer'], limit: number) {
     const rows = await this.all<MatchSql & LineColumns>(
       `SELECT m.*, p.slot AS l_slot, p.label AS l_label, p.team AS l_team, p.weapon AS l_weapon,
-              p.won AS l_won, p.stats AS l_stats, p.heatmap AS l_heatmap
+              p.won AS l_won, p.stats AS l_stats, p.heatmap AS l_heatmap,
+              p.rating_delta AS l_rating_delta
        FROM match_players p JOIN matches m ON m.id = p.match_id
        WHERE p.wearer_kind = ? AND p.wearer_id = ?
        ORDER BY m.started_at DESC LIMIT ?`,
@@ -783,6 +809,7 @@ export class D1LasertagRepository implements LasertagRepository {
         won: r.l_won,
         stats: r.l_stats,
         heatmap: r.l_heatmap,
+        rating_delta: r.l_rating_delta,
       }),
     }));
   }
@@ -792,6 +819,80 @@ export class D1LasertagRepository implements LasertagRepository {
       key,
       matchId,
     );
+  }
+
+  async skillsOf(playerIds: readonly string[], family: SkillRow['family']) {
+    const found = new Map<string, SkillRow>();
+    // D1 binds at most 100 values a statement; a match has far fewer players.
+    for (let i = 0; i < playerIds.length; i += 90) {
+      const ids = playerIds.slice(i, i + 90);
+      const rows = await this.all<SkillSql>(
+        `SELECT * FROM skills WHERE family = ? AND player_id IN (${ids.map(() => '?').join(', ')})`,
+        family,
+        ...ids,
+      );
+      for (const r of rows) {
+        found.set(r.player_id, {
+          playerId: r.player_id,
+          family: r.family,
+          mu: r.mu,
+          sigma: r.sigma,
+          games: r.games,
+          updatedAt: r.updated_at,
+        });
+      }
+    }
+    return found;
+  }
+  async saveSkills(rows: readonly SkillRow[]) {
+    if (rows.length === 0) return;
+    await this.db.batch(
+      rows.map((r) =>
+        this.db
+          .prepare(
+            `INSERT INTO skills (player_id, family, mu, sigma, games, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT (player_id, family) DO UPDATE SET mu = excluded.mu, sigma = excluded.sigma,
+               games = excluded.games, updated_at = excluded.updated_at`,
+          )
+          .bind(r.playerId, r.family, r.mu, r.sigma, r.games, r.updatedAt),
+      ),
+    );
+  }
+  async leaderboard(query: BoardQuery): Promise<readonly BoardTotals[]> {
+    const where = ["p.wearer_kind = 'player'"];
+    const values: unknown[] = [];
+    if (query.venueId) {
+      where.push('m.venue_id = ?');
+      values.push(query.venueId);
+    }
+    if (query.country) {
+      where.push('m.venue_id IN (SELECT id FROM venues WHERE country = ?)');
+      values.push(query.country);
+    }
+    if (query.since) {
+      where.push('m.started_at >= ?');
+      values.push(query.since);
+    }
+    const rows = await this.all<BoardSql>(
+      `SELECT pl.id AS player_id, pl.handle AS handle, COUNT(*) AS games, SUM(p.won) AS wins,
+              SUM(p.tags) AS tags, SUM(p.score) AS score
+       FROM match_players p
+       JOIN matches m ON m.id = p.match_id
+       JOIN players pl ON pl.id = p.wearer_id
+       WHERE ${where.join(' AND ')}
+       GROUP BY pl.id
+       ORDER BY score DESC, tags DESC, pl.handle
+       LIMIT 500`,
+      ...values,
+    );
+    return rows.map((r) => ({
+      playerId: r.player_id,
+      handle: r.handle,
+      games: r.games,
+      wins: r.wins,
+      tags: r.tags,
+      score: r.score,
+    }));
   }
 
   async audit(row: AuditRow) {

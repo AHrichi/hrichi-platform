@@ -190,6 +190,13 @@ export const ROUTES = {
   matchLog: (id: string) => `/v1/matches/${encodeURIComponent(id)}/log`,
   myMatches: '/v1/me/matches',
   career: '/v1/me/career',
+  progress: '/v1/me/progress',
+  /** `?scope=venue|country&period=week|season|all` */
+  leaderboard: (slug: string) =>
+    `/v1/venues/${encodeURIComponent(slug)}/leaderboard`,
+  /** `?mode=` picks which family of skill to read. */
+  rosterSkills: (sessionId: string) =>
+    `/v1/sessions/${encodeURIComponent(sessionId)}/skills`,
 } as const;
 
 /** The first venue: the warehouse the owner will rent (ADR-0033). */

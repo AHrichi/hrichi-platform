@@ -424,6 +424,7 @@ export function runRepositoryContract(
             won: true,
             stats,
             heatmap,
+            ratingDelta: 7,
           },
           {
             matchId,
@@ -435,6 +436,7 @@ export function runRepositoryContract(
             won: false,
             stats: { ...stats, slot: 1, team: 'blue', placement: 2 },
             heatmap,
+            ratingDelta: null,
           },
         ],
       );
@@ -459,6 +461,58 @@ export function runRepositoryContract(
       const mine = await repo.matchesOf({ kind: 'player', id: p.id }, 10);
       expect(mine.map((m) => m.match.id)).toEqual([matchId]);
       expect(mine[0].line.won).toBe(true);
+      expect(mine[0].line.ratingDelta).toBe(7);
+
+      // Boards count players only, by venue or country, since a date.
+      const all = await repo.leaderboard({
+        venueId: FIRST_VENUE.id,
+        since: null,
+      });
+      expect(all).toEqual([
+        {
+          playerId: p.id,
+          handle: p.handle,
+          games: 1,
+          wins: 1,
+          tags: 2,
+          score: 220,
+        },
+      ]);
+      expect(
+        await repo.leaderboard({
+          country: FIRST_VENUE.country,
+          since: '2026-11-27T00:00:00.000Z',
+        }),
+      ).toHaveLength(1);
+      expect(
+        await repo.leaderboard({
+          venueId: FIRST_VENUE.id,
+          since: '2026-11-28T00:00:00.000Z',
+        }),
+      ).toEqual([]);
+      expect(await repo.leaderboard({ country: 'FR', since: null })).toEqual(
+        [],
+      );
+    });
+
+    it('keeps skills per player and family, replacing on save', async () => {
+      const repo = await make();
+      const p = player();
+      await repo.insertPlayer(p);
+      const row = {
+        playerId: p.id,
+        family: 'team' as const,
+        mu: 26.1,
+        sigma: 7.9,
+        games: 1,
+        updatedAt: '2026-11-27T10:00:00.000Z',
+      };
+      await repo.saveSkills([row]);
+      await repo.saveSkills([{ ...row, mu: 27.5, games: 2 }]);
+      const team = await repo.skillsOf([p.id, 'nobody'], 'team');
+      expect(team.size).toBe(1);
+      expect(team.get(p.id)).toEqual({ ...row, mu: 27.5, games: 2 });
+      expect((await repo.skillsOf([p.id], 'solo')).size).toBe(0);
     });
 
     it('keeps an expired guest’s match lines, without their name', async () => {
@@ -515,6 +569,7 @@ export function runRepositoryContract(
           victim: null,
         },
         heatmap: { cols: 1, rows: 1, cellM: 1, counts: [0] },
+        ratingDelta: null,
       };
       await repo.insertMatch(
         {

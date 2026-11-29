@@ -213,6 +213,7 @@ export async function handleRequest(
       service,
       token,
       body,
+      query: url.searchParams,
       // The raw log goes to R2 as it arrives, never parsed here: a Worker
       // on the free plan has about 10 ms of CPU per request.
       storeLog: async (key) => {
@@ -266,10 +267,11 @@ async function dispatch(
     service: LasertagService;
     token: string | null;
     body: (cap?: number) => Promise<unknown>;
+    query: URLSearchParams;
     storeLog: (key: string) => Promise<void>;
   },
 ): Promise<unknown> {
-  const { service: s, token, body } = ctx;
+  const { service: s, token, body, query } = ctx;
   const put = method === 'PUT';
   const post = method === 'POST';
   const get = method === 'GET';
@@ -286,6 +288,7 @@ async function dispatch(
   if (post && path === '/v1/me/claim') return s.claimGuest(token, await body());
   if (get && path === '/v1/me/matches') return s.myMatches(token);
   if (get && path === '/v1/me/career') return s.career(token);
+  if (get && path === '/v1/me/progress') return s.progress(token);
 
   const venue = /^\/v1\/venues\/([a-z0-9-]{1,60})(\/[a-z-]+)?$/.exec(path);
   if (venue) {
@@ -298,6 +301,14 @@ async function dispatch(
     if (post && rest === '/guests')
       return s.createGuest(token, slug, await body());
     if (get && rest === '/sessions') return s.openSessions(token, slug);
+    if (get && rest === '/leaderboard') {
+      return s.leaderboard(
+        token,
+        slug,
+        query.get('scope'),
+        query.get('period'),
+      );
+    }
     if (post && rest === '/sessions')
       return s.openSession(token, slug, await body());
     return NOT_FOUND;
@@ -307,6 +318,8 @@ async function dispatch(
     const [, id, rest = ''] = session;
     if (get && rest === '') return s.session(token, id);
     if (post && rest === '/close') return s.closeSession(token, id);
+    if (get && rest === '/skills')
+      return s.rosterSkills(token, id, query.get('mode'));
     if (post && rest === '/checkins') return s.checkIn(token, id, await body());
     if (post && rest === '/matches') {
       return s.uploadMatch(token, id, await body(MATCH_LIMITS.uploadBytes));
