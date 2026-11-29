@@ -71,10 +71,12 @@ export type ErrorCode =
   | 'BADGE_INVALID'
   | 'CODE_INVALID'
   | 'GUEST_PLAYING'
+  | 'MATCH_INVALID'
   | 'GEAR_UNKNOWN'
   | 'CHECKIN_REFUSED';
 
-export type ErrorDetail = NameProblem | CheckInProblem;
+/** A name or check-in problem, or which part of a match upload disagrees. */
+export type ErrorDetail = NameProblem | CheckInProblem | (string & {});
 
 export interface Failure {
   readonly ok: false;
@@ -181,6 +183,12 @@ export const ROUTES = {
   sessionClose: (id: string) => `/v1/sessions/${encodeURIComponent(id)}/close`,
   checkIns: (id: string) => `/v1/sessions/${encodeURIComponent(id)}/checkins`,
   checkIn: (id: string) => `/v1/checkins/${encodeURIComponent(id)}`,
+  matches: (sessionId: string) =>
+    `/v1/sessions/${encodeURIComponent(sessionId)}/matches`,
+  match: (id: string) => `/v1/matches/${encodeURIComponent(id)}`,
+  matchLog: (id: string) => `/v1/matches/${encodeURIComponent(id)}/log`,
+  myMatches: '/v1/me/matches',
+  career: '/v1/me/career',
 } as const;
 
 /** The first venue: the warehouse the owner will rent (ADR-0033). */
