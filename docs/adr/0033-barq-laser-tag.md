@@ -86,3 +86,27 @@ The gear doesn't exist yet. The full plan is [docs/laser-tag/poc-plan.md](../las
   - Nothing is bought: no paid boosts, loot boxes or streak-repair purchases.
   - Challenges reset weekly, not daily, so nobody is pushed to come in every day.
   - The share card shows the player's own numbers only, and they choose to share it.
+
+## Addendum (2026-11-29): friends, clans and meetings, P4
+
+- **Friends** are asked for by handle and accepted by the other player. A player has at most 80 friends and requests, so the friends leaderboard stays one bounded query.
+- **Clans:**
+  - A clan has a name, a tag shown as `[TAG]` (unique among clans that exist), a motto and a home venue. Its level comes from points: members' scores in games played while they were members.
+  - The four roles are leader, officer, member and recruit. Only someone above both the old and the new role can change a role. A leader hands over leadership before leaving. The last member leaving disbands the clan and frees its tag.
+- **Transfers:**
+  - A player asks to join and an officer decides, or an officer invites and the player decides.
+  - Joining is possible only in the first and fifth week of a season, and a week after leaving a clan. Founding a clan doesn't wait for a window. Leaving is allowed any time.
+  - Every stint is kept: that is the career history. No money is involved.
+  - Roster locks for tournaments wait until tournaments exist.
+- **Clan chat:**
+  - Chat is stored in D1 and read every 5 seconds while it is open. It doesn't use a live socket: a chat needs storage and moderation anyway, and polling is cheap at this scale.
+  - It is off for players under 18 (§4.6 of the plan).
+  - A local check blocks common insults in four languages, and keeps phone numbers, links, e-mail addresses and social handles out. Contact details are how grooming starts.
+  - The check also covers clan names, mottos, meetings and handles. It is a floor: reports (three hide a message), officers hiding messages and an AI check (P6) sit on top.
+- **Meetings** have an agenda and RSVP.
+- **The tactic board** is live:
+  - One Durable Object per meeting (SQLite-backed, free plan, hibernating WebSockets).
+  - The API issues a two-minute signed ticket. The Worker checks it, so the room only ever sees members of the clan.
+  - The board has markers, arrows and zones on a 0–1000 grid. It has no free text, so there's nothing to moderate.
+  - Anything done by dragging can also be done with buttons and arrow keys (WCAG 2.5.7).
+- **CSP:** Chrome doesn't let an `http(s)` source cover `ws(s)` on another origin, so `prepare-hosting.mjs` lists the edge's WebSocket origin in `connect-src`. Only BARQ's edge is listed, to keep the header short.

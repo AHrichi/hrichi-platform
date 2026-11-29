@@ -209,40 +209,42 @@
             @if (!chatOpen()) {
               <ah-alert variant="info">{{ t.chat.minor }}</ah-alert>
             } @else {
-              <ol class="chat" role="log" [attr.aria-label]="t.chat.log">
-                @for (m of messages(); track m.id) {
-                  <li class="message" [class.mine]="m.you">
-                    <span class="meta">
-                      <strong dir="auto">&#64;{{ m.handle }}</strong>
-                      <span class="hint">{{ i18n.time(m.at) }}</span>
-                    </span>
-                    <p class="text" dir="auto">{{ m.text }}</p>
-                    <span class="message-actions">
-                      @if (!m.you) {
-                        <button
-                          type="button"
-                          class="link-button"
-                          (click)="report(m)"
-                          [attr.aria-label]="t.chat.report('@' + m.handle)"
-                        >
-                          {{ t.chat.reportShort }}
-                        </button>
-                      }
-                      @if (canHide(m)) {
-                        <button
-                          type="button"
-                          class="link-button"
-                          (click)="hide(m)"
-                        >
-                          {{ t.chat.hide }}
-                        </button>
-                      }
-                    </span>
-                  </li>
-                } @empty {
-                  <li class="hint">{{ t.chat.empty }}</li>
-                }
-              </ol>
+              <div class="chat-log" role="log" [attr.aria-label]="t.chat.log">
+                <ol class="chat">
+                  @for (m of messages(); track m.id) {
+                    <li class="message" [class.mine]="m.you">
+                      <span class="meta">
+                        <strong dir="auto">&#64;{{ m.handle }}</strong>
+                        <span class="hint">{{ i18n.time(m.at) }}</span>
+                      </span>
+                      <p class="text" dir="auto">{{ m.text }}</p>
+                      <span class="message-actions">
+                        @if (!m.you) {
+                          <button
+                            type="button"
+                            class="link-button"
+                            (click)="report(m)"
+                            [attr.aria-label]="t.chat.report('@' + m.handle)"
+                          >
+                            {{ t.chat.reportShort }}
+                          </button>
+                        }
+                        @if (canHide(m)) {
+                          <button
+                            type="button"
+                            class="link-button"
+                            (click)="hide(m)"
+                          >
+                            {{ t.chat.hide }}
+                          </button>
+                        }
+                      </span>
+                    </li>
+                  } @empty {
+                    <li class="hint">{{ t.chat.empty }}</li>
+                  }
+                </ol>
+              </div>
               <form class="composer" (submit)="send($event)" novalidate>
                 <div class="field">
                   <label for="chat-text">{{ t.chat.label }}</label>

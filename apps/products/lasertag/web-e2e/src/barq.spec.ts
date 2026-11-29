@@ -252,6 +252,101 @@ test.describe('BARQ', () => {
     await friend.context.close();
   });
 
+  test('a clan is founded, chats, plans a meeting and shares a live board', async ({
+    browser,
+  }) => {
+    const leader = await newPlayer(browser);
+    const csp = watchCsp(leader.page);
+    const handle = fresh('lead');
+    await signUp(leader.page, handle);
+    const tag = `T${Math.floor(Math.random() * 9000 + 1000)}`;
+
+    // Founding doesn't wait for a transfer window, so this runs any day.
+    await leader.page.goto('/clan');
+    await expect(
+      leader.page.getByText(/Transfer window (open|closed)/),
+    ).toBeVisible();
+    await expectAccessible(leader.page);
+    await leader.page.getByLabel('Clan name').fill('Lightning Wolves');
+    await leader.page.getByLabel('Tag', { exact: true }).fill(tag);
+    await leader.page.getByRole('button', { name: 'Found the clan' }).click();
+    await expect(leader.page).toHaveURL(new RegExp(`/clans/${tag}$`));
+    await expect(
+      leader.page.getByText('Leader', { exact: true }),
+    ).toBeVisible();
+    await expectAccessible(leader.page);
+
+    await leader.page.getByRole('tab', { name: 'Chat' }).click();
+    await leader.page
+      .getByLabel('Message', { exact: true })
+      .fill('Saturday at 5?');
+    await leader.page
+      .getByRole('button', { name: 'Send', exact: true })
+      .click();
+    await expect(leader.page.getByRole('log')).toContainText('Saturday at 5?');
+    await leader.page
+      .getByLabel('Message', { exact: true })
+      .fill('whatsapp me');
+    await leader.page
+      .getByRole('button', { name: 'Send', exact: true })
+      .click();
+    await expect(
+      leader.page.getByText(
+        'No phone numbers, links or social handles in chat.',
+      ),
+    ).toBeVisible();
+    await expectAccessible(leader.page);
+
+    await leader.page.getByRole('tab', { name: 'Meetings' }).click();
+    await leader.page.getByLabel('Title').fill('Saturday plan');
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const local = new Date(
+      tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60_000,
+    )
+      .toISOString()
+      .slice(0, 16);
+    await leader.page.getByLabel('Starts').fill(local);
+    await leader.page.getByRole('button', { name: 'Plan it' }).click();
+    await expect(leader.page.getByText('Saturday plan')).toBeVisible();
+    await leader.page
+      .getByRole('link', { name: 'Open the tactic board' })
+      .click();
+    await expect(
+      leader.page.getByText('Live, 1 here', { exact: true }),
+    ).toBeVisible();
+
+    // The same player on a second device sees the board move live.
+    const tablet = await browser.newContext({
+      storageState: await leader.context.storageState(),
+    });
+    const second = await tablet.newPage();
+    await second.goto(leader.page.url());
+    await expect(
+      second.getByText('Live, 2 here', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      leader.page.getByText('Live, 2 here', { exact: true }),
+    ).toBeVisible();
+
+    await leader.page
+      .getByRole('button', { name: 'Add in the middle' })
+      .click();
+    await expect(
+      second.getByText('1 markers, 0 arrows and 0 zones on the board.'),
+    ).toBeVisible();
+    await second
+      .getByRole('button', { name: '1. Us: Marker' })
+      .press('ArrowRight');
+    await second.getByRole('button', { name: 'Delete' }).click();
+    await expect(
+      leader.page.getByText('0 markers, 0 arrows and 0 zones on the board.'),
+    ).toBeVisible();
+    await expectAccessible(leader.page);
+    expect(csp).toEqual([]);
+    await tablet.close();
+    await leader.context.close();
+  });
+
   test('the app registers its service worker', async ({ page }) => {
     await page.goto('/');
     const scope = await page.evaluate(async () => {

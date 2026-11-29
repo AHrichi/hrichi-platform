@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) are built and tested. They are stacked branches: P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All three wait for the owner's review; no PR is open.** Nothing is deployed.
+Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) and P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) are built and tested. They are stacked branches: P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All four wait for the owner's review; no PR is open.** Nothing is deployed.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p3-progress` (based on P2 `feat/lasertag-p2-matches`, which is based on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p4-social` (stacked: P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -39,7 +39,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P1 Players, QR and check-in          | **Built, tested, waiting for review** |
 | P2 Matches and stats                 | **Built, tested, waiting for review** |
 | P3 Progress and leaderboards         | **Built, tested, waiting for review** |
-| P4 Friends, clans and transfers      | Not started                           |
+| P4 Friends, clans and transfers      | **Built, tested, waiting for review** |
 | P5 Bookings, fights, themes, coupons | Not started                           |
 | P6 Venue screens and demo            | Not started                           |
 
@@ -74,6 +74,44 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
   - the counter's match panel (segmented controls and steppers, a live arena map, pause, ten times faster, skip);
   - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
   - three languages.
+
+**P4 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/social/`):
+  - clan names and tags;
+  - roles and who may change them (`canSetRole`);
+  - transfer windows (weeks 1 and 5 of a season) and the 7-day cooldown;
+  - clan history by season;
+  - the local moderation floor (`moderate`, `moderateMessage`);
+  - the tactic board's ops (`applyOp`) and its signed ticket.
+- **Server and Worker:**
+  - friends; clans with requests and invites, roles, hand-over and disbanding;
+  - clan chat: none for minors, a burst limit, three reports hide a message;
+  - meetings with RSVP; friends and clan leaderboards; insulting handles refused at sign-up;
+  - migration 0005; the social store, held to one storage contract (`runSocialContract`) on both stores;
+  - the live board: Durable Object `BoardRoom` (binding `BOARDS`, created by the wrangler migration, nothing to set up), reached at `GET /v1/meetings/:id/live?ticket=`.
+- **App:**
+  - Friends;
+  - Clan (window, cooldown, invitations, founding, the recruiting board, history);
+  - the clan page (members and roles, chat, meetings);
+  - the meeting page with the live board (pointer or keyboard);
+  - friends and clan scopes on the leaderboard;
+  - three languages.
+- **Hosting:** `prepare-hosting.mjs` adds the edge's `ws(s)` origin to `connect-src`. Chrome doesn't let an `http(s)` source cover a socket on another origin.
+
+**Verified (2026-11-29, P4):**
+
+- Unit and component tests: domain 64, server 61, edge 34, data-access 4, feature 18. Lint, strict stylelint, the production build, and a wrangler dry run with the Durable Object binding all pass.
+- The longest production CSP line is 823 characters (the shell's); the limit is 2,000.
+- End to end, 6 of 6, twice in a row:
+  - a clan is founded, chats (contact details refused) and plans a meeting;
+  - the same player on a second device sees the board change live: add, move, delete;
+  - axe is clean, with no CSP violations.
+
+**Not checked for P4:**
+
+- The screens by eye at phone size and in Arabic.
+- Joining a clan end to end: it depends on the date falling in a transfer window. Unit and screen tests cover joining with a fixed clock.
 
 **P3 pieces (2026-11-29):**
 
@@ -125,7 +163,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1, P2 and P3. Then:
+The owner reviews P1 to P4. Then:
 
 **Go-live steps (owner, once):**
 
@@ -134,4 +172,4 @@ The owner reviews P1, P2 and P3. Then:
 3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
 4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
 
-**Then P4** (friends, clans and transfers, team meetings) on `feat/lasertag-p4-social`, from P3.
+**Then P5** (bookings and slots, challenge and schedule a fight, coupons, themes by date, notifications) on `feat/lasertag-p5-bookings`, from P4.

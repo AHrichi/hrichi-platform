@@ -108,6 +108,10 @@ if (values.federation && writeFiles) {
 }
 
 const apiOrigins = [];
+// WebSocket origins: Chrome doesn't let an http(s) source cover ws(s) on
+// another origin. Only BARQ's edge opens sockets (its live tactic boards),
+// so only it is listed, keeping the header under 2,000 characters.
+const socketOrigins = [];
 const turnstileOrigins = [];
 if (values['site-config']) {
   const environments = JSON.parse(
@@ -149,6 +153,11 @@ if (values['site-config']) {
     if (url) {
       apiOrigins.push(new URL(url).origin);
     }
+  }
+  if (lasertagUrl) {
+    const socket = new URL(lasertagUrl);
+    socket.protocol = socket.protocol === 'https:' ? 'wss:' : 'ws:';
+    socketOrigins.push(socket.origin);
   }
   if (turnstileSiteKey) {
     turnstileOrigins.push('https://challenges.cloudflare.com');
@@ -275,7 +284,7 @@ const csp = [
   // blob: is required by es-module-shims in shim mode (ADR-0006).
   `script-src 'self' ${evaluate} ${inlineScriptHashes(dir).join(' ')} blob: ${remotes} ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
-  `connect-src 'self' ${cspSources([...remoteOrigins, ...apiOrigins]).join(' ')} ${tiles} ${geocoder} ${weather}${devConnectSources}`,
+  `connect-src 'self' ${cspSources([...remoteOrigins, ...apiOrigins]).join(' ')} ${socketOrigins.join(' ')} ${tiles} ${geocoder} ${weather}${devConnectSources}`,
   `frame-src ${[self, turnstile].join(' ').trim() || "'none'"}`,
   // The remotes: an embedded app's own images (SerraCalc's Science photos)
   // are served from its origin.
