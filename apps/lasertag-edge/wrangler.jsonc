@@ -28,6 +28,12 @@
   //   pnpm wrangler r2 bucket create lasertag-logs
   // before the first deploy; wrangler dev keeps a local copy.
   "r2_buckets": [{ "binding": "LOGS", "bucket_name": "lasertag-logs" }],
+  // Live tactic boards, one Durable Object per meeting (ADR-0033, P4).
+  // SQLite-backed objects are on the free plan; nothing to create first.
+  "durable_objects": {
+    "bindings": [{ "name": "BOARDS", "class_name": "BoardRoom" }],
+  },
+  "migrations": [{ "tag": "boards-v1", "new_sqlite_classes": ["BoardRoom"] }],
   // Per IP, per minute; counted per Cloudflare location, so abuse
   // protection rather than an exact quota.
   "ratelimits": [

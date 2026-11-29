@@ -4,11 +4,19 @@ import {
   FIRST_VENUE,
   MemoryRepository,
 } from '@ah/products/lasertag/server';
-import { runRepositoryContract } from '@ah/products/lasertag/server/testing';
+import {
+  runRepositoryContract,
+  runSocialContract,
+} from '@ah/products/lasertag/server/testing';
 import { sqliteD1 } from '../tests/sqlite-d1';
 import { D1LasertagRepository } from './d1-repository';
 
 runRepositoryContract('D1', () => new D1LasertagRepository(sqliteD1()), {
+  describe,
+  it,
+  expect,
+});
+runSocialContract('D1', () => new D1LasertagRepository(sqliteD1()), {
   describe,
   it,
   expect,

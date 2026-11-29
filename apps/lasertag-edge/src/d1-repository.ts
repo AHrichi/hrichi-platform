@@ -1,3 +1,4 @@
+import { D1SocialStore } from './d1-social';
 import type {
   ArenaMap,
   CheckIn,
@@ -309,9 +310,10 @@ const isUnique = (error: unknown) =>
   error instanceof Error && /UNIQUE constraint failed/i.test(error.message);
 
 /** BARQ's data in D1, with the rules the service relies on. */
-export class D1LasertagRepository implements LasertagRepository {
-  constructor(private readonly db: D1Database) {}
-
+export class D1LasertagRepository
+  extends D1SocialStore
+  implements LasertagRepository
+{
   private async all<T>(sql: string, ...values: unknown[]): Promise<T[]> {
     return (
       (
@@ -868,6 +870,16 @@ export class D1LasertagRepository implements LasertagRepository {
     if (query.country) {
       where.push('m.venue_id IN (SELECT id FROM venues WHERE country = ?)');
       values.push(query.country);
+    }
+    if (query.playerIds) {
+      // Friends (80 at most) and clans (30): within D1's 100 bound values.
+      const ids = query.playerIds.slice(0, 90);
+      where.push(
+        ids.length
+          ? 'p.wearer_id IN (' + ids.map(() => '?').join(', ') + ')'
+          : '0',
+      );
+      values.push(...ids);
     }
     if (query.since) {
       where.push('m.started_at >= ?');

@@ -17,7 +17,7 @@ import { type Env, handleRequest } from './worker';
 const ORIGIN = 'http://localhost:4315';
 const SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
 
-function setup() {
+function setup(now?: () => Date) {
   const db = sqliteD1();
   const stored = new Map<string, string>();
   const env: Env = {
@@ -43,6 +43,7 @@ function setup() {
     passkeys,
     secret: SECRET,
     bootstrapCode: env.LASERTAG_BOOTSTRAP_CODE ?? null,
+    now,
   });
   const call = async (
     method: string,
@@ -63,7 +64,7 @@ function setup() {
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
       env,
-      { service, log: (line) => lines.push(line) },
+      { service, log: (line) => lines.push(line), now },
     );
     return {
       status: response.status,
@@ -409,5 +410,182 @@ describe('lasertag-edge', () => {
     expect(
       (skills.json.data as unknown as { points: number }[])[0].points,
     ).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('lasertag-edge social routes', () => {
+  // Tuesday 1 December 2026: a transfer window is open.
+  const now = () => new Date('2026-12-01T10:00:00Z');
+
+  it('runs friends, a clan, its chat and a meeting over HTTP', async () => {
+    const { call, passkeys, env } = setup(now);
+    const signUp = async (handle: string) => {
+      const start = await call('POST', '/v1/signup/start', {
+        handle,
+        displayName: handle,
+        birthYear: 2000,
+        language: 'en',
+        country: 'TN',
+      });
+      const done = await call('POST', '/v1/signup/finish', {
+        challengeId: start.json.data?.['challengeId'],
+        credential: fakeCredential(`cred-${handle}`, passkeys.lastChallenge()),
+      });
+      return done.json.data as unknown as {
+        token: string;
+        player: { id: string };
+      };
+    };
+    const nour = await signUp('nour_7');
+    const sami = await signUp('sami_3');
+
+    await call('POST', '/v1/me/friends', { handle: 'sami_3' }, nour.token);
+    const accepted = await call(
+      'POST',
+      `/v1/me/friends/${nour.player.id}/accept`,
+      undefined,
+      sami.token,
+    );
+    expect(
+      (accepted.json.data?.['friends'] as { handle: string }[]).map(
+        (f) => f.handle,
+      ),
+    ).toEqual(['nour_7']);
+
+    const created = await call(
+      'POST',
+      '/v1/clans',
+      { name: 'Barq Lions', tag: 'أسد', venue: FIRST_VENUE_SLUG },
+      nour.token,
+    );
+    expect(created.status).toBe(200);
+    const clanId = (created.json.data?.['clan'] as { id: string }).id;
+    const byTag = await call(
+      'GET',
+      `/v1/clans/by-tag/${encodeURIComponent('اسد')}`,
+      undefined,
+      sami.token,
+    );
+    expect((byTag.json.data?.['clan'] as { id: string }).id).toBe(clanId);
+
+    await call(
+      'POST',
+      `/v1/clans/${clanId}/invites`,
+      { handle: 'sami_3' },
+      nour.token,
+    );
+    const mine = await call('GET', '/v1/me/clan', undefined, sami.token);
+    const invite = (mine.json.data?.['invites'] as { id: string }[])[0];
+    await call(
+      'POST',
+      `/v1/clan-requests/${invite.id}/accept`,
+      undefined,
+      sami.token,
+    );
+    const promoted = await call(
+      'PUT',
+      `/v1/clans/${clanId}/members/${sami.player.id}`,
+      { role: 'officer' },
+      nour.token,
+    );
+    expect(
+      (promoted.json.data?.['members'] as { role: string }[]).map(
+        (m) => m.role,
+      ),
+    ).toEqual(['leader', 'officer']);
+    const patched = await call(
+      'PATCH',
+      `/v1/clans/${clanId}`,
+      { recruiting: false },
+      sami.token,
+    );
+    expect(
+      (patched.json.data?.['clan'] as { recruiting: boolean }).recruiting,
+    ).toBe(false);
+
+    await call(
+      'POST',
+      `/v1/clans/${clanId}/messages`,
+      { text: 'Saturday?' },
+      sami.token,
+    );
+    const blocked = await call(
+      'POST',
+      `/v1/clans/${clanId}/messages`,
+      { text: 'whatsapp me' },
+      sami.token,
+    );
+    expect(blocked.json).toMatchObject({
+      code: 'MESSAGE_BLOCKED',
+      detail: 'contact',
+    });
+    const chat = await call(
+      'GET',
+      `/v1/clans/${clanId}/messages?after=`,
+      undefined,
+      nour.token,
+    );
+    expect(
+      (chat.json.data as unknown as { text: string }[]).map((m) => m.text),
+    ).toEqual(['Saturday?']);
+
+    const meeting = await call(
+      'POST',
+      `/v1/clans/${clanId}/meetings`,
+      { title: 'Plan', startsAt: '2026-12-05T17:00:00Z', durationMin: 30 },
+      sami.token,
+    );
+    const meetingId = meeting.json.data?.['id'] as string;
+    const rsvp = await call(
+      'PUT',
+      `/v1/meetings/${meetingId}/rsvp`,
+      { answer: 'no' },
+      nour.token,
+    );
+    expect(rsvp.json.data?.['rsvp']).toEqual({ yes: 1, maybe: 0, no: 1 });
+
+    // The live board: a ticket opens the socket, through the room binding.
+    const ticket = await call(
+      'POST',
+      `/v1/meetings/${meetingId}/ticket`,
+      undefined,
+      nour.token,
+    );
+    const pass = ticket.json.data as unknown as {
+      ticket: string;
+      path: string;
+    };
+    const forwarded: Request[] = [];
+    const withBoards: Env = {
+      ...env,
+      BOARDS: {
+        idFromName: (name) => name,
+        get: () => ({
+          fetch: async (request: Request) => {
+            forwarded.push(request);
+            return new Response('room');
+          },
+        }),
+      },
+    };
+    const open = (path: string, upgrade = true) =>
+      handleRequest(
+        new Request(`https://edge.test${path}`, {
+          headers: {
+            origin: ORIGIN,
+            ...(upgrade ? { upgrade: 'websocket' } : {}),
+          },
+        }),
+        withBoards,
+        { now },
+      );
+    expect(
+      (await open(`${pass.path}?ticket=${pass.ticket}`, false)).status,
+    ).toBe(426);
+    expect((await open(`${pass.path}?ticket=nope`)).status).toBe(401);
+    expect(
+      await (await open(`${pass.path}?ticket=${pass.ticket}`)).text(),
+    ).toBe('room');
+    expect(forwarded[0].headers.get('x-barq-player')).toBe(nour.player.id);
   });
 });

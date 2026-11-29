@@ -619,3 +619,4 @@ export function runRepositoryContract(
     });
   });
 }
+export { runSocialContract } from './social-contract';

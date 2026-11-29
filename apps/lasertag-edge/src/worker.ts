@@ -3,6 +3,7 @@ import {
   MATCH_LIMITS,
   type ErrorCode,
   MIN_TOKEN_SECRET_LENGTH,
+  verifyTicket,
 } from '@ah/products/lasertag/domain';
 import {
   createService,
@@ -19,6 +20,12 @@ export interface LogBucket {
     value: ReadableStream | string,
     options?: { httpMetadata?: { contentType?: string } },
   ): Promise<unknown>;
+}
+
+/** The Durable Object namespace of live tactic boards, one per meeting. */
+export interface BoardRooms {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(request: Request): Promise<Response> };
 }
 
 /** Cloudflare's rate limit binding. */
@@ -43,6 +50,8 @@ export interface Env {
   readonly AUTH?: RateLimit;
   /** R2: raw match logs, written once by the hub, read for audits. */
   readonly LOGS?: LogBucket;
+  /** Live tactic boards (Durable Objects, SQLite-backed, free plan). */
+  readonly BOARDS?: BoardRooms;
 }
 
 export interface Deps {
@@ -144,7 +153,8 @@ export async function handleRequest(
   const cors: Record<string, string> = allowed
     ? {
         'access-control-allow-origin': allowed,
-        'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+        'access-control-allow-methods':
+          'GET, POST, PUT, PATCH, DELETE, OPTIONS',
         'access-control-allow-headers': 'content-type, authorization',
         'access-control-max-age': '86400',
         vary: 'origin',
@@ -188,6 +198,30 @@ export async function handleRequest(
     return failure(429, 'RATE_LIMITED', 'Too many requests', {
       retryAfterSec: 60,
     });
+  }
+
+  // A meeting's live board: the ticket is the pass, checked here, so the
+  // room only ever sees members of the meeting's clan.
+  const live = /^\/v1\/meetings\/([0-9a-f-]{36})\/live$/.exec(url.pathname);
+  if (live && request.method === 'GET') {
+    if (request.headers.get('upgrade') !== 'websocket') {
+      return failure(426, 'BAD_REQUEST', 'Open this as a WebSocket');
+    }
+    if (!env.BOARDS)
+      return failure(503, 'UNAVAILABLE', 'Live boards aren’t set up');
+    const claims = await verifyTicket(
+      env.LASERTAG_TOKEN_SECRET ?? '',
+      url.searchParams.get('ticket') ?? '',
+      live[1],
+      deps.now?.() ?? new Date(),
+    );
+    if (!claims) return failure(401, 'UNAUTHORIZED', 'Ask for a new ticket');
+    const headers = new Headers(request.headers);
+    headers.set('x-barq-player', claims.playerId);
+    log(101);
+    return env.BOARDS.get(env.BOARDS.idFromName(live[1])).fetch(
+      new Request(request.url, { method: 'GET', headers }),
+    );
   }
 
   const service = deps.service ?? serviceFor(env, deps.now);
@@ -276,6 +310,7 @@ async function dispatch(
   const post = method === 'POST';
   const get = method === 'GET';
   const del = method === 'DELETE';
+  const patch = method === 'PATCH';
   if (post && path === '/v1/signup/start') return s.signupStart(await body());
   if (post && path === '/v1/signup/finish') return s.signupFinish(await body());
   if (post && path === '/v1/signin/start') return s.signinStart();
@@ -289,6 +324,76 @@ async function dispatch(
   if (get && path === '/v1/me/matches') return s.myMatches(token);
   if (get && path === '/v1/me/career') return s.career(token);
   if (get && path === '/v1/me/progress') return s.progress(token);
+  if (path === '/v1/me/friends') {
+    if (get) return s.friends(token);
+    if (post) return s.addFriend(token, await body());
+  }
+  const friend = /^\/v1\/me\/friends\/([0-9a-f-]{36})(\/accept)?$/.exec(path);
+  if (friend) {
+    if (post && friend[2]) return s.acceptFriend(token, friend[1]);
+    if (del && !friend[2]) return s.removeFriend(token, friend[1]);
+    return NOT_FOUND;
+  }
+  if (get && path === '/v1/me/clan') return s.myClan(token);
+  if (path === '/v1/clans') {
+    if (get) return s.clans(token, query.get('recruiting') === '1');
+    if (post) return s.createClan(token, await body());
+  }
+  const byTag = /^\/v1\/clans\/by-tag\/([^/]{1,60})$/.exec(path);
+  if (byTag && get) {
+    let tag = '';
+    try {
+      tag = decodeURIComponent(byTag[1]);
+    } catch {
+      return NOT_FOUND;
+    }
+    return s.clan(token, tag);
+  }
+  const clan =
+    /^\/v1\/clans\/([0-9a-f-]{36})(\/[a-z]+)?(?:\/([0-9a-f-]{36}))?$/.exec(
+      path,
+    );
+  if (clan) {
+    const [, id, rest = '', other] = clan;
+    if (patch && rest === '') return s.updateClan(token, id, await body());
+    if (post && rest === '/join') return s.askToJoin(token, id);
+    if (post && rest === '/invites') return s.invite(token, id, await body());
+    if (post && rest === '/leave') return s.leaveClan(token, id);
+    if (rest === '/members' && other) {
+      if (put) return s.setRole(token, id, other, await body());
+      if (del) return s.removeMember(token, id, other);
+    }
+    if (rest === '/messages' && !other) {
+      if (get) return s.messages(token, id, query.get('after'));
+      if (post) return s.postMessage(token, id, await body());
+    }
+    if (rest === '/meetings' && !other) {
+      if (get) return s.meetings(token, id);
+      if (post) return s.createMeeting(token, id, await body());
+    }
+    return NOT_FOUND;
+  }
+  const answer =
+    /^\/v1\/clan-requests\/([0-9a-f-]{36})\/(accept|decline)$/.exec(path);
+  if (answer && post)
+    return s.answerRequest(token, answer[1], answer[2] === 'accept');
+  const message = /^\/v1\/messages\/([0-9a-f-]{36})(\/report)?$/.exec(path);
+  if (message) {
+    if (post && message[2])
+      return s.reportMessage(token, message[1], await body());
+    if (del && !message[2]) return s.hideMessage(token, message[1]);
+    return NOT_FOUND;
+  }
+  const meeting = /^\/v1\/meetings\/([0-9a-f-]{36})(\/rsvp|\/ticket)?$/.exec(
+    path,
+  );
+  if (meeting) {
+    const [, id, rest = ''] = meeting;
+    if (get && rest === '') return s.meeting(token, id);
+    if (put && rest === '/rsvp') return s.rsvp(token, id, await body());
+    if (post && rest === '/ticket') return s.boardTicket(token, id);
+    return NOT_FOUND;
+  }
 
   const venue = /^\/v1\/venues\/([a-z0-9-]{1,60})(\/[a-z-]+)?$/.exec(path);
   if (venue) {
