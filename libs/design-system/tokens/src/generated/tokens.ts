@@ -365,6 +365,28 @@ export const looks = {
       "color-focus-ring": "#fcd34d"
     }
   },
+  "festive": {
+    "light": {
+      "color-accent-default": "#92400e",
+      "color-accent-hover": "#78350f",
+      "color-accent-subtle": "#fffbeb",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#92400e",
+      "color-accent-solid-hover": "#78350f",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#0369a1"
+    },
+    "dark": {
+      "color-accent-default": "#fbbf24",
+      "color-accent-hover": "#fcd34d",
+      "color-accent-subtle": "#451a03",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#92400e",
+      "color-accent-solid-hover": "#b45309",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#93c5fd"
+    }
+  },
   "greenhouse": {
     "light": {
       "color-accent-default": "#166534",
@@ -385,6 +407,28 @@ export const looks = {
       "color-accent-solid-hover": "#15803d",
       "color-accent-on-solid": "#ffffff",
       "color-focus-ring": "#93c5fd"
+    }
+  },
+  "halloween": {
+    "light": {
+      "color-accent-default": "#14532d",
+      "color-accent-hover": "#0f3d22",
+      "color-accent-subtle": "#ecfdf5",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#14532d",
+      "color-accent-solid-hover": "#0f3d22",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-accent-default": "#4ade80",
+      "color-accent-hover": "#86efac",
+      "color-accent-subtle": "#052e16",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#14532d",
+      "color-accent-solid-hover": "#166534",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fcd34d"
     }
   },
   "paper": {
@@ -545,6 +589,50 @@ export const looks = {
       "color-scene-zone-teal": "#042f2e",
       "color-scene-zone-red": "#450a0a",
       "font-family-mono": "'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace"
+    }
+  },
+  "ramadan": {
+    "light": {
+      "color-accent-default": "#5b21b6",
+      "color-accent-hover": "#4c1d95",
+      "color-accent-subtle": "#f5f3ff",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#5b21b6",
+      "color-accent-solid-hover": "#4c1d95",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-accent-default": "#a78bfa",
+      "color-accent-hover": "#c4b5fd",
+      "color-accent-subtle": "#2e1065",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#5b21b6",
+      "color-accent-solid-hover": "#6d28d9",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fcd34d"
+    }
+  },
+  "summer": {
+    "light": {
+      "color-accent-default": "#115e59",
+      "color-accent-hover": "#134e4a",
+      "color-accent-subtle": "#f0fdfa",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#115e59",
+      "color-accent-solid-hover": "#134e4a",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-accent-default": "#2dd4bf",
+      "color-accent-hover": "#5eead4",
+      "color-accent-subtle": "#042f2e",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#115e59",
+      "color-accent-solid-hover": "#0f766e",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fcd34d"
     }
   }
 } as const;

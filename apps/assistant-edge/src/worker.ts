@@ -1,3 +1,4 @@
+import { BARQ_RECAP } from '@ah/products/lasertag/domain';
 import { SERRA_ASSISTANT } from '@ah/products/serracalc/domain';
 import {
   ASSISTANT_LIMITS,
@@ -36,7 +37,10 @@ export interface Deps {
 
 /** Every product this Worker serves, compiled once when it starts. */
 const PROFILES = new Map(
-  [SERRA_ASSISTANT].map((profile) => [profile.id, compileProfile(profile)]),
+  [SERRA_ASSISTANT, BARQ_RECAP].map((profile) => [
+    profile.id,
+    compileProfile(profile),
+  ]),
 );
 
 /**

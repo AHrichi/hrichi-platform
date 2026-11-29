@@ -1,0 +1,61 @@
+{
+  // BARQ's shared data (ADR-0033): players, passkeys, venues, gear, guests,
+  // sessions and check-ins, in D1. CI deploys it (apps/lasertag-edge/deploy.mjs)
+  // once its database exists:
+  //   pnpm wrangler d1 create lasertag-edge --location weur
+  // then put the database_id below. It needs LASERTAG_TOKEN_SECRET (32+
+  // characters) to sign sessions, and LASERTAG_BOOTSTRAP_CODE (12+) so the
+  // owner can claim the first venue once:
+  //   pnpm wrangler secret put LASERTAG_TOKEN_SECRET --config apps/lasertag-edge/wrangler.jsonc
+  //   pnpm wrangler secret put LASERTAG_BOOTSTRAP_CODE --config apps/lasertag-edge/wrangler.jsonc
+  // Until then /health says ready: false and every route answers 503.
+  // Locally: copy .dev.vars.example to .dev.vars, then `pnpm nx serve lasertag-edge`.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "lasertag-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-26",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lasertag-edge",
+      // Created by the owner on 2026-11-29 (Western Europe).
+      "database_id": "b0dd9039-6ae9-4bc4-956c-7e9b82b6170e",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Raw match logs (ADR-0033) are off: R2 needs a payment method on the
+  // account, and the owner chose to go without it for now (2026-11-29).
+  // Matches, stats and heat maps don't need it; only the raw recording for
+  // audits is skipped. To turn it on: enable R2 in the dashboard, run
+  //   pnpm wrangler r2 bucket create lasertag-logs
+  // and put this line back:
+  //   "r2_buckets": [{ "binding": "LOGS", "bucket_name": "lasertag-logs" }],
+  // Live tactic boards, one Durable Object per meeting (ADR-0033, P4).
+  // SQLite-backed objects are on the free plan; nothing to create first.
+  "durable_objects": {
+    "bindings": [{ "name": "BOARDS", "class_name": "BoardRoom" }],
+  },
+  "migrations": [{ "tag": "boards-v1", "new_sqlite_classes": ["BoardRoom"] }],
+  // Per IP, per minute; counted per Cloudflare location, so abuse
+  // protection rather than an exact quota.
+  "ratelimits": [
+    {
+      "name": "PER_IP",
+      "namespace_id": "4105",
+      "simple": { "limit": 120, "period": 60 },
+    },
+    {
+      "name": "AUTH",
+      "namespace_id": "4106",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
+  "triggers": { "crons": ["41 2 * * *"] },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://product-lasertag.ahmed-hrichi.workers.dev,http://localhost:4315",
+    // Passkeys belong to this domain. .dev.vars sets localhost for wrangler dev.
+    "RP_ID": "product-lasertag.ahmed-hrichi.workers.dev",
+    "RP_NAME": "BARQ",
+  },
+}

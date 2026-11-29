@@ -1,0 +1,106 @@
+@let t = i18n.t();
+<div class="screen wide">
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else if (meeting(); as m) {
+    <header class="meeting-head">
+      <h1 dir="auto">{{ m.title }}</h1>
+      <p class="hint">
+        {{
+          t.meetings.starts(i18n.dateTime(m.startsAt), i18n.num(m.durationMin))
+        }}
+        · {{ t.meetings.by('@' + m.by) }}
+      </p>
+      @if (m.agenda) {
+        <p class="agenda" dir="auto">{{ m.agenda }}</p>
+      }
+      <div class="rsvp">
+        <span>{{ t.meetings.rsvp }}</span>
+        <ah-segmented-control
+          [options]="answers()"
+          [value]="m.mine ?? ''"
+          (valueChange)="rsvp($any($event))"
+          [label]="t.meetings.rsvp"
+        />
+        <span class="hint">{{
+          t.meetings.counts(
+            i18n.num(m.rsvp.yes),
+            i18n.num(m.rsvp.maybe),
+            i18n.num(m.rsvp.no)
+          )
+        }}</span>
+      </div>
+      @if (clanTag(); as tag) {
+        <a [routerLink]="['/clans', tag]">{{ t.meetings.back }}</a>
+      }
+    </header>
+
+    <section class="card" aria-labelledby="board-title">
+      <div class="board-head">
+        <h2 id="board-title">{{ t.tactics.title }}</h2>
+        <span class="live" [class]="'live ' + live.status()" role="status">
+          @switch (live.status()) {
+            @case ('live') {
+              {{ t.tactics.live(i18n.num(live.present())) }}
+            }
+            @case ('connecting') {
+              {{ t.tactics.connecting }}
+            }
+            @default {
+              {{ t.tactics.offline }}
+            }
+          }
+        </span>
+      </div>
+      @if (live.status() === 'offline') {
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="reconnect()"
+          >
+            {{ t.tactics.retry }}
+          </button>
+        </div>
+      }
+      <div class="tools">
+        <div class="field">
+          <span>{{ t.tactics.tool }}</span>
+          <ah-segmented-control
+            [options]="tools()"
+            [value]="tool()"
+            (valueChange)="tool.set($event)"
+            [label]="t.tactics.tool"
+          />
+        </div>
+        <div class="field">
+          <span>{{ t.tactics.tone }}</span>
+          <ah-segmented-control
+            [options]="tones()"
+            [value]="tone()"
+            (valueChange)="tone.set($event)"
+            [label]="t.tactics.tone"
+          />
+        </div>
+      </div>
+      <div aria-live="polite">
+        @if (refusal(); as message) {
+          <ah-alert variant="warning">{{ message }}</ah-alert>
+        }
+      </div>
+      <lt-tactic-board
+        [size]="size"
+        [state]="live.board()"
+        [tool]="tool()"
+        [tone]="tone()"
+        [disabled]="live.status() !== 'live'"
+        (op)="live.send($event)"
+      />
+    </section>
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>

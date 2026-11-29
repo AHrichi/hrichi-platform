@@ -1,0 +1,31 @@
+.notice {
+  justify-content: flex-start;
+  color: var(--color-text-default);
+  text-decoration: none;
+}
+
+.notice:hover {
+  border-color: var(--color-accent-default);
+}
+
+.notice:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.dot {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+// Unread lines carry a dot and bold text: not colour alone.
+.unread .dot {
+  background: var(--color-accent-default);
+}
+
+.unread .who > span:first-child {
+  font-weight: var(--font-weight-semibold);
+}

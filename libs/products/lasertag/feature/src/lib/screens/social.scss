@@ -1,0 +1,120 @@
+// Lists of people and clans shared by the friends and clan screens.
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.who {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.who strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag {
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-bold);
+}
+
+.role {
+  padding-block: 0;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-raised);
+  font-size: var(--font-size-200);
+}
+
+.role.leader {
+  background: var(--color-warning-subtle);
+}
+
+.role.officer {
+  background: var(--color-accent-subtle);
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.inline-form .field {
+  flex: 1 1 12rem;
+}
+
+.check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.check input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--color-accent-default);
+}
+
+.select {
+  min-block-size: 2.25rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+}
+
+.window {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.window.open {
+  background: var(--color-success-subtle);
+}
+
+.invites {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.invites legend {
+  padding-inline: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}

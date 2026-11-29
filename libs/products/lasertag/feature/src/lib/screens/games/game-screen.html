@@ -1,0 +1,174 @@
+@let t = i18n.t();
+<div class="screen">
+  <a class="back" routerLink="/games">{{ t.game.back }}</a>
+
+  @if (missing()) {
+    <ah-alert variant="info">{{ t.game.notFound }}</ah-alert>
+  } @else if (game(); as game) {
+    <header class="head">
+      <h1>{{ result() }}</h1>
+      <p class="lead">
+        {{ mode(game.mode) }} · {{ game.mapName }} ·
+        {{ i18n.dateTime(game.startedAt) }} ·
+        <span dir="ltr">{{ clock(game.durationS) }}</span>
+        @if (game.simulated) {
+          · {{ t.game.simulated }}
+        }
+      </p>
+    </header>
+
+    @if (game.mine; as mine) {
+      <lt-match-recap [view]="game" [minor]="session.player()?.minor ?? true" />
+      <section class="card" aria-labelledby="mine-title">
+        <h2 id="mine-title">{{ t.game.mine }}</h2>
+        @if (mine.ratingDelta !== null) {
+          <p
+            class="rating"
+            [class.up]="mine.ratingDelta > 0"
+            [class.down]="mine.ratingDelta < 0"
+          >
+            {{ t.game.rating(signed(mine.ratingDelta)) }}
+          </p>
+        }
+        <dl class="tiles">
+          <div class="tile">
+            <dt>{{ t.game.stats.score }}</dt>
+            <dd>{{ mine.stats.score }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.columns.tags }}</dt>
+            <dd>{{ mine.stats.tags }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.columns.deaths }}</dt>
+            <dd>{{ mine.stats.deaths }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.accuracy }}</dt>
+            <dd dir="ltr">{{ percent(mine.stats.accuracy) }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.shots }}</dt>
+            <dd>{{ mine.stats.shots }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.headshots }}</dt>
+            <dd>{{ mine.stats.headshots }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.streak }}</dt>
+            <dd>{{ mine.stats.longestStreak }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.alive }}</dt>
+            <dd dir="ltr">{{ clock(mine.stats.timeAliveS) }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.game.stats.distance }}</dt>
+            <dd dir="ltr">{{ mine.stats.distanceM }} m</dd>
+          </div>
+          @if (game.mode === 'infection') {
+            <div class="tile">
+              <dt>{{ t.game.stats.infections }}</dt>
+              <dd>{{ mine.stats.infections }}</dd>
+            </div>
+            @if (mine.stats.infectedAtS !== null) {
+              <div class="tile">
+                <dt>{{ t.game.stats.infectedAt }}</dt>
+                <dd dir="ltr">{{ clock(mine.stats.infectedAtS) }}</dd>
+              </div>
+            }
+          }
+        </dl>
+
+        <h3>{{ t.game.hitsTaken }}</h3>
+        <ul class="zones">
+          @for (zone of zones; track zone) {
+            <li>
+              <span>{{ t.hitZones[zone] }}</span>
+              <strong>{{ mine.stats.hitsTaken[zone] }}</strong>
+            </li>
+          }
+        </ul>
+
+        @if (nemesis() || victim()) {
+          <dl class="rivals">
+            @if (nemesis(); as name) {
+              <div>
+                <dt>{{ t.game.nemesis }}</dt>
+                <dd dir="auto">{{ name }}</dd>
+              </div>
+            }
+            @if (victim(); as name) {
+              <div>
+                <dt>{{ t.game.victim }}</dt>
+                <dd dir="auto">{{ name }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
+        <h3>{{ t.game.heatmap }}</h3>
+        <lt-arena-map
+          [size]="game.arena"
+          [heatmap]="mine.heatmap"
+          [label]="heatText()"
+        />
+        <p class="hint">{{ heatText() }}</p>
+      </section>
+    }
+
+    <section class="card" aria-labelledby="board-title">
+      <h2 id="board-title">{{ t.game.scoreboard }}</h2>
+      <!-- Focusable so a keyboard can scroll it on a narrow screen. -->
+      <div
+        class="table-wrap"
+        role="region"
+        tabindex="0"
+        aria-labelledby="board-title"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ t.game.columns.place }}</th>
+              <th scope="col">{{ t.game.columns.name }}</th>
+              <th scope="col">{{ t.game.columns.team }}</th>
+              <th scope="col">{{ t.game.columns.tags }}</th>
+              <th scope="col">{{ t.game.columns.deaths }}</th>
+              <th scope="col">{{ t.game.columns.assists }}</th>
+              <th scope="col">{{ t.game.columns.accuracy }}</th>
+              <th scope="col">{{ t.game.columns.score }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of game.players; track p.slot) {
+              <tr [class.you]="p.you">
+                <td>{{ p.placement }}</td>
+                <th scope="row" dir="auto">
+                  {{ p.name }}
+                  @if (p.you) {
+                    <span class="note">({{ t.game.you }})</span>
+                  }
+                  @if (p.kind === 'bot') {
+                    <span class="note">({{ t.game.bot }})</span>
+                  }
+                  @if (p.slot === game.mvp) {
+                    <span class="mvp">{{ t.game.mvp }}</span>
+                  }
+                </th>
+                <td>{{ team(p.team) }}</td>
+                <td>{{ p.tags }}</td>
+                <td>{{ p.deaths }}</td>
+                <td>{{ p.assists }}</td>
+                <td dir="ltr">{{ percent(p.accuracy) }}</td>
+                <td>{{ p.score }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>

@@ -1,0 +1,105 @@
+@let t = i18n.t();
+@let m = message();
+<main class="lobby">
+  <header class="top">
+    <span class="brand">
+      <lt-bolt-mark class="bolt" />
+      <span class="wordmark">BARQ</span>
+      <span class="wordmark-ar" lang="ar">برق</span>
+    </span>
+    @if (theme(); as th) {
+      <span class="theme">{{ t.themes.banner(themeName(th.id)) }}</span>
+    }
+  </header>
+
+  @switch (m.type) {
+    @case ('idle') {
+      <section class="idle">
+        <h1>{{ t.lobby.title }}</h1>
+        @if (m.next; as next) {
+          <p class="next">
+            {{ t.lobby.next(i18n.venueTime(next.start), i18n.num(next.seats)) }}
+          </p>
+        } @else {
+          <p class="next">{{ t.lobby.nothing }}</p>
+        }
+      </section>
+    }
+    @case ('live') {
+      <section class="live" aria-labelledby="lobby-board">
+        <div class="status">
+          <span class="badge-live">{{ t.lobby.live }}</span>
+          <span class="mode">{{ mode(m.mode) }}</span>
+          <span class="clock" dir="ltr">{{
+            t.lobby.clock(clock(m.clockS)) + ' / ' + clock(m.endS)
+          }}</span>
+        </div>
+        @if (teams(m.teamScores).length) {
+          <div class="teams">
+            @for (s of teams(m.teamScores); track s.team) {
+              <div class="team" [class]="'team ' + s.team">
+                <span>{{ teamName(s.team) }}</span>
+                <strong>{{ i18n.num(s.score) }}</strong>
+              </div>
+            }
+          </div>
+        }
+        <div class="call" aria-live="polite">
+          @if (m.call; as c) {
+            <p class="call-text">{{ call(c) }}</p>
+          }
+        </div>
+        <div class="columns">
+          <div>
+            <h2 id="lobby-board">{{ t.lobby.board }}</h2>
+            <ol class="board">
+              @for (line of m.board; track line.slot) {
+                <li>
+                  <span
+                    class="mark"
+                    [class]="'mark ' + line.team"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="who" dir="auto">{{ line.name }}</span>
+                  <strong>{{ i18n.num(line.tags) }}</strong>
+                </li>
+              }
+            </ol>
+          </div>
+          <div>
+            <h2>{{ t.lobby.feed }}</h2>
+            <ul class="feed">
+              @for (f of m.feed; track f.t + f.shooter) {
+                <li>
+                  {{ t.match.tagged(i18n.ltr(f.shooter), i18n.ltr(f.victim)) }}
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+    }
+    @case ('result') {
+      <section class="result" aria-labelledby="lobby-result">
+        <p class="hint">{{ t.lobby.result }} · {{ mode(m.mode) }}</p>
+        <h1 id="lobby-result">{{ result(m.winner, m.board) }}</h1>
+        @if (m.mvp; as mvp) {
+          <p class="mvp">{{ t.lobby.mvp(i18n.ltr(mvp)) }}</p>
+        }
+        <ol class="board">
+          @for (line of m.board; track line.slot) {
+            <li>
+              <span
+                class="mark"
+                [class]="'mark ' + line.team"
+                aria-hidden="true"
+              ></span>
+              <span class="who" dir="auto">{{ line.name }}</span>
+              <strong>{{ i18n.num(line.tags) }}</strong>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  }
+</main>

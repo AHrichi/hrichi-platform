@@ -1,0 +1,147 @@
+@let t = i18n.t();
+<div class="screen">
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else if (id) {
+    @if (one(); as b) {
+      <h1>{{ when(b) }}</h1>
+      <p class="hint">
+        {{ t.book.kinds[b.kind] }}
+        @if (b.packageId) {
+          · {{ t.book.packages[b.packageId] }}
+        }
+        · {{ t.bookings.party(i18n.num(b.party)) }} ·
+        {{ t.bookings.by('@' + b.owner) }}
+        @if (b.fightId) {
+          · {{ t.bookings.fight }}
+        }
+      </p>
+
+      @if (b.status === 'cancelled') {
+        <ah-alert variant="warning">{{ t.bookings.cancelled }}</ah-alert>
+      } @else {
+        <section class="card ticket" aria-labelledby="ticket-title">
+          <h2 id="ticket-title">{{ t.bookings.show }}</h2>
+          <lt-qr-code [text]="b.code" [label]="t.bookings.qr(b.code)" />
+          <p class="code" dir="ltr">{{ b.code }}</p>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="price-title">
+        <h2 id="price-title">{{ t.book.price }}</h2>
+        <p class="total" dir="ltr">
+          {{ i18n.money(b.quote.total, b.quote.currency) }}
+        </p>
+        @for (d of b.quote.discounts; track d.couponId) {
+          <p class="hint" dir="auto">{{ t.book.discount(d.label) }}</p>
+        }
+        <p class="hint">{{ t.book.payOnSite }}</p>
+      </section>
+
+      @if (b.invited.length) {
+        <section class="card" aria-labelledby="invited-title">
+          <h2 id="invited-title">{{ t.bookings.invited }}</h2>
+          <ul class="rows">
+            @for (i of b.invited; track i.handle) {
+              <li class="row">
+                <strong dir="auto">&#64;{{ i.handle }}</strong>
+                <span class="hint">{{ t.bookings.answers[i.answer] }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <div aria-live="polite">
+        @if (problem(); as message) {
+          <ah-alert variant="danger">{{ message }}</ah-alert>
+        }
+      </div>
+
+      <div class="actions">
+        @if (b.myAnswer && b.status === 'confirmed') {
+          <button
+            ahButton
+            type="button"
+            [disabled]="busy() || b.myAnswer === 'accepted'"
+            (click)="answer(true)"
+          >
+            {{ t.bookings.coming }}
+          </button>
+          <button
+            ahButton="ghost"
+            type="button"
+            [disabled]="busy() || b.myAnswer === 'declined'"
+            (click)="answer(false)"
+          >
+            {{ t.bookings.notComing }}
+          </button>
+        }
+        @if (cancellable()) {
+          <button
+            ahButton="ghost"
+            type="button"
+            [disabled]="busy()"
+            (click)="cancel()"
+          >
+            {{ t.bookings.cancel }}
+          </button>
+        }
+      </div>
+      @if (cancellable()) {
+        <p class="hint">
+          {{ t.bookings.cancelUntil(i18n.venueDateTime(b.cancellableUntil)) }}
+        </p>
+      }
+      <a routerLink="/bookings">{{ t.bookings.back }}</a>
+    } @else if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    } @else {
+      <p class="hint" role="status">…</p>
+    }
+  } @else {
+    <h1>{{ t.bookings.title }}</h1>
+    <div class="actions">
+      <a ahButton routerLink="/book">{{ t.bookings.book }}</a>
+    </div>
+    @if (list(); as items) {
+      <ul class="rows">
+        @for (b of items; track b.id) {
+          <li>
+            <a
+              class="row booking"
+              [class.cancelled]="b.status === 'cancelled'"
+              [routerLink]="['/bookings', b.id]"
+            >
+              <span class="who">
+                <strong>{{ when(b) }}</strong>
+                <span class="hint">
+                  {{ t.book.kinds[b.kind] }} ·
+                  {{ t.bookings.party(i18n.num(b.party)) }}
+                  @if (!b.mine) {
+                    · {{ t.bookings.by('@' + b.owner) }}
+                  }
+                </span>
+              </span>
+              <span class="hint">
+                {{
+                  b.status === 'cancelled'
+                    ? t.bookings.cancelled
+                    : b.myAnswer
+                      ? t.bookings.answers[b.myAnswer]
+                      : ''
+                }}
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="lead">{{ t.bookings.none }}</li>
+        }
+      </ul>
+    } @else if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    } @else {
+      <p class="hint" role="status">…</p>
+    }
+  }
+</div>

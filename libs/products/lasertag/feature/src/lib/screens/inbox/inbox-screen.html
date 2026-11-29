@@ -1,0 +1,39 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.inbox.title }}</h1>
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else if (view(); as v) {
+    @if (v.unread > 0) {
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="markRead()"
+        >
+          {{ t.inbox.markRead }}
+        </button>
+      </div>
+    }
+    <ul class="rows">
+      @for (n of v.items; track n.id) {
+        <li>
+          <a class="row notice" [class.unread]="!n.read" [routerLink]="link(n)">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="who">
+              <span>{{ text(n) }}</span>
+              <span class="hint">{{ i18n.dateTime(n.at) }}</span>
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="lead">{{ t.inbox.none }}</li>
+      }
+    </ul>
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>

@@ -1,0 +1,268 @@
+@let t = i18n.t();
+<section class="card" aria-labelledby="counter-lobby">
+  <h2 id="counter-lobby">{{ t.lobby.title }}</h2>
+  <p class="hint">{{ t.counter.lobbyHint }}</p>
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="openLobby()">
+      {{ t.counter.openLobby }}
+    </button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="counter-bookings">
+  <h2 id="counter-bookings">{{ t.counter.bookings }}</h2>
+  @if (gear(); as leds) {
+    <p class="hint">{{ t.counter.gear(leds) }}</p>
+  }
+  <div class="field">
+    <label for="counter-day">{{ t.counter.day }}</label>
+    <input
+      id="counter-day"
+      class="input"
+      type="date"
+      [value]="day()"
+      (change)="pickDay($any($event.target).value)"
+    />
+  </div>
+  <ul class="rows">
+    @for (b of bookings(); track b.id) {
+      <li class="row" [class.cancelled]="b.status === 'cancelled'">
+        <span class="who">
+          <strong dir="ltr"
+            >{{ i18n.venueTime(b.start) }} · {{ b.code }}</strong
+          >
+          <span class="hint">
+            {{ t.book.kinds[b.kind] }} ·
+            {{ t.bookings.party(i18n.num(b.party)) }} ·
+            {{ t.bookings.by('@' + b.owner) }}
+            @if (b.status === 'cancelled') {
+              · {{ t.bookings.cancelled }}
+            }
+          </span>
+        </span>
+        <span dir="ltr">{{ i18n.money(b.quote.total, b.quote.currency) }}</span>
+      </li>
+    } @empty {
+      <li class="hint">{{ t.counter.none }}</li>
+    }
+  </ul>
+
+  <form class="inline-form" (submit)="find($event)" novalidate>
+    <div class="field">
+      <label for="counter-code">{{ t.counter.find }}</label>
+      <input
+        id="counter-code"
+        class="input"
+        dir="ltr"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="12"
+        [value]="code()"
+        (input)="code.set($any($event.target).value)"
+      />
+    </div>
+    <button
+      ahButton="secondary"
+      type="submit"
+      [disabled]="busy() || !code().trim()"
+    >
+      {{ t.counter.findSend }}
+    </button>
+  </form>
+  @if (found(); as b) {
+    <div class="found" aria-live="polite">
+      <strong dir="ltr">{{ b.code }}</strong>
+      <span>
+        {{ i18n.venueDateTime(b.start) }} · {{ t.book.kinds[b.kind] }} ·
+        {{ t.bookings.party(i18n.num(b.party)) }} ·
+        {{ t.bookings.by('@' + b.owner) }}
+      </span>
+      <span dir="ltr">{{ i18n.money(b.quote.total, b.quote.currency) }}</span>
+      @if (b.fightId) {
+        <span
+          class="row-actions"
+          role="group"
+          [attr.aria-label]="t.counter.result"
+        >
+          <button
+            ahButton
+            size="sm"
+            type="button"
+            (click)="result(b, 'challenger')"
+          >
+            {{ t.counter.challengerWon }}
+          </button>
+          <button
+            ahButton
+            size="sm"
+            type="button"
+            (click)="result(b, 'challenged')"
+          >
+            {{ t.counter.challengedWon }}
+          </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="result(b, 'draw')"
+          >
+            {{ t.fights.draw }}
+          </button>
+        </span>
+      }
+    </div>
+  }
+  <div aria-live="polite">
+    @if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    }
+  </div>
+</section>
+
+@if (manager()) {
+  <section class="card" aria-labelledby="counter-coupons">
+    <h2 id="counter-coupons">{{ t.counter.coupons }}</h2>
+    <p class="hint">{{ t.counter.couponsLead }}</p>
+    <ul class="rows">
+      @for (c of coupons(); track c.id) {
+        <li class="row">
+          <span class="who">
+            <strong dir="auto">{{ c.label }}</strong>
+            <span class="hint">
+              {{ t.counter.kinds[c.kind] }} {{ couponValue(c) }} ·
+              {{ t.counter.uses(i18n.num(c.uses)) }}
+            </span>
+          </span>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="c.active"
+              [disabled]="busy()"
+              (change)="toggle(c, $any($event.target).checked)"
+            />
+            {{ t.counter.active }}
+          </label>
+        </li>
+      }
+    </ul>
+
+    <form class="coupon-form" (submit)="makeCoupon($event)" novalidate>
+      <div class="field">
+        <label for="coupon-label">{{ t.counter.label }}</label>
+        <input
+          id="coupon-label"
+          class="input"
+          dir="auto"
+          maxlength="60"
+          [value]="label()"
+          (input)="label.set($any($event.target).value)"
+        />
+      </div>
+      <div class="row-fields">
+        <div class="field">
+          <label for="coupon-kind">{{ t.counter.kind }}</label>
+          <select
+            id="coupon-kind"
+            class="select"
+            (change)="kind.set($any($event.target).value)"
+          >
+            @for (k of kinds; track k) {
+              <option [value]="k" [selected]="k === kind()">
+                {{ t.counter.kinds[k] }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (kind() === 'percent' || kind() === 'amount') {
+          <div class="field">
+            <label for="coupon-value">{{ t.counter.value }}</label>
+            <input
+              id="coupon-value"
+              class="input"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [value]="value()"
+              (input)="value.set(+$any($event.target).value)"
+              aria-describedby="coupon-value-hint"
+            />
+            <p class="hint" id="coupon-value-hint">{{ t.counter.valueHint }}</p>
+          </div>
+        }
+      </div>
+      <div class="field">
+        <label for="coupon-code">{{ t.counter.code }}</label>
+        <input
+          id="coupon-code"
+          class="input"
+          dir="ltr"
+          maxlength="20"
+          autocapitalize="characters"
+          spellcheck="false"
+          [value]="campaign()"
+          (input)="campaign.set($any($event.target).value)"
+          aria-describedby="coupon-code-hint"
+        />
+        <p class="hint" id="coupon-code-hint">{{ t.counter.codeHint }}</p>
+      </div>
+      <div class="field">
+        <label for="coupon-for">{{ t.counter.forHandle }}</label>
+        <input
+          id="coupon-for"
+          class="input"
+          dir="auto"
+          maxlength="21"
+          [value]="forHandle()"
+          (input)="forHandle.set($any($event.target).value)"
+        />
+      </div>
+      <div class="field">
+        <label for="coupon-max">{{ t.counter.maxUses }}</label>
+        <input
+          id="coupon-max"
+          class="input"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [value]="maxUses()"
+          (input)="maxUses.set($any($event.target).value)"
+        />
+      </div>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="firstVisit()"
+          (change)="firstVisit.set($any($event.target).checked)"
+        />
+        {{ t.counter.firstVisit }}
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="offPeak()"
+          (change)="offPeak.set($any($event.target).checked)"
+        />
+        {{ t.counter.offPeak }}
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="stacks()"
+          (change)="stacks.set($any($event.target).checked)"
+        />
+        {{ t.counter.stacks }}
+      </label>
+      <div class="actions">
+        <button ahButton type="submit" [disabled]="busy() || !label().trim()">
+          {{ t.counter.create }}
+        </button>
+      </div>
+      <div aria-live="polite">
+        @if (made(); as code) {
+          <p class="status">{{ t.counter.created(i18n.ltr(code)) }}</p>
+        }
+      </div>
+    </form>
+  </section>
+}

@@ -58,3 +58,9 @@ vitest.config.*.timestamp*
 .gradle
 apps/orbit-api/build
 apps/orbit-api/bin
+
+# Private business material for the laser tag project (costs, funding, pricing): kept on the owner's machine only.
+docs/laser-tag/private/
+
+# Written by the BARQ e2e run (start-edge.mjs)
+apps/lasertag-edge/wrangler.e2e.jsonc

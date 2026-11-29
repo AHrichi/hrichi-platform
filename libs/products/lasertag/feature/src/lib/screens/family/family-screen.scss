@@ -1,0 +1,18 @@
+.child {
+  gap: var(--space-3);
+}
+
+.child h2 {
+  margin: 0;
+}
+
+.consent-text {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

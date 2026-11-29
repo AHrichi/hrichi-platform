@@ -1,0 +1,254 @@
+# AI handoff: BARQ, the laser tag player app (hrichi-platform)
+
+A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
+
+Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) P5 (bookings, coupons, clan fights, themes, the inbox) and P6 (the lobby TV, match recaps, the guardian flow, the demo script, a Lighthouse and accessibility pass) are built and tested: the PoC plan is complete. They are stacked branches: P6 `feat/lasertag-p6-venue` on P5 `feat/lasertag-p5-bookings` on P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All six wait for the owner's review; no PR is open.** Nothing is deployed.
+
+## 0. Resume in five minutes
+
+1. **Branch:** `feat/lasertag-p6-venue` (stacked: P6 on P5 `feat/lasertag-p5-bookings`, P5 on P4 `feat/lasertag-p4-social`, P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+2. **Install:** `pnpm install --frozen-lockfile`.
+3. **Check it's green:**
+
+   ```bash
+   pnpm nx run-many -t lint test build -p "product-lasertag*" lasertag-edge shared-site-config --output-style=static
+   pnpm exec stylelint "libs/products/lasertag/**/*.scss" "apps/products/lasertag/**/*.scss"
+   CI=1 pnpm exec playwright test -c apps/products/lasertag/web-e2e/playwright.config.mts --reporter=line --trace off
+   ```
+
+   The e2e starts its own Worker (fresh local D1, test-only secrets) on :8790 and the production build on :4315. Free both ports first. On Windows, stopping `wrangler dev` can leave `workerd.exe` holding :8790: stop it by its process id.
+
+4. **See it:**
+   1. Copy `apps/lasertag-edge/.dev.vars.example` to `.dev.vars`.
+   2. Run `pnpm nx serve lasertag-edge` (migrations, then wrangler dev on :8790).
+   3. Run `pnpm nx run product-lasertag:serve-static`, then open `http://localhost:4315`.
+
+   Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue at `/staff` with the code in `.dev.vars`.
+
+**Private material:** the business case lives in `docs/laser-tag/private/` (git-ignored) on the owner's machine, and in the local-only branch `plan/laser-tag-poc`. Never commit or push it.
+
+## 1. What this is
+
+A player app and venue system for a laser tag business in Tunisia, brand **BARQ** (برق). The plan covers QR badges, guests, stats and heat maps, ranks and badges, clans and transfers, meetings, bookings and fights, themes and coupons. A match simulator stands in for the ESP32 gear until it exists.
+
+## 2. Status
+
+| Slice                                | State                                 |
+| ------------------------------------ | ------------------------------------- |
+| Plan, ADR-0033                       | **Done**                              |
+| P1 Players, QR and check-in          | **Built, tested, waiting for review** |
+| P2 Matches and stats                 | **Built, tested, waiting for review** |
+| P3 Progress and leaderboards         | **Built, tested, waiting for review** |
+| P4 Friends, clans and transfers      | **Built, tested, waiting for review** |
+| P5 Bookings, fights, themes, coupons | **Built, tested, waiting for review** |
+| P6 Venue screens and demo            | **Built, tested, waiting for review** |
+
+**P1 pieces:**
+
+| Project                        | What it holds                                                                                                                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product-lasertag-domain`      | Rotating QR badge (HMAC per 30-second step) and its six-digit code; signed sessions; Crockford codes; handles (Latin or Arabic, folded); the age rule per country; venue, map (optional size), gear; check-in rules; the wire contract |
+| `product-lasertag-server`      | The service as plain functions over a repository port; passkeys via `@simplewebauthn/server`; memory store; the repository contract (`/testing`)                                                                                       |
+| `lasertag-edge`                | The Worker: D1 migrations (first venue: 12 vests, 12 blasters), D1 store, CORS, caps, rate limits, masked logs, daily sweep; `deploy.mjs` skips until the database exists                                                              |
+| `product-lasertag-data-access` | API client, passkey wrapper (`@simplewebauthn/browser`), session storage                                                                                                                                                               |
+| `product-lasertag-feature`     | Shell, welcome, sign-up (Signal Forms), badge, claim, recovery, staff counter; copy in Arabic, French and English                                                                                                                      |
+| `product-lasertag`             | The standalone PWA on :4315 with its icon set. **No `deploy` target yet**: the owner decides when BARQ goes public                                                                                                                     |
+| `product-lasertag-e2e`         | Playwright with a virtual passkey authenticator                                                                                                                                                                                        |
+
+**P2 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/match/`):
+  - the match log, compact events that gear and the simulator both write;
+  - the warehouse layout scaled to the map, line of sight, a navigation graph;
+  - five weapons with range and precision, and a hit-chance model;
+  - a seeded simulator for team match, free-for-all and infection;
+  - `summarize`: every slot's stats, score, placement, nemesis and heat map; careers; the upload contract.
+- **Server and Worker:**
+  - the hub uploads the summary it computed (a free-plan Worker has about 10 ms of CPU, too little to score a log) and the server checks it agrees with itself;
+  - slots are named from the session's check-ins, never the hub's labels;
+  - the raw log is streamed to R2, unread, capped at 4 MB;
+  - migration 0003; My games and career;
+  - heat maps are shown only to their owner;
+  - claimed guests take their games, except by someone who played in the same game (GUEST_TOGETHER).
+- **App:**
+  - the counter's match panel (segmented controls and steppers, a live arena map, pause, ten times faster, skip);
+  - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
+  - three languages.
+
+**P6 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/venue-screens/`):
+  - recap facts and lines, and the `barq-recap` assistant profile (no tools, facts only);
+  - the guardian rules (`guardianProblem`, `CONSENT_VERSION`);
+  - the lobby's messages and calls (`lobbyCall`).
+- **Server, Worker and assistant:**
+  - children with recorded consent, a passkey code for the child's phone, the child's games and progress, and erasure (`erasePlayer` clears every table that names the player);
+  - migration 0007, held to one storage contract (`runGuardianContract`) on both stores;
+  - the assistant Worker serves `barq-recap` to BARQ's origins.
+- **App:**
+  - the lobby TV (`/lobby`, outside the app frame), opened from the counter, following it over a BroadcastChannel;
+  - the recap on the game page (with the AI commentator for adults when `assistantUrl` is set);
+  - Family (More → Family);
+  - the sign-up page points under-13s to Family.
+- **Build:** BARQ is now a plain Angular application, no longer a Native Federation remote. Its routes are in the first bundle and the initial chunk is preloaded. `nx run product-lasertag:lighthouse` checks the pages that open without sign-in.
+- **Demo:** [demo.md](demo.md), a 15-minute script on the simulator.
+
+**Verified (2026-11-29, P6):**
+
+- Unit and component tests: domain 84, server 84, edge 43, data-access 4, feature 24, assistant-edge 8. Lint, strict stylelint and the production builds pass.
+- End to end, 9 of 9, twice in a row:
+  - the lobby TV follows a match from the counter's second window;
+  - the recap shows on the game page;
+  - a guardian makes a child's account, shows the badge and gets a phone code;
+  - all 13 screens open in Arabic at phone width, axe-clean and with no sideways scroll;
+  - no CSP violations.
+  - The e2e Worker now runs with roomy rate limits (`wrangler.e2e.jsonc`, written by `start-edge.mjs` and git-ignored): every test signs up from one address.
+- Lighthouse, devtools throttling:
+  - accessibility, best practices and SEO 100 on every page checked;
+  - performance 78–86, the largest content in 3.3–4.2 s (it was 10–12 s before leaving federation), no layout shift, no blocking time.
+  - The 2-second target is still open.
+
+**Not checked for P6:**
+
+- The AI commentator end to end: it needs the assistant Worker with a model key. The request it sends is unit-tested.
+- The lobby on a real TV and second screen, and the screens by eye on a real phone.
+
+**P5 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/booking/`):
+  - the calendar and slots on the venue's fixed UTC offset (`FIRST_VENUE_BOOKING` holds placeholder hours and prices), booking rules and quotes;
+  - coupons and their rules (`couponProblem`, `priceWith`);
+  - clan fights (`proposalProblem`, `clanRecord`);
+  - themes by date with limited badges (`THEMES`, `themeOn`, `limitedBadges`).
+- **Design system:** four looks, `halloween`, `festive`, `summer` and `ramadan` (accent and focus ring only; contrast gate passed).
+- **Server and Worker:**
+  - slots, quotes, bookings with invites (friends or clan), cancelling, the counter's day and lookup by code;
+  - coupons by managers (hashed, audited);
+  - fights with a clan-war booking for both clans, and results by staff;
+  - the inbox, fed by friend, clan, meeting, booking and fight events;
+  - migration 0006, held to one storage contract (`runBookingContract`) on both stores.
+- **App:**
+  - Book, My bookings with the counter's QR, and the Inbox;
+  - Fights on the clan page;
+  - the counter panel (bookings, code lookup, fight results, coupons);
+  - the theme look and banner, and limited badges on My progress;
+  - the nav keeps four links and puts the rest under More;
+  - three languages.
+
+**Verified (2026-11-29, P5):**
+
+- Unit and component tests: domain 77, server 77, edge 40, data-access 4, feature 21. Lint, strict stylelint, the token build and the production build all pass.
+- End to end, 7 of 7, twice in a row:
+  - the manager makes a coupon at the counter;
+  - the player books tomorrow with it, gets the QR, and the counter finds the booking by its code;
+  - at phone width, the More menu, the inbox and My bookings work;
+  - axe is clean, with no CSP violations.
+- Bugs found and fixed:
+  - a percentage after an amount took a share of the full price;
+  - a campaign code whose dashed form reads as ten valid characters was looked up only as a personal code;
+  - the roster's "Release gear" buttons had names that didn't contain their visible text (P1, found once axe ran on the staff page).
+
+**Not checked for P5:**
+
+- The screens by eye in Arabic, and on a real phone.
+- Fights end to end in a browser.
+- The theme look on a day a theme is on (none is on today; unit tests cover the dates).
+
+**P4 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/social/`):
+  - clan names and tags;
+  - roles and who may change them (`canSetRole`);
+  - transfer windows (weeks 1 and 5 of a season) and the 7-day cooldown;
+  - clan history by season;
+  - the local moderation floor (`moderate`, `moderateMessage`);
+  - the tactic board's ops (`applyOp`) and its signed ticket.
+- **Server and Worker:**
+  - friends; clans with requests and invites, roles, hand-over and disbanding;
+  - clan chat: none for minors, a burst limit, three reports hide a message;
+  - meetings with RSVP; friends and clan leaderboards; insulting handles refused at sign-up;
+  - migration 0005; the social store, held to one storage contract (`runSocialContract`) on both stores;
+  - the live board: Durable Object `BoardRoom` (binding `BOARDS`, created by the wrangler migration, nothing to set up), reached at `GET /v1/meetings/:id/live?ticket=`.
+- **App:**
+  - Friends;
+  - Clan (window, cooldown, invitations, founding, the recruiting board, history);
+  - the clan page (members and roles, chat, meetings);
+  - the meeting page with the live board (pointer or keyboard);
+  - friends and clan scopes on the leaderboard;
+  - three languages.
+- **Hosting:** `prepare-hosting.mjs` adds the edge's `ws(s)` origin to `connect-src`. Chrome doesn't let an `http(s)` source cover a socket on another origin.
+
+**Verified (2026-11-29, P4):**
+
+- Unit and component tests: domain 64, server 61, edge 34, data-access 4, feature 18. Lint, strict stylelint, the production build, and a wrangler dry run with the Durable Object binding all pass.
+- The longest production CSP line is 823 characters (the shell's); the limit is 2,000.
+- End to end, 6 of 6, twice in a row:
+  - a clan is founded, chats (contact details refused) and plans a meeting;
+  - the same player on a second device sees the board change live: add, move, delete;
+  - axe is clean, with no CSP violations.
+
+**Not checked for P4:**
+
+- The screens by eye at phone size and in Arabic.
+- Joining a clan end to end: it depends on the date falling in a transfer window. Unit and screen tests cover joining with a fixed clock.
+
+**P3 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/progress/`):
+  - UTC weeks (from Monday) and 8-week seasons;
+  - XP per game, levels at 50·L·(L−1), 20 badges in three tiers, 8 weekly challenges (three a week, the same for everyone);
+  - OpenSkill ratings per family, snake-draft balancing, the five-attribute player card.
+- **Server and Worker:**
+  - every upload re-rates its players and stores each line's skill change;
+  - `GET /v1/me/progress`; `GET /v1/venues/:slug/leaderboard?scope=venue|country&period=week|season|all` (top 50 plus your own row);
+  - `GET /v1/sessions/:id/skills?mode=` for staff;
+  - migration 0004: the `skills` table, the score, tags and rating_delta columns with a backfill, a venue/start index.
+- **App:**
+  - My progress: level bar, a player card that flips, skill, challenges with progress bars, badges, and a share card (canvas PNG: Web Share, or a download);
+  - Leaderboard: two segmented controls, a podium, your place;
+  - Skill +N on the game page; a balance-teams checkbox at the counter;
+  - three languages.
+
+**Verified (2026-11-29, P3):** domain 51, server 43, edge 23, data-access 4, feature 15 tests; lint and the production build; e2e 5 of 5, twice in a row. The match flow now also opens My progress and the leaderboard, and axe is clean on both. A colour-contrast failure showed up once: axe caught the reward text in the middle of a fade-in. The fade is gone, and the animation now only scales.
+
+**Not checked for P3:** the screens at phone size, by eye, in Arabic. The share sheet on a real phone.
+
+**Verified (2026-11-29, P2):** domain 41, server 39, edge 22, feature 13 tests; lint, strict stylelint, production build (the game screens load on demand, 2–3 kB each), Worker bundle with the R2 binding; e2e 5 of 5, including a match from the counter to the player's My games with axe clean.
+
+**Verified (2026-11-27, P1):**
+
+- Unit and component tests:
+  - domain 27, server 30 (including the repository contract), edge 19 (the contract on Node's SQLite, the migration seed equal to the server's, HTTP), data-access 4;
+  - feature 11: copy completeness; sign-up through the real service rules; a cancelled passkey; the badge's QR equal to a token the server accepts; Arabic right to left; the staff counter checking a player in by handle and code.
+- Lint, strict stylelint, the production build with template type-checking (47 kB transferred on first load), the Worker bundling (wrangler dry run).
+- By hand in the browser pane: welcome, Arabic layout, sign-up validation and the under-13 notice.
+- End to end, 5 of 5 in Playwright's Chromium (CI=1, a fresh Worker and database, the production build under its real CSP, no CSP violations):
+  - passkey sign-up and sign-in with a virtual authenticator, axe clean;
+  - the under-13 block;
+  - Arabic right to left, axe clean;
+  - the counter: the venue claimed once, a session opened, a player checked in by handle and code, a guest by a blaster's label, a duplicate refused in words, a claim refused while the guest plays and accepted after the session closes;
+  - the service worker registering.
+
+**Not verified yet:**
+
+- On real phones: camera scanning with BarcodeDetector, and passkeys on Android and iPhone.
+- The service worker inside the desktop browser pane (its registration failed there; the e2e checks it in clean Chromium).
+- Anything deployed: nothing is.
+
+**Launch blockers (before any real player signs up):**
+
+- A lawyer confirms the minors' rule. Law 2004-63, article 28, asks for the guardian's consent and the family judge's authorisation for anyone under 18; the app's setting is under 13, per the owner.
+- A written position from Commerce and Customs on the gear: the toy-weapon ban.
+
+## 6. Next step
+
+The owner reviews P1 to P6. Then:
+
+**Go-live steps (owner, once):**
+
+1. ~~`pnpm wrangler d1 create lasertag-edge --location weur`, then put the id in `apps/lasertag-edge/wrangler.jsonc`.~~ Done 2026-11-29: the database exists and its id is in the config, so CI deploys the Worker from the next merge to `main`.
+2. `wrangler secret put LASERTAG_TOKEN_SECRET` (32+ characters) and `LASERTAG_BOOTSTRAP_CODE` (12+ characters).
+3. ~~R2 bucket~~ Skipped by the owner (2026-11-29): R2 needs a payment method on the account. The `LOGS` binding is out of `wrangler.jsonc`, and the Worker answers `logPath: null`, so the counter doesn't send raw logs and shows no warning. Matches, stats and heat maps are unaffected. To turn it on later, see the comment in `wrangler.jsonc`.
+4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
+
+**Then, after the PoC:** the owner decides how to merge the six stacked branches (one PR each, in order, or one squashed PR), runs the go-live steps, and gives the real opening hours and prices (they replace `FIRST_VENUE_BOOKING`). The MVP plan (ESP32 gear, online payment, push, the venue dashboard, the parent view, an Android release) is §5 of [poc-plan.md](poc-plan.md). The two launch blockers stay first.

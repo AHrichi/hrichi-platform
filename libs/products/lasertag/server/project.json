@@ -1,0 +1,8 @@
+{
+  "name": "product-lasertag-server",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/lasertag/server/src",
+  "projectType": "library",
+  "tags": ["scope:product-lasertag", "type:data-access", "runtime:agnostic"],
+  "targets": {}
+}

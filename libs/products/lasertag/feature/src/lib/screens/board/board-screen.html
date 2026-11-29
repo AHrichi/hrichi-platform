@@ -1,0 +1,101 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.board.title }}</h1>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else {
+    <div class="filters">
+      <div class="field">
+        <span>{{ t.board.scope }}</span>
+        <ah-segmented-control
+          [options]="scopes()"
+          [value]="scope()"
+          (valueChange)="setScope($event)"
+          [label]="t.board.scope"
+        />
+      </div>
+      <div class="field">
+        <span>{{ t.board.period }}</span>
+        <ah-segmented-control
+          [options]="periods()"
+          [value]="period()"
+          (valueChange)="setPeriod($event)"
+          [label]="t.board.period"
+        />
+      </div>
+    </div>
+    @if (period() === 'week') {
+      <p class="hint">{{ t.board.fresh }}</p>
+    }
+
+    @if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    } @else if (view(); as board) {
+      <section class="card" aria-labelledby="board-table-title">
+        <div class="board-head">
+          <h2 id="board-table-title">{{ t.board.table }}</h2>
+          @if (board.since; as since) {
+            <span class="hint">{{ t.board.since(i18n.dateTime(since)) }}</span>
+          }
+        </div>
+        @if (board.rows.length === 0) {
+          <p class="lead">{{ t.board.empty }}</p>
+        } @else {
+          <!-- Focusable so a keyboard can scroll it on a narrow screen. -->
+          <div
+            class="table-wrap"
+            role="region"
+            tabindex="0"
+            aria-labelledby="board-table-title"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{{ t.board.columns.rank }}</th>
+                  <th scope="col">{{ t.board.columns.name }}</th>
+                  <th scope="col">{{ t.board.columns.games }}</th>
+                  <th scope="col">{{ t.board.columns.wins }}</th>
+                  <th scope="col">{{ t.board.columns.tags }}</th>
+                  <th scope="col">{{ t.board.columns.score }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of board.rows; track row.rank) {
+                  <tr [class.you]="row.you" [class.podium]="row.rank <= 3">
+                    <td>
+                      <span class="rank" [class]="'rank r' + row.rank">{{
+                        i18n.num(row.rank)
+                      }}</span>
+                    </td>
+                    <th scope="row" dir="auto">
+                      {{ row.name }}
+                      @if (row.you) {
+                        <span class="note">({{ t.board.you }})</span>
+                      }
+                    </th>
+                    <td>{{ i18n.num(row.games) }}</td>
+                    <td>{{ i18n.num(row.wins) }}</td>
+                    <td>{{ i18n.num(row.tags) }}</td>
+                    <td class="score">{{ i18n.num(row.score) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (board.yours; as mine) {
+            <p class="yours">
+              <strong>{{ t.board.yours }}</strong>
+              <span>{{ i18n.num(mine.rank) }}</span>
+              <span
+                >{{ t.board.columns.score }} {{ i18n.num(mine.score) }}</span
+              >
+            </p>
+          }
+        }
+      </section>
+    } @else {
+      <p class="hint" role="status">…</p>
+    }
+  }
+</div>

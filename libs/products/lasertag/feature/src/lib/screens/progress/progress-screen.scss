@@ -1,0 +1,221 @@
+// Level, card, challenges, badges. Tokens only; tiers use the palette's
+// amber (gold), neutral (silver) and accent (bronze) so dark mode follows.
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.level-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.level-number {
+  font-size: var(--font-size-600);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.player-card {
+  display: block;
+  min-block-size: 15rem;
+}
+
+.card-front,
+.card-back {
+  display: grid;
+  gap: var(--space-4);
+  block-size: 100%;
+  padding: var(--space-5);
+}
+
+.card-back p {
+  margin: 0;
+}
+
+.overall {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.overall-value {
+  color: var(--color-accent-default);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.overall-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.attribute {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.attribute dt {
+  color: var(--color-text-muted);
+}
+
+.attribute dd {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-bold);
+}
+
+.skill {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tile {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.tile dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.tile dd {
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+}
+
+.challenges,
+.badges {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.challenge-head {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.reward {
+  color: var(--color-accent-default);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.challenge.done .reward {
+  color: var(--color-success-default);
+}
+
+.badges {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.badge {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.medal {
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 3px solid var(--tier);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  box-shadow:
+    inset 0 0 0 4px var(--color-bg-surface),
+    inset 0 0 0 1.25rem var(--tier);
+}
+
+.bronze {
+  --tier: var(--color-accent-default);
+}
+
+.silver {
+  --tier: var(--color-neutral-400);
+}
+
+.gold {
+  --tier: var(--color-amber-400);
+}
+
+.badge.locked .medal {
+  --tier: var(--color-border-strong);
+
+  box-shadow: none;
+}
+
+.badge.locked strong {
+  color: var(--color-text-muted);
+}
+
+.badge-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.badge-state {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+}
+
+.status {
+  margin: 0;
+  color: var(--color-success-default);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .challenge.done .reward {
+    animation: pop 0.4s ease-out;
+  }
+
+  @keyframes pop {
+    // Scale only: fading text in would fail contrast while it runs.
+    from {
+      transform: scale(0.8);
+    }
+  }
+}

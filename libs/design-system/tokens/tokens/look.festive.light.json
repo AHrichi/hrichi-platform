@@ -1,0 +1,33 @@
+{
+  "color": {
+    "$type": "color",
+    "accent": {
+      "default": {
+        "$value": "{color.amber.800}"
+      },
+      "hover": {
+        "$value": "{color.amber.900}"
+      },
+      "subtle": {
+        "$value": "{color.amber.50}"
+      },
+      "on": {
+        "$value": "{color.neutral.0}"
+      },
+      "solid": {
+        "$value": "{color.amber.800}"
+      },
+      "solid-hover": {
+        "$value": "{color.amber.900}"
+      },
+      "on-solid": {
+        "$value": "{color.neutral.0}"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$value": "{color.blue.700}"
+      }
+    }
+  }
+}

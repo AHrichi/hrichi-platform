@@ -1,0 +1,140 @@
+// The tactic board. Sides differ by shape as well as colour: us circles,
+// them diamonds, objectives triangles; zones are tinted areas.
+:host {
+  display: block;
+}
+
+.board {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.arena {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--radius-md);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.floor {
+  fill: var(--color-stage-bg);
+}
+
+.room {
+  fill: none;
+  stroke: var(--color-stage-border);
+  stroke-width: 0.06;
+  stroke-dasharray: 0.4 0.4;
+}
+
+.wall {
+  stroke: var(--color-stage-muted);
+  stroke-width: 0.3;
+  stroke-linecap: round;
+}
+
+.item {
+  --tone: var(--color-info-default);
+
+  cursor: grab;
+}
+
+.enemy {
+  --tone: var(--color-danger-default);
+}
+
+.objective {
+  --tone: var(--color-warning-default);
+}
+
+.shape {
+  fill: var(--tone);
+  stroke: var(--color-stage-bg);
+  stroke-width: 0.12;
+}
+
+.zone {
+  fill-opacity: 0.25;
+  stroke: var(--tone);
+  stroke-width: 0.15;
+}
+
+.arrow {
+  stroke: var(--tone);
+  stroke-width: 0.3;
+  stroke-linecap: round;
+}
+
+.head {
+  stroke: none;
+}
+
+.selected .shape {
+  stroke: var(--color-stage-text);
+  stroke-width: 0.2;
+}
+
+.hint,
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.summary {
+  color: var(--color-text-default);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.items-title {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-button {
+  --tone: var(--color-info-default);
+
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.25rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  cursor: pointer;
+}
+
+.item-button[aria-pressed='true'] {
+  border-color: var(--color-accent-default);
+  background: var(--color-accent-subtle);
+}
+
+.item-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.swatch {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--tone);
+}
