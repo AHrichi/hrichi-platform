@@ -109,3 +109,21 @@ h4 {
   font-size: var(--font-size-500);
   font-weight: var(--font-weight-bold);
 }
+
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.check input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--color-accent-default);
+}
+
+.check .hint {
+  grid-column: 2;
+  margin: 0;
+}

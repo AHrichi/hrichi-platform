@@ -43,6 +43,18 @@ export const LASERTAG_ROUTES: Routes = [
         loadComponent: () =>
           import('./screens/games/game-screen').then((m) => m.GameScreen),
       },
+      {
+        path: 'progress',
+        loadComponent: () =>
+          import('./screens/progress/progress-screen').then(
+            (m) => m.ProgressScreen,
+          ),
+      },
+      {
+        path: 'leaderboard',
+        loadComponent: () =>
+          import('./screens/board/board-screen').then((m) => m.BoardScreen),
+      },
       { path: '**', redirectTo: '' },
     ],
   },

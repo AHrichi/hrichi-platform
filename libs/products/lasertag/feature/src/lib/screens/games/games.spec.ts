@@ -112,48 +112,53 @@ describe('a match at the counter', () => {
   });
 });
 
+/** Nour, signed in on this phone, with one saved team match. */
+async function nourWithAGame() {
+  const backend = setupBarq();
+  const session = TestBed.inject(BarqSession);
+  await session.signUp({
+    handle: 'nour_7',
+    displayName: 'Nour',
+    birthYear: 2001,
+    language: 'en',
+    country: 'TN',
+  });
+  const me = session.session();
+  if (!me) throw new Error('signed out');
+  const boss = await phoneSignUp(backend, 'boss_1');
+  const { venue, sessionId } = await sessionWith(backend, boss.token, me);
+
+  const vest = venue.gear.find((g) => g.label === 'V-01')?.id ?? null;
+  const slots = teamsFor('team-deathmatch', 4).map((team, i) => ({
+    team,
+    weapon: 'rifle' as const,
+    gearId: i === 0 ? vest : null,
+    label: `Bot ${i + 1}`,
+  }));
+  const arena = { widthM: 30, lengthM: 20, measured: false };
+  const log = simulate({
+    mode: 'team-deathmatch',
+    durationS: 120,
+    seed: 9,
+    arena,
+    slots,
+  });
+  const saved = await backend.service.uploadMatch(boss.token, sessionId, {
+    mode: log.mode,
+    startedAt: new Date(Date.now() + 1000).toISOString(),
+    durationS: 120,
+    seed: 9,
+    simulated: true,
+    arena,
+    slots: log.slots,
+    summary: summarize(log),
+  });
+  return { backend, saved };
+}
+
 describe('my games', () => {
   it('shows the career, the list, and a game with my heat map', async () => {
-    const backend = setupBarq();
-    const session = TestBed.inject(BarqSession);
-    await session.signUp({
-      handle: 'nour_7',
-      displayName: 'Nour',
-      birthYear: 2001,
-      language: 'en',
-      country: 'TN',
-    });
-    const me = session.session();
-    if (!me) throw new Error('signed out');
-    const boss = await phoneSignUp(backend, 'boss_1');
-    const { venue, sessionId } = await sessionWith(backend, boss.token, me);
-
-    const vest = venue.gear.find((g) => g.label === 'V-01')?.id ?? null;
-    const slots = teamsFor('team-deathmatch', 4).map((team, i) => ({
-      team,
-      weapon: 'rifle' as const,
-      gearId: i === 0 ? vest : null,
-      label: `Bot ${i + 1}`,
-    }));
-    const arena = { widthM: 30, lengthM: 20, measured: false };
-    const log = simulate({
-      mode: 'team-deathmatch',
-      durationS: 120,
-      seed: 9,
-      arena,
-      slots,
-    });
-    const saved = await backend.service.uploadMatch(boss.token, sessionId, {
-      mode: log.mode,
-      startedAt: new Date(Date.now() + 1000).toISOString(),
-      durationS: 120,
-      seed: 9,
-      simulated: true,
-      arena,
-      slots: log.slots,
-      summary: summarize(log),
-    });
-
+    const { saved } = await nourWithAGame();
     const harness = await RouterTestingHarness.create('/games');
     await settle(harness);
     expect(text(harness)).toContain('Career');
@@ -165,9 +170,45 @@ describe('my games', () => {
     expect(page).toContain('Your game');
     expect(page).toContain('@nour_7 (you)');
     expect(page).toContain('Bot 2 (bot)');
+    // The sign is +, minus (U+2212) or plus-minus (U+00B1).
+    const signs = `+${String.fromCharCode(0x2212)}${String.fromCharCode(0xb1)}`;
+    expect(page).toMatch(new RegExp(`Skill [${signs}][0-9]+`));
     const map = harness.routeNativeElement?.querySelector('lt-arena-map svg');
     expect(map?.getAttribute('aria-label')).toMatch(
       /^You spent \d+ % of the game in the /,
     );
+  });
+});
+
+describe('progress and the leaderboard', () => {
+  it('shows my level, card, challenges and badges', async () => {
+    await nourWithAGame();
+    const harness = await RouterTestingHarness.create('/progress');
+    await settle(harness);
+    const page = text(harness);
+    expect(page).toContain('Level ');
+    expect(page).toContain('Player card');
+    expect(page).toContain('This week’s challenges');
+    expect(page).toMatch(/[0-9]+ of 20 earned/);
+    const firstGame = [
+      ...(harness.routeNativeElement?.querySelectorAll('.badge') ?? []),
+    ].find((b) => b.textContent?.includes('First game'));
+    expect(firstGame?.classList.contains('locked')).toBe(false);
+    expect(
+      harness.routeNativeElement?.querySelectorAll('ah-progress-bar').length,
+    ).toBe(4);
+  });
+
+  it('ranks me this week and switches to the whole country', async () => {
+    await nourWithAGame();
+    const harness = await RouterTestingHarness.create('/leaderboard');
+    await settle(harness);
+    expect(text(harness)).toContain('@nour_7 (you)');
+    expect(text(harness)).toContain('start again every Monday');
+    button(harness, 'Whole country')?.click();
+    button(harness, 'All time')?.click();
+    await settle(harness);
+    expect(text(harness)).toContain('@nour_7 (you)');
+    expect(text(harness)).not.toContain('start again every Monday');
   });
 });

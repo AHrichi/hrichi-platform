@@ -40,7 +40,13 @@ async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  // Names the failing elements too, so a report says where to look.
+  expect(
+    results.violations.map(
+      (v) =>
+        `${v.id}: ${v.help} @ ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    ),
+  ).toEqual([]);
 }
 
 async function signUp(page: Page, handle: string, birthYear = '2001') {
@@ -189,6 +195,22 @@ test.describe('BARQ', () => {
     await expect(
       player.page.getByRole('img', { name: /^You spent \d+ % of the game/ }),
     ).toBeVisible();
+    await expectAccessible(player.page);
+
+    // The game moved them up: XP, a first badge, and a place on the board.
+    await player.page.goto('/progress');
+    await expect(
+      player.page.getByRole('heading', { name: /^Level \d+$/ }),
+    ).toBeVisible();
+    await expect(
+      player.page.getByRole('region', { name: 'Badges' }),
+    ).toContainText(/\d+ of 20 earned/);
+    await expectAccessible(player.page);
+    await player.page
+      .getByRole('link', { name: 'Leaderboard' })
+      .first()
+      .click();
+    await expect(player.page.getByText('(you)')).toBeVisible();
     await expectAccessible(player.page);
 
     // The player played alongside the guest, so can't take their games.

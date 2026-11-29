@@ -19,6 +19,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhSegmentedControl, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
+import { BarqSession } from '../../state/barq-session';
 import { MatchRunner } from '../../state/match-runner';
 import { ArenaMap } from '../../ui/arena-map';
 
@@ -40,6 +41,7 @@ import { ArenaMap } from '../../ui/arena-map';
 })
 export class MatchPanel {
   protected readonly i18n = inject(BarqI18n);
+  private readonly barq = inject(BarqSession);
   protected readonly runner = inject(MatchRunner);
 
   readonly session = input.required<SessionView>();
@@ -50,6 +52,8 @@ export class MatchPanel {
   protected readonly minutes = signal(5);
   protected readonly bots = signal(6);
   protected readonly weapon = signal<WeaponId>('rifle');
+  protected readonly balanced = signal(true);
+  protected readonly starting = signal(false);
 
   protected readonly modes = computed(() =>
     MODES.map((m) => ({ value: m, label: this.i18n.t().modes[m] })),
@@ -97,8 +101,12 @@ export class MatchPanel {
     ] as string;
   });
 
-  protected run(): void {
-    if (this.session().roster.length === 0) return;
+  protected async run(): Promise<void> {
+    const roster = this.session().roster;
+    if (roster.length === 0 || this.starting()) return;
+    this.starting.set(true);
+    const skills = await this.rosterSkills();
+    this.starting.set(false);
     this.runner.start(
       this.session().session.id,
       this.session().roster,
@@ -108,8 +116,25 @@ export class MatchPanel {
         minutes: this.minutes(),
         bots: this.bots(),
         weapon: this.weapon(),
+        ...(skills ? { skills } : {}),
       },
       this.size(),
     );
+  }
+
+  /** Skill in roster order, or null: an unbalanced game beats no game. */
+  private async rosterSkills(): Promise<number[] | null> {
+    if (this.mode() !== 'team-deathmatch' || !this.balanced()) return null;
+    try {
+      const api = await this.barq.api();
+      const found = await api.rosterSkills(
+        this.session().session.id,
+        this.mode(),
+      );
+      const points = new Map(found.map((s) => [s.checkInId, s.points]));
+      return this.session().roster.map((r) => points.get(r.checkInId) ?? 0);
+    } catch {
+      return null;
+    }
   }
 }

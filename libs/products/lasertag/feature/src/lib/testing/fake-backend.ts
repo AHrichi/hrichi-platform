@@ -58,7 +58,7 @@ export function fakeBackend() {
     },
   };
   const fetcher = async (url: string, init?: RequestInit) => {
-    const path = new URL(url).pathname;
+    const { pathname: path, searchParams: query } = new URL(url);
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     const auth = (init?.headers as Record<string, string> | undefined)?.[
@@ -68,7 +68,7 @@ export function fakeBackend() {
     try {
       return answer(200, {
         ok: true,
-        data: await route(service, method, path, body, token),
+        data: await route(service, method, path, body, token, query),
       });
     } catch (error) {
       if (error instanceof ServiceError) {
@@ -101,6 +101,7 @@ async function route(
   path: string,
   body: unknown,
   token: string | null,
+  query: URLSearchParams,
 ): Promise<unknown> {
   const slug = FIRST_VENUE_SLUG;
   const venue = `/v1/venues/${slug}`;
@@ -115,10 +116,14 @@ async function route(
   if (path === '/v1/me/claim') return s.claimGuest(token, body);
   if (path === '/v1/me/matches') return s.myMatches(token);
   if (path === '/v1/me/career') return s.career(token);
+  if (path === '/v1/me/progress') return s.progress(token);
   const match = /^\/v1\/matches\/([0-9a-f-]{36})(\/log)?$/.exec(path);
   if (match && !match[2]) return s.match(token, match[1]);
   if (match) return s.attachLog(token, match[1], async () => undefined);
   if (path === venue) return s.venue(token, slug);
+  if (path === `${venue}/leaderboard`) {
+    return s.leaderboard(token, slug, query.get('scope'), query.get('period'));
+  }
   if (path === `${venue}/staff-claim`) return s.staffClaim(token, slug, body);
   if (path === `${venue}/recovery`) return s.issueRecovery(token, slug, body);
   if (path === `${venue}/guests`) return s.createGuest(token, slug, body);
@@ -129,6 +134,9 @@ async function route(
   }
   if (session && !session[2]) return s.session(token, session[1]);
   if (session?.[2] === '/close') return s.closeSession(token, session[1]);
+  if (session?.[2] === '/skills') {
+    return s.rosterSkills(token, session[1], query.get('mode'));
+  }
   if (session?.[2] === '/checkins') return s.checkIn(token, session[1], body);
   if (session?.[2] === '/matches')
     return s.uploadMatch(token, session[1], body);

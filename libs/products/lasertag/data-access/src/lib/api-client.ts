@@ -1,5 +1,11 @@
 import {
   type Answer,
+  type BoardPeriod,
+  type BoardScope,
+  type BoardView,
+  type ModeId,
+  type ProgressView,
+  type RosterSkill,
   type Career,
   type MatchListItem,
   type MatchLog,
@@ -197,6 +203,23 @@ export class LasertagApi {
   }
   career() {
     return this.call<Career>('GET', ROUTES.career);
+  }
+  progress() {
+    return this.call<ProgressView>('GET', ROUTES.progress);
+  }
+  leaderboard(slug: string, scope: BoardScope, period: BoardPeriod) {
+    const query = new URLSearchParams({ scope, period });
+    return this.call<BoardView>(
+      'GET',
+      ROUTES.leaderboard(slug) + '?' + query.toString(),
+    );
+  }
+  rosterSkills(sessionId: string, mode: ModeId) {
+    const query = new URLSearchParams({ mode });
+    return this.call<RosterSkill[]>(
+      'GET',
+      ROUTES.rosterSkills(sessionId) + '?' + query.toString(),
+    );
   }
 }
 

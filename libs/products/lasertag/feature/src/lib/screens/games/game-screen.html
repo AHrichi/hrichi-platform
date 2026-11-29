@@ -20,6 +20,15 @@
     @if (game.mine; as mine) {
       <section class="card" aria-labelledby="mine-title">
         <h2 id="mine-title">{{ t.game.mine }}</h2>
+        @if (mine.ratingDelta !== null) {
+          <p
+            class="rating"
+            [class.up]="mine.ratingDelta > 0"
+            [class.down]="mine.ratingDelta < 0"
+          >
+            {{ t.game.rating(signed(mine.ratingDelta)) }}
+          </p>
+        }
         <dl class="tiles">
           <div class="tile">
             <dt>{{ t.game.stats.score }}</dt>

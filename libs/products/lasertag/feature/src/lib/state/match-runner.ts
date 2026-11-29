@@ -14,6 +14,7 @@ import {
   simulate,
   summarize,
   teamsFor,
+  balanceTeams,
   type WeaponId,
 } from '@ah/products/lasertag/domain';
 import type { ArenaDot } from '../ui/arena-map';
@@ -26,6 +27,8 @@ export interface MatchSettings {
   readonly minutes: number;
   readonly bots: number;
   readonly weapon: WeaponId;
+  /** Skill points per roster entry, in order: deals balanced teams. */
+  readonly skills?: readonly number[];
 }
 
 export interface FeedLine {
@@ -136,7 +139,11 @@ export class MatchRunner {
       label: `Bot ${people.length + i + 1}`,
     }));
     const everyone = [...people, ...bots];
-    const teams = teamsFor(settings.mode, everyone.length);
+    const skills = settings.skills;
+    const teams =
+      settings.mode === 'team-deathmatch' && skills
+        ? balanceTeams(everyone.map((_, i) => ({ points: skills[i] ?? 0 })))
+        : teamsFor(settings.mode, everyone.length);
     const log = simulate({
       mode: settings.mode,
       durationS: settings.minutes * 60,

@@ -68,3 +68,21 @@ The gear doesn't exist yet. The full plan is [docs/laser-tag/poc-plan.md](../las
   - an expired guest's lines stay on scoreboards without a name;
   - a guest's code can't be claimed by someone who played in the same game, so two people's games never merge.
 - **New owner step before deploying:** create the R2 bucket `lasertag-logs`.
+
+## Addendum (2026-11-29): progress and leaderboards, P3
+
+- **Progress is computed, never stored.** XP, levels, badges and weekly challenges come from a player's games each time they're asked for. A rule change or a corrected game changes everyone's progress the same way, and nothing can drift.
+- **Skill uses OpenSkill** (`openskill`, MIT), the open TrueSkill-like model.
+  - There are two families: team games, and solo games (free-for-all and infection). Winning with a team and winning alone are different skills.
+  - The shown number is cautious, `max(0, mu − 3·sigma) × 40`. It starts at 0 and settles after a few games.
+  - Guests and bots count as newcomers in the rating maths and keep nothing.
+  - Each line stores the points its game moved, so the game page can say "Skill +12".
+- **Balanced teams:** staff can deal red and blue like a snake draft by skill. If the skills can't be fetched, the game still starts, unbalanced.
+- **Leaderboards rank players only:** this venue or the whole country; this week, this season (8 weeks, from 2026-11-02) or all time.
+  - The weekly board starts again every Monday, so a newcomer can lead something.
+  - Boards sum score columns copied out of the stats JSON (migration 0004) in one indexed query.
+  - The store returns at most 500 rows. A player ranked below 500 sees no "your place" row.
+- **Retention without dark patterns:**
+  - Nothing is bought: no paid boosts, loot boxes or streak-repair purchases.
+  - Challenges reset weekly, not daily, so nobody is pushed to come in every day.
+  - The share card shows the player's own numbers only, and they choose to share it.

@@ -109,4 +109,10 @@ export class GameScreen {
   protected clock(seconds: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
+
+  /** +12, −3, ±0: which way the game moved your skill. */
+  protected signed(delta: number): string {
+    const n = this.i18n.num(Math.abs(delta));
+    return delta > 0 ? `+${n}` : delta < 0 ? `−${n}` : `±${n}`;
+  }
 }

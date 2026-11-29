@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-29: **P1 (players, QR badges, check-in) and P2 (matches, stats, heat maps) are built and tested. P2 is on `feat/lasertag-p2-matches`, stacked on P1 (`feat/lasertag-p1-players`). Both wait for the owner's review; no PR is open.** Nothing is deployed.
+Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) are built and tested. They are stacked branches: P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All three wait for the owner's review; no PR is open.** Nothing is deployed.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p2-matches` (P1 is its base, `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p3-progress` (based on P2 `feat/lasertag-p2-matches`, which is based on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -38,7 +38,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | Plan, ADR-0033                       | **Done**                              |
 | P1 Players, QR and check-in          | **Built, tested, waiting for review** |
 | P2 Matches and stats                 | **Built, tested, waiting for review** |
-| P3 Progress and leaderboards         | Not started                           |
+| P3 Progress and leaderboards         | **Built, tested, waiting for review** |
 | P4 Friends, clans and transfers      | Not started                           |
 | P5 Bookings, fights, themes, coupons | Not started                           |
 | P6 Venue screens and demo            | Not started                           |
@@ -75,6 +75,27 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
   - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
   - three languages.
 
+**P3 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/progress/`):
+  - UTC weeks (from Monday) and 8-week seasons;
+  - XP per game, levels at 50·L·(L−1), 20 badges in three tiers, 8 weekly challenges (three a week, the same for everyone);
+  - OpenSkill ratings per family, snake-draft balancing, the five-attribute player card.
+- **Server and Worker:**
+  - every upload re-rates its players and stores each line's skill change;
+  - `GET /v1/me/progress`; `GET /v1/venues/:slug/leaderboard?scope=venue|country&period=week|season|all` (top 50 plus your own row);
+  - `GET /v1/sessions/:id/skills?mode=` for staff;
+  - migration 0004: the `skills` table, the score, tags and rating_delta columns with a backfill, a venue/start index.
+- **App:**
+  - My progress: level bar, a player card that flips, skill, challenges with progress bars, badges, and a share card (canvas PNG: Web Share, or a download);
+  - Leaderboard: two segmented controls, a podium, your place;
+  - Skill +N on the game page; a balance-teams checkbox at the counter;
+  - three languages.
+
+**Verified (2026-11-29, P3):** domain 51, server 43, edge 23, data-access 4, feature 15 tests; lint and the production build; e2e 5 of 5, twice in a row. The match flow now also opens My progress and the leaderboard, and axe is clean on both. A colour-contrast failure showed up once: axe caught the reward text in the middle of a fade-in. The fade is gone, and the animation now only scales.
+
+**Not checked for P3:** the screens at phone size, by eye, in Arabic. The share sheet on a real phone.
+
 **Verified (2026-11-29, P2):** domain 41, server 39, edge 22, feature 13 tests; lint, strict stylelint, production build (the game screens load on demand, 2–3 kB each), Worker bundle with the R2 binding; e2e 5 of 5, including a match from the counter to the player's My games with axe clean.
 
 **Verified (2026-11-27, P1):**
@@ -104,7 +125,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1 and P2. Then:
+The owner reviews P1, P2 and P3. Then:
 
 **Go-live steps (owner, once):**
 
@@ -113,4 +134,4 @@ The owner reviews P1 and P2. Then:
 3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
 4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
 
-**Then P3** (progress and leaderboards: XP and levels, badges, OpenSkill ratings and balanced teams, leaderboards, weekly challenges, player and share cards) on `feat/lasertag-p3-progress`, from P2.
+**Then P4** (friends, clans and transfers, team meetings) on `feat/lasertag-p4-social`, from P3.

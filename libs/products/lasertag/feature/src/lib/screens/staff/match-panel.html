@@ -15,6 +15,19 @@
         />
         <p class="hint">{{ t.modeHints[mode()] }}</p>
       </div>
+      @if (mode() === 'team-deathmatch') {
+        <div class="check">
+          <input
+            id="match-balance"
+            type="checkbox"
+            [checked]="balanced()"
+            (change)="balanced.set($any($event.target).checked)"
+            aria-describedby="match-balance-hint"
+          />
+          <label for="match-balance">{{ t.match.balance }}</label>
+          <p id="match-balance-hint" class="hint">{{ t.match.balanceHint }}</p>
+        </div>
+      }
       <div class="row">
         <div class="field">
           <label for="match-minutes">{{ t.match.minutes }}</label>
@@ -53,7 +66,7 @@
         <button
           ahButton
           type="button"
-          [disabled]="session().roster.length === 0"
+          [disabled]="session().roster.length === 0 || starting()"
           (click)="run()"
         >
           {{ t.match.run }}

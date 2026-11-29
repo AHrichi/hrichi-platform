@@ -18,6 +18,12 @@
     @if (session.player()) {
       <a routerLink="/badge" routerLinkActive="active">{{ t.app.badge }}</a>
       <a routerLink="/games" routerLinkActive="active">{{ t.app.games }}</a>
+      <a routerLink="/progress" routerLinkActive="active">{{
+        t.app.progress
+      }}</a>
+      <a routerLink="/leaderboard" routerLinkActive="active">{{
+        t.app.board
+      }}</a>
     }
     <a routerLink="/claim" routerLinkActive="active">{{ t.app.claim }}</a>
     @if (isStaff()) {

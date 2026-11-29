@@ -1,0 +1,170 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.progress.title }}</h1>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else if (view(); as v) {
+    <section class="card level" aria-labelledby="level-title">
+      <div class="level-head">
+        <h2 id="level-title" class="level-number">
+          {{ t.progress.level(i18n.num(v.level)) }}
+        </h2>
+        <span class="hint">
+          {{
+            t.progress.season(
+              i18n.num(v.season.number),
+              i18n.dateTime(v.season.end)
+            )
+          }}
+        </span>
+      </div>
+      <ah-progress-bar
+        variant="accent"
+        size="lg"
+        [value]="v.xp - v.levelStartXp"
+        [max]="v.nextLevelXp - v.levelStartXp"
+        [label]="t.progress.xp(i18n.num(v.xp), i18n.num(v.nextLevelXp))"
+      />
+      <p class="hint">
+        {{
+          t.progress.toNext(
+            i18n.num(v.nextLevelXp - v.xp),
+            i18n.num(v.level + 1)
+          )
+        }}
+      </p>
+      @if (v.xp === 0) {
+        <p class="lead">{{ t.progress.none }}</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="card-title">
+      <h2 id="card-title">{{ t.progress.card }}</h2>
+      <ah-flip-card
+        class="player-card"
+        [flipLabel]="t.progress.cardFlip"
+        [ariaLabel]="t.progress.card"
+      >
+        <div flip-front class="card-front">
+          <div class="overall">
+            <span class="overall-value">{{ i18n.num(v.card.overall) }}</span>
+            <span class="overall-label">{{
+              t.progress.attributes.overall
+            }}</span>
+          </div>
+          <dl class="attributes">
+            @for (a of attributes; track a) {
+              <div class="attribute">
+                <dt>{{ t.progress.attributes[a] }}</dt>
+                <dd>{{ i18n.num(v.card[a]) }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+        <div flip-back class="card-back">
+          <h3>{{ t.progress.cardBack }}</h3>
+          <p>{{ t.progress.cardHow }}</p>
+        </div>
+      </ah-flip-card>
+      <div class="skill">
+        <h3>{{ t.progress.skill }}</h3>
+        <dl class="tiles">
+          <div class="tile">
+            <dt>{{ t.progress.skillTeam }}</dt>
+            <dd>{{ i18n.num(v.skill.team) }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t.progress.skillSolo }}</dt>
+            <dd>{{ i18n.num(v.skill.solo) }}</dd>
+          </div>
+        </dl>
+        <p class="hint">{{ t.progress.skillHint }}</p>
+      </div>
+      <div class="actions">
+        <button ahButton="secondary" type="button" (click)="share()">
+          {{ t.progress.share }}
+        </button>
+        <a ahButton="ghost" routerLink="/leaderboard">{{ t.board.title }}</a>
+      </div>
+      @if (shareNote(); as note) {
+        <p class="status" role="status">{{ note }}</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="week-title">
+      <h2 id="week-title">{{ t.progress.week }}</h2>
+      <p class="hint">
+        {{ t.progress.weekEnds(i18n.dateTime(v.week.end)) }}
+      </p>
+      <ul class="challenges">
+        @for (c of v.week.challenges; track c.id) {
+          <li class="challenge" [class.done]="c.done">
+            <div class="challenge-head">
+              <span>{{ challenge(c.id, c.target) }}</span>
+              <span class="reward">
+                {{
+                  c.done
+                    ? t.progress.done
+                    : t.progress.reward(i18n.num(c.rewardXp))
+                }}
+              </span>
+            </div>
+            <ah-progress-bar
+              [variant]="c.done ? 'success' : 'primary'"
+              size="sm"
+              [value]="c.progress"
+              [max]="c.target"
+              [label]="challenge(c.id, c.target)"
+            />
+            <span class="hint" dir="ltr">
+              {{ i18n.num(c.progress) }} / {{ i18n.num(c.target) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="badges-title">
+      <div class="level-head">
+        <h2 id="badges-title">{{ t.progress.badges }}</h2>
+        <span class="hint">
+          {{
+            t.progress.earned(
+              i18n.num(earnedCount()),
+              i18n.num(badges().length)
+            )
+          }}
+        </span>
+      </div>
+      <ul class="badges">
+        @for (b of badges(); track b.id) {
+          @let copy = badgeCopy(b.id);
+          <li
+            class="badge"
+            [class]="'badge ' + b.tier"
+            [class.locked]="!b.earned"
+          >
+            <span class="medal" aria-hidden="true"></span>
+            <span class="badge-text">
+              <strong>{{ copy.name }}</strong>
+              <span class="hint">{{ copy.how }}</span>
+              <span class="badge-state">
+                {{ tier(b.tier) }} ·
+                @if (b.earned; as earned) {
+                  {{ t.progress.earnedOn(i18n.dateTime(earned.earnedAt)) }}
+                } @else {
+                  {{ t.progress.locked }}
+                }
+              </span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>
