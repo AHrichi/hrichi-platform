@@ -207,7 +207,7 @@ export const AR: BarqCopy = {
     roster: 'المسجلون',
     empty: 'لم يسجَّل أحد بعد.',
     release: 'حرّر المعدات',
-    releaseOf: (name: string) => `حرّر معدات ${name}`,
+    releaseOf: (name: string) => `حرّر المعدات: ${name}`,
     checkIn: 'سجّل',
     who: 'من يلعب؟',
     whoPlayer: 'لاعب لديه بطاقة',

@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) and P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) are built and tested. They are stacked branches: P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All four wait for the owner's review; no PR is open.** Nothing is deployed.
+Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) and P5 (bookings, coupons, clan fights, themes, the inbox) are built and tested. They are stacked branches: P5 `feat/lasertag-p5-bookings` on P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All five wait for the owner's review; no PR is open.** Nothing is deployed.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p4-social` (stacked: P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p5-bookings` (stacked: P5 on P4 `feat/lasertag-p4-social`, P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -40,7 +40,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P2 Matches and stats                 | **Built, tested, waiting for review** |
 | P3 Progress and leaderboards         | **Built, tested, waiting for review** |
 | P4 Friends, clans and transfers      | **Built, tested, waiting for review** |
-| P5 Bookings, fights, themes, coupons | Not started                           |
+| P5 Bookings, fights, themes, coupons | **Built, tested, waiting for review** |
 | P6 Venue screens and demo            | Not started                           |
 
 **P1 pieces:**
@@ -74,6 +74,47 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
   - the counter's match panel (segmented controls and steppers, a live arena map, pause, ten times faster, skip);
   - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
   - three languages.
+
+**P5 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/booking/`):
+  - the calendar and slots on the venue's fixed UTC offset (`FIRST_VENUE_BOOKING` holds placeholder hours and prices), booking rules and quotes;
+  - coupons and their rules (`couponProblem`, `priceWith`);
+  - clan fights (`proposalProblem`, `clanRecord`);
+  - themes by date with limited badges (`THEMES`, `themeOn`, `limitedBadges`).
+- **Design system:** four looks, `halloween`, `festive`, `summer` and `ramadan` (accent and focus ring only; contrast gate passed).
+- **Server and Worker:**
+  - slots, quotes, bookings with invites (friends or clan), cancelling, the counter's day and lookup by code;
+  - coupons by managers (hashed, audited);
+  - fights with a clan-war booking for both clans, and results by staff;
+  - the inbox, fed by friend, clan, meeting, booking and fight events;
+  - migration 0006, held to one storage contract (`runBookingContract`) on both stores.
+- **App:**
+  - Book, My bookings with the counter's QR, and the Inbox;
+  - Fights on the clan page;
+  - the counter panel (bookings, code lookup, fight results, coupons);
+  - the theme look and banner, and limited badges on My progress;
+  - the nav keeps four links and puts the rest under More;
+  - three languages.
+
+**Verified (2026-11-29, P5):**
+
+- Unit and component tests: domain 77, server 77, edge 40, data-access 4, feature 21. Lint, strict stylelint, the token build and the production build all pass.
+- End to end, 7 of 7, twice in a row:
+  - the manager makes a coupon at the counter;
+  - the player books tomorrow with it, gets the QR, and the counter finds the booking by its code;
+  - at phone width, the More menu, the inbox and My bookings work;
+  - axe is clean, with no CSP violations.
+- Bugs found and fixed:
+  - a percentage after an amount took a share of the full price;
+  - a campaign code whose dashed form reads as ten valid characters was looked up only as a personal code;
+  - the roster's "Release gear" buttons had names that didn't contain their visible text (P1, found once axe ran on the staff page).
+
+**Not checked for P5:**
+
+- The screens by eye in Arabic, and on a real phone.
+- Fights end to end in a browser.
+- The theme look on a day a theme is on (none is on today; unit tests cover the dates).
 
 **P4 pieces (2026-11-29):**
 
@@ -163,7 +204,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1 to P4. Then:
+The owner reviews P1 to P5. Then:
 
 **Go-live steps (owner, once):**
 
@@ -172,4 +213,4 @@ The owner reviews P1 to P4. Then:
 3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
 4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
 
-**Then P5** (bookings and slots, challenge and schedule a fight, coupons, themes by date, notifications) on `feat/lasertag-p5-bookings`, from P4.
+**Then P6** (venue lobby screen, AI match recap, the guardian flow, the demo script with the simulator, a Lighthouse and accessibility pass) on `feat/lasertag-p6-venue`, from P5. Before real bookings: the owner's real opening hours and prices replace `FIRST_VENUE_BOOKING`.

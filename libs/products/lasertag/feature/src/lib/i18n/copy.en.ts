@@ -221,7 +221,7 @@ export const EN = {
     roster: 'Checked in',
     empty: 'Nobody checked in yet.',
     release: 'Release gear',
-    releaseOf: (name: string) => `Release the gear of ${name}`,
+    releaseOf: (name: string) => `Release gear: ${name}`,
     checkIn: 'Check in',
     who: 'Who plays?',
     whoPlayer: 'A player with a badge',

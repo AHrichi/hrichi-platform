@@ -110,3 +110,29 @@ The gear doesn't exist yet. The full plan is [docs/laser-tag/poc-plan.md](../las
   - The board has markers, arrows and zones on a 0–1000 grid. It has no free text, so there's nothing to moderate.
   - Anything done by dragging can also be done with buttons and arrow keys (WCAG 2.5.7).
 - **CSP:** Chrome doesn't let an `http(s)` source cover `ws(s)` on another origin, so `prepare-hosting.mjs` lists the edge's WebSocket origin in `connect-src`. Only BARQ's edge is listed, to keep the header short.
+
+## Addendum (2026-11-29): bookings, fights, coupons and themes, P5
+
+- **The calendar:**
+  - Hour slots fall within each weekday's opening hours. Times are stored in UTC, with the venue's fixed offset (Tunisia is UTC+1 all year).
+  - Open play shares the 12 gear sets. A private slot belongs to one group, enforced by a database index as well as the code, and bills at least 6 players.
+  - Booking closes 30 minutes before the start and opens 30 days ahead.
+  - Hours and prices are placeholders the owner sets once the warehouse is rented (`FIRST_VENUE_BOOKING`). A venue settings table replaces them later.
+- **Payment is on site in the PoC.** A booking keeps the price it was quoted, coupons included. Cancelling is free until two hours before. Online payment (Flouci, Konnect) comes with the MVP.
+- **Invitations go to friends or the clan only**, never to someone you don't know.
+- **Coupons:**
+  - The kinds are percent off, an amount off, a free game, and a free package.
+  - Rules cover dates, off-peak hours, weekdays, slot type, party size, first visit, one player or one clan, total and per-player uses, and stacking. A percentage after another coupon is a percentage of what is still to pay.
+  - The server keeps a hash of each code; a code is shown once, when made. Managers make coupons, and each one is in the audit log.
+  - A code that doesn't apply stops the booking, so there's no surprise at the counter.
+  - Coupons use the general rate limit, not the sign-in one, because a price is re-quoted on every change. A personal code has 50 bits, and a campaign code is public by design.
+- **Clan fights:**
+  - An officer proposes up to three empty slots. An officer of the other clan picks one, and a private "clan war" booking is made with both clans invited.
+  - Staff record the result once the fight has started. Results count on both clans' records.
+- **Themes are data in the domain** (`THEMES`): dates (`MM-DD` each year, or full dates for moon holidays, to be confirmed by the venue), a design-system look, gear LED colours and a sound pack for the hub, featured modes, and a limited badge.
+  - The app works out today's theme itself and sets `data-look` on the shell. The four looks (halloween, festive, summer, ramadan) change only the accent and the focus ring, and pass the token build's contrast gate.
+  - Limited badges add no XP: missing one costs only the badge.
+  - Themes the venue adds itself come later, with the venue settings.
+- **The inbox is in-app only:** no push and no SMS in the PoC, so no cost and no phone numbers.
+  - Notices hold ids, handles, tags and times, never text someone typed. They are kept for two months.
+  - Reminders are worked out when the inbox is read, so nothing needs scheduling.

@@ -87,6 +87,7 @@ test.describe('BARQ', () => {
     await expectAccessible(page);
 
     // Signing out and back in uses the same passkey.
+    await page.getByText('More', { exact: true }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
     await expect(page).toHaveURL(/\/badge$/);
@@ -118,6 +119,8 @@ test.describe('BARQ', () => {
     browser,
     page,
   }) => {
+    // The venue's whole day in one story: claim, match, coupon, booking.
+    test.setTimeout(120_000);
     const csp = watchCsp(page);
     // The player, on their own phone.
     const player = await newPlayer(browser);
@@ -203,12 +206,13 @@ test.describe('BARQ', () => {
       player.page.getByRole('heading', { name: /^Level \d+$/ }),
     ).toBeVisible();
     await expect(
-      player.page.getByRole('region', { name: 'Badges' }),
+      player.page.getByRole('region', { name: 'Badges', exact: true }),
     ).toContainText(/\d+ of 20 earned/);
     await expectAccessible(player.page);
+    // The progress page's own link: the nav keeps it under More.
     await player.page
+      .getByRole('main')
       .getByRole('link', { name: 'Leaderboard' })
-      .first()
       .click();
     await expect(player.page.getByText('(you)')).toBeVisible();
     await expectAccessible(player.page);
@@ -226,6 +230,45 @@ test.describe('BARQ', () => {
     await signUp(friend.page, fresh('amira'));
     await friend.page.goto('/claim');
     await friend.page.getByLabel('Claim code').fill(guestCode);
+
+    // The manager makes a coupon at the counter; its code shows once.
+    await page.getByLabel('Label', { exact: true }).fill('Welcome ten');
+    await page.getByLabel('Type', { exact: true }).selectOption('amount');
+    await page.getByLabel('Value', { exact: true }).fill('10000');
+    await page.getByLabel('Campaign code (optional)').fill('BARQ-E2E-TEN');
+    await page.getByRole('button', { name: 'Make the coupon' }).click();
+    await expect(
+      page.getByText(/Made\. The code, shown only now: .*BARQ-E2E-TEN/),
+    ).toBeVisible();
+    await expectAccessible(page);
+
+    // The player books tomorrow with it, and gets the counter's QR.
+    await player.page.goto('/book');
+    await player.page.locator('.days button').nth(1).click();
+    await player.page.locator('.slot:not(:disabled)').first().click();
+    await player.page.getByLabel('Coupon codes').fill('barq-e2e-ten');
+    await expect(player.page.getByText('Discount: Welcome ten')).toBeVisible();
+    await expectAccessible(player.page);
+    await player.page.getByRole('button', { name: 'Book it' }).click();
+    await expect(
+      player.page.getByText('Show this at the counter'),
+    ).toBeVisible();
+    await expect(
+      player.page.getByRole('img', { name: /^Booking QR code BQ-/ }),
+    ).toBeVisible();
+    await expectAccessible(player.page);
+    const bookingCode = (
+      (await player.page.locator('.code').textContent()) ?? ''
+    ).trim();
+
+    // The counter finds it by that code.
+    await page.getByLabel('Booking code').fill(bookingCode);
+    await page.getByRole('button', { name: 'Find', exact: true }).click();
+    await expect(page.locator('.found')).toContainText(bookingCode);
+
+    // Back to the claim form the player had open.
+    await player.page.goto('/claim');
+    await player.page.getByLabel('Claim code').fill(guestCode);
 
     // Closing the session releases everyone.
     page.once('dialog', (dialog) => dialog.accept());
@@ -345,6 +388,29 @@ test.describe('BARQ', () => {
     expect(csp).toEqual([]);
     await tablet.close();
     await leader.context.close();
+  });
+
+  test('the inbox and the More menu work on a phone', async ({ browser }) => {
+    const phone = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+    });
+    const page = await phone.newPage();
+    await withPasskeys(page);
+    const csp = watchCsp(page);
+    await signUp(page, fresh('inbox'));
+    await page.getByText('More', { exact: true }).click();
+    await page.getByRole('link', { name: 'Friends' }).click();
+    await expect(page).toHaveURL(/\/friends$/);
+    // The menu closes once a link is followed.
+    await expect(page.getByRole('link', { name: 'My bookings' })).toBeHidden();
+    await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+    await expect(page.getByText('Nothing new.')).toBeVisible();
+    await expectAccessible(page);
+    await page.goto('/bookings');
+    await expect(page.getByText('No bookings yet.')).toBeVisible();
+    await expectAccessible(page);
+    expect(csp).toEqual([]);
+    await phone.close();
   });
 
   test('the app registers its service worker', async ({ page }) => {

@@ -190,12 +190,11 @@ export async function handleRequest(
   }
 
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  // Codes are guessed where they're typed: sign-in, claims, and coupons
-  // on a quote or a booking.
-  const auth =
-    request.method === 'POST' &&
-    (AUTH_ROUTES.has(url.pathname) ||
-      /^\/v1\/venues\/[a-z0-9-]{1,60}\/(quote|bookings)$/.test(url.pathname));
+  // Passkeys and short codes are guessed where they're typed: the stricter
+  // limit. Coupons stay under the general one: a personal code has 50 bits
+  // and a campaign code is public by design, while a price is re-quoted on
+  // every change of a booking.
+  const auth = request.method === 'POST' && AUTH_ROUTES.has(url.pathname);
   if (
     !(await allows(env.PER_IP, ip, 120, started)) ||
     (auth && !(await allows(env.AUTH, `auth:${ip}`, 20, started)))

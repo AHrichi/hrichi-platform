@@ -119,11 +119,16 @@ export function bookingMethods(ctx: BookingContext) {
     const visitedBefore = await repo.hasVisited(player.id, venue.id);
     const found: { code: string; row: CouponRow | null }[] = [];
     for (const typed of codes) {
-      const code =
-        normalizeCode(typed, PERSONAL_CODE_LENGTH) ?? campaignCode(typed);
-      const row = code
-        ? await repo.couponByHash(venue.id, await hashCode('coupon', code))
-        : null;
+      // "BARQ-E2E-TEN" without its dashes is ten characters a personal code
+      // could have: try both readings, personal first.
+      let row: CouponRow | null = null;
+      for (const code of [
+        normalizeCode(typed, PERSONAL_CODE_LENGTH),
+        campaignCode(typed),
+      ]) {
+        if (!code || row) continue;
+        row = await repo.couponByHash(venue.id, await hashCode('coupon', code));
+      }
       found.push({ code: typed.trim(), row });
     }
     const known = found.flatMap((f) => (f.row ? [f.row] : []));

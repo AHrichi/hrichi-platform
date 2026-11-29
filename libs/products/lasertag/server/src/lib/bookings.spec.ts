@@ -423,3 +423,25 @@ describe('the inbox', () => {
     expect((await w.service.progress(nour.token)).limited).toEqual([]);
   });
 });
+
+describe('coupon codes as typed', () => {
+  it('finds a campaign code that also reads as a personal code', async () => {
+    const w = await world();
+    const nour = await w.signUp('nour_7');
+    // Without dashes, BARQ-E2E-TEN is ten characters from the code alphabet.
+    await w.service.createCoupon(w.boss.token, SLUG, {
+      label: 'Ten off',
+      kind: 'amount',
+      value: 10_000,
+      code: 'BARQ-E2E-TEN',
+    });
+    const priced = await w.service.quote(nour.token, SLUG, {
+      start: SIX_PM,
+      kind: 'open',
+      party: 2,
+      codes: ['barq-e2e-ten'],
+    });
+    expect(priced.refused).toEqual([]);
+    expect(priced.total).toBe(20_000);
+  });
+});
