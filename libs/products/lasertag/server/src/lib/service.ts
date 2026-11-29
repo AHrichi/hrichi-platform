@@ -1,5 +1,8 @@
 import {
   AGE_POLICIES,
+  FIRST_VENUE_BOOKING,
+  limitedBadges,
+  localDay,
   moderate,
   type BoardPeriod,
   type BoardScope,
@@ -88,6 +91,8 @@ import type {
   MatchRow,
   PlayerRow,
 } from './repository';
+import { bookingMethods } from './bookings';
+import { inboxWriter } from './notices';
 import { socialMethods } from './social';
 
 export { ServiceError };
@@ -327,7 +332,15 @@ export function createService(deps: ServiceDeps) {
     return found;
   }
 
-  const social = socialMethods({ repo, now, caller, secret: deps.secret });
+  const notify = inboxWriter(repo, now);
+  const social = socialMethods({
+    repo,
+    now,
+    caller,
+    secret: deps.secret,
+    notify,
+  });
+  const bookings = bookingMethods({ repo, now, caller, notify });
 
   return {
     async signupStart(body: unknown): Promise<CeremonyStarted> {
@@ -1003,6 +1016,9 @@ export function createService(deps: ServiceDeps) {
           solo: skillPoints(solo.get(player.id) ?? NEW_SKILL),
         },
         season: seasonOf(now()),
+        limited: limitedBadges(games, (at) =>
+          localDay(new Date(at), FIRST_VENUE_BOOKING),
+        ),
       };
     },
 
@@ -1088,6 +1104,7 @@ export function createService(deps: ServiceDeps) {
     },
 
     ...social.methods,
+    ...bookings,
 
     /** The daily sweep: expired guests and abandoned ceremonies. */
     async sweep() {
@@ -1095,6 +1112,10 @@ export function createService(deps: ServiceDeps) {
       return {
         guests: await repo.deleteExpiredGuests(at),
         challenges: await repo.deleteChallengesBefore(at),
+        // The inbox keeps two months.
+        notices: await repo.deleteNoticesBefore(
+          new Date(now().getTime() - 60 * 86_400_000).toISOString(),
+        ),
       };
     },
   };

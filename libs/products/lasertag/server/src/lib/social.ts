@@ -3,6 +3,7 @@ import {
   can,
   canSetRole,
   clanCareer,
+  clanRecord,
   ClanCreateSchema,
   clanLevel,
   clanNameProblem,
@@ -39,6 +40,7 @@ import {
   transferWindow,
 } from '@ah/products/lasertag/domain';
 import { fail, parse } from './errors';
+import type { Notify } from './notices';
 import type { LasertagRepository, PlayerRow } from './repository';
 import {
   type ClanRequestRow,
@@ -60,6 +62,7 @@ interface SocialContext {
   readonly now: () => Date;
   readonly caller: (token: string | null) => Promise<PlayerRow>;
   readonly secret: string;
+  readonly notify: Notify;
 }
 
 /**
@@ -69,7 +72,13 @@ interface SocialContext {
  * they meet the data.
  */
 export function socialMethods(ctx: SocialContext) {
-  const { repo, now, caller } = ctx;
+  const { repo, now, caller, notify } = ctx;
+
+  async function officersOf(clanId: string): Promise<string[]> {
+    return (await repo.membersOf(clanId))
+      .filter((m) => can(m.role, 'decide-requests'))
+      .map((m) => m.playerId);
+  }
   const iso = () => now().toISOString();
 
   async function handleOf(id: string): Promise<string> {
@@ -133,6 +142,7 @@ export function socialMethods(ctx: SocialContext) {
           points: p,
           level: clanLevel(p),
           recruiting: c.recruiting,
+          record: clanRecord(c.id, await repo.fightsOfClan(c.id)),
         };
       }),
     );
@@ -172,6 +182,7 @@ export function socialMethods(ctx: SocialContext) {
       fail('JOIN_REFUSED', 409, 'Already in a clan', 'in-clan');
     }
     await repo.closeRequestsOf(playerId, iso());
+    await notify([playerId], 'clan-joined', { tag: clan.tag });
   }
 
   async function meetingView(
@@ -258,6 +269,7 @@ export function socialMethods(ctx: SocialContext) {
         existing.requestedBy === other.id
       ) {
         await repo.putFriendship({ ...existing, acceptedAt: iso() });
+        await notify([other.id], 'friend-accepted', { who: player.handle });
       } else if (!existing) {
         const mine = await repo.friendshipsOf(player.id);
         if (mine.length >= FRIENDS_MAX) {
@@ -270,6 +282,7 @@ export function socialMethods(ctx: SocialContext) {
           createdAt: iso(),
           acceptedAt: null,
         });
+        await notify([other.id], 'friend-request', { who: player.handle });
       }
       return methods.friends(token);
     },
@@ -289,6 +302,7 @@ export function socialMethods(ctx: SocialContext) {
         fail('NOT_FOUND', 404, 'No request from this player');
       }
       await repo.putFriendship({ ...existing, acceptedAt: iso() });
+      await notify([otherId], 'friend-accepted', { who: player.handle });
       return methods.friends(token);
     },
 
@@ -491,6 +505,10 @@ export function socialMethods(ctx: SocialContext) {
           decidedAt: null,
           decision: null,
         });
+        await notify(await officersOf(clan.id), 'clan-request', {
+          who: player.handle,
+          tag: clan.tag,
+        });
       }
       return methods.myClan(token);
     },
@@ -525,6 +543,7 @@ export function socialMethods(ctx: SocialContext) {
           decidedAt: null,
           decision: null,
         });
+        await notify([other.id], 'clan-invite', { tag: clan.tag });
       }
       return methods.clan(token, clan.tag);
     },
@@ -789,6 +808,13 @@ export function socialMethods(ctx: SocialContext) {
         createdAt: iso(),
       };
       await repo.insertMeeting(row);
+      await notify(
+        (await repo.membersOf(clan.id))
+          .map((m) => m.playerId)
+          .filter((id) => id !== player.id),
+        'meeting-planned',
+        { meetingId: row.id, tag: clan.tag, start: row.startsAt },
+      );
       await repo.setRsvp({
         meetingId: row.id,
         playerId: player.id,

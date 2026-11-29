@@ -1,5 +1,6 @@
 import type { PlayerCard, RatingFamily } from './rating';
 import type { Progression } from './progression';
+import type { LimitedBadge } from '../booking/themes';
 import type { Season } from './calendar';
 
 /** Friends and clan boards rank the caller among people they know. */
@@ -19,6 +20,8 @@ export interface ProgressView extends Progression {
   readonly card: PlayerCard;
   readonly skill: Readonly<Record<RatingFamily, number>>;
   readonly season: Season;
+  /** Badges a game during a theme earned, once per theme and year. */
+  readonly limited: readonly LimitedBadge[];
 }
 
 export interface BoardRow {

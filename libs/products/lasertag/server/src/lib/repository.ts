@@ -13,6 +13,7 @@ import type {
   Venue,
 } from '@ah/products/lasertag/domain';
 
+import type { BookingRepository } from './booking-repository';
 import type { SocialRepository } from './social-repository';
 
 /** Rows as the service sees them; a store maps them to its own tables. */
@@ -163,7 +164,8 @@ export interface AuditRow {
  * step; the uniqueness rules (handles, one active check-in per vest and per
  * wearer) live in the store, so two staff phones can't both win a race.
  */
-export interface LasertagRepository extends SocialRepository {
+export interface LasertagRepository
+  extends SocialRepository, BookingRepository {
   insertPlayer(row: PlayerRow): Promise<'ok' | 'handle-taken'>;
   playerById(id: string): Promise<PlayerRow | null>;
   playerByHandleKey(key: string): Promise<PlayerRow | null>;

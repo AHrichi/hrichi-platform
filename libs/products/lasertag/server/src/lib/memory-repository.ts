@@ -23,6 +23,14 @@ import type {
   StaffRow,
 } from './repository';
 import type {
+  BookingInviteRow,
+  BookingRow,
+  CouponRow,
+  FightRow,
+  NoticeRow,
+  RedemptionRow,
+} from './booking-repository';
+import type {
   ClanDecision,
   ClanRequestRow,
   ClanRow,
@@ -70,6 +78,12 @@ export class MemoryRepository implements LasertagRepository {
   private readonly reports: ReportRow[] = [];
   private readonly meetings = new Map<string, MeetingRow>();
   private readonly rsvps = new Map<string, RsvpRow>();
+  private readonly bookings = new Map<string, BookingRow>();
+  private bookingInvites: BookingInviteRow[] = [];
+  private redemptions: RedemptionRow[] = [];
+  private readonly coupons = new Map<string, CouponRow>();
+  private readonly fights = new Map<string, FightRow>();
+  private notices: NoticeRow[] = [];
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
@@ -563,6 +577,188 @@ export class MemoryRepository implements LasertagRepository {
   }
   async rsvpsOf(meetingId: string) {
     return [...this.rsvps.values()].filter((r) => r.meetingId === meetingId);
+  }
+
+  async slotUses(venueId: string, from: string, to: string) {
+    const uses = new Map<
+      string,
+      { kind: 'open' | 'private' | null; players: number }
+    >();
+    for (const b of this.bookings.values()) {
+      if (b.venueId !== venueId || b.status !== 'confirmed') continue;
+      if (b.start < from || b.start >= to) continue;
+      const use = uses.get(b.start) ?? { kind: null, players: 0 };
+      uses.set(b.start, {
+        kind:
+          use.kind === 'private' || b.kind === 'private' ? 'private' : 'open',
+        players: use.players + b.party,
+      });
+    }
+    return uses;
+  }
+  async insertBooking(
+    row: BookingRow,
+    invites: readonly BookingInviteRow[],
+    redemptions: readonly RedemptionRow[],
+  ) {
+    for (const b of this.bookings.values()) {
+      if (b.venueId === row.venueId && b.code === row.code)
+        return 'conflict' as const;
+      if (
+        row.kind === 'private' &&
+        b.status === 'confirmed' &&
+        b.kind === 'private' &&
+        b.venueId === row.venueId &&
+        b.start === row.start
+      ) {
+        return 'conflict' as const;
+      }
+    }
+    this.bookings.set(row.id, row);
+    this.bookingInvites.push(...invites);
+    this.redemptions.push(...redemptions);
+    return 'ok' as const;
+  }
+  async bookingById(id: string) {
+    return this.bookings.get(id) ?? null;
+  }
+  async bookingByCode(venueId: string, code: string) {
+    for (const b of this.bookings.values()) {
+      if (b.venueId === venueId && b.code === code) return b;
+    }
+    return null;
+  }
+  async bookingsOf(playerId: string, from: string) {
+    const invited = new Set(
+      this.bookingInvites
+        .filter((i) => i.playerId === playerId)
+        .map((i) => i.bookingId),
+    );
+    return [...this.bookings.values()]
+      .filter(
+        (b) => (b.ownerId === playerId || invited.has(b.id)) && b.start >= from,
+      )
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+  async bookingsAt(venueId: string, from: string, to: string) {
+    return [...this.bookings.values()]
+      .filter((b) => b.venueId === venueId && b.start >= from && b.start < to)
+      .sort(
+        (a, b) =>
+          a.start.localeCompare(b.start) ||
+          a.createdAt.localeCompare(b.createdAt),
+      );
+  }
+  async invitesOf(bookingId: string) {
+    return this.bookingInvites.filter((i) => i.bookingId === bookingId);
+  }
+  async setInvite(row: BookingInviteRow) {
+    this.bookingInvites = [
+      ...this.bookingInvites.filter(
+        (i) => !(i.bookingId === row.bookingId && i.playerId === row.playerId),
+      ),
+      row,
+    ];
+  }
+  async cancelBooking(id: string, at: string) {
+    const b = this.bookings.get(id);
+    if (!b || b.status !== 'confirmed') return false;
+    this.bookings.set(id, { ...b, status: 'cancelled', cancelledAt: at });
+    this.redemptions = this.redemptions.filter((r) => r.bookingId !== id);
+    return true;
+  }
+  async hasVisited(playerId: string, venueId: string) {
+    const booked = [...this.bookings.values()].some(
+      (b) =>
+        b.ownerId === playerId &&
+        b.venueId === venueId &&
+        b.status === 'confirmed',
+    );
+    const played = this.matchLines.some(
+      (l) =>
+        l.wearer?.kind === 'player' &&
+        l.wearer.id === playerId &&
+        this.matches.get(l.matchId)?.venueId === venueId,
+    );
+    return booked || played;
+  }
+
+  async insertCoupon(row: CouponRow) {
+    for (const c of this.coupons.values()) {
+      if (
+        c.venueId === row.venueId &&
+        c.codeHash === row.codeHash &&
+        c.active
+      ) {
+        return 'taken' as const;
+      }
+    }
+    this.coupons.set(row.id, row);
+    return 'ok' as const;
+  }
+  async couponByHash(venueId: string, hash: string) {
+    for (const c of this.coupons.values()) {
+      if (c.venueId === venueId && c.codeHash === hash && c.active) return c;
+    }
+    return null;
+  }
+  async couponsOf(venueId: string) {
+    return [...this.coupons.values()]
+      .filter((c) => c.venueId === venueId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async couponById(id: string) {
+    return this.coupons.get(id) ?? null;
+  }
+  async setCouponActive(id: string, active: boolean) {
+    const c = this.coupons.get(id);
+    if (c) this.coupons.set(id, { ...c, active });
+  }
+  async couponUses(couponId: string, playerId: string) {
+    const uses = this.redemptions.filter((r) => r.couponId === couponId);
+    return {
+      total: uses.length,
+      mine: uses.filter((r) => r.playerId === playerId).length,
+    };
+  }
+
+  async insertFight(row: FightRow) {
+    this.fights.set(row.id, row);
+  }
+  async fightById(id: string) {
+    return this.fights.get(id) ?? null;
+  }
+  async fightsOfClan(clanId: string) {
+    return [...this.fights.values()]
+      .filter((f) => f.challengerId === clanId || f.challengedId === clanId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async updateFight(id: string, change: Partial<FightRow>) {
+    const f = this.fights.get(id);
+    if (f) this.fights.set(id, { ...f, ...change });
+  }
+
+  async insertNotices(rows: readonly NoticeRow[]) {
+    this.notices.push(...rows);
+  }
+  async noticesOf(playerId: string, limit: number) {
+    return this.notices
+      .filter((n) => n.playerId === playerId)
+      .sort(
+        (a, b) =>
+          b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
+      )
+      .slice(0, limit);
+  }
+  async markNoticesRead(playerId: string, at: string) {
+    this.notices = this.notices.map((n) =>
+      n.playerId === playerId && !n.readAt ? { ...n, readAt: at } : n,
+    );
+  }
+  async deleteNoticesBefore(at: string) {
+    const before = this.notices.length;
+    this.notices = this.notices.filter((n) => n.createdAt >= at);
+    return before - this.notices.length;
   }
 
   async audit(row: AuditRow) {

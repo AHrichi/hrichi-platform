@@ -8,7 +8,7 @@ import { sha256Hex } from './crypto';
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const CODE_LENGTH = 10;
 
-export type CodeKind = 'guest-claim' | 'recovery';
+export type CodeKind = 'guest-claim' | 'recovery' | 'coupon';
 
 /** A new code, from the platform's secure random numbers. */
 export function newCode(length = CODE_LENGTH): string {

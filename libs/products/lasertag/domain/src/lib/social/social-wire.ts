@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import type { ClanRecord } from '../booking/fights';
 import type { CareerLine, ClanRole, TransferWindow } from './clans';
 
 /** Bodies and answers for friends, clans, chat and meetings (P4). */
@@ -69,6 +70,8 @@ export interface ClanSummary {
   readonly points: number;
   readonly level: number;
   readonly recruiting: boolean;
+  /** Fights played: wins, losses and draws. */
+  readonly record: ClanRecord;
 }
 
 export interface ClanMemberView {
