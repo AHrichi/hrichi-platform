@@ -113,6 +113,11 @@ async function route(
   if (path === '/v1/recovery/finish') return s.recoveryFinish(body);
   if (path === '/v1/me') return s.me(token);
   if (path === '/v1/me/claim') return s.claimGuest(token, body);
+  if (path === '/v1/me/matches') return s.myMatches(token);
+  if (path === '/v1/me/career') return s.career(token);
+  const match = /^\/v1\/matches\/([0-9a-f-]{36})(\/log)?$/.exec(path);
+  if (match && !match[2]) return s.match(token, match[1]);
+  if (match) return s.attachLog(token, match[1], async () => undefined);
   if (path === venue) return s.venue(token, slug);
   if (path === `${venue}/staff-claim`) return s.staffClaim(token, slug, body);
   if (path === `${venue}/recovery`) return s.issueRecovery(token, slug, body);
@@ -125,6 +130,8 @@ async function route(
   if (session && !session[2]) return s.session(token, session[1]);
   if (session?.[2] === '/close') return s.closeSession(token, session[1]);
   if (session?.[2] === '/checkins') return s.checkIn(token, session[1], body);
+  if (session?.[2] === '/matches')
+    return s.uploadMatch(token, session[1], body);
   const release = /^\/v1\/checkins\/([0-9a-f-]{36})$/.exec(path);
   if (release) return s.release(token, release[1]);
   throw new ServiceError('NOT_FOUND', 404, `No route ${method} ${path}`);

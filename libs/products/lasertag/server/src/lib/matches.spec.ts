@@ -212,6 +212,20 @@ describe('matches', () => {
     expect(view.players[1]).toMatchObject({ kind: 'player', you: true });
   });
 
+  it('refuses a claim by someone who played alongside the guest', async () => {
+    const { service, boss, nour, guest, sessionId, clock } =
+      await venueWithPlayers();
+    await service.uploadMatch(
+      boss.token,
+      sessionId,
+      upload(new Date(clock.getTime() + 60_000).toISOString()).body,
+    );
+    await service.closeSession(boss.token, sessionId);
+    expect(
+      await refusal(service.claimGuest(nour.token, { code: guest.claimCode })),
+    ).toBe('GUEST_TOGETHER');
+  });
+
   it('stores the raw log where staff of the venue may', async () => {
     const { service, repo, boss, nour, sessionId, clock } =
       await venueWithPlayers();

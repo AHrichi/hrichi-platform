@@ -33,6 +33,16 @@ export const LASERTAG_ROUTES: Routes = [
         loadComponent: () =>
           import('./screens/staff/staff-screen').then((m) => m.StaffScreen),
       },
+      {
+        path: 'games',
+        loadComponent: () =>
+          import('./screens/games/games-screen').then((m) => m.GamesScreen),
+      },
+      {
+        path: 'games/:id',
+        loadComponent: () =>
+          import('./screens/games/game-screen').then((m) => m.GameScreen),
+      },
       { path: '**', redirectTo: '' },
     ],
   },

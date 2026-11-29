@@ -528,6 +528,20 @@ export function createService(deps: ServiceDeps) {
       if (await repo.hasActiveCheckIn({ kind: 'guest', id: guest.id })) {
         fail('GUEST_PLAYING', 409, 'Claim after the game');
       }
+      // Someone who played in the same game as the guest is someone else:
+      // two players' games must never merge into one account.
+      const theirs = await repo.matchesOf(
+        { kind: 'guest', id: guest.id },
+        1000,
+      );
+      const mine = new Set(
+        (await repo.matchesOf({ kind: 'player', id: player.id }, 1000)).map(
+          (m) => m.match.id,
+        ),
+      );
+      if (theirs.some((m) => mine.has(m.match.id))) {
+        fail('GUEST_TOGETHER', 409, 'You played alongside this guest');
+      }
       if (!(await repo.claimGuest(guest.id, player.id))) {
         fail('CODE_INVALID', 422, 'This code was already used');
       }

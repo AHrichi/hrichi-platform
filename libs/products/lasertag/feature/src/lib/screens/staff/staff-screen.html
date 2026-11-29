@@ -182,6 +182,16 @@
             </div>
           </form>
 
+          @if (desk.venue(); as venue) {
+            @if (map(); as map) {
+              <lt-match-panel
+                [session]="current"
+                [gear]="venue.gear"
+                [map]="map"
+              />
+            }
+          }
+
           <h3>{{ t.staff.roster }}</h3>
           @if (current.roster.length === 0) {
             <p class="hint">{{ t.staff.empty }}</p>

@@ -71,6 +71,7 @@ export type ErrorCode =
   | 'BADGE_INVALID'
   | 'CODE_INVALID'
   | 'GUEST_PLAYING'
+  | 'GUEST_TOGETHER'
   | 'MATCH_INVALID'
   | 'GEAR_UNKNOWN'
   | 'CHECKIN_REFUSED';

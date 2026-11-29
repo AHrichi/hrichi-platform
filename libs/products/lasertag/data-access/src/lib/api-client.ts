@@ -1,5 +1,11 @@
 import {
   type Answer,
+  type Career,
+  type MatchListItem,
+  type MatchLog,
+  type MatchUpload,
+  type MatchView,
+  type UploadedMatch,
   type CeremonyStarted,
   type CheckInBody,
   type ErrorCode,
@@ -75,7 +81,13 @@ export class LasertagApi {
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
           ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        // A RawJson body is sent as it is: a match log, already serialised.
+        body:
+          body === undefined
+            ? undefined
+            : body instanceof RawJson
+              ? body.text
+              : JSON.stringify(body),
       });
     } catch {
       throw new ApiError('OFFLINE', 0, 'BARQ can’t be reached');
@@ -166,4 +178,29 @@ export class LasertagApi {
   release(checkInId: string) {
     return this.call<SessionView>('DELETE', ROUTES.checkIn(checkInId));
   }
+  uploadMatch(sessionId: string, upload: MatchUpload) {
+    return this.call<UploadedMatch>('POST', ROUTES.matches(sessionId), upload);
+  }
+  /** The raw log, after the summary: kept for audits and recomputes. */
+  putMatchLog(path: string, log: MatchLog) {
+    return this.call<{ stored: boolean }>(
+      'PUT',
+      path,
+      new RawJson(JSON.stringify(log)),
+    );
+  }
+  match(id: string) {
+    return this.call<MatchView>('GET', ROUTES.match(id));
+  }
+  myMatches() {
+    return this.call<MatchListItem[]>('GET', ROUTES.myMatches);
+  }
+  career() {
+    return this.call<Career>('GET', ROUTES.career);
+  }
+}
+
+/** JSON already serialised, sent without a second stringify. */
+export class RawJson {
+  constructor(readonly text: string) {}
 }

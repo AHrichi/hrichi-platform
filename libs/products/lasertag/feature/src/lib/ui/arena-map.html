@@ -1,0 +1,77 @@
+<svg
+  class="arena"
+  role="img"
+  [attr.aria-label]="label()"
+  [attr.viewBox]="viewBox()"
+  preserveAspectRatio="xMidYMid meet"
+  dir="ltr"
+>
+  <rect
+    class="floor"
+    x="0"
+    y="0"
+    [attr.width]="size().widthM"
+    [attr.height]="size().lengthM"
+  />
+  @for (cell of cells(); track $index) {
+    <rect
+      class="heat"
+      [attr.x]="cell.x"
+      [attr.y]="cell.y"
+      [attr.width]="cell.size"
+      [attr.height]="cell.size"
+      [attr.fill-opacity]="cell.opacity"
+    />
+  }
+  @for (zone of layout().zones; track zone.id) {
+    <rect
+      class="zone"
+      [attr.x]="zone.x"
+      [attr.y]="zone.y"
+      [attr.width]="zone.w"
+      [attr.height]="zone.h"
+    />
+  }
+  @for (wall of layout().walls; track $index) {
+    <line
+      class="wall"
+      [attr.x1]="wall.a.x"
+      [attr.y1]="wall.a.y"
+      [attr.x2]="wall.b.x"
+      [attr.y2]="wall.b.y"
+    />
+  }
+  @for (dot of dots(); track dot.slot) {
+    @switch (dot.team) {
+      @case ('blue') {
+        <rect
+          class="dot blue"
+          [class.you]="dot.you"
+          [attr.x]="dot.x - 0.5"
+          [attr.y]="dot.y - 0.5"
+          width="1"
+          height="1"
+        />
+      }
+      @case ('infected') {
+        <polygon
+          class="dot infected"
+          [class.you]="dot.you"
+          [attr.points]="triangle(dot.x, dot.y)"
+        />
+      }
+      @default {
+        <circle
+          class="dot"
+          [class.red]="dot.team === 'red'"
+          [class.solo]="dot.team === 'solo'"
+          [class.human]="dot.team === 'human'"
+          [class.you]="dot.you"
+          [attr.cx]="dot.x"
+          [attr.cy]="dot.y"
+          r="0.55"
+        />
+      }
+    }
+  }
+</svg>

@@ -1,0 +1,117 @@
+.back {
+  color: var(--color-accent-default);
+  font-weight: var(--font-weight-medium);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tile {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.tile dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.tile dd {
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zones li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+.rivals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.rivals dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.rivals dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-200);
+}
+
+th,
+td {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border-default);
+  text-align: start;
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+tr.you {
+  background: var(--color-accent-subtle);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.mvp {
+  margin-inline-start: var(--space-1);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-subtle);
+  color: var(--color-text-default);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-bold);
+}

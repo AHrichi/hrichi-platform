@@ -16,6 +16,7 @@ import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
 import { QrCode } from '../../ui/qr-code';
 import { ScanField } from '../../ui/scan-field';
+import { MatchPanel } from './match-panel';
 
 type Who = 'player' | 'guest';
 
@@ -27,6 +28,7 @@ type Who = 'player' | 'guest';
 @Component({
   selector: 'lt-staff-screen',
   imports: [
+    MatchPanel,
     AhAlert,
     AhButton,
     AhSegmentedControl,
