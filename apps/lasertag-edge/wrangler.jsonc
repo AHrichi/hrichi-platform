@@ -19,8 +19,8 @@
     {
       "binding": "DB",
       "database_name": "lasertag-edge",
-      // Not created yet: deploy.mjs skips the Worker while this is all zeros.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created by the owner on 2026-11-29 (Western Europe).
+      "database_id": "b0dd9039-6ae9-4bc4-956c-7e9b82b6170e",
       "migrations_dir": "migrations",
     },
   ],

@@ -246,7 +246,7 @@ The owner reviews P1 to P6. Then:
 
 **Go-live steps (owner, once):**
 
-1. `pnpm wrangler d1 create lasertag-edge --location weur`, then put the id in `apps/lasertag-edge/wrangler.jsonc`.
+1. ~~`pnpm wrangler d1 create lasertag-edge --location weur`, then put the id in `apps/lasertag-edge/wrangler.jsonc`.~~ Done 2026-11-29: the database exists and its id is in the config, so CI deploys the Worker from the next merge to `main`.
 2. `wrangler secret put LASERTAG_TOKEN_SECRET` (32+ characters) and `LASERTAG_BOOTSTRAP_CODE` (12+ characters).
 3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
 4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
