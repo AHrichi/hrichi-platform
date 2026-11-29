@@ -74,7 +74,15 @@ export type ErrorCode =
   | 'GUEST_TOGETHER'
   | 'MATCH_INVALID'
   | 'GEAR_UNKNOWN'
-  | 'CHECKIN_REFUSED';
+  | 'CHECKIN_REFUSED'
+  | 'CLAN_INVALID'
+  | 'CLAN_TAKEN'
+  | 'JOIN_REFUSED'
+  | 'ROLE_REFUSED'
+  | 'FRIEND_REFUSED'
+  | 'MESSAGE_BLOCKED'
+  | 'CHAT_MINOR'
+  | 'MEETING_INVALID';
 
 /** A name or check-in problem, or which part of a match upload disagrees. */
 export type ErrorDetail = NameProblem | CheckInProblem | (string & {});

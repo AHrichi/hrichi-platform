@@ -18,3 +18,8 @@ export * from './lib/progress/calendar';
 export * from './lib/progress/progression';
 export * from './lib/progress/rating';
 export * from './lib/progress/views';
+export * from './lib/social/board-ticket';
+export * from './lib/social/clans';
+export * from './lib/social/moderation';
+export * from './lib/social/social-wire';
+export * from './lib/social/tactics';

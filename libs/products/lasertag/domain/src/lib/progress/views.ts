@@ -2,10 +2,16 @@ import type { PlayerCard, RatingFamily } from './rating';
 import type { Progression } from './progression';
 import type { Season } from './calendar';
 
-export type BoardScope = 'venue' | 'country';
+/** Friends and clan boards rank the caller among people they know. */
+export type BoardScope = 'venue' | 'country' | 'friends' | 'clan';
 export type BoardPeriod = 'week' | 'season' | 'all';
 
-export const BOARD_SCOPES: readonly BoardScope[] = ['venue', 'country'];
+export const BOARD_SCOPES: readonly BoardScope[] = [
+  'venue',
+  'country',
+  'friends',
+  'clan',
+];
 export const BOARD_PERIODS: readonly BoardPeriod[] = ['week', 'season', 'all'];
 
 /** What `/v1/me/progress` answers. */
