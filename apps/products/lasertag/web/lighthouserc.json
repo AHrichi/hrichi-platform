@@ -1,0 +1,75 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "pnpm exec nx run product-lasertag:serve-static --output-style=stream",
+      "startServerReadyPattern": "Serving .*4315",
+      "startServerReadyTimeout": 600000,
+      "url": [
+        "http://localhost:4315/",
+        "http://localhost:4315/join",
+        "http://localhost:4315/recover",
+        "http://localhost:4315/claim",
+        "http://localhost:4315/lobby"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "throttlingMethod": "devtools"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": [
+          "error",
+          {
+            "minScore": 0.75,
+            "aggregationMethod": "median-run"
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 1
+          }
+        ],
+        "categories:best-practices": [
+          "error",
+          {
+            "minScore": 0.95
+          }
+        ],
+        "categories:seo": [
+          "error",
+          {
+            "minScore": 1
+          }
+        ],
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 4500,
+            "aggregationMethod": "median"
+          }
+        ],
+        "total-blocking-time": [
+          "warn",
+          {
+            "maxNumericValue": 300,
+            "aggregationMethod": "median"
+          }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.05,
+            "aggregationMethod": "pessimistic"
+          }
+        ]
+      },
+      "$comment": "Measured 2026-11-29 under devtools throttling: performance 78-88, LCP 3.1-4.2 s on the pages without sign-in, CLS 0, TBT 0; accessibility, best practices and SEO 100. The budget holds today's level; the 2 s LCP target is still open (the shared libraries are most of the first load)."
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": "dist/.lighthouse/lasertag"
+    }
+  }
+}

@@ -136,3 +136,30 @@ The gear doesn't exist yet. The full plan is [docs/laser-tag/poc-plan.md](../las
 - **The inbox is in-app only:** no push and no SMS in the PoC, so no cost and no phone numbers.
   - Notices hold ids, handles, tags and times, never text someone typed. They are kept for two months.
   - Reminders are worked out when the inbox is read, so nothing needs scheduling.
+
+## Addendum (2026-11-29): venue screens, recaps, guardians and the demo, P6
+
+- **The lobby screen** (`/lobby`) is a window of the counter's own browser, put on a TV as a second screen.
+  - It follows the counter over a BroadcastChannel: the next game with free seats, then live scores, the kill feed and calls (first tag, streaks of three or more, infections), then the result and the MVP.
+  - Nothing leaves the machine, so it works without internet, as the venue hub will on the venue's own network. It needs no sign-in and has no buttons.
+  - Calls are announced politely to screen readers and don't animate under reduced motion.
+- **Match recaps** are written in the domain from the player's own facts (`recapFacts`, `recapLines`), in three languages, and work offline.
+  - For adults, when the assistant Worker is configured, a "commentator" can retell the same facts through the `barq-recap` profile (ADR-0031).
+  - That profile has no tools, its context schema drops unknown keys, and it gets numbers only: no names and nothing about other players.
+  - Minors never get the AI version.
+- **The guardian flow:** an adult makes a child's account (a minor from 7 years old, six at most per guardian), with consent recorded alongside the version of the words agreed to (`guardian_links`, migration 0007, and the audit log).
+  - The guardian can show the child's rotating badge from their own phone, or give the child's phone a passkey with a one-time code (the recovery flow).
+  - The guardian sees the child's games and progress.
+  - Withdrawing consent erases the account: every table that names the player, in one transaction. Games stay on scoreboards without a name.
+  - The launch blocker stands: law 2004-63, art. 28, also asks for the family judge's authorisation for anyone under 18. A lawyer confirms before real children sign up.
+- **BARQ is no longer built with Native Federation.**
+  - It was scaffolded as a federation remote, but nothing loads it as one (it isn't in the shell's remote registry).
+  - Its shared libraries were loaded one after another: nine waves, and a first paint at 10 seconds under Lighthouse's throttling.
+  - It now uses Angular's application builder directly, with its routes in the first bundle and the initial chunk preloaded. First paint is at 3.1–4.2 seconds.
+  - If the portfolio ever embeds BARQ, it becomes a remote again, with preloading for its shared bundles.
+- **Lighthouse budget** (`apps/products/lasertag/web/lighthouserc.json`, `nx run product-lasertag:lighthouse`) covers the pages that open without sign-in.
+  - Accessibility 100, best practices 95 or more, SEO 100.
+  - Performance 75 or more, and the largest content within 4.5 seconds.
+  - The 2-second target for the largest content is still open: the shared libraries make up most of the first load.
+- **Signed-in screens are checked by the e2e suite:** all 13 are opened in Arabic at phone width, each axe-clean with no sideways scroll.
+- **The demo script** is in [demo.md](../laser-tag/demo.md).

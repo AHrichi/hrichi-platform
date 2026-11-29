@@ -1,5 +1,4 @@
 import type { Routes } from '@angular/router';
-import { BadgeScreen } from './screens/badge/badge-screen';
 import { ClaimScreen } from './screens/claim/claim-screen';
 import { WelcomeScreen } from './screens/welcome/welcome-screen';
 import { BarqShell } from './shell/barq-shell';
@@ -20,7 +19,14 @@ export const LASERTAG_ROUTES: Routes = [
     component: BarqShell,
     children: [
       { path: '', component: WelcomeScreen },
-      { path: 'badge', component: BadgeScreen },
+      // The service worker keeps every screen on the phone, so the badge
+      // still opens offline though it loads on demand.
+      {
+        path: 'badge',
+        loadComponent: () =>
+          import('./screens/badge/badge-screen').then((m) => m.BadgeScreen),
+      },
+      // A guest's QR opens here: in the first bundle, it draws at once.
       { path: 'claim', component: ClaimScreen },
       {
         path: 'join',

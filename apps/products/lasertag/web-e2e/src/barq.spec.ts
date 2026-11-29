@@ -180,13 +180,27 @@ test.describe('BARQ', () => {
     await page.getByRole('button', { name: 'Check in', exact: true }).click();
     await expect(page.getByText('Already checked in.')).toBeVisible();
 
+    // The lobby TV: a second window of the counter's browser.
+    const lobby = await page.context().newPage();
+    await lobby.goto('/lobby');
+    await expect(
+      lobby.getByRole('heading', { name: 'BARQ lobby' }),
+    ).toBeVisible();
+    await expectAccessible(lobby);
+
     // A match: the simulator plays every slot, the counter skips to the end.
     await page.getByRole('button', { name: 'Start the match' }).click();
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    await expect(
+      lobby.getByRole('heading', { name: 'Scoreboard' }),
+    ).toBeVisible();
+    await expectAccessible(lobby);
     await page.getByRole('button', { name: 'Skip to the end' }).click();
     await expect(
       page.getByText('Match saved.', { exact: false }),
     ).toBeVisible();
+    await expect(lobby.getByText(/^MVP: /)).toBeVisible();
+    await lobby.close();
 
     // The player finds it in My games, with their own stats and heat map.
     await player.page.goto('/games');
@@ -198,6 +212,9 @@ test.describe('BARQ', () => {
     await expect(
       player.page.getByRole('img', { name: /^You spent \d+ % of the game/ }),
     ).toBeVisible();
+    await expect(
+      player.page.getByRole('region', { name: 'Your recap' }),
+    ).toContainText('Up for the rematch?');
     await expectAccessible(player.page);
 
     // The game moved them up: XP, a first badge, and a place on the board.
@@ -388,6 +405,80 @@ test.describe('BARQ', () => {
     expect(csp).toEqual([]);
     await tablet.close();
     await leader.context.close();
+  });
+
+  test('a guardian makes a child’s account and shows the child’s badge', async ({
+    browser,
+  }) => {
+    const parent = await newPlayer(browser);
+    const csp = watchCsp(parent.page);
+    await signUp(parent.page, fresh('mama'), '1985');
+    await parent.page.goto('/family');
+    await parent.page.getByLabel('Their handle').fill(fresh('kid'));
+    await parent.page.getByLabel('Their first name').fill('Yassine');
+    await parent.page.getByLabel('Birth year').fill('2016');
+    await parent.page.getByLabel('I give my consent').check();
+    await parent.page.getByRole('button', { name: 'Make the account' }).click();
+    await expect(
+      parent.page.getByRole('heading', { name: 'Yassine' }),
+    ).toBeVisible();
+    await parent.page.getByRole('button', { name: 'Show their badge' }).click();
+    await expect(
+      parent.page.getByRole('img', { name: /^Badge QR code of @kid_/ }),
+    ).toBeVisible();
+    await parent.page
+      .getByRole('button', { name: 'A code for their phone' })
+      .click();
+    await expect(
+      parent.page.getByText(/type .*[0-9A-Z]{5}-[0-9A-Z]{5}/),
+    ).toBeVisible();
+    await expectAccessible(parent.page);
+    expect(csp).toEqual([]);
+    await parent.context.close();
+  });
+
+  test('every screen reads right to left and passes axe on a phone, in Arabic', async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const phone = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+    });
+    const page = await phone.newPage();
+    await withPasskeys(page);
+    const csp = watchCsp(page);
+    await signUp(page, fresh('arabi'));
+    await page.getByRole('radio', { name: 'العربية' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    for (const path of [
+      '/',
+      '/badge',
+      '/games',
+      '/progress',
+      '/leaderboard',
+      '/friends',
+      '/clan',
+      '/book',
+      '/bookings',
+      '/inbox',
+      '/family',
+      '/claim',
+      '/lobby',
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      // Nothing wider than the phone: no sideways scroll.
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBeLessThanOrEqual(1);
+      await expectAccessible(page);
+    }
+    expect(csp).toEqual([]);
+    await phone.close();
   });
 
   test('the inbox and the More menu work on a phone', async ({ browser }) => {

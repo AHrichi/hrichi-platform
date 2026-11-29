@@ -2,11 +2,18 @@
 // temporary folder, the migrations applied, and test-only values in an env
 // file, so the run never depends on a developer's .dev.vars or old data.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const config = 'apps/lasertag-edge/wrangler.jsonc';
+// The real config, with roomy rate limits: every test signs up from the
+// same address, and the run is faster than a person. Written beside the
+// original so its relative paths hold; git-ignored.
+const config = 'apps/lasertag-edge/wrangler.e2e.jsonc';
+const real = readFileSync('apps/lasertag-edge/wrangler.jsonc', 'utf8');
+const roomy = real.replace(/"limit": \d+/g, '"limit": 5000');
+if (roomy === real) throw new Error('No rate limits found to raise for e2e');
+writeFileSync(config, roomy);
 const state = mkdtempSync(join(tmpdir(), 'lasertag-e2e-'));
 const envFile = join(state, 'e2e.env');
 writeFileSync(

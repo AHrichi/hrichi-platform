@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) and P5 (bookings, coupons, clan fights, themes, the inbox) are built and tested. They are stacked branches: P5 `feat/lasertag-p5-bookings` on P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All five wait for the owner's review; no PR is open.** Nothing is deployed.
+Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) P5 (bookings, coupons, clan fights, themes, the inbox) and P6 (the lobby TV, match recaps, the guardian flow, the demo script, a Lighthouse and accessibility pass) are built and tested: the PoC plan is complete. They are stacked branches: P6 `feat/lasertag-p6-venue` on P5 `feat/lasertag-p5-bookings` on P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All six wait for the owner's review; no PR is open.** Nothing is deployed.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p5-bookings` (stacked: P5 on P4 `feat/lasertag-p4-social`, P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p6-venue` (stacked: P6 on P5 `feat/lasertag-p5-bookings`, P5 on P4 `feat/lasertag-p4-social`, P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -41,7 +41,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P3 Progress and leaderboards         | **Built, tested, waiting for review** |
 | P4 Friends, clans and transfers      | **Built, tested, waiting for review** |
 | P5 Bookings, fights, themes, coupons | **Built, tested, waiting for review** |
-| P6 Venue screens and demo            | Not started                           |
+| P6 Venue screens and demo            | **Built, tested, waiting for review** |
 
 **P1 pieces:**
 
@@ -74,6 +74,44 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
   - the counter's match panel (segmented controls and steppers, a live arena map, pause, ten times faster, skip);
   - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
   - three languages.
+
+**P6 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/venue-screens/`):
+  - recap facts and lines, and the `barq-recap` assistant profile (no tools, facts only);
+  - the guardian rules (`guardianProblem`, `CONSENT_VERSION`);
+  - the lobby's messages and calls (`lobbyCall`).
+- **Server, Worker and assistant:**
+  - children with recorded consent, a passkey code for the child's phone, the child's games and progress, and erasure (`erasePlayer` clears every table that names the player);
+  - migration 0007, held to one storage contract (`runGuardianContract`) on both stores;
+  - the assistant Worker serves `barq-recap` to BARQ's origins.
+- **App:**
+  - the lobby TV (`/lobby`, outside the app frame), opened from the counter, following it over a BroadcastChannel;
+  - the recap on the game page (with the AI commentator for adults when `assistantUrl` is set);
+  - Family (More → Family);
+  - the sign-up page points under-13s to Family.
+- **Build:** BARQ is now a plain Angular application, no longer a Native Federation remote. Its routes are in the first bundle and the initial chunk is preloaded. `nx run product-lasertag:lighthouse` checks the pages that open without sign-in.
+- **Demo:** [demo.md](demo.md), a 15-minute script on the simulator.
+
+**Verified (2026-11-29, P6):**
+
+- Unit and component tests: domain 84, server 84, edge 43, data-access 4, feature 24, assistant-edge 8. Lint, strict stylelint and the production builds pass.
+- End to end, 9 of 9, twice in a row:
+  - the lobby TV follows a match from the counter's second window;
+  - the recap shows on the game page;
+  - a guardian makes a child's account, shows the badge and gets a phone code;
+  - all 13 screens open in Arabic at phone width, axe-clean and with no sideways scroll;
+  - no CSP violations.
+  - The e2e Worker now runs with roomy rate limits (`wrangler.e2e.jsonc`, written by `start-edge.mjs` and git-ignored): every test signs up from one address.
+- Lighthouse, devtools throttling:
+  - accessibility, best practices and SEO 100 on every page checked;
+  - performance 78–86, the largest content in 3.3–4.2 s (it was 10–12 s before leaving federation), no layout shift, no blocking time.
+  - The 2-second target is still open.
+
+**Not checked for P6:**
+
+- The AI commentator end to end: it needs the assistant Worker with a model key. The request it sends is unit-tested.
+- The lobby on a real TV and second screen, and the screens by eye on a real phone.
 
 **P5 pieces (2026-11-29):**
 
@@ -204,7 +242,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1 to P5. Then:
+The owner reviews P1 to P6. Then:
 
 **Go-live steps (owner, once):**
 
@@ -213,4 +251,4 @@ The owner reviews P1 to P5. Then:
 3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
 4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
 
-**Then P6** (venue lobby screen, AI match recap, the guardian flow, the demo script with the simulator, a Lighthouse and accessibility pass) on `feat/lasertag-p6-venue`, from P5. Before real bookings: the owner's real opening hours and prices replace `FIRST_VENUE_BOOKING`.
+**Then, after the PoC:** the owner decides how to merge the six stacked branches (one PR each, in order, or one squashed PR), runs the go-live steps, and gives the real opening hours and prices (they replace `FIRST_VENUE_BOOKING`). The MVP plan (ESP32 gear, online payment, push, the venue dashboard, the parent view, an Android release) is §5 of [poc-plan.md](poc-plan.md). The two launch blockers stay first.
