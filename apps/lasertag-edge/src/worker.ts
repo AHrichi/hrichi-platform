@@ -133,6 +133,8 @@ const AUTH_ROUTES = new Set([
   '/v1/recovery/start',
   '/v1/recovery/finish',
   '/v1/me/claim',
+  // Making a child's account, like signing up.
+  '/v1/me/children',
 ]);
 
 /**
@@ -340,6 +342,22 @@ async function dispatch(
   }
   if (get && path === '/v1/me/clan') return s.myClan(token);
   if (get && path === '/v1/me/bookings') return s.myBookings(token);
+  if (path === '/v1/me/children') {
+    if (get) return s.children(token);
+    if (post) return s.addChild(token, await body());
+  }
+  const child =
+    /^\/v1\/me\/children\/([0-9a-f-]{36})(\/device-code|\/progress|\/games)?$/.exec(
+      path,
+    );
+  if (child) {
+    const [, id, rest = ''] = child;
+    if (post && rest === '/device-code') return s.childDeviceCode(token, id);
+    if (get && rest === '/progress') return s.childProgress(token, id);
+    if (get && rest === '/games') return s.childGames(token, id);
+    if (del && rest === '') return s.removeChild(token, id);
+    return NOT_FOUND;
+  }
   if (get && path === '/v1/me/fights') return s.fights(token);
   if (get && path === '/v1/me/inbox') return s.inbox(token);
   if (post && path === '/v1/me/inbox/read') return s.readInbox(token);

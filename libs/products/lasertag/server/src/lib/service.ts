@@ -92,6 +92,7 @@ import type {
   PlayerRow,
 } from './repository';
 import { bookingMethods } from './bookings';
+import { guardianMethods } from './guardian';
 import { inboxWriter } from './notices';
 import { socialMethods } from './social';
 
@@ -332,7 +333,58 @@ export function createService(deps: ServiceDeps) {
     return found;
   }
 
+  /** A player's progress: theirs, or a child's for their guardian. */
+  async function progressOf(player: PlayerRow): Promise<ProgressView> {
+    const entries = await repo.matchesOf(
+      { kind: 'player', id: player.id },
+      2000,
+    );
+    const games: ProgressEntry[] = entries.map(({ match, line }) => ({
+      matchId: match.id,
+      at: match.startedAt,
+      mode: match.mode,
+      durationS: match.durationS,
+      won: line.won,
+      stats: line.stats,
+    }));
+    const [team, solo] = await Promise.all([
+      repo.skillsOf([player.id], 'team'),
+      repo.skillsOf([player.id], 'solo'),
+    ]);
+    return {
+      ...progression(games, now()),
+      card: playerCard(games),
+      skill: {
+        team: skillPoints(team.get(player.id) ?? NEW_SKILL),
+        solo: skillPoints(solo.get(player.id) ?? NEW_SKILL),
+      },
+      season: seasonOf(now()),
+      limited: limitedBadges(games, (at) =>
+        localDay(new Date(at), FIRST_VENUE_BOOKING),
+      ),
+    };
+  }
+
+  /** A player's last fifty games, newest first. */
+  async function gamesOf(player: PlayerRow): Promise<MatchListItem[]> {
+    const entries = await repo.matchesOf({ kind: 'player', id: player.id }, 50);
+    return entries.map(({ match, line }) => ({
+      id: match.id,
+      startedAt: match.startedAt,
+      mode: match.mode,
+      durationS: match.durationS,
+      team: line.team,
+      placement: line.stats.placement,
+      players: match.slotCount,
+      tags: line.stats.tags,
+      deaths: line.stats.deaths,
+      score: line.stats.score,
+      won: line.won,
+    }));
+  }
+
   const notify = inboxWriter(repo, now);
+  const guardian = guardianMethods({ repo, now, caller, progressOf, gamesOf });
   const social = socialMethods({
     repo,
     now,
@@ -953,25 +1005,10 @@ export function createService(deps: ServiceDeps) {
     },
 
     async myMatches(token: string | null): Promise<MatchListItem[]> {
-      const player = await caller(token);
-      const entries = await repo.matchesOf(
-        { kind: 'player', id: player.id },
-        50,
-      );
-      return entries.map(({ match, line }) => ({
-        id: match.id,
-        startedAt: match.startedAt,
-        mode: match.mode,
-        durationS: match.durationS,
-        team: line.team,
-        placement: line.stats.placement,
-        players: match.slotCount,
-        tags: line.stats.tags,
-        deaths: line.stats.deaths,
-        score: line.stats.score,
-        won: line.won,
-      }));
+      return gamesOf(await caller(token));
     },
+
+    ...guardian,
 
     async career(token: string | null): Promise<Career> {
       const player = await caller(token);
@@ -991,35 +1028,7 @@ export function createService(deps: ServiceDeps) {
 
     /** XP, level, badges, this week's challenges, the card and skill. */
     async progress(token: string | null): Promise<ProgressView> {
-      const player = await caller(token);
-      const entries = await repo.matchesOf(
-        { kind: 'player', id: player.id },
-        2000,
-      );
-      const games: ProgressEntry[] = entries.map(({ match, line }) => ({
-        matchId: match.id,
-        at: match.startedAt,
-        mode: match.mode,
-        durationS: match.durationS,
-        won: line.won,
-        stats: line.stats,
-      }));
-      const [team, solo] = await Promise.all([
-        repo.skillsOf([player.id], 'team'),
-        repo.skillsOf([player.id], 'solo'),
-      ]);
-      return {
-        ...progression(games, now()),
-        card: playerCard(games),
-        skill: {
-          team: skillPoints(team.get(player.id) ?? NEW_SKILL),
-          solo: skillPoints(solo.get(player.id) ?? NEW_SKILL),
-        },
-        season: seasonOf(now()),
-        limited: limitedBadges(games, (at) =>
-          localDay(new Date(at), FIRST_VENUE_BOOKING),
-        ),
-      };
+      return progressOf(await caller(token));
     },
 
     /**

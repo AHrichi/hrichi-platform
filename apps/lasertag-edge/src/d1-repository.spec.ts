@@ -7,12 +7,18 @@ import {
 import {
   runRepositoryContract,
   runBookingContract,
+  runGuardianContract,
   runSocialContract,
 } from '@ah/products/lasertag/server/testing';
 import { sqliteD1 } from '../tests/sqlite-d1';
 import { D1LasertagRepository } from './d1-repository';
 
 runRepositoryContract('D1', () => new D1LasertagRepository(sqliteD1()), {
+  describe,
+  it,
+  expect,
+});
+runGuardianContract('D1', () => new D1LasertagRepository(sqliteD1()), {
   describe,
   it,
   expect,

@@ -687,3 +687,66 @@ describe('lasertag-edge booking routes', () => {
     expect(off.json.data?.['active']).toBe(false);
   });
 });
+
+describe('lasertag-edge guardian routes', () => {
+  it('makes a child account, issues a phone code, and erases it', async () => {
+    const { call: shared, passkeys } = setup();
+    const call = (
+      method: string,
+      path: string,
+      body?: unknown,
+      token?: string,
+    ) =>
+      shared(method, path, body, token, { 'cf-connecting-ip': '203.0.113.10' });
+    const start = await call('POST', '/v1/signup/start', {
+      handle: 'mama_1',
+      displayName: 'Mama',
+      birthYear: 1985,
+      language: 'ar',
+      country: 'TN',
+    });
+    const done = await call('POST', '/v1/signup/finish', {
+      challengeId: start.json.data?.['challengeId'],
+      credential: fakeCredential('cred-mama', passkeys.lastChallenge()),
+    });
+    const token = done.json.data?.['token'] as string;
+    const made = await call(
+      'POST',
+      '/v1/me/children',
+      {
+        handle: 'yassine_10',
+        displayName: 'Yassine',
+        birthYear: 2016,
+        language: 'ar',
+        consent: true,
+        consentVersion: 'tn-2026-11',
+      },
+      token,
+    );
+    expect(made.status).toBe(200);
+    const id = made.json.data?.['id'] as string;
+    const code = await call(
+      'POST',
+      `/v1/me/children/${id}/device-code`,
+      undefined,
+      token,
+    );
+    expect(code.json.data?.['code']).toMatch(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
+    const progress = await call(
+      'GET',
+      `/v1/me/children/${id}/progress`,
+      undefined,
+      token,
+    );
+    expect(progress.json.data?.['level']).toBe(1);
+    const erased = await call(
+      'DELETE',
+      `/v1/me/children/${id}`,
+      undefined,
+      token,
+    );
+    expect(erased.json.data).toEqual({ erased: true });
+    const list = await call('GET', '/v1/me/children', undefined, token);
+    expect(list.json.data).toEqual([]);
+  });
+});

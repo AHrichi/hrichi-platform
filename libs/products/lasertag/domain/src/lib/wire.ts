@@ -85,7 +85,8 @@ export type ErrorCode =
   | 'MEETING_INVALID'
   | 'BOOKING_REFUSED'
   | 'COUPON_INVALID'
-  | 'FIGHT_REFUSED';
+  | 'FIGHT_REFUSED'
+  | 'GUARDIAN_REFUSED';
 
 /** A name or check-in problem, or which part of a match upload disagrees. */
 export type ErrorDetail = NameProblem | CheckInProblem | (string & {});

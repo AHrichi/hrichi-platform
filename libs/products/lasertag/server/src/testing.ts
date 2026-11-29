@@ -621,3 +621,4 @@ export function runRepositoryContract(
 }
 export { runSocialContract } from './social-contract';
 export { runBookingContract } from './booking-contract';
+export { runGuardianContract } from './guardian-contract';

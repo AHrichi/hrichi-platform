@@ -27,7 +27,14 @@ import type {
   RecoveryRow,
   SkillRow,
   StaffRow,
+  GuardianLinkRow,
 } from '@ah/products/lasertag/server';
+
+interface GuardianSql {
+  guardian_id: string;
+  consent_version: string;
+  consented_at: string;
+}
 
 /** The part of Cloudflare's D1 binding this store uses. */
 export interface D1Result<T = Record<string, unknown>> {
@@ -905,6 +912,121 @@ export class D1LasertagRepository
       tags: r.tags,
       score: r.score,
     }));
+  }
+
+  async insertChild(child: PlayerRow, link: GuardianLinkRow) {
+    try {
+      await this.db.batch([
+        this.db
+          .prepare(
+            `INSERT INTO players (id, handle, handle_key, display_name, language, country, birth_year, minor, badge_key, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            child.id,
+            child.handle,
+            child.handleKey,
+            child.displayName,
+            child.language,
+            child.country,
+            child.birthYear,
+            child.minor ? 1 : 0,
+            child.badgeKey,
+            child.createdAt,
+          ),
+        this.db
+          .prepare(
+            'INSERT INTO guardian_links (child_id, guardian_id, consent_version, consented_at) VALUES (?, ?, ?, ?)',
+          )
+          .bind(
+            link.childId,
+            link.guardianId,
+            link.consentVersion,
+            link.consentedAt,
+          ),
+      ]);
+      return 'ok' as const;
+    } catch (error) {
+      if (isUnique(error)) return 'handle-taken' as const;
+      throw error;
+    }
+  }
+  async childrenOf(guardianId: string) {
+    const rows = await this.all<PlayerSql & GuardianSql>(
+      `SELECT p.*, g.guardian_id, g.consent_version, g.consented_at
+       FROM guardian_links g JOIN players p ON p.id = g.child_id
+       WHERE g.guardian_id = ? ORDER BY p.created_at`,
+      guardianId,
+    );
+    return rows.map((r) => ({
+      player: player(r),
+      link: {
+        childId: r.id,
+        guardianId: r.guardian_id,
+        consentVersion: r.consent_version,
+        consentedAt: r.consented_at,
+      },
+    }));
+  }
+  async guardianLinkOf(childId: string) {
+    const r = await this.first<GuardianSql & { child_id: string }>(
+      'SELECT * FROM guardian_links WHERE child_id = ?',
+      childId,
+    );
+    return r
+      ? {
+          childId: r.child_id,
+          guardianId: r.guardian_id,
+          consentVersion: r.consent_version,
+          consentedAt: r.consented_at,
+        }
+      : null;
+  }
+  /** Every table that names the player, in one transaction. */
+  async erasePlayer(id: string) {
+    const statements: [string, ...unknown[]][] = [
+      [
+        "UPDATE match_players SET wearer_kind = NULL, wearer_id = NULL, label = 'Player' WHERE wearer_kind = 'player' AND wearer_id = ?",
+        id,
+      ],
+      [
+        "DELETE FROM checkins WHERE wearer_kind = 'player' AND wearer_id = ?",
+        id,
+      ],
+      [
+        'DELETE FROM coupon_redemptions WHERE player_id = ? OR booking_id IN (SELECT id FROM bookings WHERE owner_id = ?)',
+        id,
+        id,
+      ],
+      [
+        'DELETE FROM booking_invites WHERE player_id = ? OR booking_id IN (SELECT id FROM bookings WHERE owner_id = ?)',
+        id,
+        id,
+      ],
+      ['DELETE FROM bookings WHERE owner_id = ?', id],
+      [
+        'DELETE FROM message_reports WHERE player_id = ? OR message_id IN (SELECT id FROM clan_messages WHERE player_id = ?)',
+        id,
+        id,
+      ],
+      ['DELETE FROM clan_messages WHERE player_id = ?', id],
+      ['DELETE FROM meeting_rsvps WHERE player_id = ?', id],
+      ['DELETE FROM clan_requests WHERE player_id = ?', id],
+      ['DELETE FROM clan_members WHERE player_id = ?', id],
+      ['DELETE FROM friendships WHERE low_id = ? OR high_id = ?', id, id],
+      ['DELETE FROM notices WHERE player_id = ?', id],
+      ['DELETE FROM skills WHERE player_id = ?', id],
+      ['DELETE FROM recoveries WHERE player_id = ?', id],
+      ['DELETE FROM venue_staff WHERE player_id = ?', id],
+      ['DELETE FROM passkeys WHERE player_id = ?', id],
+      ['DELETE FROM guardian_links WHERE child_id = ?', id],
+      ['DELETE FROM players WHERE id = ?', id],
+    ];
+    await this.db.batch(
+      statements.map(([sql, ...values]) =>
+        this.db.prepare(sql).bind(...values),
+      ),
+    );
   }
 
   async audit(row: AuditRow) {

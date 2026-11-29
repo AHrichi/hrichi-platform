@@ -30,6 +30,7 @@ import type {
   NoticeRow,
   RedemptionRow,
 } from './booking-repository';
+import type { GuardianLinkRow } from './guardian-repository';
 import type {
   ClanDecision,
   ClanRequestRow,
@@ -62,7 +63,7 @@ export class MemoryRepository implements LasertagRepository {
   private readonly venues: Venue[];
   private readonly maps: ArenaMap[];
   private readonly gear: Gear[];
-  private readonly staff: StaffRow[] = [];
+  private staff: StaffRow[] = [];
   private readonly guests = new Map<string, GuestRow>();
   private readonly recoveries = new Map<string, RecoveryRow>();
   private readonly sessions = new Map<string, PlaySession>();
@@ -75,7 +76,7 @@ export class MemoryRepository implements LasertagRepository {
   private memberships: MembershipRow[] = [];
   private readonly clanRequests = new Map<string, ClanRequestRow>();
   private readonly messages = new Map<string, MessageRow>();
-  private readonly reports: ReportRow[] = [];
+  private reports: ReportRow[] = [];
   private readonly meetings = new Map<string, MeetingRow>();
   private readonly rsvps = new Map<string, RsvpRow>();
   private readonly bookings = new Map<string, BookingRow>();
@@ -84,6 +85,7 @@ export class MemoryRepository implements LasertagRepository {
   private readonly coupons = new Map<string, CouponRow>();
   private readonly fights = new Map<string, FightRow>();
   private notices: NoticeRow[] = [];
+  private readonly guardianLinks = new Map<string, GuardianLinkRow>();
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
@@ -759,6 +761,65 @@ export class MemoryRepository implements LasertagRepository {
     const before = this.notices.length;
     this.notices = this.notices.filter((n) => n.createdAt >= at);
     return before - this.notices.length;
+  }
+
+  async insertChild(child: PlayerRow, link: GuardianLinkRow) {
+    const result = await this.insertPlayer(child);
+    if (result === 'ok') this.guardianLinks.set(child.id, link);
+    return result;
+  }
+  async childrenOf(guardianId: string) {
+    return [...this.guardianLinks.values()]
+      .filter((l) => l.guardianId === guardianId)
+      .flatMap((link) => {
+        const player = this.players.get(link.childId);
+        return player ? [{ player, link }] : [];
+      });
+  }
+  async guardianLinkOf(childId: string) {
+    return this.guardianLinks.get(childId) ?? null;
+  }
+  async erasePlayer(id: string) {
+    this.players.delete(id);
+    for (const [key, p] of this.passkeys)
+      if (p.playerId === id) this.passkeys.delete(key);
+    for (const [key, r] of this.recoveries)
+      if (r.playerId === id) this.recoveries.delete(key);
+    this.staff = this.staff.filter((s) => s.playerId !== id);
+    this.checkIns = this.checkIns.filter(
+      (c) => !(c.wearer.kind === 'player' && c.wearer.id === id),
+    );
+    for (const [key, f] of this.friends)
+      if (f.low === id || f.high === id) this.friends.delete(key);
+    this.memberships = this.memberships.filter((m) => m.playerId !== id);
+    for (const [key, r] of this.clanRequests)
+      if (r.playerId === id) this.clanRequests.delete(key);
+    for (const [key, m] of this.messages)
+      if (m.playerId === id) this.messages.delete(key);
+    this.reports = this.reports.filter((r) => r.playerId !== id);
+    for (const [key, r] of this.rsvps)
+      if (r.playerId === id) this.rsvps.delete(key);
+    const owned = new Set(
+      [...this.bookings.values()]
+        .filter((b) => b.ownerId === id)
+        .map((b) => b.id),
+    );
+    for (const bookingId of owned) this.bookings.delete(bookingId);
+    this.bookingInvites = this.bookingInvites.filter(
+      (i) => i.playerId !== id && !owned.has(i.bookingId),
+    );
+    this.redemptions = this.redemptions.filter(
+      (r) => r.playerId !== id && !owned.has(r.bookingId),
+    );
+    this.notices = this.notices.filter((n) => n.playerId !== id);
+    for (const key of [...this.skills.keys()])
+      if (key.startsWith(`${id}:`)) this.skills.delete(key);
+    this.guardianLinks.delete(id);
+    this.matchLines = this.matchLines.map((l) =>
+      l.wearer?.kind === 'player' && l.wearer.id === id
+        ? { ...l, wearer: null, label: 'Player' }
+        : l,
+    );
   }
 
   async audit(row: AuditRow) {
