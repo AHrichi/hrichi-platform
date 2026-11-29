@@ -1,4 +1,10 @@
-import { badgeToken, FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
+import {
+  badgeToken,
+  FIRST_VENUE_SLUG,
+  simulate,
+  summarize,
+  teamsFor,
+} from '@ah/products/lasertag/domain';
 import { createService } from '@ah/products/lasertag/server';
 import {
   fakeCredential,
@@ -13,7 +19,16 @@ const SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
 
 function setup() {
   const db = sqliteD1();
+  const stored = new Map<string, string>();
   const env: Env = {
+    LOGS: {
+      async put(key, value) {
+        stored.set(
+          key,
+          typeof value === 'string' ? value : await new Response(value).text(),
+        );
+      },
+    },
     DB: db,
     LASERTAG_TOKEN_SECRET: SECRET,
     LASERTAG_BOOTSTRAP_CODE: 'local-warehouse-claim',
@@ -61,7 +76,7 @@ function setup() {
       },
     };
   };
-  return { env, call, passkeys, lines };
+  return { env, call, passkeys, lines, stored };
 }
 
 describe('lasertag-edge', () => {
@@ -249,5 +264,122 @@ describe('lasertag-edge', () => {
     expect(log).toContain('POST /v1/sessions/:id/checkins');
     expect(log).not.toContain('nour');
     expect(log).not.toContain(sessionId);
+  });
+
+  it('takes a match, streams its log to R2, and shows it to its player', async () => {
+    const { call, passkeys, stored } = setup();
+    const signUp = async (handle: string) => {
+      const start = await call('POST', '/v1/signup/start', {
+        handle,
+        displayName: handle,
+        birthYear: 1999,
+        language: 'en',
+        country: 'TN',
+      });
+      const done = await call('POST', '/v1/signup/finish', {
+        challengeId: start.json.data?.['challengeId'],
+        credential: fakeCredential(`cred-${handle}`, passkeys.lastChallenge()),
+      });
+      return done.json.data as unknown as {
+        token: string;
+        badgeKey: string;
+        player: { id: string };
+      };
+    };
+    const boss = await signUp('boss_1');
+    await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/staff-claim`,
+      { code: 'local-warehouse-claim' },
+      boss.token,
+    );
+    const venue = await call(
+      'GET',
+      `/v1/venues/${FIRST_VENUE_SLUG}`,
+      undefined,
+      boss.token,
+    );
+    const maps = venue.json.data?.['maps'] as { id: string }[];
+    const gear = venue.json.data?.['gear'] as { id: string; label: string }[];
+    const opened = await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/sessions`,
+      { mapId: maps[0].id },
+      boss.token,
+    );
+    const sessionId = (opened.json.data?.['session'] as { id: string }).id;
+    const nour = await signUp('nour_7');
+    await call(
+      'POST',
+      `/v1/sessions/${sessionId}/checkins`,
+      {
+        badge: await badgeToken(nour.badgeKey, nour.player.id, new Date()),
+        gear: 'V-01',
+      },
+      boss.token,
+    );
+
+    const vest = gear.find((g) => g.label === 'V-01')?.id ?? null;
+    const slots = teamsFor('free-for-all', 3).map((team, i) => ({
+      team,
+      weapon: 'rifle' as const,
+      gearId: i === 0 ? vest : null,
+      label: `Bot ${i + 1}`,
+    }));
+    const arena = { widthM: 30, lengthM: 20, measured: false };
+    const log = simulate({
+      mode: 'free-for-all',
+      durationS: 60,
+      seed: 5,
+      arena,
+      slots,
+    });
+    const saved = await call(
+      'POST',
+      `/v1/sessions/${sessionId}/matches`,
+      {
+        mode: log.mode,
+        startedAt: new Date(Date.now() + 1000).toISOString(),
+        durationS: 60,
+        seed: 5,
+        simulated: true,
+        arena,
+        slots: log.slots,
+        summary: summarize(log),
+      },
+      boss.token,
+    );
+    expect(saved.status).toBe(200);
+    const { matchId, logPath } = saved.json.data as {
+      matchId: string;
+      logPath: string;
+    };
+
+    const raw = JSON.stringify(log);
+    const put = await call('PUT', logPath, log, boss.token, {
+      'content-length': String(raw.length),
+    });
+    expect(put.status).toBe(200);
+    expect([...stored.values()]).toEqual([raw]);
+
+    const view = await call(
+      'GET',
+      `/v1/matches/${matchId}`,
+      undefined,
+      nour.token,
+    );
+    expect(view.json.data).toMatchObject({
+      hasLog: true,
+      mode: 'free-for-all',
+    });
+    const games = await call('GET', '/v1/me/matches', undefined, nour.token);
+    expect(games.json.data).toHaveLength(1);
+    const careerAnswer = await call(
+      'GET',
+      '/v1/me/career',
+      undefined,
+      nour.token,
+    );
+    expect(careerAnswer.json.data).toMatchObject({ matches: 1 });
   });
 });

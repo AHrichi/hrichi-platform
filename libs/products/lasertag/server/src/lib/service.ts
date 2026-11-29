@@ -1,6 +1,16 @@
 import * as v from 'valibot';
 import {
   AGE_POLICIES,
+  career,
+  type Career,
+  type MatchListItem,
+  type MatchSummary,
+  MatchUploadSchema,
+  type MatchView,
+  ROUTES,
+  type UploadedMatch,
+  uploadProblem,
+  won,
   BADGE_KEY_BYTES,
   type CeremonyFinish,
   CeremonyFinishSchema,
@@ -60,6 +70,8 @@ import type {
   ChallengeKind,
   GuestRow,
   LasertagRepository,
+  MatchPlayerRow,
+  MatchRow,
   PlayerRow,
 } from './repository';
 
@@ -236,6 +248,15 @@ export function createService(deps: ServiceDeps) {
       });
     }
     return { session, roster };
+  }
+
+  /** How a scoreboard names a wearer: `@handle` or the guest's nickname. */
+  async function nameOf(wearer: NonNullable<MatchPlayerRow['wearer']>) {
+    if (wearer.kind === 'player') {
+      const p = await repo.playerById(wearer.id);
+      return p ? `@${p.handle}` : '?';
+    }
+    return (await repo.guestById(wearer.id))?.nickname ?? '?';
   }
 
   function guestView(guest: GuestRow): GuestView {
@@ -704,6 +725,196 @@ export function createService(deps: ServiceDeps) {
       const { session } = await staffSession(token, checkIn.sessionId);
       await repo.releaseCheckIn(checkIn.id, now().toISOString());
       return sessionView(session);
+    },
+
+    /**
+     * A match from the venue's hub. The hub computed the summary with the
+     * domain's `summarize`; the server checks it agrees with itself, and
+     * names every slot from the session's check-ins, never from the hub's
+     * labels (ADR-0033).
+     */
+    async uploadMatch(
+      token: string | null,
+      sessionId: string,
+      body: unknown,
+    ): Promise<UploadedMatch> {
+      const { player: staff, session } = await staffSession(token, sessionId);
+      const upload = parse(MatchUploadSchema, body);
+      const problem = uploadProblem(upload);
+      if (problem)
+        fail('MATCH_INVALID', 422, 'The match doesn’t add up', problem);
+      const gear = await repo.gearOf(session.venueId);
+      const checkIns = await repo.checkInsOf(session.id);
+      const startedAt = upload.startedAt;
+      const lines: MatchPlayerRow[] = [];
+      const seen = new Set<string>();
+      const matchId = newId();
+      for (const [slot, s] of upload.slots.entries()) {
+        let wearer: MatchPlayerRow['wearer'] = null;
+        let label = cleanName(s.label).slice(0, 20) || `Bot ${slot + 1}`;
+        if (s.gearId !== null) {
+          const piece = gear.find((g) => g.id === s.gearId);
+          const vestId =
+            piece?.kind === 'blaster' ? piece.pairedWith : (piece?.id ?? null);
+          const worn = checkIns.find(
+            (c) =>
+              c.vestId === vestId &&
+              c.at <= startedAt &&
+              (c.releasedAt === null || c.releasedAt > startedAt),
+          );
+          if (!worn) {
+            fail(
+              'MATCH_INVALID',
+              422,
+              'A vest wasn’t checked in',
+              'gear-not-checked-in',
+            );
+          }
+          const key = `${worn.wearer.kind}:${worn.wearer.id}`;
+          if (seen.has(key)) {
+            fail('MATCH_INVALID', 422, 'A player is in twice', 'wearer-twice');
+          }
+          seen.add(key);
+          wearer = worn.wearer;
+          label = await nameOf(wearer);
+        }
+        lines.push({
+          matchId,
+          slot,
+          wearer,
+          label,
+          team: s.team,
+          weapon: s.weapon,
+          won: won(upload.summary as MatchSummary, slot),
+          stats: upload.summary.slots[slot],
+          heatmap: upload.summary.heatmaps[slot],
+        });
+      }
+      const match: MatchRow = {
+        id: matchId,
+        sessionId: session.id,
+        venueId: session.venueId,
+        mapId: session.mapId,
+        mode: upload.mode,
+        startedAt,
+        durationS: upload.summary.durationS,
+        winner: upload.summary.winner,
+        simulated: upload.simulated,
+        seed: upload.seed,
+        teamScores: upload.summary.teamScores,
+        mvp: upload.summary.mvp,
+        slotCount: upload.slots.length,
+        arena: upload.arena,
+        logKey: null,
+        createdBy: staff.id,
+        createdAt: now().toISOString(),
+      };
+      await repo.insertMatch(match, lines);
+      return { matchId, logPath: ROUTES.matchLog(matchId) };
+    },
+
+    /** Checks the caller may store the match's raw log, stores it, records where. */
+    async attachLog(
+      token: string | null,
+      matchId: string,
+      store: (key: string) => Promise<void>,
+    ): Promise<{ readonly stored: boolean }> {
+      const match = isId(matchId) ? await repo.matchById(matchId) : null;
+      if (!match) fail('NOT_FOUND', 404, 'No such match');
+      const venue = await repo.venueById(match.venueId);
+      if (!venue) fail('NOT_FOUND', 404, 'No such venue');
+      await staffVenue(token, venue.slug);
+      const key = `logs/${match.venueId}/${match.id}.json`;
+      await store(key);
+      await repo.setLogKey(match.id, key);
+      return { stored: true };
+    },
+
+    /** A match's scoreboard, and the caller's own line with their heat map. */
+    async match(token: string | null, matchId: string): Promise<MatchView> {
+      const player = await caller(token);
+      const match = isId(matchId) ? await repo.matchById(matchId) : null;
+      if (!match) fail('NOT_FOUND', 404, 'No such match');
+      const lines = await repo.matchPlayers(match.id);
+      const mine = lines.find(
+        (l) => l.wearer?.kind === 'player' && l.wearer.id === player.id,
+      );
+      const staff = await repo.staffRole(match.venueId, player.id);
+      if (!mine && !staff) {
+        fail('FORBIDDEN', 403, 'Only its players and staff see a match');
+      }
+      const venue = await repo.venueById(match.venueId);
+      const map = (await repo.mapsOf(match.venueId)).find(
+        (m) => m.id === match.mapId,
+      );
+      return {
+        id: match.id,
+        venue: venue?.name ?? '',
+        mapName: map?.name ?? '',
+        mode: match.mode,
+        startedAt: match.startedAt,
+        durationS: match.durationS,
+        winner: match.winner,
+        simulated: match.simulated,
+        teamScores: match.teamScores,
+        mvp: match.mvp,
+        hasLog: match.logKey !== null,
+        arena: match.arena,
+        players: lines.map((l) => ({
+          slot: l.slot,
+          name: l.label,
+          kind: l.wearer?.kind ?? 'bot',
+          team: l.team,
+          weapon: l.weapon,
+          tags: l.stats.tags,
+          deaths: l.stats.deaths,
+          assists: l.stats.assists,
+          accuracy: l.stats.accuracy,
+          score: l.stats.score,
+          placement: l.stats.placement,
+          you: l === mine,
+        })),
+        mine: mine
+          ? { stats: mine.stats, won: mine.won, heatmap: mine.heatmap }
+          : null,
+      };
+    },
+
+    async myMatches(token: string | null): Promise<MatchListItem[]> {
+      const player = await caller(token);
+      const entries = await repo.matchesOf(
+        { kind: 'player', id: player.id },
+        50,
+      );
+      return entries.map(({ match, line }) => ({
+        id: match.id,
+        startedAt: match.startedAt,
+        mode: match.mode,
+        durationS: match.durationS,
+        team: line.team,
+        placement: line.stats.placement,
+        players: match.slotCount,
+        tags: line.stats.tags,
+        deaths: line.stats.deaths,
+        score: line.stats.score,
+        won: line.won,
+      }));
+    },
+
+    async career(token: string | null): Promise<Career> {
+      const player = await caller(token);
+      const entries = await repo.matchesOf(
+        { kind: 'player', id: player.id },
+        1000,
+      );
+      return career(
+        entries.map(({ match, line }) => ({
+          mode: match.mode,
+          durationS: match.durationS,
+          won: line.won,
+          stats: line.stats,
+        })),
+      );
     },
 
     /** The daily sweep: expired guests and abandoned ceremonies. */

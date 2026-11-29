@@ -1,6 +1,9 @@
 import type {
   ArenaMap,
   CheckIn,
+  Heatmap,
+  ModeId,
+  SlotStats,
   CountryCode,
   Gear,
   Lang,
@@ -74,6 +77,45 @@ export interface RecoveryRow {
   readonly usedAt: string | null;
 }
 
+/** A match the venue's hub uploaded, with its summary. */
+export interface MatchRow {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly venueId: string;
+  readonly mapId: string;
+  readonly mode: ModeId;
+  readonly startedAt: string;
+  readonly durationS: number;
+  readonly winner: string;
+  readonly simulated: boolean;
+  readonly seed: number;
+  readonly teamScores: Readonly<Record<string, number>>;
+  readonly mvp: number;
+  readonly slotCount: number;
+  readonly arena: {
+    readonly widthM: number;
+    readonly lengthM: number;
+    readonly measured: boolean;
+  };
+  /** Where the raw log is stored; null until the hub sends it. */
+  readonly logKey: string | null;
+  readonly createdBy: string;
+  readonly createdAt: string;
+}
+
+/** One slot of a match: who (null for a bot), and what they did. */
+export interface MatchPlayerRow {
+  readonly matchId: string;
+  readonly slot: number;
+  readonly wearer: CheckIn['wearer'] | null;
+  readonly label: string;
+  readonly team: string;
+  readonly weapon: string;
+  readonly won: boolean;
+  readonly stats: SlotStats;
+  readonly heatmap: Heatmap;
+}
+
 export interface AuditRow {
   readonly at: string;
   readonly venueId: string | null;
@@ -119,9 +161,9 @@ export interface LasertagRepository {
   insertGuest(row: GuestRow): Promise<void>;
   guestById(id: string): Promise<GuestRow | null>;
   guestByClaimHash(hash: string): Promise<GuestRow | null>;
-  /** Marks the guest claimed and moves their check-ins to the player. */
+  /** Marks the guest claimed and moves their check-ins and matches to the player. */
   claimGuest(guestId: string, playerId: string): Promise<boolean>;
-  /** Unclaimed guests past their date, with their check-ins. */
+  /** Unclaimed guests past their date, with their check-ins; their match lines stay, without a name. */
   deleteExpiredGuests(at: string): Promise<number>;
 
   insertRecovery(row: RecoveryRow): Promise<void>;
@@ -142,6 +184,21 @@ export interface LasertagRepository {
   releaseCheckIn(id: string, at: string): Promise<boolean>;
   /** True while the wearer has gear in any session. */
   hasActiveCheckIn(wearer: CheckIn['wearer']): Promise<boolean>;
+
+  insertMatch(
+    match: MatchRow,
+    players: readonly MatchPlayerRow[],
+  ): Promise<void>;
+  matchById(id: string): Promise<MatchRow | null>;
+  matchPlayers(matchId: string): Promise<readonly MatchPlayerRow[]>;
+  /** A wearer's matches, newest first. */
+  matchesOf(
+    wearer: CheckIn['wearer'],
+    limit: number,
+  ): Promise<
+    readonly { readonly match: MatchRow; readonly line: MatchPlayerRow }[]
+  >;
+  setLogKey(matchId: string, key: string): Promise<void>;
 
   audit(row: AuditRow): Promise<void>;
 }

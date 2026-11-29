@@ -1,5 +1,6 @@
 import {
   BODY_LIMIT_BYTES,
+  MATCH_LIMITS,
   type ErrorCode,
   MIN_TOKEN_SECRET_LENGTH,
 } from '@ah/products/lasertag/domain';
@@ -10,6 +11,15 @@ import {
   simpleWebAuthnPasskeys,
 } from '@ah/products/lasertag/server';
 import { type D1Database, D1LasertagRepository } from './d1-repository';
+
+/** The part of an R2 bucket binding this Worker uses. */
+export interface LogBucket {
+  put(
+    key: string,
+    value: ReadableStream | string,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<unknown>;
+}
 
 /** Cloudflare's rate limit binding. */
 export interface RateLimit {
@@ -31,6 +41,8 @@ export interface Env {
   readonly PER_IP?: RateLimit;
   /** Signing up or in, recovery and codes, per IP: guessing is slow. */
   readonly AUTH?: RateLimit;
+  /** R2: raw match logs, written once by the hub, read for audits. */
+  readonly LOGS?: LogBucket;
 }
 
 export interface Deps {
@@ -132,7 +144,7 @@ export async function handleRequest(
   const cors: Record<string, string> = allowed
     ? {
         'access-control-allow-origin': allowed,
-        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
         'access-control-allow-headers': 'content-type, authorization',
         'access-control-max-age': '86400',
         vary: 'origin',
@@ -181,13 +193,13 @@ export async function handleRequest(
   const service = deps.service ?? serviceFor(env, deps.now);
   const token =
     request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1] ?? null;
-  const body = async (): Promise<unknown> => {
+  const body = async (cap: number = BODY_LIMIT_BYTES): Promise<unknown> => {
     if (!request.headers.get('content-type')?.includes('application/json')) {
       throw new BadBody(400, 'Send JSON');
     }
     const declared = Number(request.headers.get('content-length') ?? '0');
-    if (declared > BODY_LIMIT_BYTES) throw new BadBody(413, 'Too large');
-    const text = await readCapped(request, BODY_LIMIT_BYTES);
+    if (declared > cap) throw new BadBody(413, 'Too large');
+    const text = await readCapped(request, cap);
     if (text === null) throw new BadBody(413, 'Too large');
     try {
       return JSON.parse(text) as unknown;
@@ -201,6 +213,19 @@ export async function handleRequest(
       service,
       token,
       body,
+      // The raw log goes to R2 as it arrives, never parsed here: a Worker
+      // on the free plan has about 10 ms of CPU per request.
+      storeLog: async (key) => {
+        if (!env.LOGS) throw new BadBody(503, 'Log storage isn’t set up');
+        const declared = Number(request.headers.get('content-length') ?? '-1');
+        if (declared < 0) throw new BadBody(411, 'Send the length');
+        if (declared > MATCH_LIMITS.logBytes)
+          throw new BadBody(413, 'Too large');
+        if (!request.body) throw new BadBody(400, 'Send the log');
+        await env.LOGS.put(key, request.body, {
+          httpMetadata: { contentType: 'application/json' },
+        });
+      },
     });
     if (data === NOT_FOUND) return failure(404, 'NOT_FOUND', 'Not found');
     return send(200, { ok: true, data });
@@ -208,7 +233,11 @@ export async function handleRequest(
     if (error instanceof BadBody) {
       return failure(
         error.status,
-        error.status === 413 ? 'TOO_LARGE' : 'BAD_REQUEST',
+        error.status === 413
+          ? 'TOO_LARGE'
+          : error.status === 503
+            ? 'UNAVAILABLE'
+            : 'BAD_REQUEST',
         error.message,
       );
     }
@@ -236,10 +265,12 @@ async function dispatch(
   ctx: {
     service: LasertagService;
     token: string | null;
-    body: () => Promise<unknown>;
+    body: (cap?: number) => Promise<unknown>;
+    storeLog: (key: string) => Promise<void>;
   },
 ): Promise<unknown> {
   const { service: s, token, body } = ctx;
+  const put = method === 'PUT';
   const post = method === 'POST';
   const get = method === 'GET';
   const del = method === 'DELETE';
@@ -253,6 +284,8 @@ async function dispatch(
     return s.recoveryFinish(await body());
   if (get && path === '/v1/me') return s.me(token);
   if (post && path === '/v1/me/claim') return s.claimGuest(token, await body());
+  if (get && path === '/v1/me/matches') return s.myMatches(token);
+  if (get && path === '/v1/me/career') return s.career(token);
 
   const venue = /^\/v1\/venues\/([a-z0-9-]{1,60})(\/[a-z-]+)?$/.exec(path);
   if (venue) {
@@ -275,6 +308,16 @@ async function dispatch(
     if (get && rest === '') return s.session(token, id);
     if (post && rest === '/close') return s.closeSession(token, id);
     if (post && rest === '/checkins') return s.checkIn(token, id, await body());
+    if (post && rest === '/matches') {
+      return s.uploadMatch(token, id, await body(MATCH_LIMITS.uploadBytes));
+    }
+    return NOT_FOUND;
+  }
+  const match = /^\/v1\/matches\/([0-9a-f-]{36})(\/log)?$/.exec(path);
+  if (match) {
+    const [, id, rest = ''] = match;
+    if (get && rest === '') return s.match(token, id);
+    if (put && rest === '/log') return s.attachLog(token, id, ctx.storeLog);
     return NOT_FOUND;
   }
   const checkIn = /^\/v1\/checkins\/([0-9a-f-]{36})$/.exec(path);

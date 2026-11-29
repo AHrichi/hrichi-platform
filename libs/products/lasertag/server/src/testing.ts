@@ -345,6 +345,207 @@ export function runRepositoryContract(
       expect(released.releasedAt).toBe('2026-11-27T11:00:00.000Z');
     });
 
+    it('stores matches and their lines, which follow a claimed guest', async () => {
+      const repo = await make();
+      const p = player();
+      await repo.insertPlayer(p);
+      const guestId = newId();
+      await repo.insertGuest({
+        id: guestId,
+        venueId: FIRST_VENUE.id,
+        nickname: 'Rayen',
+        claimHash: 'h-match',
+        createdAt: '2026-11-27T10:00:00.000Z',
+        expiresAt: '2026-12-27T10:00:00.000Z',
+        claimedBy: null,
+      });
+      const sessionId = newId();
+      await repo.insertSession({
+        id: sessionId,
+        venueId: FIRST_VENUE.id,
+        mapId: FIRST_MAP.id,
+        openedAt: '2026-11-27T10:00:00.000Z',
+        closedAt: null,
+        capacity: 12,
+      });
+      const stats = {
+        slot: 0,
+        team: 'red' as const,
+        weapon: 'rifle' as const,
+        shots: 10,
+        hits: 4,
+        accuracy: 0.4,
+        tags: 2,
+        deaths: 1,
+        assists: 0,
+        headshots: 1,
+        hitsTaken: { head: 0, front: 1, back: 0, shoulder: 0 },
+        longestStreak: 2,
+        respawns: 1,
+        timeAliveS: 100,
+        distanceM: 50,
+        infections: 0,
+        infectedAtS: null,
+        score: 220,
+        placement: 1,
+        nemesis: 1,
+        victim: 1,
+      };
+      const heatmap = { cols: 2, rows: 1, cellM: 1, counts: [3, 4] };
+      const matchId = newId();
+      await repo.insertMatch(
+        {
+          id: matchId,
+          sessionId,
+          venueId: FIRST_VENUE.id,
+          mapId: FIRST_MAP.id,
+          mode: 'team-deathmatch',
+          startedAt: '2026-11-27T10:05:00.000Z',
+          durationS: 120,
+          winner: 'red',
+          simulated: true,
+          seed: 3,
+          teamScores: { red: 2, blue: 1 },
+          mvp: 0,
+          slotCount: 2,
+          arena: { widthM: 30, lengthM: 20, measured: false },
+          logKey: null,
+          createdBy: p.id,
+          createdAt: '2026-11-27T10:08:00.000Z',
+        },
+        [
+          {
+            matchId,
+            slot: 0,
+            wearer: { kind: 'guest', id: guestId },
+            label: 'Rayen',
+            team: 'red',
+            weapon: 'rifle',
+            won: true,
+            stats,
+            heatmap,
+          },
+          {
+            matchId,
+            slot: 1,
+            wearer: null,
+            label: 'Bot 2',
+            team: 'blue',
+            weapon: 'rifle',
+            won: false,
+            stats: { ...stats, slot: 1, team: 'blue', placement: 2 },
+            heatmap,
+          },
+        ],
+      );
+      const match = await repo.matchById(matchId);
+      expect(match?.teamScores).toEqual({ red: 2, blue: 1 });
+      expect(match?.arena).toEqual({
+        widthM: 30,
+        lengthM: 20,
+        measured: false,
+      });
+      expect(match?.simulated).toBe(true);
+      const lines = await repo.matchPlayers(matchId);
+      expect(lines.map((l) => l.label)).toEqual(['Rayen', 'Bot 2']);
+      expect(lines[0].stats).toEqual(stats);
+      expect(lines[0].heatmap).toEqual(heatmap);
+      expect(lines[1].wearer).toBeNull();
+
+      await repo.setLogKey(matchId, 'logs/x.json');
+      expect((await repo.matchById(matchId))?.logKey).toBe('logs/x.json');
+
+      expect(await repo.claimGuest(guestId, p.id)).toBe(true);
+      const mine = await repo.matchesOf({ kind: 'player', id: p.id }, 10);
+      expect(mine.map((m) => m.match.id)).toEqual([matchId]);
+      expect(mine[0].line.won).toBe(true);
+    });
+
+    it('keeps an expired guest’s match lines, without their name', async () => {
+      const repo = await make();
+      const guestId = newId();
+      await repo.insertGuest({
+        id: guestId,
+        venueId: FIRST_VENUE.id,
+        nickname: 'Gone',
+        claimHash: 'h-gone',
+        createdAt: '2026-10-01T10:00:00.000Z',
+        expiresAt: '2026-10-31T10:00:00.000Z',
+        claimedBy: null,
+      });
+      const sessionId = newId();
+      await repo.insertSession({
+        id: sessionId,
+        venueId: FIRST_VENUE.id,
+        mapId: FIRST_MAP.id,
+        openedAt: '2026-10-01T10:00:00.000Z',
+        closedAt: null,
+        capacity: 12,
+      });
+      const matchId = newId();
+      const line = {
+        matchId,
+        slot: 0,
+        wearer: { kind: 'guest' as const, id: guestId },
+        label: 'Gone',
+        team: 'solo',
+        weapon: 'rifle',
+        won: false,
+        stats: {
+          slot: 0,
+          team: 'solo' as const,
+          weapon: 'rifle' as const,
+          shots: 0,
+          hits: 0,
+          accuracy: 0,
+          tags: 0,
+          deaths: 0,
+          assists: 0,
+          headshots: 0,
+          hitsTaken: { head: 0, front: 0, back: 0, shoulder: 0 },
+          longestStreak: 0,
+          respawns: 0,
+          timeAliveS: 0,
+          distanceM: 0,
+          infections: 0,
+          infectedAtS: null,
+          score: 0,
+          placement: 1,
+          nemesis: null,
+          victim: null,
+        },
+        heatmap: { cols: 1, rows: 1, cellM: 1, counts: [0] },
+      };
+      await repo.insertMatch(
+        {
+          id: matchId,
+          sessionId,
+          venueId: FIRST_VENUE.id,
+          mapId: FIRST_MAP.id,
+          mode: 'free-for-all',
+          startedAt: '2026-10-01T10:05:00.000Z',
+          durationS: 60,
+          winner: 'slot:0',
+          simulated: true,
+          seed: 1,
+          teamScores: {},
+          mvp: 0,
+          slotCount: 1,
+          arena: { widthM: 30, lengthM: 20, measured: false },
+          logKey: null,
+          createdBy: guestId,
+          createdAt: '2026-10-01T10:08:00.000Z',
+        },
+        [line],
+      );
+      expect(await repo.deleteExpiredGuests('2026-11-27T10:00:00.000Z')).toBe(
+        1,
+      );
+      const [kept] = await repo.matchPlayers(matchId);
+      expect(kept.wearer).toBeNull();
+      expect(kept.label).toBe('Guest');
+    });
+
     it('records staff roles', async () => {
       const repo = await make();
       const p = player();

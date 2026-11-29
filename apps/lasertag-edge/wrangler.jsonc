@@ -24,6 +24,10 @@
       "migrations_dir": "migrations",
     },
   ],
+  // Raw match logs, written once by the venue hub (ADR-0033). Create it with
+  //   pnpm wrangler r2 bucket create lasertag-logs
+  // before the first deploy; wrangler dev keeps a local copy.
+  "r2_buckets": [{ "binding": "LOGS", "bucket_name": "lasertag-logs" }],
   // Per IP, per minute; counted per Cloudflare location, so abuse
   // protection rather than an exact quota.
   "ratelimits": [

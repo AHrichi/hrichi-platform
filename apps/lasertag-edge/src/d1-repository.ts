@@ -17,6 +17,8 @@ import type {
   ChallengeRow,
   GuestRow,
   LasertagRepository,
+  MatchPlayerRow,
+  MatchRow,
   PasskeyRow,
   PlayerRow,
   RecoveryRow,
@@ -203,6 +205,82 @@ const checkIn = (r: CheckInSql): CheckIn => ({
   blasterId: r.blaster_id,
   at: r.at,
   releasedAt: r.released_at,
+});
+
+interface MatchSql {
+  id: string;
+  session_id: string;
+  venue_id: string;
+  map_id: string;
+  mode: MatchRow['mode'];
+  started_at: string;
+  duration_s: number;
+  winner: string;
+  simulated: number;
+  seed: number;
+  team_scores: string;
+  mvp: number;
+  slot_count: number;
+  arena: string;
+  log_key: string | null;
+  created_by: string;
+  created_at: string;
+}
+interface MatchPlayerSql {
+  match_id: string;
+  slot: number;
+  wearer_kind: 'player' | 'guest' | null;
+  wearer_id: string | null;
+  label: string;
+  team: string;
+  weapon: string;
+  won: number;
+  stats: string;
+  heatmap: string;
+}
+/** A match line's columns, joined to its match under other names. */
+interface LineColumns {
+  l_slot: number;
+  l_label: string;
+  l_team: string;
+  l_weapon: string;
+  l_won: number;
+  l_stats: string;
+  l_heatmap: string;
+}
+
+const matchRow = (r: MatchSql): MatchRow => ({
+  id: r.id,
+  sessionId: r.session_id,
+  venueId: r.venue_id,
+  mapId: r.map_id,
+  mode: r.mode,
+  startedAt: r.started_at,
+  durationS: r.duration_s,
+  winner: r.winner,
+  simulated: r.simulated === 1,
+  seed: r.seed,
+  teamScores: JSON.parse(r.team_scores) as MatchRow['teamScores'],
+  mvp: r.mvp,
+  slotCount: r.slot_count,
+  arena: JSON.parse(r.arena) as MatchRow['arena'],
+  logKey: r.log_key,
+  createdBy: r.created_by,
+  createdAt: r.created_at,
+});
+const matchLine = (r: MatchPlayerSql): MatchPlayerRow => ({
+  matchId: r.match_id,
+  slot: r.slot,
+  wearer:
+    r.wearer_kind && r.wearer_id
+      ? { kind: r.wearer_kind, id: r.wearer_id }
+      : null,
+  label: r.label,
+  team: r.team,
+  weapon: r.weapon,
+  won: r.won === 1,
+  stats: JSON.parse(r.stats) as MatchPlayerRow['stats'],
+  heatmap: JSON.parse(r.heatmap) as MatchPlayerRow['heatmap'],
 });
 
 const isUnique = (error: unknown) =>
@@ -452,6 +530,12 @@ export class D1LasertagRepository implements LasertagRepository {
            WHERE wearer_kind = 'guest' AND wearer_id = ?`,
           )
           .bind(playerId, guestId),
+        this.db
+          .prepare(
+            `UPDATE match_players SET wearer_kind = 'player', wearer_id = ?
+           WHERE wearer_kind = 'guest' AND wearer_id = ?`,
+          )
+          .bind(playerId, guestId),
       ]);
     } catch (error) {
       // The player wears gear in a session the guest is still in: the
@@ -462,7 +546,15 @@ export class D1LasertagRepository implements LasertagRepository {
     return (claimed.meta?.changes ?? 0) > 0;
   }
   async deleteExpiredGuests(at: string) {
-    const [, removed] = await this.db.batch([
+    const [, , removed] = await this.db.batch([
+      // Their games stay on the scoreboards, without a name.
+      this.db
+        .prepare(
+          `UPDATE match_players SET wearer_kind = NULL, wearer_id = NULL, label = 'Guest'
+           WHERE wearer_kind = 'guest' AND wearer_id IN
+           (SELECT id FROM guests WHERE claimed_by IS NULL AND expires_at < ?)`,
+        )
+        .bind(at),
       this.db
         .prepare(
           `DELETE FROM checkins WHERE wearer_kind = 'guest' AND wearer_id IN
@@ -603,6 +695,103 @@ export class D1LasertagRepository implements LasertagRepository {
       wearer.id,
     );
     return (r?.n ?? 0) > 0;
+  }
+
+  async insertMatch(match: MatchRow, players: readonly MatchPlayerRow[]) {
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO matches (id, session_id, venue_id, map_id, mode, started_at, duration_s, winner, simulated, seed, team_scores, mvp, slot_count, arena, log_key, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          match.id,
+          match.sessionId,
+          match.venueId,
+          match.mapId,
+          match.mode,
+          match.startedAt,
+          match.durationS,
+          match.winner,
+          match.simulated ? 1 : 0,
+          match.seed,
+          JSON.stringify(match.teamScores),
+          match.mvp,
+          match.slotCount,
+          JSON.stringify(match.arena),
+          match.logKey,
+          match.createdBy,
+          match.createdAt,
+        ),
+      ...players.map((p) =>
+        this.db
+          .prepare(
+            `INSERT INTO match_players (match_id, slot, wearer_kind, wearer_id, label, team, weapon, won, stats, heatmap)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            p.matchId,
+            p.slot,
+            p.wearer?.kind ?? null,
+            p.wearer?.id ?? null,
+            p.label,
+            p.team,
+            p.weapon,
+            p.won ? 1 : 0,
+            JSON.stringify(p.stats),
+            JSON.stringify(p.heatmap),
+          ),
+      ),
+    ]);
+  }
+  async matchById(id: string) {
+    const r = await this.first<MatchSql>(
+      'SELECT * FROM matches WHERE id = ?',
+      id,
+    );
+    return r ? matchRow(r) : null;
+  }
+  async matchPlayers(matchId: string) {
+    return (
+      await this.all<MatchPlayerSql>(
+        'SELECT * FROM match_players WHERE match_id = ? ORDER BY slot',
+        matchId,
+      )
+    ).map(matchLine);
+  }
+  async matchesOf(wearer: CheckIn['wearer'], limit: number) {
+    const rows = await this.all<MatchSql & LineColumns>(
+      `SELECT m.*, p.slot AS l_slot, p.label AS l_label, p.team AS l_team, p.weapon AS l_weapon,
+              p.won AS l_won, p.stats AS l_stats, p.heatmap AS l_heatmap
+       FROM match_players p JOIN matches m ON m.id = p.match_id
+       WHERE p.wearer_kind = ? AND p.wearer_id = ?
+       ORDER BY m.started_at DESC LIMIT ?`,
+      wearer.kind,
+      wearer.id,
+      limit,
+    );
+    return rows.map((r) => ({
+      match: matchRow(r),
+      line: matchLine({
+        match_id: r.id,
+        slot: r.l_slot,
+        wearer_kind: wearer.kind,
+        wearer_id: wearer.id,
+        label: r.l_label,
+        team: r.l_team,
+        weapon: r.l_weapon,
+        won: r.l_won,
+        stats: r.l_stats,
+        heatmap: r.l_heatmap,
+      }),
+    }));
+  }
+  async setLogKey(matchId: string, key: string) {
+    await this.changes(
+      'UPDATE matches SET log_key = ? WHERE id = ?',
+      key,
+      matchId,
+    );
   }
 
   async audit(row: AuditRow) {

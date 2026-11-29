@@ -12,6 +12,8 @@ import type {
   ChallengeRow,
   GuestRow,
   LasertagRepository,
+  MatchPlayerRow,
+  MatchRow,
   PasskeyRow,
   PlayerRow,
   RecoveryRow,
@@ -43,6 +45,8 @@ export class MemoryRepository implements LasertagRepository {
   private readonly recoveries = new Map<string, RecoveryRow>();
   private readonly sessions = new Map<string, PlaySession>();
   private checkIns: CheckIn[] = [];
+  private readonly matches = new Map<string, MatchRow>();
+  private matchLines: MatchPlayerRow[] = [];
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
@@ -162,6 +166,11 @@ export class MemoryRepository implements LasertagRepository {
         ? { ...c, wearer: { kind: 'player', id: playerId } }
         : c,
     );
+    this.matchLines = this.matchLines.map((l) =>
+      l.wearer?.kind === 'guest' && l.wearer.id === guestId
+        ? { ...l, wearer: { kind: 'player', id: playerId } }
+        : l,
+    );
     return true;
   }
   async deleteExpiredGuests(at: string) {
@@ -171,6 +180,11 @@ export class MemoryRepository implements LasertagRepository {
         this.guests.delete(id);
         this.checkIns = this.checkIns.filter(
           (c) => !(c.wearer.kind === 'guest' && c.wearer.id === id),
+        );
+        this.matchLines = this.matchLines.map((l) =>
+          l.wearer?.kind === 'guest' && l.wearer.id === id
+            ? { ...l, wearer: null, label: 'Guest' }
+            : l,
         );
         removed++;
       }
@@ -245,6 +259,35 @@ export class MemoryRepository implements LasertagRepository {
         c.wearer.kind === wearer.kind &&
         c.wearer.id === wearer.id,
     );
+  }
+
+  async insertMatch(match: MatchRow, players: readonly MatchPlayerRow[]) {
+    this.matches.set(match.id, match);
+    this.matchLines.push(...players);
+  }
+  async matchById(id: string) {
+    return this.matches.get(id) ?? null;
+  }
+  async matchPlayers(matchId: string) {
+    return this.matchLines
+      .filter((l) => l.matchId === matchId)
+      .sort((a, b) => a.slot - b.slot);
+  }
+  async matchesOf(wearer: CheckIn['wearer'], limit: number) {
+    return this.matchLines
+      .filter(
+        (l) => l.wearer?.kind === wearer.kind && l.wearer.id === wearer.id,
+      )
+      .map((line) => ({
+        match: this.matches.get(line.matchId) as MatchRow,
+        line,
+      }))
+      .sort((a, b) => b.match.startedAt.localeCompare(a.match.startedAt))
+      .slice(0, limit);
+  }
+  async setLogKey(matchId: string, key: string) {
+    const match = this.matches.get(matchId);
+    if (match) this.matches.set(matchId, { ...match, logKey: key });
   }
 
   async audit(row: AuditRow) {
