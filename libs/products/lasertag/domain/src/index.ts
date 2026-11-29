@@ -14,3 +14,7 @@ export * from './lib/match/simulate';
 export * from './lib/match/summary';
 export * from './lib/match/upload';
 export * from './lib/match/weapons';
+export * from './lib/progress/calendar';
+export * from './lib/progress/progression';
+export * from './lib/progress/rating';
+export * from './lib/progress/views';

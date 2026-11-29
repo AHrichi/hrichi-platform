@@ -140,6 +140,7 @@
     "leaflet": "^1.9.4",
     "mongodb": "7.7.0",
     "ng2-charts": "^10.0.0",
+    "openskill": "5.0.1",
     "reflect-metadata": "^0.2.0",
     "rxjs": "~7.8.0",
     "sval": "0.6.12",
