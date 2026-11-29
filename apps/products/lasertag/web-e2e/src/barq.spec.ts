@@ -171,7 +171,27 @@ test.describe('BARQ', () => {
     await page.getByRole('button', { name: 'Check in', exact: true }).click();
     await expect(page.getByText('Already checked in.')).toBeVisible();
 
-    // A claim waits until the guest has played…
+    // A match: the simulator plays every slot, the counter skips to the end.
+    await page.getByRole('button', { name: 'Start the match' }).click();
+    await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Skip to the end' }).click();
+    await expect(
+      page.getByText('Match saved.', { exact: false }),
+    ).toBeVisible();
+
+    // The player finds it in My games, with their own stats and heat map.
+    await player.page.goto('/games');
+    await expect(player.page.getByText('Team match')).toBeVisible();
+    await player.page.getByRole('link', { name: /^Game of / }).click();
+    await expect(
+      player.page.getByRole('heading', { name: 'Your game' }),
+    ).toBeVisible();
+    await expect(
+      player.page.getByRole('img', { name: /^You spent \d+ % of the game/ }),
+    ).toBeVisible();
+    await expectAccessible(player.page);
+
+    // The player played alongside the guest, so can't take their games.
     await player.page.goto('/claim');
     await player.page.getByLabel('Claim code').fill(guestCode);
     await player.page.getByRole('button', { name: 'Claim' }).click();
@@ -179,20 +199,35 @@ test.describe('BARQ', () => {
       player.page.getByText('This guest is still checked in.'),
     ).toBeVisible();
 
+    // A friend who wasn't there claims them, once the guest has played.
+    const friend = await newPlayer(browser);
+    await signUp(friend.page, fresh('amira'));
+    await friend.page.goto('/claim');
+    await friend.page.getByLabel('Claim code').fill(guestCode);
+
     // Closing the session releases everyone.
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Close session' }).click();
     await expect(page.getByText('No session is open.')).toBeVisible();
 
-    // …then the guest's games join an account.
+    // The player who played alongside is refused, in words.
     await player.page.getByRole('button', { name: 'Claim' }).click();
     await expect(
-      player.page.getByText(
+      player.page.getByText('You played in the same game as this guest'),
+    ).toBeVisible();
+
+    // …and the friend gets the guest's games, match included.
+    await friend.page.getByRole('button', { name: 'Claim' }).click();
+    await expect(
+      friend.page.getByText(
         'Done: the games of “Rayen junior” are on your profile now.',
       ),
     ).toBeVisible();
+    await friend.page.goto('/games');
+    await expect(friend.page.getByText('Team match')).toBeVisible();
     expect(csp).toEqual([]);
     await player.context.close();
+    await friend.context.close();
   });
 
   test('the app registers its service worker', async ({ page }) => {

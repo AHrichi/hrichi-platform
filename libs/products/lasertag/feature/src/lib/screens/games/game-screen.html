@@ -110,7 +110,13 @@
 
     <section class="card" aria-labelledby="board-title">
       <h2 id="board-title">{{ t.game.scoreboard }}</h2>
-      <div class="table-wrap">
+      <!-- Focusable so a keyboard can scroll it on a narrow screen. -->
+      <div
+        class="table-wrap"
+        role="region"
+        tabindex="0"
+        aria-labelledby="board-title"
+      >
         <table>
           <thead>
             <tr>
