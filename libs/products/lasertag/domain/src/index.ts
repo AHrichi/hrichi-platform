@@ -28,3 +28,6 @@ export * from './lib/booking/calendar';
 export * from './lib/booking/coupons';
 export * from './lib/booking/fights';
 export * from './lib/booking/themes';
+export * from './lib/venue-screens/guardian';
+export * from './lib/venue-screens/lobby';
+export * from './lib/venue-screens/recap';
