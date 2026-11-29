@@ -6,11 +6,13 @@ import {
   signal,
 } from '@angular/core';
 import {
+  BOARD_SCOPES,
   type BoardPeriod,
   type BoardScope,
   type BoardView,
   FIRST_VENUE_SLUG,
 } from '@ah/products/lasertag/domain';
+import { ActivatedRoute } from '@angular/router';
 import { AhAlert, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
@@ -30,7 +32,10 @@ export class BoardScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
 
-  protected readonly scope = signal<BoardScope>('venue');
+  /** `?scope=friends` from a link opens that board. */
+  protected readonly scope = signal<BoardScope>(
+    scopeFrom(inject(ActivatedRoute).snapshot.queryParamMap.get('scope')),
+  );
   protected readonly period = signal<BoardPeriod>('week');
   protected readonly view = signal<BoardView | null>(null);
   protected readonly problem = signal<string | null>(null);
@@ -41,6 +46,8 @@ export class BoardScreen {
     return [
       { value: 'venue' as const, label: s.venue },
       { value: 'country' as const, label: s.country },
+      { value: 'friends' as const, label: s.friends },
+      { value: 'clan' as const, label: s.clan },
     ];
   });
   protected readonly periods = computed(() => {
@@ -86,4 +93,8 @@ export class BoardScreen {
       }
     }
   }
+}
+
+function scopeFrom(value: string | null): BoardScope {
+  return BOARD_SCOPES.find((s) => s === value) ?? 'venue';
 }

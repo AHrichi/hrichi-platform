@@ -1,0 +1,174 @@
+@let t = i18n.t().tactics;
+<div class="board">
+  <svg
+    class="arena"
+    role="img"
+    [attr.aria-label]="t.label + '. ' + summary()"
+    [attr.viewBox]="viewBox()"
+    preserveAspectRatio="xMidYMid meet"
+    dir="ltr"
+    (pointerup)="place($event)"
+    (pointermove)="drag($event)"
+  >
+    <rect
+      class="floor"
+      x="0"
+      y="0"
+      [attr.width]="size().widthM"
+      [attr.height]="size().lengthM"
+    />
+    @for (zone of layout().zones; track zone.id) {
+      <rect
+        class="room"
+        [attr.x]="zone.x"
+        [attr.y]="zone.y"
+        [attr.width]="zone.w"
+        [attr.height]="zone.h"
+      />
+    }
+    @for (wall of layout().walls; track $index) {
+      <line
+        class="wall"
+        [attr.x1]="wall.a.x"
+        [attr.y1]="wall.a.y"
+        [attr.x2]="wall.b.x"
+        [attr.y2]="wall.b.y"
+      />
+    }
+    @for (item of items(); track item.id) {
+      <g
+        class="item"
+        [class]="'item ' + item.tone"
+        [class.selected]="selected() === item.id"
+        (pointerdown)="grab($event, item)"
+        (pointerup)="drop($event)"
+      >
+        @switch (item.kind) {
+          @case ('zone') {
+            <rect
+              class="shape zone"
+              [attr.x]="mx(item.x)"
+              [attr.y]="my(item.y)"
+              [attr.width]="mx(item.w)"
+              [attr.height]="my(item.h)"
+            />
+          }
+          @case ('arrow') {
+            <line
+              class="shape arrow"
+              [attr.x1]="mx(item.x)"
+              [attr.y1]="my(item.y)"
+              [attr.x2]="mx(item.x2)"
+              [attr.y2]="my(item.y2)"
+            />
+            <polygon class="shape head" [attr.points]="arrowHead(item)" />
+          }
+          @default {
+            @switch (item.tone) {
+              @case ('enemy') {
+                <rect
+                  class="shape marker"
+                  [attr.x]="mx(item.x) - 0.6"
+                  [attr.y]="my(item.y) - 0.6"
+                  width="1.2"
+                  height="1.2"
+                  [attr.transform]="
+                    'rotate(45 ' + mx(item.x) + ' ' + my(item.y) + ')'
+                  "
+                />
+              }
+              @case ('objective') {
+                <polygon
+                  class="shape marker"
+                  [attr.points]="
+                    mx(item.x) +
+                    ',' +
+                    (my(item.y) - 0.9) +
+                    ' ' +
+                    (mx(item.x) + 0.8) +
+                    ',' +
+                    (my(item.y) + 0.6) +
+                    ' ' +
+                    (mx(item.x) - 0.8) +
+                    ',' +
+                    (my(item.y) + 0.6)
+                  "
+                />
+              }
+              @default {
+                <circle
+                  class="shape marker"
+                  [attr.cx]="mx(item.x)"
+                  [attr.cy]="my(item.y)"
+                  r="0.7"
+                />
+              }
+            }
+          }
+        }
+      </g>
+    }
+  </svg>
+
+  <p class="hint">{{ t.hint }}</p>
+  <p class="summary" aria-live="polite">{{ summary() }}</p>
+
+  <div class="actions">
+    <button
+      ahButton="secondary"
+      size="sm"
+      type="button"
+      [disabled]="disabled()"
+      (click)="addInMiddle()"
+    >
+      {{ t.add }}
+    </button>
+    @if (selectedItem(); as item) {
+      <button
+        ahButton="ghost"
+        size="sm"
+        type="button"
+        [disabled]="disabled()"
+        (click)="remove(item)"
+      >
+        {{ t.remove }}
+      </button>
+    }
+    <button
+      ahButton="ghost"
+      size="sm"
+      type="button"
+      [disabled]="disabled() || state().items.length === 0"
+      (click)="clear()"
+    >
+      {{ t.clear }}
+    </button>
+  </div>
+
+  @if (state().items.length > 0) {
+    <h3 class="items-title">{{ t.items }}</h3>
+    <ul class="items">
+      @for (item of state().items; track item.id; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="item-button"
+            [class]="'item-button ' + item.tone"
+            [attr.aria-pressed]="selected() === item.id"
+            [disabled]="disabled()"
+            (click)="select(item)"
+            (keydown)="nudge($event, item)"
+          >
+            <span class="swatch" aria-hidden="true"></span>
+            {{ i + 1 }}. {{ describe(item) }}
+          </button>
+        </li>
+      }
+    </ul>
+    @if (selectedItem(); as item) {
+      <p class="hint" aria-live="polite">
+        {{ t.selected(describe(item)) }}
+      </p>
+    }
+  }
+</div>

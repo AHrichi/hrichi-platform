@@ -55,6 +55,32 @@ export const LASERTAG_ROUTES: Routes = [
         loadComponent: () =>
           import('./screens/board/board-screen').then((m) => m.BoardScreen),
       },
+      {
+        path: 'friends',
+        loadComponent: () =>
+          import('./screens/friends/friends-screen').then(
+            (m) => m.FriendsScreen,
+          ),
+      },
+      {
+        path: 'clan',
+        loadComponent: () =>
+          import('./screens/clans/clan-home-screen').then(
+            (m) => m.ClanHomeScreen,
+          ),
+      },
+      {
+        path: 'clans/:tag',
+        loadComponent: () =>
+          import('./screens/clans/clan-screen').then((m) => m.ClanScreen),
+      },
+      {
+        path: 'meetings/:id',
+        loadComponent: () =>
+          import('./screens/meeting/meeting-screen').then(
+            (m) => m.MeetingScreen,
+          ),
+      },
       { path: '**', redirectTo: '' },
     ],
   },

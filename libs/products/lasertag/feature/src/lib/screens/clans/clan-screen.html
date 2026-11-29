@@ -1,0 +1,390 @@
+@let t = i18n.t();
+<div class="screen">
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else if (view(); as v) {
+    <header class="clan-head">
+      <span class="emblem" aria-hidden="true">{{ v.clan.tag }}</span>
+      <div class="who">
+        <h1>
+          <span class="tag" dir="auto">[{{ v.clan.tag }}]</span>
+          <span dir="auto">{{ v.clan.name }}</span>
+        </h1>
+        @if (v.clan.motto) {
+          <p class="lead" dir="auto">{{ v.clan.motto }}</p>
+        }
+        <p class="hint">
+          {{ t.clans.level(i18n.num(v.clan.level)) }} ·
+          {{ t.clans.members(i18n.num(v.clan.members)) }} ·
+          {{ t.clans.points(i18n.num(v.clan.points)) }}
+        </p>
+      </div>
+    </header>
+
+    <div aria-live="polite">
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+      @if (status(); as message) {
+        <p class="status">{{ message }}</p>
+      }
+    </div>
+
+    @if (!v.role) {
+      <ah-alert variant="info">{{ t.clan.notMember }}</ah-alert>
+      <a routerLink="/clan">{{ t.clans.title }}</a>
+    } @else {
+      <ah-tabs
+        [tabs]="tabs()"
+        [(selectedId)]="section"
+        [ariaLabel]="t.clan.tabsLabel"
+      />
+
+      <div class="panel" role="tabpanel">
+        @switch (section()) {
+          @case ('members') {
+            <ul class="rows">
+              @for (m of v.members; track m.playerId) {
+                <li class="row">
+                  <span class="who">
+                    <strong dir="auto"
+                      >&#64;{{ m.handle }}
+                      @if (m.you) {
+                        <span class="hint">({{ t.clan.you }})</span>
+                      }
+                    </strong>
+                    <span class="role" [class]="'role ' + m.role">{{
+                      t.clan.roles[m.role]
+                    }}</span>
+                  </span>
+                  @if (!m.you && roleOptions(m).length > 1) {
+                    <span class="row-actions">
+                      <select
+                        class="select"
+                        [attr.aria-label]="t.clan.roleOf('@' + m.handle)"
+                        [value]="m.role"
+                        [disabled]="busy()"
+                        (change)="setRole(m, $any($event.target).value)"
+                      >
+                        @for (r of roleOptions(m); track r) {
+                          <option [value]="r" [selected]="r === m.role">
+                            {{ t.clan.roles[r] }}
+                          </option>
+                        }
+                      </select>
+                      @if (canRemove(m)) {
+                        <button
+                          ahButton="ghost"
+                          size="sm"
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="remove(m)"
+                          [attr.aria-label]="t.clan.remove('@' + m.handle)"
+                        >
+                          {{ t.friends.drop }}
+                        </button>
+                      }
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
+
+            @if (officer()) {
+              @if (v.pending.length) {
+                <h2>{{ t.clan.pending }}</h2>
+                <ul class="rows">
+                  @for (p of v.pending; track p.id) {
+                    <li class="row">
+                      <span class="who">
+                        <strong dir="auto">&#64;{{ p.handle }}</strong>
+                        <span class="hint">{{
+                          p.kind === 'request'
+                            ? t.clan.request
+                            : t.clan.invitation
+                        }}</span>
+                      </span>
+                      <span class="row-actions">
+                        @if (p.kind === 'request') {
+                          <button
+                            ahButton
+                            size="sm"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="answer(p.id, true)"
+                            [attr.aria-label]="t.clan.accept('@' + p.handle)"
+                          >
+                            {{ t.friends.yes }}
+                          </button>
+                        }
+                        <button
+                          ahButton="ghost"
+                          size="sm"
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="answer(p.id, false)"
+                          [attr.aria-label]="t.clan.decline('@' + p.handle)"
+                        >
+                          {{ t.friends.no }}
+                        </button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+
+              <form
+                class="card inline-form"
+                (submit)="invite($event)"
+                novalidate
+              >
+                <div class="field">
+                  <label for="invite-handle">{{ t.clan.invite }}</label>
+                  <input
+                    id="invite-handle"
+                    class="input"
+                    dir="auto"
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="21"
+                    [value]="inviteHandle()"
+                    (input)="inviteHandle.set($any($event.target).value)"
+                  />
+                </div>
+                <button
+                  ahButton="secondary"
+                  type="submit"
+                  [disabled]="busy() || !inviteHandle().trim()"
+                >
+                  {{ t.clan.inviteSend }}
+                </button>
+              </form>
+
+              <form class="card" (submit)="saveMotto($event)" novalidate>
+                <div class="field">
+                  <label for="clan-motto-edit">{{ t.clans.motto }}</label>
+                  <input
+                    id="clan-motto-edit"
+                    class="input"
+                    dir="auto"
+                    maxlength="80"
+                    [value]="motto()"
+                    (input)="motto.set($any($event.target).value)"
+                  />
+                </div>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="v.clan.recruiting"
+                    [disabled]="busy()"
+                    (change)="setRecruiting($any($event.target).checked)"
+                  />
+                  {{ t.clan.recruitingToggle }}
+                </label>
+                <div class="actions">
+                  <button
+                    ahButton="secondary"
+                    type="submit"
+                    [disabled]="busy()"
+                  >
+                    {{ t.clan.mottoSave }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            <div class="actions">
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="busy()"
+                (click)="leave()"
+              >
+                {{ t.clan.leave }}
+              </button>
+            </div>
+          }
+
+          @case ('chat') {
+            @if (!chatOpen()) {
+              <ah-alert variant="info">{{ t.chat.minor }}</ah-alert>
+            } @else {
+              <ol class="chat" role="log" [attr.aria-label]="t.chat.log">
+                @for (m of messages(); track m.id) {
+                  <li class="message" [class.mine]="m.you">
+                    <span class="meta">
+                      <strong dir="auto">&#64;{{ m.handle }}</strong>
+                      <span class="hint">{{ i18n.time(m.at) }}</span>
+                    </span>
+                    <p class="text" dir="auto">{{ m.text }}</p>
+                    <span class="message-actions">
+                      @if (!m.you) {
+                        <button
+                          type="button"
+                          class="link-button"
+                          (click)="report(m)"
+                          [attr.aria-label]="t.chat.report('@' + m.handle)"
+                        >
+                          {{ t.chat.reportShort }}
+                        </button>
+                      }
+                      @if (canHide(m)) {
+                        <button
+                          type="button"
+                          class="link-button"
+                          (click)="hide(m)"
+                        >
+                          {{ t.chat.hide }}
+                        </button>
+                      }
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="hint">{{ t.chat.empty }}</li>
+                }
+              </ol>
+              <form class="composer" (submit)="send($event)" novalidate>
+                <div class="field">
+                  <label for="chat-text">{{ t.chat.label }}</label>
+                  <textarea
+                    id="chat-text"
+                    class="input"
+                    dir="auto"
+                    rows="2"
+                    maxlength="500"
+                    [value]="draft()"
+                    (input)="draft.set($any($event.target).value)"
+                    aria-describedby="chat-hint"
+                  ></textarea>
+                  <p class="hint" id="chat-hint">{{ t.chat.hint }}</p>
+                </div>
+                <button
+                  ahButton
+                  type="submit"
+                  [disabled]="busy() || !draft().trim()"
+                >
+                  {{ t.chat.send }}
+                </button>
+              </form>
+            }
+          }
+
+          @case ('meetings') {
+            <ul class="rows">
+              @for (m of meetings(); track m.id) {
+                <li class="row meeting">
+                  <span class="who">
+                    <strong dir="auto">{{ m.title }}</strong>
+                    <span class="hint">
+                      {{
+                        t.meetings.starts(
+                          i18n.dateTime(m.startsAt),
+                          i18n.num(m.durationMin)
+                        )
+                      }}
+                      · {{ t.meetings.by('@' + m.by) }}
+                    </span>
+                    @if (m.agenda) {
+                      <span class="agenda" dir="auto">{{ m.agenda }}</span>
+                    }
+                    <span class="hint">{{
+                      t.meetings.counts(
+                        i18n.num(m.rsvp.yes),
+                        i18n.num(m.rsvp.maybe),
+                        i18n.num(m.rsvp.no)
+                      )
+                    }}</span>
+                  </span>
+                  <span class="row-actions">
+                    <ah-segmented-control
+                      [options]="answers()"
+                      [value]="m.mine ?? ''"
+                      (valueChange)="rsvp(m, $any($event))"
+                      [label]="t.meetings.rsvp"
+                    />
+                    <a
+                      ahButton="secondary"
+                      size="sm"
+                      [routerLink]="['/meetings', m.id]"
+                      >{{ t.meetings.open }}</a
+                    >
+                  </span>
+                </li>
+              } @empty {
+                <li class="hint">{{ t.meetings.none }}</li>
+              }
+            </ul>
+
+            @if (officer()) {
+              <form class="card" (submit)="plan($event)" novalidate>
+                <h2>{{ t.meetings.schedule }}</h2>
+                <div class="field">
+                  <label for="meeting-title">{{ t.meetings.titleLabel }}</label>
+                  <input
+                    id="meeting-title"
+                    class="input"
+                    dir="auto"
+                    maxlength="60"
+                    [value]="meetingTitle()"
+                    (input)="meetingTitle.set($any($event.target).value)"
+                  />
+                </div>
+                <div class="row-fields">
+                  <div class="field">
+                    <label for="meeting-at">{{ t.meetings.when }}</label>
+                    <input
+                      id="meeting-at"
+                      class="input"
+                      type="datetime-local"
+                      [value]="meetingAt()"
+                      (input)="meetingAt.set($any($event.target).value)"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="meeting-minutes">{{
+                      t.meetings.duration
+                    }}</label>
+                    <ah-stepper
+                      inputId="meeting-minutes"
+                      [min]="15"
+                      [max]="180"
+                      [step]="15"
+                      [(value)]="meetingMinutes"
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="meeting-agenda">{{ t.meetings.agenda }}</label>
+                  <textarea
+                    id="meeting-agenda"
+                    class="input"
+                    dir="auto"
+                    rows="3"
+                    maxlength="1000"
+                    [value]="meetingAgenda()"
+                    (input)="meetingAgenda.set($any($event.target).value)"
+                  ></textarea>
+                </div>
+                <div class="actions">
+                  <button
+                    ahButton
+                    type="submit"
+                    [disabled]="
+                      busy() || !meetingTitle().trim() || !meetingAt()
+                    "
+                  >
+                    {{ t.meetings.create }}
+                  </button>
+                </div>
+              </form>
+            }
+          }
+        }
+      </div>
+    }
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>

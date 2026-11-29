@@ -205,6 +205,18 @@ export const ROUTES = {
   /** `?mode=` picks which family of skill to read. */
   rosterSkills: (sessionId: string) =>
     `/v1/sessions/${encodeURIComponent(sessionId)}/skills`,
+  // P4: friends, clans, chat, meetings
+  friends: '/v1/me/friends',
+  friend: (playerId: string) =>
+    `/v1/me/friends/${encodeURIComponent(playerId)}`,
+  myClan: '/v1/me/clan',
+  clans: '/v1/clans',
+  clanByTag: (tag: string) => `/v1/clans/by-tag/${encodeURIComponent(tag)}`,
+  clan: (id: string) => `/v1/clans/${encodeURIComponent(id)}`,
+  clanRequest: (id: string, answer: 'accept' | 'decline') =>
+    `/v1/clan-requests/${encodeURIComponent(id)}/${answer}`,
+  message: (id: string) => `/v1/messages/${encodeURIComponent(id)}`,
+  meeting: (id: string) => `/v1/meetings/${encodeURIComponent(id)}`,
 } as const;
 
 /** The first venue: the warehouse the owner will rent (ADR-0033). */

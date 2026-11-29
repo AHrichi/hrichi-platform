@@ -1,0 +1,233 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.clans.title }}</h1>
+  <p class="lead">{{ t.clans.lead }}</p>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else {
+    <div aria-live="polite">
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+    </div>
+
+    @if (mine(); as m) {
+      <p class="window" [class.open]="m.window.open">
+        {{
+          m.window.open
+            ? t.clans.windowOpen(i18n.dateTime(m.window.until))
+            : t.clans.windowClosed(i18n.dateTime(m.window.until))
+        }}
+        <br />
+        <span class="hint">{{ t.clans.windowHint }}</span>
+      </p>
+      @if (m.cooldownUntil; as until) {
+        <ah-alert variant="warning">{{
+          t.clans.cooldown(i18n.dateTime(until))
+        }}</ah-alert>
+      }
+
+      @if (m.clan; as clan) {
+        <section class="card" aria-labelledby="mine-title">
+          <h2 id="mine-title">{{ t.clans.mine }}</h2>
+          <div class="who">
+            <strong
+              ><span class="tag" dir="auto">[{{ clan.tag }}]</span>
+              <span dir="auto">{{ clan.name }}</span></strong
+            >
+            @if (clan.motto) {
+              <span class="hint" dir="auto">{{ clan.motto }}</span>
+            }
+            <span class="hint">
+              {{ t.clans.level(i18n.num(clan.level)) }} ·
+              {{ t.clans.members(i18n.num(clan.members)) }} ·
+              {{ t.clans.points(i18n.num(clan.points)) }}
+            </span>
+          </div>
+          <div class="actions">
+            <a ahButton [routerLink]="['/clans', clan.tag]">{{
+              t.clans.open
+            }}</a>
+          </div>
+        </section>
+      }
+
+      @if (m.invites.length) {
+        <section class="card" aria-labelledby="invites-title">
+          <h2 id="invites-title">{{ t.clans.invites }}</h2>
+          <ul class="rows">
+            @for (r of m.invites; track r.id) {
+              <li class="row">
+                <strong dir="auto">{{
+                  t.clans.invitedBy(r.tag, r.clanName)
+                }}</strong>
+                <span class="row-actions">
+                  <button
+                    ahButton
+                    size="sm"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="answer(r.id, true)"
+                  >
+                    {{ t.clans.accept }}
+                  </button>
+                  <button
+                    ahButton="ghost"
+                    size="sm"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="answer(r.id, false)"
+                  >
+                    {{ t.clans.decline }}
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (m.requests.length) {
+        <section class="card" aria-labelledby="requests-title">
+          <h2 id="requests-title">{{ t.clans.requests }}</h2>
+          <ul class="rows">
+            @for (r of m.requests; track r.id) {
+              <li class="row">
+                <strong dir="auto">{{
+                  t.clans.invitedBy(r.tag, r.clanName)
+                }}</strong>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="answer(r.id, false)"
+                >
+                  {{ t.clans.cancel }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (!m.clan) {
+        <form class="card" (submit)="found($event)" novalidate>
+          <h2>{{ t.clans.found }}</h2>
+          <p class="hint">{{ t.clans.foundLead }}</p>
+          <div class="field">
+            <label for="clan-name">{{ t.clans.name }}</label>
+            <input
+              id="clan-name"
+              class="input"
+              dir="auto"
+              maxlength="24"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+            />
+          </div>
+          <div class="field">
+            <label for="clan-tag">{{ t.clans.tag }}</label>
+            <input
+              id="clan-tag"
+              class="input"
+              dir="auto"
+              maxlength="5"
+              autocapitalize="characters"
+              spellcheck="false"
+              [value]="tag()"
+              (input)="tag.set($any($event.target).value)"
+              aria-describedby="clan-tag-hint"
+            />
+            <p class="hint" id="clan-tag-hint">{{ t.clans.tagHint }}</p>
+          </div>
+          <div class="field">
+            <label for="clan-motto">{{ t.clans.motto }}</label>
+            <input
+              id="clan-motto"
+              class="input"
+              dir="auto"
+              maxlength="80"
+              [value]="motto()"
+              (input)="motto.set($any($event.target).value)"
+            />
+          </div>
+          <div class="actions">
+            <button
+              ahButton
+              type="submit"
+              [disabled]="busy() || !name().trim() || !tag().trim()"
+            >
+              {{ t.clans.create }}
+            </button>
+          </div>
+        </form>
+
+        <section class="card" aria-labelledby="recruiting-title">
+          <h2 id="recruiting-title">{{ t.clans.recruiting }}</h2>
+          @if (recruiting().length === 0) {
+            <p class="lead">{{ t.clans.none }}</p>
+          } @else {
+            <ul class="rows">
+              @for (c of recruiting(); track c.id) {
+                <li class="row">
+                  <span class="who">
+                    <strong
+                      ><span class="tag" dir="auto">[{{ c.tag }}]</span>
+                      <span dir="auto">{{ c.name }}</span></strong
+                    >
+                    <span class="hint">
+                      {{ t.clans.level(i18n.num(c.level)) }} ·
+                      {{ t.clans.members(i18n.num(c.members)) }}
+                    </span>
+                  </span>
+                  <button
+                    ahButton="secondary"
+                    size="sm"
+                    type="button"
+                    [disabled]="busy() || asked(c.id)"
+                    (click)="ask(c.id)"
+                  >
+                    {{ t.clans.ask(c.tag) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <section class="card" aria-labelledby="career-title">
+        <h2 id="career-title">{{ t.clans.career }}</h2>
+        @if (m.career.length === 0) {
+          <p class="hint">{{ t.clans.noCareer }}</p>
+        } @else {
+          <ul class="rows">
+            @for (line of m.career; track $index) {
+              <li class="row">
+                <strong
+                  ><span class="tag" dir="auto">[{{ line.tag }}]</span>
+                  <span dir="auto">{{ line.name }}</span></strong
+                >
+                <span class="hint">
+                  {{
+                    t.clans.seasons(
+                      i18n.num(line.fromSeason),
+                      i18n.num(line.toSeason)
+                    )
+                  }}
+                  @if (line.current) {
+                    · {{ t.clans.current }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else if (!problem()) {
+      <p class="hint" role="status">…</p>
+    }
+  }
+</div>

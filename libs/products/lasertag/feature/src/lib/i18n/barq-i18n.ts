@@ -88,4 +88,10 @@ export class BarqI18n {
     const errors = this.t().errors as Record<string, string>;
     return (code && errors[code]) || errors['generic'];
   }
+
+  /** Like `error`, with the detail's own words when there are some. */
+  problem(p: { readonly code: string; readonly detail?: string }): string {
+    const details = this.t().details as Record<string, string>;
+    return (p.detail && details[`${p.code}:${p.detail}`]) || this.error(p.code);
+  }
 }

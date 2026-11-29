@@ -1,5 +1,17 @@
 import {
   type Answer,
+  type BoardTicket,
+  type ClanCreate,
+  type ClanRole,
+  type ClanSummary,
+  type ClanView,
+  type FriendsView,
+  type MeetingCreate,
+  type MeetingView,
+  type MessageView,
+  type MyClanView,
+  type ReportReason,
+  type RsvpAnswer,
   type BoardPeriod,
   type BoardScope,
   type BoardView,
@@ -214,6 +226,123 @@ export class LasertagApi {
       ROUTES.leaderboard(slug) + '?' + query.toString(),
     );
   }
+  // P4: friends
+  friends() {
+    return this.call<FriendsView>('GET', ROUTES.friends);
+  }
+  addFriend(handle: string) {
+    return this.call<FriendsView>('POST', ROUTES.friends, { handle });
+  }
+  acceptFriend(playerId: string) {
+    return this.call<FriendsView>('POST', `${ROUTES.friend(playerId)}/accept`);
+  }
+  removeFriend(playerId: string) {
+    return this.call<FriendsView>('DELETE', ROUTES.friend(playerId));
+  }
+  // Clans
+  myClan() {
+    return this.call<MyClanView>('GET', ROUTES.myClan);
+  }
+  clans(recruiting: boolean) {
+    return this.call<ClanSummary[]>(
+      'GET',
+      recruiting ? `${ROUTES.clans}?recruiting=1` : ROUTES.clans,
+    );
+  }
+  clan(tag: string) {
+    return this.call<ClanView>('GET', ROUTES.clanByTag(tag));
+  }
+  createClan(body: ClanCreate) {
+    return this.call<ClanView>('POST', ROUTES.clans, body);
+  }
+  updateClan(id: string, change: { motto?: string; recruiting?: boolean }) {
+    return this.call<ClanView>('PATCH', ROUTES.clan(id), change);
+  }
+  askToJoin(id: string) {
+    return this.call<MyClanView>('POST', `${ROUTES.clan(id)}/join`);
+  }
+  invite(id: string, handle: string) {
+    return this.call<ClanView>('POST', `${ROUTES.clan(id)}/invites`, {
+      handle,
+    });
+  }
+  answerRequest(id: string, accept: boolean) {
+    return this.call<MyClanView>(
+      'POST',
+      ROUTES.clanRequest(id, accept ? 'accept' : 'decline'),
+    );
+  }
+  leaveClan(id: string) {
+    return this.call<MyClanView>('POST', `${ROUTES.clan(id)}/leave`);
+  }
+  setRole(id: string, playerId: string, role: ClanRole) {
+    return this.call<ClanView>(
+      'PUT',
+      `${ROUTES.clan(id)}/members/${encodeURIComponent(playerId)}`,
+      { role },
+    );
+  }
+  removeMember(id: string, playerId: string) {
+    return this.call<ClanView>(
+      'DELETE',
+      `${ROUTES.clan(id)}/members/${encodeURIComponent(playerId)}`,
+    );
+  }
+  // Chat
+  messages(clanId: string, after: string | null) {
+    const query = after ? `?${new URLSearchParams({ after })}` : '';
+    return this.call<MessageView[]>(
+      'GET',
+      `${ROUTES.clan(clanId)}/messages${query}`,
+    );
+  }
+  postMessage(clanId: string, text: string) {
+    return this.call<MessageView>('POST', `${ROUTES.clan(clanId)}/messages`, {
+      text,
+    });
+  }
+  reportMessage(id: string, reason: ReportReason) {
+    return this.call<{ hidden: boolean }>(
+      'POST',
+      `${ROUTES.message(id)}/report`,
+      { reason },
+    );
+  }
+  hideMessage(id: string) {
+    return this.call<{ hidden: boolean }>('DELETE', ROUTES.message(id));
+  }
+  // Meetings
+  meetings(clanId: string) {
+    return this.call<MeetingView[]>('GET', `${ROUTES.clan(clanId)}/meetings`);
+  }
+  createMeeting(clanId: string, body: MeetingCreate) {
+    return this.call<MeetingView>(
+      'POST',
+      `${ROUTES.clan(clanId)}/meetings`,
+      body,
+    );
+  }
+  meeting(id: string) {
+    return this.call<MeetingView>('GET', ROUTES.meeting(id));
+  }
+  rsvp(id: string, answer: RsvpAnswer) {
+    return this.call<MeetingView>('PUT', `${ROUTES.meeting(id)}/rsvp`, {
+      answer,
+    });
+  }
+  boardTicket(id: string) {
+    return this.call<BoardTicket>('POST', `${ROUTES.meeting(id)}/ticket`);
+  }
+  /** The WebSocket address of a live board, from its ticket. */
+  liveUrl(ticket: BoardTicket): string | null {
+    const base = this.options.baseUrl;
+    if (!base) return null;
+    const url = new URL(`${base.replace(/\/+$/, '')}${ticket.path}`);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.searchParams.set('ticket', ticket.ticket);
+    return url.toString();
+  }
+
   rosterSkills(sessionId: string, mode: ModeId) {
     const query = new URLSearchParams({ mode });
     return this.call<RosterSkill[]>(

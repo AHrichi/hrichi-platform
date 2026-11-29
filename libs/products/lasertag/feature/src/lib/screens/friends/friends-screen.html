@@ -1,0 +1,125 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.friends.title }}</h1>
+  <p class="lead">{{ t.friends.lead }}</p>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else {
+    <form class="card inline-form" (submit)="add($event)" novalidate>
+      <div class="field">
+        <label for="friend-handle">{{ t.friends.add }}</label>
+        <input
+          id="friend-handle"
+          class="input"
+          dir="auto"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="21"
+          [value]="handle()"
+          (input)="handle.set($any($event.target).value)"
+          aria-describedby="friend-handle-hint"
+        />
+        <p class="hint" id="friend-handle-hint">{{ t.friends.addHint }}</p>
+      </div>
+      <button ahButton type="submit" [disabled]="busy() || !handle().trim()">
+        {{ t.friends.send }}
+      </button>
+    </form>
+
+    <div aria-live="polite">
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+      @if (status(); as message) {
+        <p class="status">{{ message }}</p>
+      }
+    </div>
+
+    @if (view(); as v) {
+      @if (v.incoming.length) {
+        <section class="card" aria-labelledby="incoming-title">
+          <h2 id="incoming-title">{{ t.friends.incoming }}</h2>
+          <ul class="rows">
+            @for (f of v.incoming; track f.playerId) {
+              <li class="row">
+                <strong dir="auto">&#64;{{ f.handle }}</strong>
+                <span class="row-actions">
+                  <button
+                    ahButton
+                    size="sm"
+                    type="button"
+                    (click)="accept(f.playerId)"
+                    [attr.aria-label]="t.friends.accept('@' + f.handle)"
+                  >
+                    {{ t.friends.yes }}
+                  </button>
+                  <button
+                    ahButton="ghost"
+                    size="sm"
+                    type="button"
+                    (click)="remove(f.playerId)"
+                    [attr.aria-label]="t.friends.decline('@' + f.handle)"
+                  >
+                    {{ t.friends.no }}
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="friends-title">
+        <h2 id="friends-title">{{ t.friends.list }}</h2>
+        @if (v.friends.length === 0) {
+          <p class="lead">{{ t.friends.none }}</p>
+        } @else {
+          <ul class="rows">
+            @for (f of v.friends; track f.playerId) {
+              <li class="row">
+                <strong dir="auto">&#64;{{ f.handle }}</strong>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="remove(f.playerId)"
+                  [attr.aria-label]="t.friends.remove('@' + f.handle)"
+                >
+                  {{ t.friends.drop }}
+                </button>
+              </li>
+            }
+          </ul>
+          <a routerLink="/leaderboard" [queryParams]="{ scope: 'friends' }">{{
+            t.friends.board
+          }}</a>
+        }
+      </section>
+
+      @if (v.outgoing.length) {
+        <section class="card" aria-labelledby="outgoing-title">
+          <h2 id="outgoing-title">{{ t.friends.outgoing }}</h2>
+          <ul class="rows">
+            @for (f of v.outgoing; track f.playerId) {
+              <li class="row">
+                <strong dir="auto">&#64;{{ f.handle }}</strong>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="remove(f.playerId)"
+                  [attr.aria-label]="t.friends.cancel('@' + f.handle)"
+                >
+                  {{ t.friends.undo }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    } @else if (!problem()) {
+      <p class="hint" role="status">…</p>
+    }
+  }
+</div>
