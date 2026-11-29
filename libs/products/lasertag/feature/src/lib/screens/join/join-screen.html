@@ -67,7 +67,9 @@
       </p>
       <div id="join-year-age" aria-live="polite">
         @if (age() === 'guardian-required') {
-          <ah-alert variant="warning">{{ t.join.guardian }}</ah-alert>
+          <ah-alert variant="warning"
+            >{{ t.join.guardian }} {{ t.join.guardianHint }}</ah-alert
+          >
         } @else if (age() === 'minor') {
           <p class="hint">{{ t.join.minor }}</p>
         }

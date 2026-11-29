@@ -1,0 +1,215 @@
+// The lobby TV: dark stage colours, type sized for the far side of a room.
+:host {
+  display: block;
+  min-block-size: 100vh;
+  background: var(--color-stage-bg);
+  color: var(--color-stage-text);
+}
+
+.lobby {
+  display: grid;
+  gap: var(--space-6);
+  max-inline-size: 110rem;
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.bolt {
+  inline-size: 3rem;
+}
+
+.wordmark {
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.12em;
+}
+
+.wordmark-ar {
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-600);
+}
+
+.theme,
+.badge-live {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 6rem);
+  line-height: 1.1;
+}
+
+h2 {
+  margin: 0;
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-500);
+}
+
+.idle,
+.result {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: center;
+  padding-block: var(--space-9);
+  text-align: center;
+}
+
+.next,
+.mvp {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 3rem);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-500);
+}
+
+.live {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  font-size: var(--font-size-600);
+}
+
+.clock {
+  margin-inline-start: auto;
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-bold);
+}
+
+.teams {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.team {
+  display: flex;
+  flex: 1;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-block-start: 0.5rem solid var(--team);
+  border-radius: var(--radius-md);
+  background: var(--color-stage-border);
+  font-size: var(--font-size-600);
+}
+
+.team strong {
+  font-family: var(--font-family-mono);
+  font-size: clamp(3rem, 7vw, 7rem);
+}
+
+.red {
+  --team: var(--color-data-1);
+}
+
+.blue {
+  --team: var(--color-data-2);
+}
+
+.solo {
+  --team: var(--color-data-3);
+}
+
+.human {
+  --team: var(--color-data-4);
+}
+
+.infected {
+  --team: var(--color-data-5);
+}
+
+.call {
+  min-block-size: 5rem;
+}
+
+.call-text {
+  margin: 0;
+  color: var(--color-accent-default);
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .call-text {
+    animation: shout 0.5s ease-out;
+  }
+
+  @keyframes shout {
+    from {
+      transform: scale(1.3);
+    }
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: var(--space-6);
+}
+
+.board,
+.feed {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-500);
+}
+
+.board li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-stage-border);
+}
+
+.board strong {
+  margin-inline-start: auto;
+  font-family: var(--font-family-mono);
+}
+
+.mark {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--team);
+}
+
+.result .board {
+  inline-size: min(40rem, 100%);
+  text-align: start;
+}

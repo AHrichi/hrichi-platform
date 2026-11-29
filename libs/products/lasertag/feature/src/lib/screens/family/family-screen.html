@@ -1,0 +1,169 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.family.title }}</h1>
+  <p class="lead">{{ t.family.lead }}</p>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else {
+    <div aria-live="polite">
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+      @if (status(); as message) {
+        <p class="status">{{ message }}</p>
+      }
+    </div>
+
+    @if (children(); as list) {
+      @for (c of list; track c.id) {
+        <section class="card child" [attr.aria-labelledby]="'child-' + c.id">
+          <div class="who">
+            <h2 [id]="'child-' + c.id" dir="auto">{{ c.displayName }}</h2>
+            <span class="hint" dir="auto">&#64;{{ c.handle }}</span>
+            <span class="hint">
+              @if (progress()[c.id]; as p) {
+                {{ t.family.level(i18n.num(p.level)) }} ·
+              }
+              {{ t.family.games(i18n.num(c.games)) }}
+            </span>
+          </div>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              [attr.aria-expanded]="shown() === c.id"
+              (click)="toggleBadge(c.id)"
+            >
+              {{ shown() === c.id ? t.family.hideBadge : t.family.badge }}
+            </button>
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="phoneCode(c)"
+            >
+              {{ t.family.phoneCode }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="remove(c)"
+            >
+              {{ t.family.remove }}
+            </button>
+          </div>
+          @if (shown() === c.id) {
+            <lt-live-badge
+              [badgeKey]="c.badgeKey"
+              [playerId]="c.id"
+              [label]="t.family.badgeLabel(c.handle)"
+            />
+          }
+          @if (codes()[c.id]; as issued) {
+            <p class="status">
+              {{
+                t.family.phoneCodeShown(
+                  i18n.ltr(issued.code),
+                  i18n.dateTime(issued.expiresAt)
+                )
+              }}
+            </p>
+          }
+        </section>
+      } @empty {
+        <p class="hint">{{ t.family.none }}</p>
+      }
+    } @else if (!problem()) {
+      <p class="hint" role="status">…</p>
+    }
+
+    <form class="card" (submit)="add($event)" novalidate>
+      <h2>{{ t.family.add }}</h2>
+      <div class="field">
+        <label for="child-handle">{{ t.family.handle }}</label>
+        <input
+          id="child-handle"
+          class="input"
+          dir="auto"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="20"
+          [value]="handle()"
+          (input)="handle.set($any($event.target).value)"
+        />
+      </div>
+      <div class="field">
+        <label for="child-name">{{ t.family.name }}</label>
+        <input
+          id="child-name"
+          class="input"
+          dir="auto"
+          autocomplete="off"
+          maxlength="30"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </div>
+      <div class="row-fields">
+        <div class="field">
+          <label for="child-year">{{ t.family.birthYear }}</label>
+          <input
+            id="child-year"
+            class="input"
+            type="number"
+            inputmode="numeric"
+            [value]="birthYear()"
+            (input)="birthYear.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label for="child-language">{{ t.family.language }}</label>
+          <select
+            id="child-language"
+            class="select"
+            (change)="language.set($any($event.target).value)"
+          >
+            @for (l of languages; track l.id) {
+              <option [value]="l.id" [selected]="l.id === language()">
+                {{ l.nativeName }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+      <fieldset class="invites">
+        <legend>{{ t.family.consentTitle }}</legend>
+        <p class="consent-text">{{ t.family.consentText }}</p>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="consent()"
+            (change)="consent.set($any($event.target).checked)"
+          />
+          {{ t.family.consent }}
+        </label>
+      </fieldset>
+      <p class="hint">{{ t.family.legal }}</p>
+      <div class="actions">
+        <button
+          ahButton
+          type="submit"
+          [disabled]="
+            busy() ||
+            !handle().trim() ||
+            !name().trim() ||
+            !birthYear() ||
+            !consent()
+          "
+        >
+          {{ t.family.create }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

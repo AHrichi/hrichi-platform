@@ -52,6 +52,11 @@
           <a routerLink="/bookings" routerLinkActive="active">{{
             t.app.bookings
           }}</a>
+          @if (!session.player()?.minor) {
+            <a routerLink="/family" routerLinkActive="active">{{
+              t.app.family
+            }}</a>
+          }
         }
         <a routerLink="/claim" routerLinkActive="active">{{ t.app.claim }}</a>
         @if (isStaff()) {

@@ -1,4 +1,14 @@
 @let t = i18n.t();
+<section class="card" aria-labelledby="counter-lobby">
+  <h2 id="counter-lobby">{{ t.lobby.title }}</h2>
+  <p class="hint">{{ t.counter.lobbyHint }}</p>
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="openLobby()">
+      {{ t.counter.openLobby }}
+    </button>
+  </div>
+</section>
+
 <section class="card" aria-labelledby="counter-bookings">
   <h2 id="counter-bookings">{{ t.counter.bookings }}</h2>
   @if (gear(); as leds) {

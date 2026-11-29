@@ -10,6 +10,7 @@ export const FR: BarqCopy = {
     badge: 'Mon badge',
     games: 'Mes parties',
     friends: 'Amis',
+    family: 'Famille',
     clan: 'Clan',
     book: 'Réserver',
     bookings: 'Mes réservations',
@@ -39,6 +40,8 @@ export const FR: BarqCopy = {
     toBadge: 'Afficher mon badge',
   },
   join: {
+    guardianHint:
+      'Un parent ou responsable crée le compte depuis son téléphone, dans Famille.',
     title: 'Créez votre badge',
     handle: 'Pseudo',
     handleHint:
@@ -94,6 +97,7 @@ export const FR: BarqCopy = {
     BOOKING_REFUSED: 'Cette réservation n’est pas possible.',
     COUPON_INVALID: 'Un code promo ne s’applique pas.',
     FIGHT_REFUSED: 'Ce combat ne peut pas être organisé.',
+    GUARDIAN_REFUSED: 'Ce compte enfant ne peut pas être créé.',
     UNAUTHORIZED: 'Reconnectez-vous.',
     FORBIDDEN: 'Seule l’équipe de la salle peut faire cela.',
     NOT_FOUND: 'Introuvable.',
@@ -107,6 +111,15 @@ export const FR: BarqCopy = {
     generic: 'Un problème est survenu. Réessayez.',
   },
   details: {
+    'GUARDIAN_REFUSED:not-adult':
+      'Seul un adulte peut créer le compte d’un enfant.',
+    'GUARDIAN_REFUSED:not-a-minor':
+      'Cette année de naissance est celle d’un adulte : il peut s’inscrire seul.',
+    'GUARDIAN_REFUSED:too-young': 'L’arène accueille les joueurs dès 7 ans.',
+    'GUARDIAN_REFUSED:invalid-year': 'Vérifiez l’année de naissance.',
+    'GUARDIAN_REFUSED:too-many': 'Six enfants au plus par responsable.',
+    'GUARDIAN_REFUSED:no-consent':
+      'Cochez la case de consentement pour continuer.',
     'BOOKING_REFUSED:not-a-slot': 'Choisissez un des créneaux.',
     'BOOKING_REFUSED:too-soon':
       'Les réservations ferment 30 minutes avant le début.',
@@ -803,6 +816,9 @@ export const FR: BarqCopy = {
     result: 'Résultat du combat',
     challengerWon: 'Le clan qui a défié a gagné',
     challengedWon: 'Le clan défié a gagné',
+    openLobby: 'Ouvrir l’écran du hall',
+    lobbyHint:
+      'Ouvre une fenêtre pour la télé. Glissez-la sur le second écran et appuyez sur F11.',
     coupons: 'Codes promo',
     couponsLead:
       'Seuls les gérants créent des codes promo. Chaque usage est enregistré.',
@@ -858,6 +874,80 @@ export const FR: BarqCopy = {
       'Un par thème, pour une partie jouée pendant le thème. Impossible de les gagner après.',
     badge: (name: string, year: string) => `${name} ${year}`,
     none: 'Jouez pendant un thème pour gagner son badge.',
+  },
+  lobby: {
+    title: 'Hall BARQ',
+    next: (time: string, seats: string) =>
+      `Prochaine partie à ${time} : ${seats} places libres`,
+    nothing: 'Réservez votre prochaine partie à l’accueil ou sur BARQ.',
+    live: 'En direct',
+    clock: (time: string) => `Temps ${time}`,
+    board: 'Tableau des scores',
+    feed: 'Dernières touches',
+    calls: {
+      'first-tag': (name: string) => `Première touche : ${name} !`,
+      streak: (name: string, count: string) => `${name} : ${count} d’affilée !`,
+      infected: (name: string) => `${name} est infecté !`,
+    },
+    result: 'Fin de partie',
+    mvp: (name: string) => `MVP : ${name}`,
+  },
+  recap: {
+    title: 'Votre résumé',
+    won: (place: string, of: string) =>
+      `Victoire ! Vous finissez ${place} sur ${of}.`,
+    lost: (place: string, of: string) =>
+      `Partie serrée : vous finissez ${place} sur ${of}.`,
+    draw: (place: string, of: string) =>
+      `Match nul. Vous finissez ${place} sur ${of}.`,
+    mvp: 'Vous êtes le MVP de la partie.',
+    tags: (tags: string, deaths: string) =>
+      `${tags} touches, et touché ${deaths} fois.`,
+    streak: (count: string) => `Une série de ${count} touches d’affilée.`,
+    sharp: (accuracy: string, shots: string) =>
+      `${accuracy} % de vos ${shots} tirs ont touché.`,
+    headshots: (count: string) => `${count} tirs à la tête.`,
+    assists: (count: string) => `${count} passes : un vrai joueur d’équipe.`,
+    infections: (count: string) => `Vous avez infecté ${count} joueurs.`,
+    survived: 'Vous êtes resté humain jusqu’au bout.',
+    infected: (seconds: string) => `Infecté après ${seconds} secondes.`,
+    zone: (share: string, zone: string) =>
+      `${share} % de la partie dans la zone ${zone}.`,
+    next: 'Partant pour la revanche ?',
+    tell: 'Raconté par un commentateur',
+    telling: 'Rédaction de votre résumé…',
+    told: 'Raconté par une IA, à partir de vos chiffres seulement.',
+    busy: 'Le commentateur est occupé. Réessayez dans une minute.',
+    failed: 'Le commentateur n’est pas disponible pour le moment.',
+  },
+  family: {
+    title: 'Famille',
+    lead: 'Créez et gérez les comptes de vos enfants. Ils jouent avec leur propre badge, et vous voyez leurs parties.',
+    none: 'Pas encore de compte enfant.',
+    add: 'Ajouter un enfant',
+    handle: 'Son pseudo',
+    name: 'Son prénom',
+    birthYear: 'Année de naissance',
+    language: 'Langue',
+    consentTitle: 'Votre consentement',
+    consentText:
+      'Je suis le parent ou le responsable légal de cet enfant. J’accepte que BARQ conserve son pseudo, son prénom, son année de naissance et ses statistiques de jeu pour faire fonctionner son compte, avec un profil privé et sans chat. Je peux voir ses parties et effacer le compte à tout moment.',
+    consent: 'Je donne mon consentement',
+    create: 'Créer le compte',
+    badge: 'Afficher son badge',
+    hideBadge: 'Masquer son badge',
+    badgeLabel: (handle: string) => `QR code du badge de @${handle}`,
+    phoneCode: 'Un code pour son téléphone',
+    phoneCodeShown: (code: string, until: string) =>
+      `Sur son téléphone, ouvrez BARQ, choisissez « Téléphone perdu ? » et tapez ${code} avant le ${until}.`,
+    games: (count: string) => `${count} parties`,
+    level: (level: string) => `Niveau ${level}`,
+    remove: 'Effacer le compte',
+    removeConfirm:
+      'Effacer le compte de cet enfant et toutes ses données ? Ses parties restent sur les tableaux, sans nom.',
+    removed: 'Le compte est effacé.',
+    legal:
+      'Avant que de vrais enfants jouent, la salle vérifie avec un avocat ce que la loi tunisienne lui demande.',
   },
   scanner: {
     start: 'Scanner avec la caméra',

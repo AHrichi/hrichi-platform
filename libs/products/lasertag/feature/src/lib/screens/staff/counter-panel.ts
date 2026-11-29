@@ -21,6 +21,7 @@ import {
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
+import { LobbyLink } from '../../state/lobby-link';
 
 type Api = Awaited<ReturnType<BarqSession['api']>>;
 
@@ -39,6 +40,7 @@ type Api = Awaited<ReturnType<BarqSession['api']>>;
 export class CounterPanel {
   protected readonly i18n = inject(BarqI18n);
   private readonly session = inject(BarqSession);
+  private readonly lobby = inject(LobbyLink);
 
   readonly manager = input(false);
 
@@ -71,9 +73,20 @@ export class CounterPanel {
 
   constructor() {
     void this.attempt(async (api) => {
+      // Between games the TV says when the next one is.
+      const slots = await api.slots(FIRST_VENUE_SLUG, this.day());
+      const next = slots.slots.find((s) => s.bookable && s.seatsLeft > 0);
+      this.lobby.send({
+        type: 'idle',
+        next: next ? { start: next.start, seats: next.seatsLeft } : null,
+      });
       this.bookings.set(await api.venueBookings(FIRST_VENUE_SLUG, this.day()));
       if (this.manager()) this.coupons.set(await api.coupons(FIRST_VENUE_SLUG));
     });
+  }
+
+  protected openLobby(): void {
+    this.lobby.open();
   }
 
   protected pickDay(day: string): void {

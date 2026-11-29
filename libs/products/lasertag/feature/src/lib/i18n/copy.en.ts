@@ -13,6 +13,7 @@ export const EN = {
     badge: 'My badge',
     games: 'My games',
     friends: 'Friends',
+    family: 'Family',
     clan: 'Clan',
     book: 'Book',
     bookings: 'My bookings',
@@ -42,6 +43,8 @@ export const EN = {
     toBadge: 'Show my badge',
   },
   join: {
+    guardianHint:
+      'A parent or guardian makes the account from their own phone, under Family.',
     title: 'Create your badge',
     handle: 'Handle',
     handleHint:
@@ -95,6 +98,7 @@ export const EN = {
     BOOKING_REFUSED: 'This booking isn’t possible.',
     COUPON_INVALID: 'A coupon code doesn’t apply.',
     FIGHT_REFUSED: 'This fight can’t be set up.',
+    GUARDIAN_REFUSED: 'This child account can’t be made.',
     UNAUTHORIZED: 'Sign in again.',
     FORBIDDEN: 'Only the venue’s staff can do this.',
     NOT_FOUND: 'Not found.',
@@ -108,6 +112,13 @@ export const EN = {
     generic: 'Something went wrong. Try again.',
   },
   details: {
+    'GUARDIAN_REFUSED:not-adult': 'Only an adult can make a child’s account.',
+    'GUARDIAN_REFUSED:not-a-minor':
+      'This birth year is an adult’s: they can sign up alone.',
+    'GUARDIAN_REFUSED:too-young': 'The arena takes players from 7 years old.',
+    'GUARDIAN_REFUSED:invalid-year': 'Check the birth year.',
+    'GUARDIAN_REFUSED:too-many': 'Six children at most per guardian.',
+    'GUARDIAN_REFUSED:no-consent': 'Tick the consent box to go on.',
     'BOOKING_REFUSED:not-a-slot': 'Pick one of the slots.',
     'BOOKING_REFUSED:too-soon': 'Bookings close 30 minutes before the start.',
     'BOOKING_REFUSED:too-far': 'Bookings open 30 days ahead.',
@@ -769,6 +780,9 @@ export const EN = {
     result: 'Fight result',
     challengerWon: 'The challenging clan won',
     challengedWon: 'The challenged clan won',
+    openLobby: 'Open the lobby screen',
+    lobbyHint:
+      'Opens a window for the TV. Drag it to the second screen and press F11.',
     coupons: 'Coupons',
     couponsLead: 'Only managers make coupons. Every use is logged.',
     label: 'Label',
@@ -821,6 +835,80 @@ export const EN = {
       'One for a game during each theme. They can’t be earned later.',
     badge: (name: string, year: string) => `${name} ${year}`,
     none: 'Play during a theme to earn its badge.',
+  },
+  lobby: {
+    title: 'BARQ lobby',
+    next: (time: string, seats: string) =>
+      `Next game ${time}: ${seats} seats left`,
+    nothing: 'Book your next game at the counter or on BARQ.',
+    live: 'Live',
+    clock: (time: string) => `Time ${time}`,
+    board: 'Scoreboard',
+    feed: 'Latest tags',
+    calls: {
+      'first-tag': (name: string) => `First tag: ${name}!`,
+      streak: (name: string, count: string) => `${name}: ${count} in a row!`,
+      infected: (name: string) => `${name} is infected!`,
+    },
+    result: 'Game over',
+    mvp: (name: string) => `MVP: ${name}`,
+  },
+  recap: {
+    title: 'Your recap',
+    won: (place: string, of: string) =>
+      `You won! You finished ${place} of ${of}.`,
+    lost: (place: string, of: string) =>
+      `A tough one: you finished ${place} of ${of}.`,
+    draw: (place: string, of: string) =>
+      `A draw. You finished ${place} of ${of}.`,
+    mvp: 'You were the MVP of the game.',
+    tags: (tags: string, deaths: string) =>
+      `${tags} tags, and tagged ${deaths} times.`,
+    streak: (count: string) => `A streak of ${count} tags in a row.`,
+    sharp: (accuracy: string, shots: string) =>
+      `${accuracy} % of your ${shots} shots hit.`,
+    headshots: (count: string) => `${count} headshots.`,
+    assists: (count: string) => `${count} assists: a real team player.`,
+    infections: (count: string) => `You infected ${count} players.`,
+    survived: 'You stayed human to the very end.',
+    infected: (seconds: string) => `Infected after ${seconds} seconds.`,
+    zone: (share: string, zone: string) =>
+      `${share} % of the game in the ${zone}.`,
+    next: 'Up for the rematch?',
+    tell: 'Tell it like a commentator',
+    telling: 'Writing your recap…',
+    told: 'Told by an AI from your numbers only.',
+    busy: 'The commentator is busy. Try again in a minute.',
+    failed: 'The commentator isn’t available right now.',
+  },
+  family: {
+    title: 'Family',
+    lead: 'Make and manage your children’s accounts. They play with their own badge, and you see their games.',
+    none: 'No child accounts yet.',
+    add: 'Add a child',
+    handle: 'Their handle',
+    name: 'Their first name',
+    birthYear: 'Birth year',
+    language: 'Language',
+    consentTitle: 'Your consent',
+    consentText:
+      'I am this child’s parent or legal guardian. I agree that BARQ keeps their handle, first name, birth year and game statistics to run their account, with a private profile and no chat. I can see their games, and erase the account at any time.',
+    consent: 'I give my consent',
+    create: 'Make the account',
+    badge: 'Show their badge',
+    hideBadge: 'Hide their badge',
+    badgeLabel: (handle: string) => `Badge QR code of @${handle}`,
+    phoneCode: 'A code for their phone',
+    phoneCodeShown: (code: string, until: string) =>
+      `On their phone, open BARQ, choose “Lost your phone?” and type ${code} before ${until}.`,
+    games: (count: string) => `${count} games`,
+    level: (level: string) => `Level ${level}`,
+    remove: 'Erase the account',
+    removeConfirm:
+      'Erase this child’s account and all their data? Their games stay on scoreboards, without a name.',
+    removed: 'The account is erased.',
+    legal:
+      'Before real children play, the venue confirms with a lawyer what Tunisian law asks of it.',
   },
   scanner: {
     start: 'Scan with the camera',

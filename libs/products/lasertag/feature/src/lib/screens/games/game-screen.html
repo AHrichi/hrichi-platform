@@ -18,6 +18,7 @@
     </header>
 
     @if (game.mine; as mine) {
+      <lt-match-recap [view]="game" [minor]="session.player()?.minor ?? true" />
       <section class="card" aria-labelledby="mine-title">
         <h2 id="mine-title">{{ t.game.mine }}</h2>
         @if (mine.ratingDelta !== null) {

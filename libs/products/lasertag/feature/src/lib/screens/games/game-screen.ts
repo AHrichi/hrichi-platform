@@ -17,6 +17,7 @@ import { AhAlert } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
 import { ArenaMap } from '../../ui/arena-map';
+import { MatchRecap } from '../../ui/match-recap';
 
 /**
  * One game: the result, the scoreboard, and the reader's own game in full,
@@ -24,14 +25,14 @@ import { ArenaMap } from '../../ui/arena-map';
  */
 @Component({
   selector: 'lt-game-screen',
-  imports: [AhAlert, ArenaMap, RouterLink],
+  imports: [AhAlert, ArenaMap, MatchRecap, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './game-screen.html',
   styleUrls: ['../screen.scss', './game-screen.scss'],
 })
 export class GameScreen {
   protected readonly i18n = inject(BarqI18n);
-  private readonly session = inject(BarqSession);
+  protected readonly session = inject(BarqSession);
 
   /** From the route (`/games/:id`). */
   private readonly id =

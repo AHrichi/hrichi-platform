@@ -1,12 +1,16 @@
 import {
   computed,
   DestroyRef,
+  effect,
   inject,
   Injectable,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   type Gear,
+  lobbyCall,
+  type LobbyLine,
   type MatchLog,
   type MatchSummary,
   type ModeId,
@@ -19,6 +23,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import type { ArenaDot } from '../ui/arena-map';
 import { BarqSession, type Problem, problemOf } from './barq-session';
+import { LobbyLink } from './lobby-link';
 
 export type RunnerState = 'setup' | 'playing' | 'saving' | 'saved' | 'failed';
 
@@ -64,8 +69,59 @@ export class MatchRunner {
   private sessionId = '';
   private startedAt = '';
 
+  private readonly lobby = inject(LobbyLink);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopClock());
+    // The lobby TV follows the game: live while it plays, then the result.
+    effect(() => {
+      const state = this.state();
+      const log = this.log();
+      this.t();
+      untracked(() => this.toLobby(state, log));
+    });
+  }
+
+  private toLobby(state: RunnerState, log: MatchLog | null): void {
+    if (!log) return;
+    const names = this.names();
+    const tags = this.tags();
+    const board: LobbyLine[] = log.slots
+      .map((s, slot) => ({
+        slot,
+        name: names[slot] ?? '?',
+        team: s.team,
+        tags: tags[slot] ?? 0,
+      }))
+      .sort((a, b) => b.tags - a.tags || a.slot - b.slot)
+      .slice(0, 10);
+    if (state === 'playing') {
+      const teamScores: Record<string, number> = {};
+      if (log.mode === 'team-deathmatch') {
+        log.slots.forEach((s, slot) => {
+          teamScores[s.team] = (teamScores[s.team] ?? 0) + (tags[slot] ?? 0);
+        });
+      }
+      this.lobby.send({
+        type: 'live',
+        mode: log.mode,
+        clockS: Math.floor(this.t() / 1000),
+        endS: log.durationS,
+        board,
+        teamScores,
+        feed: this.feed().slice(0, 5),
+        call: lobbyCall(log, names, this.t()),
+      });
+    } else if (state === 'saving' || state === 'saved') {
+      const summary = this.summary();
+      this.lobby.send({
+        type: 'result',
+        mode: log.mode,
+        winner: summary?.winner ?? 'draw',
+        board,
+        mvp: summary ? (names[summary.mvp] ?? null) : null,
+      });
+    }
   }
 
   readonly endMs = computed(() => {

@@ -1,5 +1,7 @@
 import {
   type Answer,
+  type ChildCreate,
+  type ChildView,
   type BookingBody,
   type BookingView,
   type CouponBody,
@@ -436,6 +438,31 @@ export class LasertagApi {
       'POST',
       `/v1/fights/${encodeURIComponent(id)}/result`,
       { result },
+    );
+  }
+  // The guardian flow
+  children() {
+    return this.call<ChildView[]>('GET', '/v1/me/children');
+  }
+  addChild(body: ChildCreate) {
+    return this.call<ChildView>('POST', '/v1/me/children', body);
+  }
+  childDeviceCode(id: string) {
+    return this.call<RecoveryIssued>(
+      'POST',
+      `/v1/me/children/${encodeURIComponent(id)}/device-code`,
+    );
+  }
+  childProgress(id: string) {
+    return this.call<ProgressView>(
+      'GET',
+      `/v1/me/children/${encodeURIComponent(id)}/progress`,
+    );
+  }
+  removeChild(id: string) {
+    return this.call<{ erased: true }>(
+      'DELETE',
+      `/v1/me/children/${encodeURIComponent(id)}`,
     );
   }
   // The inbox

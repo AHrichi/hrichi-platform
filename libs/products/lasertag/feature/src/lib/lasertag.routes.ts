@@ -9,6 +9,12 @@ import { BarqShell } from './shell/barq-shell';
  * sign-up, recovery and the staff counter load on demand.
  */
 export const LASERTAG_ROUTES: Routes = [
+  // The lobby TV: full screen, outside the app's frame, no sign-in.
+  {
+    path: 'lobby',
+    loadComponent: () =>
+      import('./screens/lobby/lobby-screen').then((m) => m.LobbyScreen),
+  },
   {
     path: '',
     component: BarqShell,
@@ -104,6 +110,11 @@ export const LASERTAG_ROUTES: Routes = [
         path: 'inbox',
         loadComponent: () =>
           import('./screens/inbox/inbox-screen').then((m) => m.InboxScreen),
+      },
+      {
+        path: 'family',
+        loadComponent: () =>
+          import('./screens/family/family-screen').then((m) => m.FamilyScreen),
       },
       { path: '**', redirectTo: '' },
     ],

@@ -1,0 +1,108 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  FIRST_VENUE_BOOKING,
+  type LobbyCall,
+  type LobbyMessage,
+  localDay,
+  type ModeId,
+  themeOn,
+} from '@ah/products/lasertag/domain';
+import { BarqI18n } from '../../i18n/barq-i18n';
+import { LOBBY_NAME } from '../../state/lobby-link';
+import { BoltMark } from '../../ui/bolt-mark';
+
+/**
+ * The lobby TV: no sign-in, no buttons, big type. It listens to the
+ * counter's page on the same computer (a BroadcastChannel), so it keeps
+ * going without internet. Calls are announced politely to screen readers,
+ * and the flash on a call stays still under reduced motion.
+ */
+@Component({
+  selector: 'lt-lobby-screen',
+  imports: [BoltMark],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './lobby-screen.html',
+  styleUrl: './lobby-screen.scss',
+  host: { '[attr.data-look]': 'theme()?.look ?? null' },
+})
+export class LobbyScreen {
+  protected readonly i18n = inject(BarqI18n);
+  protected readonly message = signal<LobbyMessage>({
+    type: 'idle',
+    next: null,
+  });
+  protected readonly theme = computed(() =>
+    themeOn(localDay(new Date(), FIRST_VENUE_BOOKING)),
+  );
+
+  constructor() {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(inject(LOBBY_NAME));
+    channel.addEventListener('message', (event: MessageEvent) => {
+      const data = event.data as LobbyMessage;
+      if (
+        data?.type === 'idle' ||
+        data?.type === 'live' ||
+        data?.type === 'result'
+      ) {
+        this.message.set(data);
+      }
+    });
+    // Ask the counter for where things stand, if it's already running.
+    channel.postMessage({ type: 'hello' });
+    inject(DestroyRef).onDestroy(() => channel.close());
+  }
+
+  protected themeName(id: string): string {
+    return (this.i18n.t().themes.names as Record<string, string>)[id] ?? id;
+  }
+
+  protected teamName(team: string): string {
+    return (this.i18n.t().teams as Record<string, string>)[team] ?? team;
+  }
+
+  protected mode(id: ModeId): string {
+    return this.i18n.t().modes[id];
+  }
+
+  protected clock(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  protected call(c: LobbyCall): string {
+    const calls = this.i18n.t().lobby.calls;
+    const name = this.i18n.ltr(c.name);
+    if (c.kind === 'streak') return calls.streak(name, this.i18n.num(c.count));
+    return calls[c.kind](name);
+  }
+
+  protected result(
+    winner: string,
+    names: readonly { slot: number; name: string }[],
+  ): string {
+    const results = this.i18n.t().results as Record<
+      string,
+      string | ((n: string) => string)
+    >;
+    if (winner.startsWith('slot:')) {
+      const slot = Number(winner.slice(5));
+      const name = names.find((n) => n.slot === slot)?.name ?? '?';
+      return this.i18n.t().results.solo(this.i18n.ltr(name));
+    }
+    const text = results[winner];
+    return typeof text === 'string' ? text : this.i18n.t().results.draw;
+  }
+
+  protected teams(
+    scores: Readonly<Record<string, number>>,
+  ): { team: string; score: number }[] {
+    return Object.entries(scores).map(([team, score]) => ({ team, score }));
+  }
+}

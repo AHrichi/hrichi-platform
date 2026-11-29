@@ -12,6 +12,7 @@ export const AR: BarqCopy = {
     badge: 'بطاقتي',
     games: 'مبارياتي',
     friends: 'الأصدقاء',
+    family: 'العائلة',
     clan: 'العشيرة',
     book: 'احجز',
     bookings: 'حجوزاتي',
@@ -39,6 +40,7 @@ export const AR: BarqCopy = {
     toBadge: 'اعرض بطاقتي',
   },
   join: {
+    guardianHint: 'ينشئ الوليّ الحساب من هاتفه، في قسم العائلة.',
     title: 'أنشئ بطاقتك',
     handle: 'المعرّف',
     handleHint:
@@ -89,6 +91,7 @@ export const AR: BarqCopy = {
     BOOKING_REFUSED: 'هذا الحجز غير ممكن.',
     COUPON_INVALID: 'أحد رموز التخفيض لا ينطبق.',
     FIGHT_REFUSED: 'لا يمكن تنظيم هذه المواجهة.',
+    GUARDIAN_REFUSED: 'لا يمكن إنشاء حساب هذا الطفل.',
     UNAUTHORIZED: 'ادخل من جديد.',
     FORBIDDEN: 'هذا لفريق القاعة فقط.',
     NOT_FOUND: 'غير موجود.',
@@ -102,6 +105,13 @@ export const AR: BarqCopy = {
     generic: 'حدث خطأ. حاول مجددًا.',
   },
   details: {
+    'GUARDIAN_REFUSED:not-adult': 'البالغ وحده يمكنه إنشاء حساب طفل.',
+    'GUARDIAN_REFUSED:not-a-minor':
+      'سنة الميلاد هذه لبالغ: يمكنه التسجيل وحده.',
+    'GUARDIAN_REFUSED:too-young': 'تستقبل الساحة اللاعبين من سن السابعة.',
+    'GUARDIAN_REFUSED:invalid-year': 'تحقّق من سنة الميلاد.',
+    'GUARDIAN_REFUSED:too-many': 'ستة أطفال على الأكثر لكل وليّ.',
+    'GUARDIAN_REFUSED:no-consent': 'ضع علامة الموافقة للمتابعة.',
     'BOOKING_REFUSED:not-a-slot': 'اختر أحد المواعيد.',
     'BOOKING_REFUSED:too-soon': 'يُغلق الحجز قبل البداية بثلاثين دقيقة.',
     'BOOKING_REFUSED:too-far': 'يمكن الحجز حتى ثلاثين يومًا مسبقًا.',
@@ -750,6 +760,8 @@ export const AR: BarqCopy = {
     result: 'نتيجة المواجهة',
     challengerWon: 'فازت العشيرة المتحدّية',
     challengedWon: 'فازت العشيرة المتحدّاة',
+    openLobby: 'افتح شاشة البهو',
+    lobbyHint: 'تفتح نافذة للتلفاز. اسحبها إلى الشاشة الثانية واضغط F11.',
     coupons: 'التخفيضات',
     couponsLead: 'المديرون وحدهم يُنشئون التخفيضات. كل استخدام مسجّل.',
     label: 'الاسم',
@@ -801,6 +813,79 @@ export const AR: BarqCopy = {
     limitedHint: 'وسام لكل مناسبة، لمباراة خلالها. لا يمكن نيله بعدها.',
     badge: (name: string, year: string) => `وسام ${name} ${year}`,
     none: 'العب خلال مناسبة لتنال وسامها.',
+  },
+  lobby: {
+    title: 'بهو برق',
+    next: (time: string, seats: string) =>
+      `المباراة القادمة ${time}: ${seats} أماكن متبقية`,
+    nothing: 'احجز مباراتك القادمة في الاستقبال أو على برق.',
+    live: 'مباشر',
+    clock: (time: string) => `الوقت ${time}`,
+    board: 'لوحة النتائج',
+    feed: 'آخر الإصابات',
+    calls: {
+      'first-tag': (name: string) => `أول إصابة: ${name}!`,
+      streak: (name: string, count: string) => `${name}: ${count} متتالية!`,
+      infected: (name: string) => `أُصيب ${name} بالعدوى!`,
+    },
+    result: 'انتهت المباراة',
+    mvp: (name: string) => `الأفضل: ${name}`,
+  },
+  recap: {
+    title: 'ملخّصك',
+    won: (place: string, of: string) =>
+      `فزت! أنهيت في المركز ${place} من ${of}.`,
+    lost: (place: string, of: string) =>
+      `مباراة صعبة: أنهيت في المركز ${place} من ${of}.`,
+    draw: (place: string, of: string) =>
+      `تعادل. أنهيت في المركز ${place} من ${of}.`,
+    mvp: 'كنت أفضل لاعب في المباراة.',
+    tags: (tags: string, deaths: string) =>
+      `${tags} إصابات، وأُصبت ${deaths} مرات.`,
+    streak: (count: string) => `سلسلة من ${count} إصابات متتالية.`,
+    sharp: (accuracy: string, shots: string) =>
+      `أصابت ${accuracy} % من طلقاتك الـ${shots}.`,
+    headshots: (count: string) => `${count} إصابات في الرأس.`,
+    assists: (count: string) => `${count} مساعدات: لاعب فريق حقيقي.`,
+    infections: (count: string) => `نقلت العدوى إلى ${count} لاعبين.`,
+    survived: 'بقيت بشريًا حتى النهاية.',
+    infected: (seconds: string) => `أُصبت بالعدوى بعد ${seconds} ثانية.`,
+    zone: (share: string, zone: string) => `${share} % من المباراة في ${zone}.`,
+    next: 'مستعد للثأر؟',
+    tell: 'احكِها كمعلّق رياضي',
+    telling: 'نكتب ملخّصك…',
+    told: 'رواه ذكاء اصطناعي من أرقامك فقط.',
+    busy: 'المعلّق مشغول. أعد المحاولة بعد دقيقة.',
+    failed: 'المعلّق غير متاح الآن.',
+  },
+  family: {
+    title: 'العائلة',
+    lead: 'أنشئ حسابات أطفالك وأدرها. يلعبون بشارتهم الخاصة، وترى مبارياتهم.',
+    none: 'لا حسابات أطفال بعد.',
+    add: 'أضف طفلًا',
+    handle: 'اسمه في برق',
+    name: 'اسمه الأول',
+    birthYear: 'سنة الميلاد',
+    language: 'اللغة',
+    consentTitle: 'موافقتك',
+    consentText:
+      'أنا وليّ هذا الطفل أو الوصي القانوني عليه. أوافق على أن يحتفظ برق باسمه في التطبيق واسمه الأول وسنة ميلاده وإحصائيات لعبه لتشغيل حسابه، بملف خاص ودون دردشة. يمكنني رؤية مبارياته ومحو الحساب في أي وقت.',
+    consent: 'أوافق',
+    create: 'أنشئ الحساب',
+    badge: 'اعرض شارته',
+    hideBadge: 'أخفِ شارته',
+    badgeLabel: (handle: string) => `رمز QR لشارة @${handle}`,
+    phoneCode: 'رمز لهاتفه',
+    phoneCodeShown: (code: string, until: string) =>
+      `على هاتفه، افتح برق، واختر «فقدت هاتفك؟» واكتب ${code} قبل ${until}.`,
+    games: (count: string) => `${count} مباريات`,
+    level: (level: string) => `المستوى ${level}`,
+    remove: 'امحُ الحساب',
+    removeConfirm:
+      'تمحو حساب هذا الطفل وكل بياناته؟ تبقى مبارياته في اللوائح دون اسم.',
+    removed: 'مُحي الحساب.',
+    legal:
+      'قبل أن يلعب أطفال حقيقيون، تتحقّق القاعة مع محامٍ مما يطلبه القانون التونسي.',
   },
   scanner: {
     start: 'امسح بالكاميرا',

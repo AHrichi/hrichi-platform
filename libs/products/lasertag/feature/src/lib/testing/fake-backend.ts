@@ -135,6 +135,20 @@ async function route(
   }
   if (path === '/v1/me/clan') return s.myClan(token);
   if (path === '/v1/me/bookings') return s.myBookings(token);
+  if (path === '/v1/me/children') {
+    return method === 'GET' ? s.children(token) : s.addChild(token, body);
+  }
+  const child =
+    /^\/v1\/me\/children\/([0-9a-f-]{36})(\/device-code|\/progress|\/games)?$/.exec(
+      path,
+    );
+  if (child) {
+    const [, id, rest = ''] = child;
+    if (rest === '/device-code') return s.childDeviceCode(token, id);
+    if (rest === '/progress') return s.childProgress(token, id);
+    if (rest === '/games') return s.childGames(token, id);
+    return s.removeChild(token, id);
+  }
   if (path === '/v1/me/fights') return s.fights(token);
   if (path === '/v1/me/inbox') return s.inbox(token);
   if (path === '/v1/me/inbox/read') return s.readInbox(token);
