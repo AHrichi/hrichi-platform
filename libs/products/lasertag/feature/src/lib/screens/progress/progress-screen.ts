@@ -82,6 +82,11 @@ export class ProgressScreen {
     return write ? write(this.i18n.num(target)) : id;
   }
 
+  protected themeName(id: string): string {
+    const names = this.i18n.t().themes.names as Record<string, string>;
+    return names[id] ?? id;
+  }
+
   protected tier(tier: BadgeTier): string {
     return this.i18n.t().progress.tiers[tier];
   }

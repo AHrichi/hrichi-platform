@@ -1,0 +1,201 @@
+@let t = i18n.t();
+<div class="screen">
+  <h1>{{ t.book.title }}</h1>
+  <p class="lead">{{ t.book.lead }}</p>
+
+  @if (!session.player()) {
+    <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>
+  } @else {
+    <section class="card" aria-labelledby="day-title">
+      <h2 id="day-title">{{ t.book.day }}</h2>
+      <ul class="days">
+        @for (d of days; track d) {
+          <li>
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="day() === d"
+              (click)="pickDay(d)"
+            >
+              {{ i18n.day(d) }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      <h2 id="slots-title">{{ t.book.slots }}</h2>
+      @if (slots(); as s) {
+        <ul class="slots" aria-labelledby="slots-title">
+          @for (slot of s.slots; track slot.start) {
+            <li>
+              <button
+                type="button"
+                class="slot"
+                [attr.aria-pressed]="start() === slot.start"
+                [disabled]="!slot.bookable"
+                (click)="start.set(slot.start)"
+              >
+                <strong dir="ltr">{{ i18n.venueTime(slot.start) }}</strong>
+                <span class="hint">
+                  @if (slot.kind === 'private') {
+                    {{ t.book.taken }}
+                  } @else if (!slot.bookable) {
+                    {{ t.book.closed }}
+                  } @else {
+                    {{ t.book.seats(i18n.num(slot.seatsLeft)) }}
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="hint" role="status">…</p>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="who-title">
+      <h2 id="who-title">{{ t.book.kind }}</h2>
+      <ah-segmented-control
+        [options]="kinds()"
+        [value]="kind()"
+        (valueChange)="kind.set($event)"
+        [label]="t.book.kind"
+      />
+      <p class="hint">
+        {{ t.book.kindHints[kind()] }}
+        @if (kind() === 'private' && slots(); as s) {
+          {{ t.book.privateMin(i18n.num(s.privateMin)) }}
+        }
+      </p>
+      <div class="row-fields">
+        <div class="field">
+          <label for="book-party">{{ t.book.party }}</label>
+          <ah-stepper
+            inputId="book-party"
+            [min]="1"
+            [max]="capacity"
+            [(value)]="party"
+          />
+        </div>
+        @if (kind() === 'private') {
+          <div class="field">
+            <label for="book-package">{{ t.book.package }}</label>
+            <select
+              id="book-package"
+              class="select"
+              [value]="packageId() ?? ''"
+              (change)="setPackage($any($event.target).value)"
+            >
+              <option value="">{{ t.book.packages.none }}</option>
+              @for (p of packages; track p) {
+                <option [value]="p" [selected]="packageId() === p">
+                  {{ t.book.packages[p] }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+      <div class="field">
+        <label for="book-codes">{{ t.book.codes }}</label>
+        <input
+          id="book-codes"
+          class="input"
+          dir="ltr"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="50"
+          [value]="codes()"
+          (input)="codes.set($any($event.target).value)"
+          aria-describedby="book-codes-hint"
+        />
+        <p class="hint" id="book-codes-hint">{{ t.book.codesHint }}</p>
+      </div>
+
+      <fieldset class="invites">
+        <legend>{{ t.book.invite }}</legend>
+        @for (f of friends(); track f.playerId) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="invited().has(f.handle)"
+              (change)="toggleInvite(f.handle, $any($event.target).checked)"
+            />
+            <span dir="auto">&#64;{{ f.handle }}</span>
+          </label>
+        } @empty {
+          <p class="hint">{{ t.book.noFriends }}</p>
+        }
+        @if (inClan()) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="inviteClan()"
+              (change)="inviteClan.set($any($event.target).checked)"
+            />
+            {{ t.book.inviteClan }}
+          </label>
+        }
+      </fieldset>
+    </section>
+
+    <section class="card" aria-labelledby="price-title" aria-live="polite">
+      <h2 id="price-title">{{ t.book.price }}</h2>
+      @if (quote(); as q) {
+        <dl class="price">
+          @for (line of q.lines; track line.kind) {
+            <div>
+              <dt>
+                {{
+                  line.kind === 'players'
+                    ? t.book.players(
+                        i18n.num(line.count),
+                        i18n.money(line.unit, q.currency)
+                      )
+                    : t.book.packageLine(
+                        i18n.num(line.count),
+                        i18n.money(line.unit, q.currency)
+                      )
+                }}
+              </dt>
+              <dd dir="ltr">{{ i18n.money(line.amount, q.currency) }}</dd>
+            </div>
+          }
+          @for (d of q.discounts; track d.couponId) {
+            <div class="discount">
+              <dt dir="auto">{{ t.book.discount(d.label) }}</dt>
+              <dd dir="ltr">−{{ i18n.money(d.amount, q.currency) }}</dd>
+            </div>
+          }
+          <div class="total">
+            <dt>{{ t.book.total }}</dt>
+            <dd dir="ltr">{{ i18n.money(q.total, q.currency) }}</dd>
+          </div>
+        </dl>
+        @for (r of q.refused; track r.code) {
+          <p class="refused">
+            {{ t.book.refused(i18n.ltr(r.code), couponWhy(r.problem)) }}
+          </p>
+        }
+        <p class="hint">{{ t.book.payOnSite }}</p>
+      } @else if (!start()) {
+        <p class="hint">{{ t.book.pick }}</p>
+      }
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+      <div class="actions">
+        <button
+          ahButton
+          type="button"
+          [disabled]="busy() || !start()"
+          (click)="confirm()"
+        >
+          {{ t.book.confirm }}
+        </button>
+      </div>
+    </section>
+  }
+</div>

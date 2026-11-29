@@ -134,6 +134,54 @@ async function route(
       : s.removeFriend(token, friend[1]);
   }
   if (path === '/v1/me/clan') return s.myClan(token);
+  if (path === '/v1/me/bookings') return s.myBookings(token);
+  if (path === '/v1/me/fights') return s.fights(token);
+  if (path === '/v1/me/inbox') return s.inbox(token);
+  if (path === '/v1/me/inbox/read') return s.readInbox(token);
+  if (path === `${venue}/slots`) return s.slots(token, slug, query.get('day'));
+  if (path === `${venue}/quote`) return s.quote(token, slug, body);
+  if (path === `${venue}/bookings`) {
+    return method === 'GET'
+      ? s.venueBookings(token, slug, query.get('day'))
+      : s.book(token, slug, body);
+  }
+  const byCode = new RegExp(`^${venue}/bookings/by-code/(.+)$`).exec(path);
+  if (byCode)
+    return s.bookingByCode(token, slug, decodeURIComponent(byCode[1]));
+  if (path === `${venue}/coupons`) {
+    return method === 'GET'
+      ? s.coupons(token, slug)
+      : s.createCoupon(token, slug, body);
+  }
+  if (path === `${venue}/fights`) return s.challenge(token, slug, body);
+  const booking =
+    /^\/v1\/bookings\/([0-9a-f-]{36})(\/accept|\/decline|\/cancel)?$/.exec(
+      path,
+    );
+  if (booking) {
+    const [, id, rest = ''] = booking;
+    if (rest === '/accept') return s.answerInvite(token, id, true);
+    if (rest === '/decline') return s.answerInvite(token, id, false);
+    if (rest === '/cancel') return s.cancelBooking(token, id);
+    return s.booking(token, id);
+  }
+  const coupon = /^\/v1\/coupons\/([0-9a-f-]{36})$/.exec(path);
+  if (coupon) {
+    return s.setCouponActive(
+      token,
+      coupon[1],
+      (body as { active?: boolean })?.active === true,
+    );
+  }
+  const fight = /^\/v1\/fights\/([0-9a-f-]{36})\/(accept|decline|result)$/.exec(
+    path,
+  );
+  if (fight) {
+    const [, id, action] = fight;
+    if (action === 'accept') return s.acceptFight(token, id, body);
+    if (action === 'decline') return s.declineFight(token, id);
+    return s.fightResult(token, id, body);
+  }
   if (path === '/v1/clans') {
     return method === 'GET'
       ? s.clans(token, query.get('recruiting') === '1')

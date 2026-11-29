@@ -1,0 +1,35 @@
+.ticket {
+  justify-items: center;
+  text-align: center;
+}
+
+.ticket lt-qr-code {
+  inline-size: min(16rem, 100%);
+}
+
+.code,
+.total {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+}
+
+.booking {
+  color: var(--color-text-default);
+  text-decoration: none;
+}
+
+.booking:hover {
+  border-color: var(--color-accent-default);
+}
+
+.booking:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.booking.cancelled {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

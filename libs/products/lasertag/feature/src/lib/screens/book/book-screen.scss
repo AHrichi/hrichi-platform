@@ -1,0 +1,95 @@
+.days,
+.slots {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A strip of days that scrolls sideways on a phone.
+.days {
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+
+.chip,
+.slot {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  min-block-size: 2.75rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'],
+.slot[aria-pressed='true'] {
+  border-color: var(--color-accent-default);
+  background: var(--color-accent-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-accent-default);
+}
+
+.chip:focus-visible,
+.slot:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.slot:disabled {
+  border-style: dashed;
+  background: var(--color-bg-raised);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.price {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.price div {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.price dd {
+  margin: 0;
+  font-family: var(--font-family-mono);
+}
+
+.discount {
+  color: var(--color-success-default);
+}
+
+.total {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-default);
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-bold);
+}
+
+.refused {
+  margin: 0;
+  color: var(--color-danger-default);
+}

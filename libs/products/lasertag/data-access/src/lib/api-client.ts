@@ -1,5 +1,14 @@
 import {
   type Answer,
+  type BookingBody,
+  type BookingView,
+  type CouponBody,
+  type CouponView,
+  type FightResult,
+  type FightView,
+  type InboxView,
+  type QuoteView,
+  type SlotsView,
   type BoardTicket,
   type ClanCreate,
   type ClanRole,
@@ -333,6 +342,110 @@ export class LasertagApi {
   boardTicket(id: string) {
     return this.call<BoardTicket>('POST', `${ROUTES.meeting(id)}/ticket`);
   }
+  // P5: bookings
+  slots(slug: string, day: string) {
+    return this.call<SlotsView>(
+      'GET',
+      `${ROUTES.venue(slug)}/slots?${new URLSearchParams({ day })}`,
+    );
+  }
+  quote(slug: string, body: BookingBody) {
+    return this.call<QuoteView>('POST', `${ROUTES.venue(slug)}/quote`, body);
+  }
+  book(slug: string, body: BookingBody) {
+    return this.call<BookingView>(
+      'POST',
+      `${ROUTES.venue(slug)}/bookings`,
+      body,
+    );
+  }
+  myBookings() {
+    return this.call<BookingView[]>('GET', '/v1/me/bookings');
+  }
+  booking(id: string) {
+    return this.call<BookingView>(
+      'GET',
+      `/v1/bookings/${encodeURIComponent(id)}`,
+    );
+  }
+  answerBooking(id: string, accept: boolean) {
+    return this.call<BookingView>(
+      'POST',
+      `/v1/bookings/${encodeURIComponent(id)}/${accept ? 'accept' : 'decline'}`,
+    );
+  }
+  cancelBooking(id: string) {
+    return this.call<BookingView>(
+      'POST',
+      `/v1/bookings/${encodeURIComponent(id)}/cancel`,
+    );
+  }
+  venueBookings(slug: string, day: string) {
+    return this.call<BookingView[]>(
+      'GET',
+      `${ROUTES.venue(slug)}/bookings?${new URLSearchParams({ day })}`,
+    );
+  }
+  bookingByCode(slug: string, code: string) {
+    return this.call<BookingView>(
+      'GET',
+      `${ROUTES.venue(slug)}/bookings/by-code/${encodeURIComponent(code)}`,
+    );
+  }
+  // Coupons
+  coupons(slug: string) {
+    return this.call<CouponView[]>('GET', `${ROUTES.venue(slug)}/coupons`);
+  }
+  createCoupon(slug: string, body: CouponBody) {
+    return this.call<CouponView>('POST', `${ROUTES.venue(slug)}/coupons`, body);
+  }
+  setCouponActive(id: string, active: boolean) {
+    return this.call<CouponView>(
+      'PATCH',
+      `/v1/coupons/${encodeURIComponent(id)}`,
+      {
+        active,
+      },
+    );
+  }
+  // Fights
+  challenge(slug: string, tag: string, slots: readonly string[]) {
+    return this.call<FightView>('POST', `${ROUTES.venue(slug)}/fights`, {
+      tag,
+      slots,
+    });
+  }
+  fights() {
+    return this.call<FightView[]>('GET', '/v1/me/fights');
+  }
+  acceptFight(id: string, slot: string) {
+    return this.call<FightView>(
+      'POST',
+      `/v1/fights/${encodeURIComponent(id)}/accept`,
+      { slot },
+    );
+  }
+  declineFight(id: string) {
+    return this.call<FightView>(
+      'POST',
+      `/v1/fights/${encodeURIComponent(id)}/decline`,
+    );
+  }
+  fightResult(id: string, result: FightResult) {
+    return this.call<FightView>(
+      'POST',
+      `/v1/fights/${encodeURIComponent(id)}/result`,
+      { result },
+    );
+  }
+  // The inbox
+  inbox() {
+    return this.call<InboxView>('GET', '/v1/me/inbox');
+  }
+  readInbox() {
+    return this.call<InboxView>('POST', '/v1/me/inbox/read');
+  }
+
   /** The WebSocket address of a live board, from its ticket. */
   liveUrl(ticket: BoardTicket): string | null {
     const base = this.options.baseUrl;

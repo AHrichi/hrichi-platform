@@ -9,7 +9,10 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   type Gear,
+  FIRST_VENUE_BOOKING,
+  localDay,
   mapSize,
+  themeOn,
   type ArenaMap as ArenaMapData,
   MODES,
   type ModeId,
@@ -48,7 +51,11 @@ export class MatchPanel {
   readonly gear = input.required<readonly Gear[]>();
   readonly map = input.required<ArenaMapData>();
 
-  protected readonly mode = signal<ModeId>('team-deathmatch');
+  /** A theme's featured mode first (infection night at Halloween). */
+  protected readonly mode = signal<ModeId>(
+    themeOn(localDay(new Date(), FIRST_VENUE_BOOKING))?.modes[0] ??
+      'team-deathmatch',
+  );
   protected readonly minutes = signal(5);
   protected readonly bots = signal(6);
   protected readonly weapon = signal<WeaponId>('rifle');

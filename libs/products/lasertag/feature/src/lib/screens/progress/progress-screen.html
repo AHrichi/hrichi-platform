@@ -127,6 +127,30 @@
       </ul>
     </section>
 
+    <section class="card" aria-labelledby="limited-title">
+      <h2 id="limited-title">{{ t.themes.limited }}</h2>
+      <p class="hint">{{ t.themes.limitedHint }}</p>
+      @if (v.limited.length === 0) {
+        <p class="hint">{{ t.themes.none }}</p>
+      } @else {
+        <ul class="badges">
+          @for (b of v.limited; track b.id) {
+            <li class="badge gold">
+              <span class="medal" aria-hidden="true"></span>
+              <span class="badge-text">
+                <strong>{{
+                  t.themes.badge(themeName(b.themeId), i18n.num(b.year))
+                }}</strong>
+                <span class="badge-state">{{
+                  t.progress.earnedOn(i18n.dateTime(b.earnedAt))
+                }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
     <section class="card" aria-labelledby="badges-title">
       <div class="level-head">
         <h2 id="badges-title">{{ t.progress.badges }}</h2>

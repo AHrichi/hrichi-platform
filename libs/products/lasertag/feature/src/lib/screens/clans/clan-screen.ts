@@ -17,6 +17,12 @@ import {
   type ClanMemberView,
   type ClanRole,
   type ClanView,
+  FIGHT_SLOTS_MAX,
+  FIRST_VENUE_BOOKING,
+  FIRST_VENUE_SLUG,
+  type FightView,
+  localDay,
+  type SlotView,
   type MeetingView,
   type MessageView,
   type RsvpAnswer,
@@ -32,7 +38,7 @@ import {
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 
-type Section = 'members' | 'chat' | 'meetings';
+type Section = 'members' | 'chat' | 'meetings' | 'fights';
 type Api = Awaited<ReturnType<BarqSession['api']>>;
 /** Chat refreshes this often while it's open. */
 const CHAT_POLL_MS = 5000;
@@ -81,6 +87,18 @@ export class ClanScreen {
   protected readonly meetingAgenda = signal('');
 
   protected readonly roles = CLAN_ROLES;
+
+  protected readonly fights = signal<readonly FightView[]>([]);
+  protected readonly fightTag = signal('');
+  protected readonly fightDays = Array.from({ length: 14 }, (_, i) =>
+    localDay(new Date(Date.now() + i * 86_400_000), FIRST_VENUE_BOOKING),
+  );
+  protected readonly fightDay = signal(this.fightDays[0]);
+  protected readonly fightDaySlots = signal<readonly SlotView[]>([]);
+  protected readonly fightPick = signal('');
+  protected readonly fightSlots = signal<readonly string[]>([]);
+  protected readonly fightAnswer = signal<Record<string, string>>({});
+  protected readonly fightSlotsMax = FIGHT_SLOTS_MAX;
   protected readonly officer = computed(() => {
     const role = this.view()?.role;
     return role ? can(role, 'invite') : false;
@@ -92,6 +110,7 @@ export class ClanScreen {
       { id: 'members', label: t.members },
       { id: 'chat', label: t.chat },
       { id: 'meetings', label: t.meetings },
+      { id: 'fights', label: t.fights },
     ];
   });
   protected readonly answers = computed(() => {
@@ -115,6 +134,7 @@ export class ClanScreen {
       if (!view?.role) return;
       if (section === 'chat' && this.chatOpen()) void this.refreshChat();
       if (section === 'meetings') void this.refreshMeetings();
+      if (section === 'fights') void this.refreshFights();
     });
     const timer = setInterval(() => {
       if (this.section() === 'chat' && this.view()?.role && this.chatOpen()) {
@@ -259,6 +279,72 @@ export class ClanScreen {
       this.meetingAgenda.set('');
       this.meetings.set(await api.meetings(id));
     });
+  }
+
+  protected async pickFightDay(day: string): Promise<void> {
+    this.fightDay.set(day);
+    this.fightPick.set('');
+    try {
+      const api = await this.session.api();
+      const view = await api.slots(FIRST_VENUE_SLUG, day);
+      // A fight takes the whole arena: only empty slots.
+      this.fightDaySlots.set(
+        view.slots.filter((s) => s.bookable && s.kind === null),
+      );
+    } catch (error) {
+      this.problem.set(this.i18n.problem(problemOf(error)));
+    }
+  }
+
+  protected addFightSlot(): void {
+    const start = this.fightPick();
+    if (!start || this.fightSlots().includes(start)) return;
+    if (this.fightSlots().length >= FIGHT_SLOTS_MAX) return;
+    this.fightSlots.update((l) => [...l, start]);
+  }
+
+  protected removeFightSlot(start: string): void {
+    this.fightSlots.update((l) => l.filter((s) => s !== start));
+  }
+
+  protected challenge(event: Event): void {
+    event.preventDefault();
+    const tag = this.fightTag()
+      .trim()
+      .replace(/^\[|\]$/g, '');
+    if (!tag || this.fightSlots().length === 0) return;
+    void this.attempt(async (api) => {
+      await api.challenge(FIRST_VENUE_SLUG, tag, this.fightSlots());
+      this.fightTag.set('');
+      this.fightSlots.set([]);
+      this.fights.set(await api.fights());
+    });
+  }
+
+  protected acceptFight(fight: FightView): void {
+    const slot = this.fightAnswer()[fight.id] ?? fight.slots[0];
+    void this.attempt(async (api) => {
+      await api.acceptFight(fight.id, slot);
+      this.fights.set(await api.fights());
+    });
+  }
+
+  protected declineFight(fight: FightView): void {
+    void this.attempt(async (api) => {
+      await api.declineFight(fight.id);
+      this.fights.set(await api.fights());
+    });
+  }
+
+  protected setFightAnswer(fightId: string, slot: string): void {
+    this.fightAnswer.update((a) => ({ ...a, [fightId]: slot }));
+  }
+
+  private async refreshFights(): Promise<void> {
+    await this.attempt(async (api) => this.fights.set(await api.fights()));
+    if (this.officer() && this.fightDaySlots().length === 0) {
+      await this.pickFightDay(this.fightDay());
+    }
   }
 
   private show(view: ClanView): void {

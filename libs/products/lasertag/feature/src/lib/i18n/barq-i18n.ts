@@ -12,6 +12,9 @@ export interface BarqLanguage {
 }
 
 /** BARQ speaks three of the site's five languages (ADR-0033). */
+/** The first venue's clock (ADR-0033); venues carry their own zone later. */
+export const VENUE_ZONE = 'Africa/Tunis';
+
 export const BARQ_LANGUAGES: readonly BarqLanguage[] = [
   { id: 'ar', nativeName: 'العربية' },
   { id: 'fr', nativeName: 'Français' },
@@ -75,6 +78,54 @@ export class BarqI18n {
           dateStyle: 'medium',
           timeStyle: 'short',
         }).format(date);
+  }
+
+  /** A slot's time on the venue's clock, wherever the phone is. */
+  venueTime(iso: string, timeZone = VENUE_ZONE): string {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? iso
+      : new Intl.DateTimeFormat(this.locale(), {
+          timeStyle: 'short',
+          timeZone,
+        }).format(date);
+  }
+
+  /** A venue day (`YYYY-MM-DD`) as people read it: "Mon 30 Nov". */
+  day(day: string): string {
+    const date = new Date(`${day}T12:00:00Z`);
+    return Number.isNaN(date.getTime())
+      ? day
+      : new Intl.DateTimeFormat(this.locale(), {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'UTC',
+        }).format(date);
+  }
+
+  /** A moment's day and time on the venue's clock. */
+  venueDateTime(iso: string, timeZone = VENUE_ZONE): string {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? iso
+      : new Intl.DateTimeFormat(this.locale(), {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone,
+        }).format(date);
+  }
+
+  /** Money in the smallest unit (millimes for TND, cents otherwise). */
+  money(amount: number, currency: string): string {
+    const divisor = currency === 'TND' ? 1000 : 100;
+    return new Intl.NumberFormat(this.locale(), {
+      style: 'currency',
+      currency,
+    }).format(amount / divisor);
   }
 
   num(value: number): string {

@@ -133,9 +133,7 @@ export function couponDiscount(coupon: Coupon, q: Quote, left: number): number {
   const pkg = q.lines.find((l) => l.kind === 'package');
   const raw =
     coupon.kind === 'percent'
-      ? Math.round(
-          (left * Math.min(100, Math.max(0, coupon.value))) / 100,
-        )
+      ? Math.round((left * Math.min(100, Math.max(0, coupon.value))) / 100)
       : coupon.kind === 'amount'
         ? coupon.value
         : coupon.kind === 'free-game'

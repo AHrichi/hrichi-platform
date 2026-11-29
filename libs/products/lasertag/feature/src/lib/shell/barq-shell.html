@@ -16,26 +16,54 @@
       {{ t.app.home }}
     </a>
     @if (session.player()) {
-      <a routerLink="/badge" routerLinkActive="active">{{ t.app.badge }}</a>
-      <a routerLink="/games" routerLinkActive="active">{{ t.app.games }}</a>
-      <a routerLink="/progress" routerLinkActive="active">{{
-        t.app.progress
-      }}</a>
-      <a routerLink="/leaderboard" routerLinkActive="active">{{
-        t.app.board
-      }}</a>
-      <a routerLink="/friends" routerLinkActive="active">{{ t.app.friends }}</a>
+      <a routerLink="/book" routerLinkActive="active">{{ t.app.book }}</a>
       <a routerLink="/clan" routerLinkActive="active">{{ t.app.clan }}</a>
+      <a
+        routerLink="/inbox"
+        routerLinkActive="active"
+        [attr.aria-label]="
+          inbox.unread() > 0 ? t.app.inboxCount(i18n.num(inbox.unread())) : null
+        "
+      >
+        {{ t.app.inbox }}
+        @if (inbox.unread() > 0) {
+          <span class="count" aria-hidden="true">{{
+            i18n.num(inbox.unread())
+          }}</span>
+        }
+      </a>
     }
-    <a routerLink="/claim" routerLinkActive="active">{{ t.app.claim }}</a>
-    @if (isStaff()) {
-      <a routerLink="/staff" routerLinkActive="active">{{ t.app.staff }}</a>
-    }
-    @if (session.player()) {
-      <button type="button" class="sign-out" (click)="signOut()">
-        {{ t.app.signOut }}
-      </button>
-    }
+    <!-- The rest behind one button, so a phone shows one row. -->
+    <details class="more" #more>
+      <summary>{{ t.app.more }}</summary>
+      <div class="more-links">
+        @if (session.player()) {
+          <a routerLink="/badge" routerLinkActive="active">{{ t.app.badge }}</a>
+          <a routerLink="/games" routerLinkActive="active">{{ t.app.games }}</a>
+          <a routerLink="/progress" routerLinkActive="active">{{
+            t.app.progress
+          }}</a>
+          <a routerLink="/leaderboard" routerLinkActive="active">{{
+            t.app.board
+          }}</a>
+          <a routerLink="/friends" routerLinkActive="active">{{
+            t.app.friends
+          }}</a>
+          <a routerLink="/bookings" routerLinkActive="active">{{
+            t.app.bookings
+          }}</a>
+        }
+        <a routerLink="/claim" routerLinkActive="active">{{ t.app.claim }}</a>
+        @if (isStaff()) {
+          <a routerLink="/staff" routerLinkActive="active">{{ t.app.staff }}</a>
+        }
+        @if (session.player()) {
+          <button type="button" class="sign-out" (click)="signOut()">
+            {{ t.app.signOut }}
+          </button>
+        }
+      </div>
+    </details>
   </nav>
   <ah-segmented-control
     class="langs"
@@ -48,6 +76,12 @@
 
 @if (!session.serviceOn()) {
   <p class="banner" role="status">{{ t.app.unavailable }}</p>
+}
+@if (theme(); as th) {
+  <p class="theme-banner">
+    <strong>{{ t.themes.banner(t.themes.names[themeName(th.id)]) }}</strong>
+    · {{ t.themes.featured(featured()) }}
+  </p>
 }
 
 <main id="barq-main" class="main" tabindex="-1">

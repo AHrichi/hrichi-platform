@@ -81,6 +81,30 @@ export const LASERTAG_ROUTES: Routes = [
             (m) => m.MeetingScreen,
           ),
       },
+      {
+        path: 'book',
+        loadComponent: () =>
+          import('./screens/book/book-screen').then((m) => m.BookScreen),
+      },
+      {
+        path: 'bookings',
+        loadComponent: () =>
+          import('./screens/bookings/bookings-screen').then(
+            (m) => m.BookingsScreen,
+          ),
+      },
+      {
+        path: 'bookings/:id',
+        loadComponent: () =>
+          import('./screens/bookings/bookings-screen').then(
+            (m) => m.BookingsScreen,
+          ),
+      },
+      {
+        path: 'inbox',
+        loadComponent: () =>
+          import('./screens/inbox/inbox-screen').then((m) => m.InboxScreen),
+      },
       { path: '**', redirectTo: '' },
     ],
   },

@@ -7,15 +7,18 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  FIRST_VENUE_SLUG,
   type GuestCreated,
   mapSize,
   type RecoveryIssued,
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
+import { BarqSession } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { QrCode } from '../../ui/qr-code';
 import { ScanField } from '../../ui/scan-field';
+import { CounterPanel } from './counter-panel';
 import { MatchPanel } from './match-panel';
 
 type Who = 'player' | 'guest';
@@ -28,6 +31,7 @@ type Who = 'player' | 'guest';
 @Component({
   selector: 'lt-staff-screen',
   imports: [
+    CounterPanel,
     MatchPanel,
     AhAlert,
     AhButton,
@@ -59,6 +63,12 @@ export class StaffScreen {
   protected readonly recoveryHandle = signal('');
   protected readonly recovery = signal<RecoveryIssued | null>(null);
 
+  private readonly session = inject(BarqSession);
+  protected readonly isManager = computed(() =>
+    this.session
+      .staffVenues()
+      .some((s) => s.venue === FIRST_VENUE_SLUG && s.role === 'manager'),
+  );
   protected readonly map = computed(() => this.desk.venue()?.maps[0] ?? null);
   protected readonly size = computed(() => {
     const map = this.map();
