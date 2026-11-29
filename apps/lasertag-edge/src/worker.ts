@@ -190,7 +190,12 @@ export async function handleRequest(
   }
 
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  const auth = request.method === 'POST' && AUTH_ROUTES.has(url.pathname);
+  // Codes are guessed where they're typed: sign-in, claims, and coupons
+  // on a quote or a booking.
+  const auth =
+    request.method === 'POST' &&
+    (AUTH_ROUTES.has(url.pathname) ||
+      /^\/v1\/venues\/[a-z0-9-]{1,60}\/(quote|bookings)$/.test(url.pathname));
   if (
     !(await allows(env.PER_IP, ip, 120, started)) ||
     (auth && !(await allows(env.AUTH, `auth:${ip}`, 20, started)))
@@ -335,6 +340,41 @@ async function dispatch(
     return NOT_FOUND;
   }
   if (get && path === '/v1/me/clan') return s.myClan(token);
+  if (get && path === '/v1/me/bookings') return s.myBookings(token);
+  if (get && path === '/v1/me/fights') return s.fights(token);
+  if (get && path === '/v1/me/inbox') return s.inbox(token);
+  if (post && path === '/v1/me/inbox/read') return s.readInbox(token);
+  const byCode =
+    /^\/v1\/venues\/([a-z0-9-]{1,60})\/bookings\/by-code\/([0-9A-Za-z-]{1,20})$/.exec(
+      path,
+    );
+  if (byCode && get) return s.bookingByCode(token, byCode[1], byCode[2]);
+  const booking =
+    /^\/v1\/bookings\/([0-9a-f-]{36})(\/accept|\/decline|\/cancel)?$/.exec(
+      path,
+    );
+  if (booking) {
+    const [, id, rest = ''] = booking;
+    if (get && rest === '') return s.booking(token, id);
+    if (post && rest === '/accept') return s.answerInvite(token, id, true);
+    if (post && rest === '/decline') return s.answerInvite(token, id, false);
+    if (post && rest === '/cancel') return s.cancelBooking(token, id);
+    return NOT_FOUND;
+  }
+  const coupon = /^\/v1\/coupons\/([0-9a-f-]{36})$/.exec(path);
+  if (coupon && patch) {
+    const change = (await body()) as { active?: unknown };
+    return s.setCouponActive(token, coupon[1], change?.active === true);
+  }
+  const fight = /^\/v1\/fights\/([0-9a-f-]{36})\/(accept|decline|result)$/.exec(
+    path,
+  );
+  if (fight && post) {
+    const [, id, action] = fight;
+    if (action === 'accept') return s.acceptFight(token, id, await body());
+    if (action === 'decline') return s.declineFight(token, id);
+    return s.fightResult(token, id, await body());
+  }
   if (path === '/v1/clans') {
     if (get) return s.clans(token, query.get('recruiting') === '1');
     if (post) return s.createClan(token, await body());
@@ -406,6 +446,18 @@ async function dispatch(
     if (post && rest === '/guests')
       return s.createGuest(token, slug, await body());
     if (get && rest === '/sessions') return s.openSessions(token, slug);
+    if (get && rest === '/slots') return s.slots(token, slug, query.get('day'));
+    if (post && rest === '/quote') return s.quote(token, slug, await body());
+    if (rest === '/bookings') {
+      if (get) return s.venueBookings(token, slug, query.get('day'));
+      if (post) return s.book(token, slug, await body());
+    }
+    if (rest === '/coupons') {
+      if (get) return s.coupons(token, slug);
+      if (post) return s.createCoupon(token, slug, await body());
+    }
+    if (post && rest === '/fights')
+      return s.challenge(token, slug, await body());
     if (get && rest === '/leaderboard') {
       return s.leaderboard(
         token,

@@ -589,3 +589,101 @@ describe('lasertag-edge social routes', () => {
     expect(forwarded[0].headers.get('x-barq-player')).toBe(nour.player.id);
   });
 });
+
+describe('lasertag-edge booking routes', () => {
+  // Monday 30 November 2026, 11:00 in Tunis.
+  const now = () => new Date('2026-11-30T10:00:00Z');
+  const SIX_PM = '2026-11-30T17:00:00.000Z';
+
+  it('books with a coupon over HTTP, and the counter finds it by code', async () => {
+    const { call: shared, passkeys } = setup(now);
+    // Its own client address: the file's other tests fill the shared minute.
+    const call = (
+      method: string,
+      path: string,
+      body?: unknown,
+      token?: string,
+    ) =>
+      shared(method, path, body, token, { 'cf-connecting-ip': '203.0.113.9' });
+    const signUp = async (handle: string) => {
+      const start = await call('POST', '/v1/signup/start', {
+        handle,
+        displayName: handle,
+        birthYear: 2000,
+        language: 'en',
+        country: 'TN',
+      });
+      const done = await call('POST', '/v1/signup/finish', {
+        challengeId: start.json.data?.['challengeId'],
+        credential: fakeCredential(`cred-${handle}`, passkeys.lastChallenge()),
+      });
+      return done.json.data?.['token'] as string;
+    };
+    const boss = await signUp('boss_1');
+    await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/staff-claim`,
+      { code: 'local-warehouse-claim' },
+      boss,
+    );
+    const coupon = await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/coupons`,
+      { label: 'Ten off', kind: 'amount', value: 10_000, code: 'BARQ-TEN' },
+      boss,
+    );
+    expect(coupon.json.data).toMatchObject({ code: 'BARQ-TEN', uses: 0 });
+
+    const nour = await signUp('nour_7');
+    const slots = await call(
+      'GET',
+      `/v1/venues/${FIRST_VENUE_SLUG}/slots?day=2026-11-30`,
+      undefined,
+      nour,
+    );
+    expect((slots.json.data?.['slots'] as unknown[]).length).toBe(8);
+    const body = { start: SIX_PM, kind: 'open', party: 2, codes: ['barq-ten'] };
+    const quoted = await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/quote`,
+      body,
+      nour,
+    );
+    expect(quoted.json.data).toMatchObject({ subtotal: 30_000, total: 20_000 });
+    const booked = await call(
+      'POST',
+      `/v1/venues/${FIRST_VENUE_SLUG}/bookings`,
+      body,
+      nour,
+    );
+    expect(booked.status).toBe(200);
+    const code = booked.json.data?.['code'] as string;
+
+    const found = await call(
+      'GET',
+      `/v1/venues/${FIRST_VENUE_SLUG}/bookings/by-code/${code}`,
+      undefined,
+      boss,
+    );
+    expect(found.json.data?.['owner']).toBe('nour_7');
+    const mine = await call('GET', '/v1/me/bookings', undefined, nour);
+    expect(mine.json.data).toHaveLength(1);
+    const inbox = await call('GET', '/v1/me/inbox', undefined, nour);
+    expect(inbox.json.data?.['unread']).toBe(1);
+    const id = booked.json.data?.['id'] as string;
+    const cancelled = await call(
+      'POST',
+      `/v1/bookings/${id}/cancel`,
+      undefined,
+      nour,
+    );
+    expect(cancelled.json.data?.['status']).toBe('cancelled');
+    const off = await call(
+      'PATCH',
+      `/v1/coupons/${coupon.json.data?.['id'] as string}`,
+      { active: false },
+      boss,
+    );
+    expect(off.json.data?.['active']).toBe(false);
+  });
+});

@@ -1,4 +1,4 @@
-import { D1SocialStore } from './d1-social';
+import { D1BookingStore } from './d1-booking';
 import type {
   ArenaMap,
   CheckIn,
@@ -311,7 +311,7 @@ const isUnique = (error: unknown) =>
 
 /** BARQ's data in D1, with the rules the service relies on. */
 export class D1LasertagRepository
-  extends D1SocialStore
+  extends D1BookingStore
   implements LasertagRepository
 {
   private async all<T>(sql: string, ...values: unknown[]): Promise<T[]> {

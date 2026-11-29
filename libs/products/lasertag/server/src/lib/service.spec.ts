@@ -8,6 +8,7 @@ import {
   fakeCredential,
   fakePasskeys,
   runRepositoryContract,
+  runBookingContract,
   runSocialContract,
 } from '../testing';
 import { FIRST_GEAR, FIRST_MAP } from './first-venue';
@@ -15,6 +16,11 @@ import { MemoryRepository } from './memory-repository';
 import { createService, ServiceError } from './service';
 
 runRepositoryContract('memory', () => new MemoryRepository(), {
+  describe,
+  it,
+  expect,
+});
+runBookingContract('memory', () => new MemoryRepository(), {
   describe,
   it,
   expect,
