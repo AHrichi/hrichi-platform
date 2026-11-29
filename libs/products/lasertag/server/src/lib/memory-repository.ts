@@ -22,6 +22,17 @@ import type {
   RecoveryRow,
   StaffRow,
 } from './repository';
+import type {
+  ClanDecision,
+  ClanRequestRow,
+  ClanRow,
+  FriendRow,
+  MembershipRow,
+  MeetingRow,
+  MessageRow,
+  ReportRow,
+  RsvpRow,
+} from './social-repository';
 
 export interface MemorySeed {
   readonly venues: readonly Venue[];
@@ -51,6 +62,14 @@ export class MemoryRepository implements LasertagRepository {
   private readonly matches = new Map<string, MatchRow>();
   private matchLines: MatchPlayerRow[] = [];
   private readonly skills = new Map<string, SkillRow>();
+  private readonly friends = new Map<string, FriendRow>();
+  private readonly clans = new Map<string, ClanRow>();
+  private memberships: MembershipRow[] = [];
+  private readonly clanRequests = new Map<string, ClanRequestRow>();
+  private readonly messages = new Map<string, MessageRow>();
+  private readonly reports: ReportRow[] = [];
+  private readonly meetings = new Map<string, MeetingRow>();
+  private readonly rsvps = new Map<string, RsvpRow>();
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
@@ -314,6 +333,8 @@ export class MemoryRepository implements LasertagRepository {
       if (!match) continue;
       if (query.since && match.startedAt < query.since) continue;
       if (query.venueId && match.venueId !== query.venueId) continue;
+      if (query.playerIds && !query.playerIds.includes(line.wearer.id))
+        continue;
       if (query.country) {
         const venue = this.venues.find((v) => v.id === match.venueId);
         if (venue?.country !== query.country) continue;
@@ -342,6 +363,206 @@ export class MemoryRepository implements LasertagRepository {
         b.tags - a.tags ||
         a.handle.localeCompare(b.handle),
     );
+  }
+
+  async friendship(low: string, high: string) {
+    return this.friends.get(`${low}:${high}`) ?? null;
+  }
+  async putFriendship(row: FriendRow) {
+    this.friends.set(`${row.low}:${row.high}`, row);
+  }
+  async deleteFriendship(low: string, high: string) {
+    return this.friends.delete(`${low}:${high}`);
+  }
+  async friendshipsOf(playerId: string) {
+    return [...this.friends.values()].filter(
+      (f) => f.low === playerId || f.high === playerId,
+    );
+  }
+
+  async insertClan(row: ClanRow, leader: MembershipRow) {
+    for (const clan of this.clans.values()) {
+      if (!clan.disbandedAt && clan.tagKey === row.tagKey)
+        return 'tag-taken' as const;
+    }
+    if (await this.membershipOf(leader.playerId)) return 'in-clan' as const;
+    this.clans.set(row.id, row);
+    this.memberships.push(leader);
+    return 'ok' as const;
+  }
+  async clanById(id: string) {
+    return this.clans.get(id) ?? null;
+  }
+  async clanByTagKey(tagKey: string) {
+    for (const clan of this.clans.values()) {
+      if (!clan.disbandedAt && clan.tagKey === tagKey) return clan;
+    }
+    return null;
+  }
+  async updateClan(
+    id: string,
+    change: { motto?: string; recruiting?: boolean },
+  ) {
+    const clan = this.clans.get(id);
+    if (clan) this.clans.set(id, { ...clan, ...change });
+  }
+  async listClans(recruitingOnly: boolean, limit: number) {
+    return [...this.clans.values()]
+      .filter((c) => !c.disbandedAt && (!recruitingOnly || c.recruiting))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(0, limit);
+  }
+  async disbandClan(id: string, at: string) {
+    const clan = this.clans.get(id);
+    if (clan)
+      this.clans.set(id, { ...clan, disbandedAt: at, recruiting: false });
+  }
+
+  async membershipOf(playerId: string) {
+    return (
+      this.memberships.find((m) => m.playerId === playerId && !m.leftAt) ?? null
+    );
+  }
+  async membersOf(clanId: string) {
+    return this.memberships
+      .filter((m) => m.clanId === clanId && !m.leftAt)
+      .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
+  }
+  async stintsOf(playerId: string) {
+    return this.memberships
+      .filter((m) => m.playerId === playerId)
+      .flatMap((stint) => {
+        const clan = this.clans.get(stint.clanId);
+        return clan ? [{ stint, clan }] : [];
+      });
+  }
+  async addMember(row: MembershipRow) {
+    if (await this.membershipOf(row.playerId)) return 'conflict' as const;
+    this.memberships.push(row);
+    return 'ok' as const;
+  }
+  async setRole(clanId: string, playerId: string, role: MembershipRow['role']) {
+    this.memberships = this.memberships.map((m) =>
+      m.clanId === clanId && m.playerId === playerId && !m.leftAt
+        ? { ...m, role }
+        : m,
+    );
+  }
+  async endMembership(clanId: string, playerId: string, at: string) {
+    let ended = false;
+    this.memberships = this.memberships.map((m) => {
+      if (m.clanId !== clanId || m.playerId !== playerId || m.leftAt) return m;
+      ended = true;
+      return { ...m, leftAt: at };
+    });
+    return ended;
+  }
+  async clanPoints(clanIds: readonly string[], since: string | null) {
+    const points = new Map<string, number>(clanIds.map((id) => [id, 0]));
+    for (const line of this.matchLines) {
+      if (line.wearer?.kind !== 'player') continue;
+      const match = this.matches.get(line.matchId);
+      if (!match || (since && match.startedAt < since)) continue;
+      const wearer = line.wearer.id;
+      for (const m of this.memberships) {
+        if (m.playerId !== wearer || !points.has(m.clanId)) continue;
+        if (match.startedAt < m.joinedAt) continue;
+        if (m.leftAt && match.startedAt >= m.leftAt) continue;
+        points.set(m.clanId, (points.get(m.clanId) ?? 0) + line.stats.score);
+      }
+    }
+    return points;
+  }
+
+  async insertClanRequest(row: ClanRequestRow) {
+    this.clanRequests.set(row.id, row);
+  }
+  async clanRequestById(id: string) {
+    return this.clanRequests.get(id) ?? null;
+  }
+  async openClanRequest(clanId: string, playerId: string) {
+    for (const r of this.clanRequests.values()) {
+      if (r.clanId === clanId && r.playerId === playerId && !r.decision)
+        return r;
+    }
+    return null;
+  }
+  async openRequestsOfClan(clanId: string) {
+    return [...this.clanRequests.values()]
+      .filter((r) => r.clanId === clanId && !r.decision)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+  async openRequestsOfPlayer(playerId: string) {
+    return [...this.clanRequests.values()]
+      .filter((r) => r.playerId === playerId && !r.decision)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+  async decideClanRequest(id: string, decision: ClanDecision, at: string) {
+    const r = this.clanRequests.get(id);
+    if (!r || r.decision) return false;
+    this.clanRequests.set(id, { ...r, decision, decidedAt: at });
+    return true;
+  }
+  async closeRequestsOf(playerId: string, at: string) {
+    for (const r of await this.openRequestsOfPlayer(playerId)) {
+      await this.decideClanRequest(r.id, 'cancelled', at);
+    }
+  }
+
+  async insertMessage(row: MessageRow) {
+    this.messages.set(row.id, row);
+  }
+  async messageById(id: string) {
+    return this.messages.get(id) ?? null;
+  }
+  async messagesOf(clanId: string, after: string | null, limit: number) {
+    return [...this.messages.values()]
+      .filter(
+        (m) =>
+          m.clanId === clanId && !m.hiddenAt && (!after || m.createdAt > after),
+      )
+      .sort(
+        (a, b) =>
+          a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+      )
+      .slice(-limit);
+  }
+  async countMessagesSince(playerId: string, since: string) {
+    return [...this.messages.values()].filter(
+      (m) => m.playerId === playerId && m.createdAt >= since,
+    ).length;
+  }
+  async reportMessage(row: ReportRow) {
+    if (
+      !this.reports.some(
+        (r) => r.messageId === row.messageId && r.playerId === row.playerId,
+      )
+    ) {
+      this.reports.push(row);
+    }
+    return this.reports.filter((r) => r.messageId === row.messageId).length;
+  }
+  async hideMessage(id: string, at: string) {
+    const m = this.messages.get(id);
+    if (m && !m.hiddenAt) this.messages.set(id, { ...m, hiddenAt: at });
+  }
+
+  async insertMeeting(row: MeetingRow) {
+    this.meetings.set(row.id, row);
+  }
+  async meetingById(id: string) {
+    return this.meetings.get(id) ?? null;
+  }
+  async meetingsOf(clanId: string, from: string) {
+    return [...this.meetings.values()]
+      .filter((m) => m.clanId === clanId && m.startsAt >= from)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  }
+  async setRsvp(row: RsvpRow) {
+    this.rsvps.set(`${row.meetingId}:${row.playerId}`, row);
+  }
+  async rsvpsOf(meetingId: string) {
+    return [...this.rsvps.values()].filter((r) => r.meetingId === meetingId);
   }
 
   async audit(row: AuditRow) {

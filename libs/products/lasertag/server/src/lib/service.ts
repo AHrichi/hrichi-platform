@@ -1,6 +1,6 @@
-import * as v from 'valibot';
 import {
   AGE_POLICIES,
+  moderate,
   type BoardPeriod,
   type BoardScope,
   type BoardView,
@@ -37,8 +37,6 @@ import {
   cleanName,
   CodeSchema,
   DISPLAY_NAME_MAX,
-  type ErrorCode,
-  type ErrorDetail,
   formatCode,
   type Gear,
   guestExpiresAt,
@@ -80,6 +78,7 @@ import {
   verifySession,
   type Wearer,
 } from '@ah/products/lasertag/domain';
+import { fail, parse, ServiceError } from './errors';
 import type { PasskeyVerifier } from './passkeys';
 import type {
   ChallengeKind,
@@ -89,28 +88,9 @@ import type {
   MatchRow,
   PlayerRow,
 } from './repository';
+import { socialMethods } from './social';
 
-/** A refusal the Worker turns into `{ ok: false, code, message }`. */
-export class ServiceError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    readonly status: number,
-    message: string,
-    readonly detail?: ErrorDetail,
-  ) {
-    super(message);
-    this.name = 'ServiceError';
-  }
-}
-
-function fail(
-  code: ErrorCode,
-  status: number,
-  message: string,
-  detail?: ErrorDetail,
-): never {
-  throw new ServiceError(code, status, message, detail);
-}
+export { ServiceError };
 
 export interface ServiceDeps {
   readonly repo: LasertagRepository;
@@ -142,15 +122,6 @@ interface SignupDraft {
 interface RecoveryDraft {
   readonly playerId: string;
   readonly hash: string;
-}
-
-function parse<S extends v.GenericSchema>(
-  schema: S,
-  body: unknown,
-): v.InferOutput<S> {
-  const result = v.safeParse(schema, body);
-  if (!result.success) fail('BAD_REQUEST', 400, 'The request is malformed');
-  return result.output;
 }
 
 /**
@@ -356,11 +327,15 @@ export function createService(deps: ServiceDeps) {
     return found;
   }
 
+  const social = socialMethods({ repo, now, caller, secret: deps.secret });
+
   return {
     async signupStart(body: unknown): Promise<CeremonyStarted> {
       const input = parse(SignupStartSchema, body);
       const handle = input.handle.normalize('NFKC');
-      const handleIssue = handleProblem(handle);
+      // Handles show on boards: an insult counts as reserved.
+      const handleIssue =
+        handleProblem(handle) ?? (moderate(handle) ? 'reserved' : null);
       if (handleIssue) {
         fail('HANDLE_INVALID', 422, 'This handle can’t be used', handleIssue);
       }
@@ -1045,7 +1020,10 @@ export function createService(deps: ServiceDeps) {
       const player = await caller(token);
       const venue = await repo.venueBySlug(slug);
       if (!venue) fail('NOT_FOUND', 404, 'No such venue');
-      const s: BoardScope = scope === 'country' ? 'country' : 'venue';
+      const s: BoardScope =
+        scope === 'country' || scope === 'friends' || scope === 'clan'
+          ? scope
+          : 'venue';
       const p: BoardPeriod =
         period === 'season' || period === 'all' ? period : 'week';
       const since =
@@ -1054,10 +1032,13 @@ export function createService(deps: ServiceDeps) {
           : p === 'season'
             ? seasonOf(now()).start
             : null;
-      const totals = await repo.leaderboard({
-        ...(s === 'venue' ? { venueId: venue.id } : { country: venue.country }),
-        since,
-      });
+      const where =
+        s === 'venue'
+          ? { venueId: venue.id }
+          : s === 'country'
+            ? { country: venue.country }
+            : { playerIds: await social.circleOf(player.id, s) };
+      const totals = await repo.leaderboard({ ...where, since });
       const rows = totals.map((r, i) => ({
         rank: i + 1,
         name: `@${r.handle}`,
@@ -1105,6 +1086,8 @@ export function createService(deps: ServiceDeps) {
         ),
       }));
     },
+
+    ...social.methods,
 
     /** The daily sweep: expired guests and abandoned ceremonies. */
     async sweep() {
