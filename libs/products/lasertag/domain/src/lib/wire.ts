@@ -82,7 +82,10 @@ export type ErrorCode =
   | 'FRIEND_REFUSED'
   | 'MESSAGE_BLOCKED'
   | 'CHAT_MINOR'
-  | 'MEETING_INVALID';
+  | 'MEETING_INVALID'
+  | 'BOOKING_REFUSED'
+  | 'COUPON_INVALID'
+  | 'FIGHT_REFUSED';
 
 /** A name or check-in problem, or which part of a match upload disagrees. */
 export type ErrorDetail = NameProblem | CheckInProblem | (string & {});

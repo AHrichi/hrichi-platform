@@ -431,6 +431,43 @@
     --color-focus-ring: var(--color-amber-300);
   }
 
+  [data-look='festive'] {
+    --color-accent-default: var(--color-amber-800);
+    --color-accent-hover: var(--color-amber-900);
+    --color-accent-subtle: var(--color-amber-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-amber-800);
+    --color-accent-solid-hover: var(--color-amber-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-blue-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='festive'],
+    :root:not([data-theme='light']) [data-look='festive'] {
+      --color-accent-default: var(--color-amber-400);
+      --color-accent-hover: var(--color-amber-300);
+      --color-accent-subtle: var(--color-amber-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-amber-800);
+      --color-accent-solid-hover: var(--color-amber-700);
+      --color-accent-on-solid: var(--color-neutral-0);
+      --color-focus-ring: var(--color-blue-300);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='festive'],
+  :root[data-theme='dark'] [data-look='festive'] {
+    --color-accent-default: var(--color-amber-400);
+    --color-accent-hover: var(--color-amber-300);
+    --color-accent-subtle: var(--color-amber-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-amber-800);
+    --color-accent-solid-hover: var(--color-amber-700);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-blue-300);
+  }
+
   [data-look='greenhouse'] {
     --color-accent-default: var(--color-green-700);
     --color-accent-hover: var(--color-green-800);
@@ -466,6 +503,43 @@
     --color-accent-solid-hover: var(--color-green-600);
     --color-accent-on-solid: var(--color-neutral-0);
     --color-focus-ring: var(--color-blue-300);
+  }
+
+  [data-look='halloween'] {
+    --color-accent-default: var(--color-green-800);
+    --color-accent-hover: var(--color-green-900);
+    --color-accent-subtle: var(--color-green-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-green-800);
+    --color-accent-solid-hover: var(--color-green-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='halloween'],
+    :root:not([data-theme='light']) [data-look='halloween'] {
+      --color-accent-default: var(--color-green-400);
+      --color-accent-hover: var(--color-green-300);
+      --color-accent-subtle: var(--color-green-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-green-800);
+      --color-accent-solid-hover: var(--color-green-700);
+      --color-accent-on-solid: var(--color-neutral-0);
+      --color-focus-ring: var(--color-amber-300);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='halloween'],
+  :root[data-theme='dark'] [data-look='halloween'] {
+    --color-accent-default: var(--color-green-400);
+    --color-accent-hover: var(--color-green-300);
+    --color-accent-subtle: var(--color-green-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-green-800);
+    --color-accent-solid-hover: var(--color-green-700);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-300);
   }
 
   [data-look='paper'] {
@@ -710,5 +784,79 @@
     --color-scene-zone-teal: var(--color-teal-950);
     --color-scene-zone-red: var(--color-red-950);
     --font-family-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+
+  [data-look='ramadan'] {
+    --color-accent-default: var(--color-violet-800);
+    --color-accent-hover: var(--color-violet-900);
+    --color-accent-subtle: var(--color-violet-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-violet-800);
+    --color-accent-solid-hover: var(--color-violet-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='ramadan'],
+    :root:not([data-theme='light']) [data-look='ramadan'] {
+      --color-accent-default: var(--color-violet-400);
+      --color-accent-hover: var(--color-violet-300);
+      --color-accent-subtle: var(--color-violet-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-violet-800);
+      --color-accent-solid-hover: var(--color-violet-700);
+      --color-accent-on-solid: var(--color-neutral-0);
+      --color-focus-ring: var(--color-amber-300);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='ramadan'],
+  :root[data-theme='dark'] [data-look='ramadan'] {
+    --color-accent-default: var(--color-violet-400);
+    --color-accent-hover: var(--color-violet-300);
+    --color-accent-subtle: var(--color-violet-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-violet-800);
+    --color-accent-solid-hover: var(--color-violet-700);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-300);
+  }
+
+  [data-look='summer'] {
+    --color-accent-default: var(--color-teal-800);
+    --color-accent-hover: var(--color-teal-900);
+    --color-accent-subtle: var(--color-teal-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-teal-800);
+    --color-accent-solid-hover: var(--color-teal-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='summer'],
+    :root:not([data-theme='light']) [data-look='summer'] {
+      --color-accent-default: var(--color-teal-400);
+      --color-accent-hover: var(--color-teal-300);
+      --color-accent-subtle: var(--color-teal-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-teal-800);
+      --color-accent-solid-hover: var(--color-teal-700);
+      --color-accent-on-solid: var(--color-neutral-0);
+      --color-focus-ring: var(--color-amber-300);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='summer'],
+  :root[data-theme='dark'] [data-look='summer'] {
+    --color-accent-default: var(--color-teal-400);
+    --color-accent-hover: var(--color-teal-300);
+    --color-accent-subtle: var(--color-teal-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-teal-800);
+    --color-accent-solid-hover: var(--color-teal-700);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-300);
   }
 }

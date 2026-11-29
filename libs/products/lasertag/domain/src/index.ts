@@ -23,3 +23,8 @@ export * from './lib/social/clans';
 export * from './lib/social/moderation';
 export * from './lib/social/social-wire';
 export * from './lib/social/tactics';
+export * from './lib/booking/booking-wire';
+export * from './lib/booking/calendar';
+export * from './lib/booking/coupons';
+export * from './lib/booking/fights';
+export * from './lib/booking/themes';
