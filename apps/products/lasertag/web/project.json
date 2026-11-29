@@ -106,6 +106,22 @@
         ],
         "parallel": false
       }
+    },
+    "deploy": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/web/browser --env production --app product-lasertag --site-config",
+          "wrangler deploy --config apps/products/lasertag/web/wrangler.jsonc"
+        ],
+        "parallel": false
+      },
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs"
+      ]
     }
   }
 }
