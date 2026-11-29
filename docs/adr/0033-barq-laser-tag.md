@@ -54,3 +54,17 @@ The gear doesn't exist yet. The full plan is [docs/laser-tag/poc-plan.md](../las
   - Set `LASERTAG_TOKEN_SECRET`.
   - Set the relying party (the app's domain).
     These are listed in the hand-off. Until then the Worker answers 503, and the app says the service isn't available.
+
+## Addendum (2026-11-29): matches, P2
+
+- **The hub computes, the cloud keeps.** A Worker on the free plan has about 10 ms of CPU per request, too little to parse and score a full match log.
+  - The venue's hub (a staff-run device) runs the domain's `summarize` and uploads the summary (512 KB cap). The server checks the shape, the bounds and that the parts agree, and names every slot from the session's check-ins.
+  - The raw log is streamed to R2 unread (4 MB cap), so stats can be recomputed or audited later.
+  - Trusting the venue's device is acceptable: the venue is the operator. A recompute job can verify summaries once it exists.
+- **Until the gear exists, the simulator plays every slot.** Checked-in players get what their slot did; bots fill the rest. Matches are marked simulated.
+- **Privacy:** a match is seen by its players and the venue's staff; a heat map only by its owner.
+- **Guests:**
+  - claimed guests bring their games;
+  - an expired guest's lines stay on scoreboards without a name;
+  - a guest's code can't be claimed by someone who played in the same game, so two people's games never merge.
+- **New owner step before deploying:** create the R2 bucket `lasertag-logs`.

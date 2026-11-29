@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-27: **P1 (players, QR badges and check-in) is built and tested on `feat/lasertag-p1-players`, waiting for the owner's review.** Nothing is deployed.
+Last updated 2026-11-29: **P1 (players, QR badges, check-in) and P2 (matches, stats, heat maps) are built and tested. P2 is on `feat/lasertag-p2-matches`, stacked on P1 (`feat/lasertag-p1-players`). Both wait for the owner's review; no PR is open.** Nothing is deployed.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p1-players`, worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p2-matches` (P1 is its base, `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -37,7 +37,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | ------------------------------------ | ------------------------------------- |
 | Plan, ADR-0033                       | **Done**                              |
 | P1 Players, QR and check-in          | **Built, tested, waiting for review** |
-| P2 Matches and stats                 | Not started                           |
+| P2 Matches and stats                 | **Built, tested, waiting for review** |
 | P3 Progress and leaderboards         | Not started                           |
 | P4 Friends, clans and transfers      | Not started                           |
 | P5 Bookings, fights, themes, coupons | Not started                           |
@@ -55,7 +55,29 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | `product-lasertag`             | The standalone PWA on :4315 with its icon set. **No `deploy` target yet**: the owner decides when BARQ goes public                                                                                                                     |
 | `product-lasertag-e2e`         | Playwright with a virtual passkey authenticator                                                                                                                                                                                        |
 
-**Verified (2026-11-27):**
+**P2 pieces (2026-11-29):**
+
+- **Domain** (`src/lib/match/`):
+  - the match log, compact events that gear and the simulator both write;
+  - the warehouse layout scaled to the map, line of sight, a navigation graph;
+  - five weapons with range and precision, and a hit-chance model;
+  - a seeded simulator for team match, free-for-all and infection;
+  - `summarize`: every slot's stats, score, placement, nemesis and heat map; careers; the upload contract.
+- **Server and Worker:**
+  - the hub uploads the summary it computed (a free-plan Worker has about 10 ms of CPU, too little to score a log) and the server checks it agrees with itself;
+  - slots are named from the session's check-ins, never the hub's labels;
+  - the raw log is streamed to R2, unread, capped at 4 MB;
+  - migration 0003; My games and career;
+  - heat maps are shown only to their owner;
+  - claimed guests take their games, except by someone who played in the same game (GUEST_TOGETHER).
+- **App:**
+  - the counter's match panel (segmented controls and steppers, a live arena map, pause, ten times faster, skip);
+  - My games with career tiles; a game page with scoreboard, own stats, hit zones, rivals and the heat map in words;
+  - three languages.
+
+**Verified (2026-11-29, P2):** domain 41, server 39, edge 22, feature 13 tests; lint, strict stylelint, production build (the game screens load on demand, 2–3 kB each), Worker bundle with the R2 binding; e2e 5 of 5, including a match from the counter to the player's My games with axe clean.
+
+**Verified (2026-11-27, P1):**
 
 - Unit and component tests:
   - domain 27, server 30 (including the repository contract), edge 19 (the contract on Node's SQLite, the migration seed equal to the server's, HTTP), data-access 4;
@@ -82,12 +104,13 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1. Then:
+The owner reviews P1 and P2. Then:
 
 **Go-live steps (owner, once):**
 
 1. `pnpm wrangler d1 create lasertag-edge --location weur`, then put the id in `apps/lasertag-edge/wrangler.jsonc`.
 2. `wrangler secret put LASERTAG_TOKEN_SECRET` (32+ characters) and `LASERTAG_BOOTSTRAP_CODE` (12+ characters).
-3. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
+3. `pnpm wrangler r2 bucket create lasertag-logs` (raw match logs; R2 free tier: 10 GB).
+4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
 
-**Then P2** (matches and stats with the simulator) on `feat/lasertag-p2-matches`.
+**Then P3** (progress and leaderboards: XP and levels, badges, OpenSkill ratings and balanced teams, leaderboards, weekly challenges, player and share cards) on `feat/lasertag-p3-progress`, from P2.
