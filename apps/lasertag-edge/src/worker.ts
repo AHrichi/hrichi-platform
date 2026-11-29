@@ -254,6 +254,7 @@ export async function handleRequest(
       token,
       body,
       query: url.searchParams,
+      logsOn: Boolean(env.LOGS),
       // The raw log goes to R2 as it arrives, never parsed here: a Worker
       // on the free plan has about 10 ms of CPU per request.
       storeLog: async (key) => {
@@ -309,6 +310,8 @@ async function dispatch(
     body: (cap?: number) => Promise<unknown>;
     query: URLSearchParams;
     storeLog: (key: string) => Promise<void>;
+    /** Raw match logs are kept (an R2 bucket is bound). */
+    logsOn: boolean;
   },
 ): Promise<unknown> {
   const { service: s, token, body, query } = ctx;
@@ -496,7 +499,13 @@ async function dispatch(
       return s.rosterSkills(token, id, query.get('mode'));
     if (post && rest === '/checkins') return s.checkIn(token, id, await body());
     if (post && rest === '/matches') {
-      return s.uploadMatch(token, id, await body(MATCH_LIMITS.uploadBytes));
+      const saved = await s.uploadMatch(
+        token,
+        id,
+        await body(MATCH_LIMITS.uploadBytes),
+      );
+      // Without a log bucket, the hub isn't asked to send the raw log.
+      return ctx.logsOn ? saved : { ...saved, logPath: null };
     }
     return NOT_FOUND;
   }

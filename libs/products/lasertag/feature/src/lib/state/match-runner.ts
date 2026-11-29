@@ -284,8 +284,9 @@ export class MatchRunner {
       this.matchId.set(saved.matchId);
       // The summary is what players see; the raw log is for audits, so its
       // failure doesn't undo the match.
+      const logPath = saved.logPath;
       try {
-        await api.putMatchLog(saved.logPath, log);
+        if (logPath) await api.putMatchLog(logPath, log);
         this.logSaved.set(true);
       } catch {
         this.logSaved.set(false);

@@ -268,7 +268,7 @@ describe('lasertag-edge', () => {
   });
 
   it('takes a match, streams its log to R2, and shows it to its player', async () => {
-    const { call, passkeys, stored } = setup();
+    const { call, passkeys, stored, env } = setup();
     const signUp = async (handle: string) => {
       const start = await call('POST', '/v1/signup/start', {
         handle,
@@ -410,6 +410,28 @@ describe('lasertag-edge', () => {
     expect(
       (skills.json.data as unknown as { points: number }[])[0].points,
     ).toBeGreaterThanOrEqual(0);
+
+    // Without a log bucket (R2 off), the hub isn't asked for the raw log.
+    const withoutLogs = env as { LOGS?: unknown };
+    const bucket = withoutLogs.LOGS;
+    delete withoutLogs.LOGS;
+    const again = await call(
+      'POST',
+      `/v1/sessions/${sessionId}/matches`,
+      {
+        mode: log.mode,
+        startedAt: new Date(Date.now() + 2000).toISOString(),
+        durationS: 60,
+        seed: 5,
+        simulated: true,
+        arena,
+        slots: log.slots,
+        summary: summarize(log),
+      },
+      boss.token,
+    );
+    expect(again.json.data?.['logPath']).toBeNull();
+    withoutLogs.LOGS = bucket;
   });
 });
 

@@ -208,6 +208,9 @@ export interface MatchListItem {
 
 export interface UploadedMatch {
   readonly matchId: string;
-  /** Where the hub sends the raw log (PUT, JSON). */
-  readonly logPath: string;
+  /**
+   * Where the hub sends the raw log (PUT, JSON); null when this server
+   * keeps no raw logs (no R2 bucket), so the hub doesn't send it.
+   */
+  readonly logPath: string | null;
 }

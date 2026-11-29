@@ -24,10 +24,13 @@
       "migrations_dir": "migrations",
     },
   ],
-  // Raw match logs, written once by the venue hub (ADR-0033). Create it with
+  // Raw match logs (ADR-0033) are off: R2 needs a payment method on the
+  // account, and the owner chose to go without it for now (2026-11-29).
+  // Matches, stats and heat maps don't need it; only the raw recording for
+  // audits is skipped. To turn it on: enable R2 in the dashboard, run
   //   pnpm wrangler r2 bucket create lasertag-logs
-  // before the first deploy; wrangler dev keeps a local copy.
-  "r2_buckets": [{ "binding": "LOGS", "bucket_name": "lasertag-logs" }],
+  // and put this line back:
+  //   "r2_buckets": [{ "binding": "LOGS", "bucket_name": "lasertag-logs" }],
   // Live tactic boards, one Durable Object per meeting (ADR-0033, P4).
   // SQLite-backed objects are on the free plan; nothing to create first.
   "durable_objects": {
