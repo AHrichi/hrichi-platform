@@ -1,4 +1,13 @@
-import type { Activity, CheckEvent, Duty, Staff, WindReading } from './models';
+import type {
+  Activity,
+  CheckEvent,
+  ChecklistItem,
+  ChecklistKind,
+  Duty,
+  Localized,
+  Staff,
+  WindReading,
+} from './models';
 
 /**
  * A made-up day at a made-up park, for the demo build (ADR-0034: the demo
@@ -16,6 +25,7 @@ export interface SampleDay {
   readonly wind: readonly WindReading[];
   /** How old a wind reading may be before it counts as missing. */
   readonly windMaxAgeMinutes: number;
+  readonly checklists: readonly ChecklistItem[];
 }
 
 export const SAMPLE_IDS = {
@@ -149,5 +159,147 @@ export function sampleDay(now: Date): SampleDay {
     // One reading at the tower serves the whole park in the demo.
     wind: [{ at: ago(15), gustKmh: 27, by: 'demo-staff-1' }],
     windMaxAgeMinutes: 60,
+    checklists: SAMPLE_CHECKLISTS,
   };
 }
+
+type Lines = readonly Localized[];
+
+/**
+ * DEMO PLACEHOLDERS, not a safety checklist: the venue writes its real
+ * lists in the admin panel, from the makers' manuals and its inspector.
+ */
+const SAMPLE_LISTS: Record<
+  keyof typeof SAMPLE_IDS,
+  Record<ChecklistKind, Lines>
+> = {
+  zipline: {
+    opening: [
+      {
+        ar: 'الكابل والمشابك والمثبّتات: لا ضرر ولا حركة ظاهرة',
+        fr: 'Câble, serre-câbles et ancrages : aucun dommage ni jeu visible',
+        en: 'Cable, clamps and anchors: no visible damage or movement',
+      },
+      {
+        ar: 'تمّ فحص البكرات والحبال الواصلة وأحزمة الأمان',
+        fr: 'Poulies, longes et baudriers contrôlés',
+        en: 'Trolleys, lanyards and harnesses inspected',
+      },
+      {
+        ar: 'تمّ اختبار المكبح بحمولة تجريبية',
+        fr: 'Frein testé avec une charge d’essai',
+        en: 'Brake tested with a test load',
+      },
+      {
+        ar: 'المنصّة ومنطقة الوصول خالية',
+        fr: 'Plateforme et zone d’arrivée dégagées',
+        en: 'Platform and landing area clear',
+      },
+    ],
+    closing: [
+      {
+        ar: 'أُعيدت البكرات وأحزمة الأمان إلى المخزن',
+        fr: 'Poulies et baudriers rangés',
+        en: 'Trolleys and harnesses back in the store',
+      },
+      {
+        ar: 'سُجّلت أعطال اليوم في السجلّ',
+        fr: 'Pannes du jour notées au registre',
+        en: 'Faults seen today written in the log',
+      },
+    ],
+  },
+  climbing: {
+    opening: [
+      {
+        ar: 'المقابض مشدودة ولا شقوق فيها',
+        fr: 'Prises serrées, aucune fissurée',
+        en: 'Holds tight, none cracked',
+      },
+      {
+        ar: 'تمّ فحص الحبال وأجهزة التأمين',
+        fr: 'Cordes et systèmes d’assurage contrôlés',
+        en: 'Ropes and belay devices inspected',
+      },
+    ],
+    closing: [
+      {
+        ar: 'لُفّت الحبال وخُزّنت',
+        fr: 'Cordes lovées et rangées',
+        en: 'Ropes coiled and stored',
+      },
+    ],
+  },
+  archery: {
+    opening: [
+      {
+        ar: 'ساحة الرماية والمنطقة خلف الأهداف خالية',
+        fr: 'Pas de tir et zone derrière les cibles dégagés',
+        en: 'Range and the zone behind the targets clear',
+      },
+      {
+        ar: 'تمّ فحص الأقواس والسهام',
+        fr: 'Arcs et flèches contrôlés',
+        en: 'Bows and arrows inspected',
+      },
+    ],
+    closing: [
+      {
+        ar: 'عُدّت السهام وخُزّنت',
+        fr: 'Flèches comptées et rangées',
+        en: 'Arrows counted and stored',
+      },
+    ],
+  },
+  miniGolf: {
+    opening: [
+      {
+        ar: 'المسار خالٍ والحفر سليمة',
+        fr: 'Parcours dégagé, trous en bon état',
+        en: 'Course clear and holes undamaged',
+      },
+    ],
+    closing: [
+      {
+        ar: 'عُدّت المضارب والكرات',
+        fr: 'Clubs et balles comptés',
+        en: 'Clubs and balls counted',
+      },
+    ],
+  },
+  cinema: {
+    opening: [
+      {
+        ar: 'المقاعد مرتّبة والمخارج خالية ومضاءة',
+        fr: 'Sièges installés, sorties dégagées et éclairées',
+        en: 'Seating set out, exits clear and lit',
+      },
+      {
+        ar: 'رخصة عرض فيلم الليلة محفوظة',
+        fr: 'Licence de projection du film du soir enregistrée',
+        en: 'Screening licence on file for tonight’s film',
+      },
+    ],
+    closing: [
+      {
+        ar: 'الموقع خالٍ والمعدّات مطفأة',
+        fr: 'Site vide, matériel éteint',
+        en: 'Site empty, equipment switched off',
+      },
+    ],
+  },
+};
+
+export const SAMPLE_CHECKLISTS: readonly ChecklistItem[] = (
+  Object.keys(SAMPLE_LISTS) as (keyof typeof SAMPLE_IDS)[]
+).flatMap((key) =>
+  (['opening', 'closing'] as const).flatMap((kind) =>
+    SAMPLE_LISTS[key][kind].map((text, position) => ({
+      id: `${SAMPLE_IDS[key]}-${kind}-${position + 1}`,
+      activityId: SAMPLE_IDS[key],
+      kind,
+      position,
+      text,
+    })),
+  ),
+);

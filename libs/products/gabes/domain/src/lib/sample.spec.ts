@@ -1,3 +1,4 @@
+import { checklistFor } from './checklist';
 import { SAMPLE_IDS, sampleDay } from './sample';
 import { activityStatus } from './status';
 
@@ -35,6 +36,22 @@ describe('the sample day', () => {
         expect(activity.name[lang].trim().length).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('gives every activity both checklists, in all three languages', () => {
+    for (const activity of day.activities) {
+      for (const kind of ['opening', 'closing'] as const) {
+        const items = checklistFor(day.checklists, activity.id, kind);
+        expect(items.length, `${activity.id} ${kind}`).toBeGreaterThan(0);
+        for (const item of items) {
+          for (const lang of ['ar', 'fr', 'en'] as const) {
+            expect(item.text[lang].trim().length).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+    const ids = day.checklists.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('points every duty and check at a known activity and person', () => {

@@ -70,6 +70,33 @@ export interface CheckEvent {
   readonly at: string;
   readonly by: string;
   readonly note?: string;
+  /** A checklist's answers, when the check came from one. */
+  readonly answers?: readonly ChecklistAnswer[];
+}
+
+/** The two checklists every activity has (EN 15567-2's daily sheet). */
+export type ChecklistKind = 'opening' | 'closing';
+
+/** One line of a checklist, written by the venue in the admin panel. */
+export interface ChecklistItem {
+  readonly id: string;
+  readonly activityId: string;
+  readonly kind: ChecklistKind;
+  /** Its place in the list, from 0. */
+  readonly position: number;
+  readonly text: Localized;
+}
+
+/**
+ * An answer keeps the item's words as they were, so a day's sheet still
+ * reads right after the venue edits the list.
+ */
+export interface ChecklistAnswer {
+  readonly itemId: string;
+  readonly text: Localized;
+  readonly ok: boolean;
+  /** What was found; required when not OK. */
+  readonly note?: string;
 }
 
 /** A gust reading staff take on site; the forecast is for planning only. */
