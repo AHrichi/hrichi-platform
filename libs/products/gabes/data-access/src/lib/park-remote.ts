@@ -1,5 +1,9 @@
 import type {
   Activity,
+  Credentials,
+  Me,
+  Role,
+  StaffMember,
   CheckEvent,
   ChecklistItem,
   ChecklistKind,
@@ -20,6 +24,12 @@ export interface ParkDay {
   readonly checklists: readonly ChecklistItem[];
 }
 
+export interface NewStaff {
+  readonly fullName: string;
+  readonly signInName: string;
+  readonly roleId: string;
+}
+
 /**
  * The app's one way to the server (the same port shape as Greenhouse's,
  * ADR-0026). A Supabase adapter and a demo adapter implement it, and the
@@ -38,6 +48,17 @@ export interface ParkRemote {
   recordWind(reading: WindReading): Promise<void>;
   /** Replaces the whole rota of one park day (YYYY-MM-DD). */
   saveRota(day: string, duties: readonly Duty[]): Promise<void>;
+  /** Who is signed in, and what they may do; null if not active staff. */
+  me(): Promise<Me | null>;
+  /** Everyone on the team, active or not, for the admin. */
+  staffList(): Promise<readonly StaffMember[]>;
+  roles(): Promise<readonly Role[]>;
+  /** Makes an account; the one-time password is shown once. */
+  createStaff(input: NewStaff): Promise<Credentials>;
+  /** A new one-time password for someone who forgot theirs. */
+  resetPassword(staffId: string): Promise<Credentials>;
+  /** Deactivating takes their rights away at their next request. */
+  setStaffActive(staffId: string, active: boolean): Promise<void>;
   /** Replaces one activity's checklist of one kind, in this order. */
   saveChecklist(
     activityId: string,

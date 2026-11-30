@@ -29,6 +29,26 @@ function check(partial: Partial<CheckEvent> = {}): CheckEvent {
   };
 }
 
+function reject(): Promise<never> {
+  return Promise.reject(new Error('unused'));
+}
+
+/** A remote whose every call fails; each test overrides what it uses. */
+const UNUSED: ParkRemote = {
+  isDemo: true,
+  today: reject,
+  recordCheck: reject,
+  recordWind: reject,
+  saveRota: reject,
+  saveChecklist: reject,
+  me: reject,
+  staffList: reject,
+  roles: reject,
+  createStaff: reject,
+  resetPassword: reject,
+  setStaffActive: reject,
+};
+
 let db: ParkDatabase;
 let tick = 0;
 const clock = () => new Date(NOW.getTime() + ++tick * 1000);
@@ -78,11 +98,7 @@ describe('CheckOutbox', () => {
     const order: string[] = [];
     let calls = 0;
     const remote: ParkRemote = {
-      isDemo: true,
-      today: () => Promise.reject(new Error('unused')),
-      saveChecklist: () => Promise.reject(new Error('unused')),
-      recordWind: () => Promise.reject(new Error('unused')),
-      saveRota: () => Promise.reject(new Error('unused')),
+      ...UNUSED,
       async recordCheck(c) {
         calls += 1;
         if (calls === 2) throw new RemoteError('offline', 'gone');
@@ -109,11 +125,7 @@ describe('CheckOutbox', () => {
 
   it('keeps a refused check, with the reason, and carries on', async () => {
     const remote: ParkRemote = {
-      isDemo: true,
-      today: () => Promise.reject(new Error('unused')),
-      saveChecklist: () => Promise.reject(new Error('unused')),
-      recordWind: () => Promise.reject(new Error('unused')),
-      saveRota: () => Promise.reject(new Error('unused')),
+      ...UNUSED,
       async recordCheck(c) {
         if (c.kind === 'clearance') {
           throw new RemoteError('rejected', 'Not allowed to clear');
@@ -146,11 +158,7 @@ describe('CheckOutbox', () => {
     const seen: string[] = [];
     let calls = 0;
     const remote: ParkRemote = {
-      isDemo: true,
-      today: () => Promise.reject(new Error('unused')),
-      saveChecklist: () => Promise.reject(new Error('unused')),
-      recordWind: () => Promise.reject(new Error('unused')),
-      saveRota: () => Promise.reject(new Error('unused')),
+      ...UNUSED,
       async recordCheck(c) {
         inFlight += 1;
         most = Math.max(most, inFlight);

@@ -1,5 +1,11 @@
 import {
+  ALL_PERMISSIONS,
   type CheckEvent,
+  type Credentials,
+  type Me,
+  normalizeSignInName,
+  type Role,
+  type StaffMember,
   type ChecklistItem,
   type ChecklistKind,
   type Duty,
@@ -7,7 +13,7 @@ import {
   sampleDay,
   type WindReading,
 } from '@ah/products/gabes/domain';
-import type { ParkDay, ParkRemote } from './park-remote';
+import type { NewStaff, ParkDay, ParkRemote } from './park-remote';
 import { RemoteError } from './remote-error';
 
 /**
@@ -20,12 +26,20 @@ export class DemoParkRemote implements ParkRemote {
   private day: ParkDay;
   private online = true;
   private nextItem = 0;
+  private members: StaffMember[];
 
   constructor(
     now: () => Date = () => new Date(),
     private readonly delayMs = 0,
   ) {
     this.day = sampleDay(now());
+    this.members = this.day.staff.map((s, i) => ({
+      id: s.id,
+      fullName: s.fullName,
+      roleId: i === 0 ? 'owner' : 'operator',
+      active: true,
+      signInName: normalizeSignInName(s.fullName.split(' ')[0] ?? s.id),
+    }));
   }
 
   /** The demo's "no signal" switch. */
@@ -95,6 +109,80 @@ export class DemoParkRemote implements ParkRemote {
     return items;
   }
 
+  /** The demo's person is its first made-up owner, allowed everything. */
+  async me(): Promise<Me | null> {
+    const first = this.members[0];
+    return first
+      ? {
+          staffId: first.id,
+          fullName: first.fullName,
+          roleId: first.roleId,
+          permissions: ALL_PERMISSIONS,
+        }
+      : null;
+  }
+
+  async staffList(): Promise<readonly StaffMember[]> {
+    return this.members;
+  }
+
+  async roles(): Promise<readonly Role[]> {
+    return DEMO_ROLES;
+  }
+
+  async createStaff(input: NewStaff): Promise<Credentials> {
+    await this.wait();
+    this.ensureOnline();
+    const signInName = normalizeSignInName(input.signInName);
+    if (this.members.some((m) => m.signInName === signInName)) {
+      throw new RemoteError('rejected', 'name-taken');
+    }
+    const id = `demo-staff-${this.members.length + 1}`;
+    this.members = [
+      ...this.members,
+      {
+        id,
+        fullName: input.fullName,
+        roleId: input.roleId,
+        active: true,
+        signInName,
+      },
+    ];
+    this.day = {
+      ...this.day,
+      staff: [...this.day.staff, { id, fullName: input.fullName }],
+    };
+    return { staffId: id, signInName, temporaryPassword: DEMO_PASSWORD };
+  }
+
+  async resetPassword(staffId: string): Promise<Credentials> {
+    await this.wait();
+    this.ensureOnline();
+    const member = this.members.find((m) => m.id === staffId);
+    if (!member) throw new RemoteError('rejected', 'not-found');
+    return {
+      staffId,
+      signInName: member.signInName,
+      temporaryPassword: DEMO_PASSWORD,
+    };
+  }
+
+  async setStaffActive(staffId: string, active: boolean): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    const owners = this.members.filter(
+      (m) => m.roleId === 'owner' && m.active && m.id !== staffId,
+    );
+    const target = this.members.find((m) => m.id === staffId);
+    if (target?.roleId === 'owner' && !active && owners.length === 0) {
+      // As the database's guard does: one active owner always remains.
+      throw new RemoteError('rejected', 'last-owner');
+    }
+    this.members = this.members.map((m) =>
+      m.id === staffId ? { ...m, active } : m,
+    );
+  }
+
   private ensureOnline(): void {
     if (!this.online) throw new RemoteError('offline', 'No signal (demo)');
   }
@@ -105,3 +193,24 @@ export class DemoParkRemote implements ParkRemote {
       : Promise.resolve();
   }
 }
+
+/** The demo never makes real passwords. */
+const DEMO_PASSWORD = 'demo-only-not-a-password';
+
+const DEMO_ROLES: readonly Role[] = [
+  {
+    id: 'owner',
+    name: { ar: 'المالك', fr: 'Propriétaire', en: 'Owner' },
+    locked: true,
+  },
+  {
+    id: 'supervisor',
+    name: { ar: 'المشرف', fr: 'Superviseur', en: 'Supervisor' },
+    locked: false,
+  },
+  {
+    id: 'operator',
+    name: { ar: 'المشغّل', fr: 'Opérateur', en: 'Operator' },
+    locked: false,
+  },
+];

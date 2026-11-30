@@ -1,0 +1,361 @@
+import {
+  type Activity,
+  type ActivityKind,
+  type AppPermission,
+  type CheckEvent,
+  type ChecklistAnswer,
+  type ChecklistItem,
+  type ChecklistKind,
+  type CheckKind,
+  type Credentials,
+  type Duty,
+  type DutyRole,
+  type Localized,
+  type Me,
+  parkDay,
+  type Role,
+  type StaffMember,
+  type WindReading,
+} from '@ah/products/gabes/domain';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { NewStaff, ParkDay, ParkRemote } from '../park-remote';
+import { RemoteError } from '../remote-error';
+import { callPostgrest } from './postgrest';
+
+/**
+ * How old a wind reading may be before it counts as missing, minutes. A
+ * venue setting in the admin panel is still to come; until then, this.
+ */
+export const WIND_MAX_AGE_MINUTES = 60;
+
+interface ActivityRow {
+  id: string;
+  kind: ActivityKind;
+  name: Localized;
+  required_crew: DutyRole[];
+  wind_sensitive: boolean;
+  wind_limit_kmh: number | string | null;
+}
+
+interface CheckRow {
+  id: string;
+  activity_id: string;
+  kind: CheckKind;
+  passed: boolean;
+  at: string;
+  recorded_by: string;
+  note: string | null;
+  answers: ChecklistAnswer[] | null;
+}
+
+interface WhoamiRow {
+  staff_id: string;
+  full_name: string;
+  role_id: string;
+  permissions: AppPermission[];
+}
+
+/**
+ * The park on a Supabase project (ADR-0034). Every call runs as the signed-
+ * in person, so row-level security decides what they read and write; the
+ * app never holds a key that could do more. Failures are `RemoteError`s.
+ */
+export class SupabaseParkRemote implements ParkRemote {
+  readonly isDemo = false;
+
+  constructor(
+    private readonly client: () => Promise<SupabaseClient>,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async today(): Promise<ParkDay> {
+    const db = await this.client();
+    const day = parkDay(this.now());
+    // Gabès is UTC+1 all year (no daylight saving).
+    const from = `${day}T00:00:00+01:00`;
+    const [activities, staff, duties, checks, wind, items] = await Promise.all([
+      callPostgrest(
+        db
+          .from('activity')
+          .select(
+            'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
+          )
+          .order('created_at')
+          .order('id'),
+      ),
+      callPostgrest(
+        db.from('staff').select('user_id, full_name').eq('active', true),
+      ),
+      callPostgrest(
+        db.from('duty').select('activity_id, staff_id, role').eq('day', day),
+      ),
+      callPostgrest(
+        db
+          .from('check_event')
+          .select(
+            'id, activity_id, kind, passed, at, recorded_by, note, answers',
+          )
+          .gte('at', from)
+          .order('at'),
+      ),
+      callPostgrest(
+        db
+          .from('wind_reading')
+          .select('id, at, gust_kmh, recorded_by')
+          .gte('at', from)
+          .order('at'),
+      ),
+      callPostgrest(
+        db
+          .from('checklist_item')
+          .select('id, activity_id, kind, position, text'),
+      ),
+    ]);
+    return {
+      activities: (activities as ActivityRow[]).map(toActivity),
+      staff: (staff as { user_id: string; full_name: string }[]).map((s) => ({
+        id: s.user_id,
+        fullName: s.full_name,
+      })),
+      duties: (
+        duties as { activity_id: string; staff_id: string; role: DutyRole }[]
+      ).map((d) => ({
+        activityId: d.activity_id,
+        staffId: d.staff_id,
+        role: d.role,
+      })),
+      checks: (checks as CheckRow[]).map(toCheck),
+      wind: (
+        wind as {
+          id: string;
+          at: string;
+          gust_kmh: number | string;
+          recorded_by: string;
+        }[]
+      ).map((w) => ({
+        id: w.id,
+        at: iso(w.at),
+        gustKmh: Number(w.gust_kmh),
+        by: w.recorded_by,
+      })),
+      windMaxAgeMinutes: WIND_MAX_AGE_MINUTES,
+      checklists: (
+        items as {
+          id: string;
+          activity_id: string;
+          kind: ChecklistKind;
+          position: number;
+          text: Localized;
+        }[]
+      ).map((i) => ({
+        id: i.id,
+        activityId: i.activity_id,
+        kind: i.kind,
+        position: i.position,
+        text: i.text,
+      })),
+    };
+  }
+
+  /** Inserted once: a resend is `on conflict do nothing`. */
+  async recordCheck(check: CheckEvent): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('check_event').upsert(
+        {
+          id: check.id,
+          activity_id: check.activityId,
+          kind: check.kind,
+          passed: check.passed,
+          at: check.at,
+          note: check.note ?? null,
+          answers: check.answers ?? null,
+          // recorded_by: the database stamps the signed-in person.
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
+  async recordWind(reading: WindReading): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db
+        .from('wind_reading')
+        .upsert(
+          { id: reading.id, at: reading.at, gust_kmh: reading.gustKmh },
+          { onConflict: 'id', ignoreDuplicates: true },
+        ),
+    );
+  }
+
+  async saveRota(day: string, duties: readonly Duty[]): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('save_rota', {
+        target_day: day,
+        lines: duties.map((d) => ({
+          activityId: d.activityId,
+          staffId: d.staffId,
+          role: d.role,
+        })),
+      }),
+    );
+  }
+
+  async saveChecklist(
+    activityId: string,
+    kind: ChecklistKind,
+    lines: readonly Localized[],
+  ): Promise<readonly ChecklistItem[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.rpc('save_checklist', {
+        target_activity: activityId,
+        target_kind: kind,
+        lines,
+      }),
+    )) as {
+      id: string;
+      activity_id: string;
+      kind: ChecklistKind;
+      position: number;
+      text: Localized;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      activityId: r.activity_id,
+      kind: r.kind,
+      position: r.position,
+      text: r.text,
+    }));
+  }
+
+  async me(): Promise<Me | null> {
+    const db = await this.client();
+    const rows = (await callPostgrest(db.rpc('whoami'))) as WhoamiRow[];
+    const row = rows[0];
+    return row
+      ? {
+          staffId: row.staff_id,
+          fullName: row.full_name,
+          roleId: row.role_id,
+          permissions: row.permissions,
+        }
+      : null;
+  }
+
+  async staffList(): Promise<readonly StaffMember[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('staff')
+        .select('user_id, full_name, role_id, active, sign_in_name')
+        .order('full_name'),
+    )) as {
+      user_id: string;
+      full_name: string;
+      role_id: string;
+      active: boolean;
+      sign_in_name: string | null;
+    }[];
+    return rows.map((r) => ({
+      id: r.user_id,
+      fullName: r.full_name,
+      roleId: r.role_id,
+      active: r.active,
+      signInName: r.sign_in_name ?? '',
+    }));
+  }
+
+  async roles(): Promise<readonly Role[]> {
+    const db = await this.client();
+    return (await callPostgrest(
+      db.from('role').select('id, name, locked').order('id'),
+    )) as Role[];
+  }
+
+  createStaff(input: NewStaff): Promise<Credentials> {
+    return this.accounts({ action: 'create', ...input });
+  }
+
+  resetPassword(staffId: string): Promise<Credentials> {
+    return this.accounts({ action: 'reset', staffId });
+  }
+
+  async setStaffActive(staffId: string, active: boolean): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('staff')
+        .update({ active })
+        .eq('user_id', staffId)
+        .select('user_id'),
+    )) as unknown[];
+    // RLS hides a row it won't let you change: zero rows means "not allowed".
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  /** The `staff-accounts` Edge Function, as the signed-in person. */
+  private async accounts(body: Record<string, string>): Promise<Credentials> {
+    const db = await this.client();
+    let reply: { data: unknown; error: unknown };
+    try {
+      reply = await db.functions.invoke('staff-accounts', { body });
+    } catch (error) {
+      throw new RemoteError('offline', String(error));
+    }
+    if (reply.error) throw await functionError(reply.error);
+    return reply.data as Credentials;
+  }
+}
+
+/** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */
+function iso(time: string): string {
+  const date = new Date(time);
+  return Number.isNaN(date.getTime()) ? time : date.toISOString();
+}
+
+function toActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    requiredCrew: row.required_crew,
+    windSensitive: row.wind_sensitive,
+    windLimitKmh:
+      row.wind_limit_kmh === null ? null : Number(row.wind_limit_kmh),
+  };
+}
+
+function toCheck(row: CheckRow): CheckEvent {
+  return {
+    id: row.id,
+    activityId: row.activity_id,
+    kind: row.kind,
+    passed: row.passed,
+    at: iso(row.at),
+    by: row.recorded_by,
+    ...(row.note === null ? {} : { note: row.note }),
+    ...(row.answers === null ? {} : { answers: row.answers }),
+  };
+}
+
+/** An Edge Function failure as a `RemoteError`, with its reason code. */
+async function functionError(error: unknown): Promise<RemoteError> {
+  const e = error as { name?: string; message?: string; context?: Response };
+  if (e.name === 'FunctionsHttpError' && e.context) {
+    const status = e.context.status;
+    let code = 'failed';
+    try {
+      code = ((await e.context.json()) as { error?: string }).error ?? code;
+    } catch {
+      // Not JSON: keep "failed".
+    }
+    if (status === 401) return new RemoteError('auth', code);
+    if (status >= 500) return new RemoteError('server', code);
+    return new RemoteError('rejected', code);
+  }
+  // FunctionsFetchError / FunctionsRelayError: no reply from the function.
+  return new RemoteError('offline', e.message ?? String(error));
+}

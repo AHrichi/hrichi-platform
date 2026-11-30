@@ -1,0 +1,207 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { ALL_PERMISSIONS, loginOf, parkDay } from '@ah/products/gabes/domain';
+import { RemoteError } from '../remote-error';
+import { classifyFailure } from './postgrest';
+import { SupabaseParkRemote } from './supabase-park-remote';
+
+describe('classifyFailure', () => {
+  it.each([
+    ['no network', 0, 'TypeError: Failed to fetch', undefined, 'offline'],
+    ['the service worker’s empty 504', 504, '', undefined, 'offline'],
+    ['expired session', 401, 'JWT expired', 'PGRST301', 'auth'],
+    [
+      'row-level security',
+      403,
+      'violates row-level security',
+      '42501',
+      'rejected',
+    ],
+    ['a guard’s exception', 400, 'The last active member', 'P0001', 'rejected'],
+    ['a duplicate post', 409, 'duplicate key value', '23505', 'rejected'],
+    ['a busy server', 503, 'unavailable', undefined, 'server'],
+  ])('%s is %s', (_name, status, message, code, kind) => {
+    expect(
+      classifyFailure({
+        status,
+        error: { message, ...(code ? { code } : {}) },
+      }),
+    ).toBe(kind);
+  });
+});
+
+/**
+ * Against a running local stack (`supabase start`, see the schema README):
+ *
+ *   GABES_SUPABASE_URL=http://127.0.0.1:54331 \
+ *   GABES_SUPABASE_ANON_KEY=<publishable key> \
+ *   GABES_SUPABASE_SERVICE_KEY=<secret key> \
+ *   pnpm nx test product-gabes-data-access
+ *
+ * Skipped otherwise, so CI needs no Docker. It writes made-up people and
+ * events under a fresh suffix each run; `db reset` clears them.
+ */
+const url = process.env['GABES_SUPABASE_URL'];
+const anonKey = process.env['GABES_SUPABASE_ANON_KEY'] ?? '';
+const serviceKey = process.env['GABES_SUPABASE_SERVICE_KEY'] ?? '';
+const ZIPLINE = 'd0000000-0000-4000-8000-000000000001';
+
+function client(): SupabaseClient {
+  return createClient(url as string, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function signedIn(name: string, password: string) {
+  const c = client();
+  const { error } = await c.auth.signInWithPassword({
+    email: loginOf(name),
+    password,
+  });
+  if (error) throw error;
+  return new SupabaseParkRemote(async () => c);
+}
+
+describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
+  const run = Date.now().toString(36);
+  const ownerName = `owner-${run}`;
+  const ownerPassword = `owner-pass-${run}`;
+  let owner: SupabaseParkRemote;
+
+  beforeAll(async () => {
+    const admin = createClient(url as string, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await admin.auth.admin.createUser({
+      email: loginOf(ownerName),
+      password: ownerPassword,
+      email_confirm: true,
+    });
+    if (error || !data.user) throw error;
+    const { error: staffError } = await admin.from('staff').insert({
+      user_id: data.user.id,
+      full_name: 'Test owner',
+      role_id: 'owner',
+      sign_in_name: ownerName,
+    });
+    if (staffError) throw staffError;
+    owner = await signedIn(ownerName, ownerPassword);
+  });
+
+  it('knows the owner and reads the park', async () => {
+    const me = await owner.me();
+    expect(me?.roleId).toBe('owner');
+    expect([...(me?.permissions ?? [])].sort()).toEqual(
+      [...ALL_PERMISSIONS].sort(),
+    );
+
+    const day = await owner.today();
+    expect(day.activities.map((a) => a.kind)).toEqual([
+      'zipline',
+      'climbing',
+      'archery',
+      'mini-golf',
+      'cinema',
+    ]);
+    expect(day.activities[0]?.windLimitKmh).toBe(30);
+    expect(day.checklists).toHaveLength(17);
+  });
+
+  it('makes an account with a one-time password, through the Edge Function', async () => {
+    const name = `op-${run}`;
+    const made = await owner.createStaff({
+      fullName: 'Test operator',
+      signInName: name,
+      roleId: 'operator',
+    });
+    expect(made.signInName).toBe(name);
+    expect(made.temporaryPassword).toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/);
+
+    await expect(
+      owner.createStaff({
+        fullName: 'Again',
+        signInName: name,
+        roleId: 'operator',
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected', message: 'name-taken' });
+
+    const operator = await signedIn(name, made.temporaryPassword);
+    expect((await operator.me())?.permissions).toEqual([
+      'checks.record',
+      'wind.record',
+    ]);
+
+    // Checks and readings: once each, however often they're sent.
+    const check = {
+      id: crypto.randomUUID(),
+      activityId: ZIPLINE,
+      kind: 'opening' as const,
+      passed: true,
+      at: new Date().toISOString(),
+      by: made.staffId,
+      answers: [{ itemId: 'x', text: { ar: 'أ', fr: 'A', en: 'A' }, ok: true }],
+    };
+    await operator.recordCheck(check);
+    await operator.recordCheck(check);
+    const wind = {
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      gustKmh: 12.5,
+      by: made.staffId,
+    };
+    await operator.recordWind(wind);
+    await operator.recordWind(wind);
+    const day = await operator.today();
+    expect(day.checks.filter((c) => c.id === check.id)).toEqual([check]);
+    expect(day.wind.filter((w) => w.id === wind.id)).toEqual([wind]);
+
+    // An operator can't set the rota or make accounts.
+    await expect(operator.saveRota('2026-12-01', [])).rejects.toBeInstanceOf(
+      RemoteError,
+    );
+    await expect(
+      operator.createStaff({
+        fullName: 'X',
+        signInName: `x-${run}`,
+        roleId: 'operator',
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected', message: 'not-allowed' });
+
+    // The owner sets today's rota; the board reads it back.
+    await owner.saveRota(parkDay(new Date()), [
+      { activityId: ZIPLINE, staffId: made.staffId, role: 'rescuer' },
+    ]);
+    expect((await operator.today()).duties).toEqual([
+      { activityId: ZIPLINE, staffId: made.staffId, role: 'rescuer' },
+    ]);
+
+    // A reset gives a new one-time password that works.
+    const reset = await owner.resetPassword(made.staffId);
+    expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);
+    const again = await signedIn(name, reset.temporaryPassword);
+
+    // Deactivated: nothing at their next request, whatever their token.
+    await owner.setStaffActive(made.staffId, false);
+    expect(await again.me()).toBeNull();
+    await expect(
+      again.recordCheck({ ...check, id: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    expect(
+      (await owner.staffList()).find((s) => s.id === made.staffId)?.active,
+    ).toBe(false);
+  });
+
+  it('never leaves the park without an active owner', async () => {
+    const me = await owner.me();
+    const owners = (await owner.staffList()).filter(
+      (s) => s.roleId === 'owner' && s.active,
+    );
+    if (owners.length === 1) {
+      await expect(
+        owner.setStaffActive(me?.staffId as string, false),
+      ).rejects.toMatchObject({ kind: 'rejected' });
+    }
+    expect((await owner.roles()).find((r) => r.id === 'owner')?.locked).toBe(
+      true,
+    );
+  });
+});
