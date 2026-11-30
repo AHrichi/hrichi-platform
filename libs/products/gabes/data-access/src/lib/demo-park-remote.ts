@@ -1,4 +1,6 @@
 import {
+  type Activity,
+  type ActivitySetting,
   ALL_PERMISSIONS,
   type CheckEvent,
   type Credentials,
@@ -13,7 +15,12 @@ import {
   sampleDay,
   type WindReading,
 } from '@ah/products/gabes/domain';
-import type { NewStaff, ParkDay, ParkRemote } from './park-remote';
+import type {
+  ActivityInput,
+  NewStaff,
+  ParkDay,
+  ParkRemote,
+} from './park-remote';
 import { RemoteError } from './remote-error';
 
 /**
@@ -27,12 +34,15 @@ export class DemoParkRemote implements ParkRemote {
   private online = true;
   private nextItem = 0;
   private members: StaffMember[];
+  private settings: ActivitySetting[];
+  private nextActivity = 0;
 
   constructor(
     now: () => Date = () => new Date(),
     private readonly delayMs = 0,
   ) {
     this.day = sampleDay(now());
+    this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
     this.members = this.day.staff.map((s, i) => ({
       id: s.id,
       fullName: s.fullName,
@@ -107,6 +117,45 @@ export class DemoParkRemote implements ParkRemote {
       ],
     };
     return items;
+  }
+
+  async activitySettings(): Promise<readonly ActivitySetting[]> {
+    return this.settings;
+  }
+
+  async saveActivity(input: ActivityInput): Promise<ActivitySetting> {
+    await this.wait();
+    this.ensureOnline();
+    const existing = this.settings.find((a) => a.id === input.id);
+    const saved: ActivitySetting = {
+      ...input,
+      id: input.id ?? `demo-activity-${++this.nextActivity}`,
+      active: existing?.active ?? true,
+    };
+    this.settings = existing
+      ? this.settings.map((a) => (a.id === saved.id ? saved : a))
+      : [...this.settings, saved];
+    this.syncActivities();
+    return saved;
+  }
+
+  async setActivityActive(id: string, active: boolean): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.settings = this.settings.map((a) =>
+      a.id === id ? { ...a, active } : a,
+    );
+    this.syncActivities();
+  }
+
+  /** Today's activities are the active ones, as the server's are. */
+  private syncActivities(): void {
+    this.day = {
+      ...this.day,
+      activities: this.settings
+        .filter((a) => a.active)
+        .map(({ active: _active, ...a }): Activity => a),
+    };
   }
 
   /** The demo's person is its first made-up owner, allowed everything. */

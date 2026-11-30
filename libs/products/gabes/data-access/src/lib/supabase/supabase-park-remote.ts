@@ -1,5 +1,6 @@
 import {
   type Activity,
+  type ActivitySetting,
   type ActivityKind,
   type AppPermission,
   type CheckEvent,
@@ -18,7 +19,12 @@ import {
   type WindReading,
 } from '@ah/products/gabes/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { NewStaff, ParkDay, ParkRemote } from '../park-remote';
+import type {
+  ActivityInput,
+  NewStaff,
+  ParkDay,
+  ParkRemote,
+} from '../park-remote';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from './postgrest';
 
@@ -27,6 +33,9 @@ import { callPostgrest } from './postgrest';
  * venue setting in the admin panel is still to come; until then, this.
  */
 export const WIND_MAX_AGE_MINUTES = 60;
+
+const ACTIVITY_COLUMNS =
+  'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh, active';
 
 interface ActivityRow {
   id: string;
@@ -80,6 +89,7 @@ export class SupabaseParkRemote implements ParkRemote {
           .select(
             'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
           )
+          .eq('active', true)
           .order('created_at')
           .order('id'),
       ),
@@ -234,6 +244,48 @@ export class SupabaseParkRemote implements ParkRemote {
       position: r.position,
       text: r.text,
     }));
+  }
+
+  async activitySettings(): Promise<readonly ActivitySetting[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('activity')
+        .select(ACTIVITY_COLUMNS)
+        .order('created_at')
+        .order('id'),
+    )) as (ActivityRow & { active: boolean })[];
+    return rows.map((r) => ({ ...toActivity(r), active: r.active }));
+  }
+
+  async saveActivity(input: ActivityInput): Promise<ActivitySetting> {
+    const db = await this.client();
+    const row = {
+      kind: input.kind,
+      name: input.name,
+      required_crew: input.requiredCrew,
+      wind_sensitive: input.windSensitive,
+      wind_limit_kmh: input.windLimitKmh,
+    };
+    const query =
+      input.id === null
+        ? db.from('activity').insert(row)
+        : db.from('activity').update(row).eq('id', input.id);
+    const rows = (await callPostgrest(
+      query.select(ACTIVITY_COLUMNS),
+    )) as (ActivityRow & { active: boolean })[];
+    const saved = rows[0];
+    // RLS hides a row it won't let you change: no row means "not allowed".
+    if (!saved) throw new RemoteError('rejected', 'not-allowed');
+    return { ...toActivity(saved), active: saved.active };
+  }
+
+  async setActivityActive(id: string, active: boolean): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('activity').update({ active }).eq('id', id).select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
   }
 
   async me(): Promise<Me | null> {

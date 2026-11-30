@@ -47,6 +47,9 @@ const UNUSED: ParkRemote = {
   createStaff: reject,
   resetPassword: reject,
   setStaffActive: reject,
+  activitySettings: reject,
+  saveActivity: reject,
+  setActivityActive: reject,
 };
 
 let db: ParkDatabase;
@@ -220,5 +223,36 @@ describe('DemoParkRemote.saveRota', () => {
         { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'first-aider' },
       ]),
     ).rejects.toMatchObject({ kind: 'rejected' });
+  });
+});
+
+describe('DemoParkRemote activities', () => {
+  it('adds, changes and archives an activity, and the day follows', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const made = await remote.saveActivity({
+      id: null,
+      kind: 'archery',
+      name: { ar: 'رماية', fr: 'Tir', en: 'Range two' },
+      requiredCrew: ['instructor'],
+      windSensitive: true,
+      windLimitKmh: null,
+    });
+    expect((await remote.today()).activities.map((a) => a.id)).toContain(
+      made.id,
+    );
+
+    await remote.saveActivity({ ...made, windLimitKmh: 20 });
+    expect(
+      (await remote.today()).activities.find((a) => a.id === made.id)
+        ?.windLimitKmh,
+    ).toBe(20);
+
+    await remote.setActivityActive(made.id, false);
+    expect((await remote.today()).activities.map((a) => a.id)).not.toContain(
+      made.id,
+    );
+    expect(
+      (await remote.activitySettings()).find((a) => a.id === made.id)?.active,
+    ).toBe(false);
   });
 });

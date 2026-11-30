@@ -1,5 +1,6 @@
 import type {
   Activity,
+  ActivitySetting,
   Credentials,
   Me,
   Role,
@@ -23,6 +24,11 @@ export interface ParkDay {
   readonly windMaxAgeMinutes: number;
   readonly checklists: readonly ChecklistItem[];
 }
+
+/** An activity to save: no id yet when it's new. */
+export type ActivityInput = Omit<Activity, 'id'> & {
+  readonly id: string | null;
+};
 
 export interface NewStaff {
   readonly fullName: string;
@@ -49,6 +55,12 @@ export interface ParkRemote {
   /** Replaces the whole rota of one park day (YYYY-MM-DD). */
   saveRota(day: string, duties: readonly Duty[]): Promise<void>;
   /** Who is signed in, and what they may do; null if not active staff. */
+  /** Every activity, archived ones too, for the admin. */
+  activitySettings(): Promise<readonly ActivitySetting[]>;
+  /** Adds an activity (no id) or changes one. */
+  saveActivity(activity: ActivityInput): Promise<ActivitySetting>;
+  /** Archiving takes it off the board and keeps its history. */
+  setActivityActive(id: string, active: boolean): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

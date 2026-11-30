@@ -195,6 +195,52 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ).rejects.toMatchObject({ kind: 'rejected' });
   });
 
+  it('lets the owner add, change and archive activities, and no one else', async () => {
+    const made = await owner.saveActivity({
+      id: null,
+      kind: 'climbing',
+      name: { ar: 'تسلّق', fr: 'Escalade', en: `Wall ${run}` },
+      requiredCrew: ['instructor'],
+      windSensitive: false,
+      windLimitKmh: null,
+    });
+    expect(made.active).toBe(true);
+    expect((await owner.today()).activities.map((a) => a.id)).toContain(
+      made.id,
+    );
+
+    const changed = await owner.saveActivity({
+      ...made,
+      windSensitive: true,
+      windLimitKmh: 22.5,
+    });
+    expect(changed.windLimitKmh).toBe(22.5);
+
+    await owner.setActivityActive(made.id, false);
+    expect((await owner.today()).activities.map((a) => a.id)).not.toContain(
+      made.id,
+    );
+    expect(
+      (await owner.activitySettings()).find((a) => a.id === made.id)?.active,
+    ).toBe(false);
+
+    const name = `op2-${run}`;
+    const creds = await owner.createStaff({
+      fullName: 'Op',
+      signInName: name,
+      roleId: 'operator',
+    });
+    const operator = await signedIn(name, creds.temporaryPassword);
+    await expect(
+      operator.saveActivity({ ...made, id: null }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await expect(
+      operator.setActivityActive(made.id, true),
+    ).rejects.toMatchObject({
+      kind: 'rejected',
+    });
+  });
+
   it('never leaves the park without an active owner', async () => {
     const me = await owner.me();
     const owners = (await owner.staffList()).filter(
