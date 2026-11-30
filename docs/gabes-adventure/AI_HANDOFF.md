@@ -10,11 +10,12 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                | State                                                                 |
-| ------------------- | --------------------------------------------------------------------- |
-| Architecture review | Done: [`architecture-review.md`](architecture-review.md)              |
-| Owner's plan file   | **Missing from the repo.** The review checked the brief, not the plan |
-| Scaffolding         | **Not started. Wait for the owner's go-ahead.**                       |
+| Step                | State                                                               |
+| ------------------- | ------------------------------------------------------------------- |
+| Architecture review | Done: [`architecture-review.md`](architecture-review.md)            |
+| Owner's plan file   | **None exists.** [`features.md`](features.md) is the starting scope |
+| Feature list        | Draft, waiting for the owner's comments                             |
+| Scaffolding         | **Not started. Wait for the owner's go-ahead.**                     |
 
 **Verified:** vendor limits and prices against official pages (2026-11-30); zipline worked example recomputed by [`zipline_check.py`](zipline_check.py).
 
@@ -22,4 +23,4 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 6. Next step
 
-Get answers to the review's §6 open questions, especially Q1 (add the plan file) and Q2 (which repo). Then do a second pass comparing the plan with the review, and ask the owner before editing the plan. Scaffold only after the owner says go.
+The owner reviews [`features.md`](features.md) (priorities, and its §7 questions) and answers the review's §6 questions, especially Q2 (which repo). Then turn the agreed features and the review's recommendations into the plan. Scaffold only after the owner says go.
