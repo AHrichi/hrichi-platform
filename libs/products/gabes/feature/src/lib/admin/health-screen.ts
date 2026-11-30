@@ -117,7 +117,13 @@ export class HealthScreen {
     const t = this.i18n.t().health;
     return bytes >= 1_000_000_000
       ? t.gigabytes(this.i18n.decimal(bytes / 1_000_000_000, 1))
-      : t.megabytes(this.i18n.decimal(bytes / 1_000_000, bytes < 10e6 ? 1 : 0));
+      : t.megabytes(
+          // Small sizes keep their decimals: a few photos aren't "0 MB".
+          this.i18n.decimal(
+            Math.max(bytes / 1_000_000, bytes > 0 ? 0.01 : 0),
+            bytes < 1e6 ? 2 : bytes < 10e6 ? 1 : 0,
+          ),
+        );
   }
 
   protected usedText(m: Meter): string {
