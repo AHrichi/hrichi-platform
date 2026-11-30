@@ -495,3 +495,145 @@ describe('checklists', () => {
     });
   });
 });
+
+describe('the owner role', () => {
+  it('holds every permission, new ones included', async () => {
+    const [row] = (
+      await db.query<{ all: number; owner: number }>(
+        `select
+           (select count(*)::int from unnest(enum_range(null::public.app_permission))) as all,
+           (select count(*)::int from public.role_permission where role_id = 'owner') as owner`,
+      )
+    ).rows;
+    expect(row?.owner).toBe(row?.all);
+  });
+});
+
+describe('wind readings', () => {
+  const insertWind = `
+    insert into public.wind_reading (id, at, gust_kmh, recorded_by)
+    values ($1, now(), $2, $3)`;
+  const WIND = 'f0000000-0000-4000-8000-000000000001';
+
+  it('are recorded once by staff with wind.record, as themselves', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const sql = `${insertWind} on conflict (id) do nothing`;
+      expect(await s.count(sql, [WIND, 27, OPERATOR])).toBe(1);
+      expect(await s.count(sql, [WIND, 27, OPERATOR])).toBe(0);
+      expect(
+        await s.error(insertWind, [
+          'f0000000-0000-4000-8000-000000000002',
+          27,
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+    });
+  });
+
+  it('are refused to anyone not active staff', async () => {
+    await scenario(async (s) => {
+      await s.as(FORMER);
+      expect(await s.error(insertWind, [WIND, 10, FORMER])).toMatch(
+        /row-level security/,
+      );
+      await s.as(STRANGER);
+      expect(await s.rows('select id from public.wind_reading')).toEqual([]);
+    });
+  });
+
+  it('are never edited, and keep to a sane range', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.count(insertWind, [WIND, 27, OPERATOR]);
+      expect(
+        await s.error('update public.wind_reading set gust_kmh = 5'),
+      ).toMatch(/permission denied/);
+      expect(await s.error('delete from public.wind_reading')).toMatch(
+        /permission denied/,
+      );
+      expect(
+        await s.error(insertWind, [
+          'f0000000-0000-4000-8000-000000000003',
+          900,
+          OPERATOR,
+        ]),
+      ).toMatch(/check constraint/);
+    });
+  });
+});
+
+describe('the rota', () => {
+  const day = '2026-12-01';
+  const line = (staffId: string, role: string) => ({
+    activityId: ZIPLINE,
+    staffId,
+    role,
+  });
+
+  it('is set by supervisors, not operators', async () => {
+    await scenario(async (s) => {
+      const lines = JSON.stringify([line(OPERATOR, 'tower-operator')]);
+      await s.as(OPERATOR);
+      expect(
+        await s.error(`select * from public.save_rota($1, $2::jsonb)`, [
+          day,
+          lines,
+        ]),
+      ).toMatch(/Not allowed/);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.rows(`select * from public.save_rota($1, $2::jsonb)`, [
+          day,
+          lines,
+        ]),
+      ).toHaveLength(1);
+      await s.as(OPERATOR);
+      expect(
+        await s.rows('select role from public.duty where day = $1', [day]),
+      ).toEqual([{ role: 'tower-operator' }]);
+    });
+  });
+
+  it('replaces one day whole, and leaves the others', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      const save = `select * from public.save_rota($1, $2::jsonb)`;
+      await s.rows(save, [
+        day,
+        JSON.stringify([
+          line(OPERATOR, 'tower-operator'),
+          line(SUPERVISOR, 'rescuer'),
+        ]),
+      ]);
+      await s.rows(save, [
+        '2026-12-02',
+        JSON.stringify([line(OPERATOR, 'rescuer')]),
+      ]);
+      await s.rows(save, [day, JSON.stringify([line(SUPERVISOR, 'host')])]);
+      expect(
+        await s.rows(
+          'select day::text, role from public.duty order by day, role',
+        ),
+      ).toEqual([
+        { day: '2026-12-01', role: 'host' },
+        { day: '2026-12-02', role: 'rescuer' },
+      ]);
+    });
+  });
+
+  it('refuses one person on two posts of the same activity', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      expect(
+        await s.error(`select * from public.save_rota($1, $2::jsonb)`, [
+          day,
+          JSON.stringify([
+            line(OPERATOR, 'tower-operator'),
+            line(OPERATOR, 'rescuer'),
+          ]),
+        ]),
+      ).toMatch(/duplicate key/);
+    });
+  });
+});
