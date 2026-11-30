@@ -157,7 +157,7 @@ export function sampleDay(now: Date): SampleDay {
       opening(SAMPLE_IDS.miniGolf, 'demo-staff-6'),
     ],
     // One reading at the tower serves the whole park in the demo.
-    wind: [{ at: ago(15), gustKmh: 27, by: 'demo-staff-1' }],
+    wind: [{ id: 'demo-wind-1', at: ago(15), gustKmh: 27, by: 'demo-staff-1' }],
     windMaxAgeMinutes: 60,
     checklists: SAMPLE_CHECKLISTS,
   };

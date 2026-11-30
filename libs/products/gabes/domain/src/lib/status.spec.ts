@@ -1,5 +1,11 @@
 import type { Activity, CheckEvent, Duty, WindReading } from './models';
-import { activityStatus, missingCrew, type StatusInput } from './status';
+import {
+  activityStatus,
+  isGustReading,
+  missingCrew,
+  parkDay,
+  type StatusInput,
+} from './status';
 
 const NOW = new Date('2026-12-01T10:00:00Z');
 const at = (minutesAgo: number) =>
@@ -40,7 +46,7 @@ const check = (
   by: 's1',
 });
 
-const calm: WindReading[] = [{ at: at(10), gustKmh: 12, by: 's1' }];
+const calm: WindReading[] = [{ id: 'w1', at: at(10), gustKmh: 12, by: 's1' }];
 
 const input = (over: Partial<StatusInput> = {}): StatusInput => ({
   activity: ZIPLINE,
@@ -135,7 +141,9 @@ describe('activityStatus', () => {
 
   it('pauses when the last gust is over the limit', () => {
     const status = activityStatus(
-      input({ wind: [...calm, { at: at(2), gustKmh: 41, by: 's1' }] }),
+      input({
+        wind: [...calm, { id: 'w2', at: at(2), gustKmh: 41, by: 's1' }],
+      }),
     );
     expect(status.state).toBe('paused');
     expect(status.reasons).toEqual([
@@ -148,8 +156,9 @@ describe('activityStatus', () => {
       { code: 'no-wind-reading' },
     ]);
     expect(
-      activityStatus(input({ wind: [{ at: at(90), gustKmh: 5, by: 's1' }] }))
-        .reasons,
+      activityStatus(
+        input({ wind: [{ id: 'w3', at: at(90), gustKmh: 5, by: 's1' }] }),
+      ).reasons,
     ).toEqual([{ code: 'stale-wind-reading', minutes: 90 }]);
   });
 
@@ -190,5 +199,46 @@ describe('missingCrew', () => {
         { staffId: 's1', activityId: 'archery', role: 'tower-operator' },
       ]),
     ).toHaveLength(4);
+  });
+});
+
+describe('one person, one post', () => {
+  it('does not let one person fill two posts on the same activity', () => {
+    expect(
+      missingCrew(ZIPLINE, [
+        { staffId: 's1', activityId: 'zip', role: 'tower-operator' },
+        { staffId: 's2', activityId: 'zip', role: 'landing-operator' },
+        { staffId: 's2', activityId: 'zip', role: 'rescuer' },
+        { staffId: 's4', activityId: 'zip', role: 'first-aider' },
+      ]),
+    ).toEqual(['rescuer']);
+  });
+
+  it('lets one person work two activities', () => {
+    const golf: Activity = { ...ZIPLINE, id: 'golf', requiredCrew: ['host'] };
+    expect(
+      missingCrew(golf, [
+        ...FULL_CREW,
+        { staffId: 's1', activityId: 'golf', role: 'host' },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe('parkDay', () => {
+  it('is the date in Gabès, an hour ahead of UTC', () => {
+    expect(parkDay(new Date('2026-12-01T22:59:00Z'))).toBe('2026-12-01');
+    expect(parkDay(new Date('2026-12-01T23:00:00Z'))).toBe('2026-12-02');
+  });
+});
+
+describe('isGustReading', () => {
+  it('accepts 0 to 200 km/h and nothing else', () => {
+    expect(isGustReading(0)).toBe(true);
+    expect(isGustReading(27.5)).toBe(true);
+    expect(isGustReading(200)).toBe(true);
+    expect(isGustReading(-1)).toBe(false);
+    expect(isGustReading(201)).toBe(false);
+    expect(isGustReading(Number.NaN)).toBe(false);
   });
 });

@@ -109,20 +109,42 @@ function replayChecks(checks: readonly CheckEvent[]): CheckState {
   return state;
 }
 
-/** The posts still empty; one person holds one post at a time. */
+/**
+ * The posts still empty. One person fills one post per activity: the
+ * zipline's four posts need four people. Fail-safe until the owner says
+ * whether one person may hold two (features.md §7).
+ */
 export function missingCrew(
   activity: Activity,
   duties: readonly Duty[],
 ): DutyRole[] {
   const here = duties.filter((d) => d.activityId === activity.id);
-  const used = new Set<Duty>();
+  const people = new Set<string>();
   const missing: DutyRole[] = [];
   for (const role of activity.requiredCrew) {
-    const match = here.find((d) => d.role === role && !used.has(d));
-    if (match) used.add(match);
+    const match = here.find((d) => d.role === role && !people.has(d.staffId));
+    if (match) people.add(match.staffId);
     else missing.push(role);
   }
   return missing;
+}
+
+/** The park's own date (Africa/Tunis), as YYYY-MM-DD: "today" for the rota. */
+export function parkDay(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Tunis',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/** The highest gust the app accepts, km/h: a typo guard, not a safety limit. */
+export const MAX_GUST_KMH = 200;
+
+/** Whether a typed gust reading can be stored. */
+export function isGustReading(kmh: number): boolean {
+  return Number.isFinite(kmh) && kmh >= 0 && kmh <= MAX_GUST_KMH;
 }
 
 function windReason(input: StatusInput): StatusReason | null {

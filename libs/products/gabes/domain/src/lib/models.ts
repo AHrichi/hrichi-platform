@@ -101,6 +101,8 @@ export interface ChecklistAnswer {
 
 /** A gust reading staff take on site; the forecast is for planning only. */
 export interface WindReading {
+  /** Made on the phone, like a check's: a resend is stored once. */
+  readonly id: string;
   readonly at: string;
   readonly gustKmh: number;
   readonly by: string;
