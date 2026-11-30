@@ -1,0 +1,381 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { SAMPLE_ACTIVITIES } from '@ah/products/gabes/domain';
+
+/**
+ * The migrations, run as they are against real Postgres (PGlite), with the
+ * Supabase pieces they need stood in. Each test runs in a transaction that
+ * is rolled back, acting as one user or another the way PostgREST does:
+ * the `authenticated` role plus that user's JWT claims.
+ */
+
+const root = join(import.meta.dirname, '..');
+
+const OWNER = 'a0000000-0000-4000-8000-0000000000a1';
+const SUPERVISOR = 'a0000000-0000-4000-8000-0000000000a2';
+const OPERATOR = 'a0000000-0000-4000-8000-0000000000a3';
+const FORMER = 'a0000000-0000-4000-8000-0000000000a4';
+const STRANGER = 'c0000000-0000-4000-8000-0000000000c1';
+const ZIPLINE = 'd0000000-0000-4000-8000-000000000001';
+const CHECK = 'e0000000-0000-4000-8000-000000000001';
+
+let db: PGlite;
+
+beforeAll(async () => {
+  db = await PGlite.create();
+  await db.exec(
+    readFileSync(join(root, 'spec', 'supabase-stand-in.sql'), 'utf8'),
+  );
+  const migrations = readdirSync(join(root, 'migrations'))
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+  for (const file of migrations) {
+    await db.exec(readFileSync(join(root, 'migrations', file), 'utf8'));
+  }
+  // The local-development seed, so it can't drift from the schema.
+  await db.exec(readFileSync(join(root, 'seed.sql'), 'utf8'));
+  await db.exec(`
+    insert into auth.users (id, email) values
+      ('${OWNER}', 'owner@example.test'),
+      ('${SUPERVISOR}', 'supervisor@example.test'),
+      ('${OPERATOR}', 'operator@example.test'),
+      ('${FORMER}', 'former@example.test'),
+      ('${STRANGER}', 'stranger@example.test');
+    insert into public.staff (user_id, full_name, role_id, active) values
+      ('${OWNER}', 'Owner', 'owner', true),
+      ('${SUPERVISOR}', 'Supervisor', 'supervisor', true),
+      ('${OPERATOR}', 'Operator', 'operator', true),
+      ('${FORMER}', 'Former operator', 'operator', false);
+  `);
+});
+
+afterAll(async () => {
+  await db.close();
+});
+
+interface Session {
+  /** Act as this user from now on (null: anonymous with no claims). */
+  as(userId: string | null, claims?: Record<string, unknown>): Promise<void>;
+  rows<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+  ): Promise<T[]>;
+  /** How many rows a write touched. */
+  count(sql: string, params?: unknown[]): Promise<number>;
+  /** The error a statement raises; fails the test if it succeeds. */
+  error(sql: string, params?: unknown[]): Promise<string>;
+}
+
+/** Runs `fn` in a transaction that is always rolled back. */
+async function scenario(fn: (s: Session) => Promise<void>): Promise<void> {
+  await db.exec('begin');
+  let savepoint = 0;
+  const session: Session = {
+    async as(userId, claims = {}) {
+      await db.exec('reset role');
+      await db.query(`select set_config('request.jwt.claims', $1, true)`, [
+        userId
+          ? JSON.stringify({ sub: userId, role: 'authenticated', ...claims })
+          : '',
+      ]);
+      await db.exec(
+        userId ? 'set local role authenticated' : 'set local role anon',
+      );
+    },
+    async rows<T>(sql: string, params: unknown[] = []) {
+      return (await db.query<T>(sql, params)).rows;
+    },
+    async count(sql, params = []) {
+      return (await db.query(sql, params)).affectedRows ?? 0;
+    },
+    async error(sql, params = []) {
+      const name = `s${++savepoint}`;
+      await db.exec(`savepoint ${name}`);
+      try {
+        await db.query(sql, params);
+      } catch (error) {
+        await db.exec(`rollback to savepoint ${name}`);
+        return (error as Error).message;
+      }
+      throw new Error(`Expected an error from: ${sql}`);
+    },
+  };
+  try {
+    await fn(session);
+  } finally {
+    await db.exec('rollback');
+  }
+}
+
+const insertCheck = `
+  insert into public.check_event (id, activity_id, kind, passed, at, recorded_by)
+  values ($1, $2, $3, $4, now(), $5)`;
+
+describe('the anonymous key', () => {
+  it('reaches no table', async () => {
+    await scenario(async (s) => {
+      await s.as(null);
+      for (const table of ['role', 'staff', 'activity', 'check_event']) {
+        expect(await s.error(`select * from public.${table}`)).toMatch(
+          /permission denied/,
+        );
+      }
+    });
+  });
+});
+
+describe('reading', () => {
+  it('lets active staff see the park and the team', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.rows('select id from public.activity')).toHaveLength(5);
+      expect(await s.rows('select user_id from public.staff')).toHaveLength(4);
+    });
+  });
+
+  it('shows nothing to someone signed in who is not staff', async () => {
+    await scenario(async (s) => {
+      await s.as(STRANGER);
+      expect(await s.rows('select id from public.activity')).toEqual([]);
+      expect(await s.rows('select id from public.check_event')).toEqual([]);
+    });
+  });
+});
+
+describe('recording checks', () => {
+  it('lets an operator record a check, once however often it is sent', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const sql = `${insertCheck} on conflict (id) do nothing`;
+      const args = [CHECK, ZIPLINE, 'opening', true, OPERATOR];
+      expect(await s.count(sql, args)).toBe(1);
+      expect(await s.count(sql, args)).toBe(0);
+      expect(
+        await s.rows('select id from public.check_event where id = $1', [
+          CHECK,
+        ]),
+      ).toHaveLength(1);
+    });
+  });
+
+  it('stamps the time it arrived, whatever the phone says', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.count(
+        `insert into public.check_event (id, activity_id, kind, passed, at)
+         values ($1, $2, 'opening', true, '2020-01-01T00:00:00Z')`,
+        [CHECK, ZIPLINE],
+      );
+      const [row] = await s.rows<{
+        at: Date;
+        received_at: Date;
+        recorded_by: string;
+      }>(
+        'select at, received_at, recorded_by from public.check_event where id = $1',
+        [CHECK],
+      );
+      expect(row.recorded_by).toBe(OPERATOR);
+      expect(row.received_at.getTime()).toBeGreaterThan(row.at.getTime());
+    });
+  });
+
+  it('refuses a check recorded in someone else’s name', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.error(insertCheck, [
+          CHECK,
+          ZIPLINE,
+          'opening',
+          true,
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+    });
+  });
+
+  it('needs its own permission to clear a failure', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.error(insertCheck, [
+          CHECK,
+          ZIPLINE,
+          'clearance',
+          true,
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.count(insertCheck, [
+          CHECK,
+          ZIPLINE,
+          'clearance',
+          true,
+          SUPERVISOR,
+        ]),
+      ).toBe(1);
+    });
+  });
+
+  it('never lets a check be edited or deleted', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      await s.count(insertCheck, [
+        CHECK,
+        ZIPLINE,
+        'during-day',
+        false,
+        SUPERVISOR,
+      ]);
+      expect(
+        await s.error('update public.check_event set passed = true'),
+      ).toMatch(/permission denied/);
+      expect(await s.error('delete from public.check_event')).toMatch(
+        /permission denied/,
+      );
+      await s.as(OWNER);
+      expect(await s.error('delete from public.check_event')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+});
+
+describe('rights come from the database, not the token (review §3.1)', () => {
+  it('refuses someone deactivated, whatever their token claims', async () => {
+    await scenario(async (s) => {
+      await s.as(FORMER, { user_role: 'owner' });
+      expect(await s.rows('select id from public.activity')).toEqual([]);
+      expect(
+        await s.error(insertCheck, [CHECK, ZIPLINE, 'opening', true, FORMER]),
+      ).toMatch(/row-level security/);
+    });
+  });
+
+  it('takes rights away at the next request after a demotion', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(
+        `update public.staff set role_id = 'operator' where user_id = $1`,
+        [SUPERVISOR],
+      );
+      await s.as(SUPERVISOR, { user_role: 'supervisor' });
+      expect(
+        await s.error(insertCheck, [
+          CHECK,
+          ZIPLINE,
+          'clearance',
+          true,
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+    });
+  });
+});
+
+describe('managing staff and roles', () => {
+  it('is for those with staff.manage only', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      expect(
+        await s.count(
+          `update public.staff set role_id = 'owner' where user_id = $1`,
+          [SUPERVISOR],
+        ),
+      ).toBe(0);
+      expect(
+        await s.error(
+          `insert into public.role_permission (role_id, permission)
+           values ('supervisor', 'staff.manage')`,
+        ),
+      ).toMatch(/row-level security/);
+    });
+  });
+
+  it('never deletes the owner role or strips its permissions', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.error(`delete from public.role where id = 'owner'`),
+      ).toMatch(/locked/);
+      expect(
+        await s.error(
+          `delete from public.role_permission where role_id = 'owner'`,
+        ),
+      ).toMatch(/locked/);
+      expect(
+        await s.error(
+          `update public.role set locked = false where id = 'owner'`,
+        ),
+      ).toMatch(/locked/);
+    });
+  });
+
+  it('always keeps one active owner', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.error(
+          `update public.staff set active = false where user_id = $1`,
+          [OWNER],
+        ),
+      ).toMatch(/last active member/);
+      expect(
+        await s.error(
+          `update public.staff set role_id = 'operator' where user_id = $1`,
+          [OWNER],
+        ),
+      ).toMatch(/last active member/);
+
+      // With a second owner, the first may step down.
+      await s.count(
+        `update public.staff set role_id = 'owner' where user_id = $1`,
+        [SUPERVISOR],
+      );
+      expect(
+        await s.count(
+          `update public.staff set active = false where user_id = $1`,
+          [OWNER],
+        ),
+      ).toBe(1);
+    });
+  });
+
+  it('lets other roles change freely', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.count(
+          `delete from public.role_permission
+           where role_id = 'operator' and permission = 'wind.record'`,
+        ),
+      ).toBe(1);
+    });
+  });
+});
+
+describe('the seed', () => {
+  it('matches the demo park the app shows', async () => {
+    const rows = (
+      await db.query<{
+        kind: string;
+        name: Record<string, string>;
+        required_crew: string[];
+      }>(
+        'select kind, name, required_crew from public.activity order by created_at, id',
+      )
+    ).rows;
+    expect(
+      rows.map((r) => ({ kind: r.kind, name: r.name, crew: r.required_crew })),
+    ).toEqual(
+      SAMPLE_ACTIVITIES.map((a) => ({
+        kind: a.kind,
+        name: a.name,
+        crew: [...a.requiredCrew],
+      })),
+    );
+  });
+});

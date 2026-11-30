@@ -1,0 +1,40 @@
+# Supabase CLI settings for local development of Gabes Adventure. Run the
+# CLI with `--workdir apps/products/gabes` (it reads this folder as its
+# `supabase/`); see README.md. Ports differ from Greenhouse's, so both
+# local stacks can run at once.
+
+project_id = "gabes-adventure"
+
+[api]
+enabled = true
+port = 54331
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54332
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54333
+
+[auth]
+enabled = true
+# The team app's dev server.
+site_url = "http://localhost:4316"
+# Access tokens live 15 minutes (review §3.1). Rights are read from the
+# database on every request anyway; this bounds what a stolen token can do.
+jwt_expiry = 900
+# Nobody signs themselves up: the admin creates staff accounts (ADR-0034).
+enable_signup = false
+
+[auth.email]
+enabled = true
+enable_signup = false
+enable_confirmations = false

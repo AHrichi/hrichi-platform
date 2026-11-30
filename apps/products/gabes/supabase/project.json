@@ -1,0 +1,8 @@
+{
+  "name": "product-gabes-supabase",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "apps/products/gabes/supabase",
+  "tags": ["scope:product-gabes", "type:schema", "runtime:node"],
+  "targets": {}
+}
