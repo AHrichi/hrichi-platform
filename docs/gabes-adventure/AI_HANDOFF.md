@@ -10,17 +10,17 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                | State                                                                |
-| ------------------- | -------------------------------------------------------------------- |
-| Architecture review | Done: [`architecture-review.md`](architecture-review.md)             |
-| Owner's plan file   | **None exists.** [`features.md`](features.md) is the starting scope  |
-| Feature list        | Agreed (priorities confirmed 2026-11-30)                             |
-| Repo                | This monorepo, scope `scope:product-gabes` (ADR-0034)                |
-| Scaffolding         | Done (ADR-0034 addendum): demo-first status board, schema with RLS   |
-| Feature 7           | Done: opening and closing checklists, offline outbox, admin editor   |
-| Board inputs        | Done: gust reading (12), today's rota (13), clearing a fault         |
-| Go-live code        | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup |
-| Hosted project      | **Waiting on the owner** (§6)                                        |
+| Step                | State                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Architecture review | Done: [`architecture-review.md`](architecture-review.md)                                               |
+| Owner's plan file   | **None exists.** [`features.md`](features.md) is the starting scope                                    |
+| Feature list        | Agreed (priorities confirmed 2026-11-30)                                                               |
+| Repo                | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                  |
+| Scaffolding         | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                     |
+| Feature 7           | Done: opening and closing checklists, offline outbox, admin editor                                     |
+| Board inputs        | Done: gust reading (12), today's rota (13), clearing a fault                                           |
+| Go-live code        | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                   |
+| Hosted project      | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live |
 
 **Verified (2026-11-30):**
 
@@ -43,9 +43,15 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
+- **on the hosted project** (`jhnvdtigogfztcxkbldj`):
+  - the six migrations applied;
+  - `staff-accounts` deployed;
+  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, and the function answers 403 "not-allowed" (its own whoami check turned the request away);
+  - the production build points at it.
+
 **Not verified yet:**
 
-- anything on a hosted Supabase project (none exists for Gabes);
+- a signed-in session on the hosted project (no owner exists yet);
 - the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
 - service worker registration (the browser pane blocks it for every app);
 - an axe or Lighthouse run;
@@ -68,26 +74,29 @@ The schema README has the rest: accounts, backups, the integration spec.
 
 ## 6. Next step
 
-**Going live needs the owner's steps.** An agent can't create accounts or hold the keys. In order:
+The hosted project exists. These were done on 2026-11-30:
 
-1. **Supabase project.** Create the venue's project on the free plan (Greenhouse holds the other free slot), in an EU region near Tunisia. Then:
-   - `npx -y supabase@3.1.0 --workdir apps/products/gabes link --project-ref <ref>`
-   - `… db push` (the migrations)
-   - `… functions deploy staff-accounts`
-   - `… secrets set GABES_APP_ORIGINS=https://<the app's address>`
-2. **Auth settings on the project:**
-   - Email provider on;
-   - "Allow new users to sign up" off;
-   - "Confirm email" off;
-   - access tokens 900 s (as `config.toml`; `supabase config push` can apply them).
-3. **The first owner, by hand.** See the schema README, "Accounts".
-4. **The app.** Put the project URL and publishable key in `apps/products/gabes/ops/src/environments/environment.production.ts`; an agent can do this once given them. The deploy target waits for the venue's domain (review §6, Q3).
-5. **Backups:**
-   - an R2 bucket, with a lifecycle rule that deletes dumps after 35 days;
-   - an R2 API token for that bucket only;
-   - `age-keygen` on the owner's computer: the public key goes in the variable, the private key goes in the secret and in a safe place offline;
-   - set the variables and secrets listed at the top of `gabes-backup.yml`;
-   - run the workflow once by hand.
+- the project was created by the owner's CLI (the owner typed the database password; keep it in a password manager);
+- the folder was linked (`--workdir apps/products/gabes`);
+- the six migrations were pushed;
+- `staff-accounts` was deployed;
+- the production build was wired.
+
+Left, in order:
+
+1. **Auth settings.** `npx -y supabase@3.1.0 --workdir apps/products/gabes config push --yes` applies five settings, all from `config.toml`:
+   - sign-up off (it is **on** until this runs);
+   - email confirmation off;
+   - 15-minute tokens;
+   - the site address;
+   - the API serving `public` only.
+
+   `config diff` shows them first. Settings the file doesn't declare are left alone.
+
+2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
+3. **The park's activities.** The hosted database has none, because the demo seed isn't pushed, and there's no activity editor yet. Either insert the five real activities with wind limits left null (fail-safe: closed until the venue sets them with its inspector), or build the activity editor first.
+4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
+5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
 After that, the next features are the remaining V1 "Must" items:
 
