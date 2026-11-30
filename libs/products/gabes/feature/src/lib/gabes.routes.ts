@@ -59,6 +59,20 @@ export const GABES_ROUTES: Routes = [
               import('./inputs/rota-screen').then((m) => m.RotaScreen),
           },
           {
+            path: 'equipment',
+            loadComponent: () =>
+              import('./register/equipment-screen').then(
+                (m) => m.EquipmentScreen,
+              ),
+          },
+          {
+            path: 'inspections',
+            loadComponent: () =>
+              import('./register/inspections-screen').then(
+                (m) => m.InspectionsScreen,
+              ),
+          },
+          {
             path: 'admin/activities',
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>

@@ -7,6 +7,8 @@ import {
   type CheckEvent,
   type Duty,
   type DutyRole,
+  type InspectionPlan,
+  inspectionStatus,
   parkDay,
   type WindReading,
 } from '@ah/products/gabes/domain';
@@ -61,6 +63,11 @@ export class ParkBoard {
     const day = this.day();
     if (!day) return [];
     const names = new Map(day.staff.map((s) => [s.id, s.fullName]));
+    const today = parkDay(this.now());
+    const inspections = day.plans.map((plan) => ({
+      plan,
+      state: inspectionStatus(plan, day.inspections, today).state,
+    }));
     // Only active staff hold a post: someone deactivated after the rota was
     // set no longer counts as on duty (fail-safe).
     const duties = day.duties.filter((d) => names.has(d.staffId));
@@ -96,6 +103,7 @@ export class ParkBoard {
           ],
           now: this.now(),
           windMaxAgeMinutes: day.windMaxAgeMinutes,
+          inspections,
         }),
         crew: duties
           .filter((d) => d.activityId === activity.id)
@@ -137,6 +145,11 @@ export class ParkBoard {
    */
   currentStaffId(): string {
     return this.session.me()?.staffId ?? 'unknown';
+  }
+
+  /** An inspection plan, for naming it in a reason. */
+  plan(id: string): InspectionPlan | null {
+    return this.day()?.plans.find((p) => p.id === id) ?? null;
   }
 
   /** The check behind a `failed-check` reason, wherever it is now. */

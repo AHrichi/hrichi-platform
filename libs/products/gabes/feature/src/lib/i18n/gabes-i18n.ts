@@ -85,6 +85,17 @@ export class GabesI18n {
         }).format(date);
   }
 
+  /** A calendar day (`YYYY-MM-DD`) as people write it, never shifted. */
+  day(date: string): string {
+    const d = new Date(`${date}T00:00:00Z`);
+    return Number.isNaN(d.getTime())
+      ? date
+      : new Intl.DateTimeFormat(this.locale(), {
+          dateStyle: 'medium',
+          timeZone: 'UTC',
+        }).format(d);
+  }
+
   /** A list in the language's own way: "a, b and c". */
   list(items: readonly string[]): string {
     return new Intl.ListFormat(this.locale(), {

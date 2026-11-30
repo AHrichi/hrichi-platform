@@ -15,6 +15,20 @@
       >
         {{ t.app.board }}
       </a>
+      <a
+        routerLink="/equipment"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.equipment }}
+      </a>
+      <a
+        routerLink="/inspections"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.inspections }}
+      </a>
       @if (session.can('rota.manage')) {
         <a
           routerLink="/rota"

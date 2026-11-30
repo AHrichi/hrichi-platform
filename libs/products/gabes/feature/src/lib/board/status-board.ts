@@ -90,6 +90,10 @@ export class StatusBoard {
         return r.noWindReading;
       case 'stale-wind-reading':
         return r.staleWindReading(this.i18n.num(reason.minutes));
+      case 'inspection-due': {
+        const plan = this.board.plan(reason.planId);
+        return r.inspectionDue(plan ? plan.title[this.i18n.lang()] : '');
+      }
       case 'too-windy':
         return r.tooWindy(
           this.i18n.num(reason.gustKmh),
