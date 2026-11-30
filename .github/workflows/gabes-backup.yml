@@ -1,0 +1,138 @@
+name: Gabes backup
+
+# Nightly encrypted dump of the Gabes Adventure database to Cloudflare R2,
+# and a weekly check that the latest one opens and holds every park table
+# (architecture review §3.4). Supabase's free plan keeps no backups: this
+# is the only copy. Each backup records itself in `public.backup_log`.
+#
+# Off until the owner sets, in Settings → Secrets and variables → Actions:
+#   variable GABES_BACKUP_ENABLED   true
+#   variable GABES_AGE_RECIPIENT    the age public key backups are encrypted to
+#   secret   GABES_DB_URL           the project's SESSION pooler string (IPv4:
+#                                   Actions runners can't reach the IPv6-only
+#                                   direct host)
+#   secret   GABES_AGE_IDENTITY     the matching age private key (check only)
+#   secret   GABES_R2_ACCOUNT_ID, GABES_R2_ACCESS_KEY_ID,
+#            GABES_R2_SECRET_ACCESS_KEY, GABES_R2_BUCKET
+# Keep a copy of the age private key outside GitHub: without it, no backup
+# can be read. Old dumps expire through an R2 lifecycle rule (see the hand-off).
+#
+# The repo is public: GitHub turns off schedules after 60 days without a
+# commit. backup_log shows the date of the last backup, so a stop is visible.
+
+on:
+  schedule:
+    - cron: '30 1 * * *' # 02:30 in Gabès, every night
+    - cron: '0 3 * * 0' # 04:00 on Sundays: open the latest one
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to run
+        type: choice
+        options: [backup, check]
+        default: backup
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gabes-backup
+  cancel-in-progress: false
+
+env:
+  R2_ENDPOINT: https://${{ secrets.GABES_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  AWS_ACCESS_KEY_ID: ${{ secrets.GABES_R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.GABES_R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+
+jobs:
+  backup:
+    name: Dump, encrypt, upload
+    if: >-
+      vars.GABES_BACKUP_ENABLED == 'true' &&
+      (github.event.schedule == '30 1 * * *' || inputs.job == 'backup')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Postgres 17 client and age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-client-17 age
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Dump
+        env:
+          GABES_DB_URL: ${{ secrets.GABES_DB_URL }}
+        run: |
+          key="gabes/$(date -u +%Y/%m/%d)/gabes-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+          echo "KEY=$key" >> "$GITHUB_ENV"
+          bash tools/scripts/gabes-backup.sh dump "$GABES_DB_URL" gabes.dump
+          bash tools/scripts/gabes-backup.sh check gabes.dump
+
+      - name: Encrypt
+        env:
+          RECIPIENT: ${{ vars.GABES_AGE_RECIPIENT }}
+        run: |
+          age --recipient "$RECIPIENT" --output gabes.dump.age gabes.dump
+          rm gabes.dump
+          echo "BYTES=$(stat -c%s gabes.dump.age)" >> "$GITHUB_ENV"
+
+      - name: Upload to R2
+        env:
+          BUCKET: ${{ secrets.GABES_R2_BUCKET }}
+        run: |
+          aws s3 cp gabes.dump.age "s3://$BUCKET/$KEY" \
+            --endpoint-url "$R2_ENDPOINT" --only-show-errors
+
+      - name: Record it
+        env:
+          GABES_DB_URL: ${{ secrets.GABES_DB_URL }}
+        run: bash tools/scripts/gabes-backup.sh log "$GABES_DB_URL" "$KEY" "$BYTES"
+
+  check:
+    name: Open the latest backup
+    if: >-
+      vars.GABES_BACKUP_ENABLED == 'true' &&
+      (github.event.schedule == '0 3 * * 0' || inputs.job == 'check')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Postgres 17 client and age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-client-17 age
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Download, decrypt and check the latest
+        env:
+          BUCKET: ${{ secrets.GABES_R2_BUCKET }}
+          IDENTITY: ${{ secrets.GABES_AGE_IDENTITY }}
+        run: |
+          latest="$(aws s3 ls "s3://$BUCKET/gabes/" --recursive --endpoint-url "$R2_ENDPOINT" \
+            | sort | tail -n 1 | awk '{print $4}')"
+          if [ -z "$latest" ]; then
+            echo "::error::No backup found in the bucket."
+            exit 1
+          fi
+          echo "Latest: $latest"
+          aws s3 cp "s3://$BUCKET/$latest" latest.dump.age \
+            --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          umask 077
+          printf '%s\n' "$IDENTITY" > identity.txt
+          age --decrypt --identity identity.txt --output latest.dump latest.dump.age
+          rm identity.txt
+          bash tools/scripts/gabes-backup.sh check latest.dump

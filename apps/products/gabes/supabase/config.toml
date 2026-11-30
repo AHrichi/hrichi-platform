@@ -27,7 +27,7 @@ port = 54333
 
 # The local mail catcher. Nothing is ever sent (ADR-0034), but the stack
 # starts it; this port keeps clear of Greenhouse's.
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54334
 
@@ -54,5 +54,4 @@ enable_signup = false
 
 [auth.email]
 enabled = true
-enable_signup = false
 enable_confirmations = false

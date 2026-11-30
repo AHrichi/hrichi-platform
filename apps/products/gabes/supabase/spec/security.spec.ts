@@ -692,3 +692,26 @@ describe('sign-in names', () => {
     });
   });
 });
+
+describe('the backup log', () => {
+  it('is read by staff.manage only, and written by no one through the API', async () => {
+    await db.exec(
+      `insert into public.backup_log (object_key, size_bytes) values ('gabes/test.dump.age', 1000)`,
+    );
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(await s.rows('select object_key from public.backup_log')).toEqual([
+        { object_key: 'gabes/test.dump.age' },
+      ]);
+      expect(
+        await s.error(
+          `insert into public.backup_log (object_key, size_bytes) values ('x', 1)`,
+        ),
+      ).toMatch(/permission denied/);
+      await s.as(OPERATOR);
+      expect(await s.rows('select object_key from public.backup_log')).toEqual(
+        [],
+      );
+    });
+  });
+});
