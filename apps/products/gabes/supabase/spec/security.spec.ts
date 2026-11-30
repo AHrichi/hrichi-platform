@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { SAMPLE_ACTIVITIES } from '@ah/products/gabes/domain';
+import {
+  SAMPLE_ACTIVITIES,
+  SAMPLE_CHECKLISTS,
+} from '@ah/products/gabes/domain';
 
 /**
  * The migrations, run as they are against real Postgres (PGlite), with the
@@ -377,5 +380,118 @@ describe('the seed', () => {
         crew: [...a.requiredCrew],
       })),
     );
+  });
+
+  it('has the demo park’s checklists', async () => {
+    const rows = (
+      await db.query<{
+        kind: string;
+        position: number;
+        text: unknown;
+        activity_kind: string;
+      }>(
+        `select c.kind, c.position, c.text, a.kind as activity_kind
+         from public.checklist_item c join public.activity a on a.id = c.activity_id
+         order by a.id, c.kind desc, c.position`,
+      )
+    ).rows;
+    const kindOf = new Map(SAMPLE_ACTIVITIES.map((a) => [a.id, a.kind]));
+    expect(rows).toEqual(
+      SAMPLE_CHECKLISTS.map((i) => ({
+        kind: i.kind,
+        position: i.position,
+        text: i.text,
+        activity_kind: kindOf.get(i.activityId),
+      })),
+    );
+  });
+});
+
+describe('checklists', () => {
+  const lines = JSON.stringify([
+    { ar: 'أ', fr: 'A', en: 'A' },
+    { ar: 'ب', fr: 'B', en: 'B' },
+  ]);
+
+  it('are read by staff and written only with activities.manage', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.rows(
+          'select id from public.checklist_item where activity_id = $1',
+          [ZIPLINE],
+        ),
+      ).toHaveLength(6);
+      expect(
+        await s.error(
+          `select * from public.save_checklist($1, 'opening', $2::jsonb)`,
+          [ZIPLINE, lines],
+        ),
+      ).toMatch(/Not allowed/);
+      expect(await s.count('delete from public.checklist_item')).toBe(0);
+    });
+  });
+
+  it('are replaced whole, in order, by save_checklist', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      const saved = await s.rows<{ position: number; text: { en: string } }>(
+        `select position, text from public.save_checklist($1, 'opening', $2::jsonb)`,
+        [ZIPLINE, lines],
+      );
+      expect(saved.map((r) => [r.position, r.text.en])).toEqual([
+        [0, 'A'],
+        [1, 'B'],
+      ]);
+      const opening = await s.rows(
+        `select id from public.checklist_item
+         where activity_id = $1 and kind = 'opening'`,
+        [ZIPLINE],
+      );
+      expect(opening).toHaveLength(2);
+      // The closing list is untouched.
+      expect(
+        await s.rows(
+          `select id from public.checklist_item
+           where activity_id = $1 and kind = 'closing'`,
+          [ZIPLINE],
+        ),
+      ).toHaveLength(2);
+    });
+  });
+
+  it('refuses a line without all three languages', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.error(
+          `select * from public.save_checklist($1, 'opening', $2::jsonb)`,
+          [ZIPLINE, JSON.stringify([{ ar: 'أ', en: 'A' }])],
+        ),
+      ).toMatch(/check constraint/);
+    });
+  });
+
+  it('keep their answers on the check, for checklist kinds only', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const answers = JSON.stringify([
+        { itemId: 'x', text: { ar: 'أ', fr: 'A', en: 'A' }, ok: true },
+      ]);
+      expect(
+        await s.count(
+          `insert into public.check_event (id, activity_id, kind, passed, at, answers)
+           values ($1, $2, 'opening', true, now(), $3::jsonb)`,
+          [CHECK, ZIPLINE, answers],
+        ),
+      ).toBe(1);
+      expect(
+        await s.error(
+          `insert into public.check_event (id, activity_id, kind, passed, at, answers)
+           values (gen_random_uuid(), $1, 'during-day', false, now(), $2::jsonb)`,
+          [ZIPLINE, answers],
+        ),
+      ).toMatch(/check_event_answers_kind/);
+    });
   });
 });
