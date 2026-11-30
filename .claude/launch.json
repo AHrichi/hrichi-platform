@@ -148,6 +148,16 @@
         "8789"
       ],
       "port": 8789
+    },
+    {
+      "name": "gabes-ops (static build)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/scripts/serve-static.mjs",
+        "dist/apps/products/gabes/ops/browser",
+        "4316"
+      ],
+      "port": 4316
     }
   ]
 }

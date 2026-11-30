@@ -1,0 +1,91 @@
+{
+  "name": "product-gabes-ops",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "ah",
+  "sourceRoot": "apps/products/gabes/ops/src",
+  "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
+  "// targets": "No deploy target until the venue's domain exists (ADR-0034); lasertag/web/project.json has the shape to copy.",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["esbuild"],
+      "outputs": ["{workspaceRoot}/dist/apps/products/gabes/ops"],
+      "defaultConfiguration": "production",
+      "options": {
+        "command": "ngsw-config dist/apps/products/gabes/ops/browser apps/products/gabes/ops/ngsw-config.json /"
+      },
+      "configurations": {
+        "production": {},
+        "development": {
+          "command": "echo Service worker is disabled in development builds"
+        }
+      }
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "configurations": {
+        "production": {
+          "buildTarget": "product-gabes-ops:esbuild:production"
+        },
+        "development": {
+          "buildTarget": "product-gabes-ops:esbuild:development"
+        }
+      },
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4316
+      }
+    },
+    "esbuild": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/products/gabes/ops",
+        "browser": "apps/products/gabes/ops/src/main.ts",
+        "tsConfig": "apps/products/gabes/ops/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/products/gabes/ops/public"
+          }
+        ],
+        "styles": [
+          "node_modules/@fontsource-variable/inter/index.css",
+          "libs/design-system/tokens/src/generated/tokens.css",
+          "libs/design-system/ui/src/styles/index.scss",
+          "apps/products/gabes/ops/src/styles.scss"
+        ],
+        "index": {
+          "input": "apps/products/gabes/ops/src/index.html",
+          "preloadInitial": true
+        }
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      }
+    }
+  }
+}

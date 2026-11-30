@@ -34,6 +34,18 @@ const APPS = {
     theme: '#f59e0b',
     glyph: `<path d="M22 54 V24 a10 10 0 0 1 10-10 h6"/><path d="M34 14 h12 l-3 6 h-6 z" fill="currentColor"/><path d="M40 26 v5 M34 25 l-2.5 4 M46 25 l2.5 4"/><path d="M15 54 h14"/>`,
   },
+  gabes: {
+    dir: 'apps/products/gabes/ops',
+    name: 'Gabes Adventure · Team',
+    shortName: 'Gabes',
+    description:
+      'The park team’s app: what may run now, checks, faults and the crew on duty.',
+    bg: '#c2410c',
+    fg: '#ffffff',
+    theme: '#c2410c',
+    // A zip line from the tower down to the palm, with a rider on it.
+    glyph: `<path d="M12 54 V14 M8 14 h8"/><path d="M12 16 L54 38"/><path d="M54 38 V54"/><path d="M33 27 v8"/><circle cx="33" cy="39" r="4" fill="currentColor"/>`,
+  },
   lasertag: {
     dir: 'apps/products/lasertag/web',
     name: 'BARQ · Laser tag',
