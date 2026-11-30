@@ -1,6 +1,6 @@
 # ADR-0034: Gabes Adventure, an ops app for an adventure park, in this monorepo
 
-- **Status:** Accepted (where it lives). The project layout below is proposed and is confirmed when the area is scaffolded.
+- **Status:** Accepted. Scaffolded 2026-11-30 (see the addendum).
 - **Date:** 2026-11-30
 
 ## Context
@@ -20,7 +20,7 @@ The owner chose this monorepo over a new Nx workspace.
 - **A product in this monorepo**, with scope `scope:product-gabes` and slug `gabes`.
 - **It follows the Greenhouse planner's shape (ADR-0026),** which already solved the same problems here: Supabase with RLS, an offline-first phone app, and demo adapters.
 
-  | Project (proposed)          | Path                              | What it is                                                                       |
+  | Project                     | Path                              | What it is                                                                       |
   | --------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
   | `product-gabes-domain`      | `libs/products/gabes/domain`      | Pure TypeScript rules: checklists, inspection due dates, go/no-go, zipline maths |
   | `product-gabes-data-access` | `libs/products/gabes/data-access` | Sign-in, phone database (Dexie), sync, Supabase and demo adapters                |
@@ -48,3 +48,33 @@ The owner chose this monorepo over a new Nx workspace.
   - The developer holds the admin role until the handover.
 
   All the answers are listed in review §6 and features §7.
+
+## Addendum (2026-11-30): the scaffold
+
+- **Built:** every project in the table except `product-gabes-site`, which waits for V2.
+- **What runs:** the team app (port 4316) opens on the **status board** (features 8 and 12), with the made-up demo park:
+  - in Arabic by default, and in French and English;
+  - a fault reported from the board closes the activity until someone clears it.
+- **The rules are pure TypeScript** in the domain lib (`activityStatus`), and they fail safe. Any of these keeps an activity closed:
+  - no opening check;
+  - a failed check that nobody has cleared;
+  - an empty post;
+  - a wind-sensitive activity with no wind limit set.
+
+  A gust over the limit, or a missing or stale wind reading, pauses it.
+
+- **The zipline maths** (`zipline.ts`) is the review's two-segment model, and its tests pin the numbers of `zipline_check.py`.
+- **The database:**
+  - roles and permissions as rows;
+  - `private.has_permission()` reading the caller's current role and `active` flag;
+  - a locked owner role that always keeps an active member;
+  - an append-only check log;
+  - no public sign-up, and 15-minute access tokens.
+
+  PGlite tests act as each person.
+
+- **Not built yet:**
+  - sign-in, and the Edge Function that creates staff accounts;
+  - the Supabase adapter;
+  - the phone database and sync (Dexie);
+  - a deploy target, which waits for the venue's domain.

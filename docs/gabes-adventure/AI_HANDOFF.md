@@ -16,18 +16,51 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Owner's plan file   | **None exists.** [`features.md`](features.md) is the starting scope |
 | Feature list        | Agreed (priorities confirmed 2026-11-30)                            |
 | Repo                | This monorepo, scope `scope:product-gabes` (ADR-0034)               |
-| Scaffolding         | **Not started. Wait for the owner's go-ahead.**                     |
+| Scaffolding         | Done (ADR-0034 addendum): demo-first status board, schema with RLS  |
 
-**Verified:** vendor limits and prices against official pages (2026-11-30); zipline worked example recomputed by [`zipline_check.py`](zipline_check.py).
+**Verified (2026-11-30):**
 
-**Not verified yet:** the plan's own numbers and wording (file not available); zipline safety factor and inspection intervals (paid standards); pg_cron on the Free plan; Open-Meteo's current price; Tunisian rules for ziplines.
+- vendor limits and prices against official pages;
+- the zipline worked example, recomputed by [`zipline_check.py`](zipline_check.py) and pinned in `zipline.spec.ts`;
+- `pnpm nx run-many -t lint test build -p product-gabes-domain product-gabes-data-access product-gabes-feature product-gabes-ops product-gabes-supabase`: green. That is 23 + 2 + 10 + 15 tests, and the app builds at 509 kB initial;
+- stylelint (strict for Gabes), `pnpm check:zoneless` and `pnpm nx format:check`: green;
+- the static build served on 4316: it renders in Arabic (right to left) and French, and fits a 375 px phone with no sideways scroll.
+
+**Not verified yet:**
+
+- service worker registration: the browser pane blocks it for every app, SerraCalc included;
+- an axe or Lighthouse run on the app;
+- a hosted Supabase project (none exists);
+- the Arabic copy, which needs a fluent reader;
+- zipline safety factor and inspection intervals (paid standards);
+- pg_cron on the Free plan;
+- Tunisian rules for ziplines.
+
+## 3. How to run it
+
+```bash
+pnpm nx serve product-gabes-ops               # dev server on http://localhost:4316, demo park
+pnpm nx test product-gabes-supabase            # schema and RLS against PGlite, no Docker
+python docs/gabes-adventure/zipline_check.py   # the review's zipline numbers
+```
 
 ## 6. Next step
 
-The owner's answers are recorded (review §6, features §7, ADR-0034). Still open, none of them blocking a demo-first scaffold:
+Ask the owner which V1 "Must" to build next. The proposal is **feature 7, the opening and closing checklists**, because the status board's "open" depends on them:
 
-- how much lower the ground is at the palm, and the rope and brake details (site survey, engineer);
+- checklists the admin edits per activity;
+- answered offline on the phone (Dexie, UUIDs, idempotent sends as in ADR-0026);
+- sent through `ParkRemote.recordCheck`.
+
+Before going live, also build:
+
+- sign-in;
+- the staff-account Edge Function;
+- the Supabase adapter.
+
+Still open with the owner:
+
+- the ground height at the palm;
+- the rope and brake details;
 - whether one person can hold two zipline roles;
-- the EN 15567 text, for the inspection intervals.
-
-Next: ask the owner for the go-ahead to scaffold the projects listed in ADR-0034, starting with a demo-first `product-gabes-ops`. Don't scaffold without it.
+- the EN 15567 text.
