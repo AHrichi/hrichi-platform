@@ -73,6 +73,13 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            path: 'qualifications',
+            loadComponent: () =>
+              import('./qualifications/qualifications-screen').then(
+                (m) => m.QualificationsScreen,
+              ),
+          },
+          {
             path: 'incidents',
             loadComponent: () =>
               import('./incidents/incidents-screen').then(

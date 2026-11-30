@@ -3,6 +3,7 @@ import {
   type InspectionPlan,
   type InspectionState,
 } from './inspections';
+import { type Qualification, unqualifiedDuties } from './qualifications';
 import type {
   Activity,
   CheckEvent,
@@ -18,6 +19,8 @@ export type StatusReason =
   | { readonly code: 'failed-check'; readonly checkId: string }
   | { readonly code: 'closed-for-day' }
   | { readonly code: 'missing-crew'; readonly roles: readonly DutyRole[] }
+  /** Someone holds the post without a valid certificate for it. */
+  | { readonly code: 'unqualified-crew'; readonly roles: readonly DutyRole[] }
   | { readonly code: 'no-wind-limit' }
   | { readonly code: 'no-wind-reading' }
   | { readonly code: 'stale-wind-reading'; readonly minutes: number }
@@ -45,6 +48,11 @@ export interface StatusInput {
   readonly checks: readonly CheckEvent[];
   /** Who is on duty today, on any activity. */
   readonly duties: readonly Duty[];
+  /**
+   * Every certificate on record: a post counts as filled only by someone
+   * holding the one it needs today (feature 3).
+   */
+  readonly qualifications: readonly Qualification[];
   /** The day's wind readings, in any order. */
   readonly wind: readonly WindReading[];
   readonly now: Date;
@@ -85,8 +93,36 @@ export function activityStatus(input: StatusInput): ActivityStatus {
     }
   }
 
-  const missing = missingCrew(activity, input.duties);
-  if (missing.length > 0) closed.push({ code: 'missing-crew', roles: missing });
+  const day = parkDay(input.now);
+  const here = input.duties.filter((d) => d.activityId === activity.id);
+  const unqualified = unqualifiedDuties(
+    [activity],
+    here,
+    input.qualifications,
+    day,
+  );
+  const missing = missingCrew(
+    activity,
+    here.filter((d) => !unqualified.includes(d)),
+  );
+  // A post someone holds without the certificate is said as such, so the
+  // rota gets fixed; one nobody holds is plain missing.
+  const noCertificate: DutyRole[] = [];
+  const empty: DutyRole[] = [];
+  const left = [...unqualified];
+  for (const role of missing) {
+    const i = left.findIndex((d) => d.role === role);
+    if (i >= 0) {
+      noCertificate.push(role);
+      left.splice(i, 1);
+    } else {
+      empty.push(role);
+    }
+  }
+  if (noCertificate.length > 0) {
+    closed.push({ code: 'unqualified-crew', roles: noCertificate });
+  }
+  if (empty.length > 0) closed.push({ code: 'missing-crew', roles: empty });
 
   if (activity.windSensitive) {
     const wind = windReason(input);

@@ -84,6 +84,10 @@ export class StatusBoard {
         return r.missingCrew(
           this.i18n.list(reason.roles.map((role) => roles[role])),
         );
+      case 'unqualified-crew':
+        return r.unqualifiedCrew(
+          this.i18n.list(reason.roles.map((role) => roles[role])),
+        );
       case 'no-wind-limit':
         return r.noWindLimit;
       case 'no-wind-reading':

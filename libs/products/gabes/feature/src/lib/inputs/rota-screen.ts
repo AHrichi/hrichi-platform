@@ -7,7 +7,15 @@ import {
   signal,
 } from '@angular/core';
 import { remoteErrorKind } from '@ah/products/gabes/data-access';
-import type { Activity, Duty, DutyRole } from '@ah/products/gabes/domain';
+import {
+  type Activity,
+  type Duty,
+  type DutyRole,
+  mayHold,
+  parkDay,
+  requiredQualification,
+  type Staff,
+} from '@ah/products/gabes/domain';
 import { AhButton } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
@@ -16,6 +24,7 @@ interface Post {
   /** Unique on the page: activity and the post's place in its crew. */
   readonly key: string;
   readonly activityId: string;
+  readonly activityKind: Activity['kind'];
   readonly role: DutyRole;
   /** 1 for the first post of a role, 2 for a second one, and so on. */
   readonly nth: number;
@@ -26,7 +35,13 @@ function postsOf(activity: Activity): Post[] {
   return activity.requiredCrew.map((role, i) => {
     const nth = (seen.get(role) ?? 0) + 1;
     seen.set(role, nth);
-    return { key: `${activity.id}#${i}`, activityId: activity.id, role, nth };
+    return {
+      key: `${activity.id}#${i}`,
+      activityId: activity.id,
+      activityKind: activity.kind,
+      role,
+      nth,
+    };
   });
 }
 
@@ -51,8 +66,10 @@ function assign(
 
 /**
  * Feature 13: who holds each post today. The board closes an activity
- * while a required post is empty. Saved whole, with a connection; the
- * database allows it with `rota.manage` only.
+ * while a required post is empty. A post that needs a certificate goes
+ * only to someone holding a valid one today (feature 3); the database
+ * refuses anything else. Saved whole, with a connection, with
+ * `rota.manage` only.
  */
 @Component({
   selector: 'ga-rota-screen',
@@ -79,6 +96,30 @@ export class RotaScreen {
 
   constructor() {
     if (!this.board.loaded()) void this.board.load();
+  }
+
+  /** The certificate a post needs, said in words, or ''. */
+  protected needs(post: Post): string {
+    const kind = requiredQualification(post.activityKind, post.role);
+    return kind
+      ? this.i18n.t().rota.needs(this.i18n.t().qualifications.kinds[kind])
+      : '';
+  }
+
+  protected qualified(post: Post, person: Staff): boolean {
+    return mayHold(
+      person.id,
+      { kind: post.activityKind },
+      post.role,
+      this.board.qualifications(),
+      parkDay(new Date()),
+    );
+  }
+
+  protected optionLabel(post: Post, person: Staff): string {
+    return this.qualified(post, person)
+      ? person.fullName
+      : this.i18n.t().rota.noCertificate(person.fullName);
   }
 
   protected staffOn(post: Post): string {
@@ -112,10 +153,20 @@ export class RotaScreen {
       for (const post of posts) {
         const staffId = this.staffOn(post);
         if (!staffId) continue;
+        const person = this.board.staff().find((s) => s.id === staffId);
+        const name = person?.fullName ?? '';
         if (people.has(staffId)) {
-          const name =
-            this.board.staff().find((s) => s.id === staffId)?.fullName ?? '';
           this.problem.set(t.twice(name, activity.name[lang]));
+          return;
+        }
+        if (!person || !this.qualified(post, person)) {
+          this.problem.set(
+            t.notQualified(
+              name,
+              this.i18n.t().roles[post.role],
+              activity.name[lang],
+            ),
+          );
           return;
         }
         people.add(staffId);

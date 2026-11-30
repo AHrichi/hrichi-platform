@@ -12,6 +12,7 @@ describe('the sample day', () => {
       activity,
       checks: day.checks.filter((c) => c.activityId === id),
       duties: day.duties,
+      qualifications: day.qualifications,
       wind: day.wind,
       now,
       windMaxAgeMinutes: day.windMaxAgeMinutes,

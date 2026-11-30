@@ -23,6 +23,8 @@ import {
   type Localized,
   type Me,
   parkDay,
+  type Qualification,
+  type QualificationKind,
   type Role,
   type StaffMember,
   type WindReading,
@@ -96,48 +98,63 @@ export class SupabaseParkRemote implements ParkRemote {
     const day = parkDay(this.now());
     // Gabès is UTC+1 all year (no daylight saving).
     const from = `${day}T00:00:00+01:00`;
-    const [activities, staff, duties, checks, wind, items, plans, records] =
-      await Promise.all([
-        callPostgrest(
-          db
-            .from('activity')
-            .select(
-              'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
-            )
-            .eq('active', true)
-            .order('created_at')
-            .order('id'),
-        ),
-        callPostgrest(
-          db.from('staff').select('user_id, full_name').eq('active', true),
-        ),
-        callPostgrest(
-          db.from('duty').select('activity_id, staff_id, role').eq('day', day),
-        ),
-        callPostgrest(
-          db
-            .from('check_event')
-            .select(
-              'id, activity_id, kind, passed, at, recorded_by, note, answers',
-            )
-            .gte('at', from)
-            .order('at'),
-        ),
-        callPostgrest(
-          db
-            .from('wind_reading')
-            .select('id, at, gust_kmh, recorded_by')
-            .gte('at', from)
-            .order('at'),
-        ),
-        callPostgrest(
-          db
-            .from('checklist_item')
-            .select('id, activity_id, kind, position, text'),
-        ),
-        callPostgrest(db.from('inspection_plan').select(PLAN_COLUMNS)),
-        callPostgrest(db.from('inspection_record').select(RECORD_COLUMNS)),
-      ]);
+    const [
+      activities,
+      staff,
+      duties,
+      checks,
+      wind,
+      items,
+      plans,
+      records,
+      qualifications,
+    ] = await Promise.all([
+      callPostgrest(
+        db
+          .from('activity')
+          .select(
+            'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
+          )
+          .eq('active', true)
+          .order('created_at')
+          .order('id'),
+      ),
+      callPostgrest(
+        db.from('staff').select('user_id, full_name').eq('active', true),
+      ),
+      callPostgrest(
+        db.from('duty').select('activity_id, staff_id, role').eq('day', day),
+      ),
+      callPostgrest(
+        db
+          .from('check_event')
+          .select(
+            'id, activity_id, kind, passed, at, recorded_by, note, answers',
+          )
+          .gte('at', from)
+          .order('at'),
+      ),
+      callPostgrest(
+        db
+          .from('wind_reading')
+          .select('id, at, gust_kmh, recorded_by')
+          .gte('at', from)
+          .order('at'),
+      ),
+      callPostgrest(
+        db
+          .from('checklist_item')
+          .select('id, activity_id, kind, position, text'),
+      ),
+      callPostgrest(db.from('inspection_plan').select(PLAN_COLUMNS)),
+      callPostgrest(db.from('inspection_record').select(RECORD_COLUMNS)),
+      callPostgrest(
+        db
+          .from('qualification')
+          .select(QUALIFICATION_COLUMNS)
+          .order('issued_on'),
+      ),
+    ]);
     return {
       activities: (activities as ActivityRow[]).map(toActivity),
       staff: (staff as { user_id: string; full_name: string }[]).map((s) => ({
@@ -168,6 +185,9 @@ export class SupabaseParkRemote implements ParkRemote {
       windMaxAgeMinutes: WIND_MAX_AGE_MINUTES,
       plans: (plans as PlanRow[]).map(toPlan),
       inspections: (records as RecordRow[]).map(toRecord),
+      qualifications: (qualifications as QualificationRow[]).map(
+        toQualification,
+      ),
       checklists: (
         items as {
           id: string;
@@ -391,6 +411,37 @@ export class SupabaseParkRemote implements ParkRemote {
         { onConflict: 'id', ignoreDuplicates: true },
       ),
     );
+  }
+
+  /** Inserted once: a resend is `on conflict do nothing`. */
+  async recordQualification(q: Qualification): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('qualification').upsert(
+        {
+          id: q.id,
+          staff_id: q.staffId,
+          kind: q.kind,
+          issued_on: q.issuedOn,
+          valid_until: q.validUntil,
+          issuer: q.issuer,
+          reference: q.reference,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
+  async withdrawQualification(id: string): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('qualification')
+        .update({ withdrawn: true })
+        .eq('id', id)
+        .select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
   }
 
   async incidents(): Promise<IncidentLog> {
@@ -737,6 +788,33 @@ function toRecord(r: RecordRow): InspectionRecord {
 }
 
 /** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */
+const QUALIFICATION_COLUMNS =
+  'id, staff_id, kind, issued_on, valid_until, issuer, reference, withdrawn';
+
+interface QualificationRow {
+  id: string;
+  staff_id: string;
+  kind: QualificationKind;
+  issued_on: string;
+  valid_until: string | null;
+  issuer: string | null;
+  reference: string | null;
+  withdrawn: boolean;
+}
+
+function toQualification(r: QualificationRow): Qualification {
+  return {
+    id: r.id,
+    staffId: r.staff_id,
+    kind: r.kind,
+    issuedOn: r.issued_on,
+    validUntil: r.valid_until,
+    issuer: r.issuer,
+    reference: r.reference,
+    withdrawn: r.withdrawn,
+  };
+}
+
 function iso(time: string): string {
   const date = new Date(time);
   return Number.isNaN(date.getTime()) ? time : date.toISOString();

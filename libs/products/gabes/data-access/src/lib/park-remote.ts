@@ -7,6 +7,7 @@ import type {
   IncidentNote,
   InspectionPlan,
   InspectionRecord,
+  Qualification,
   Credentials,
   Me,
   Role,
@@ -32,6 +33,11 @@ export interface ParkDay {
   /** Inspection plans and their records: a blocking one can close an activity. */
   readonly plans: readonly InspectionPlan[];
   readonly inspections: readonly InspectionRecord[];
+  /**
+   * Every certificate on record, lapsed and withdrawn ones too: a post
+   * counts as filled only by someone holding the one it needs.
+   */
+  readonly qualifications: readonly Qualification[];
 }
 
 /** The equipment register and the inspection planner. */
@@ -121,6 +127,10 @@ export interface ParkRemote {
   /** A link to show a photo; it may expire. */
   incidentPhotoUrl(path: string): Promise<string>;
   addIncidentNote(note: IncidentNote): Promise<void>;
+  /** Stored once, however often it's sent: its id is made in the app. */
+  recordQualification(qualification: Qualification): Promise<void>;
+  /** Withdrawn for good; the record stays. */
+  withdrawQualification(id: string): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

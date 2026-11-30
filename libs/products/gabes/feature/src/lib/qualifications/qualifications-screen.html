@@ -1,0 +1,223 @@
+@let t = i18n.t();
+@let n = t.qualifications;
+@let manage = session.can('qualifications.manage');
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+@if (board.loaded()) {
+  <p class="summary" [class.warn]="attention() > 0">
+    {{ attention() > 0 ? n.attention(i18n.num(attention())) : n.allGood }}
+  </p>
+}
+
+@if (manage && !draft()) {
+  <div class="toolbar">
+    <button ahButton type="button" (click)="open()">{{ n.add }}</button>
+  </div>
+}
+
+<p class="message" role="status">{{ message() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="activity form" (submit)="save($event)" novalidate>
+    <h2>{{ n.add }}</h2>
+    <div class="posts">
+      <div class="field">
+        <label for="q-person">{{ n.person }}</label>
+        <select
+          id="q-person"
+          [attr.aria-invalid]="has('missing-person') ? 'true' : null"
+          (change)="patch({ staffId: value($event) })"
+        >
+          <option value="" [selected]="d.staffId === ''">
+            {{ n.choosePerson }}
+          </option>
+          @for (p of people(); track p.staff.id) {
+            <option [value]="p.staff.id" [selected]="p.staff.id === d.staffId">
+              {{ p.staff.fullName }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="q-kind">{{ n.kind }}</label>
+        <select id="q-kind" (change)="patch({ kind: $any(value($event)) })">
+          @for (k of kinds; track k) {
+            <option [value]="k" [selected]="k === d.kind">
+              {{ kindName(k) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="q-from">{{ n.issuedOn }}</label>
+        <input
+          id="q-from"
+          type="date"
+          dir="ltr"
+          [value]="d.issuedOn"
+          [attr.aria-invalid]="
+            has('bad-issued') || has('future-issued') ? 'true' : null
+          "
+          (input)="patch({ issuedOn: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="q-until">{{ n.validUntil }}</label>
+        <input
+          id="q-until"
+          type="date"
+          dir="ltr"
+          aria-describedby="q-until-hint"
+          [value]="d.validUntil"
+          [attr.aria-invalid]="
+            has('bad-until') || has('until-before-issued') ? 'true' : null
+          "
+          (input)="patch({ validUntil: value($event) })"
+        />
+        <p id="q-until-hint" class="needs">{{ n.validUntilHint }}</p>
+      </div>
+      <div class="field">
+        <label for="q-issuer">{{ n.issuer }}</label>
+        <input
+          id="q-issuer"
+          type="text"
+          maxlength="120"
+          [value]="d.issuer"
+          (input)="patch({ issuer: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="q-ref">{{ n.reference }}</label>
+        <input
+          id="q-ref"
+          type="text"
+          dir="ltr"
+          maxlength="60"
+          [value]="d.reference"
+          (input)="patch({ reference: value($event) })"
+        />
+      </div>
+    </div>
+    @if (problems().length > 0) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ problemText(p) }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ n.cancel }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (!board.loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  <ul class="cards">
+    @for (p of people(); track p.staff.id) {
+      <li class="card">
+        <article [attr.aria-labelledby]="'person-' + p.staff.id">
+          <div class="head">
+            <h2 [id]="'person-' + p.staff.id">{{ p.staff.fullName }}</h2>
+          </div>
+          @if (p.held.length === 0) {
+            <p class="empty">{{ n.none }}</p>
+          } @else {
+            <ul class="held">
+              @for (h of p.held; track h.q.id) {
+                <li [attr.data-state]="h.state">
+                  <div class="head">
+                    <span class="kind-name">{{ kindName(h.q.kind) }}</span>
+                    <ah-badge [variant]="variant(h.state)" [dot]="true">
+                      {{ n.states[h.state] }}
+                    </ah-badge>
+                  </div>
+                  <p class="meta">
+                    {{ n.validFrom(i18n.day(h.q.issuedOn)) }}
+                    @if (h.q.validUntil) {
+                      {{ n.until(i18n.day(h.q.validUntil)) }}
+                    } @else {
+                      · {{ n.noExpiry }}
+                    }
+                  </p>
+                  @if (h.q.issuer || h.q.reference) {
+                    <p class="meta">
+                      @if (h.q.issuer) {
+                        {{ n.issuedBy(h.q.issuer) }}
+                      }
+                      @if (h.q.issuer && h.q.reference) {
+                        ·
+                      }
+                      @if (h.q.reference) {
+                        <bdi>{{ n.number(h.q.reference) }}</bdi>
+                      }
+                    </p>
+                  }
+                  @if (manage && h.state !== 'withdrawn') {
+                    @if (confirming() === h.q.id) {
+                      <div
+                        class="confirm"
+                        role="group"
+                        [attr.aria-label]="n.withdraw(kindName(h.q.kind))"
+                      >
+                        <p>{{ n.confirmWithdraw }}</p>
+                        <div class="actions">
+                          <button
+                            ahButton="secondary"
+                            size="sm"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="withdraw(h.q)"
+                          >
+                            {{ n.yesWithdraw }}
+                          </button>
+                          <button
+                            ahButton="ghost"
+                            size="sm"
+                            type="button"
+                            (click)="confirming.set(null)"
+                          >
+                            {{ n.keep }}
+                          </button>
+                        </div>
+                      </div>
+                    } @else {
+                      <button
+                        ahButton="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="confirming.set(h.q.id)"
+                      >
+                        {{ n.withdraw(kindName(h.q.kind)) }}
+                      </button>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (manage) {
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="open(p.staff.id)"
+              >
+                {{ n.add }}
+              </button>
+            </div>
+          }
+        </article>
+      </li>
+    }
+  </ul>
+}

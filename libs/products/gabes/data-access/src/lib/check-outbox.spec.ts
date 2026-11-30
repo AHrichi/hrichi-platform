@@ -60,6 +60,8 @@ const UNUSED: ParkRemote = {
   reportIncident: reject,
   incidentPhotoUrl: reject,
   addIncidentNote: reject,
+  recordQualification: reject,
+  withdrawQualification: reject,
 };
 
 let db: ParkDatabase;
@@ -224,15 +226,54 @@ describe('DemoParkRemote.saveRota', () => {
   it('replaces the day, and refuses one person on two posts of one activity', async () => {
     const remote = new DemoParkRemote(() => NOW);
     await remote.saveRota('2026-12-01', [
-      { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'rescuer' },
+      { staffId: 's1', activityId: SAMPLE_IDS.miniGolf, role: 'host' },
     ]);
     expect((await remote.today()).duties).toHaveLength(1);
     await expect(
       remote.saveRota('2026-12-01', [
-        { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'rescuer' },
-        { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'first-aider' },
+        { staffId: 's1', activityId: SAMPLE_IDS.miniGolf, role: 'host' },
+        { staffId: 's1', activityId: SAMPLE_IDS.miniGolf, role: 'host' },
       ]),
     ).rejects.toMatchObject({ kind: 'rejected' });
+  });
+
+  it('refuses a post to someone without its certificate, as the database does', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const rescuer = [
+      {
+        staffId: 's1',
+        activityId: SAMPLE_IDS.zipline,
+        role: 'rescuer' as const,
+      },
+    ];
+    await expect(remote.saveRota('2026-12-01', rescuer)).rejects.toMatchObject({
+      kind: 'rejected',
+      message: 'not-qualified: rescuer',
+    });
+    const cert = {
+      id: 'q-s1',
+      staffId: 's1',
+      kind: 'rescue' as const,
+      issuedOn: '2026-01-01',
+      validUntil: null,
+      issuer: null,
+      reference: null,
+      withdrawn: false,
+    };
+    await remote.recordQualification(cert);
+    await remote.recordQualification(cert);
+    await remote.saveRota('2026-12-01', rescuer);
+    expect(
+      (await remote.today()).qualifications.filter((q) => q.id === 'q-s1'),
+    ).toEqual([cert]);
+
+    await remote.withdrawQualification('q-s1');
+    await expect(remote.withdrawQualification('q-s1')).rejects.toMatchObject({
+      kind: 'rejected',
+    });
+    await expect(remote.saveRota('2026-12-01', rescuer)).rejects.toMatchObject({
+      kind: 'rejected',
+    });
   });
 });
 

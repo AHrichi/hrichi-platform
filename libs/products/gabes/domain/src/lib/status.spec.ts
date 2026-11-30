@@ -1,4 +1,5 @@
 import type { Activity, CheckEvent, Duty, WindReading } from './models';
+import type { Qualification } from './qualifications';
 import {
   activityStatus,
   isGustReading,
@@ -32,6 +33,29 @@ const FULL_CREW: Duty[] = [
   { staffId: 's4', activityId: 'zip', role: 'first-aider' },
 ];
 
+const cert = (
+  staffId: string,
+  kind: Qualification['kind'],
+  over: Partial<Qualification> = {},
+): Qualification => ({
+  id: `q-${staffId}-${kind}`,
+  staffId,
+  kind,
+  issuedOn: '2025-01-01',
+  validUntil: null,
+  issuer: null,
+  reference: null,
+  withdrawn: false,
+  ...over,
+});
+
+const CERTIFIED: Qualification[] = [
+  cert('s1', 'zipline-operator'),
+  cert('s2', 'zipline-operator'),
+  cert('s3', 'rescue'),
+  cert('s4', 'first-aid'),
+];
+
 let n = 0;
 const check = (
   kind: CheckEvent['kind'],
@@ -52,6 +76,7 @@ const input = (over: Partial<StatusInput> = {}): StatusInput => ({
   activity: ZIPLINE,
   checks: [check('opening', true, 60)],
   duties: FULL_CREW,
+  qualifications: CERTIFIED,
   wind: calm,
   now: NOW,
   windMaxAgeMinutes: 60,

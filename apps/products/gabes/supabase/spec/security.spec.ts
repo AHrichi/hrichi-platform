@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import {
+  ACTIVITY_KINDS,
   ALL_PERMISSIONS,
+  DUTY_ROLES,
+  requiredQualification,
   SAMPLE_ACTIVITIES,
   SAMPLE_CHECKLISTS,
 } from '@ah/products/gabes/domain';
@@ -51,6 +54,13 @@ beforeAll(async () => {
       ('${SUPERVISOR}', 'Supervisor', 'supervisor', true),
       ('${OPERATOR}', 'Operator', 'operator', true),
       ('${FORMER}', 'Former operator', 'operator', false);
+    -- Certificates for the zipline posts the rota tests use.
+    insert into public.qualification
+      (id, staff_id, kind, issued_on, recorded_by) values
+      ('f7000000-0000-4000-8000-000000000001', '${OPERATOR}', 'zipline-operator', '2026-01-01', '${OWNER}'),
+      ('f7000000-0000-4000-8000-000000000002', '${OPERATOR}', 'rescue', '2026-01-01', '${OWNER}'),
+      ('f7000000-0000-4000-8000-000000000003', '${SUPERVISOR}', 'rescue', '2026-01-01', '${OWNER}'),
+      ('f7000000-0000-4000-8000-000000000004', '${SUPERVISOR}', 'zipline-operator', '2026-01-01', '${OWNER}');
   `);
 });
 
@@ -1077,6 +1087,200 @@ describe('incident reports', () => {
           `select name from storage.objects where bucket_id = 'incident-photos'`,
         ),
       ).toHaveLength(2);
+    });
+  });
+});
+
+describe('staff qualifications', () => {
+  const ARCHERY = 'd0000000-0000-4000-8000-000000000003';
+  const day = '2026-12-01';
+  const NEW = 'f7000000-0000-4000-8000-0000000000f1';
+  const add = `
+    insert into public.qualification
+      (id, staff_id, kind, issued_on, valid_until, recorded_by)
+    values ($1, $2, $3, $4::date, $5::date, $6)`;
+  const rota = (staffId: string, activityId: string, role: string) =>
+    JSON.stringify([{ activityId, staffId, role }]);
+  const save = `select * from public.save_rota($1, $2::jsonb)`;
+
+  it('need the same certificate per post as the app asks', async () => {
+    await scenario(async (s) => {
+      for (const kind of ACTIVITY_KINDS) {
+        for (const role of DUTY_ROLES) {
+          const [row] = await s.rows<{ q: string | null }>(
+            'select private.required_qualification($1, $2) as q',
+            [kind, role],
+          );
+          expect(row?.q ?? null, `${kind} ${role}`).toBe(
+            requiredQualification(kind, role),
+          );
+        }
+      }
+    });
+  });
+
+  it('are recorded by the owner only, as themselves, not dated ahead', async () => {
+    await scenario(async (s) => {
+      for (const who of [SUPERVISOR, OPERATOR]) {
+        await s.as(who);
+        expect(
+          await s.error(add, [NEW, who, 'first-aid', '2026-01-01', null, who]),
+        ).toMatch(/row-level security/);
+      }
+      await s.as(OWNER);
+      expect(
+        await s.error(add, [
+          NEW,
+          OPERATOR,
+          'first-aid',
+          '2999-01-01',
+          null,
+          OWNER,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(add, [
+          NEW,
+          OPERATOR,
+          'first-aid',
+          '2026-01-01',
+          null,
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(add, [
+          NEW,
+          OPERATOR,
+          'first-aid',
+          '2026-06-01',
+          '2026-05-01',
+          OWNER,
+        ]),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.count(add, [
+          NEW,
+          OPERATOR,
+          'first-aid',
+          '2026-01-01',
+          '2027-12-31',
+          OWNER,
+        ]),
+      ).toBe(1);
+
+      await s.as(OPERATOR);
+      expect(
+        await s.rows('select kind from public.qualification where id = $1', [
+          NEW,
+        ]),
+      ).toEqual([{ kind: 'first-aid' }]);
+      await s.as(STRANGER);
+      expect(await s.rows('select id from public.qualification')).toEqual([]);
+    });
+  });
+
+  it('are withdrawn, never edited, deleted or restored', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(add, [
+        NEW,
+        OPERATOR,
+        'first-aid',
+        '2026-01-01',
+        null,
+        OWNER,
+      ]);
+      expect(
+        await s.error(
+          `update public.qualification set valid_until = '2099-01-01' where id = $1`,
+          [NEW],
+        ),
+      ).toMatch(/permission denied/);
+      expect(
+        await s.error('delete from public.qualification where id = $1', [NEW]),
+      ).toMatch(/permission denied/);
+
+      await s.as(SUPERVISOR);
+      expect(
+        await s.count(
+          'update public.qualification set withdrawn = true where id = $1',
+          [NEW],
+        ),
+      ).toBe(0);
+
+      await s.as(OWNER);
+      expect(
+        await s.count(
+          'update public.qualification set withdrawn = true where id = $1',
+          [NEW],
+        ),
+      ).toBe(1);
+      expect(
+        await s.count(
+          'update public.qualification set withdrawn = false where id = $1',
+          [NEW],
+        ),
+      ).toBe(0);
+    });
+  });
+
+  it('keep the unqualified off a post that needs a certificate', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      // The owner holds no first-aid certificate yet.
+      expect(
+        await s.error(save, [day, rota(OWNER, ZIPLINE, 'first-aider')]),
+      ).toMatch(/not-qualified: first-aider needs first-aid/);
+      // Nor the archery instructor's, though the operator is a rescuer.
+      expect(
+        await s.error(save, [day, rota(OPERATOR, ARCHERY, 'instructor')]),
+      ).toMatch(/not-qualified/);
+      // A direct write is checked the same way.
+      expect(
+        await s.error(
+          `insert into public.duty (day, activity_id, staff_id, role)
+           values ($1, $2, $3, 'first-aider')`,
+          [day, ZIPLINE, OWNER],
+        ),
+      ).toMatch(/not-qualified/);
+
+      await s.count(add, [
+        NEW,
+        OWNER,
+        'first-aid',
+        '2026-01-01',
+        '2026-11-30',
+        OWNER,
+      ]);
+      // Its last day was the day before.
+      expect(
+        await s.error(save, [day, rota(OWNER, ZIPLINE, 'first-aider')]),
+      ).toMatch(/not-qualified/);
+      expect(
+        await s.rows(save, ['2026-11-30', rota(OWNER, ZIPLINE, 'first-aider')]),
+      ).toHaveLength(1);
+      // A host needs nothing.
+      expect(
+        await s.rows(save, [day, rota(OWNER, ZIPLINE, 'host')]),
+      ).toHaveLength(1);
+    });
+  });
+
+  it('stop counting once withdrawn', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(add, [NEW, OWNER, 'first-aid', '2026-01-01', null, OWNER]);
+      expect(
+        await s.rows(save, [day, rota(OWNER, ZIPLINE, 'first-aider')]),
+      ).toHaveLength(1);
+      await s.count(
+        'update public.qualification set withdrawn = true where id = $1',
+        [NEW],
+      );
+      expect(
+        await s.error(save, [day, rota(OWNER, ZIPLINE, 'first-aider')]),
+      ).toMatch(/not-qualified/);
     });
   });
 });

@@ -6,6 +6,9 @@ import {
   type IncidentNote,
   type InspectionPlan,
   type InspectionRecord,
+  mayHold,
+  parkDay,
+  type Qualification,
   sampleRegister,
   type ActivitySetting,
   ALL_PERMISSIONS,
@@ -103,11 +106,19 @@ export class DemoParkRemote implements ParkRemote {
   }
 
   /** The demo keeps one day: the rota saved is today's. */
-  async saveRota(_day: string, duties: readonly Duty[]): Promise<void> {
+  async saveRota(day: string, duties: readonly Duty[]): Promise<void> {
     await this.wait();
     this.ensureOnline();
     const posts = new Set<string>();
     for (const d of duties) {
+      const activity = this.day.activities.find((a) => a.id === d.activityId);
+      if (
+        !activity ||
+        !mayHold(d.staffId, activity, d.role, this.day.qualifications, day)
+      ) {
+        // As the database's trigger does.
+        throw new RemoteError('rejected', `not-qualified: ${d.role}`);
+      }
       const key = `${d.activityId}|${d.staffId}`;
       if (posts.has(key)) {
         // As the database's unique key does (one person, one post).
@@ -253,6 +264,32 @@ export class DemoParkRemote implements ParkRemote {
     this.ensureOnline();
     if (this.log.notes.some((n) => n.id === note.id)) return;
     this.log = { ...this.log, notes: [...this.log.notes, note] };
+  }
+
+  async recordQualification(q: Qualification): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (q.issuedOn > parkDay(new Date())) {
+      throw new RemoteError('rejected', 'row-level security: future');
+    }
+    if (this.day.qualifications.some((x) => x.id === q.id)) return;
+    this.day = {
+      ...this.day,
+      qualifications: [...this.day.qualifications, { ...q, withdrawn: false }],
+    };
+  }
+
+  async withdrawQualification(id: string): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    const q = this.day.qualifications.find((x) => x.id === id);
+    if (!q || q.withdrawn) throw new RemoteError('rejected', 'not-allowed');
+    this.day = {
+      ...this.day,
+      qualifications: this.day.qualifications.map((x) =>
+        x.id === id ? { ...x, withdrawn: true } : x,
+      ),
+    };
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {

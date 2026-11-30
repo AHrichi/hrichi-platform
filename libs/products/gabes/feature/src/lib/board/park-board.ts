@@ -91,6 +91,7 @@ export class ParkBoard {
             ...localFailures,
           ],
           duties,
+          qualifications: day.qualifications,
           // A gust over this activity's limit pauses it at once; a calm one
           // waits for the server, like a passed check (fail-safe).
           wind: [
@@ -178,6 +179,8 @@ export class ParkBoard {
   }
 
   readonly duties = computed(() => this.day()?.duties ?? []);
+  /** Every certificate on record, for the rota and the qualifications screen. */
+  readonly qualifications = computed(() => this.day()?.qualifications ?? []);
   readonly staff = computed(() => this.day()?.staff ?? []);
 
   /** A check from this phone: saved here first, then sent. */

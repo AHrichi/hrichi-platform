@@ -166,13 +166,53 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
       }),
     ).rejects.toMatchObject({ kind: 'rejected', message: 'not-allowed' });
 
+    // A rescuer needs a rescue certificate, valid today.
+    const today = parkDay(new Date());
+    const rescuer = [
+      { activityId: ZIPLINE, staffId: made.staffId, role: 'rescuer' as const },
+    ];
+    await expect(owner.saveRota(today, rescuer)).rejects.toMatchObject({
+      kind: 'rejected',
+      message: expect.stringMatching(/not-qualified/),
+    });
+    const certificate = {
+      id: crypto.randomUUID(),
+      staffId: made.staffId,
+      kind: 'rescue' as const,
+      issuedOn: '2026-01-15',
+      validUntil: null,
+      issuer: 'Training body',
+      reference: 'R-1',
+      withdrawn: false,
+    };
+    await expect(
+      operator.recordQualification({ ...certificate, id: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await owner.recordQualification(certificate);
+    await owner.recordQualification(certificate);
+    expect(
+      (await operator.today()).qualifications.filter(
+        (q) => q.staffId === made.staffId,
+      ),
+    ).toEqual([certificate]);
+
     // The owner sets today's rota; the board reads it back.
-    await owner.saveRota(parkDay(new Date()), [
-      { activityId: ZIPLINE, staffId: made.staffId, role: 'rescuer' },
-    ]);
+    await owner.saveRota(today, rescuer);
     expect((await operator.today()).duties).toEqual([
       { activityId: ZIPLINE, staffId: made.staffId, role: 'rescuer' },
     ]);
+
+    // Withdrawn once, for good; the rota then refuses the post.
+    await expect(
+      operator.withdrawQualification(certificate.id),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await owner.withdrawQualification(certificate.id);
+    await expect(
+      owner.withdrawQualification(certificate.id),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await expect(owner.saveRota(today, rescuer)).rejects.toMatchObject({
+      kind: 'rejected',
+    });
 
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);

@@ -1,3 +1,6 @@
+import { addDays } from './dates';
+import type { Qualification } from './qualifications';
+import { parkDay } from './status';
 import type {
   Activity,
   CheckEvent,
@@ -26,6 +29,8 @@ export interface SampleDay {
   /** How old a wind reading may be before it counts as missing. */
   readonly windMaxAgeMinutes: number;
   readonly checklists: readonly ChecklistItem[];
+  /** Every certificate on record, expired and withdrawn ones too. */
+  readonly qualifications: readonly Qualification[];
 }
 
 export const SAMPLE_IDS = {
@@ -160,7 +165,48 @@ export function sampleDay(now: Date): SampleDay {
     wind: [{ id: 'demo-wind-1', at: ago(15), gustKmh: 27, by: 'demo-staff-1' }],
     windMaxAgeMinutes: 60,
     checklists: SAMPLE_CHECKLISTS,
+    qualifications: sampleQualifications(parkDay(now)),
   };
+}
+
+/**
+ * Made-up certificates: the zipline crew and the instructor hold theirs
+ * (the rescuer's runs out soon); one lapsed and was renewed, one lapsed
+ * and wasn't.
+ */
+function sampleQualifications(today: string): Qualification[] {
+  const cert = (
+    n: number,
+    staffId: string,
+    kind: Qualification['kind'],
+    issuedDaysAgo: number,
+    validForDays: number | null,
+  ): Qualification => {
+    const issuedOn = addDays(today, -issuedDaysAgo);
+    return {
+      id: `demo-qualification-${n}`,
+      staffId,
+      kind,
+      issuedOn,
+      validUntil:
+        validForDays === null ? null : addDays(issuedOn, validForDays),
+      issuer: 'Demo Training Centre',
+      reference: `DEMO-${100 + n}`,
+      withdrawn: false,
+    };
+  };
+  return [
+    cert(1, 'demo-staff-1', 'zipline-operator', 200, 1095),
+    cert(2, 'demo-staff-2', 'zipline-operator', 120, 1095),
+    cert(3, 'demo-staff-3', 'rescue', 715, 730),
+    cert(4, 'demo-staff-3', 'zipline-operator', 300, 1095),
+    cert(5, 'demo-staff-4', 'first-aid', 90, 730),
+    cert(6, 'demo-staff-5', 'archery-instructor', 400, null),
+    cert(7, 'demo-staff-5', 'climbing-instructor', 800, 730),
+    cert(8, 'demo-staff-6', 'first-aid', 760, 730),
+    // Renewed: the lapsed one above stays on record.
+    cert(9, 'demo-staff-5', 'climbing-instructor', 60, 730),
+  ];
 }
 
 type Lines = readonly Localized[];

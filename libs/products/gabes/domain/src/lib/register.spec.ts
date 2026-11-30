@@ -212,6 +212,7 @@ describe('inspectionStatus', () => {
         },
       ],
       duties: [],
+      qualifications: [],
       wind: [],
       now: new Date('2026-12-01T09:00:00Z'),
       windMaxAgeMinutes: 60,

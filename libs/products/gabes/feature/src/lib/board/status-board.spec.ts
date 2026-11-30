@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoParkRemote, ParkDatabase } from '@ah/products/gabes/data-access';
 import { languageStorageKey, PreferencesStore } from '@ah/shared/state';
+import { ParkBoard } from './park-board';
 import { GABES_ROUTES } from '../gabes.routes';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { PARK_DATABASE, PARK_REMOTE } from '../park/park-remote.token';
@@ -424,6 +425,22 @@ describe('recording a gust', () => {
   });
 });
 
+describe('certificates on the board', () => {
+  it('closes an activity whose post is held without a valid certificate', async () => {
+    const { harness, root } = await open();
+    expect(card(root, 'Zipline').textContent).toContain('Open');
+    await remote.withdrawQualification('demo-qualification-3');
+    await TestBed.inject(ParkBoard).load();
+    await until(
+      harness,
+      () => card(root, 'Zipline').textContent?.includes('Closed') ?? false,
+    );
+    expect(card(root, 'Zipline').textContent).toContain(
+      'On duty without a valid certificate: Rescuer.',
+    );
+  });
+});
+
 describe('the rota', () => {
   async function openRota() {
     const opened = await open('en', '/rota');
@@ -452,6 +469,32 @@ describe('the rota', () => {
     expect(card(root, 'Climbing wall').textContent).toContain('Open');
     // Mehdi still instructs archery too: two activities, one post each.
     expect(card(root, 'Archery').textContent).toContain('Mehdi A.');
+  });
+
+  it('marks who lacks a post’s certificate, and keeps them off it', async () => {
+    const { harness, root } = await openRota();
+    const climbing = root.querySelector(
+      '[id="post-demo-climbing#0"]',
+    ) as HTMLSelectElement;
+    const hint = root.querySelector(
+      `[id="${climbing.getAttribute('aria-describedby')}"]`,
+    );
+    expect(hint?.textContent).toContain('Needs: Climbing instructor');
+    const rim = [...climbing.options].find((o) => o.value === 'demo-staff-6');
+    expect(rim?.textContent?.trim()).toBe('Rim D. (no certificate)');
+    expect(rim?.disabled).toBe(true);
+    const mehdi = [...climbing.options].find((o) => o.value === 'demo-staff-5');
+    expect(mehdi?.disabled).toBe(false);
+
+    // A certificate withdrawn after the rota was set: the save says so.
+    await remote.withdrawQualification('demo-qualification-3');
+    await TestBed.inject(ParkBoard).load();
+    await until(harness);
+    button(root, 'Save the rota').click();
+    await until(harness, () => !!root.querySelector('[role=alert]'));
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Hamza T. has no valid certificate for Rescuer at Zipline.',
+    );
   });
 
   it('refuses one person on two posts of the same activity', async () => {
