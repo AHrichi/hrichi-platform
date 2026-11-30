@@ -7,13 +7,19 @@ import {
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
+import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
 /** The app's frame: the name, the places to go, the language, the page. */
@@ -33,6 +39,9 @@ import { PARK_REMOTE } from '../park/park-remote.token';
 export class GabesShell {
   protected readonly i18n = inject(GabesI18n);
   protected readonly sync = inject(CheckSync);
+  protected readonly session = inject(ParkSession);
+  private readonly router = inject(Router);
+  protected readonly signOutRefused = signal(false);
   protected readonly isDemo = inject(ParkBoard).isDemo;
   private readonly remote = inject(PARK_REMOTE);
   /** Only the demo has a "no signal" switch. */
@@ -53,6 +62,13 @@ export class GabesShell {
 
   protected setLanguage(lang: Lang): void {
     this.i18n.setLanguage(lang);
+  }
+
+  /** Refused while this person's events wait: they'd be sent as no one. */
+  protected async signOut(): Promise<void> {
+    const done = await this.session.signOut();
+    this.signOutRefused.set(!done);
+    if (done) await this.router.navigateByUrl('/sign-in');
   }
 
   protected toggleSignal(event: Event): void {

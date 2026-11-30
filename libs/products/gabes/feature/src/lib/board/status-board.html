@@ -12,9 +12,11 @@
         {{ t.board.noGust }}
       }
     </p>
-    <a ahButton="secondary" size="sm" routerLink="/wind">{{
-      t.board.recordGust
-    }}</a>
+    @if (session.can('wind.record')) {
+      <a ahButton="secondary" size="sm" routerLink="/wind">{{
+        t.board.recordGust
+      }}</a>
+    }
   </div>
 </header>
 
@@ -99,15 +101,17 @@
                 {{ t.board.closingChecklist }}
               </a>
             }
-            <button
-              ahButton="ghost"
-              size="sm"
-              type="button"
-              class="fault"
-              (click)="report(row)"
-            >
-              {{ t.board.reportFault }}
-            </button>
+            @if (session.can('checks.record')) {
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                class="fault"
+                (click)="report(row)"
+              >
+                {{ t.board.reportFault }}
+              </button>
+            }
           </div>
         </article>
       </li>

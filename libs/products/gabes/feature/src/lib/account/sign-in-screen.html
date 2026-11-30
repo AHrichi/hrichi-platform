@@ -1,0 +1,40 @@
+@let t = i18n.t();
+<h1>{{ t.signIn.title }}</h1>
+<p class="lead">{{ t.signIn.lead }}</p>
+@if (notStaff()) {
+  <p class="problem" role="alert">{{ t.signIn.notStaff }}</p>
+}
+<form (submit)="submit($event)" novalidate>
+  <div class="field">
+    <label for="sign-in-name">{{ t.signIn.name }}</label>
+    <input
+      id="sign-in-name"
+      type="text"
+      autocomplete="username"
+      autocapitalize="none"
+      spellcheck="false"
+      dir="ltr"
+      [value]="name()"
+      (input)="name.set(value($event))"
+    />
+  </div>
+  <div class="field">
+    <label for="sign-in-password">{{ t.signIn.password }}</label>
+    <input
+      id="sign-in-password"
+      type="password"
+      autocomplete="current-password"
+      dir="ltr"
+      [value]="password()"
+      (input)="password.set(value($event))"
+    />
+  </div>
+  @if (problem(); as p) {
+    <p class="problem" role="alert">{{ t.signIn[p] }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="busy()">
+      {{ t.signIn.submit }}
+    </button>
+  </div>
+</form>

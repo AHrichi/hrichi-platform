@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { ActivityState, StatusReason } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { ParkSession } from '../park/park-session';
 import { type BoardRow, ParkBoard } from './park-board';
 
 const VARIANT: Record<ActivityState, BadgeVariant> = {
@@ -25,6 +26,7 @@ const VARIANT: Record<ActivityState, BadgeVariant> = {
 export class StatusBoard {
   protected readonly i18n = inject(GabesI18n);
   protected readonly board = inject(ParkBoard);
+  protected readonly session = inject(ParkSession);
 
   constructor() {
     void this.board.load();
@@ -37,6 +39,7 @@ export class StatusBoard {
   /** A failure stands, and no clearance for it waits on this phone. */
   protected clearDue(row: BoardRow): boolean {
     return (
+      this.session.can('checks.clear') &&
       !row.savedOnPhone &&
       row.status.reasons.some((r) => r.code === 'failed-check')
     );
@@ -45,6 +48,7 @@ export class StatusBoard {
   /** The opening checklist is due: nothing opened it, and none waits here. */
   protected openingDue(row: BoardRow): boolean {
     return (
+      this.session.can('checks.record') &&
       !row.savedOnPhone &&
       row.status.reasons.some((r) => r.code === 'no-opening-check')
     );
@@ -53,6 +57,7 @@ export class StatusBoard {
   /** The closing checklist is due: it opened today and isn't closed yet. */
   protected closingDue(row: BoardRow): boolean {
     return (
+      this.session.can('checks.record') &&
       !row.savedOnPhone &&
       !row.status.reasons.some(
         (r) => r.code === 'no-opening-check' || r.code === 'closed-for-day',

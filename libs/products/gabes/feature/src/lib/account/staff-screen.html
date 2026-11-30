@@ -1,0 +1,105 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+<h1>{{ t.staffAdmin.title }}</h1>
+<p class="lead">{{ t.staffAdmin.lead }}</p>
+
+<form class="activity" (submit)="create($event)" novalidate>
+  <div class="posts">
+    <div class="field">
+      <label for="staff-name">{{ t.staffAdmin.fullName }}</label>
+      <input
+        id="staff-name"
+        type="text"
+        autocomplete="off"
+        [value]="fullName()"
+        (input)="fullName.set(value($event))"
+      />
+    </div>
+    <div class="field">
+      <label for="staff-sign-in">{{ t.staffAdmin.signInName }}</label>
+      <input
+        id="staff-sign-in"
+        type="text"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        dir="ltr"
+        aria-describedby="staff-sign-in-hint"
+        [value]="signInName()"
+        (input)="signInName.set(value($event))"
+      />
+      <span id="staff-sign-in-hint" class="hint">{{
+        t.staffAdmin.signInHint
+      }}</span>
+    </div>
+    <div class="field">
+      <label for="staff-role">{{ t.staffAdmin.role }}</label>
+      <select id="staff-role" (change)="roleId.set(value($event))">
+        @for (role of roles(); track role.id) {
+          <option [value]="role.id" [selected]="role.id === roleId()">
+            {{ role.name[lang] }}
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="busy()">
+      {{ t.staffAdmin.create }}
+    </button>
+  </div>
+</form>
+
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+@if (handOver(); as h) {
+  <div class="hand-over" role="status">
+    <p>{{ t.staffAdmin.handOver(h.fullName) }}</p>
+    <p class="secret" dir="ltr">{{ h.temporaryPassword }}</p>
+    <p>{{ t.staffAdmin.signInWith(h.signInName) }}</p>
+    <p class="note">{{ t.staffAdmin.handOverNote }}</p>
+  </div>
+}
+
+<h2>{{ t.staffAdmin.team }}</h2>
+<ul class="team">
+  @for (member of staff(); track member.id) {
+    <li [class.off]="!member.active">
+      <span class="who">
+        <strong>{{ member.fullName }}</strong>
+        <span class="meta">
+          <span dir="ltr">{{ member.signInName }}</span> ·
+          {{ roleName(member.roleId) }}
+          @if (!member.active) {
+            · {{ t.staffAdmin.inactive }}
+          }
+        </span>
+      </span>
+      <span class="actions">
+        <button
+          ahButton="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="reset(member)"
+        >
+          {{ t.staffAdmin.reset(member.fullName) }}
+        </button>
+        <button
+          ahButton="ghost"
+          size="sm"
+          type="button"
+          [disabled]="busy()"
+          (click)="setActive(member, !member.active)"
+        >
+          {{
+            member.active
+              ? t.staffAdmin.deactivate(member.fullName)
+              : t.staffAdmin.reactivate(member.fullName)
+          }}
+        </button>
+      </span>
+    </li>
+  }
+</ul>

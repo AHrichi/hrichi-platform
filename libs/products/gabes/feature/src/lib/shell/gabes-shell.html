@@ -2,30 +2,55 @@
 <a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
 <header class="header">
   <a class="brand" routerLink="/">{{ t.app.name }}</a>
-  <nav class="nav" [attr.aria-label]="t.app.nav">
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      ariaCurrentWhenActive="page"
-    >
-      {{ t.app.board }}
-    </a>
-    <a
-      routerLink="/rota"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-    >
-      {{ t.app.rota }}
-    </a>
-    <a
-      routerLink="/admin/checklists"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-    >
-      {{ t.app.checklists }}
-    </a>
-  </nav>
+  @if (session.ready()) {
+    <nav class="nav" [attr.aria-label]="t.app.nav">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.board }}
+      </a>
+      @if (session.can('rota.manage')) {
+        <a
+          routerLink="/rota"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.rota }}
+        </a>
+      }
+      @if (session.can('activities.manage')) {
+        <a
+          routerLink="/admin/checklists"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.checklists }}
+        </a>
+      }
+      @if (session.can('staff.manage')) {
+        <a
+          routerLink="/admin/staff"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.staff }}
+        </a>
+      }
+    </nav>
+  } @else {
+    <span class="nav"></span>
+  }
+  @if (session.enabled && session.me(); as me) {
+    <div class="who">
+      <span>{{ t.app.signedInAs(me.fullName) }}</span>
+      <button ahButton="ghost" size="sm" type="button" (click)="signOut()">
+        {{ t.app.signOut }}
+      </button>
+    </div>
+  }
   <ah-segmented-control
     class="langs"
     [options]="languages"
@@ -48,6 +73,9 @@
       </label>
     }
   </div>
+}
+@if (signOutRefused()) {
+  <p class="waiting" role="alert">{{ t.app.sendFirst }}</p>
 }
 @if (pending() > 0) {
   <div class="waiting" role="status">

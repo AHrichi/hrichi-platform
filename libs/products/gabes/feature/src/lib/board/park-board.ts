@@ -11,6 +11,7 @@ import {
   type WindReading,
 } from '@ah/products/gabes/domain';
 import { CheckSync } from '../park/check-sync';
+import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
 export interface CrewMember {
@@ -40,6 +41,7 @@ export interface BoardRow {
 export class ParkBoard {
   private readonly remote = inject(PARK_REMOTE);
   private readonly sync = inject(CheckSync);
+  private readonly session = inject(ParkSession);
   private readonly day = signal<ParkDay | null>(null);
   private readonly now = signal(new Date());
 
@@ -131,7 +133,7 @@ export class ParkBoard {
    * first made-up person.
    */
   currentStaffId(): string {
-    return this.day()?.staff[0]?.id ?? 'unknown';
+    return this.session.me()?.staffId ?? 'unknown';
   }
 
   /** The check behind a `failed-check` reason, wherever it is now. */

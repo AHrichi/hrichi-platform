@@ -1,42 +1,76 @@
 import type { Routes } from '@angular/router';
+import { SignInScreen } from './account/sign-in-screen';
 import { StatusBoard } from './board/status-board';
 import { ChecklistScreen } from './checklist/checklist-screen';
+import {
+  allowedTo,
+  choosingPassword,
+  signedIn,
+  signedOut,
+} from './park/guards';
 import { GabesShell } from './shell/gabes-shell';
 
 /**
- * The team app's screens. The board and the checklists are in the first
- * bundle: staff open them most, and they must work with no signal. The
- * admin screens load on demand.
+ * The team app's screens. The board, the checklists and sign-in are in the
+ * first bundle: staff open them most, and they must work with no signal.
+ * Every screen needs someone signed in, and each input its permission
+ * (the database checks it again).
  */
 export const GABES_ROUTES: Routes = [
   {
     path: '',
     component: GabesShell,
     children: [
-      { path: '', component: StatusBoard },
+      { path: 'sign-in', component: SignInScreen, canActivate: [signedOut] },
       {
-        path: 'checklist/:activityId/:kind',
-        component: ChecklistScreen,
+        path: 'password',
+        canActivate: [choosingPassword],
+        loadComponent: () =>
+          import('./account/password-screen').then((m) => m.PasswordScreen),
       },
       {
-        path: 'wind',
-        loadComponent: () =>
-          import('./inputs/wind-screen').then((m) => m.WindScreen),
-      },
-      {
-        path: 'clear/:activityId',
-        loadComponent: () =>
-          import('./inputs/clearance-screen').then((m) => m.ClearanceScreen),
-      },
-      {
-        path: 'rota',
-        loadComponent: () =>
-          import('./inputs/rota-screen').then((m) => m.RotaScreen),
-      },
-      {
-        path: 'admin/checklists',
-        loadComponent: () =>
-          import('./admin/checklist-editor').then((m) => m.ChecklistEditor),
+        path: '',
+        canActivate: [signedIn],
+        children: [
+          { path: '', component: StatusBoard },
+          {
+            path: 'checklist/:activityId/:kind',
+            component: ChecklistScreen,
+            canActivate: [allowedTo('checks.record')],
+          },
+          {
+            path: 'wind',
+            canActivate: [allowedTo('wind.record')],
+            loadComponent: () =>
+              import('./inputs/wind-screen').then((m) => m.WindScreen),
+          },
+          {
+            path: 'clear/:activityId',
+            canActivate: [allowedTo('checks.clear')],
+            loadComponent: () =>
+              import('./inputs/clearance-screen').then(
+                (m) => m.ClearanceScreen,
+              ),
+          },
+          {
+            path: 'rota',
+            canActivate: [allowedTo('rota.manage')],
+            loadComponent: () =>
+              import('./inputs/rota-screen').then((m) => m.RotaScreen),
+          },
+          {
+            path: 'admin/checklists',
+            canActivate: [allowedTo('activities.manage')],
+            loadComponent: () =>
+              import('./admin/checklist-editor').then((m) => m.ChecklistEditor),
+          },
+          {
+            path: 'admin/staff',
+            canActivate: [allowedTo('staff.manage')],
+            loadComponent: () =>
+              import('./account/staff-screen').then((m) => m.StaffScreen),
+          },
+        ],
       },
       { path: '**', redirectTo: '' },
     ],
