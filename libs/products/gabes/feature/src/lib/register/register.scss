@@ -93,6 +93,10 @@ h2 {
   padding-inline-start: var(--space-5);
 }
 
+.found {
+  font-style: italic;
+}
+
 .check fieldset {
   display: flex;
   flex-direction: column;

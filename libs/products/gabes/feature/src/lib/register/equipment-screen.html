@@ -119,16 +119,17 @@
           <p class="meta">{{ activityName(row.item.activityId) }}</p>
           <ul class="facts">
             @if (row.status.lastCheck; as last) {
-              <li>
-                {{ e.lastCheck(i18n.day(checkDay(last.at))) }}
-                @if (last.note) {
-                  : {{ last.note }}
-                }
-              </li>
+              <li>{{ e.lastCheck(i18n.day(checkDay(last.at))) }}</li>
+              @if (last.note) {
+                <li class="found">{{ last.note }}</li>
+              }
             } @else {
               <li>{{ e.neverChecked }}</li>
             }
-            @if (row.status.nextCheckOn && row.status.state !== 'retired') {
+            @if (
+              row.status.nextCheckOn &&
+              (row.status.state === 'ok' || row.status.state === 'check-due')
+            ) {
               <li>{{ e.nextCheck(i18n.day(row.status.nextCheckOn)) }}</li>
             }
             @if (row.item.retireOn) {
