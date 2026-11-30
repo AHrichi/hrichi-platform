@@ -21,11 +21,11 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 
 Rights are **rows**, edited in the admin panel: a role has permissions, a person has one role.
 
-| Role       | Permissions                                                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| owner      | all of them, and the only one to record certificates. **Locked**: can't be deleted, lose a permission or be left without an active member |
-| supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections, read and follow up every incident |
-| operator   | record checks, record wind                                                                                                                |
+| Role       | Permissions                                                                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| owner      | all of them, and the only one to record certificates. **Locked**: can't be deleted, lose a permission or be left without an active member             |
+| supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections, read and follow up every incident, log drills |
+| operator   | record checks, record wind                                                                                                                            |
 
 - `private.has_permission()` reads the caller's **current** role and `active` flag from `staff`, never from the token. Demoting or deactivating someone takes effect at their next request (architecture review §3.1).
 - The check log is append-only: insert and read, never update or delete, for every role. A check's id is made on the phone, so `insert … on conflict (id) do nothing` makes resending harmless.
@@ -57,6 +57,11 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - Active staff read them all: the rota and the board need to know who is certified.
 - A certificate is never edited or deleted. It can only be **withdrawn**, once, for good.
 - **A trigger on `duty`** refuses anyone without a valid certificate, on that day, for a post that needs one (`not-qualified: …`), whether through `save_rota` or a direct write. `private.required_qualification(activity kind, post)` says which certificate a post needs; a schema test keeps it equal to the app's `requiredQualification`.
+
+## Emergency plan and drills
+
+- `emergency_section` and `emergency_contact` are the plan: sections and numbers, each in three languages, in order. Active staff read them. Only `activities.manage` (the owner) writes them, through `save_emergency_plan(sections, contacts)`, which replaces the whole plan in one transaction. A number holds digits and spaces, with + at the start if needed.
+- `drill` is the rescue drill log: append-only, recorded once (its id is made in the app), as yourself, with `drills.record` (owner and supervisors), not dated ahead. Everyone listed as taking part must be on the team.
 
 ## Incidents
 

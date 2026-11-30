@@ -185,3 +185,11 @@ The owner chose this monorepo over a new Nx workspace.
 - **Only the owner records certificates** (the new `qualifications.manage`), so a supervisor who sets the rota can't certify themselves. All active staff can read them.
 - **"Expires soon" is 30 days**, a reminder, not a safety limit.
 - **Live:** both migrations applied on the hosted project after a dry run.
+
+## Addendum (2026-11-30): the emergency plan and the drill log, feature 14
+
+- **The plan is the venue's** (EN 15567-2 §11): sections in order (raise the alarm, rescue on the zipline…) and numbers to call, each in Arabic, French and English. The owner writes it with the inspector on the **Edit the plan** screen (`activities.manage`); saving replaces the whole plan at once. The app suggests no procedure and no phone number; the demo's plan says it's a placeholder, and its only number is not a real one.
+- **It must open with no signal**, so the page is in the first bundle and the last plan loaded stays on the phone (`localStorage`). It holds procedures and the venue's numbers, nothing personal, so it stays after sign-out. With no signal the page says it's showing the phone's copy.
+- **Numbers come first**, as tap-to-call links, then the plan.
+- **The drill log** records each rescue or evacuation drill as an event: date, where, what was practised, who took part (checked against the team), how long the rescue took, and notes. The new `drills.record` (owner and supervisors) logs them, online only like inspections. There is no drill interval in the app: the standard and the inspector set it, and it can become an inspection plan if the venue wants the board to enforce it.
+- **Live:** both migrations applied on the hosted project after a dry run.
