@@ -110,3 +110,22 @@ The owner chose this monorepo over a new Nx workspace.
 - **One person fills one post per activity.** `missingCrew()` counts people, and the database has a unique key on day, activity and person. This is fail-safe until the owner answers whether one person may hold two zipline posts; a "yes" would become a setting.
 - **Clearing a failed check** is a `clearance` check with a required note on what was done. It goes through the outbox, so the activity reopens once the clearance reaches the server.
 - **A test keeps the owner holding every permission** as new ones are added. Postgres can't use a new enum value in the transaction that adds it, so `rota.manage` has a migration of its own.
+
+## Addendum (2026-11-30): going live
+
+- **Accounts without email.**
+  - Staff sign in with a name; Auth stores it under `staff.gabes.invalid`, a reserved domain that never receives mail.
+  - The admin makes accounts on the Staff screen through the `staff-accounts` Edge Function. It checks `staff.manage` by asking the database as the caller, then uses the service key.
+  - A one-time password is shown once, handed over in person, and replaced at first sign-in.
+- **`whoami()` drives what the app shows.** The policies still decide every read and write. The app keeps the last answer so a phone knows its person offline.
+- **A check carries who made it** (`recorded_by`), and RLS requires that to be the person signed in. So a shared phone can't send one person's check under another's login. The app also refuses sign-out while anything waits to be sent.
+- **Only active staff hold a post.** Someone deactivated after the rota was set no longer counts as on duty. This was found while checking against the local stack.
+- **Builds:**
+  - `environment.ts` is the demo;
+  - `-c local` targets the local stack;
+  - production uses the venue's project, null until it exists.
+- **Backups:**
+  - a nightly `pg_dump` of `public` and `auth`, encrypted with age and stored on R2, with a weekly check that the latest one opens;
+  - each backup recorded in `backup_log`;
+  - off until the owner's secrets exist.
+- **Checked end to end on a local Supabase stack**, in the browser and by an integration spec: sign-in, making an account, first password, permissions, writes landing under the right person, deactivation.

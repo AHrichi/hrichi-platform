@@ -1,12 +1,16 @@
 # Gabes Adventure: Supabase
 
-The Postgres schema and row-level security behind the team app ([ADR-0034](../../../../docs/adr/0034-gabes-adventure.md)). Until a hosted project exists, the app runs on its demo park and never calls Supabase.
+The Postgres schema, row-level security and Edge Function behind the team app ([ADR-0034](../../../../docs/adr/0034-gabes-adventure.md)). The demo build never calls Supabase; the `local` build uses the stack below, and the production build uses the venue's project once it exists.
 
 | File                                                     | What it holds                                                                                   |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `migrations/…_gabes_core.sql`                            | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards |
 | `migrations/…_checklists.sql`                            | `checklist_item`, `save_checklist()`, `check_event.answers`                                     |
 | `migrations/…_rota_permission.sql`, `…_board_inputs.sql` | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                            |
+| `migrations/…_accounts.sql`                              | `staff.sign_in_name`, `whoami()`                                                                |
+| `migrations/…_backup_log.sql`                            | `backup_log`: each nightly backup records itself                                                |
+| `functions/staff-accounts/`                              | Edge Function: makes an account or resets a password, with a one-time password                  |
+| `scripts/local-owner.mjs`                                | The first owner on the local stack only                                                         |
 | `seed.sql`                                               | The demo park's five activities, for local development, with no staff                           |
 | `spec/security.spec.ts`                                  | The migrations and seed run against PGlite, acting as each person                               |
 | `spec/supabase-stand-in.sql`                             | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables            |
@@ -39,15 +43,39 @@ A check that comes from a checklist carries its `answers`, item words included, 
 
 ## Accounts
 
-There is no public sign-up (`enable_signup = false`) and no email (ADR-0034). The admin creates each staff account and hands over a one-time password in person. The Edge Function that does this comes next. Until then, the first owner is created once, by hand:
+There is no public sign-up and no email (ADR-0034).
 
-1. In the dashboard, **Authentication → Users → Add user**, with an email as the sign-in name and a password.
-2. In the SQL editor (which bypasses RLS):
+- **Sign-in names.** Staff sign in with a name such as `ines.k`. Auth stores it as `ines.k@staff.gabes.invalid`; `.invalid` is a reserved domain that can never receive mail.
+- **Making an account.** The admin uses the app's **Staff** screen. It calls the `staff-accounts` Edge Function, which:
+  1. asks the database, as the caller, whether they hold `staff.manage`;
+  2. only then uses the service key to create the user and their `staff` row.
+
+  The function also resets a password.
+
+- **One-time passwords.** A new account gets one, shown once and handed over in person. The person must choose their own (10+ characters) at first sign-in.
+- **`whoami()`** tells the app who is signed in and what they may do. The app uses it to show screens; the policies still decide.
+
+The very first owner can't come from the app, because nobody can make accounts yet. Create them once, by hand:
+
+1. Dashboard → **Authentication → Users → Add user**: email `<name>@staff.gabes.invalid`, a password, "auto confirm" on.
+2. SQL editor (it bypasses RLS):
 
    ```sql
-   insert into public.staff (user_id, full_name, role_id)
-   values ('<the new user id>', 'Full name', 'owner');
+   insert into public.staff (user_id, full_name, role_id, sign_in_name)
+   values ('<the new user id>', 'Full name', 'owner', '<name>');
    ```
+
+On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` does both. It refuses any non-local URL.
+
+## Backups
+
+The free plan keeps none. `.github/workflows/gabes-backup.yml` handles it:
+
+- each night, it dumps `public` and `auth` (`tools/scripts/gabes-backup.sh`), encrypts the dump with age, and uploads it to R2;
+- each backup is recorded in `backup_log`;
+- on Sundays, it opens the latest dump and checks that every park table is in it.
+
+It stays off until the secrets listed at the top of the workflow are set. A full restore goes into a fresh Supabase project: run the migrations there, then `pg_restore --data-only` the dump.
 
 ## Tests
 
@@ -59,11 +87,23 @@ They need no Docker: PGlite is Postgres compiled to WebAssembly.
 
 ## Local Supabase
 
-Needs Docker. Its ports (54331–54333) differ from Greenhouse's, so both stacks can run at once.
+Needs Docker. Its ports (54331–54334, inspector 8093) differ from Greenhouse's, so both stacks can run at once.
 
 ```bash
-npx -y supabase@3.1.0 --workdir apps/products/gabes start      # migrations + seed on first start
-npx -y supabase@3.1.0 --workdir apps/products/gabes db reset   # start over
+npx -y supabase@3.1.0 --workdir apps/products/gabes start          # migrations, seed, Edge Function
+node apps/products/gabes/supabase/scripts/local-owner.mjs          # the first owner (prints its local password)
+pnpm nx build product-gabes-ops -c local                           # the team app against this stack
+npx -y supabase@3.1.0 --workdir apps/products/gabes migration up   # new migrations, keeping the data
+npx -y supabase@3.1.0 --workdir apps/products/gabes db reset       # start over
+npx -y supabase@3.1.0 --workdir apps/products/gabes stop           # stop the stack
 ```
+
+The adapter's integration test runs against it when pointed at it:
+
+```bash
+GABES_SUPABASE_URL=http://127.0.0.1:54331 GABES_SUPABASE_ANON_KEY=<publishable> GABES_SUPABASE_SERVICE_KEY=<secret> pnpm nx test product-gabes-data-access
+```
+
+Take the keys from `supabase status`.
 
 Studio is at http://127.0.0.1:54333.
