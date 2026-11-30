@@ -797,3 +797,148 @@ describe('activity settings', () => {
     });
   });
 });
+
+describe('the equipment register', () => {
+  const ITEM = 'f1000000-0000-4000-8000-000000000001';
+  const addItem = `
+    insert into public.equipment (id, kind, label, check_every_days)
+    values ($1, 'harness', $2, 30)`;
+  const addCheck = `
+    insert into public.equipment_check (id, equipment_id, at, passed, recorded_by)
+    values ($1, $2, now(), $3, $4)`;
+
+  it('is kept by equipment.manage; anyone recording checks checks gear', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.error(addItem, [ITEM, 'H-01'])).toMatch(
+        /row-level security/,
+      );
+
+      await s.as(SUPERVISOR);
+      expect(await s.count(addItem, [ITEM, 'H-01'])).toBe(1);
+      expect(
+        await s.count(
+          `update public.equipment set retired = true where id = $1`,
+          [ITEM],
+        ),
+      ).toBe(1);
+      expect(await s.error(`delete from public.equipment`)).toMatch(
+        /permission denied/,
+      );
+
+      await s.as(OPERATOR);
+      const id = 'f2000000-0000-4000-8000-000000000001';
+      expect(
+        await s.count(`${addCheck} on conflict (id) do nothing`, [
+          id,
+          ITEM,
+          false,
+          OPERATOR,
+        ]),
+      ).toBe(1);
+      expect(
+        await s.count(`${addCheck} on conflict (id) do nothing`, [
+          id,
+          ITEM,
+          false,
+          OPERATOR,
+        ]),
+      ).toBe(0);
+      expect(
+        await s.error(addCheck, [
+          'f2000000-0000-4000-8000-000000000002',
+          ITEM,
+          true,
+          OWNER,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(`update public.equipment_check set passed = true`),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  it('keeps tags unique and intervals sane', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(addItem, [ITEM, 'H-01']);
+      expect(
+        await s.error(addItem, [
+          'f1000000-0000-4000-8000-000000000002',
+          'H-01',
+        ]),
+      ).toMatch(/duplicate key/);
+      expect(
+        await s.error(
+          `insert into public.equipment (kind, label, check_every_days) values ('rope', 'R-1', 0)`,
+        ),
+      ).toMatch(/check constraint/);
+    });
+  });
+});
+
+describe('the inspection planner', () => {
+  const PLAN = 'f3000000-0000-4000-8000-000000000001';
+  const title = JSON.stringify({ ar: 'سنوي', fr: 'Annuelle', en: 'Yearly' });
+  const addPlan = `
+    insert into public.inspection_plan (id, activity_id, kind, title, every_days)
+    values ($1, $2, 'periodic', $3::jsonb, 365)`;
+  const addRecord = `
+    insert into public.inspection_record (id, plan_id, done_on, inspector, passed, recorded_by)
+    values ($1, $2, $3::date, 'Body', true, $4)`;
+
+  it('is kept and filled in by inspections.manage', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.error(addPlan, [PLAN, ZIPLINE, title])).toMatch(
+        /row-level security/,
+      );
+
+      await s.as(SUPERVISOR);
+      expect(await s.count(addPlan, [PLAN, ZIPLINE, title])).toBe(1);
+      const rec = 'f4000000-0000-4000-8000-000000000001';
+      expect(
+        await s.count(addRecord, [rec, PLAN, '2026-11-01', SUPERVISOR]),
+      ).toBe(1);
+      expect(await s.error(`delete from public.inspection_record`)).toMatch(
+        /permission denied/,
+      );
+
+      await s.as(OPERATOR);
+      expect(
+        await s.error(addRecord, [
+          'f4000000-0000-4000-8000-000000000002',
+          PLAN,
+          '2026-11-01',
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.rows('select id from public.inspection_record'),
+      ).toHaveLength(1);
+    });
+  });
+
+  it('refuses an inspection dated in the future, or someone else’s', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(addPlan, [PLAN, ZIPLINE, title]);
+      expect(
+        await s.error(addRecord, [
+          'f4000000-0000-4000-8000-000000000003',
+          PLAN,
+          '2999-01-01',
+          OWNER,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(addRecord, [
+          'f4000000-0000-4000-8000-000000000004',
+          PLAN,
+          '2026-11-01',
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+    });
+  });
+});
