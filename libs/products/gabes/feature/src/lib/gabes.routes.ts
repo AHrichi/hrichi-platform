@@ -59,6 +59,12 @@ export const GABES_ROUTES: Routes = [
               import('./inputs/rota-screen').then((m) => m.RotaScreen),
           },
           {
+            path: 'admin/activities',
+            canActivate: [allowedTo('activities.manage')],
+            loadComponent: () =>
+              import('./admin/activity-editor').then((m) => m.ActivityEditor),
+          },
+          {
             path: 'admin/checklists',
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>

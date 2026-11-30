@@ -23,6 +23,13 @@
       }
       @if (session.can('activities.manage')) {
         <a
+          routerLink="/admin/activities"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.activities }}
+        </a>
+        <a
           routerLink="/admin/checklists"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
