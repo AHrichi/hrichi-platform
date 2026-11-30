@@ -170,7 +170,9 @@ export class SupabaseParkRemote implements ParkRemote {
           at: check.at,
           note: check.note ?? null,
           answers: check.answers ?? null,
-          // recorded_by: the database stamps the signed-in person.
+          // Who made it, as made: RLS refuses it if that isn't the person
+          // signed in now, so a shared phone never re-attributes a check.
+          recorded_by: check.by,
         },
         { onConflict: 'id', ignoreDuplicates: true },
       ),
@@ -180,12 +182,15 @@ export class SupabaseParkRemote implements ParkRemote {
   async recordWind(reading: WindReading): Promise<void> {
     const db = await this.client();
     await callPostgrest(
-      db
-        .from('wind_reading')
-        .upsert(
-          { id: reading.id, at: reading.at, gust_kmh: reading.gustKmh },
-          { onConflict: 'id', ignoreDuplicates: true },
-        ),
+      db.from('wind_reading').upsert(
+        {
+          id: reading.id,
+          at: reading.at,
+          gust_kmh: reading.gustKmh,
+          recorded_by: reading.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
     );
   }
 

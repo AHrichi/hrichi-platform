@@ -188,6 +188,11 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     expect(
       (await owner.staffList()).find((s) => s.id === made.staffId)?.active,
     ).toBe(false);
+
+    // A check made on this phone by someone else is refused, not re-signed.
+    await expect(
+      owner.recordCheck({ ...check, id: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
   });
 
   it('never leaves the park without an active owner', async () => {
