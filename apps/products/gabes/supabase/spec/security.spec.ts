@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import {
+  ALL_PERMISSIONS,
   SAMPLE_ACTIVITIES,
   SAMPLE_CHECKLISTS,
 } from '@ah/products/gabes/domain';
@@ -493,6 +494,17 @@ describe('checklists', () => {
         ),
       ).toMatch(/check_event_answers_kind/);
     });
+  });
+});
+
+describe('the app and the database', () => {
+  it('know the same permissions', async () => {
+    const rows = (
+      await db.query<{ p: string }>(
+        'select unnest(enum_range(null::public.app_permission))::text as p',
+      )
+    ).rows;
+    expect(rows.map((r) => r.p).sort()).toEqual([...ALL_PERMISSIONS].sort());
   });
 });
 

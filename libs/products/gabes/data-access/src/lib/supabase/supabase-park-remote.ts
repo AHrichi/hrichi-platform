@@ -1,6 +1,12 @@
 import {
   type Activity,
   type ActivitySetting,
+  type EquipmentCheck,
+  type EquipmentItem,
+  type EquipmentKind,
+  type InspectionKind,
+  type InspectionPlan,
+  type InspectionRecord,
   type ActivityKind,
   type AppPermission,
   type CheckEvent,
@@ -21,9 +27,12 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   ActivityInput,
+  EquipmentInput,
   NewStaff,
   ParkDay,
+  ParkRegister,
   ParkRemote,
+  PlanInput,
 } from '../park-remote';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from './postgrest';
@@ -82,45 +91,48 @@ export class SupabaseParkRemote implements ParkRemote {
     const day = parkDay(this.now());
     // Gabès is UTC+1 all year (no daylight saving).
     const from = `${day}T00:00:00+01:00`;
-    const [activities, staff, duties, checks, wind, items] = await Promise.all([
-      callPostgrest(
-        db
-          .from('activity')
-          .select(
-            'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
-          )
-          .eq('active', true)
-          .order('created_at')
-          .order('id'),
-      ),
-      callPostgrest(
-        db.from('staff').select('user_id, full_name').eq('active', true),
-      ),
-      callPostgrest(
-        db.from('duty').select('activity_id, staff_id, role').eq('day', day),
-      ),
-      callPostgrest(
-        db
-          .from('check_event')
-          .select(
-            'id, activity_id, kind, passed, at, recorded_by, note, answers',
-          )
-          .gte('at', from)
-          .order('at'),
-      ),
-      callPostgrest(
-        db
-          .from('wind_reading')
-          .select('id, at, gust_kmh, recorded_by')
-          .gte('at', from)
-          .order('at'),
-      ),
-      callPostgrest(
-        db
-          .from('checklist_item')
-          .select('id, activity_id, kind, position, text'),
-      ),
-    ]);
+    const [activities, staff, duties, checks, wind, items, plans, records] =
+      await Promise.all([
+        callPostgrest(
+          db
+            .from('activity')
+            .select(
+              'id, kind, name, required_crew, wind_sensitive, wind_limit_kmh',
+            )
+            .eq('active', true)
+            .order('created_at')
+            .order('id'),
+        ),
+        callPostgrest(
+          db.from('staff').select('user_id, full_name').eq('active', true),
+        ),
+        callPostgrest(
+          db.from('duty').select('activity_id, staff_id, role').eq('day', day),
+        ),
+        callPostgrest(
+          db
+            .from('check_event')
+            .select(
+              'id, activity_id, kind, passed, at, recorded_by, note, answers',
+            )
+            .gte('at', from)
+            .order('at'),
+        ),
+        callPostgrest(
+          db
+            .from('wind_reading')
+            .select('id, at, gust_kmh, recorded_by')
+            .gte('at', from)
+            .order('at'),
+        ),
+        callPostgrest(
+          db
+            .from('checklist_item')
+            .select('id, activity_id, kind, position, text'),
+        ),
+        callPostgrest(db.from('inspection_plan').select(PLAN_COLUMNS)),
+        callPostgrest(db.from('inspection_record').select(RECORD_COLUMNS)),
+      ]);
     return {
       activities: (activities as ActivityRow[]).map(toActivity),
       staff: (staff as { user_id: string; full_name: string }[]).map((s) => ({
@@ -149,6 +161,8 @@ export class SupabaseParkRemote implements ParkRemote {
         by: w.recorded_by,
       })),
       windMaxAgeMinutes: WIND_MAX_AGE_MINUTES,
+      plans: (plans as PlanRow[]).map(toPlan),
+      inspections: (records as RecordRow[]).map(toRecord),
       checklists: (
         items as {
           id: string;
@@ -244,6 +258,134 @@ export class SupabaseParkRemote implements ParkRemote {
       position: r.position,
       text: r.text,
     }));
+  }
+
+  async register(): Promise<ParkRegister> {
+    const db = await this.client();
+    const [items, checks, plans, records] = await Promise.all([
+      callPostgrest(
+        db.from('equipment').select(EQUIPMENT_COLUMNS).order('label'),
+      ),
+      callPostgrest(
+        db
+          .from('equipment_check')
+          .select('id, equipment_id, at, passed, note, recorded_by')
+          .order('at'),
+      ),
+      callPostgrest(
+        db.from('inspection_plan').select(PLAN_COLUMNS).order('created_at'),
+      ),
+      callPostgrest(
+        db.from('inspection_record').select(RECORD_COLUMNS).order('done_on'),
+      ),
+    ]);
+    return {
+      equipment: (items as EquipmentRow[]).map(toEquipment),
+      equipmentChecks: (
+        checks as {
+          id: string;
+          equipment_id: string;
+          at: string;
+          passed: boolean;
+          note: string | null;
+          recorded_by: string;
+        }[]
+      ).map((c) => ({
+        id: c.id,
+        equipmentId: c.equipment_id,
+        at: iso(c.at),
+        by: c.recorded_by,
+        passed: c.passed,
+        ...(c.note === null ? {} : { note: c.note }),
+      })),
+      plans: (plans as PlanRow[]).map(toPlan),
+      inspections: (records as RecordRow[]).map(toRecord),
+    };
+  }
+
+  async saveEquipment(input: EquipmentInput): Promise<EquipmentItem> {
+    const db = await this.client();
+    const row = {
+      kind: input.kind,
+      label: input.label,
+      activity_id: input.activityId,
+      check_every_days: input.checkEveryDays,
+      retire_on: input.retireOn,
+    };
+    const query =
+      input.id === null
+        ? db.from('equipment').insert(row)
+        : db.from('equipment').update(row).eq('id', input.id);
+    const rows = (await callPostgrest(
+      query.select(EQUIPMENT_COLUMNS),
+    )) as EquipmentRow[];
+    const saved = rows[0];
+    if (!saved) throw new RemoteError('rejected', 'not-allowed');
+    return toEquipment(saved);
+  }
+
+  async setEquipmentRetired(id: string, retired: boolean): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('equipment').update({ retired }).eq('id', id).select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async recordEquipmentCheck(check: EquipmentCheck): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('equipment_check').upsert(
+        {
+          id: check.id,
+          equipment_id: check.equipmentId,
+          at: check.at,
+          passed: check.passed,
+          note: check.note ?? null,
+          recorded_by: check.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
+  async savePlan(input: PlanInput): Promise<InspectionPlan> {
+    const db = await this.client();
+    const row = {
+      activity_id: input.activityId,
+      kind: input.kind,
+      title: input.title,
+      every_days: input.everyDays,
+      external: input.external,
+      blocks_opening: input.blocksOpening,
+    };
+    const query =
+      input.id === null
+        ? db.from('inspection_plan').insert(row)
+        : db.from('inspection_plan').update(row).eq('id', input.id);
+    const rows = (await callPostgrest(query.select(PLAN_COLUMNS))) as PlanRow[];
+    const saved = rows[0];
+    if (!saved) throw new RemoteError('rejected', 'not-allowed');
+    return toPlan(saved);
+  }
+
+  async recordInspection(record: InspectionRecord): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('inspection_record').upsert(
+        {
+          id: record.id,
+          plan_id: record.planId,
+          done_on: record.doneOn,
+          inspector: record.inspector,
+          passed: record.passed,
+          note: record.note ?? null,
+          report_ref: record.reportRef ?? null,
+          recorded_by: record.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {
@@ -365,6 +507,81 @@ export class SupabaseParkRemote implements ParkRemote {
     if (reply.error) throw await functionError(reply.error);
     return reply.data as Credentials;
   }
+}
+
+const EQUIPMENT_COLUMNS =
+  'id, kind, label, activity_id, check_every_days, retire_on, retired';
+const PLAN_COLUMNS =
+  'id, activity_id, kind, title, every_days, external, blocks_opening';
+const RECORD_COLUMNS =
+  'id, plan_id, done_on, inspector, passed, note, report_ref, recorded_by';
+
+interface EquipmentRow {
+  id: string;
+  kind: EquipmentKind;
+  label: string;
+  activity_id: string | null;
+  check_every_days: number;
+  retire_on: string | null;
+  retired: boolean;
+}
+
+interface PlanRow {
+  id: string;
+  activity_id: string | null;
+  kind: InspectionKind;
+  title: Localized;
+  every_days: number;
+  external: boolean;
+  blocks_opening: boolean;
+}
+
+interface RecordRow {
+  id: string;
+  plan_id: string;
+  done_on: string;
+  inspector: string | null;
+  passed: boolean;
+  note: string | null;
+  report_ref: string | null;
+  recorded_by: string;
+}
+
+function toEquipment(r: EquipmentRow): EquipmentItem {
+  return {
+    id: r.id,
+    kind: r.kind,
+    label: r.label,
+    activityId: r.activity_id,
+    checkEveryDays: r.check_every_days,
+    retireOn: r.retire_on,
+    retired: r.retired,
+  };
+}
+
+function toPlan(r: PlanRow): InspectionPlan {
+  return {
+    id: r.id,
+    activityId: r.activity_id,
+    kind: r.kind,
+    title: r.title,
+    everyDays: r.every_days,
+    external: r.external,
+    blocksOpening: r.blocks_opening,
+  };
+}
+
+function toRecord(r: RecordRow): InspectionRecord {
+  return {
+    id: r.id,
+    planId: r.plan_id,
+    doneOn: r.done_on,
+    by: r.recorded_by,
+    inspector: r.inspector,
+    passed: r.passed,
+    ...(r.note === null ? {} : { note: r.note }),
+    ...(r.report_ref === null ? {} : { reportRef: r.report_ref }),
+  };
 }
 
 /** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */

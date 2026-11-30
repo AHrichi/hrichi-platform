@@ -241,6 +241,75 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     });
   });
 
+  it('keeps the equipment register and the inspection planner', async () => {
+    const item = await owner.saveEquipment({
+      id: null,
+      kind: 'harness',
+      label: `H-${run}`.slice(0, 24),
+      activityId: ZIPLINE,
+      checkEveryDays: 30,
+      retireOn: '2030-01-01',
+    });
+    expect(item.retired).toBe(false);
+
+    const name = `op3-${run}`;
+    const creds = await owner.createStaff({
+      fullName: 'Op',
+      signInName: name,
+      roleId: 'operator',
+    });
+    const operator = await signedIn(name, creds.temporaryPassword);
+    const check = {
+      id: crypto.randomUUID(),
+      equipmentId: item.id,
+      at: new Date().toISOString(),
+      by: creds.staffId,
+      passed: false,
+      note: 'Frayed webbing',
+    };
+    await operator.recordEquipmentCheck(check);
+    await operator.recordEquipmentCheck(check);
+    const reg = await operator.register();
+    expect(reg.equipmentChecks.filter((c) => c.id === check.id)).toEqual([
+      check,
+    ]);
+    await expect(
+      operator.saveEquipment({ ...item, label: `X-${run}`.slice(0, 24) }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+
+    const plan = await owner.savePlan({
+      id: null,
+      activityId: ZIPLINE,
+      kind: 'arboreal',
+      title: { ar: 'النخلة', fr: 'Palmier', en: `Palm ${run}` },
+      everyDays: 365,
+      external: true,
+      blocksOpening: true,
+    });
+    const me = await owner.me();
+    const record = {
+      id: crypto.randomUUID(),
+      planId: plan.id,
+      doneOn: '2026-11-01',
+      by: me?.staffId as string,
+      inspector: 'Arborist',
+      passed: true,
+      reportRef: 'R-1',
+    };
+    await owner.recordInspection(record);
+    await owner.recordInspection(record);
+    const day = await owner.today();
+    expect(day.plans.map((p) => p.id)).toContain(plan.id);
+    expect(day.inspections.filter((r) => r.id === record.id)).toEqual([record]);
+    await expect(
+      operator.recordInspection({
+        ...record,
+        id: crypto.randomUUID(),
+        by: creds.staffId,
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+  });
+
   it('never leaves the park without an active owner', async () => {
     const me = await owner.me();
     const owners = (await owner.staffList()).filter(

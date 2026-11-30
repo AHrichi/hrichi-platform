@@ -1,6 +1,10 @@
 import type {
   Activity,
   ActivitySetting,
+  EquipmentCheck,
+  EquipmentItem,
+  InspectionPlan,
+  InspectionRecord,
   Credentials,
   Me,
   Role,
@@ -23,7 +27,26 @@ export interface ParkDay {
   readonly wind: readonly WindReading[];
   readonly windMaxAgeMinutes: number;
   readonly checklists: readonly ChecklistItem[];
+  /** Inspection plans and their records: a blocking one can close an activity. */
+  readonly plans: readonly InspectionPlan[];
+  readonly inspections: readonly InspectionRecord[];
 }
+
+/** The equipment register and the inspection planner. */
+export interface ParkRegister {
+  readonly equipment: readonly EquipmentItem[];
+  readonly equipmentChecks: readonly EquipmentCheck[];
+  readonly plans: readonly InspectionPlan[];
+  readonly inspections: readonly InspectionRecord[];
+}
+
+export type EquipmentInput = Omit<EquipmentItem, 'id' | 'retired'> & {
+  readonly id: string | null;
+};
+
+export type PlanInput = Omit<InspectionPlan, 'id'> & {
+  readonly id: string | null;
+};
 
 /** An activity to save: no id yet when it's new. */
 export type ActivityInput = Omit<Activity, 'id'> & {
@@ -61,6 +84,15 @@ export interface ParkRemote {
   saveActivity(activity: ActivityInput): Promise<ActivitySetting>;
   /** Archiving takes it off the board and keeps its history. */
   setActivityActive(id: string, active: boolean): Promise<void>;
+  register(): Promise<ParkRegister>;
+  /** Adds an item (no id) or changes one. */
+  saveEquipment(item: EquipmentInput): Promise<EquipmentItem>;
+  /** Retired gear stays in the register with its history. */
+  setEquipmentRetired(id: string, retired: boolean): Promise<void>;
+  /** Stored once, however often it's sent: its id is made on the phone. */
+  recordEquipmentCheck(check: EquipmentCheck): Promise<void>;
+  savePlan(plan: PlanInput): Promise<InspectionPlan>;
+  recordInspection(record: InspectionRecord): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

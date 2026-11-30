@@ -1,5 +1,10 @@
 import {
   type Activity,
+  type EquipmentCheck,
+  type EquipmentItem,
+  type InspectionPlan,
+  type InspectionRecord,
+  sampleRegister,
   type ActivitySetting,
   ALL_PERMISSIONS,
   type CheckEvent,
@@ -17,9 +22,12 @@ import {
 } from '@ah/products/gabes/domain';
 import type {
   ActivityInput,
+  EquipmentInput,
   NewStaff,
   ParkDay,
+  ParkRegister,
   ParkRemote,
+  PlanInput,
 } from './park-remote';
 import { RemoteError } from './remote-error';
 
@@ -35,13 +43,21 @@ export class DemoParkRemote implements ParkRemote {
   private nextItem = 0;
   private members: StaffMember[];
   private settings: ActivitySetting[];
+  private kept: ParkRegister;
+  private nextId = 0;
   private nextActivity = 0;
 
   constructor(
     now: () => Date = () => new Date(),
     private readonly delayMs = 0,
   ) {
-    this.day = sampleDay(now());
+    const register = sampleRegister(now());
+    this.kept = register;
+    this.day = {
+      ...sampleDay(now()),
+      plans: register.plans,
+      inspections: register.inspections,
+    };
     this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
     this.members = this.day.staff.map((s, i) => ({
       id: s.id,
@@ -117,6 +133,83 @@ export class DemoParkRemote implements ParkRemote {
       ],
     };
     return items;
+  }
+
+  async register(): Promise<ParkRegister> {
+    return this.kept;
+  }
+
+  async saveEquipment(input: EquipmentInput): Promise<EquipmentItem> {
+    await this.wait();
+    this.ensureOnline();
+    const others = this.kept.equipment.filter((e) => e.id !== input.id);
+    if (others.some((e) => e.label === input.label)) {
+      // As the database's unique key does.
+      throw new RemoteError('rejected', 'duplicate key value: label');
+    }
+    const existing = this.kept.equipment.find((e) => e.id === input.id);
+    const saved: EquipmentItem = {
+      ...input,
+      id: input.id ?? `demo-eq-new-${++this.nextId}`,
+      retired: existing?.retired ?? false,
+    };
+    this.kept = {
+      ...this.kept,
+      equipment: existing
+        ? this.kept.equipment.map((e) => (e.id === saved.id ? saved : e))
+        : [...this.kept.equipment, saved],
+    };
+    return saved;
+  }
+
+  async setEquipmentRetired(id: string, retired: boolean): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.kept = {
+      ...this.kept,
+      equipment: this.kept.equipment.map((e) =>
+        e.id === id ? { ...e, retired } : e,
+      ),
+    };
+  }
+
+  async recordEquipmentCheck(check: EquipmentCheck): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.kept.equipmentChecks.some((c) => c.id === check.id)) return;
+    this.kept = {
+      ...this.kept,
+      equipmentChecks: [...this.kept.equipmentChecks, check],
+    };
+  }
+
+  async savePlan(input: PlanInput): Promise<InspectionPlan> {
+    await this.wait();
+    this.ensureOnline();
+    const existing = this.kept.plans.find((p) => p.id === input.id);
+    const saved: InspectionPlan = {
+      ...input,
+      id: input.id ?? `demo-plan-new-${++this.nextId}`,
+    };
+    this.kept = {
+      ...this.kept,
+      plans: existing
+        ? this.kept.plans.map((p) => (p.id === saved.id ? saved : p))
+        : [...this.kept.plans, saved],
+    };
+    this.day = { ...this.day, plans: this.kept.plans };
+    return saved;
+  }
+
+  async recordInspection(record: InspectionRecord): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.kept.inspections.some((r) => r.id === record.id)) return;
+    this.kept = {
+      ...this.kept,
+      inspections: [...this.kept.inspections, record],
+    };
+    this.day = { ...this.day, inspections: this.kept.inspections };
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {

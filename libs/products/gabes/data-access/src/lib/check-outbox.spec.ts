@@ -50,6 +50,12 @@ const UNUSED: ParkRemote = {
   activitySettings: reject,
   saveActivity: reject,
   setActivityActive: reject,
+  register: reject,
+  saveEquipment: reject,
+  setEquipmentRetired: reject,
+  recordEquipmentCheck: reject,
+  savePlan: reject,
+  recordInspection: reject,
 };
 
 let db: ParkDatabase;
