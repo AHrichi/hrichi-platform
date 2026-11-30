@@ -84,14 +84,14 @@ The hosted project exists. These were done on 2026-11-30:
 
 Left, in order:
 
-1. **Auth settings.** `npx -y supabase@3.1.0 --workdir apps/products/gabes config push --yes` applies five settings, all from `config.toml`:
-   - sign-up off (it is **on** until this runs);
+1. **Auth settings: done 2026-11-30**, with the owner's go-ahead. `config push` applied the five settings in `config.toml`:
+   - sign-up off;
    - email confirmation off;
    - 15-minute tokens;
    - the site address;
    - the API serving `public` only.
 
-   `config diff` shows them first. Settings the file doesn't declare are left alone.
+   `config diff` now shows nothing to change, and a sign-up with the public key is refused (`signup_disabled`).
 
 2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
 3. **The park's activities.** The hosted database has none, because the demo seed isn't pushed, and there's no activity editor yet. Either insert the five real activities with wind limits left null (fail-safe: closed until the venue sets them with its inspector), or build the activity editor first.
