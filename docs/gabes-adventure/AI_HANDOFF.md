@@ -10,24 +10,26 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                | State                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| Architecture review | Done: [`architecture-review.md`](architecture-review.md)                                               |
-| Owner's plan file   | **None exists.** [`features.md`](features.md) is the starting scope                                    |
-| Feature list        | Agreed (priorities confirmed 2026-11-30)                                                               |
-| Repo                | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                  |
-| Scaffolding         | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                     |
-| Feature 7           | Done: opening and closing checklists, offline outbox, admin editor                                     |
-| Board inputs        | Done: gust reading (12), today's rota (13), clearing a fault                                           |
-| Go-live code        | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                   |
-| Activity editor     | Done: add, edit, archive; wind limit only from the venue                                               |
-| Hosted project      | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live |
+| Step                   | State                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| Architecture review    | Done: [`architecture-review.md`](architecture-review.md)                                               |
+| Owner's plan file      | **None exists.** [`features.md`](features.md) is the starting scope                                    |
+| Feature list           | Agreed (priorities confirmed 2026-11-30)                                                               |
+| Repo                   | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                  |
+| Scaffolding            | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                     |
+| Feature 7              | Done: opening and closing checklists, offline outbox, admin editor                                     |
+| Board inputs           | Done: gust reading (12), today's rota (13), clearing a fault                                           |
+| Go-live code           | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                   |
+| Activity editor        | Done: add, edit, archive; wind limit only from the venue                                               |
+| Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                               |
+| Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                    |
+| Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 47 domain, 17 data-access (plus 11 integration), 42 feature and 34 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 61 domain, 17 data-access (plus 12 integration), 50 feature and 39 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
 - **on a local Supabase stack** (`supabase start`, Postgres 17), all six migrations and the seed applied cleanly, and the adapter's integration spec passed 10 of 10:
   - making an account through the Edge Function, and a name already taken;
@@ -42,6 +44,11 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - they saw only the board, with the gust and fault buttons;
   - their fault landed in the database under their name;
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
+- the Gabes look and the equipment and inspection screens in the browser:
+  - light and dark;
+  - English, French and Arabic (right to left);
+  - phone (375 px), tablet (768 px) and desktop;
+  - no sideways scrolling, and no tap target under 24 px;
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):

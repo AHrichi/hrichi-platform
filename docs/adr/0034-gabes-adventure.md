@@ -143,3 +143,24 @@ The owner chose this monorepo over a new Nx workspace.
   - a wind limit above 0 and up to 200 km/h, or none. With none, a wind-sensitive activity stays closed. The app never suggests a value.
 - **Archiving (`activity.active`)** takes an activity off the board and keeps its checks and readings; it can be restored. Nothing is deleted.
 - **The migration is applied** on the local stack and the hosted project.
+
+## Addendum (2026-11-30): the Gabes look, the equipment register and the inspection planner
+
+- **The look follows the venue's Instagram** (@adventuresgabes: a sunset sun behind palms, oasis greens, sand). It's a design-system look, `data-look="gabes"` (`libs/design-system/tokens/tokens/look.gabes.*.json`):
+  - sunset-orange accent;
+  - sand surfaces by day, desert night after dark;
+  - oasis green for focus and OK.
+
+  It passes the token build's contrast gate in both themes.
+
+- **The mark and the activity icons are drawn for this app** (`ga-mark`, `ga-activity-icon`). The venue's logo and photos stay out of the public repo; a private brand pack can carry them later, as Greenhouse's does.
+- **Equipment (feature 10, EN 15567-2 §4.2 c):**
+  - Each item has a tag, a check interval and an optional last day of use, the last two from the maker's manual.
+  - Only `ok` gear may be used. Gear is out of use when it's never been checked or its check is due, when a check failed (until one passes), past its last day, or retired.
+  - Anyone with `checks.record` checks gear, as themselves. The new `equipment.manage` keeps the register.
+- **Inspections (feature 11, §10):**
+  - Each plan has a kind (routine, operational, periodic, tree assessment, other), what it covers, an interval from the standard and the inspector, and whether an inspection body does it.
+  - A plan's state is never done, ok, due soon (14 days), overdue or failed.
+  - **A plan set to block opening closes its activity on the board unless it's up to date**, with the inspection named in the reason.
+  - The new `inspections.manage` plans and records them; records can't be dated in the future.
+- **Online only for now:** gear checks and inspection records, unlike activity checks. A schema test keeps the app's permission list equal to the database's enum.

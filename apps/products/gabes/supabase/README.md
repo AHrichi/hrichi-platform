@@ -2,29 +2,30 @@
 
 The Postgres schema, row-level security and Edge Function behind the team app ([ADR-0034](../../../../docs/adr/0034-gabes-adventure.md)). The demo build never calls Supabase; the `local` build uses the stack below, and the production build uses the venue's project once it exists.
 
-| File                                                     | What it holds                                                                                   |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `migrations/…_gabes_core.sql`                            | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards |
-| `migrations/…_checklists.sql`                            | `checklist_item`, `save_checklist()`, `check_event.answers`                                     |
-| `migrations/…_rota_permission.sql`, `…_board_inputs.sql` | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                            |
-| `migrations/…_accounts.sql`                              | `staff.sign_in_name`, `whoami()`                                                                |
-| `migrations/…_backup_log.sql`                            | `backup_log`: each nightly backup records itself                                                |
-| `migrations/…_activity_settings.sql`                     | `activity.active` (archiving), names, posts and wind-limit rules                                |
-| `functions/staff-accounts/`                              | Edge Function: makes an account or resets a password, with a one-time password                  |
-| `scripts/local-owner.mjs`                                | The first owner on the local stack only                                                         |
-| `seed.sql`                                               | The demo park's five activities, for local development, with no staff                           |
-| `spec/security.spec.ts`                                  | The migrations and seed run against PGlite, acting as each person                               |
-| `spec/supabase-stand-in.sql`                             | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables            |
+| File                                                      | What it holds                                                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `migrations/…_gabes_core.sql`                             | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards                  |
+| `migrations/…_checklists.sql`                             | `checklist_item`, `save_checklist()`, `check_event.answers`                                                      |
+| `migrations/…_rota_permission.sql`, `…_board_inputs.sql`  | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                                             |
+| `migrations/…_accounts.sql`                               | `staff.sign_in_name`, `whoami()`                                                                                 |
+| `migrations/…_backup_log.sql`                             | `backup_log`: each nightly backup records itself                                                                 |
+| `migrations/…_activity_settings.sql`                      | `activity.active` (archiving), names, posts and wind-limit rules                                                 |
+| `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
+| `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
+| `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
+| `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                            |
+| `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                |
+| `spec/supabase-stand-in.sql`                              | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables                             |
 
 ## Who can do what
 
 Rights are **rows**, edited in the admin panel: a role has permissions, a person has one role.
 
-| Role       | Permissions                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member |
-| supervisor | record checks, clear a failure, record wind, set the rota                                        |
-| operator   | record checks, record wind                                                                       |
+| Role       | Permissions                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member       |
+| supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections |
+| operator   | record checks, record wind                                                                             |
 
 - `private.has_permission()` reads the caller's **current** role and `active` flag from `staff`, never from the token. Demoting or deactivating someone takes effect at their next request (architecture review §3.1).
 - The check log is append-only: insert and read, never update or delete, for every role. A check's id is made on the phone, so `insert … on conflict (id) do nothing` makes resending harmless.
@@ -41,6 +42,14 @@ A check that comes from a checklist carries its `answers`, item words included, 
 
 - `wind_reading` is append-only like the check log: a reading is recorded once (its id is made on the phone), only as yourself, with `wind.record`.
 - `duty` is the day's rota. `save_rota(day, lines)` replaces one day whole and needs `rota.manage`. One person fills one post per activity (a unique key), until the owner decides otherwise.
+
+## Equipment and inspections
+
+- `equipment` is the register (EN 15567-2 §4.2 c). It is kept by `equipment.manage` and never deleted; items are retired.
+- `equipment_check` is append-only. Anyone with `checks.record` checks gear, as themselves.
+- `inspection_plan` holds what must be inspected and how often (§10). It is kept by `inspections.manage`.
+- `inspection_record` is append-only, recorded by `inspections.manage` as themselves, and can't be dated in the future.
+- Intervals and dates come from the makers' manuals, the standard and the inspector; the schema only bounds them (1–366 days for gear, 1–1096 for inspections).
 
 ## Accounts
 
