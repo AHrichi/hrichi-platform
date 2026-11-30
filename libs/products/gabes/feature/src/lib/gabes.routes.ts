@@ -19,6 +19,21 @@ export const GABES_ROUTES: Routes = [
         component: ChecklistScreen,
       },
       {
+        path: 'wind',
+        loadComponent: () =>
+          import('./inputs/wind-screen').then((m) => m.WindScreen),
+      },
+      {
+        path: 'clear/:activityId',
+        loadComponent: () =>
+          import('./inputs/clearance-screen').then((m) => m.ClearanceScreen),
+      },
+      {
+        path: 'rota',
+        loadComponent: () =>
+          import('./inputs/rota-screen').then((m) => m.RotaScreen),
+      },
+      {
         path: 'admin/checklists',
         loadComponent: () =>
           import('./admin/checklist-editor').then((m) => m.ChecklistEditor),

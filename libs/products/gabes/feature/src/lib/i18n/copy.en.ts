@@ -15,8 +15,9 @@ export const EN = {
     demo: 'Demo park: every name and reading here is made up.',
     checklists: 'Checklists',
     noSignal: 'No signal (demo)',
-    waiting: (count: string) => `Checks waiting to send: ${count}`,
+    waiting: (count: string) => `Waiting to send: ${count}`,
     sendNow: 'Send now',
+    rota: 'Rota',
   },
   board: {
     title: 'Today at the park',
@@ -36,10 +37,11 @@ export const EN = {
     faultNote: 'Reported from the status board',
     reportedFault: (activity: string) =>
       `Fault reported: ${activity} is closed until someone clears it.`,
+    recordGust: 'Record a gust',
+    clearFault: 'Clear the fault',
     openingChecklist: 'Opening checklist',
     closingChecklist: 'Closing checklist',
-    savedOnPhone:
-      'A checklist is saved on this phone. It counts once it’s sent.',
+    savedOnPhone: 'Saved on this phone. It counts once it’s sent.',
     refused: (reason: string) => `The server refused a check: ${reason}`,
   },
   checklist: {
@@ -58,6 +60,38 @@ export const EN = {
     savedPassed: (activity: string) => `Checklist saved for ${activity}.`,
     savedFailed: (activity: string) =>
       `Checklist saved for ${activity}. A line isn’t OK, so it stays closed.`,
+  },
+  wind: {
+    title: 'Record a gust',
+    lead: 'The strongest gust measured at the tower, in km/h. Wind-sensitive activities pause above their limit.',
+    label: 'Gust (km/h)',
+    save: 'Save reading',
+    back: 'Back to the board',
+    invalid: 'Enter a number from 0 to 200.',
+    saved: (gust: string) => `Gust of ${gust} km/h saved.`,
+  },
+  rota: {
+    title: 'Today’s rota',
+    lead: 'Who holds each post today. One person holds one post per activity.',
+    nobody: 'Nobody',
+    save: 'Save the rota',
+    saved: 'Rota saved.',
+    twice: (name: string, activity: string) =>
+      `${name} holds two posts at ${activity}. One person, one post.`,
+    offline: 'No signal: the rota wasn’t saved. Try again with a connection.',
+    failed: 'The rota couldn’t be saved.',
+    noPosts: 'No posts to fill.',
+  },
+  clear: {
+    title: (activity: string) => `Clear the fault: ${activity}`,
+    lead: 'Say what was done to fix it. The activity reopens once the clearance reaches the server.',
+    failedAt: (time: string) => `Failed at ${time}`,
+    note: 'What was done to fix it?',
+    save: 'Record the clearance',
+    back: 'Back to the board',
+    needsNote: 'Say what was done before clearing.',
+    nothing: 'Nothing to clear here: no check has failed.',
+    saved: (activity: string) => `Clearance recorded for ${activity}.`,
   },
   admin: {
     title: 'Checklists',

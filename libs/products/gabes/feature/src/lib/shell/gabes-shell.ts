@@ -39,9 +39,7 @@ export class GabesShell {
   protected readonly demoRemote =
     this.remote instanceof DemoParkRemote ? this.remote : null;
   protected readonly noSignal = signal(false);
-  protected readonly pending = computed(
-    () => this.sync.waiting().filter((r) => r.status === 'pending').length,
-  );
+  protected readonly pending = computed(() => this.sync.pendingCount());
   protected readonly languages = GABES_LANGUAGES.map((l) => ({
     value: l.id,
     label: l.nativeName,

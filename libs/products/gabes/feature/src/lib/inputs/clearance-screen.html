@@ -1,0 +1,62 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+@if (!board.loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else if (activity(); as act) {
+  <h1>{{ t.clear.title(act.name[lang]) }}</h1>
+  @if (failure(); as failed) {
+    <p class="lead">{{ t.clear.lead }}</p>
+    <div class="failure">
+      <p>
+        <strong>{{ t.clear.failedAt(i18n.time(failed.at)) }}</strong>
+      </p>
+      @if (failed.note) {
+        <p>{{ failed.note }}</p>
+      }
+      @if (notOk().length > 0) {
+        <ul>
+          @for (answer of notOk(); track answer.itemId) {
+            <li>
+              {{ answer.text[lang] }}
+              @if (answer.note) {
+                : {{ answer.note }}
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <form (submit)="save($event)" novalidate>
+      <div class="field">
+        <label for="clearance-note">{{ t.clear.note }}</label>
+        <textarea
+          id="clearance-note"
+          rows="3"
+          [value]="note()"
+          [attr.aria-invalid]="(submitted() && !note().trim()) || null"
+          [attr.aria-describedby]="
+            submitted() && !note().trim() ? 'clearance-error' : null
+          "
+          (input)="input($event)"
+        ></textarea>
+        @if (submitted() && !note().trim()) {
+          <p id="clearance-error" class="error" role="alert">
+            {{ t.clear.needsNote }}
+          </p>
+        }
+      </div>
+      <div class="actions">
+        <button ahButton type="submit" [disabled]="saving()">
+          {{ t.clear.save }}
+        </button>
+        <a ahButton="ghost" routerLink="/">{{ t.clear.back }}</a>
+      </div>
+    </form>
+  } @else {
+    <p>{{ t.clear.nothing }}</p>
+    <a ahButton="secondary" routerLink="/">{{ t.clear.back }}</a>
+  }
+} @else {
+  <p>{{ t.checklist.notFound }}</p>
+  <a ahButton="secondary" routerLink="/">{{ t.clear.back }}</a>
+}

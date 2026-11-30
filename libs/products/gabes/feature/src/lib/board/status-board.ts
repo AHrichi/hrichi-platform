@@ -34,6 +34,14 @@ export class StatusBoard {
     return VARIANT[state];
   }
 
+  /** A failure stands, and no clearance for it waits on this phone. */
+  protected clearDue(row: BoardRow): boolean {
+    return (
+      !row.savedOnPhone &&
+      row.status.reasons.some((r) => r.code === 'failed-check')
+    );
+  }
+
   /** The opening checklist is due: nothing opened it, and none waits here. */
   protected openingDue(row: BoardRow): boolean {
     return (

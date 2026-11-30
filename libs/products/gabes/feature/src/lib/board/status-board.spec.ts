@@ -112,11 +112,11 @@ describe('status board', () => {
     ).click();
     await until(
       harness,
-      () => root.textContent?.includes('Checks waiting to send: 1') ?? false,
+      () => root.textContent?.includes('Waiting to send: 1') ?? false,
     );
 
     expect(card(root, 'Zipline').textContent).toContain('Closed');
-    expect(root.textContent).toContain('Checks waiting to send: 1');
+    expect(root.textContent).toContain('Waiting to send: 1');
   });
 
   it('reads right to left in Arabic', async () => {
@@ -221,12 +221,12 @@ describe('opening checklist', () => {
     await until(harness, () => !!root.querySelector('article'));
     await until(
       harness,
-      () => root.textContent?.includes('Checks waiting to send: 1') ?? false,
+      () => root.textContent?.includes('Waiting to send: 1') ?? false,
     );
 
     const night = card(root, 'Movie night');
     expect(night.textContent).toContain('Closed');
-    expect(night.textContent).toContain('A checklist is saved on this phone.');
+    expect(night.textContent).toContain('Saved on this phone.');
     expect(night.querySelector('a.checklist')).toBeNull();
 
     remote.setOnline(true);
@@ -240,7 +240,7 @@ describe('opening checklist', () => {
       () => card(root, 'Movie night').textContent?.includes('Open') ?? false,
     );
     expect(card(root, 'Movie night').textContent).toContain('Open');
-    expect(root.textContent).not.toContain('Checks waiting to send');
+    expect(root.textContent).not.toContain('Waiting to send');
   });
 
   it('says so when an activity has no checklist yet', async () => {
@@ -333,6 +333,210 @@ describe('checklist editor', () => {
     expect(root.querySelector('[role=alert]')?.textContent).toContain(
       'No signal: the checklist wasn’t saved.',
     );
+  });
+});
+
+const button = (root: HTMLElement, text: string) =>
+  [...root.querySelectorAll('button, a')].find(
+    (b) => b.textContent?.trim() === text,
+  ) as HTMLElement;
+
+async function submitGust(
+  harness: RouterTestingHarness,
+  root: HTMLElement,
+  value: string,
+) {
+  await TestBed.inject(Router).navigateByUrl('/wind');
+  await until(harness, () => !!root.querySelector('#gust'));
+  type(root.querySelector('#gust') as HTMLInputElement, value);
+  await until(harness);
+  (root.querySelector('button[type=submit]') as HTMLButtonElement).click();
+}
+
+describe('recording a gust', () => {
+  it('pauses an activity at once when the gust is over its limit', async () => {
+    const { harness, root } = await open();
+    expect(card(root, 'Zipline').textContent).toContain('Open');
+    await submitGust(harness, root, '41');
+    await until(harness, () => !!root.querySelector('article'));
+    await until(
+      harness,
+      () => card(root, 'Zipline').textContent?.includes('Paused') ?? false,
+    );
+    expect(card(root, 'Zipline').textContent).toContain(
+      'Gusts of 41 km/h, over its limit of 30 km/h.',
+    );
+    expect(root.querySelector('.announce')?.textContent).toContain(
+      'Gust of 41 km/h saved.',
+    );
+  });
+
+  it('lets a calm reading count only once the server has it', async () => {
+    const { harness, root } = await open();
+    expect(card(root, 'Archery').textContent).toContain('Paused');
+    remote.setOnline(false);
+    await submitGust(harness, root, '10,5');
+    await until(harness, () => !!root.querySelector('article'));
+    await until(
+      harness,
+      () => root.textContent?.includes('Waiting to send: 1') ?? false,
+    );
+    expect(card(root, 'Archery').textContent).toContain('Paused');
+
+    remote.setOnline(true);
+    button(root, 'Send now').click();
+    await until(
+      harness,
+      () => card(root, 'Archery').textContent?.includes('Open') ?? false,
+    );
+    expect(card(root, 'Archery').textContent).toContain('Open');
+  });
+
+  it('refuses a reading that is not a number from 0 to 200', async () => {
+    const { harness, root } = await open();
+    await submitGust(harness, root, '300');
+    await until(harness, () => !!root.querySelector('[role=alert]'));
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Enter a number from 0 to 200.',
+    );
+    expect(TestBed.inject(Router).url).toBe('/wind');
+  });
+});
+
+describe('the rota', () => {
+  async function openRota() {
+    const opened = await open('en', '/rota');
+    await until(opened.harness, () => !!opened.root.querySelector('select'));
+    return opened;
+  }
+
+  function pickStaff(root: HTMLElement, id: string, staffId: string) {
+    const select = root.querySelector(`[id="${id}"]`) as HTMLSelectElement;
+    select.value = staffId;
+    select.dispatchEvent(new Event('change'));
+  }
+
+  it('fills a post, and the board opens the activity', async () => {
+    const { harness, root } = await openRota();
+    pickStaff(root, 'post-demo-climbing#0', 'demo-staff-5');
+    await until(harness);
+    button(root, 'Save the rota').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Rota saved.') ?? false,
+    );
+
+    await TestBed.inject(Router).navigateByUrl('/');
+    await until(harness, () => !!root.querySelector('article'));
+    expect(card(root, 'Climbing wall').textContent).toContain('Open');
+    // Mehdi still instructs archery too: two activities, one post each.
+    expect(card(root, 'Archery').textContent).toContain('Mehdi A.');
+  });
+
+  it('refuses one person on two posts of the same activity', async () => {
+    const { harness, root } = await openRota();
+    pickStaff(root, 'post-demo-zipline#2', 'demo-staff-1');
+    await until(harness);
+    button(root, 'Save the rota').click();
+    await until(harness, () => !!root.querySelector('[role=alert]'));
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Yassine B. holds two posts at Zipline. One person, one post.',
+    );
+    const zip = (await remote.today()).duties.filter(
+      (d) => d.activityId === 'demo-zipline',
+    );
+    expect(zip).toHaveLength(4);
+  });
+
+  it('says so when there is no signal', async () => {
+    const { harness, root } = await openRota();
+    remote.setOnline(false);
+    button(root, 'Save the rota').click();
+    await until(harness, () => !!root.querySelector('[role=alert]'));
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'No signal: the rota wasn’t saved.',
+    );
+  });
+});
+
+describe('clearing a fault', () => {
+  async function failZipline() {
+    const opened = await open();
+    const { harness, root } = opened;
+    (
+      card(root, 'Zipline').querySelector('button.fault') as HTMLButtonElement
+    ).click();
+    await until(
+      harness,
+      () => !!card(root, 'Zipline').querySelector('a.clear'),
+    );
+    return opened;
+  }
+
+  it('needs a note, then reopens the activity', async () => {
+    const { harness, root } = await failZipline();
+    (card(root, 'Zipline').querySelector('a.clear') as HTMLElement).click();
+    await until(harness, () => !!root.querySelector('#clearance-note'));
+    expect(root.querySelector('h1')?.textContent).toContain(
+      'Clear the fault: Zipline',
+    );
+    expect(root.textContent).toContain('Reported from the status board');
+
+    button(root, 'Record the clearance').click();
+    await until(harness, () => !!root.querySelector('[role=alert]'));
+    expect(root.querySelector('[role=alert]')?.textContent).toContain(
+      'Say what was done before clearing.',
+    );
+
+    type(
+      root.querySelector('#clearance-note') as HTMLTextAreaElement,
+      'Brake block replaced',
+    );
+    await until(harness);
+    button(root, 'Record the clearance').click();
+    await until(harness, () => !!root.querySelector('article'));
+    await until(
+      harness,
+      () => card(root, 'Zipline').textContent?.includes('Open') ?? false,
+    );
+    expect(card(root, 'Zipline').textContent).toContain('Open');
+    const last = (await remote.today()).checks.at(-1);
+    expect(last).toMatchObject({
+      kind: 'clearance',
+      passed: true,
+      note: 'Brake block replaced',
+    });
+  });
+
+  it('keeps it closed while the clearance waits on the phone', async () => {
+    const { harness, root } = await failZipline();
+    remote.setOnline(false);
+    await TestBed.inject(Router).navigateByUrl('/clear/demo-zipline');
+    await until(harness, () => !!root.querySelector('#clearance-note'));
+    type(
+      root.querySelector('#clearance-note') as HTMLTextAreaElement,
+      'Brake block replaced',
+    );
+    await until(harness);
+    button(root, 'Record the clearance').click();
+    await until(harness, () => !!root.querySelector('article'));
+    await until(
+      harness,
+      () =>
+        card(root, 'Zipline').textContent?.includes('Saved on this phone') ??
+        false,
+    );
+    expect(card(root, 'Zipline').textContent).toContain('Closed');
+    expect(card(root, 'Zipline').querySelector('a.clear')).toBeNull();
+  });
+
+  it('says there is nothing to clear on an activity that is fine', async () => {
+    const { harness, root } = await open('en', '/clear/demo-mini-golf');
+    await until(
+      harness,
+      () => root.textContent?.includes('Nothing to clear') ?? false,
+    );
+    expect(root.textContent).toContain('Nothing to clear here');
   });
 });
 

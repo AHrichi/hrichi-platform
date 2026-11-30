@@ -5,7 +5,9 @@ import {
   type ActivityStatus,
   activityStatus,
   type CheckEvent,
+  type Duty,
   type DutyRole,
+  parkDay,
   type WindReading,
 } from '@ah/products/gabes/domain';
 import { CheckSync } from '../park/check-sync';
@@ -59,6 +61,10 @@ export class ParkBoard {
     const names = new Map(day.staff.map((s) => [s.id, s.fullName]));
     const local = this.sync.waiting();
     const known = new Set(day.checks.map((c) => c.id));
+    const knownWind = new Set(day.wind.map((w) => w.id));
+    const localWind = this.sync
+      .waitingWind()
+      .filter((w) => !knownWind.has(w.id));
     return day.activities.map((activity) => {
       const here = local.filter(
         (c) => c.activityId === activity.id && !known.has(c.id),
@@ -73,7 +79,16 @@ export class ParkBoard {
             ...localFailures,
           ],
           duties: day.duties,
-          wind: day.wind,
+          // A gust over this activity's limit pauses it at once; a calm one
+          // waits for the server, like a passed check (fail-safe).
+          wind: [
+            ...day.wind,
+            ...localWind.filter(
+              (w) =>
+                activity.windLimitKmh !== null &&
+                w.gustKmh > activity.windLimitKmh,
+            ),
+          ],
           now: this.now(),
           windMaxAgeMinutes: day.windMaxAgeMinutes,
         }),
@@ -88,8 +103,9 @@ export class ParkBoard {
     });
   });
 
+  /** The latest reading, this phone's unsent ones included. */
   readonly lastGust = computed<WindReading | null>(() => {
-    const wind = this.day()?.wind ?? [];
+    const wind = [...(this.day()?.wind ?? []), ...this.sync.waitingWind()];
     return (
       [...wind].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] ?? null
     );
@@ -117,6 +133,34 @@ export class ParkBoard {
   currentStaffId(): string {
     return this.day()?.staff[0]?.id ?? 'unknown';
   }
+
+  /** The check behind a `failed-check` reason, wherever it is now. */
+  check(id: string): CheckEvent | null {
+    return (
+      this.day()?.checks.find((c) => c.id === id) ??
+      this.sync.waiting().find((c) => c.id === id) ??
+      null
+    );
+  }
+
+  /** A gust reading from this phone: saved here first, then sent. */
+  async recordWind(gustKmh: number): Promise<void> {
+    await this.sync.saveWind({
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      gustKmh,
+      by: this.currentStaffId(),
+    });
+  }
+
+  /** Today's rota, saved whole. Needs a connection; throws a RemoteError. */
+  async saveRota(duties: readonly Duty[]): Promise<void> {
+    await this.remote.saveRota(parkDay(new Date()), duties);
+    await this.load();
+  }
+
+  readonly duties = computed(() => this.day()?.duties ?? []);
+  readonly staff = computed(() => this.day()?.staff ?? []);
 
   /** A check from this phone: saved here first, then sent. */
   async record(check: CheckEvent): Promise<void> {

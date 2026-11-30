@@ -3,14 +3,19 @@
 <header class="intro">
   <h1>{{ t.board.title }}</h1>
   <p class="lead">{{ t.board.lead }}</p>
-  <p class="gust">
-    <span class="label">{{ t.board.lastGust }}</span>
-    @if (board.lastGust(); as gust) {
-      {{ t.board.gustAt(i18n.num(gust.gustKmh), i18n.time(gust.at)) }}
-    } @else {
-      {{ t.board.noGust }}
-    }
-  </p>
+  <div class="gust-row">
+    <p class="gust">
+      <span class="label">{{ t.board.lastGust }}</span>
+      @if (board.lastGust(); as gust) {
+        {{ t.board.gustAt(i18n.num(gust.gustKmh), i18n.time(gust.at)) }}
+      } @else {
+        {{ t.board.noGust }}
+      }
+    </p>
+    <a ahButton="secondary" size="sm" routerLink="/wind">{{
+      t.board.recordGust
+    }}</a>
+  </div>
 </header>
 
 <p class="sr-only announce" role="status">{{ board.announcement() }}</p>
@@ -66,7 +71,16 @@
           </dl>
 
           <div class="actions">
-            @if (openingDue(row)) {
+            @if (clearDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="clear"
+                [routerLink]="['/clear', row.activity.id]"
+              >
+                {{ t.board.clearFault }}
+              </a>
+            } @else if (openingDue(row)) {
               <a
                 ahButton="secondary"
                 size="sm"

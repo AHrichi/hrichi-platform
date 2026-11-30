@@ -11,8 +11,9 @@ export const AR: GabesCopy = {
     demo: 'حديقة تجريبية: كل الأسماء والقراءات هنا وهمية.',
     checklists: 'قوائم الفحص',
     noSignal: 'لا توجد تغطية (تجريبي)',
-    waiting: (count: string) => `فحوص بانتظار الإرسال: ${count}`,
+    waiting: (count: string) => `بانتظار الإرسال: ${count}`,
     sendNow: 'أرسل الآن',
+    rota: 'جدول المناوبة',
   },
   board: {
     title: 'اليوم في الحديقة',
@@ -32,9 +33,11 @@ export const AR: GabesCopy = {
     faultNote: 'أُبلغ عنه من لوحة الحالة',
     reportedFault: (activity: string) =>
       `تمّ الإبلاغ عن عطل: يبقى ${activity} مغلقًا حتى يرفعه شخص مخوّل.`,
+    recordGust: 'سجّل هبّة رياح',
+    clearFault: 'ارفع العطل',
     openingChecklist: 'قائمة فحص الافتتاح',
     closingChecklist: 'قائمة فحص الإغلاق',
-    savedOnPhone: 'قائمة فحص محفوظة على هذا الهاتف. تُحتسب بعد إرسالها.',
+    savedOnPhone: 'محفوظ على هذا الهاتف. يُحتسب بعد إرساله.',
     refused: (reason: string) => `رفض الخادم أحد الفحوص: ${reason}`,
   },
   checklist: {
@@ -53,6 +56,39 @@ export const AR: GabesCopy = {
     savedPassed: (activity: string) => `حُفظت قائمة الفحص لـ${activity}.`,
     savedFailed: (activity: string) =>
       `حُفظت قائمة الفحص لـ${activity}. أحد الأسطر غير سليم، فيبقى مغلقًا.`,
+  },
+  wind: {
+    title: 'سجّل هبّة رياح',
+    lead: 'أقوى هبّة رياح قيست عند البرج، بالكيلومتر في الساعة. تتوقّف الأنشطة الحسّاسة للرياح فوق حدّها.',
+    label: 'الهبّة (كم/س)',
+    save: 'احفظ القراءة',
+    back: 'العودة إلى اللوحة',
+    invalid: 'أدخل رقمًا من 0 إلى 200.',
+    saved: (gust: string) => `حُفظت هبّة بسرعة ${gust} كم/س.`,
+  },
+  rota: {
+    title: 'مناوبة اليوم',
+    lead: 'من يشغل كل مركز اليوم. يشغل الشخص الواحد مركزًا واحدًا في كل نشاط.',
+    nobody: 'لا أحد',
+    save: 'احفظ المناوبة',
+    saved: 'حُفظت المناوبة.',
+    twice: (name: string, activity: string) =>
+      `لدى ${name} مركزان في ${activity}. شخص واحد لمركز واحد.`,
+    offline:
+      'لا توجد تغطية: لم تُحفظ المناوبة. أعد المحاولة عند توفّر الاتصال.',
+    failed: 'تعذّر حفظ المناوبة.',
+    noPosts: 'لا مراكز لشغلها.',
+  },
+  clear: {
+    title: (activity: string) => `رفع العطل: ${activity}`,
+    lead: 'اذكر ما تمّ لإصلاحه. يُعاد فتح النشاط حين يصل الرفع إلى الخادم.',
+    failedAt: (time: string) => `فشل على الساعة ${time}`,
+    note: 'ماذا تمّ لإصلاحه؟',
+    save: 'سجّل رفع العطل',
+    back: 'العودة إلى اللوحة',
+    needsNote: 'اذكر ما تمّ قبل رفع العطل.',
+    nothing: 'لا شيء لرفعه هنا: لم يفشل أيّ فحص.',
+    saved: (activity: string) => `سُجّل رفع العطل لـ${activity}.`,
   },
   admin: {
     title: 'قوائم الفحص',

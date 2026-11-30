@@ -10,8 +10,9 @@ export const FR: GabesCopy = {
     demo: 'Parc de démonstration : les noms et les mesures sont inventés.',
     checklists: 'Check-lists',
     noSignal: 'Pas de réseau (démo)',
-    waiting: (count: string) => `Contrôles en attente d’envoi : ${count}`,
+    waiting: (count: string) => `En attente d’envoi : ${count}`,
     sendNow: 'Envoyer maintenant',
+    rota: 'Planning',
   },
   board: {
     title: 'Aujourd’hui au parc',
@@ -31,10 +32,11 @@ export const FR: GabesCopy = {
     faultNote: 'Signalé depuis le tableau d’état',
     reportedFault: (activity: string) =>
       `Panne signalée : ${activity} reste fermé jusqu’à sa levée.`,
+    recordGust: 'Noter une rafale',
+    clearFault: 'Lever la panne',
     openingChecklist: 'Check-list d’ouverture',
     closingChecklist: 'Check-list de fermeture',
-    savedOnPhone:
-      'Une check-list est enregistrée sur ce téléphone. Elle compte une fois envoyée.',
+    savedOnPhone: 'Enregistré sur ce téléphone. Cela compte une fois envoyé.',
     refused: (reason: string) => `Le serveur a refusé un contrôle : ${reason}`,
   },
   checklist: {
@@ -56,6 +58,39 @@ export const FR: GabesCopy = {
       `Check-list enregistrée pour ${activity}.`,
     savedFailed: (activity: string) =>
       `Check-list enregistrée pour ${activity}. Une ligne n’est pas OK : l’activité reste fermée.`,
+  },
+  wind: {
+    title: 'Noter une rafale',
+    lead: 'La plus forte rafale mesurée à la tour, en km/h. Les activités sensibles au vent se mettent en pause au-dessus de leur limite.',
+    label: 'Rafale (km/h)',
+    save: 'Enregistrer la mesure',
+    back: 'Retour au tableau',
+    invalid: 'Saisissez un nombre de 0 à 200.',
+    saved: (gust: string) => `Rafale de ${gust} km/h enregistrée.`,
+  },
+  rota: {
+    title: 'Planning du jour',
+    lead: 'Qui tient chaque poste aujourd’hui. Une personne tient un seul poste par activité.',
+    nobody: 'Personne',
+    save: 'Enregistrer le planning',
+    saved: 'Planning enregistré.',
+    twice: (name: string, activity: string) =>
+      `${name} tient deux postes à ${activity}. Une personne, un poste.`,
+    offline:
+      'Pas de réseau : le planning n’a pas été enregistré. Réessayez avec une connexion.',
+    failed: 'Le planning n’a pas pu être enregistré.',
+    noPosts: 'Aucun poste à pourvoir.',
+  },
+  clear: {
+    title: (activity: string) => `Lever la panne : ${activity}`,
+    lead: 'Dites ce qui a été fait pour la réparer. L’activité rouvre dès que la levée arrive au serveur.',
+    failedAt: (time: string) => `Échec à ${time}`,
+    note: 'Qu’est-ce qui a été fait pour réparer ?',
+    save: 'Enregistrer la levée',
+    back: 'Retour au tableau',
+    needsNote: 'Dites ce qui a été fait avant de lever la panne.',
+    nothing: 'Rien à lever ici : aucun contrôle n’a échoué.',
+    saved: (activity: string) => `Levée enregistrée pour ${activity}.`,
   },
   admin: {
     title: 'Check-lists',

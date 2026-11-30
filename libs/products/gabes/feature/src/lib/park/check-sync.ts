@@ -1,30 +1,40 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { CheckOutbox, type OutboxRow } from '@ah/products/gabes/data-access';
-import type { CheckEvent } from '@ah/products/gabes/domain';
+import {
+  CheckOutbox,
+  type OutboxRow,
+  WindOutbox,
+  type WindRow,
+} from '@ah/products/gabes/data-access';
+import type { CheckEvent, WindReading } from '@ah/products/gabes/domain';
 import { PARK_DATABASE, PARK_REMOTE } from './park-remote.token';
 
 /** How often to retry while something waits, ms. */
 const RETRY_MS = 30_000;
 
 /**
- * Keeps the phone's outbox moving (review §3.2): sends after every save,
- * when the network comes back, when the app opens, and every 30 s while
- * anything waits. Background Sync isn't on iOS, so the app does it itself.
+ * Keeps the phone's outboxes moving (review §3.2): checks and gust
+ * readings are sent after every save, when the network comes back, when
+ * the app opens, and every 30 s while anything waits. Background Sync
+ * isn't on iOS, so the app does it itself.
  */
 @Injectable({ providedIn: 'root' })
 export class CheckSync {
-  private readonly outbox = new CheckOutbox(
-    inject(PARK_DATABASE),
-    inject(PARK_REMOTE),
-  );
+  private readonly checks: CheckOutbox;
+  private readonly wind: WindOutbox;
   private readonly sentListeners: (() => void)[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
 
   /** Checks not yet on the server (pending or refused), oldest first. */
   readonly waiting = signal<readonly OutboxRow[]>([]);
+  /** Gust readings not yet on the server, oldest first. */
+  readonly waitingWind = signal<readonly WindRow[]>([]);
 
   constructor() {
+    const db = inject(PARK_DATABASE);
+    const remote = inject(PARK_REMOTE);
+    this.checks = new CheckOutbox(db, remote);
+    this.wind = new WindOutbox(db, remote);
     const onOnline = () => void this.flush();
     globalThis.addEventListener?.('online', onOnline);
     inject(DestroyRef).onDestroy(() => {
@@ -34,45 +44,67 @@ export class CheckSync {
     });
   }
 
+  /** How many events wait to be sent. */
+  pendingCount(): number {
+    return (
+      this.waiting().filter((r) => r.status === 'pending').length +
+      this.waitingWind().filter((r) => r.status === 'pending').length
+    );
+  }
+
   /** Called once when the app opens. */
   async start(): Promise<void> {
     await this.flush();
   }
 
-  /** Saves on the phone first, then tries to send. */
+  /** Saves a check on the phone first, then tries to send. */
   async save(check: CheckEvent): Promise<void> {
-    await this.outbox.save(check);
+    await this.checks.save(check);
+    await this.refresh();
+    void this.flush();
+  }
+
+  /** Saves a gust reading on the phone first, then tries to send. */
+  async saveWind(reading: WindReading): Promise<void> {
+    await this.wind.save(reading);
     await this.refresh();
     void this.flush();
   }
 
   /**
-   * Never throws: a check that can't go now stays saved and waits for the
+   * Never throws: an event that can't go now stays saved and waits for the
    * next try. Only a broken phone database (storage full or blocked) ends
-   * up here, and the waiting list still shows what is stuck.
+   * up here, and the waiting lists still show what is stuck.
    */
   async flush(): Promise<void> {
     if (this.destroyed) return;
     try {
-      const result = await this.outbox.flush();
+      const [checks, wind] = await Promise.all([
+        this.checks.flush(),
+        this.wind.flush(),
+      ]);
       await this.refresh();
-      if (result.sent > 0) {
+      if (checks.sent + wind.sent > 0) {
         for (const listener of this.sentListeners) listener();
       }
     } catch (error) {
-      if (!this.destroyed) console.error('Check sync failed', error);
+      if (!this.destroyed) console.error('Sync failed', error);
     }
   }
 
-  /** Runs after any check reaches the server, so the board reloads. */
+  /** Runs after anything reaches the server, so the board reloads. */
   whenSent(listener: () => void): void {
     this.sentListeners.push(listener);
   }
 
   private async refresh(): Promise<void> {
-    const rows = await this.outbox.waiting();
-    this.waiting.set(rows);
-    if (rows.some((r) => r.status === 'pending')) this.startTimer();
+    const [checks, wind] = await Promise.all([
+      this.checks.waiting(),
+      this.wind.waiting(),
+    ]);
+    this.waiting.set(checks);
+    this.waitingWind.set(wind);
+    if (this.pendingCount() > 0) this.startTimer();
     else this.stopTimer();
   }
 
