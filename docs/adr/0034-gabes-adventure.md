@@ -202,3 +202,11 @@ The owner chose this monorepo over a new Nx workspace.
 - **The door count is events**, +1 and −1, saved on the phone first (a fourth outbox) so a tap never waits for the network. The phone adds its unsent counts to the server's.
 - **Never over capacity, fail-safe:** the screen turns "+1 in" off at capacity, and a trigger refuses a count past it. The trigger locks the screening's row, so two phones at two doors can't both let the last person in. A count the server refuses stays on the phone, shown with the reason.
 - **Live:** both migrations applied on the hosted project after a dry run.
+
+## Addendum (2026-11-30): the system health page, feature 22
+
+- **The owner sees the server part** (`system_health()`, `staff.manage`): the last backup, the database's size and the files' size, each against the free plans' limits as checked in the review (500 MB, 1 GB, 10 GB on R2). The limits are counted in decimal units, the smaller reading, so a warning comes early.
+- **Levels are reminders, not safety limits:** usage looks at 80% and is urgent at 95%; the backup is fine within 36 hours, late within a week, urgent after (a free project with no activity for a week is paused, and the backup's connection is activity).
+- **Everyone sees their own phone's queue:** how much waits and since when, and what the server refused, with its reason. Refused items stay on the phone on purpose; clearing them is left to the owner's decision, since a refused failed check still keeps its activity closed on that phone.
+- **R2 use is an estimate** (the latest backup's size times the eleven kept copies), since the app can't read the bucket.
+- **Live:** the migration is applied on the hosted project after a dry run.

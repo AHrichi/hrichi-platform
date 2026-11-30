@@ -102,6 +102,10 @@ The very first owner can't come from the app, because nobody can make accounts y
 
 On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` does both. It refuses any non-local URL.
 
+## System health
+
+`system_health()` gives `staff.manage` (the owner) the database's size, the files' total size in storage and the last row of `backup_log`. The app compares them with the free plans' limits (500 MB, 1 GB, and 10 GB on R2 for the kept backups, estimated as eleven times the latest one).
+
 ## Backups
 
 The free plan keeps none. `.github/workflows/gabes-backup.yml` handles it:

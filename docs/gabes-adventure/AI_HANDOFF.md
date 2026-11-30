@@ -27,15 +27,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live         |
 | Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live          |
 | Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live |
+| System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live        |
 | Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live  |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 94 domain, 22 data-access (plus 13 integration), 71 feature and 55 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 99 domain, 22 data-access (plus 13 integration), 73 feature and 57 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
-- **on a local Supabase stack** (`supabase start`, Postgres 17), all seventeen migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
+- **on a local Supabase stack** (`supabase start`, Postgres 17), all eighteen migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
   - making an account through the Edge Function, and a name already taken;
   - one-time password sign-in;
   - an operator refused the rota and account creation;
@@ -46,6 +47,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - a rescuer post refused without a rescue certificate, accepted with one, refused again once it was withdrawn; an operator refused recording or withdrawing one;
   - the emergency plan saved by the owner and read back by an operator, who can't save one; a drill stored once, an operator refused logging one;
   - a screening planned by the owner (an operator refused); its door count refused without a licence, stored once with one, refused past capacity; cancelling;
+  - system health read by the owner and refused to an operator;
 - **in the browser against that stack:**
   - the owner signed in and made an account on the Staff screen;
   - the new person signed in with the one-time password and had to choose their own;
@@ -55,8 +57,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - qualifications: the owner recorded a rescue certificate for a local test person; on the rota only they could be picked as rescuer, and every other name read "(no certificate)"; the rota saved; once the certificate was withdrawn, the board said "On duty without a valid certificate: Rescuer.";
   - emergency plan: the editor refused empty sections and numbers, then the owner saved a section and a number; the plan page showed the number as a tap-to-call link and the section; the phone kept a copy; a drill logged through the form appeared, newest first;
   - movie nights: a show planned for tonight without a licence had no door counter; with a licence added, two taps reached its capacity of 2, "+1 in" turned off and said it was full, and the database held 2 inside;
+  - system health: the owner saw the local stack's real figures (the last backup from the backup script's run, 14 MB of database, the incident photos' size) and "Nothing waiting" for the phone;
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
-- the Gabes look and the equipment, inspection, incident, qualification, emergency and movie night screens in the browser:
+- the Gabes look and the equipment, inspection, incident, qualification, emergency, movie night and health screens in the browser:
   - light and dark;
   - English, French and Arabic (right to left);
   - phone (375 px), tablet (768 px) and desktop;
@@ -64,9 +67,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):
-  - the seventeen migrations applied (the incident, qualification, emergency and movie night ones on 2026-11-30, each after a dry run);
+  - the eighteen migrations applied (the incident, qualification, emergency, movie night and health ones on 2026-11-30, each after a dry run);
   - `staff-accounts` deployed;
-  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
+  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
   - the production build points at it.
 
 **Not verified yet:**
@@ -74,6 +77,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - a signed-in session on the hosted project (no owner exists yet);
 - the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
 - service worker registration (the browser pane blocks it for every app);
+- the health page against the hosted project with a real backup in its log (no backup has run there yet; it will say so until the owner sets backups up);
 - two phones counting at two doors at once against the real server (the database locks the screening row, so it can't go over capacity; tested one phone at a time);
 - the emergency plan opening from the phone's copy on a real phone with no signal (covered by a test; in the browser the kept copy was checked, not a real loss of signal);
 - taking an incident photo with a real phone camera (tested with a generated image), and a report sent from a phone that was offline against the real server (offline sending is covered by tests and the demo);
@@ -121,7 +125,7 @@ Left, in order:
 4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
-Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14) and movie nights (18), all live on the hosted project.
+Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18) and the system health page (22), all live on the hosted project.
 
 **Before the park opens with the app**, the owner:
 
@@ -130,9 +134,8 @@ Built since: the equipment register (10), the inspection planner (11), incident 
 - has each staff phone open the **Emergency** page once with a signal, so it keeps a copy;
 - sets each movie night's capacity from the venue's own safety limit for the screening area, and notes its screening licence. The app suggests no capacity, and without a licence the door counter stays off.
 
-After that, the next features are the remaining V1 "Must" items. **Next: the system health page (22)**: the last backup (from `backup_log`), storage and database size against the free plan's limits, and what's stuck on phones (refused or long-waiting events), so the team sees trouble before it hurts:
+After that, the next features are the remaining V1 "Must" items. **Next: the audit log (23)**: who changed what and when, for settings, the emergency plan, the rota, certificates and screenings, readable by the owner, written by the database itself (triggers) so nothing can skip it:
 
-- the system health page (22);
 - the audit log (23): who changed what and when, for settings, plans, rota and certificates;
 - error tracking (24);
 - the weather forecast for planning (the rest of 12; the reading at the tower is done);
@@ -145,4 +148,5 @@ Still open with the owner:
 - whether one person can hold two zipline posts (today it's "no");
 - which certificate each post needs. Today it's fixed in code and in the database: tower and landing operator need a zipline operator one, rescuer a rescue at height one, first-aider a first aid one, and an instructor the one for their activity; a host needs none. If the venue wants it different, it becomes a setting;
 - whether the 30-day "expires soon" warning is the right lead time;
+- whether refused items on a phone should be clearable from the health page. Today they stay, on purpose: a refused failed check still closes its activity on that phone;
 - the EN 15567 text.
