@@ -129,3 +129,17 @@ The owner chose this monorepo over a new Nx workspace.
   - each backup recorded in `backup_log`;
   - off until the owner's secrets exist.
 - **Checked end to end on a local Supabase stack**, in the browser and by an integration spec: sign-in, making an account, first password, permissions, writes landing under the right person, deactivation.
+
+## Addendum (2026-11-30): the activity editor
+
+- **The admin keeps the park's activities** (Activities screen, `activities.manage`):
+  - kind;
+  - a name in Arabic, French and English;
+  - the posts to fill before it opens;
+  - whether wind decides, and the limit set with the inspector.
+- **The rules, in the app (`activityProblems`) and in the database:**
+  - a name in every language;
+  - at least one post, since nobody required would mean open with nobody there;
+  - a wind limit above 0 and up to 200 km/h, or none. With none, a wind-sensitive activity stays closed. The app never suggests a value.
+- **Archiving (`activity.active`)** takes an activity off the board and keeps its checks and readings; it can be restored. Nothing is deleted.
+- **The migration is applied** on the local stack and the hosted project.

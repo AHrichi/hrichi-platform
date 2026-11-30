@@ -20,13 +20,14 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Feature 7           | Done: opening and closing checklists, offline outbox, admin editor                                     |
 | Board inputs        | Done: gust reading (12), today's rota (13), clearing a fault                                           |
 | Go-live code        | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                   |
+| Activity editor     | Done: add, edit, archive; wind limit only from the venue                                               |
 | Hosted project      | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 38 domain, 16 data-access (plus 10 integration), 38 feature and 31 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 47 domain, 17 data-access (plus 11 integration), 42 feature and 34 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
 - **on a local Supabase stack** (`supabase start`, Postgres 17), all six migrations and the seed applied cleanly, and the adapter's integration spec passed 10 of 10:
   - making an account through the Edge Function, and a name already taken;
@@ -94,7 +95,7 @@ Left, in order:
    `config diff` now shows nothing to change, and a sign-up with the public key is refused (`signup_disabled`).
 
 2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
-3. **The park's activities.** The hosted database has none, because the demo seed isn't pushed, and there's no activity editor yet. Either insert the five real activities with wind limits left null (fail-safe: closed until the venue sets them with its inspector), or build the activity editor first.
+3. **The park's activities.** The first owner adds them on the **Activities** screen (built 2026-11-30): names in three languages, posts, and wind limits set with the inspector. Until a limit is set, a wind-sensitive activity stays closed. Then they write each activity's checklists on the **Checklists** screen.
 4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 

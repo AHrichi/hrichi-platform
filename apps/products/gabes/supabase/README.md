@@ -9,6 +9,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `migrations/…_rota_permission.sql`, `…_board_inputs.sql` | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                            |
 | `migrations/…_accounts.sql`                              | `staff.sign_in_name`, `whoami()`                                                                |
 | `migrations/…_backup_log.sql`                            | `backup_log`: each nightly backup records itself                                                |
+| `migrations/…_activity_settings.sql`                     | `activity.active` (archiving), names, posts and wind-limit rules                                |
 | `functions/staff-accounts/`                              | Edge Function: makes an account or resets a password, with a one-time password                  |
 | `scripts/local-owner.mjs`                                | The first owner on the local stack only                                                         |
 | `seed.sql`                                               | The demo park's five activities, for local development, with no staff                           |
