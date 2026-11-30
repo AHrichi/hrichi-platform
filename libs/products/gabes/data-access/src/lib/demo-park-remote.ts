@@ -328,7 +328,10 @@ export class DemoParkRemote implements ParkRemote {
   async drills(): Promise<readonly Drill[]> {
     await this.wait();
     this.ensureOnline();
-    return [...this.drillLog].sort((a, b) => b.doneOn.localeCompare(a.doneOn));
+    // Newest day first; on the same day, the one saved last first.
+    return [...this.drillLog]
+      .reverse()
+      .sort((a, b) => b.doneOn.localeCompare(a.doneOn));
   }
 
   async recordDrill(drill: Drill): Promise<void> {

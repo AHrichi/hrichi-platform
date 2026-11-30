@@ -500,7 +500,9 @@ export class SupabaseParkRemote implements ParkRemote {
         .select(
           'id, done_on, activity_id, scenario, participants, minutes, notes, recorded_by',
         )
-        .order('done_on', { ascending: false }),
+        .order('done_on', { ascending: false })
+        // The same day: the one saved last first.
+        .order('received_at', { ascending: false }),
     )) as {
       id: string;
       done_on: string;

@@ -50,6 +50,8 @@
 }
 
 .number {
+  /* Digits read left to right, on the name's side in Arabic too. */
+  align-self: flex-start;
   font-size: var(--font-size-500);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
