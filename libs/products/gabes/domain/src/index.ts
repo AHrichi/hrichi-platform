@@ -2,6 +2,7 @@ export * from './lib/access';
 export * from './lib/activity-settings';
 export * from './lib/checklist';
 export * from './lib/dates';
+export * from './lib/emergency';
 export * from './lib/equipment';
 export * from './lib/incidents';
 export * from './lib/inspections';

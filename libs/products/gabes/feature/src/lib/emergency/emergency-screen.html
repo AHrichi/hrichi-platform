@@ -1,0 +1,208 @@
+@let t = i18n.t();
+@let n = t.emergency;
+@let lang = i18n.lang();
+@let plan = store.plan();
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+@if (store.fromPhone()) {
+  <p class="offline" role="status">
+    {{ plan ? n.fromPhone : n.neverLoaded }}
+  </p>
+}
+
+@if (session.can('activities.manage')) {
+  <p class="toolbar">
+    <a ahButton="secondary" size="sm" routerLink="/admin/emergency">{{
+      n.edit
+    }}</a>
+  </p>
+}
+
+@if (!plan && !store.loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else if (plan) {
+  <section class="contacts" aria-labelledby="contacts-title">
+    <h2 id="contacts-title">{{ n.contacts }}</h2>
+    @if (plan.contacts.length === 0) {
+      <p class="empty">{{ n.noContacts }}</p>
+    } @else {
+      <ul>
+        @for (c of plan.contacts; track $index) {
+          <li>
+            <a
+              class="call"
+              [href]="tel(c.phone)"
+              [attr.aria-label]="n.call(c.name[lang], c.phone)"
+            >
+              <span class="who">{{ c.name[lang] }}</span>
+              <span class="number" dir="ltr">{{ c.phone }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (plan.sections.length === 0) {
+    <p class="empty">{{ n.noPlan }}</p>
+  } @else {
+    <ol class="sections">
+      @for (s of plan.sections; track $index) {
+        <li>
+          <section [attr.aria-labelledby]="'plan-section-' + $index">
+            <h2 [id]="'plan-section-' + $index">{{ s.title[lang] }}</h2>
+            <p class="body">{{ s.body[lang] }}</p>
+          </section>
+        </li>
+      }
+    </ol>
+  }
+  @if (plan.updatedAt) {
+    <p class="meta">{{ n.savedOn(changedOn(plan.updatedAt)) }}</p>
+  }
+}
+
+<section class="drills" aria-labelledby="drills-title">
+  <h2 id="drills-title">{{ n.drills }}</h2>
+  <p class="lead">{{ n.drillsLead }}</p>
+  @if (latest(); as last) {
+    <p class="meta">{{ n.lastDrill(i18n.day(last.doneOn)) }}</p>
+  }
+
+  @if (session.can('drills.record') && !draft()) {
+    <p class="toolbar">
+      <button ahButton type="button" (click)="open()">{{ n.logDrill }}</button>
+    </p>
+  }
+  <p class="message" role="status">{{ message() }}</p>
+  @if (failure()) {
+    <p class="problem" role="alert">{{ failure() }}</p>
+  }
+
+  @if (draft(); as d) {
+    <form class="activity drill-form" (submit)="save($event)" novalidate>
+      <div class="posts">
+        <div class="field">
+          <label for="drill-on">{{ n.doneOn }}</label>
+          <input
+            id="drill-on"
+            type="date"
+            dir="ltr"
+            [value]="d.doneOn"
+            [attr.aria-invalid]="
+              has('bad-date') || has('future-date') ? 'true' : null
+            "
+            (input)="patch({ doneOn: value($event) })"
+          />
+        </div>
+        <div class="field">
+          <label for="drill-where">{{ n.where }}</label>
+          <select
+            id="drill-where"
+            (change)="patch({ activityId: value($event) || null })"
+          >
+            <option value="" [selected]="d.activityId === null">
+              {{ n.wholePark }}
+            </option>
+            @for (a of board.activities(); track a.id) {
+              <option [value]="a.id" [selected]="a.id === d.activityId">
+                {{ a.name[lang] }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="drill-minutes">{{ n.minutes }}</label>
+          <input
+            id="drill-minutes"
+            type="text"
+            inputmode="numeric"
+            dir="ltr"
+            [value]="d.minutes"
+            [attr.aria-invalid]="has('bad-minutes') ? 'true' : null"
+            (input)="patch({ minutes: value($event) })"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label for="drill-scenario">{{ n.scenario }}</label>
+        <textarea
+          id="drill-scenario"
+          rows="2"
+          [value]="d.scenario"
+          [attr.aria-invalid]="has('missing-scenario') ? 'true' : null"
+          (input)="patch({ scenario: value($event) })"
+        ></textarea>
+      </div>
+      <fieldset
+        class="people"
+        [attr.aria-invalid]="has('no-participants') ? 'true' : null"
+      >
+        <legend>{{ n.participants }}</legend>
+        <div class="choices">
+          @for (s of board.staff(); track s.id) {
+            <label class="choice">
+              <input
+                type="checkbox"
+                [checked]="d.participants.includes(s.id)"
+                (change)="toggle(s.id, $event)"
+              />
+              {{ s.fullName }}
+            </label>
+          }
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="drill-notes">{{ n.notes }}</label>
+        <textarea
+          id="drill-notes"
+          rows="3"
+          [value]="d.notes"
+          (input)="patch({ notes: value($event) })"
+        ></textarea>
+      </div>
+      @if (problems().length > 0) {
+        <ul class="problem" role="alert">
+          @for (p of problems(); track p) {
+            <li>{{ problemText(p) }}</li>
+          }
+        </ul>
+      }
+      <div class="actions">
+        <button ahButton type="submit" [disabled]="busy()">
+          {{ n.saveDrill }}
+        </button>
+        <button ahButton="ghost" type="button" (click)="draft.set(null)">
+          {{ n.cancel }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (drills(); as all) {
+    @if (all.length === 0) {
+      <p class="empty">{{ n.noDrills }}</p>
+    } @else {
+      <ul class="log">
+        @for (dr of all; track dr.id) {
+          <li>
+            <p class="meta">
+              {{ i18n.day(dr.doneOn) }} · {{ where(dr.activityId) }}
+              @if (dr.minutes !== null) {
+                · {{ n.took(i18n.num(dr.minutes)) }}
+              }
+            </p>
+            <p class="body">{{ dr.scenario }}</p>
+            @if (names(dr.participants); as who) {
+              <p class="meta">{{ n.with(who) }}</p>
+            }
+            @if (dr.notes) {
+              <p class="body notes">{{ dr.notes }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

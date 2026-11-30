@@ -18,6 +18,8 @@ import {
   type ChecklistKind,
   type CheckKind,
   type Credentials,
+  type Drill,
+  type EmergencyPlan,
   type Duty,
   type DutyRole,
   type Localized,
@@ -442,6 +444,103 @@ export class SupabaseParkRemote implements ParkRemote {
         .select('id'),
     )) as unknown[];
     if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async emergencyPlan(): Promise<EmergencyPlan> {
+    const db = await this.client();
+    const [sections, contacts] = await Promise.all([
+      callPostgrest(
+        db
+          .from('emergency_section')
+          .select('title, body, updated_at')
+          .order('position'),
+      ),
+      callPostgrest(
+        db
+          .from('emergency_contact')
+          .select('name, phone, updated_at')
+          .order('position'),
+      ),
+    ]);
+    const s = sections as {
+      title: Localized;
+      body: Localized;
+      updated_at: string;
+    }[];
+    const c = contacts as {
+      name: Localized;
+      phone: string;
+      updated_at: string;
+    }[];
+    const times = [...s, ...c].map((r) => iso(r.updated_at)).sort();
+    return {
+      sections: s.map((r) => ({ title: r.title, body: r.body })),
+      contacts: c.map((r) => ({ name: r.name, phone: r.phone })),
+      updatedAt: times.at(-1) ?? null,
+    };
+  }
+
+  async saveEmergencyPlan(
+    plan: Pick<EmergencyPlan, 'sections' | 'contacts'>,
+  ): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('save_emergency_plan', {
+        sections: plan.sections,
+        contacts: plan.contacts,
+      }),
+    );
+  }
+
+  async drills(): Promise<readonly Drill[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('drill')
+        .select(
+          'id, done_on, activity_id, scenario, participants, minutes, notes, recorded_by',
+        )
+        .order('done_on', { ascending: false }),
+    )) as {
+      id: string;
+      done_on: string;
+      activity_id: string | null;
+      scenario: string;
+      participants: string[];
+      minutes: number | null;
+      notes: string | null;
+      recorded_by: string;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      doneOn: r.done_on,
+      activityId: r.activity_id,
+      scenario: r.scenario,
+      participants: r.participants,
+      minutes: r.minutes,
+      notes: r.notes,
+      by: r.recorded_by,
+    }));
+  }
+
+  /** Inserted once: a resend is `on conflict do nothing`. */
+  async recordDrill(drill: Drill): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('drill').upsert(
+        {
+          id: drill.id,
+          done_on: drill.doneOn,
+          activity_id: drill.activityId,
+          scenario: drill.scenario,
+          participants: drill.participants,
+          minutes: drill.minutes,
+          notes: drill.notes,
+          recorded_by: drill.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
   }
 
   async incidents(): Promise<IncidentLog> {

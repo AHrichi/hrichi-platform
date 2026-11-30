@@ -2,6 +2,7 @@ import type { Routes } from '@angular/router';
 import { SignInScreen } from './account/sign-in-screen';
 import { StatusBoard } from './board/status-board';
 import { ChecklistScreen } from './checklist/checklist-screen';
+import { EmergencyScreen } from './emergency/emergency-screen';
 import {
   allowedTo,
   choosingPassword,
@@ -13,7 +14,8 @@ import { GabesShell } from './shell/gabes-shell';
 /**
  * The team app's screens. The board, the checklists and sign-in are in the
  * first bundle: staff open them most, and they must work with no signal.
- * Every screen needs someone signed in, and each input its permission
+ * The emergency plan is too: it must open at the far end of the zip
+ * line. Every screen needs someone signed in, and each input its permission
  * (the database checks it again).
  */
 export const GABES_ROUTES: Routes = [
@@ -33,6 +35,7 @@ export const GABES_ROUTES: Routes = [
         canActivate: [signedIn],
         children: [
           { path: '', component: StatusBoard },
+          { path: 'emergency', component: EmergencyScreen },
           {
             path: 'checklist/:activityId/:kind',
             component: ChecklistScreen,
@@ -104,6 +107,12 @@ export const GABES_ROUTES: Routes = [
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>
               import('./admin/activity-editor').then((m) => m.ActivityEditor),
+          },
+          {
+            path: 'admin/emergency',
+            canActivate: [allowedTo('activities.manage')],
+            loadComponent: () =>
+              import('./admin/emergency-editor').then((m) => m.EmergencyEditor),
           },
           {
             path: 'admin/checklists',

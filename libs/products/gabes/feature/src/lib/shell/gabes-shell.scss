@@ -57,6 +57,23 @@
   text-decoration: none;
 }
 
+.nav a.urgent {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-default);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A small red mark: the one place to go when something is wrong. */
+.nav a.urgent::before {
+  content: '';
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-default);
+}
+
 .nav a.active {
   color: var(--color-text-default);
   font-weight: var(--font-weight-semibold);

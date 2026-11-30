@@ -1284,3 +1284,152 @@ describe('staff qualifications', () => {
     });
   });
 });
+
+describe('the emergency plan', () => {
+  const L = (s: string) => ({ ar: `ع ${s}`, fr: s, en: s });
+  const save = `select public.save_emergency_plan($1::jsonb, $2::jsonb)`;
+  const sections = JSON.stringify([
+    { title: L('Alarm'), body: L('Stop and call') },
+    { title: L('Rescue'), body: L('From the tower') },
+  ]);
+  const contacts = JSON.stringify([
+    { name: L('Manager'), phone: '+216 00 000 000' },
+  ]);
+
+  it('is written by the owner only, and read by all staff', async () => {
+    await scenario(async (s) => {
+      for (const who of [SUPERVISOR, OPERATOR]) {
+        await s.as(who);
+        expect(await s.error(save, [sections, contacts])).toMatch(
+          /Not allowed/,
+        );
+      }
+      await s.as(OWNER);
+      await s.rows(save, [sections, contacts]);
+      await s.as(OPERATOR);
+      expect(
+        await s.rows(
+          `select position, title ->> 'en' as t from public.emergency_section order by position`,
+        ),
+      ).toEqual([
+        { position: 0, t: 'Alarm' },
+        { position: 1, t: 'Rescue' },
+      ]);
+      expect(
+        await s.rows('select phone from public.emergency_contact'),
+      ).toEqual([{ phone: '+216 00 000 000' }]);
+      // An operator's delete touches nothing.
+      expect(
+        await s.count('delete from public.emergency_section where true'),
+      ).toBe(0);
+      await s.as(STRANGER);
+      expect(await s.rows('select * from public.emergency_section')).toEqual(
+        [],
+      );
+    });
+  });
+
+  it('is replaced whole, and refuses a missing language or a bad number', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.rows(save, [sections, contacts]);
+      await s.rows(save, [
+        JSON.stringify([{ title: L('Only'), body: L('One') }]),
+        '[]',
+      ]);
+      expect(
+        await s.rows('select count(*)::int as n from public.emergency_section'),
+      ).toEqual([{ n: 1 }]);
+      expect(
+        await s.rows('select count(*)::int as n from public.emergency_contact'),
+      ).toEqual([{ n: 0 }]);
+      expect(
+        await s.error(save, [
+          JSON.stringify([{ title: { ...L('x'), ar: ' ' }, body: L('y') }]),
+          '[]',
+        ]),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(save, [
+          '[]',
+          JSON.stringify([{ name: L('Doctor'), phone: 'call me' }]),
+        ]),
+      ).toMatch(/check constraint/);
+      // A refused save leaves the plan as it was.
+      expect(
+        await s.rows('select count(*)::int as n from public.emergency_section'),
+      ).toEqual([{ n: 1 }]);
+    });
+  });
+});
+
+describe('the drill log', () => {
+  const DRILL = 'f8000000-0000-4000-8000-000000000001';
+  const add = `
+    insert into public.drill (id, done_on, activity_id, scenario, participants, recorded_by)
+    values ($1, $2::date, $3, 'Rider stuck mid-line', $4::uuid[], $5)`;
+
+  it('is filled in by drills.record, as yourself, and read by all staff', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.error(add, [
+          DRILL,
+          '2026-11-20',
+          ZIPLINE,
+          `{${OPERATOR}}`,
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.error(add, [
+          DRILL,
+          '2026-11-20',
+          ZIPLINE,
+          `{${OPERATOR}}`,
+          OWNER,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(add, [
+          DRILL,
+          '2999-01-01',
+          ZIPLINE,
+          `{${OPERATOR}}`,
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.count(add, [
+          DRILL,
+          '2026-11-20',
+          ZIPLINE,
+          `{${OPERATOR},${SUPERVISOR}}`,
+          SUPERVISOR,
+        ]),
+      ).toBe(1);
+      expect(await s.error(`update public.drill set scenario = 'x'`)).toMatch(
+        /permission denied/,
+      );
+      await s.as(OPERATOR);
+      expect(await s.rows('select scenario from public.drill')).toEqual([
+        { scenario: 'Rider stuck mid-line' },
+      ]);
+      await s.as(STRANGER);
+      expect(await s.rows('select id from public.drill')).toEqual([]);
+    });
+  });
+
+  it('takes only team members as participants', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.error(add, [DRILL, '2026-11-20', null, `{${STRANGER}}`, OWNER]),
+      ).toMatch(/unknown-participant/);
+      expect(
+        await s.error(add, [DRILL, '2026-11-20', null, '{}', OWNER]),
+      ).toMatch(/check constraint/);
+    });
+  });
+});

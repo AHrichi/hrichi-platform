@@ -1,0 +1,171 @@
+@let t = i18n.t();
+@let e = t.emergencyEditor;
+<p class="back">
+  <a routerLink="/emergency">{{ e.back }}</a>
+</p>
+<h1>{{ e.title }}</h1>
+<p class="lead">{{ e.lead }}</p>
+
+<form (submit)="save($event)" novalidate>
+  <h2>{{ e.sections }}</h2>
+  <ol class="items">
+    @for (s of sections(); track $index; let i = $index) {
+      <li>
+        <fieldset class="item">
+          <legend>{{ e.section(n(i)) }}</legend>
+          <div class="langs">
+            @for (f of fields; track f.lang) {
+              <div class="field">
+                <label [for]="'s-title-' + i + '-' + f.lang"
+                  >{{ e.sectionTitle }} · {{ fieldLabel(f.lang) }}</label
+                >
+                <input
+                  type="text"
+                  maxlength="120"
+                  [id]="'s-title-' + i + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="s.title[f.lang]"
+                  [attr.aria-invalid]="
+                    sectionHas(i, 'section-title') && !s.title[f.lang].trim()
+                      ? 'true'
+                      : null
+                  "
+                  (input)="setSection(i, 'title', f.lang, value($event))"
+                />
+                <label [for]="'s-body-' + i + '-' + f.lang"
+                  >{{ e.sectionBody }} · {{ fieldLabel(f.lang) }}</label
+                >
+                <textarea
+                  rows="5"
+                  maxlength="4000"
+                  [id]="'s-body-' + i + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="s.body[f.lang]"
+                  [attr.aria-invalid]="
+                    sectionHas(i, 'section-body') && !s.body[f.lang].trim()
+                      ? 'true'
+                      : null
+                  "
+                  (input)="setSection(i, 'body', f.lang, value($event))"
+                ></textarea>
+              </div>
+            }
+          </div>
+          <div class="actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="i === 0"
+              (click)="move(i, -1)"
+            >
+              {{ e.up(n(i)) }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="i === sections().length - 1"
+              (click)="move(i, 1)"
+            >
+              {{ e.down(n(i)) }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="removeSection(i)"
+            >
+              {{ e.removeSection(n(i)) }}
+            </button>
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  <p class="add">
+    <button ahButton="secondary" type="button" (click)="addSection()">
+      {{ e.addSection }}
+    </button>
+  </p>
+
+  <h2>{{ e.contacts }}</h2>
+  <ol class="items">
+    @for (c of contacts(); track $index; let i = $index) {
+      <li>
+        <fieldset class="item">
+          <legend>{{ e.contact(n(i)) }}</legend>
+          <div class="langs">
+            @for (f of fields; track f.lang) {
+              <div class="field">
+                <label [for]="'c-name-' + i + '-' + f.lang"
+                  >{{ e.contactName }} · {{ fieldLabel(f.lang) }}</label
+                >
+                <input
+                  type="text"
+                  maxlength="120"
+                  [id]="'c-name-' + i + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="c.name[f.lang]"
+                  [attr.aria-invalid]="
+                    contactHas(i, 'contact-name') && !c.name[f.lang].trim()
+                      ? 'true'
+                      : null
+                  "
+                  (input)="setContactName(i, f.lang, value($event))"
+                />
+              </div>
+            }
+            <div class="field">
+              <label [for]="'c-phone-' + i">{{ e.phone }}</label>
+              <input
+                type="tel"
+                dir="ltr"
+                maxlength="24"
+                [id]="'c-phone-' + i"
+                [value]="c.phone"
+                [attr.aria-invalid]="
+                  contactHas(i, 'contact-phone') ? 'true' : null
+                "
+                (input)="setPhone(i, value($event))"
+              />
+            </div>
+          </div>
+          <div class="actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="removeContact(i)"
+            >
+              {{ e.removeContact(n(i)) }}
+            </button>
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  <p class="add">
+    <button ahButton="secondary" type="button" (click)="addContact()">
+      {{ e.addContact }}
+    </button>
+  </p>
+
+  @if (problems().length > 0) {
+    <ul class="problem" role="alert">
+      @for (p of problems(); track $index) {
+        <li>{{ problemText(p) }}</li>
+      }
+    </ul>
+  }
+  @if (failure()) {
+    <p class="problem" role="alert">{{ failure() }}</p>
+  }
+  <div class="actions save">
+    <button ahButton type="submit" [disabled]="saving()">{{ e.save }}</button>
+  </div>
+  <p class="message" role="status">{{ message() }}</p>
+</form>

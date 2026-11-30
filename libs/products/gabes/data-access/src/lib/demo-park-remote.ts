@@ -1,5 +1,9 @@
 import {
   type Activity,
+  addDays,
+  type Drill,
+  type EmergencyPlan,
+  SAMPLE_PLAN,
   type EquipmentCheck,
   type EquipmentItem,
   type Incident,
@@ -58,6 +62,8 @@ export class DemoParkRemote implements ParkRemote {
   };
   private photoBytes = new Map<string, ArrayBuffer>();
   private nextActivity = 0;
+  private plan: EmergencyPlan = SAMPLE_PLAN;
+  private drillLog: Drill[];
 
   constructor(
     now: () => Date = () => new Date(),
@@ -71,6 +77,19 @@ export class DemoParkRemote implements ParkRemote {
       inspections: register.inspections,
     };
     this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
+    // One made-up drill, five weeks ago, at the zip line.
+    this.drillLog = [
+      {
+        id: 'demo-drill-1',
+        doneOn: addDays(parkDay(now()), -35),
+        activityId: this.day.activities[0]?.id ?? null,
+        scenario: 'Demo: rider stopped mid-line, brought back to the tower',
+        participants: ['demo-staff-1', 'demo-staff-3'],
+        minutes: 14,
+        notes: null,
+        by: 'demo-staff-1',
+      },
+    ];
     this.members = this.day.staff.map((s, i) => ({
       id: s.id,
       fullName: s.fullName,
@@ -290,6 +309,36 @@ export class DemoParkRemote implements ParkRemote {
         x.id === id ? { ...x, withdrawn: true } : x,
       ),
     };
+  }
+
+  async emergencyPlan(): Promise<EmergencyPlan> {
+    await this.wait();
+    this.ensureOnline();
+    return this.plan;
+  }
+
+  async saveEmergencyPlan(
+    plan: Pick<EmergencyPlan, 'sections' | 'contacts'>,
+  ): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.plan = { ...plan, updatedAt: new Date().toISOString() };
+  }
+
+  async drills(): Promise<readonly Drill[]> {
+    await this.wait();
+    this.ensureOnline();
+    return [...this.drillLog].sort((a, b) => b.doneOn.localeCompare(a.doneOn));
+  }
+
+  async recordDrill(drill: Drill): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (drill.doneOn > parkDay(new Date())) {
+      throw new RemoteError('rejected', 'row-level security: future');
+    }
+    if (this.drillLog.some((d) => d.id === drill.id)) return;
+    this.drillLog = [...this.drillLog, drill];
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {

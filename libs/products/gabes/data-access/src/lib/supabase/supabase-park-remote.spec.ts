@@ -214,6 +214,53 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
       kind: 'rejected',
     });
 
+    // The emergency plan: the owner writes it, the operator reads it.
+    const plan = {
+      sections: [
+        {
+          title: { ar: 'ع إنذار', fr: 'Alerte', en: 'Alarm' },
+          body: { ar: 'ع أوقف', fr: 'Arrêtez', en: 'Stop' },
+        },
+      ],
+      contacts: [
+        {
+          name: { ar: 'ع مدير', fr: 'Responsable', en: 'Manager' },
+          phone: '+216 00 000 000',
+        },
+      ],
+    };
+    await expect(operator.saveEmergencyPlan(plan)).rejects.toMatchObject({
+      kind: 'rejected',
+    });
+    await owner.saveEmergencyPlan(plan);
+    const read = await operator.emergencyPlan();
+    expect({ sections: read.sections, contacts: read.contacts }).toEqual(plan);
+    expect(read.updatedAt).toMatch(/^\d{4}-/);
+
+    // A drill, by the owner, once however often it's sent.
+    const drill = {
+      id: crypto.randomUUID(),
+      doneOn: today,
+      activityId: ZIPLINE,
+      scenario: 'Rider stuck mid-line',
+      participants: [made.staffId],
+      minutes: 12,
+      notes: null,
+      by: (await owner.me())?.staffId ?? '',
+    };
+    await expect(
+      operator.recordDrill({
+        ...drill,
+        id: crypto.randomUUID(),
+        by: made.staffId,
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await owner.recordDrill(drill);
+    await owner.recordDrill(drill);
+    expect((await operator.drills()).filter((d) => d.id === drill.id)).toEqual([
+      drill,
+    ]);
+
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);
     expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);

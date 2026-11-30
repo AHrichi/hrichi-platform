@@ -9,6 +9,8 @@ import type {
   InspectionRecord,
   Qualification,
   Credentials,
+  Drill,
+  EmergencyPlan,
   Me,
   Role,
   StaffMember,
@@ -131,6 +133,16 @@ export interface ParkRemote {
   recordQualification(qualification: Qualification): Promise<void>;
   /** Withdrawn for good; the record stays. */
   withdrawQualification(id: string): Promise<void>;
+  /** The safety and emergency plan, as the owner last saved it. */
+  emergencyPlan(): Promise<EmergencyPlan>;
+  /** Replaces the whole plan; needs `activities.manage`. */
+  saveEmergencyPlan(
+    plan: Pick<EmergencyPlan, 'sections' | 'contacts'>,
+  ): Promise<void>;
+  /** Every drill on record, newest first. */
+  drills(): Promise<readonly Drill[]>;
+  /** Stored once, however often it's sent: its id is made in the app. */
+  recordDrill(drill: Drill): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;
