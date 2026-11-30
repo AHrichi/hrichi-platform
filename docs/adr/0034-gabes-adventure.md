@@ -193,3 +193,12 @@ The owner chose this monorepo over a new Nx workspace.
 - **Numbers come first**, as tap-to-call links, then the plan.
 - **The drill log** records each rescue or evacuation drill as an event: date, where, what was practised, who took part (checked against the team), how long the rescue took, and notes. The new `drills.record` (owner and supervisors) logs them, online only like inspections. There is no drill interval in the app: the standard and the inspector set it, and it can become an inspection plan if the venue wants the board to enforce it.
 - **Live:** both migrations applied on the hosted project after a dry run.
+
+## Addendum (2026-11-30): movie nights, feature 18
+
+- **A screening** has a film, a start, a capacity and a screening licence reference. Owners and supervisors plan them (the new `screenings.manage`). A show is cancelled, never deleted.
+- **The capacity is the venue's**, from its own safety limit for the screening area. The app suggests none, and the demo's is marked as a placeholder.
+- **No licence, no audience.** Showing a film to the public needs the right to screen it, so the door counter stays off until a licence reference is noted, and the database refuses counts without one.
+- **The door count is events**, +1 and −1, saved on the phone first (a fourth outbox) so a tap never waits for the network. The phone adds its unsent counts to the server's.
+- **Never over capacity, fail-safe:** the screen turns "+1 in" off at capacity, and a trigger refuses a count past it. The trigger locks the screening's row, so two phones at two doors can't both let the last person in. A count the server refuses stays on the phone, shown with the reason.
+- **Live:** both migrations applied on the hosted project after a dry run.

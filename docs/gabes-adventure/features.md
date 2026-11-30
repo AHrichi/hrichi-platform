@@ -35,11 +35,11 @@ Everything the venue might want to change (activities, prices, hours, checklists
 
 ## 3. Business
 
-| #   | Feature                                                                     | Priority | Why we need it                                                                                                   |
-| --- | --------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| 18  | **Movie nights**: film, date, capacity, door count, screening licence noted | Must     | The team runs screenings before online tickets exist. Showing a film to the public needs the right to screen it. |
-| 19  | **Walk-in sales and end-of-day takings** per activity                       | Later    | The owner sees money per activity without a spreadsheet.                                                         |
-| 20  | **Dashboard**: visitors, takings, incidents, overdue inspections            | Later    | The owner can make decisions from facts, at a glance.                                                            |
+| #   | Feature                                                                                        | Priority | Why we need it                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 18  | **Movie nights**: film, date, capacity, door count, screening licence noted (built 2026-11-30) | Must     | The team runs screenings before online tickets exist. Showing a film to the public needs the right to screen it. |
+| 19  | **Walk-in sales and end-of-day takings** per activity                                          | Later    | The owner sees money per activity without a spreadsheet.                                                         |
+| 20  | **Dashboard**: visitors, takings, incidents, overdue inspections                               | Later    | The owner can make decisions from facts, at a glance.                                                            |
 
 ## 4. Keeping it running
 
