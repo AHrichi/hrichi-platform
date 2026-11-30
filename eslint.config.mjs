@@ -194,6 +194,16 @@ export default [
                 'scope:design-system',
               ],
             },
+            // Gabes Adventure, the park ops app (ADR-0034).
+            {
+              sourceTag: 'scope:product-gabes',
+              onlyDependOnLibsWithTags: [
+                'scope:product-gabes',
+                'scope:shared',
+                'scope:platform',
+                'scope:design-system',
+              ],
+            },
             // The Learning Engine (ADR-0024): its own scope, like a product.
             {
               sourceTag: 'scope:learning',

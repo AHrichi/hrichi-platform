@@ -54,6 +54,15 @@
       "@ah/products/basecamp/feature": [
         "./libs/products/basecamp/feature/src/index.ts"
       ],
+      "@ah/products/gabes/data-access": [
+        "./libs/products/gabes/data-access/src/index.ts"
+      ],
+      "@ah/products/gabes/domain": [
+        "./libs/products/gabes/domain/src/index.ts"
+      ],
+      "@ah/products/gabes/feature": [
+        "./libs/products/gabes/feature/src/index.ts"
+      ],
       "@ah/products/lasertag/domain": [
         "./libs/products/lasertag/domain/src/index.ts"
       ],
