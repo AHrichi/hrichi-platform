@@ -24,6 +24,7 @@ export const FR: GabesCopy = {
     qualifications: 'Qualifications',
     emergency: 'Urgence',
     screenings: 'Soirées cinéma',
+    health: 'État',
   },
   board: {
     title: 'Aujourd’hui au parc',
@@ -323,6 +324,52 @@ export const FR: GabesCopy = {
     notAllowed: 'Vous n’avez pas le droit de faire ceci.',
     offline: 'Pas de réseau. Réessayez avec une connexion.',
     failed: 'Cela n’a pas fonctionné. Réessayez.',
+  },
+  health: {
+    title: 'État du système',
+    lead: 'Ce qu’il faut regarder avant que ça pose problème : les sauvegardes, l’espace des offres gratuites, et ce qui attend sur ce téléphone.',
+    summary: {
+      ok: 'Tout va bien.',
+      warning: 'Quelque chose demande un coup d’œil.',
+      danger: 'Quelque chose est à corriger maintenant.',
+    },
+    levels: { ok: 'OK', warning: 'À voir', danger: 'Urgent' },
+    server: 'Serveur',
+    ownerOnly:
+      'Le propriétaire voit ici les sauvegardes et l’espace du serveur.',
+    backup: 'Dernière sauvegarde',
+    backupAt: (when: string, size: string) => `${when}, ${size}`,
+    noBackup:
+      'Aucune sauvegarde encore : la sauvegarde de nuit n’est pas en place.',
+    backupLate: 'La sauvegarde de nuit est en retard.',
+    backupOld:
+      'Aucune sauvegarde depuis plus d’une semaine. Un projet gratuit sans activité pendant une semaine est aussi mis en pause.',
+    database: 'Base de données',
+    storage: 'Photos et fichiers',
+    backups: 'Sauvegardes gardées (environ)',
+    used: (used: string, limit: string, percent: string) =>
+      `${used} sur ${limit} (${percent} %)`,
+    freePlans:
+      'Limites gratuites : 500 Mo de base de données, 1 Go de fichiers, 10 Go de sauvegardes.',
+    megabytes: (n: string) => `${n} Mo`,
+    gigabytes: (n: string) => `${n} Go`,
+    phone: 'Ce téléphone',
+    nothingWaiting: 'Rien en attente : tout est sur le serveur.',
+    waiting: (count: string, since: string) =>
+      `En attente d’envoi : ${count}, le plus ancien depuis ${since}.`,
+    refused: (count: string) =>
+      `Refusés par le serveur : ${count}. Ils restent sur ce téléphone pour qu’on voie pourquoi.`,
+    kinds: {
+      check: 'Contrôle',
+      wind: 'Relevé de rafale',
+      incident: 'Rapport d’incident',
+      door: 'Comptage à la porte',
+    },
+    savedAt: (when: string) => `Enregistré ${when}`,
+    sendNow: 'Envoyer',
+    refresh: 'Vérifier à nouveau',
+    offline: 'Pas de réseau : la partie serveur ne peut pas être lue.',
+    failed: 'La partie serveur n’a pas pu être lue.',
   },
   screenings: {
     title: 'Soirées cinéma',

@@ -300,6 +300,14 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
         ?.cancelled,
     ).toBe(true);
 
+    // System health: for the owner, not an operator.
+    await expect(operator.systemHealth()).rejects.toMatchObject({
+      kind: 'rejected',
+    });
+    const health = await owner.systemHealth();
+    expect(health.databaseBytes).toBeGreaterThan(0);
+    expect(health.storageBytes).toBeGreaterThanOrEqual(0);
+
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);
     expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);

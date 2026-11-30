@@ -49,7 +49,9 @@ create table storage.objects (
   bucket_id text references storage.buckets (id),
   name text not null,
   owner uuid default auth.uid(),
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  -- Supabase keeps the file's size here, as {"size": …}.
+  metadata jsonb
 );
 
 grant select, insert, update, delete on storage.objects to authenticated;

@@ -25,6 +25,7 @@ export const AR: GabesCopy = {
     qualifications: 'المؤهّلات',
     emergency: 'الطوارئ',
     screenings: 'سهرات السينما',
+    health: 'حالة النظام',
   },
   board: {
     title: 'اليوم في الحديقة',
@@ -314,6 +315,50 @@ export const AR: GabesCopy = {
     notAllowed: 'لا يحقّ لك القيام بهذا.',
     offline: 'لا توجد تغطية. أعد المحاولة عند توفّر الاتصال.',
     failed: 'لم ينجح ذلك. أعد المحاولة.',
+  },
+  health: {
+    title: 'حالة النظام',
+    lead: 'ما يجب النظر إليه قبل أن يسبّب مشكلة: النسخ الاحتياطية، ومساحة الخطط المجانية، وما ينتظر على هذا الهاتف.',
+    summary: {
+      ok: 'كل شيء على ما يرام.',
+      warning: 'شيء ما يحتاج إلى نظرة.',
+      danger: 'شيء ما يجب إصلاحه الآن.',
+    },
+    levels: { ok: 'سليم', warning: 'انظر', danger: 'عاجل' },
+    server: 'الخادم',
+    ownerOnly: 'يرى المالك هنا النسخ الاحتياطية ومساحة الخادم.',
+    backup: 'آخر نسخة احتياطية',
+    backupAt: (when: string, size: string) => `${when}، ${size}`,
+    noBackup: 'لم تُنفَّذ أيّ نسخة احتياطية بعد: النسخ الليلي غير مُعدّ.',
+    backupLate: 'النسخة الاحتياطية الليلية متأخّرة.',
+    backupOld:
+      'لا نسخة احتياطية منذ أكثر من أسبوع. والمشروع المجاني بلا نشاط لأسبوع يُوقف مؤقتًا أيضًا.',
+    database: 'قاعدة البيانات',
+    storage: 'الصور والملفات',
+    backups: 'النسخ المحفوظة (تقريبًا)',
+    used: (used: string, limit: string, percent: string) =>
+      `${used} من ${limit} (٪${percent})`,
+    freePlans:
+      'حدود الخطط المجانية: 500 ميغابايت لقاعدة البيانات، و1 غيغابايت للملفات، و10 غيغابايت للنسخ.',
+    megabytes: (n: string) => `${n} ميغابايت`,
+    gigabytes: (n: string) => `${n} غيغابايت`,
+    phone: 'هذا الهاتف',
+    nothingWaiting: 'لا شيء ينتظر: كل شيء على الخادم.',
+    waiting: (count: string, since: string) =>
+      `بانتظار الإرسال: ${count}، أقدمها منذ ${since}.`,
+    refused: (count: string) =>
+      `رفضها الخادم: ${count}. تبقى على هذا الهاتف لمعرفة السبب.`,
+    kinds: {
+      check: 'فحص',
+      wind: 'قراءة هبّة',
+      incident: 'تقرير حادث',
+      door: 'عدّ عند الباب',
+    },
+    savedAt: (when: string) => `حُفظ ${when}`,
+    sendNow: 'أرسل الآن',
+    refresh: 'تحقّق مجدّدًا',
+    offline: 'لا توجد تغطية: لا يمكن قراءة جزء الخادم الآن.',
+    failed: 'تعذّرت قراءة جزء الخادم.',
   },
   screenings: {
     title: 'سهرات السينما',

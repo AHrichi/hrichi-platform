@@ -69,6 +69,13 @@ export class GabesI18n {
     if (saved === null) this.preferences.setLanguage('ar');
   }
 
+  /** A number with up to `digits` decimals, in the language's own way. */
+  decimal(value: number, digits: number): string {
+    return new Intl.NumberFormat(this.locale(), {
+      maximumFractionDigits: digits,
+    }).format(value);
+  }
+
   num(value: number): string {
     return new Intl.NumberFormat(this.locale(), {
       maximumFractionDigits: 0,

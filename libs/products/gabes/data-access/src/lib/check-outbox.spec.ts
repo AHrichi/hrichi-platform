@@ -70,6 +70,7 @@ const UNUSED: ParkRemote = {
   saveScreening: reject,
   setScreeningCancelled: reject,
   recordDoorCount: reject,
+  systemHealth: reject,
 };
 
 let db: ParkDatabase;

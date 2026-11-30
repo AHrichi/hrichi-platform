@@ -1,4 +1,10 @@
-import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
 import {
   CheckOutbox,
   DoorOutbox,
@@ -13,9 +19,39 @@ import {
 import type {
   CheckEvent,
   DoorCount,
+  PhoneQueue,
   WindReading,
 } from '@ah/products/gabes/domain';
 import { PARK_DATABASE, PARK_REMOTE } from './park-remote.token';
+
+export type QueuedKind = 'check' | 'wind' | 'incident' | 'door';
+
+/** One event on this phone, as the health page lists it. */
+export interface QueuedItem {
+  readonly id: string;
+  readonly kind: QueuedKind;
+  readonly status: 'pending' | 'sent' | 'rejected';
+  readonly savedAt: string;
+  readonly error: string | null;
+}
+
+function item(
+  kind: QueuedKind,
+  row: {
+    id: string;
+    status: QueuedItem['status'];
+    savedAt: string;
+    error: string | null;
+  },
+): QueuedItem {
+  return {
+    id: row.id,
+    kind,
+    status: row.status,
+    savedAt: row.savedAt,
+    error: row.error,
+  };
+}
 
 /** How often to retry while something waits, ms. */
 const RETRY_MS = 30_000;
@@ -44,6 +80,28 @@ export class CheckSync {
   readonly waitingIncidents = signal<readonly IncidentRow[]>([]);
   /** Door counts not yet on the server. */
   readonly waitingDoors = signal<readonly DoorRow[]>([]);
+
+  /** Every outbox's rows, with what kind of event each is. */
+  readonly everything = computed<readonly QueuedItem[]>(() => [
+    ...this.waiting().map((r) => item('check', r)),
+    ...this.waitingWind().map((r) => item('wind', r)),
+    ...this.waitingIncidents().map((r) => item('incident', r)),
+    ...this.waitingDoors().map((r) => item('door', r)),
+  ]);
+
+  /** For the health page: how much waits, since when, what was refused. */
+  readonly queue = computed<PhoneQueue>(() => {
+    const all = this.everything();
+    const pending = all
+      .filter((i) => i.status === 'pending')
+      .map((i) => i.savedAt)
+      .sort();
+    return {
+      pending: pending.length,
+      oldestPendingAt: pending[0] ?? null,
+      refused: all.filter((i) => i.status === 'rejected').length,
+    };
+  });
 
   constructor() {
     const db = inject(PARK_DATABASE);

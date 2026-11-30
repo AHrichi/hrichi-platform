@@ -29,6 +29,7 @@ export const EN = {
     qualifications: 'Qualifications',
     emergency: 'Emergency',
     screenings: 'Movie nights',
+    health: 'Health',
   },
   board: {
     title: 'Today at the park',
@@ -321,6 +322,50 @@ export const EN = {
     notAllowed: 'You aren’t allowed to do this.',
     offline: 'No signal. Try again with a connection.',
     failed: 'That didn’t work. Try again.',
+  },
+  health: {
+    title: 'System health',
+    lead: 'What to look at before it causes trouble: the backups, the free plans’ space, and what waits on this phone.',
+    summary: {
+      ok: 'All good.',
+      warning: 'Something needs a look.',
+      danger: 'Something needs fixing now.',
+    },
+    levels: { ok: 'OK', warning: 'Look', danger: 'Urgent' },
+    server: 'Server',
+    ownerOnly: 'The owner sees the backups and the server’s space here.',
+    backup: 'Last backup',
+    backupAt: (when: string, size: string) => `${when}, ${size}`,
+    noBackup: 'No backup has run yet: the nightly backup isn’t set up.',
+    backupLate: 'The nightly backup is late.',
+    backupOld:
+      'No backup for over a week. A free project with no activity for a week is also paused.',
+    database: 'Database',
+    storage: 'Photos and files',
+    backups: 'Backups kept (about)',
+    used: (used: string, limit: string, percent: string) =>
+      `${used} of ${limit} (${percent}%)`,
+    freePlans:
+      'Free plan limits: 500 MB of database, 1 GB of files, 10 GB of backups.',
+    megabytes: (n: string) => `${n} MB`,
+    gigabytes: (n: string) => `${n} GB`,
+    phone: 'This phone',
+    nothingWaiting: 'Nothing waiting: everything is on the server.',
+    waiting: (count: string, since: string) =>
+      `Waiting to send: ${count}, the oldest since ${since}.`,
+    refused: (count: string) =>
+      `Refused by the server: ${count}. They stay on this phone so you can see why.`,
+    kinds: {
+      check: 'Check',
+      wind: 'Gust reading',
+      incident: 'Incident report',
+      door: 'Door count',
+    },
+    savedAt: (when: string) => `Saved ${when}`,
+    sendNow: 'Send now',
+    refresh: 'Check again',
+    offline: 'No signal: the server part can’t be read now.',
+    failed: 'The server part couldn’t be read.',
   },
   screenings: {
     title: 'Movie nights',

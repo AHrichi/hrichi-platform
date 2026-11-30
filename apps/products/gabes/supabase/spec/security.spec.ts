@@ -1533,3 +1533,50 @@ describe('movie nights', () => {
     });
   });
 });
+
+describe('system health', () => {
+  const health = 'select public.system_health() as h';
+
+  it('is read by staff.manage only', async () => {
+    await scenario(async (s) => {
+      for (const who of [SUPERVISOR, OPERATOR]) {
+        await s.as(who);
+        expect(await s.error(health)).toMatch(/Not allowed/);
+      }
+      await s.as(null);
+      expect(await s.error(health)).toMatch(/permission denied/);
+    });
+  });
+
+  it('gives the database size, the files’ size and the last backup', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      const [before] = await s.rows<{ h: Record<string, unknown> }>(health);
+      expect(Number(before?.h['database_bytes'])).toBeGreaterThan(0);
+
+      await s.as(null);
+      await s.rows('reset role');
+      await s.rows(
+        `insert into public.backup_log (finished_at, object_key, size_bytes) values
+           (now() + interval '1 hour', 'old', 100),
+           (now() + interval '2 hours', 'new', 250)`,
+      );
+      await s.rows(
+        `insert into storage.buckets (id, name) values ('incident-photos', 'incident-photos')
+         on conflict do nothing`,
+      );
+      const [files] = await s.rows<{ n: string }>(
+        `select coalesce(sum((metadata ->> 'size')::bigint), 0)::text as n from storage.objects`,
+      );
+      await s.rows(
+        `insert into storage.objects (bucket_id, name, metadata) values
+           ('incident-photos', 'a.jpg', '{"size": 1000}'),
+           ('incident-photos', 'b.jpg', '{"size": 500}')`,
+      );
+      await s.as(OWNER);
+      const [after] = await s.rows<{ h: Record<string, unknown> }>(health);
+      expect(Number(after?.h['storage_bytes'])).toBe(Number(files?.n) + 1500);
+      expect(after?.h['last_backup']).toMatchObject({ size_bytes: 250 });
+    });
+  });
+});

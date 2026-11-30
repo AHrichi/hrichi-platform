@@ -6,6 +6,7 @@ import {
   sampleScreenings,
   type Screening,
   type ScreeningInput,
+  type ServerHealth,
   addDays,
   type Drill,
   type EmergencyPlan,
@@ -404,6 +405,22 @@ export class DemoParkRemote implements ParkRemote {
     );
     if (problem) throw new RemoteError('rejected', `door-closed: ${problem}`);
     this.cinema = { ...this.cinema, counts: [...this.cinema.counts, count] };
+  }
+
+  /** Made-up sizes; a backup from early this morning. */
+  async systemHealth(): Promise<ServerHealth> {
+    await this.wait();
+    this.ensureOnline();
+    let photos = 0;
+    for (const bytes of this.photoBytes.values()) photos += bytes.byteLength;
+    const morning = new Date();
+    morning.setUTCHours(1, 30, 0, 0);
+    if (morning > new Date()) morning.setUTCDate(morning.getUTCDate() - 1);
+    return {
+      databaseBytes: 38_400_000,
+      storageBytes: 212_000_000 + photos,
+      lastBackup: { finishedAt: morning.toISOString(), sizeBytes: 2_400_000 },
+    };
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {

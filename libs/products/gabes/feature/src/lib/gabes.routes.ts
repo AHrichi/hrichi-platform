@@ -128,6 +128,13 @@ export const GABES_ROUTES: Routes = [
               import('./admin/checklist-editor').then((m) => m.ChecklistEditor),
           },
           {
+            // Everyone sees their own phone's queue; the server part is
+            // the owner's (staff.manage), and the database checks it.
+            path: 'admin/health',
+            loadComponent: () =>
+              import('./admin/health-screen').then((m) => m.HealthScreen),
+          },
+          {
             path: 'admin/staff',
             canActivate: [allowedTo('staff.manage')],
             loadComponent: () =>

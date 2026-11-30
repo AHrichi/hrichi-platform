@@ -12,6 +12,7 @@ import type {
   DoorCount,
   Screening,
   ScreeningInput,
+  ServerHealth,
   Drill,
   EmergencyPlan,
   Me,
@@ -159,6 +160,8 @@ export interface ParkRemote {
   setScreeningCancelled(id: string, cancelled: boolean): Promise<void>;
   /** Stored once, however often it's sent; refused past capacity. */
   recordDoorCount(count: DoorCount): Promise<void>;
+  /** Database and storage size, the last backup; needs `staff.manage`. */
+  systemHealth(): Promise<ServerHealth>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

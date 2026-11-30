@@ -21,6 +21,7 @@ import {
   type DoorCount,
   type Screening,
   type ScreeningInput,
+  type ServerHealth,
   type Drill,
   type EmergencyPlan,
   type Duty,
@@ -626,6 +627,25 @@ export class SupabaseParkRemote implements ParkRemote {
         { onConflict: 'id', ignoreDuplicates: true },
       ),
     );
+  }
+
+  async systemHealth(): Promise<ServerHealth> {
+    const db = await this.client();
+    const h = (await callPostgrest(db.rpc('system_health'))) as {
+      database_bytes: number | string;
+      storage_bytes: number | string;
+      last_backup: { finished_at: string; size_bytes: number | string } | null;
+    };
+    return {
+      databaseBytes: Number(h.database_bytes),
+      storageBytes: Number(h.storage_bytes),
+      lastBackup: h.last_backup
+        ? {
+            finishedAt: iso(h.last_backup.finished_at),
+            sizeBytes: Number(h.last_backup.size_bytes),
+          }
+        : null,
+    };
   }
 
   async incidents(): Promise<IncidentLog> {
