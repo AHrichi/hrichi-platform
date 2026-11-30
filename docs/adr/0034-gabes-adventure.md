@@ -97,3 +97,16 @@ The owner chose this monorepo over a new Nx workspace.
   - a pass counts only once the server has it, so an offline phone records and never authorises (review §3.2).
 - **The admin editor** writes each list in Arabic, French and English, and `save_checklist()` replaces it whole in one transaction. Only `activities.manage` may write. In the app, that permission is enforced once sign-in exists.
 - **The demo lists are placeholders**, labelled as such; the venue writes its real ones from the makers' manuals, with its inspector.
+
+## Addendum (2026-11-30): the board's inputs, features 12 and 13
+
+- **A gust reading** is an event with an id made on the phone, saved first like a check (`WindOutbox`; the outbox is now generic, `Outbox<T>`, on a second Dexie table). It counts the fail-safe way:
+  - a gust over an activity's limit pauses it at once;
+  - a calm reading counts only once the server has it.
+
+  The database keeps readings append-only (`wind_reading`), recorded only as yourself with `wind.record`.
+
+- **Today's rota** (`duty`, `save_rota()`) is saved whole, with a connection, by people with the new `rota.manage`: owners and supervisors.
+- **One person fills one post per activity.** `missingCrew()` counts people, and the database has a unique key on day, activity and person. This is fail-safe until the owner answers whether one person may hold two zipline posts; a "yes" would become a setting.
+- **Clearing a failed check** is a `clearance` check with a required note on what was done. It goes through the outbox, so the activity reopens once the clearance reaches the server.
+- **A test keeps the owner holding every permission** as new ones are added. Postgres can't use a new enum value in the transaction that adds it, so `rota.manage` has a migration of its own.

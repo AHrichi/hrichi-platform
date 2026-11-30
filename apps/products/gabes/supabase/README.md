@@ -2,13 +2,14 @@
 
 The Postgres schema and row-level security behind the team app ([ADR-0034](../../../../docs/adr/0034-gabes-adventure.md)). Until a hosted project exists, the app runs on its demo park and never calls Supabase.
 
-| File                          | What it holds                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| `migrations/…_gabes_core.sql` | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards |
-| `migrations/…_checklists.sql` | `checklist_item`, `save_checklist()`, `check_event.answers`                                     |
-| `seed.sql`                    | The demo park's five activities, for local development, with no staff                           |
-| `spec/security.spec.ts`       | The migrations and seed run against PGlite, acting as each person                               |
-| `spec/supabase-stand-in.sql`  | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables            |
+| File                                                     | What it holds                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `migrations/…_gabes_core.sql`                            | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards |
+| `migrations/…_checklists.sql`                            | `checklist_item`, `save_checklist()`, `check_event.answers`                                     |
+| `migrations/…_rota_permission.sql`, `…_board_inputs.sql` | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                            |
+| `seed.sql`                                               | The demo park's five activities, for local development, with no staff                           |
+| `spec/security.spec.ts`                                  | The migrations and seed run against PGlite, acting as each person                               |
+| `spec/supabase-stand-in.sql`                             | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables            |
 
 ## Who can do what
 
@@ -17,7 +18,7 @@ Rights are **rows**, edited in the admin panel: a role has permissions, a person
 | Role       | Permissions                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------ |
 | owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member |
-| supervisor | record checks, clear a failure, record wind                                                      |
+| supervisor | record checks, clear a failure, record wind, set the rota                                        |
 | operator   | record checks, record wind                                                                       |
 
 - `private.has_permission()` reads the caller's **current** role and `active` flag from `staff`, never from the token. Demoting or deactivating someone takes effect at their next request (architecture review §3.1).
@@ -30,6 +31,11 @@ Rights are **rows**, edited in the admin panel: a role has permissions, a person
 Each activity has an opening and a closing checklist (`checklist_item`), written in Arabic, French and English. Staff read them. Only `activities.manage` writes them, through `save_checklist(activity, kind, lines)`, which replaces one list whole in a single transaction.
 
 A check that comes from a checklist carries its `answers`, item words included, so the day's sheet still reads right after a list changes. Only opening and closing checks may carry answers.
+
+## Wind and the rota
+
+- `wind_reading` is append-only like the check log: a reading is recorded once (its id is made on the phone), only as yourself, with `wind.record`.
+- `duty` is the day's rota. `save_rota(day, lines)` replaces one day whole and needs `rota.manage`. One person fills one post per activity (a unique key), until the owner decides otherwise.
 
 ## Accounts
 
