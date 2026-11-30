@@ -21,11 +21,11 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 
 Rights are **rows**, edited in the admin panel: a role has permissions, a person has one role.
 
-| Role       | Permissions                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------ |
-| owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member       |
-| supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections |
-| operator   | record checks, record wind                                                                             |
+| Role       | Permissions                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member                                          |
+| supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections, read and follow up every incident |
+| operator   | record checks, record wind                                                                                                                |
 
 - `private.has_permission()` reads the caller's **current** role and `active` flag from `staff`, never from the token. Demoting or deactivating someone takes effect at their next request (architecture review §3.1).
 - The check log is append-only: insert and read, never update or delete, for every role. A check's id is made on the phone, so `insert … on conflict (id) do nothing` makes resending harmless.
@@ -50,6 +50,13 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `inspection_plan` holds what must be inspected and how often (§10). It is kept by `inspections.manage`.
 - `inspection_record` is append-only, recorded by `inspections.manage` as themselves, and can't be dated in the future.
 - Intervals and dates come from the makers' manuals, the standard and the inspector; the schema only bounds them (1–366 days for gear, 1–1096 for inspections).
+
+## Incidents
+
+- `incident` is append-only: a report is written once, with an id made on the phone, and never edited. Anyone with `checks.record` reports, as themselves, and not dated more than an hour ahead.
+- **Who reads a report:** the person who wrote it, and `incidents.manage` (owner, supervisor). It can name the person involved, so nobody else sees it.
+- `incident_note` holds the follow-ups, added by `incidents.manage` as themselves; a note with `closes` closes the incident.
+- **Photos** sit in the private `incident-photos` bucket (JPEG only, 5 MB at most) under `<incident id>/<photo id>.jpg`. The phone shrinks them to 1600 px and re-encodes them, which drops their location data. Only the report's writer can upload under its folder, and the same people who read the report read its photos, through links that expire after an hour. Nobody deletes or replaces one.
 
 ## Accounts
 

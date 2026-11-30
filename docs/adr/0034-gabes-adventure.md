@@ -164,3 +164,12 @@ The owner chose this monorepo over a new Nx workspace.
   - **A plan set to block opening closes its activity on the board unless it's up to date**, with the inspection named in the reason.
   - The new `inspections.manage` plans and records them; records can't be dated in the future.
 - **Online only for now:** gear checks and inspection records, unlike activity checks. A schema test keeps the app's permission list equal to the database's enum.
+
+## Addendum (2026-11-30): incident reports, feature 9
+
+- **A report is an event** (EN 15567-2 §4.2 b, accident report sheets): kind (injury, near miss, equipment fault, other), where, when in park time, what happened, who was involved, first aid, and whether emergency services were called. It is written once and never edited. Follow-ups are notes under it, added by the new `incidents.manage`; one of them closes it.
+- **It works with no signal.** The report and its photos wait on the phone (`IncidentOutbox`, a third Dexie table) and are sent like checks: the report first, then each photo, each stored once, so a resend after a dropped connection is harmless.
+- **Photos are made safe on the phone:** at most four, shrunk to 1600 px and re-encoded as JPEG, which drops EXIF and the GPS position. They sit in a private bucket and are shown through signed links that expire after an hour.
+- **A report can name a person, so few people read it:** its writer and `incidents.manage`. The storage policies follow the same rule for its photos.
+- **Reporting at an activity offers to close it.** That records a failed check through the normal path, so the activity stays closed until someone with `checks.clear` clears it. The report alone never opens or closes anything.
+- **Live:** the two migrations are applied on the hosted project after a dry run. Checked on the local stack end to end, photo included.
