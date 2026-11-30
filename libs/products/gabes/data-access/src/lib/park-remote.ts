@@ -1,7 +1,10 @@
 import type {
   Activity,
   CheckEvent,
+  ChecklistItem,
+  ChecklistKind,
   Duty,
+  Localized,
   Staff,
   WindReading,
 } from '@ah/products/gabes/domain';
@@ -14,12 +17,13 @@ export interface ParkDay {
   readonly checks: readonly CheckEvent[];
   readonly wind: readonly WindReading[];
   readonly windMaxAgeMinutes: number;
+  readonly checklists: readonly ChecklistItem[];
 }
 
 /**
  * The app's one way to the server (the same port shape as Greenhouse's,
  * ADR-0026). A Supabase adapter and a demo adapter implement it, and the
- * screens never know which one they hold.
+ * screens never know which one they hold. Failures are `RemoteError`s.
  */
 export interface ParkRemote {
   /** True for the demo: the screens say the data is made up. */
@@ -30,4 +34,10 @@ export interface ParkRemote {
    * the phone (review §3.2).
    */
   recordCheck(check: CheckEvent): Promise<void>;
+  /** Replaces one activity's checklist of one kind, in this order. */
+  saveChecklist(
+    activityId: string,
+    kind: ChecklistKind,
+    lines: readonly Localized[],
+  ): Promise<readonly ChecklistItem[]>;
 }
