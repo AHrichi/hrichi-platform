@@ -8,14 +8,14 @@ Everything the venue might want to change (activities, prices, hours, checklists
 
 ## 1. Foundation
 
-| #   | Feature                                                                                               | Priority | Why we need it                                                                                                                               |
-| --- | ----------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Staff accounts and email invites**                                                                  | Must     | Each person signs in as themselves, so every check, scan and report says who did it.                                                         |
-| 2   | **Roles and permissions, edited in the admin panel**                                                  | Must     | The venue decides who may open the zipline or refund a ticket, without a developer. A locked owner role means nobody can lock everyone out.  |
-| 3   | **Staff qualifications with expiry dates** (zipline operator, rescuer, archery instructor, first aid) | Must     | EN 15567-2 §4.3 asks the operator to prove instructor competence with records. The app can then refuse to put someone unqualified on a post. |
-| 4   | **Installable app that works offline**                                                                | Must     | Signal at the park can't be trusted. Checks, reports and (in V2) ticket scans must keep working and sync later.                              |
-| 5   | **Arabic (right to left), French, English**                                                           | Must     | Staff and visitors use different languages. Arabic needs a mirrored layout, not just translated words.                                       |
-| 6   | **Admin panel** for activities, prices, opening hours, checklists, limits and texts                   | Must     | The owner changes the park's setup without a developer.                                                                                      |
+| #   | Feature                                                                                                                 | Priority | Why we need it                                                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Staff accounts and email invites**                                                                                    | Must     | Each person signs in as themselves, so every check, scan and report says who did it.                                                         |
+| 2   | **Roles and permissions, edited in the admin panel**                                                                    | Must     | The venue decides who may open the zipline or refund a ticket, without a developer. A locked owner role means nobody can lock everyone out.  |
+| 3   | **Staff qualifications with expiry dates** (zipline operator, rescuer, archery instructor, first aid; built 2026-11-30) | Must     | EN 15567-2 §4.3 asks the operator to prove instructor competence with records. The app can then refuse to put someone unqualified on a post. |
+| 4   | **Installable app that works offline**                                                                                  | Must     | Signal at the park can't be trusted. Checks, reports and (in V2) ticket scans must keep working and sync later.                              |
+| 5   | **Arabic (right to left), French, English**                                                                             | Must     | Staff and visitors use different languages. Arabic needs a mirrored layout, not just translated words.                                       |
+| 6   | **Admin panel** for activities, prices, opening hours, checklists, limits and texts                                     | Must     | The owner changes the park's setup without a developer.                                                                                      |
 
 ## 2. Safety and daily operations
 

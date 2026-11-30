@@ -23,7 +23,7 @@ Rights are **rows**, edited in the admin panel: a role has permissions, a person
 
 | Role       | Permissions                                                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| owner      | all of them. **Locked**: can't be deleted, lose a permission or be left without an active member                                          |
+| owner      | all of them, and the only one to record certificates. **Locked**: can't be deleted, lose a permission or be left without an active member |
 | supervisor | record checks, clear a failure, record wind, set the rota, keep the equipment register and inspections, read and follow up every incident |
 | operator   | record checks, record wind                                                                                                                |
 
@@ -50,6 +50,13 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `inspection_plan` holds what must be inspected and how often (§10). It is kept by `inspections.manage`.
 - `inspection_record` is append-only, recorded by `inspections.manage` as themselves, and can't be dated in the future.
 - Intervals and dates come from the makers' manuals, the standard and the inspector; the schema only bounds them (1–366 days for gear, 1–1096 for inspections).
+
+## Qualifications
+
+- `qualification` holds staff certificates (EN 15567-2 §4.3): kind, first and last valid day, issuer, number. Only `qualifications.manage` records one, as themselves, not starting in the future. Only the owner has it, so nobody who sets the rota can certify themselves.
+- Active staff read them all: the rota and the board need to know who is certified.
+- A certificate is never edited or deleted. It can only be **withdrawn**, once, for good.
+- **A trigger on `duty`** refuses anyone without a valid certificate, on that day, for a post that needs one (`not-qualified: …`), whether through `save_rota` or a direct write. `private.required_qualification(activity kind, post)` says which certificate a post needs; a schema test keeps it equal to the app's `requiredQualification`.
 
 ## Incidents
 

@@ -24,15 +24,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                               |
 | Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                    |
 | Incidents (feature 9)  | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30     |
+| Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live        |
 | Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 68 domain, 21 data-access (plus 13 integration), 56 feature and 43 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 80 domain, 22 data-access (plus 13 integration), 61 feature and 48 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
-- **on a local Supabase stack** (`supabase start`, Postgres 17), all eleven migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
+- **on a local Supabase stack** (`supabase start`, Postgres 17), all thirteen migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
   - making an account through the Edge Function, and a name already taken;
   - one-time password sign-in;
   - an operator refused the rota and account creation;
@@ -40,14 +41,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - a re-attributed check refused;
   - a deactivated person refused at their next request;
   - an incident report with its photo stored once, a photo read back through a signed link, an operator refused someone else's report and follow-ups;
+  - a rescuer post refused without a rescue certificate, accepted with one, refused again once it was withdrawn; an operator refused recording or withdrawing one;
 - **in the browser against that stack:**
   - the owner signed in and made an account on the Staff screen;
   - the new person signed in with the one-time password and had to choose their own;
   - they saw only the board, with the gust and fault buttons;
   - their fault landed in the database under their name;
   - incidents: the owner reported an equipment fault at the zipline with a photo (a 3000 px PNG left the phone as a 1600 px JPEG); it reached the server with its photo, the detail page showed the photo through a signed link, a closing follow-up closed it, and the failed check that closes the activity was stored;
+  - qualifications: the owner recorded a rescue certificate for a local test person; on the rota only they could be picked as rescuer, and every other name read "(no certificate)"; the rota saved; once the certificate was withdrawn, the board said "On duty without a valid certificate: Rescuer.";
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
-- the Gabes look and the equipment, inspection and incident screens in the browser:
+- the Gabes look and the equipment, inspection, incident and qualification screens in the browser:
   - light and dark;
   - English, French and Arabic (right to left);
   - phone (375 px), tablet (768 px) and desktop;
@@ -55,9 +58,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):
-  - the eleven migrations applied (the two incident ones on 2026-11-30, after a dry run);
+  - the thirteen migrations applied (the incident and qualification ones on 2026-11-30, each after a dry run);
   - `staff-accounts` deployed;
-  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing, and the function answers 403 "not-allowed" (its own whoami check turned the request away);
+  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification` too answers 401), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
   - the production build points at it.
 
 **Not verified yet:**
@@ -110,11 +113,12 @@ Left, in order:
 4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
-Built since: the equipment register (10), the inspection planner (11) and incident reports with photos (9), all live on the hosted project.
+Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9) and staff qualifications (3), all live on the hosted project.
 
-After that, the next features are the remaining V1 "Must" items. **Next: staff qualifications (3)**: who holds which certificate (first aid, zipline rescue), until when, and the rota refusing a post to someone without it:
+**Before the park opens with the app**, the owner records everyone's certificates on the **Qualifications** screen. Until then, every post that needs one stays empty and its activity stays closed.
 
-- staff qualifications (3);
+After that, the next features are the remaining V1 "Must" items. **Next: the safety and emergency plan, and the rescue drill log (14)**, EN 15567-2 §11: the plan readable by every staff member, offline, in three languages, and each drill logged with who took part:
+
 - the emergency plan (14);
 - movie nights (18);
 - the system health page (22), which will show `backup_log`.
@@ -124,4 +128,6 @@ Still open with the owner:
 - the ground height at the palm;
 - the rope and brake details;
 - whether one person can hold two zipline posts (today it's "no");
+- which certificate each post needs. Today it's fixed in code and in the database: tower and landing operator need a zipline operator one, rescuer a rescue at height one, first-aider a first aid one, and an instructor the one for their activity; a host needs none. If the venue wants it different, it becomes a setting;
+- whether the 30-day "expires soon" warning is the right lead time;
 - the EN 15567 text.

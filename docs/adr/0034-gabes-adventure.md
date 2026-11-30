@@ -173,3 +173,15 @@ The owner chose this monorepo over a new Nx workspace.
 - **A report can name a person, so few people read it:** its writer and `incidents.manage`. The storage policies follow the same rule for its photos.
 - **Reporting at an activity offers to close it.** That records a failed check through the normal path, so the activity stays closed until someone with `checks.clear` clears it. The report alone never opens or closes anything.
 - **Live:** the two migrations are applied on the hosted project after a dry run. Checked on the local stack end to end, photo included.
+
+## Addendum (2026-11-30): staff qualifications, feature 3
+
+- **A certificate is a record** (EN 15567-2 §4.3, proving staff competence): who, which kind (zipline operator, rescue at height, first aid, archery instructor, climbing instructor), its first and last valid day, issuer and number. It is never edited or deleted; one revoked or entered by mistake is withdrawn, for good.
+- **Each post needs a set certificate**: tower and landing operators a zipline operator one, a rescuer a rescue one, a first-aider a first aid one, an instructor the one for their activity, a host none. The table lives in the domain (`requiredQualification`) and in SQL (`private.required_qualification`), and a schema test keeps them equal. It is fixed for now; if the venue wants it different, it becomes a setting.
+- **Enforced in three places, fail-safe:**
+  - the rota screen marks who lacks the certificate and won't let them be picked;
+  - a trigger on `duty` refuses them, whatever the path;
+  - the board counts a post held without a valid certificate as not filled, with its own reason, so a certificate withdrawn or lapsed after the rota was set closes the activity.
+- **Only the owner records certificates** (the new `qualifications.manage`), so a supervisor who sets the rota can't certify themselves. All active staff can read them.
+- **"Expires soon" is 30 days**, a reminder, not a safety limit.
+- **Live:** both migrations applied on the hosted project after a dry run.
