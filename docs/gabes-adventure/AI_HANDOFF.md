@@ -17,14 +17,20 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Feature list        | Agreed (priorities confirmed 2026-11-30)                            |
 | Repo                | This monorepo, scope `scope:product-gabes` (ADR-0034)               |
 | Scaffolding         | Done (ADR-0034 addendum): demo-first status board, schema with RLS  |
+| Feature 7           | Done: opening and closing checklists, offline outbox, admin editor  |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example, recomputed by [`zipline_check.py`](zipline_check.py) and pinned in `zipline.spec.ts`;
-- `pnpm nx run-many -t lint test build -p product-gabes-domain product-gabes-data-access product-gabes-feature product-gabes-ops product-gabes-supabase`: green. That is 23 + 2 + 10 + 15 tests, and the app builds at 509 kB initial;
+- `pnpm nx run-many -t lint test build` on the five Gabes projects: green. That is 31 + 7 + 19 + 20 tests, and the app builds at 642 kB initial (157 kB compressed);
 - stylelint (strict for Gabes), `pnpm check:zoneless` and `pnpm nx format:check`: green;
-- the static build served on 4316: it renders in Arabic (right to left) and French, and fits a 375 px phone with no sideways scroll.
+- the static build served on 4316, in the browser:
+  - Arabic (right to left), French and English;
+  - a 375 px phone with no sideways scroll;
+  - the movie night's opening checklist answered with "No signal (demo)" on: it waited on the phone and the night stayed closed;
+  - with the signal back, it was sent and the night opened;
+  - the editor's inputs are all labelled, Arabic right to left.
 
 **Not verified yet:**
 
@@ -46,17 +52,17 @@ python docs/gabes-adventure/zipline_check.py   # the review's zipline numbers
 
 ## 6. Next step
 
-Ask the owner which V1 "Must" to build next. The proposal is **feature 7, the opening and closing checklists**, because the status board's "open" depends on them:
+Ask the owner what to build next. The proposal is **the board's missing inputs**, since the board can't yet be fed by staff:
 
-- checklists the admin edits per activity;
-- answered offline on the phone (Dexie, UUIDs, idempotent sends as in ADR-0026);
-- sent through `ParkRemote.recordCheck`.
+- recording a wind reading at the tower (feature 12);
+- today's rota: who holds which post (feature 13);
+- clearing a failed check, which needs `checks.clear`. A failure currently closes an activity for the rest of the day, because the board has no clearance screen.
 
 Before going live, also build:
 
 - sign-in;
 - the staff-account Edge Function;
-- the Supabase adapter.
+- the Supabase adapter for `ParkRemote`, including `save_checklist()`.
 
 Still open with the owner:
 

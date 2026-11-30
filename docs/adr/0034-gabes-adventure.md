@@ -78,3 +78,22 @@ The owner chose this monorepo over a new Nx workspace.
   - the Supabase adapter;
   - the phone database and sync (Dexie);
   - a deploy target, which waits for the venue's domain.
+
+## Addendum (2026-11-30): checklists, feature 7
+
+- **The rules** (`checklistResult`):
+  - every line must be answered;
+  - a line that isn't OK needs a note;
+  - an empty checklist never completes, so an activity can't open on a list nobody wrote.
+
+  Answers keep the item's words as they were (`check_event.answers`), so a day's sheet still reads right after the list is edited.
+
+- **Offline:**
+  - a check is written to IndexedDB first (`CheckOutbox`, Dexie), then sent;
+  - `CheckSync` sends after a save, when the network returns, when the app opens, and every 30 s while anything waits;
+  - runs never overlap, and a request made during a run gets one more run after it.
+- **What a check still on the phone means:**
+  - a failure closes the activity at once;
+  - a pass counts only once the server has it, so an offline phone records and never authorises (review §3.2).
+- **The admin editor** writes each list in Arabic, French and English, and `save_checklist()` replaces it whole in one transaction. Only `activities.manage` may write. In the app, that permission is enforced once sign-in exists.
+- **The demo lists are placeholders**, labelled as such; the venue writes its real ones from the makers' manuals, with its inspector.

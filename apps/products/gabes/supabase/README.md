@@ -5,6 +5,7 @@ The Postgres schema and row-level security behind the team app ([ADR-0034](../..
 | File                          | What it holds                                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- |
 | `migrations/…_gabes_core.sql` | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards |
+| `migrations/…_checklists.sql` | `checklist_item`, `save_checklist()`, `check_event.answers`                                     |
 | `seed.sql`                    | The demo park's five activities, for local development, with no staff                           |
 | `spec/security.spec.ts`       | The migrations and seed run against PGlite, acting as each person                               |
 | `spec/supabase-stand-in.sql`  | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables            |
@@ -23,6 +24,12 @@ Rights are **rows**, edited in the admin panel: a role has permissions, a person
 - The check log is append-only: insert and read, never update or delete, for every role. A check's id is made on the phone, so `insert … on conflict (id) do nothing` makes resending harmless.
 - A check is recorded only in your own name, and a clearance needs `checks.clear`.
 - The anonymous key reaches no table. Someone signed in who isn't active staff sees nothing.
+
+## Checklists
+
+Each activity has an opening and a closing checklist (`checklist_item`), written in Arabic, French and English. Staff read them. Only `activities.manage` writes them, through `save_checklist(activity, kind, lines)`, which replaces one list whole in a single transaction.
+
+A check that comes from a checklist carries its `answers`, item words included, so the day's sheet still reads right after a list changes. Only opening and closing checks may carry answers.
 
 ## Accounts
 
