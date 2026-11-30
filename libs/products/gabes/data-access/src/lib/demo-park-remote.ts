@@ -181,6 +181,13 @@ export class DemoParkRemote implements ParkRemote {
     this.members = this.members.map((m) =>
       m.id === staffId ? { ...m, active } : m,
     );
+    // Today's staff are the active ones, as the server's are.
+    this.day = {
+      ...this.day,
+      staff: this.members
+        .filter((m) => m.active)
+        .map((m) => ({ id: m.id, fullName: m.fullName })),
+    };
   }
 
   private ensureOnline(): void {

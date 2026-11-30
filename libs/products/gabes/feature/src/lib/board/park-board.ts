@@ -61,6 +61,9 @@ export class ParkBoard {
     const day = this.day();
     if (!day) return [];
     const names = new Map(day.staff.map((s) => [s.id, s.fullName]));
+    // Only active staff hold a post: someone deactivated after the rota was
+    // set no longer counts as on duty (fail-safe).
+    const duties = day.duties.filter((d) => names.has(d.staffId));
     const local = this.sync.waiting();
     const known = new Set(day.checks.map((c) => c.id));
     const knownWind = new Set(day.wind.map((w) => w.id));
@@ -80,7 +83,7 @@ export class ParkBoard {
             ...day.checks.filter((c) => c.activityId === activity.id),
             ...localFailures,
           ],
-          duties: day.duties,
+          duties,
           // A gust over this activity's limit pauses it at once; a calm one
           // waits for the server, like a passed check (fail-safe).
           wind: [
@@ -94,7 +97,7 @@ export class ParkBoard {
           now: this.now(),
           windMaxAgeMinutes: day.windMaxAgeMinutes,
         }),
-        crew: day.duties
+        crew: duties
           .filter((d) => d.activityId === activity.id)
           .map((d) => ({ role: d.role, name: names.get(d.staffId) ?? '' })),
         savedOnPhone: here.some((c) => c.passed && c.status === 'pending'),

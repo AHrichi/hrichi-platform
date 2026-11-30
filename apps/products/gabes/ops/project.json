@@ -19,7 +19,9 @@
         "production": {},
         "development": {
           "command": "echo Service worker is disabled in development builds"
-        }
+        },
+        "local": {},
+        "demo": {}
       }
     },
     "serve": {
@@ -30,6 +32,9 @@
         },
         "development": {
           "buildTarget": "product-gabes-ops:esbuild:development"
+        },
+        "local": {
+          "buildTarget": "product-gabes-ops:esbuild:local"
         }
       },
       "defaultConfiguration": "development",
@@ -78,12 +83,56 @@
             }
           ],
           "outputHashing": "all",
-          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json"
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/ops/src/environments/environment.ts",
+              "with": "apps/products/gabes/ops/src/environments/environment.production.ts"
+            }
+          ]
         },
         "development": {
           "optimization": false,
           "extractLicenses": false,
           "sourceMap": true
+        },
+        "local": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/ops/src/environments/environment.ts",
+              "with": "apps/products/gabes/ops/src/environments/environment.local.ts"
+            }
+          ]
+        },
+        "demo": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json"
         }
       }
     }

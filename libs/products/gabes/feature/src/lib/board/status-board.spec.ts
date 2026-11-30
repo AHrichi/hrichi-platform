@@ -119,6 +119,27 @@ describe('status board', () => {
     expect(root.textContent).toContain('Waiting to send: 1');
   });
 
+  it('stops counting someone deactivated as on duty', async () => {
+    db = new ParkDatabase(`board-test-${++n}`);
+    remote = new DemoParkRemote();
+    await remote.setStaffActive('demo-staff-3', false);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(GABES_ROUTES),
+        { provide: PARK_REMOTE, useValue: remote },
+        { provide: PARK_DATABASE, useValue: db },
+      ],
+    });
+    TestBed.inject(PreferencesStore).setLanguage('en');
+    const harness = await RouterTestingHarness.create('/');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    await until(harness, () => root.querySelectorAll('article').length > 0);
+    const zipline = card(root, 'Zipline');
+    expect(zipline.textContent).toContain('Closed');
+    expect(zipline.textContent).toContain('Missing on duty: Rescuer.');
+    expect(zipline.textContent).not.toContain('Hamza T.');
+  });
+
   it('reads right to left in Arabic', async () => {
     const { root } = await open('ar');
     expect(document.documentElement.getAttribute('dir')).toBe('rtl');
