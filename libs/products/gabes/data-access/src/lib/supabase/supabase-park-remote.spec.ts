@@ -310,6 +310,86 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ).rejects.toMatchObject({ kind: 'rejected' });
   });
 
+  it('takes incident reports with private photos', async () => {
+    const name = `op4-${run}`;
+    const creds = await owner.createStaff({
+      fullName: 'Op',
+      signInName: name,
+      roleId: 'operator',
+    });
+    const operator = await signedIn(name, creds.temporaryPassword);
+    const id = crypto.randomUUID();
+    const path = `${id}/${crypto.randomUUID()}.jpg`;
+    // The smallest valid JPEG: start and end markers around nothing.
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer;
+    const report = {
+      id,
+      incident: {
+        id,
+        kind: 'injury' as const,
+        activityId: ZIPLINE,
+        occurredAt: new Date(Date.now() - 60_000).toISOString(),
+        description: 'Grazed hand at the landing',
+        personInvolved: 'A visitor',
+        firstAid: 'Dressed',
+        emergencyCalled: false,
+        photos: [path],
+        by: creds.staffId,
+      },
+      photos: [{ path, bytes }],
+    };
+    await operator.reportIncident(report);
+    await operator.reportIncident(report);
+
+    const mine = await operator.incidents();
+    expect(mine.incidents.map((i) => i.id)).toEqual([id]);
+    const all = await owner.incidents();
+    expect(all.incidents.map((i) => i.id)).toContain(id);
+
+    const url = await owner.incidentPhotoUrl(path);
+    const photo = await fetch(url);
+    expect(photo.status).toBe(200);
+    expect(new Uint8Array(await photo.arrayBuffer())).toEqual(
+      new Uint8Array(bytes),
+    );
+
+    // Someone else's report: no photo for this operator.
+    const other = crypto.randomUUID();
+    await owner.reportIncident({
+      id: other,
+      incident: {
+        ...report.incident,
+        id: other,
+        photos: [],
+        by: (await owner.me())?.staffId as string,
+      },
+      photos: [],
+    });
+    expect((await operator.incidents()).incidents.map((i) => i.id)).toEqual([
+      id,
+    ]);
+    await expect(
+      operator.reportIncident({
+        id: other,
+        incident: { ...report.incident, id: other, by: creds.staffId },
+        photos: [{ path: `${other}/${crypto.randomUUID()}.jpg`, bytes }],
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+
+    const me = await owner.me();
+    await owner.addIncidentNote({
+      id: crypto.randomUUID(),
+      incidentId: id,
+      note: 'Rider fine; landing mat replaced',
+      closes: true,
+      at: new Date().toISOString(),
+      by: me?.staffId as string,
+    });
+    expect((await operator.incidents()).notes.map((n) => n.closes)).toEqual([
+      true,
+    ]);
+  });
+
   it('never leaves the park without an active owner', async () => {
     const me = await owner.me();
     const owners = (await owner.staffList()).filter(

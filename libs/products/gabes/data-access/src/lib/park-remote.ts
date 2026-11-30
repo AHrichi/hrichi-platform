@@ -3,6 +3,8 @@ import type {
   ActivitySetting,
   EquipmentCheck,
   EquipmentItem,
+  Incident,
+  IncidentNote,
   InspectionPlan,
   InspectionRecord,
   Credentials,
@@ -38,6 +40,25 @@ export interface ParkRegister {
   readonly equipmentChecks: readonly EquipmentCheck[];
   readonly plans: readonly InspectionPlan[];
   readonly inspections: readonly InspectionRecord[];
+}
+
+/** A photo of a report, ready to send: its path and its JPEG bytes. */
+export interface IncidentPhoto {
+  readonly path: string;
+  readonly bytes: ArrayBuffer;
+}
+
+/** A report with its photos: what the phone keeps until it's sent. */
+export interface IncidentReport {
+  /** The incident's id. */
+  readonly id: string;
+  readonly incident: Incident;
+  readonly photos: readonly IncidentPhoto[];
+}
+
+export interface IncidentLog {
+  readonly incidents: readonly Incident[];
+  readonly notes: readonly IncidentNote[];
 }
 
 export type EquipmentInput = Omit<EquipmentItem, 'id' | 'retired'> & {
@@ -93,6 +114,13 @@ export interface ParkRemote {
   recordEquipmentCheck(check: EquipmentCheck): Promise<void>;
   savePlan(plan: PlanInput): Promise<InspectionPlan>;
   recordInspection(record: InspectionRecord): Promise<void>;
+  /** The reports this person may read (their own, or all with incidents.manage). */
+  incidents(): Promise<IncidentLog>;
+  /** The report first, then its photos; each stored once. */
+  reportIncident(report: IncidentReport): Promise<void>;
+  /** A link to show a photo; it may expire. */
+  incidentPhotoUrl(path: string): Promise<string>;
+  addIncidentNote(note: IncidentNote): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

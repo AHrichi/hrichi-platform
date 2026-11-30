@@ -4,6 +4,9 @@ import {
   type EquipmentCheck,
   type EquipmentItem,
   type EquipmentKind,
+  type Incident,
+  type IncidentKind,
+  type IncidentNote,
   type InspectionKind,
   type InspectionPlan,
   type InspectionRecord,
@@ -28,6 +31,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   ActivityInput,
   EquipmentInput,
+  IncidentLog,
+  IncidentReport,
   NewStaff,
   ParkDay,
   ParkRegister,
@@ -388,6 +393,123 @@ export class SupabaseParkRemote implements ParkRemote {
     );
   }
 
+  async incidents(): Promise<IncidentLog> {
+    const db = await this.client();
+    const [incidents, notes] = await Promise.all([
+      callPostgrest(
+        db
+          .from('incident')
+          .select(
+            'id, kind, activity_id, occurred_at, description, person_involved, first_aid, emergency_called, photos, reported_by',
+          )
+          .order('occurred_at', { ascending: false }),
+      ),
+      callPostgrest(
+        db
+          .from('incident_note')
+          .select('id, incident_id, note, closes, at, recorded_by')
+          .order('at'),
+      ),
+    ]);
+    return {
+      incidents: (incidents as IncidentRow[]).map(toIncident),
+      notes: (
+        notes as {
+          id: string;
+          incident_id: string;
+          note: string;
+          closes: boolean;
+          at: string;
+          recorded_by: string;
+        }[]
+      ).map((n) => ({
+        id: n.id,
+        incidentId: n.incident_id,
+        note: n.note,
+        closes: n.closes,
+        at: iso(n.at),
+        by: n.recorded_by,
+      })),
+    };
+  }
+
+  /**
+   * The report first (the photo policy checks who wrote it), then each
+   * photo. Both are idempotent, so a retry after a lost reply is safe.
+   */
+  async reportIncident(report: IncidentReport): Promise<void> {
+    const db = await this.client();
+    const i = report.incident;
+    await callPostgrest(
+      db.from('incident').upsert(
+        {
+          id: i.id,
+          kind: i.kind,
+          activity_id: i.activityId,
+          occurred_at: i.occurredAt,
+          description: i.description,
+          person_involved: i.personInvolved,
+          first_aid: i.firstAid,
+          emergency_called: i.emergencyCalled,
+          photos: i.photos,
+          reported_by: i.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+    for (const photo of report.photos) {
+      let reply: { error: { message: string; statusCode?: string } | null };
+      try {
+        reply = (await db.storage
+          .from(PHOTO_BUCKET)
+          .upload(photo.path, photo.bytes, {
+            contentType: 'image/jpeg',
+            upsert: false,
+          })) as typeof reply;
+      } catch (error) {
+        throw new RemoteError('offline', String(error));
+      }
+      const error = reply.error;
+      // Already there from an earlier try: that photo is done.
+      if (error && !/already exists|duplicate/i.test(error.message)) {
+        throw new RemoteError(
+          /fetch|network|load failed/i.test(error.message)
+            ? 'offline'
+            : 'rejected',
+          error.message,
+        );
+      }
+    }
+  }
+
+  async incidentPhotoUrl(path: string): Promise<string> {
+    const db = await this.client();
+    const { data, error } = await db.storage
+      .from(PHOTO_BUCKET)
+      .createSignedUrl(path, 3600);
+    if (error || !data) {
+      throw new RemoteError('rejected', error?.message ?? 'no-url');
+    }
+    return data.signedUrl;
+  }
+
+  async addIncidentNote(note: IncidentNote): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('incident_note').upsert(
+        {
+          id: note.id,
+          incident_id: note.incidentId,
+          note: note.note,
+          closes: note.closes,
+          at: note.at,
+          recorded_by: note.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
   async activitySettings(): Promise<readonly ActivitySetting[]> {
     const db = await this.client();
     const rows = (await callPostgrest(
@@ -507,6 +629,36 @@ export class SupabaseParkRemote implements ParkRemote {
     if (reply.error) throw await functionError(reply.error);
     return reply.data as Credentials;
   }
+}
+
+const PHOTO_BUCKET = 'incident-photos';
+
+interface IncidentRow {
+  id: string;
+  kind: IncidentKind;
+  activity_id: string | null;
+  occurred_at: string;
+  description: string;
+  person_involved: string | null;
+  first_aid: string | null;
+  emergency_called: boolean;
+  photos: string[];
+  reported_by: string;
+}
+
+function toIncident(r: IncidentRow): Incident {
+  return {
+    id: r.id,
+    kind: r.kind,
+    activityId: r.activity_id,
+    occurredAt: iso(r.occurred_at),
+    description: r.description,
+    personInvolved: r.person_involved,
+    firstAid: r.first_aid,
+    emergencyCalled: r.emergency_called,
+    photos: r.photos,
+    by: r.reported_by,
+  };
 }
 
 const EQUIPMENT_COLUMNS =

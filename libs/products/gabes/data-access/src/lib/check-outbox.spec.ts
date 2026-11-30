@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { type CheckEvent, SAMPLE_IDS } from '@ah/products/gabes/domain';
-import { CheckOutbox, WindOutbox } from './check-outbox';
+import { CheckOutbox, IncidentOutbox, WindOutbox } from './check-outbox';
 import { DemoParkRemote } from './demo-park-remote';
 import { ParkDatabase } from './park-database';
 import type { ParkRemote } from './park-remote';
@@ -56,6 +56,10 @@ const UNUSED: ParkRemote = {
   recordEquipmentCheck: reject,
   savePlan: reject,
   recordInspection: reject,
+  incidents: reject,
+  reportIncident: reject,
+  incidentPhotoUrl: reject,
+  addIncidentNote: reject,
 };
 
 let db: ParkDatabase;
@@ -260,5 +264,46 @@ describe('DemoParkRemote activities', () => {
     expect(
       (await remote.activitySettings()).find((a) => a.id === made.id)?.active,
     ).toBe(false);
+  });
+});
+
+describe('IncidentOutbox', () => {
+  it('keeps a report and its photos on the phone with no signal, then sends them', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const outbox = new IncidentOutbox(db, remote, clock);
+    remote.setOnline(false);
+    const id = 'f5000000-0000-4000-8000-000000000001';
+    const path = `${id}/f6000000-0000-4000-8000-000000000001.jpg`;
+    const report = {
+      id,
+      incident: {
+        id,
+        kind: 'injury' as const,
+        activityId: SAMPLE_IDS.zipline,
+        occurredAt: NOW.toISOString(),
+        description: 'Grazed hand at the landing',
+        personInvolved: null,
+        firstAid: 'Dressed',
+        emergencyCalled: false,
+        photos: [path],
+        by: 'demo-staff-1',
+      },
+      photos: [
+        { path, bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer },
+      ],
+    };
+    await outbox.save(report);
+    expect(await outbox.flush()).toMatchObject({ sent: 0, pending: 1 });
+    const kept = (await outbox.waiting())[0];
+    expect(new Uint8Array(kept?.photos[0]?.bytes as ArrayBuffer)).toEqual(
+      new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+    );
+
+    remote.setOnline(true);
+    expect(await outbox.flush()).toMatchObject({ sent: 1, pending: 0 });
+    expect((await remote.incidents()).incidents.map((i) => i.id)).toEqual([id]);
+    expect(await remote.incidentPhotoUrl(path)).toBe(
+      'data:image/jpeg;base64,/9j/2Q==',
+    );
   });
 });

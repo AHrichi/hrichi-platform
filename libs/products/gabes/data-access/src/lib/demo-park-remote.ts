@@ -2,6 +2,8 @@ import {
   type Activity,
   type EquipmentCheck,
   type EquipmentItem,
+  type Incident,
+  type IncidentNote,
   type InspectionPlan,
   type InspectionRecord,
   sampleRegister,
@@ -23,6 +25,8 @@ import {
 import type {
   ActivityInput,
   EquipmentInput,
+  IncidentLog,
+  IncidentReport,
   NewStaff,
   ParkDay,
   ParkRegister,
@@ -45,6 +49,11 @@ export class DemoParkRemote implements ParkRemote {
   private settings: ActivitySetting[];
   private kept: ParkRegister;
   private nextId = 0;
+  private log: { incidents: Incident[]; notes: IncidentNote[] } = {
+    incidents: [],
+    notes: [],
+  };
+  private photoBytes = new Map<string, ArrayBuffer>();
   private nextActivity = 0;
 
   constructor(
@@ -210,6 +219,40 @@ export class DemoParkRemote implements ParkRemote {
       inspections: [...this.kept.inspections, record],
     };
     this.day = { ...this.day, inspections: this.kept.inspections };
+  }
+
+  async incidents(): Promise<IncidentLog> {
+    return this.log;
+  }
+
+  async reportIncident(report: IncidentReport): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (!this.log.incidents.some((i) => i.id === report.id)) {
+      this.log = {
+        ...this.log,
+        incidents: [...this.log.incidents, report.incident],
+      };
+    }
+    for (const photo of report.photos) {
+      this.photoBytes.set(photo.path, photo.bytes);
+    }
+  }
+
+  /** A data URL: the demo has no storage to sign links for. */
+  async incidentPhotoUrl(path: string): Promise<string> {
+    const bytes = this.photoBytes.get(path);
+    if (!bytes) throw new RemoteError('rejected', 'not-found');
+    let text = '';
+    for (const b of new Uint8Array(bytes)) text += String.fromCharCode(b);
+    return `data:image/jpeg;base64,${btoa(text)}`;
+  }
+
+  async addIncidentNote(note: IncidentNote): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.log.notes.some((n) => n.id === note.id)) return;
+    this.log = { ...this.log, notes: [...this.log.notes, note] };
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {
