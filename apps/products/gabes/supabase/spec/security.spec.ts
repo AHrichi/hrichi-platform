@@ -715,3 +715,85 @@ describe('the backup log', () => {
     });
   });
 });
+
+describe('activity settings', () => {
+  const insertActivity = `
+    insert into public.activity (kind, name, required_crew, wind_sensitive, wind_limit_kmh)
+    values ($1, $2::jsonb, $3::text[], $4, $5) returning id`;
+  const names = JSON.stringify({ ar: 'تسلّق', fr: 'Escalade', en: 'Climbing' });
+
+  it('are changed with activities.manage only', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.error(insertActivity, [
+          'climbing',
+          names,
+          '{instructor}',
+          false,
+          null,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.count(
+          `update public.activity set active = false where id = $1`,
+          [ZIPLINE],
+        ),
+      ).toBe(0);
+
+      await s.as(OWNER);
+      const [made] = await s.rows<{ id: string }>(insertActivity, [
+        'climbing',
+        names,
+        '{instructor}',
+        false,
+        null,
+      ]);
+      expect(made?.id).toBeTruthy();
+      expect(
+        await s.count(
+          `update public.activity set active = false where id = $1`,
+          [ZIPLINE],
+        ),
+      ).toBe(1);
+    });
+  });
+
+  it('keep a name in every language, a post, and a sane wind limit', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      const blankFr = JSON.stringify({ ar: 'تسلّق', fr: ' ', en: 'Climbing' });
+      expect(
+        await s.error(insertActivity, [
+          'climbing',
+          blankFr,
+          '{instructor}',
+          false,
+          null,
+        ]),
+      ).toMatch(/activity_names_filled/);
+      expect(
+        await s.error(insertActivity, ['climbing', names, '{}', false, null]),
+      ).toMatch(/activity_needs_crew/);
+      expect(
+        await s.error(insertActivity, [
+          'zipline',
+          names,
+          '{rescuer}',
+          true,
+          500,
+        ]),
+      ).toMatch(/activity_wind_limit_max/);
+    });
+  });
+
+  it('start active', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const rows = await s.rows<{ active: boolean }>(
+        'select active from public.activity',
+      );
+      expect(rows.every((r) => r.active)).toBe(true);
+    });
+  });
+});
