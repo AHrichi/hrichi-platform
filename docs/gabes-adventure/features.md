@@ -1,6 +1,6 @@
 # Gabes Adventure: feature list
 
-> Status: **Draft for the owner** · 2026-11-30 · Replaces the missing plan file as the starting scope.
+> Status: **Agreed by the owner** (priorities confirmed 2026-11-30) · The starting scope; there is no separate plan file.
 > Priority: **Must** = needed to open with the app · **Later** = V1, after launch · **V2** = client side.
 > "EN 15567-2" refers to the ropes-course operation standard; the clauses named are the ones visible in its free preview (see [the review](architecture-review.md), §2).
 
