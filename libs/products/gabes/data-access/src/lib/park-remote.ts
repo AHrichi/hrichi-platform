@@ -1,0 +1,33 @@
+import type {
+  Activity,
+  CheckEvent,
+  Duty,
+  Staff,
+  WindReading,
+} from '@ah/products/gabes/domain';
+
+/** Everything the status board needs for today. */
+export interface ParkDay {
+  readonly activities: readonly Activity[];
+  readonly staff: readonly Staff[];
+  readonly duties: readonly Duty[];
+  readonly checks: readonly CheckEvent[];
+  readonly wind: readonly WindReading[];
+  readonly windMaxAgeMinutes: number;
+}
+
+/**
+ * The app's one way to the server (the same port shape as Greenhouse's,
+ * ADR-0026). A Supabase adapter and a demo adapter implement it, and the
+ * screens never know which one they hold.
+ */
+export interface ParkRemote {
+  /** True for the demo: the screens say the data is made up. */
+  readonly isDemo: boolean;
+  today(): Promise<ParkDay>;
+  /**
+   * Stores a check once, however many times it is sent: its id is made on
+   * the phone (review §3.2).
+   */
+  recordCheck(check: CheckEvent): Promise<void>;
+}
