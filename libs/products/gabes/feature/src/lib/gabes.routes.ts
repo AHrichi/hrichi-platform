@@ -73,6 +73,26 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            path: 'incidents',
+            loadComponent: () =>
+              import('./incidents/incidents-screen').then(
+                (m) => m.IncidentsScreen,
+              ),
+          },
+          {
+            path: 'incidents/new',
+            canActivate: [allowedTo('checks.record')],
+            loadComponent: () =>
+              import('./incidents/report-screen').then((m) => m.ReportScreen),
+          },
+          {
+            path: 'incidents/:id',
+            loadComponent: () =>
+              import('./incidents/incident-screen').then(
+                (m) => m.IncidentScreen,
+              ),
+          },
+          {
             path: 'admin/activities',
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>

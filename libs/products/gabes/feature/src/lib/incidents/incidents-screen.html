@@ -1,0 +1,68 @@
+@let t = i18n.t();
+@let n = t.incident;
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+@if (session.can('checks.record')) {
+  <div class="toolbar">
+    <a ahButton routerLink="/incidents/new">{{ n.report }}</a>
+  </div>
+}
+
+<p class="message" role="status">{{ message() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  @if (!session.can('incidents.manage')) {
+    <p class="hint">{{ n.onlyMine }}</p>
+  }
+  @if (rows().length === 0) {
+    <p class="empty">{{ n.none }}</p>
+  }
+  <ul class="cards">
+    @for (row of rows(); track row.incident.id) {
+      <li
+        class="card"
+        [attr.data-state]="
+          row.waiting ? 'waiting' : row.closed ? 'closed' : row.incident.kind
+        "
+      >
+        <article [attr.aria-labelledby]="'incident-' + row.incident.id">
+          <div class="head">
+            <h2 [id]="'incident-' + row.incident.id">
+              @if (row.waiting) {
+                {{ n.kinds[row.incident.kind] }}
+              } @else {
+                <a [routerLink]="['/incidents', row.incident.id]">{{
+                  n.kinds[row.incident.kind]
+                }}</a>
+              }
+            </h2>
+            @if (row.waiting) {
+              <ah-badge variant="info" [dot]="true">{{ n.waiting }}</ah-badge>
+            } @else if (row.closed) {
+              <ah-badge variant="neutral">{{ n.closed }}</ah-badge>
+            } @else {
+              <ah-badge [variant]="variant(row)" [dot]="true">{{
+                n.open
+              }}</ah-badge>
+            }
+          </div>
+          <p class="meta">
+            {{ view.where(row.incident) }} · {{ view.when(row.incident) }}
+          </p>
+          <p class="said">{{ row.incident.description }}</p>
+          @if (row.incident.photos.length > 0) {
+            <p class="meta">
+              {{ n.photoCount(i18n.num(row.incident.photos.length)) }}
+            </p>
+          }
+        </article>
+      </li>
+    }
+  </ul>
+}

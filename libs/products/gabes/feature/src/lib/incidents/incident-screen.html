@@ -1,0 +1,117 @@
+@let t = i18n.t();
+@let n = t.incident;
+<p class="back">
+  <a routerLink="/incidents">{{ n.back }}</a>
+</p>
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else if (incident(); as i) {
+  <article class="report" aria-labelledby="incident-title">
+    <div class="head">
+      <h1 id="incident-title">{{ n.kinds[i.kind] }}</h1>
+      @if (closed()) {
+        <ah-badge variant="neutral">{{ n.closed }}</ah-badge>
+      } @else {
+        <ah-badge [variant]="variant()" [dot]="true">{{ n.open }}</ah-badge>
+      }
+    </div>
+    <p class="meta">{{ view.where(i) }} · {{ view.when(i) }}</p>
+    @if (staffName(i.by); as who) {
+      <p class="meta">{{ n.reportedBy(who) }}</p>
+    }
+    <p class="said">{{ i.description }}</p>
+    <ul class="facts">
+      @if (i.personInvolved) {
+        <li>{{ n.personWas(i.personInvolved) }}</li>
+      }
+      @if (i.firstAid) {
+        <li>{{ n.firstAidWas(i.firstAid) }}</li>
+      }
+      @if (i.emergencyCalled) {
+        <li>{{ n.emergencyWas }}</li>
+      }
+    </ul>
+    @if (photos().length > 0) {
+      <ul class="photos">
+        @for (p of photos(); track p.path; let k = $index) {
+          <li>
+            @if (p.url) {
+              <a [href]="p.url" target="_blank" rel="noopener">
+                <img [src]="p.url" [alt]="n.photoAlt(i18n.num(k + 1))" />
+              </a>
+            } @else {
+              <span class="placeholder">{{ n.photoAlt(i18n.num(k + 1)) }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </article>
+
+  <section class="follow-ups" aria-labelledby="follow-ups-title">
+    <h2 id="follow-ups-title">{{ n.followUps }}</h2>
+    @if (notes().length === 0) {
+      <p class="empty">{{ n.noFollowUps }}</p>
+    } @else {
+      <ol class="notes">
+        @for (note of notes(); track note.id) {
+          <li>
+            <p class="meta">
+              @if (staffName(note.by); as who) {
+                {{ n.noteBy(who, i18n.time(note.at)) }}
+              } @else {
+                {{ i18n.time(note.at) }}
+              }
+              @if (note.closes) {
+                · <strong>{{ n.closed }}</strong>
+              }
+            </p>
+            <p class="said">{{ note.note }}</p>
+          </li>
+        }
+      </ol>
+    }
+
+    <p class="message" role="status">{{ message() }}</p>
+    @if (failure()) {
+      <p class="problem" role="alert">{{ failure() }}</p>
+    }
+
+    @if (session.can('incidents.manage') && !closed()) {
+      <form class="check" (submit)="addNote($event)" novalidate>
+        <div class="field wide">
+          <label for="incident-note">{{ n.note }}</label>
+          <textarea
+            id="incident-note"
+            rows="3"
+            [value]="note()"
+            [attr.aria-invalid]="noteProblem() ? 'true' : null"
+            [attr.aria-describedby]="noteProblem() ? 'note-problem' : null"
+            (input)="note.set(value($event))"
+          ></textarea>
+          @if (noteProblem()) {
+            <p id="note-problem" class="problem" role="alert">
+              {{ noteProblem() }}
+            </p>
+          }
+        </div>
+        <label class="check-row">
+          <input
+            type="checkbox"
+            [checked]="closes()"
+            (change)="closes.set(checked($event))"
+          />
+          {{ n.closes }}
+        </label>
+        <div class="actions">
+          <button ahButton type="submit" [disabled]="busy()">
+            {{ n.saveNote }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+} @else {
+  <p class="problem" role="alert">{{ failure() || n.notFound }}</p>
+}

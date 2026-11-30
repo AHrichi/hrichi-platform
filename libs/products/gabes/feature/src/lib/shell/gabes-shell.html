@@ -29,6 +29,13 @@
       >
         {{ t.app.inspections }}
       </a>
+      <a
+        routerLink="/incidents"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.incidents }}
+      </a>
       @if (session.can('rota.manage')) {
         <a
           routerLink="/rota"

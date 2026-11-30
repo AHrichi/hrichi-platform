@@ -1,6 +1,9 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import {
   CheckOutbox,
+  IncidentOutbox,
+  type IncidentReport,
+  type IncidentRow,
   type OutboxRow,
   WindOutbox,
   type WindRow,
@@ -21,6 +24,7 @@ const RETRY_MS = 30_000;
 export class CheckSync {
   private readonly checks: CheckOutbox;
   private readonly wind: WindOutbox;
+  private readonly reports: IncidentOutbox;
   private readonly sentListeners: (() => void)[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
@@ -29,12 +33,15 @@ export class CheckSync {
   readonly waiting = signal<readonly OutboxRow[]>([]);
   /** Gust readings not yet on the server, oldest first. */
   readonly waitingWind = signal<readonly WindRow[]>([]);
+  /** Incident reports not yet on the server, photos and all. */
+  readonly waitingIncidents = signal<readonly IncidentRow[]>([]);
 
   constructor() {
     const db = inject(PARK_DATABASE);
     const remote = inject(PARK_REMOTE);
     this.checks = new CheckOutbox(db, remote);
     this.wind = new WindOutbox(db, remote);
+    this.reports = new IncidentOutbox(db, remote);
     const onOnline = () => void this.flush();
     globalThis.addEventListener?.('online', onOnline);
     inject(DestroyRef).onDestroy(() => {
@@ -48,7 +55,8 @@ export class CheckSync {
   pendingCount(): number {
     return (
       this.waiting().filter((r) => r.status === 'pending').length +
-      this.waitingWind().filter((r) => r.status === 'pending').length
+      this.waitingWind().filter((r) => r.status === 'pending').length +
+      this.waitingIncidents().filter((r) => r.status === 'pending').length
     );
   }
 
@@ -71,6 +79,13 @@ export class CheckSync {
     void this.flush();
   }
 
+  /** Saves an incident report, photos included, on the phone first. */
+  async saveIncident(report: IncidentReport): Promise<void> {
+    await this.reports.save(report);
+    await this.refresh();
+    void this.flush();
+  }
+
   /**
    * Never throws: an event that can't go now stays saved and waits for the
    * next try. Only a broken phone database (storage full or blocked) ends
@@ -79,12 +94,13 @@ export class CheckSync {
   async flush(): Promise<void> {
     if (this.destroyed) return;
     try {
-      const [checks, wind] = await Promise.all([
+      const [checks, wind, reports] = await Promise.all([
         this.checks.flush(),
         this.wind.flush(),
+        this.reports.flush(),
       ]);
       await this.refresh();
-      if (checks.sent + wind.sent > 0) {
+      if (checks.sent + wind.sent + reports.sent > 0) {
         for (const listener of this.sentListeners) listener();
       }
     } catch (error) {
@@ -97,13 +113,21 @@ export class CheckSync {
     this.sentListeners.push(listener);
   }
 
+  /** For a screen that listens only while it's open. */
+  stopWhenSent(listener: () => void): void {
+    const i = this.sentListeners.indexOf(listener);
+    if (i >= 0) this.sentListeners.splice(i, 1);
+  }
+
   private async refresh(): Promise<void> {
-    const [checks, wind] = await Promise.all([
+    const [checks, wind, reports] = await Promise.all([
       this.checks.waiting(),
       this.wind.waiting(),
+      this.reports.waiting(),
     ]);
     this.waiting.set(checks);
     this.waitingWind.set(wind);
+    this.waitingIncidents.set(reports);
     if (this.pendingCount() > 0) this.startTimer();
     else this.stopTimer();
   }

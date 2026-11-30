@@ -1,0 +1,181 @@
+@let t = i18n.t();
+@let n = t.incident;
+@let d = draft();
+@let lang = i18n.lang();
+<h1>{{ n.report }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+<form class="activity form" (submit)="save($event)" novalidate>
+  <fieldset
+    class="names"
+    [attr.aria-invalid]="hasProblem('missing-kind') ? 'true' : null"
+    [attr.aria-describedby]="hasProblem('missing-kind') ? 'kind-problem' : null"
+    tabindex="-1"
+  >
+    <legend>{{ n.kind }}</legend>
+    <div class="choices">
+      @for (k of kinds; track k) {
+        <label class="choice" [attr.data-kind]="k">
+          <input
+            type="radio"
+            name="incident-kind"
+            [checked]="d.kind === k"
+            (change)="patch({ kind: k })"
+          />
+          {{ n.kinds[k] }}
+        </label>
+      }
+    </div>
+    @if (hasProblem('missing-kind')) {
+      <p id="kind-problem" class="problem">{{ n.missingKind }}</p>
+    }
+  </fieldset>
+
+  <div class="posts">
+    <div class="field">
+      <label for="incident-where">{{ n.activity }}</label>
+      <select id="incident-where" (change)="setActivity(value($event))">
+        <option value="" [selected]="d.activityId === null">
+          {{ n.elsewhere }}
+        </option>
+        @for (a of activities(); track a.id) {
+          <option [value]="a.id" [selected]="a.id === d.activityId">
+            {{ a.name[lang] }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="incident-when">{{ n.when }}</label>
+      <input
+        id="incident-when"
+        type="datetime-local"
+        dir="ltr"
+        [max]="now()"
+        [value]="d.occurredAt"
+        [attr.aria-invalid]="
+          hasProblem('bad-time') || hasProblem('future-time') ? 'true' : null
+        "
+        [attr.aria-describedby]="
+          hasProblem('bad-time') || hasProblem('future-time')
+            ? 'when-problem'
+            : null
+        "
+        (input)="patch({ occurredAt: value($event) })"
+      />
+      @if (hasProblem('bad-time') || hasProblem('future-time')) {
+        <p id="when-problem" class="problem">
+          {{ hasProblem('bad-time') ? n.badTime : n.futureTime }}
+        </p>
+      }
+    </div>
+  </div>
+
+  @if (d.activityId !== null) {
+    <label class="check-row">
+      <input
+        type="checkbox"
+        [checked]="d.closeActivity"
+        (change)="patch({ closeActivity: checked($event) })"
+      />
+      {{ n.closeActivity }}
+    </label>
+  }
+
+  <div class="field wide">
+    <label for="incident-what">{{ n.description }}</label>
+    <textarea
+      id="incident-what"
+      rows="4"
+      [value]="d.description"
+      [attr.aria-invalid]="hasProblem('missing-description') ? 'true' : null"
+      [attr.aria-describedby]="
+        hasProblem('missing-description') ? 'what-problem' : null
+      "
+      (input)="patch({ description: value($event) })"
+    ></textarea>
+    @if (hasProblem('missing-description')) {
+      <p id="what-problem" class="problem">{{ n.missingDescription }}</p>
+    }
+  </div>
+
+  <div class="field wide">
+    <label for="incident-who">{{ n.person }}</label>
+    <input
+      id="incident-who"
+      type="text"
+      aria-describedby="incident-who-hint"
+      [value]="d.personInvolved"
+      (input)="patch({ personInvolved: value($event) })"
+    />
+    <p id="incident-who-hint" class="hint">{{ n.personHint }}</p>
+  </div>
+
+  <div class="field wide">
+    <label for="incident-aid">{{ n.firstAid }}</label>
+    <textarea
+      id="incident-aid"
+      rows="2"
+      [value]="d.firstAid"
+      (input)="patch({ firstAid: value($event) })"
+    ></textarea>
+  </div>
+
+  <label class="check-row">
+    <input
+      type="checkbox"
+      [checked]="d.emergencyCalled"
+      (change)="patch({ emergencyCalled: checked($event) })"
+    />
+    {{ n.emergency }}
+  </label>
+
+  <div class="field wide">
+    <label for="incident-photos">{{ n.photos }}</label>
+    <input
+      id="incident-photos"
+      class="file"
+      type="file"
+      accept="image/*"
+      capture="environment"
+      multiple
+      aria-describedby="incident-photos-hint"
+      [disabled]="full() || preparing()"
+      (change)="addPhotos($event)"
+    />
+    <p id="incident-photos-hint" class="hint">{{ n.photoHint }}</p>
+    @if (preparing()) {
+      <p role="status">{{ n.preparing }}</p>
+    }
+    @if (photoProblem()) {
+      <p class="problem" role="alert">{{ photoProblem() }}</p>
+    }
+    @if (photos().length > 0) {
+      <ul class="photos">
+        @for (p of photos(); track p.id; let i = $index) {
+          <li>
+            <img [src]="p.url" [alt]="n.photoAlt(i18n.num(i + 1))" />
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="removePhoto(p)"
+            >
+              {{ n.removePhoto(i18n.num(i + 1)) }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (failure()) {
+    <p class="problem" role="alert">{{ failure() }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="busy() || preparing()">
+      {{ n.save }}
+    </button>
+    <a ahButton="ghost" routerLink="/incidents">{{ n.cancel }}</a>
+  </div>
+</form>
