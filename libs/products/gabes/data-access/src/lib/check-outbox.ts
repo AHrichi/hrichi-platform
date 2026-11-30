@@ -1,6 +1,11 @@
-import type { CheckEvent, WindReading } from '@ah/products/gabes/domain';
+import type {
+  CheckEvent,
+  DoorCount,
+  WindReading,
+} from '@ah/products/gabes/domain';
 import { Outbox } from './outbox';
 import type {
+  DoorRow,
   IncidentRow,
   OutboxRow,
   ParkDatabase,
@@ -49,6 +54,30 @@ export class IncidentOutbox extends Outbox<IncidentReport> {
       now,
     );
   }
+}
+
+/**
+ * Door counts wait on the phone until they're sent: tapping +1 at the
+ * cinema gate must never wait for the network.
+ */
+export class DoorOutbox extends Outbox<DoorCount> {
+  constructor(
+    db: ParkDatabase,
+    remote: ParkRemote,
+    now: () => Date = () => new Date(),
+  ) {
+    super(db.doorOutbox, (c) => remote.recordDoorCount(c), toDoor, now);
+  }
+}
+
+function toDoor(row: DoorRow): DoorCount {
+  return {
+    id: row.id,
+    screeningId: row.screeningId,
+    delta: row.delta,
+    at: row.at,
+    by: row.by,
+  };
 }
 
 function toReport(row: IncidentRow): IncidentReport {

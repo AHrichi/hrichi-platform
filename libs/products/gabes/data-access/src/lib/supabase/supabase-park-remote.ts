@@ -18,6 +18,9 @@ import {
   type ChecklistKind,
   type CheckKind,
   type Credentials,
+  type DoorCount,
+  type Screening,
+  type ScreeningInput,
   type Drill,
   type EmergencyPlan,
   type Duty,
@@ -42,6 +45,7 @@ import type {
   ParkRegister,
   ParkRemote,
   PlanInput,
+  ScreeningLog,
 } from '../park-remote';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from './postgrest';
@@ -545,6 +549,85 @@ export class SupabaseParkRemote implements ParkRemote {
     );
   }
 
+  async screenings(): Promise<ScreeningLog> {
+    const db = await this.client();
+    const [screenings, counts] = await Promise.all([
+      callPostgrest(
+        db.from('screening').select(SCREENING_COLUMNS).order('starts_at'),
+      ),
+      callPostgrest(
+        db
+          .from('door_count')
+          .select('id, screening_id, delta, at, recorded_by')
+          .order('at'),
+      ),
+    ]);
+    return {
+      screenings: (screenings as ScreeningRow[]).map(toScreening),
+      counts: (
+        counts as {
+          id: string;
+          screening_id: string;
+          delta: 1 | -1;
+          at: string;
+          recorded_by: string;
+        }[]
+      ).map((c) => ({
+        id: c.id,
+        screeningId: c.screening_id,
+        delta: c.delta,
+        at: iso(c.at),
+        by: c.recorded_by,
+      })),
+    };
+  }
+
+  async saveScreening(input: ScreeningInput): Promise<Screening> {
+    const db = await this.client();
+    const row = {
+      title: input.title,
+      starts_at: input.startsAt,
+      capacity: input.capacity,
+      licence_ref: input.licenceRef,
+      licence_note: input.licenceNote,
+    };
+    const query =
+      input.id === null
+        ? db.from('screening').insert(row)
+        : db.from('screening').update(row).eq('id', input.id);
+    const rows = (await callPostgrest(
+      query.select(SCREENING_COLUMNS),
+    )) as ScreeningRow[];
+    const saved = rows[0];
+    if (!saved) throw new RemoteError('rejected', 'not-allowed');
+    return toScreening(saved);
+  }
+
+  async setScreeningCancelled(id: string, cancelled: boolean): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('screening').update({ cancelled }).eq('id', id).select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  /** Inserted once: a resend is `on conflict do nothing`. */
+  async recordDoorCount(count: DoorCount): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('door_count').upsert(
+        {
+          id: count.id,
+          screening_id: count.screeningId,
+          delta: count.delta,
+          at: count.at,
+          recorded_by: count.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
   async incidents(): Promise<IncidentLog> {
     const db = await this.client();
     const [incidents, notes] = await Promise.all([
@@ -889,6 +972,31 @@ function toRecord(r: RecordRow): InspectionRecord {
 }
 
 /** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */
+const SCREENING_COLUMNS =
+  'id, title, starts_at, capacity, licence_ref, licence_note, cancelled';
+
+interface ScreeningRow {
+  id: string;
+  title: string;
+  starts_at: string;
+  capacity: number;
+  licence_ref: string | null;
+  licence_note: string | null;
+  cancelled: boolean;
+}
+
+function toScreening(r: ScreeningRow): Screening {
+  return {
+    id: r.id,
+    title: r.title,
+    startsAt: iso(r.starts_at),
+    capacity: r.capacity,
+    licenceRef: r.licence_ref,
+    licenceNote: r.licence_note,
+    cancelled: r.cancelled,
+  };
+}
+
 const QUALIFICATION_COLUMNS =
   'id, staff_id, kind, issued_on, valid_until, issuer, reference, withdrawn';
 

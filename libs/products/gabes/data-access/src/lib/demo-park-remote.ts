@@ -1,5 +1,11 @@
 import {
   type Activity,
+  type DoorCount,
+  doorProblem,
+  headcount,
+  sampleScreenings,
+  type Screening,
+  type ScreeningInput,
   addDays,
   type Drill,
   type EmergencyPlan,
@@ -39,6 +45,7 @@ import type {
   ParkRegister,
   ParkRemote,
   PlanInput,
+  ScreeningLog,
 } from './park-remote';
 import { RemoteError } from './remote-error';
 
@@ -64,6 +71,8 @@ export class DemoParkRemote implements ParkRemote {
   private nextActivity = 0;
   private plan: EmergencyPlan = SAMPLE_PLAN;
   private drillLog: Drill[];
+  private cinema: { screenings: Screening[]; counts: DoorCount[] };
+  private nextScreening = 0;
 
   constructor(
     now: () => Date = () => new Date(),
@@ -77,6 +86,7 @@ export class DemoParkRemote implements ParkRemote {
       inspections: register.inspections,
     };
     this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
+    this.cinema = sampleScreenings(now());
     // One made-up drill, five weeks ago, at the zip line.
     this.drillLog = [
       {
@@ -342,6 +352,58 @@ export class DemoParkRemote implements ParkRemote {
     }
     if (this.drillLog.some((d) => d.id === drill.id)) return;
     this.drillLog = [...this.drillLog, drill];
+  }
+
+  async screenings(): Promise<ScreeningLog> {
+    await this.wait();
+    this.ensureOnline();
+    return { ...this.cinema };
+  }
+
+  async saveScreening(input: ScreeningInput): Promise<Screening> {
+    await this.wait();
+    this.ensureOnline();
+    const existing = this.cinema.screenings.find((s) => s.id === input.id);
+    const saved: Screening = {
+      ...input,
+      id: existing?.id ?? `demo-screening-new-${++this.nextScreening}`,
+      cancelled: existing?.cancelled ?? false,
+    };
+    this.cinema = {
+      ...this.cinema,
+      screenings: existing
+        ? this.cinema.screenings.map((s) => (s.id === saved.id ? saved : s))
+        : [...this.cinema.screenings, saved],
+    };
+    return saved;
+  }
+
+  async setScreeningCancelled(id: string, cancelled: boolean): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.cinema = {
+      ...this.cinema,
+      screenings: this.cinema.screenings.map((s) =>
+        s.id === id ? { ...s, cancelled } : s,
+      ),
+    };
+  }
+
+  /** As the database's trigger does: licence, the day, the capacity. */
+  async recordDoorCount(count: DoorCount): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.cinema.counts.some((c) => c.id === count.id)) return;
+    const show = this.cinema.screenings.find((s) => s.id === count.screeningId);
+    if (!show) throw new RemoteError('rejected', 'not-found');
+    const problem = doorProblem(
+      show,
+      headcount(show.id, this.cinema.counts),
+      count.delta,
+      parkDay(new Date()),
+    );
+    if (problem) throw new RemoteError('rejected', `door-closed: ${problem}`);
+    this.cinema = { ...this.cinema, counts: [...this.cinema.counts, count] };
   }
 
   async activitySettings(): Promise<readonly ActivitySetting[]> {

@@ -66,6 +66,10 @@ const UNUSED: ParkRemote = {
   saveEmergencyPlan: reject,
   drills: reject,
   recordDrill: reject,
+  screenings: reject,
+  saveScreening: reject,
+  setScreeningCancelled: reject,
+  recordDoorCount: reject,
 };
 
 let db: ParkDatabase;

@@ -261,6 +261,45 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
       drill,
     ]);
 
+    // A movie night: planned by the owner, counted at the door by staff.
+    const show = await owner.saveScreening({
+      id: null,
+      title: 'Test film',
+      startsAt: new Date().toISOString(),
+      capacity: 1,
+      licenceRef: null,
+      licenceNote: null,
+    });
+    await expect(
+      operator.saveScreening({ ...show, title: 'Changed' }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    const inOne = {
+      id: crypto.randomUUID(),
+      screeningId: show.id,
+      delta: 1 as const,
+      at: new Date().toISOString(),
+      by: made.staffId,
+    };
+    await expect(operator.recordDoorCount(inOne)).rejects.toMatchObject({
+      kind: 'rejected',
+      message: expect.stringMatching(/no-licence/),
+    });
+    await owner.saveScreening({ ...show, licenceRef: 'L-TEST' });
+    await operator.recordDoorCount(inOne);
+    await operator.recordDoorCount(inOne);
+    await expect(
+      operator.recordDoorCount({ ...inOne, id: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/full/) });
+    const log = await operator.screenings();
+    expect(log.counts.filter((c) => c.screeningId === show.id)).toEqual([
+      inOne,
+    ]);
+    await owner.setScreeningCancelled(show.id, true);
+    expect(
+      (await operator.screenings()).screenings.find((s) => s.id === show.id)
+        ?.cancelled,
+    ).toBe(true);
+
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);
     expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);

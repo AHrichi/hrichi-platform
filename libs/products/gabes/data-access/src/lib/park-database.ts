@@ -1,4 +1,8 @@
-import type { CheckEvent, WindReading } from '@ah/products/gabes/domain';
+import type {
+  CheckEvent,
+  DoorCount,
+  WindReading,
+} from '@ah/products/gabes/domain';
 import type { IncidentReport } from './park-remote';
 import Dexie, { type Table } from 'dexie';
 
@@ -34,11 +38,15 @@ export type WindRow = Queued<WindReading>;
 /** An incident report, photos included, waiting on the phone. */
 export type IncidentRow = Queued<IncidentReport>;
 
+/** Someone in or out at the cinema door, waiting on the phone. */
+export type DoorRow = Queued<DoorCount>;
+
 /** The phone's own database: events wait here until they're sent. */
 export class ParkDatabase extends Dexie {
   outbox!: Table<OutboxRow, string>;
   windOutbox!: Table<WindRow, string>;
   incidentOutbox!: Table<IncidentRow, string>;
+  doorOutbox!: Table<DoorRow, string>;
 
   constructor(name = 'gabes-park') {
     super(name);
@@ -53,6 +61,12 @@ export class ParkDatabase extends Dexie {
       outbox: 'id, status, savedAt',
       windOutbox: 'id, status, savedAt',
       incidentOutbox: 'id, status, savedAt',
+    });
+    this.version(4).stores({
+      outbox: 'id, status, savedAt',
+      windOutbox: 'id, status, savedAt',
+      incidentOutbox: 'id, status, savedAt',
+      doorOutbox: 'id, status, savedAt',
     });
   }
 }

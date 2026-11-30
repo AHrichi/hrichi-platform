@@ -9,6 +9,9 @@ import type {
   InspectionRecord,
   Qualification,
   Credentials,
+  DoorCount,
+  Screening,
+  ScreeningInput,
   Drill,
   EmergencyPlan,
   Me,
@@ -48,6 +51,12 @@ export interface ParkRegister {
   readonly equipmentChecks: readonly EquipmentCheck[];
   readonly plans: readonly InspectionPlan[];
   readonly inspections: readonly InspectionRecord[];
+}
+
+/** Movie nights and their door counts. */
+export interface ScreeningLog {
+  readonly screenings: readonly Screening[];
+  readonly counts: readonly DoorCount[];
 }
 
 /** A photo of a report, ready to send: its path and its JPEG bytes. */
@@ -143,6 +152,13 @@ export interface ParkRemote {
   drills(): Promise<readonly Drill[]>;
   /** Stored once, however often it's sent: its id is made in the app. */
   recordDrill(drill: Drill): Promise<void>;
+  /** Every screening, with its door counts. */
+  screenings(): Promise<ScreeningLog>;
+  /** Adds a screening (no id) or changes one; needs `screenings.manage`. */
+  saveScreening(input: ScreeningInput): Promise<Screening>;
+  setScreeningCancelled(id: string, cancelled: boolean): Promise<void>;
+  /** Stored once, however often it's sent; refused past capacity. */
+  recordDoorCount(count: DoorCount): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

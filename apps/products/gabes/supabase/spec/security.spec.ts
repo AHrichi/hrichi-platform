@@ -1433,3 +1433,103 @@ describe('the drill log', () => {
     });
   });
 });
+
+describe('movie nights', () => {
+  const SHOW = 'f9000000-0000-4000-8000-000000000001';
+  const addShow = `
+    insert into public.screening (id, title, starts_at, capacity, licence_ref)
+    values ($1, 'Film', now(), $2, $3)`;
+  let n = 0;
+  const door = (s: Session, who: string, delta: 1 | -1, id?: string) =>
+    s.count(
+      `insert into public.door_count (id, screening_id, delta, at, recorded_by)
+       values ($1, $2, $3, now(), $4) on conflict (id) do nothing`,
+      [
+        id ?? `fa000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+        SHOW,
+        delta,
+        who,
+      ],
+    );
+  const doorError = (s: Session, who: string, delta: 1 | -1) =>
+    s.error(
+      `insert into public.door_count (id, screening_id, delta, at, recorded_by)
+       values ($1, $2, $3, now(), $4)`,
+      [
+        `fa000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+        SHOW,
+        delta,
+        who,
+      ],
+    );
+
+  it('are planned by owners and supervisors, read by all staff', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.error(addShow, [SHOW, 50, 'L-1'])).toMatch(
+        /row-level security/,
+      );
+      await s.as(SUPERVISOR);
+      expect(await s.count(addShow, [SHOW, 50, 'L-1'])).toBe(1);
+      expect(await s.error(addShow, [crypto.randomUUID(), 0, null])).toMatch(
+        /check constraint/,
+      );
+      expect(
+        await s.error('delete from public.screening where id = $1', [SHOW]),
+      ).toMatch(/permission denied/);
+      await s.as(OPERATOR);
+      expect(
+        await s.count(
+          'update public.screening set capacity = 999 where id = $1',
+          [SHOW],
+        ),
+      ).toBe(0);
+      expect(await s.rows('select capacity from public.screening')).toEqual([
+        { capacity: 50 },
+      ]);
+    });
+  });
+
+  it('count people in up to the capacity, and out while any are in', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(addShow, [SHOW, 2, 'L-1']);
+      await s.as(OPERATOR);
+      expect(await doorError(s, OPERATOR, -1)).toMatch(/door-closed: empty/);
+      const first = 'fa000000-0000-4000-8000-0000000000f1';
+      expect(await door(s, OPERATOR, 1, first)).toBe(1);
+      expect(await door(s, OPERATOR, 1)).toBe(1);
+      expect(await doorError(s, OPERATOR, 1)).toMatch(/door-closed: full/);
+      // A resend of a stored count is kept once, not refused as full.
+      expect(await door(s, OPERATOR, 1, first)).toBe(0);
+      expect(await door(s, OPERATOR, -1)).toBe(1);
+      expect(await door(s, OPERATOR, 1)).toBe(1);
+      expect(
+        await s.rows('select sum(delta)::int as inside from public.door_count'),
+      ).toEqual([{ inside: 2 }]);
+      expect(await s.error('delete from public.door_count')).toMatch(
+        /permission denied/,
+      );
+      // Only as yourself.
+      expect(await doorError(s, SUPERVISOR, -1)).toMatch(/row-level security/);
+    });
+  });
+
+  it('keep the doors shut without a licence, when cancelled, or another day', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(addShow, [SHOW, 50, null]);
+      expect(await doorError(s, OWNER, 1)).toMatch(/no-licence/);
+      await s.count(
+        `update public.screening set licence_ref = 'L-1', cancelled = true where id = $1`,
+        [SHOW],
+      );
+      expect(await doorError(s, OWNER, 1)).toMatch(/cancelled/);
+      await s.count(
+        `update public.screening set cancelled = false, starts_at = now() + interval '3 days' where id = $1`,
+        [SHOW],
+      );
+      expect(await doorError(s, OWNER, 1)).toMatch(/not-today/);
+    });
+  });
+});
