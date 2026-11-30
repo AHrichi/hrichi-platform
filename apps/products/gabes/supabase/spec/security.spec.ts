@@ -637,3 +637,58 @@ describe('the rota', () => {
     });
   });
 });
+
+describe('whoami', () => {
+  it('tells active staff who they are and what they may do', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const [me] = await s.rows<{
+        staff_id: string;
+        role_id: string;
+        permissions: string;
+      }>('select * from public.whoami()');
+      expect(me?.staff_id).toBe(OPERATOR);
+      expect(me?.role_id).toBe('operator');
+      expect(me?.permissions).toEqual(['checks.record', 'wind.record']);
+    });
+  });
+
+  it('tells anyone else nothing', async () => {
+    await scenario(async (s) => {
+      for (const user of [FORMER, STRANGER]) {
+        await s.as(user);
+        expect(await s.rows('select * from public.whoami()')).toEqual([]);
+      }
+      await s.as(null);
+      expect(await s.error('select * from public.whoami()')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+});
+
+describe('sign-in names', () => {
+  it('are unique, lower case and plain', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.count(
+          `update public.staff set sign_in_name = 'ines' where user_id = $1`,
+          [OPERATOR],
+        ),
+      ).toBe(1);
+      expect(
+        await s.error(
+          `update public.staff set sign_in_name = 'ines' where user_id = $1`,
+          [SUPERVISOR],
+        ),
+      ).toMatch(/duplicate key/);
+      expect(
+        await s.error(
+          `update public.staff set sign_in_name = 'Ines K' where user_id = $1`,
+          [SUPERVISOR],
+        ),
+      ).toMatch(/check constraint/);
+    });
+  });
+});
