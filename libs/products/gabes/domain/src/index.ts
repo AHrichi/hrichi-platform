@@ -3,6 +3,7 @@ export * from './lib/activity-settings';
 export * from './lib/checklist';
 export * from './lib/dates';
 export * from './lib/equipment';
+export * from './lib/incidents';
 export * from './lib/inspections';
 export * from './lib/models';
 export * from './lib/sample';

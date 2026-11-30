@@ -954,3 +954,129 @@ describe('the inspection planner', () => {
     });
   });
 });
+
+describe('incident reports', () => {
+  const MINE = 'f5000000-0000-4000-8000-000000000001';
+  const OWNERS = 'f5000000-0000-4000-8000-000000000002';
+  const PHOTO = 'f6000000-0000-4000-8000-000000000001';
+  const report = `
+    insert into public.incident (id, kind, activity_id, occurred_at, description, person_involved, reported_by)
+    values ($1, 'injury', $2, $3::timestamptz, 'Grazed hand', 'A visitor', $4)`;
+  const note = `
+    insert into public.incident_note (id, incident_id, note, closes, recorded_by)
+    values ($1, $2, 'Dressing changed, rider fine', true, $3)`;
+  const upload = `insert into storage.objects (bucket_id, name) values ('incident-photos', $1)`;
+  const earlier = '2026-11-30T09:00:00Z';
+
+  it('are read by their reporter and by incidents.manage only', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const sql = `${report} on conflict (id) do nothing`;
+      expect(await s.count(sql, [MINE, ZIPLINE, earlier, OPERATOR])).toBe(1);
+      expect(await s.count(sql, [MINE, ZIPLINE, earlier, OPERATOR])).toBe(0);
+      await s.as(OWNER);
+      await s.count(report, [OWNERS, ZIPLINE, earlier, OWNER]);
+
+      await s.as(OPERATOR);
+      expect(await s.rows('select id from public.incident')).toEqual([
+        { id: MINE },
+      ]);
+      await s.as(SUPERVISOR);
+      expect(await s.rows('select id from public.incident')).toHaveLength(2);
+      await s.as(STRANGER);
+      expect(await s.rows('select id from public.incident')).toEqual([]);
+      await s.as(null);
+      expect(await s.error('select id from public.incident')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('refuse a report in someone else’s name or in the future, and any edit', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.error(report, [MINE, ZIPLINE, earlier, OWNER])).toMatch(
+        /row-level security/,
+      );
+      expect(
+        await s.error(report, [
+          MINE,
+          ZIPLINE,
+          '2999-01-01T00:00:00Z',
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      await s.count(report, [MINE, ZIPLINE, earlier, OPERATOR]);
+      expect(
+        await s.error(`update public.incident set description = 'x'`),
+      ).toMatch(/permission denied/);
+      expect(await s.error(`delete from public.incident`)).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('get follow-ups from incidents.manage, which the reporter can read', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.count(report, [MINE, ZIPLINE, earlier, OPERATOR]);
+      expect(
+        await s.error(note, [
+          'f7000000-0000-4000-8000-000000000001',
+          MINE,
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.count(note, [
+          'f7000000-0000-4000-8000-000000000002',
+          MINE,
+          SUPERVISOR,
+        ]),
+      ).toBe(1);
+      await s.as(OPERATOR);
+      expect(await s.rows('select closes from public.incident_note')).toEqual([
+        { closes: true },
+      ]);
+    });
+  });
+
+  it('keep their photos to the same people', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.count(report, [MINE, ZIPLINE, earlier, OPERATOR]);
+      await s.as(OWNER);
+      await s.count(report, [OWNERS, ZIPLINE, earlier, OWNER]);
+
+      await s.as(OPERATOR);
+      expect(await s.count(upload, [`${MINE}/${PHOTO}.jpg`])).toBe(1);
+      expect(await s.error(upload, [`${OWNERS}/${PHOTO}.jpg`])).toMatch(
+        /row-level security/,
+      );
+      expect(await s.error(upload, [`${MINE}/../x.jpg`])).toMatch(
+        /row-level security/,
+      );
+      expect(
+        await s.rows(
+          `select name from storage.objects where bucket_id = 'incident-photos'`,
+        ),
+      ).toEqual([{ name: `${MINE}/${PHOTO}.jpg` }]);
+
+      await s.as(OWNER);
+      await s.count(upload, [`${OWNERS}/${PHOTO}.jpg`]);
+      await s.as(OPERATOR);
+      expect(
+        await s.rows(
+          `select name from storage.objects where bucket_id = 'incident-photos'`,
+        ),
+      ).toHaveLength(1);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.rows(
+          `select name from storage.objects where bucket_id = 'incident-photos'`,
+        ),
+      ).toHaveLength(2);
+    });
+  });
+});

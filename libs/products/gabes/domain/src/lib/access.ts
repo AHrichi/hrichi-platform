@@ -9,7 +9,8 @@ export type AppPermission =
   | 'staff.manage'
   | 'rota.manage'
   | 'equipment.manage'
-  | 'inspections.manage';
+  | 'inspections.manage'
+  | 'incidents.manage';
 
 export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'checks.record',
@@ -20,6 +21,7 @@ export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'rota.manage',
   'equipment.manage',
   'inspections.manage',
+  'incidents.manage',
 ];
 
 export interface Role {
