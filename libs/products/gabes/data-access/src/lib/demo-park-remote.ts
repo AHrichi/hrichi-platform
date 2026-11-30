@@ -2,8 +2,10 @@ import {
   type CheckEvent,
   type ChecklistItem,
   type ChecklistKind,
+  type Duty,
   type Localized,
   sampleDay,
+  type WindReading,
 } from '@ah/products/gabes/domain';
 import type { ParkDay, ParkRemote } from './park-remote';
 import { RemoteError } from './remote-error';
@@ -42,6 +44,29 @@ export class DemoParkRemote implements ParkRemote {
     this.ensureOnline();
     if (this.day.checks.some((c) => c.id === check.id)) return;
     this.day = { ...this.day, checks: [...this.day.checks, check] };
+  }
+
+  async recordWind(reading: WindReading): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.day.wind.some((w) => w.id === reading.id)) return;
+    this.day = { ...this.day, wind: [...this.day.wind, reading] };
+  }
+
+  /** The demo keeps one day: the rota saved is today's. */
+  async saveRota(_day: string, duties: readonly Duty[]): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    const posts = new Set<string>();
+    for (const d of duties) {
+      const key = `${d.activityId}|${d.staffId}`;
+      if (posts.has(key)) {
+        // As the database's unique key does (one person, one post).
+        throw new RemoteError('rejected', 'One person holds two posts');
+      }
+      posts.add(key);
+    }
+    this.day = { ...this.day, duties: [...duties] };
   }
 
   async saveChecklist(

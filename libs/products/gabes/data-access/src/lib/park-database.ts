@@ -1,17 +1,18 @@
-import type { CheckEvent } from '@ah/products/gabes/domain';
+import type { CheckEvent, WindReading } from '@ah/products/gabes/domain';
 import Dexie, { type Table } from 'dexie';
 
 /**
- * Where a check stands between the phone and the server:
+ * Where an event stands between the phone and the server:
  * - `pending`: saved on the phone, waiting for a signal;
  * - `sent`: the server has it;
  * - `rejected`: the server refused it for good. It stays on the phone so
  *   the person can see why.
- * Checks are never edited (review §3.2), so there is no "update" to send.
+ * Events are never edited (review §3.2), so there is no "update" to send.
  */
 export type OutboxStatus = 'pending' | 'sent' | 'rejected';
 
-export interface OutboxRow extends CheckEvent {
+/** What the outbox adds to an event while it waits. */
+export interface OutboxFields {
   status: OutboxStatus;
   /** When it was saved on the phone, for sending oldest first. */
   savedAt: string;
@@ -21,14 +22,27 @@ export interface OutboxRow extends CheckEvent {
   error: string | null;
 }
 
-/** The phone's own database: checks wait here until they're sent. */
+export type Queued<T> = T & OutboxFields;
+
+/** A check waiting on the phone. */
+export type OutboxRow = Queued<CheckEvent>;
+
+/** A gust reading waiting on the phone. */
+export type WindRow = Queued<WindReading>;
+
+/** The phone's own database: events wait here until they're sent. */
 export class ParkDatabase extends Dexie {
   outbox!: Table<OutboxRow, string>;
+  windOutbox!: Table<WindRow, string>;
 
   constructor(name = 'gabes-park') {
     super(name);
     this.version(1).stores({
       outbox: 'id, status, savedAt',
+    });
+    this.version(2).stores({
+      outbox: 'id, status, savedAt',
+      windOutbox: 'id, status, savedAt',
     });
   }
 }

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { type CheckEvent, SAMPLE_IDS } from '@ah/products/gabes/domain';
-import { CheckOutbox } from './check-outbox';
+import { CheckOutbox, WindOutbox } from './check-outbox';
 import { DemoParkRemote } from './demo-park-remote';
 import { ParkDatabase } from './park-database';
 import type { ParkRemote } from './park-remote';
@@ -81,6 +81,8 @@ describe('CheckOutbox', () => {
       isDemo: true,
       today: () => Promise.reject(new Error('unused')),
       saveChecklist: () => Promise.reject(new Error('unused')),
+      recordWind: () => Promise.reject(new Error('unused')),
+      saveRota: () => Promise.reject(new Error('unused')),
       async recordCheck(c) {
         calls += 1;
         if (calls === 2) throw new RemoteError('offline', 'gone');
@@ -110,6 +112,8 @@ describe('CheckOutbox', () => {
       isDemo: true,
       today: () => Promise.reject(new Error('unused')),
       saveChecklist: () => Promise.reject(new Error('unused')),
+      recordWind: () => Promise.reject(new Error('unused')),
+      saveRota: () => Promise.reject(new Error('unused')),
       async recordCheck(c) {
         if (c.kind === 'clearance') {
           throw new RemoteError('rejected', 'Not allowed to clear');
@@ -145,6 +149,8 @@ describe('CheckOutbox', () => {
       isDemo: true,
       today: () => Promise.reject(new Error('unused')),
       saveChecklist: () => Promise.reject(new Error('unused')),
+      recordWind: () => Promise.reject(new Error('unused')),
+      saveRota: () => Promise.reject(new Error('unused')),
       async recordCheck(c) {
         inFlight += 1;
         most = Math.max(most, inFlight);
@@ -168,5 +174,43 @@ describe('CheckOutbox', () => {
     expect(await second).toMatchObject({ sent: 1, pending: 0 });
     expect(seen).toEqual([c.id]);
     expect(most).toBe(1);
+  });
+});
+
+describe('WindOutbox', () => {
+  it('keeps a gust reading on the phone with no signal, then sends it once', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const outbox = new WindOutbox(db, remote, clock);
+    remote.setOnline(false);
+    const reading = {
+      id: 'f0000000-0000-4000-8000-000000000001',
+      at: NOW.toISOString(),
+      gustKmh: 33,
+      by: 'demo-staff-1',
+    };
+    await outbox.save(reading);
+    await outbox.save(reading);
+    expect(await outbox.flush()).toMatchObject({ sent: 0, pending: 1 });
+
+    remote.setOnline(true);
+    expect(await outbox.flush()).toMatchObject({ sent: 1, pending: 0 });
+    const wind = (await remote.today()).wind;
+    expect(wind.filter((w) => w.id === reading.id)).toEqual([reading]);
+  });
+});
+
+describe('DemoParkRemote.saveRota', () => {
+  it('replaces the day, and refuses one person on two posts of one activity', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    await remote.saveRota('2026-12-01', [
+      { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'rescuer' },
+    ]);
+    expect((await remote.today()).duties).toHaveLength(1);
+    await expect(
+      remote.saveRota('2026-12-01', [
+        { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'rescuer' },
+        { staffId: 's1', activityId: SAMPLE_IDS.zipline, role: 'first-aider' },
+      ]),
+    ).rejects.toMatchObject({ kind: 'rejected' });
   });
 });

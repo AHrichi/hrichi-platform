@@ -34,6 +34,10 @@ export interface ParkRemote {
    * the phone (review §3.2).
    */
   recordCheck(check: CheckEvent): Promise<void>;
+  /** Stores a gust reading once, like a check: its id is made on the phone. */
+  recordWind(reading: WindReading): Promise<void>;
+  /** Replaces the whole rota of one park day (YYYY-MM-DD). */
+  saveRota(day: string, duties: readonly Duty[]): Promise<void>;
   /** Replaces one activity's checklist of one kind, in this order. */
   saveChecklist(
     activityId: string,
