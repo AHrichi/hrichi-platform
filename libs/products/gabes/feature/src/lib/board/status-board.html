@@ -1,0 +1,74 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+<header class="intro">
+  <h1>{{ t.board.title }}</h1>
+  <p class="lead">{{ t.board.lead }}</p>
+  <p class="gust">
+    <span class="label">{{ t.board.lastGust }}</span>
+    @if (board.lastGust(); as gust) {
+      {{ t.board.gustAt(i18n.num(gust.gustKmh), i18n.time(gust.at)) }}
+    } @else {
+      {{ t.board.noGust }}
+    }
+  </p>
+</header>
+
+<p class="sr-only" role="status">{{ announcement() }}</p>
+
+@if (board.failed()) {
+  <div class="problem" role="alert">
+    <p>{{ t.board.error }}</p>
+    <button ahButton="secondary" type="button" (click)="board.load()">
+      {{ t.board.retry }}
+    </button>
+  </div>
+} @else if (!board.loaded()) {
+  <p class="loading">{{ t.board.loading }}</p>
+} @else {
+  <ul class="activities">
+    @for (row of board.rows(); track row.activity.id) {
+      <li class="activity" [attr.data-state]="row.status.state">
+        <article [attr.aria-labelledby]="'activity-' + row.activity.id">
+          <div class="head">
+            <h2 [id]="'activity-' + row.activity.id">
+              {{ row.activity.name[lang] }}
+            </h2>
+            <ah-badge [variant]="variant(row.status.state)" [dot]="true">
+              {{ stateLabel(row.status.state) }}
+            </ah-badge>
+          </div>
+
+          @if (row.status.reasons.length > 0) {
+            <ul class="reasons">
+              @for (reason of row.status.reasons; track $index) {
+                <li>{{ reasonText(reason) }}</li>
+              }
+            </ul>
+          }
+
+          <dl class="crew">
+            <dt>{{ t.board.onDuty }}</dt>
+            @for (member of row.crew; track $index) {
+              <dd>
+                <span class="role">{{ t.roles[member.role] }}</span>
+                {{ member.name }}
+              </dd>
+            } @empty {
+              <dd>{{ t.board.nobody }}</dd>
+            }
+          </dl>
+
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            class="fault"
+            (click)="report(row)"
+          >
+            {{ t.board.reportFault }}
+          </button>
+        </article>
+      </li>
+    }
+  </ul>
+}

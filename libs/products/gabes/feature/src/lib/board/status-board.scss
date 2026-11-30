@@ -1,0 +1,120 @@
+:host {
+  display: block;
+}
+
+.intro {
+  margin-block-end: var(--space-5);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-600);
+  font-weight: var(--font-weight-bold);
+}
+
+.lead {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.gust {
+  margin: 0;
+}
+
+.label {
+  margin-inline-end: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.activities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  block-size: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-inline-start-width: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.activity[data-state='open'] article {
+  border-inline-start-color: var(--color-success-default);
+}
+
+.activity[data-state='paused'] article {
+  border-inline-start-color: var(--color-warning-default);
+}
+
+.activity[data-state='closed'] article {
+  border-inline-start-color: var(--color-danger-default);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+}
+
+.reasons {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.crew {
+  margin: 0;
+}
+
+.crew dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.crew dd {
+  margin: 0;
+}
+
+.role {
+  color: var(--color-text-muted);
+}
+
+.role::after {
+  content: ': ';
+}
+
+.fault {
+  align-self: flex-start;
+  margin-block-start: auto;
+}

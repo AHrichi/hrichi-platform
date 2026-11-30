@@ -1,0 +1,82 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
+import type { ActivityState, StatusReason } from '@ah/products/gabes/domain';
+import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
+import { GabesI18n } from '../i18n/gabes-i18n';
+import { type BoardRow, ParkBoard } from './park-board';
+
+const VARIANT: Record<ActivityState, BadgeVariant> = {
+  open: 'success',
+  paused: 'warning',
+  closed: 'danger',
+};
+
+/**
+ * Features 8 and 12: what may run now, and why not. The state is always
+ * written out, never shown by colour alone.
+ */
+@Component({
+  selector: 'ga-status-board',
+  imports: [AhBadge, AhButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './status-board.html',
+  styleUrl: './status-board.scss',
+})
+export class StatusBoard {
+  protected readonly i18n = inject(GabesI18n);
+  protected readonly board = inject(ParkBoard);
+  /** The last fault reported here, announced to screen readers. */
+  protected readonly announcement = signal('');
+
+  constructor() {
+    void this.board.load();
+  }
+
+  protected variant(state: ActivityState): BadgeVariant {
+    return VARIANT[state];
+  }
+
+  protected stateLabel(state: ActivityState): string {
+    return this.i18n.t().board[state];
+  }
+
+  protected reasonText(reason: StatusReason): string {
+    const r = this.i18n.t().reasons;
+    const roles = this.i18n.t().roles;
+    switch (reason.code) {
+      case 'no-opening-check':
+        return r.noOpeningCheck;
+      case 'failed-check':
+        return r.failedCheck;
+      case 'closed-for-day':
+        return r.closedForDay;
+      case 'missing-crew':
+        return r.missingCrew(
+          this.i18n.list(reason.roles.map((role) => roles[role])),
+        );
+      case 'no-wind-limit':
+        return r.noWindLimit;
+      case 'no-wind-reading':
+        return r.noWindReading;
+      case 'stale-wind-reading':
+        return r.staleWindReading(this.i18n.num(reason.minutes));
+      case 'too-windy':
+        return r.tooWindy(
+          this.i18n.num(reason.gustKmh),
+          this.i18n.num(reason.limitKmh),
+        );
+    }
+  }
+
+  protected async report(row: BoardRow): Promise<void> {
+    const t = this.i18n.t();
+    await this.board.reportFault(row.activity.id, t.board.faultNote);
+    this.announcement.set(
+      t.board.reportedFault(row.activity.name[this.i18n.lang()]),
+    );
+  }
+}

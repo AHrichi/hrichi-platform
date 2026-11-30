@@ -1,0 +1,28 @@
+@let t = i18n.t();
+<a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
+<header class="header">
+  <a class="brand" routerLink="/">{{ t.app.name }}</a>
+  <nav class="nav" [attr.aria-label]="t.app.nav">
+    <a
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+    >
+      {{ t.app.board }}
+    </a>
+  </nav>
+  <ah-segmented-control
+    class="langs"
+    [options]="languages"
+    [value]="i18n.lang()"
+    (valueChange)="setLanguage($event)"
+    [label]="t.app.language"
+  />
+</header>
+@if (isDemo) {
+  <p class="demo">{{ t.app.demo }}</p>
+}
+<main id="gabes-main" class="main" tabindex="-1">
+  <router-outlet />
+</main>
