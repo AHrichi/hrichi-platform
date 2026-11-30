@@ -136,12 +136,37 @@ describe('CheckOutbox', () => {
     });
   });
 
-  it('joins a run already going', async () => {
-    const remote = new DemoParkRemote(() => NOW, 5);
+  it('runs once more when asked during a run, never twice at once', async () => {
+    let inFlight = 0;
+    let most = 0;
+    const seen: string[] = [];
+    let calls = 0;
+    const remote: ParkRemote = {
+      isDemo: true,
+      today: () => Promise.reject(new Error('unused')),
+      saveChecklist: () => Promise.reject(new Error('unused')),
+      async recordCheck(c) {
+        inFlight += 1;
+        most = Math.max(most, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        inFlight -= 1;
+        if (++calls === 1) throw new RemoteError('offline', 'gone');
+        seen.push(c.id);
+      },
+    };
     const outbox = new CheckOutbox(db, remote, clock);
-    await outbox.save(check());
-    const [first, second] = await Promise.all([outbox.flush(), outbox.flush()]);
-    expect(first).toBe(second);
-    expect(first.sent).toBe(1);
+    const c = check();
+    await outbox.save(c);
+
+    // The first run's send fails while two more requests arrive.
+    const first = outbox.flush();
+    const second = outbox.flush();
+    const third = outbox.flush();
+    expect(second).toBe(third);
+
+    expect(await first).toMatchObject({ sent: 0, stoppedBy: 'offline' });
+    expect(await second).toMatchObject({ sent: 1, pending: 0 });
+    expect(seen).toEqual([c.id]);
+    expect(most).toBe(1);
   });
 });

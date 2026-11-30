@@ -13,7 +13,7 @@
   </p>
 </header>
 
-<p class="sr-only" role="status">{{ announcement() }}</p>
+<p class="sr-only announce" role="status">{{ board.announcement() }}</p>
 
 @if (board.failed()) {
   <div class="problem" role="alert">
@@ -46,6 +46,13 @@
             </ul>
           }
 
+          @if (row.savedOnPhone) {
+            <p class="note">{{ t.board.savedOnPhone }}</p>
+          }
+          @for (reason of row.refused; track $index) {
+            <p class="note refused">{{ t.board.refused(reason) }}</p>
+          }
+
           <dl class="crew">
             <dt>{{ t.board.onDuty }}</dt>
             @for (member of row.crew; track $index) {
@@ -58,15 +65,36 @@
             }
           </dl>
 
-          <button
-            ahButton="ghost"
-            size="sm"
-            type="button"
-            class="fault"
-            (click)="report(row)"
-          >
-            {{ t.board.reportFault }}
-          </button>
+          <div class="actions">
+            @if (openingDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="checklist"
+                [routerLink]="['/checklist', row.activity.id, 'opening']"
+              >
+                {{ t.board.openingChecklist }}
+              </a>
+            } @else if (closingDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="checklist"
+                [routerLink]="['/checklist', row.activity.id, 'closing']"
+              >
+                {{ t.board.closingChecklist }}
+              </a>
+            }
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              class="fault"
+              (click)="report(row)"
+            >
+              {{ t.board.reportFault }}
+            </button>
+          </div>
         </article>
       </li>
     }

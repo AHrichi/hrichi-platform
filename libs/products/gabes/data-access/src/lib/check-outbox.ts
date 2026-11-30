@@ -22,10 +22,12 @@ export interface FlushResult {
  *   on the phone, so resending after a lost reply stores it once.
  * - No network, an expired session or a server error stops the run and
  *   leaves the rest pending; a refused check is kept, marked `rejected`.
- * - Calls made while a run is going join that run.
+ * - Runs never overlap. Calls made during a run share one more run after
+ *   it, so a request never ends up answered by a run that started before.
  */
 export class CheckOutbox {
   private running: Promise<FlushResult> | null = null;
+  private queued: Promise<FlushResult> | null = null;
 
   constructor(
     private readonly db: ParkDatabase,
@@ -55,7 +57,16 @@ export class CheckOutbox {
   }
 
   flush(): Promise<FlushResult> {
-    this.running ??= this.run().finally(() => {
+    if (this.running) {
+      // Asked again mid-run (the signal came back, "Send now"): the current
+      // run may already have failed its send, so one more run follows it.
+      this.queued ??= this.running.then(() => {
+        this.queued = null;
+        return this.flush();
+      });
+      return this.queued;
+    }
+    this.running = this.run().finally(() => {
       this.running = null;
     });
     return this.running;

@@ -1,9 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { ActivityState, StatusReason } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
@@ -21,7 +17,7 @@ const VARIANT: Record<ActivityState, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-status-board',
-  imports: [AhBadge, AhButton],
+  imports: [AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './status-board.html',
   styleUrl: './status-board.scss',
@@ -29,8 +25,6 @@ const VARIANT: Record<ActivityState, BadgeVariant> = {
 export class StatusBoard {
   protected readonly i18n = inject(GabesI18n);
   protected readonly board = inject(ParkBoard);
-  /** The last fault reported here, announced to screen readers. */
-  protected readonly announcement = signal('');
 
   constructor() {
     void this.board.load();
@@ -38,6 +32,24 @@ export class StatusBoard {
 
   protected variant(state: ActivityState): BadgeVariant {
     return VARIANT[state];
+  }
+
+  /** The opening checklist is due: nothing opened it, and none waits here. */
+  protected openingDue(row: BoardRow): boolean {
+    return (
+      !row.savedOnPhone &&
+      row.status.reasons.some((r) => r.code === 'no-opening-check')
+    );
+  }
+
+  /** The closing checklist is due: it opened today and isn't closed yet. */
+  protected closingDue(row: BoardRow): boolean {
+    return (
+      !row.savedOnPhone &&
+      !row.status.reasons.some(
+        (r) => r.code === 'no-opening-check' || r.code === 'closed-for-day',
+      )
+    );
   }
 
   protected stateLabel(state: ActivityState): string {
@@ -75,7 +87,7 @@ export class StatusBoard {
   protected async report(row: BoardRow): Promise<void> {
     const t = this.i18n.t();
     await this.board.reportFault(row.activity.id, t.board.faultNote);
-    this.announcement.set(
+    this.board.announcement.set(
       t.board.reportedFault(row.activity.name[this.i18n.lang()]),
     );
   }

@@ -11,6 +11,13 @@
     >
       {{ t.app.board }}
     </a>
+    <a
+      routerLink="/admin/checklists"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+      {{ t.app.checklists }}
+    </a>
   </nav>
   <ah-segmented-control
     class="langs"
@@ -21,7 +28,27 @@
   />
 </header>
 @if (isDemo) {
-  <p class="demo">{{ t.app.demo }}</p>
+  <div class="demo">
+    <p>{{ t.app.demo }}</p>
+    @if (demoRemote) {
+      <label class="signal">
+        <input
+          type="checkbox"
+          [checked]="noSignal()"
+          (change)="toggleSignal($event)"
+        />
+        {{ t.app.noSignal }}
+      </label>
+    }
+  </div>
+}
+@if (pending() > 0) {
+  <div class="waiting" role="status">
+    <p>{{ t.app.waiting(i18n.num(pending())) }}</p>
+    <button ahButton="secondary" size="sm" type="button" (click)="sync.flush()">
+      {{ t.app.sendNow }}
+    </button>
+  </div>
 }
 <main id="gabes-main" class="main" tabindex="-1">
   <router-outlet />

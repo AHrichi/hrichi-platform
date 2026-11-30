@@ -1,6 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import {
   DemoParkRemote,
+  ParkDatabase,
   type ParkRemote,
 } from '@ah/products/gabes/data-access';
 
@@ -12,4 +13,10 @@ import {
 export const PARK_REMOTE = new InjectionToken<ParkRemote>('PARK_REMOTE', {
   providedIn: 'root',
   factory: () => new DemoParkRemote(),
+});
+
+/** The phone's own database, where checks wait until they're sent. */
+export const PARK_DATABASE = new InjectionToken<ParkDatabase>('PARK_DATABASE', {
+  providedIn: 'root',
+  factory: () => new ParkDatabase(),
 });

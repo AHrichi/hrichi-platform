@@ -114,7 +114,20 @@ h2 {
   content: ': ';
 }
 
-.fault {
-  align-self: flex-start;
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-subtle);
+}
+
+.refused {
+  background: var(--color-danger-subtle);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-block-start: auto;
 }

@@ -1,0 +1,89 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else if (activity(); as act) {
+  <h1>
+    {{
+      kind() === 'opening'
+        ? t.checklist.opening(act.name[lang])
+        : t.checklist.closing(act.name[lang])
+    }}
+  </h1>
+
+  @if (items().length === 0) {
+    <p class="empty">{{ t.checklist.empty }}</p>
+    <a ahButton="secondary" routerLink="/">{{ t.checklist.back }}</a>
+  } @else {
+    <p class="lead">{{ t.checklist.lead }}</p>
+
+    @if (submitted() && !result().complete) {
+      <div class="errors" role="alert">
+        @if (result().unanswered.length > 0) {
+          <p>{{ t.checklist.unanswered }}</p>
+        }
+        @if (result().needsNote.length > 0) {
+          <p>{{ t.checklist.needsNote }}</p>
+        }
+      </div>
+    }
+
+    <form (submit)="submit($event)" novalidate>
+      <ol class="lines">
+        @for (item of items(); track item.id) {
+          @let d = draft(item.id);
+          <li>
+            <fieldset
+              [class.invalid]="unanswered(item.id)"
+              [attr.aria-invalid]="unanswered(item.id) || null"
+            >
+              <legend>{{ item.text[lang] }}</legend>
+              <div class="choices">
+                <label class="choice ok">
+                  <input
+                    type="radio"
+                    [name]="'line-' + item.id"
+                    [checked]="d.ok === true"
+                    (change)="setOk(item.id, true)"
+                  />
+                  {{ t.checklist.ok }}
+                </label>
+                <label class="choice not-ok">
+                  <input
+                    type="radio"
+                    [name]="'line-' + item.id"
+                    [checked]="d.ok === false"
+                    (change)="setOk(item.id, false)"
+                  />
+                  {{ t.checklist.notOk }}
+                </label>
+              </div>
+              @if (d.ok === false) {
+                <label class="note-label" [for]="'note-' + item.id">
+                  {{ t.checklist.note }}
+                </label>
+                <textarea
+                  [id]="'note-' + item.id"
+                  rows="2"
+                  [value]="d.note"
+                  [attr.aria-invalid]="missingNote(item.id) || null"
+                  (input)="setNote(item.id, $event)"
+                ></textarea>
+              }
+            </fieldset>
+          </li>
+        }
+      </ol>
+
+      <div class="actions">
+        <button ahButton type="submit" [disabled]="saving()">
+          {{ t.checklist.save }}
+        </button>
+        <a ahButton="ghost" routerLink="/">{{ t.checklist.back }}</a>
+      </div>
+    </form>
+  }
+} @else {
+  <p>{{ t.checklist.notFound }}</p>
+  <a ahButton="secondary" routerLink="/">{{ t.checklist.back }}</a>
+}
