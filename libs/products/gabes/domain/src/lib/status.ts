@@ -1,3 +1,8 @@
+import {
+  blocks,
+  type InspectionPlan,
+  type InspectionState,
+} from './inspections';
 import type {
   Activity,
   CheckEvent,
@@ -16,6 +21,11 @@ export type StatusReason =
   | { readonly code: 'no-wind-limit' }
   | { readonly code: 'no-wind-reading' }
   | { readonly code: 'stale-wind-reading'; readonly minutes: number }
+  | {
+      readonly code: 'inspection-due';
+      readonly planId: string;
+      readonly state: InspectionState;
+    }
   | {
       readonly code: 'too-windy';
       readonly gustKmh: number;
@@ -40,6 +50,11 @@ export interface StatusInput {
   readonly now: Date;
   /** How old a wind reading may be, set by the venue. */
   readonly windMaxAgeMinutes: number;
+  /** Every inspection plan with its state today; blocking ones count. */
+  readonly inspections?: readonly {
+    readonly plan: InspectionPlan;
+    readonly state: InspectionState;
+  }[];
 }
 
 /**
@@ -62,6 +77,12 @@ export function activityStatus(input: StatusInput): ActivityStatus {
     closed.push({ code: 'failed-check', checkId: checkState.checkId });
   } else if (checkState.kind === 'closed-for-day') {
     closed.push({ code: 'closed-for-day' });
+  }
+
+  for (const { plan, state } of input.inspections ?? []) {
+    if (plan.activityId === activity.id && blocks(plan, state)) {
+      closed.push({ code: 'inspection-due', planId: plan.id, state });
+    }
   }
 
   const missing = missingCrew(activity, input.duties);
