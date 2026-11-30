@@ -37,9 +37,12 @@
       <li class="activity" [attr.data-state]="row.status.state">
         <article [attr.aria-labelledby]="'activity-' + row.activity.id">
           <div class="head">
-            <h2 [id]="'activity-' + row.activity.id">
-              {{ row.activity.name[lang] }}
-            </h2>
+            <div class="title">
+              <ga-activity-icon [kind]="row.activity.kind" />
+              <h2 [id]="'activity-' + row.activity.id">
+                {{ row.activity.name[lang] }}
+              </h2>
+            </div>
             <ah-badge [variant]="variant(row.status.state)" [dot]="true">
               {{ stateLabel(row.status.state) }}
             </ah-badge>

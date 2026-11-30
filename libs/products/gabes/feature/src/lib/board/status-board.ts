@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { ActivityState, StatusReason } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { ActivityIcon } from '../ui/activity-icon';
 import { ParkSession } from '../park/park-session';
 import { type BoardRow, ParkBoard } from './park-board';
 
@@ -18,7 +19,7 @@ const VARIANT: Record<ActivityState, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-status-board',
-  imports: [AhBadge, AhButton, RouterLink],
+  imports: [ActivityIcon, AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './status-board.html',
   styleUrl: './status-board.scss',

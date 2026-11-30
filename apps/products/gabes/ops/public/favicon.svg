@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Gabes</title>
-  <rect width="64" height="64" rx="14" fill="#c2410c"/>
+  <rect width="64" height="64" rx="14" fill="#b45309"/>
   <g color="#ffffff" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 54 V14 M8 14 h8"/><path d="M12 16 L54 38"/><path d="M54 38 V54"/><path d="M33 27 v8"/><circle cx="33" cy="39" r="4" fill="currentColor"/>
+    <circle cx="40" cy="22" r="11" fill="currentColor" opacity="0.3" stroke="none"/><path d="M10 54 V14 M6 14 h8"/><path d="M10 17 L50 37"/><path d="M30 27 v6"/><circle cx="30" cy="36" r="3" fill="currentColor"/><path d="M51 56 C51.5 49 51.8 43 50 37 M50 37 c-5-3-10-2.5-12 0.5 M50 37 c5-3.5 9-3 11 0 M50 37 c-2-5-7-7-10-5.5 M50 37 c3-5 7-6 10-4.5"/><path d="M4 56 H60"/>
   </g>
 </svg>

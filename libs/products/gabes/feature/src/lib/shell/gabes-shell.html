@@ -1,7 +1,10 @@
 @let t = i18n.t();
 <a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
 <header class="header">
-  <a class="brand" routerLink="/">{{ t.app.name }}</a>
+  <a class="brand" routerLink="/">
+    <ga-mark />
+    <span>{{ t.app.name }}</span>
+  </a>
   @if (session.ready()) {
     <nav class="nav" [attr.aria-label]="t.app.nav">
       <a

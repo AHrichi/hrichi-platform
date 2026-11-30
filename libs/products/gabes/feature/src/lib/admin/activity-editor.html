@@ -138,6 +138,7 @@
 <ul class="list">
   @for (activity of settings(); track activity.id) {
     <li [class.off]="!activity.active">
+      <ga-activity-icon [kind]="activity.kind" />
       <div class="who">
         <strong>{{ activity.name[lang] }}</strong>
         <span class="meta">

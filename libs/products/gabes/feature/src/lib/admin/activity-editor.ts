@@ -21,6 +21,7 @@ import {
 import { AhButton } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { ActivityIcon } from '../ui/activity-icon';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
 const NAME_FIELDS: readonly {
@@ -40,7 +41,7 @@ const NAME_FIELDS: readonly {
  */
 @Component({
   selector: 'ga-activity-editor',
-  imports: [AhButton],
+  imports: [ActivityIcon, AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-editor.html',
   styleUrls: ['../inputs/inputs.scss', './activity-editor.scss'],

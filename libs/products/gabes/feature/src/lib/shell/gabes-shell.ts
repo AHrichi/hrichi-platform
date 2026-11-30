@@ -17,6 +17,7 @@ import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
+import { GabesMark } from '../ui/gabes-mark';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
@@ -28,6 +29,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
   imports: [
     AhButton,
     AhSegmentedControl,
+    GabesMark,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
