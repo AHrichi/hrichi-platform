@@ -80,3 +80,10 @@ Everything the venue might want to change (activities, prices, hours, checklists
 2. Does the venue sell walk-in tickets or take cash today, and how is it recorded (feature 19)?
 3. Which payment gateway, and does the venue already have a merchant account (feature 31)?
 4. How do visitors book now (phone, WhatsApp, Facebook)? Reminders should go where they already are (feature 32).
+
+### Answers (2026-11-30)
+
+1. **Zipline crew:** the zipline opens only with an operator at the tower, an operator at the palm, a trained rescuer and a first-aider on duty (feature 13). **Still open:** can one person hold two of these roles (for example the palm operator who is also the rescuer)? The other activities get their rules in the admin panel later.
+2. **Takings:** cash at the desk, with nothing else recorded today. Feature 19 replaces a paper or memory-based count.
+3. **Payments:** decided later. V2 starts with booking and paying on site (feature 31).
+4. **Booking channels:** phone, WhatsApp, Facebook and Instagram. V2 lets staff enter phone and message bookings into the same calendar, and reminders go out on WhatsApp. **To check when V2 starts:** automated WhatsApp messages through Meta's business platform are charged. The free fallback is a prepared message that staff send with one tap.

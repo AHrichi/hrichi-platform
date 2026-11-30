@@ -24,4 +24,10 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 6. Next step
 
-The owner answers the open questions (features.md §7, review §6), starting with: staff accounts without email or custom SMTP (ADR-0034), the zipline site (review Q4) and the weather choice (review Q3). Then turn the agreed features and the review's recommendations into the plan. Scaffold only after the owner says go.
+The owner's answers are recorded (review §6, features §7, ADR-0034). Still open, none of them blocking a demo-first scaffold:
+
+- how much lower the ground is at the palm, and the rope and brake details (site survey, engineer);
+- whether one person can hold two zipline roles;
+- the EN 15567 text, for the inspection intervals.
+
+Next: ask the owner for the go-ahead to scaffold the projects listed in ADR-0034, starting with a demo-first `product-gabes-ops`. Don't scaffold without it.

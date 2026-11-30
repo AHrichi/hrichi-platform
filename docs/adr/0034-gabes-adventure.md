@@ -38,12 +38,13 @@ The owner chose this monorepo over a new Nx workspace.
 
 - **This repo is public.** The venue's own data, logo, staff names and inspection reports never go in it. A real brand pack is built privately, as Greenhouse does.
 - **Supabase's free plan allows 2 active projects**, and Greenhouse is waiting for one (its step G2b). Greenhouse plus Gabes uses both, so neither gets a hosted staging project. Staging runs locally until one moves to Pro.
-- **Staff onboarding needs no email.** Supabase's built-in email only reaches the Supabase team's addresses. Either:
-  - the admin panel creates staff accounts through an Edge Function, as Greenhouse avoids email; or
-  - custom SMTP is set up on the venue's domain.
-
-  This is decided at scaffolding.
-
+- **Staff onboarding needs no email.** Supabase's built-in email only reaches the Supabase team's addresses. So the admin creates each staff account through an Edge Function and hands over a one-time password in person (owner's choice, 2026-11-30), as Greenhouse avoids email.
 - **Backups are ours to run:** the free plan has none (review §3.4).
 - **The zipline numbers in the app are planning estimates.** An engineer and a certified inspector verify the real line. Safety factors and inspection intervals are entered by the owner from the standard, never hard-coded.
-- **Before scaffolding,** the owner confirms the remaining open questions in the review (§6) and the feature list (§7), and gives the go-ahead.
+- **Other answers (2026-11-30):**
+  - Weather from MET Norway.
+  - A domain bought in the venue's name.
+  - EN 15567 as the standard.
+  - The developer holds the admin role until the handover.
+
+  All the answers are listed in review §6 and features §7.
