@@ -1,0 +1,366 @@
+@let t = i18n.t();
+@let e = t.parkEditor;
+@let lang = i18n.lang();
+<p class="back">
+  <a routerLink="/park">{{ e.back }}</a>
+</p>
+<h1>{{ e.title }}</h1>
+<p class="lead">{{ e.lead }}</p>
+
+<!-- Prices -->
+<form (submit)="savePrices($event)" novalidate aria-labelledby="pe-prices">
+  <h2 id="pe-prices">{{ e.prices }}</h2>
+  <p class="hint">{{ e.pricesLead }}</p>
+  <ol class="items">
+    @for (price of prices(); track price.id; let i = $index) {
+      <li>
+        <fieldset class="item">
+          <legend>{{ e.price(n(i)) }}</legend>
+          <div class="row">
+            <div class="field">
+              <label [for]="'pr-for-' + i">{{ e.forActivity }}</label>
+              <select
+                [id]="'pr-for-' + i"
+                (change)="setPrice(i, { activityId: value($event) || null })"
+              >
+                <option value="" [selected]="price.activityId === null">
+                  {{ e.wholePark }}
+                </option>
+                @for (a of board.activities(); track a.id) {
+                  <option [value]="a.id" [selected]="price.activityId === a.id">
+                    {{ a.name[lang] }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="field amount">
+              <label [for]="'pr-amount-' + i">{{ e.amount }}</label>
+              <input
+                type="text"
+                inputmode="decimal"
+                dir="ltr"
+                maxlength="10"
+                [id]="'pr-amount-' + i"
+                [value]="price.amount"
+                [attr.aria-invalid]="
+                  priceHas(i, 'price-amount') ? 'true' : null
+                "
+                (input)="setPrice(i, { amount: value($event) })"
+              />
+            </div>
+          </div>
+          <div class="langs">
+            @for (f of fields; track f.lang) {
+              <div class="field">
+                <label [for]="'pr-name-' + i + '-' + f.lang"
+                  >{{ e.priceName }} · {{ fieldLabel(f.lang) }}</label
+                >
+                <input
+                  type="text"
+                  maxlength="80"
+                  [id]="'pr-name-' + i + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="price.name[f.lang]"
+                  [attr.aria-invalid]="
+                    priceHas(i, 'price-name') && !price.name[f.lang].trim()
+                      ? 'true'
+                      : null
+                  "
+                  (input)="setPriceName(i, f.lang, value($event))"
+                />
+              </div>
+            }
+          </div>
+          <div class="actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="i === 0"
+              (click)="movePrice(i, -1)"
+            >
+              {{ e.up(n(i)) }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="i === prices().length - 1"
+              (click)="movePrice(i, 1)"
+            >
+              {{ e.down(n(i)) }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="removePrice(i)"
+            >
+              {{ e.removePrice(n(i)) }}
+            </button>
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  <p class="add">
+    <button ahButton="secondary" type="button" (click)="addPrice()">
+      {{ e.addPrice }}
+    </button>
+  </p>
+  @if (priceIssues().length > 0) {
+    <ul class="problem" role="alert">
+      @for (p of priceIssues(); track $index) {
+        <li>{{ priceProblemText(p) }}</li>
+      }
+    </ul>
+  }
+  @if (failure().prices) {
+    <p class="problem" role="alert">{{ failure().prices }}</p>
+  }
+  <div class="actions save">
+    <button ahButton type="submit" [disabled]="saving() !== null">
+      {{ e.savePrices }}
+    </button>
+  </div>
+  <p class="message" role="status">{{ message().prices }}</p>
+</form>
+
+<!-- Opening hours -->
+<form (submit)="saveHours($event)" novalidate aria-labelledby="pe-hours">
+  <h2 id="pe-hours">{{ e.hours }}</h2>
+  <p class="hint">{{ e.hoursLead }}</p>
+  <ul class="days">
+    @for (w of weekdays; track w) {
+      @let day = i18n.weekday(w);
+      @let ps = periodsOf(w);
+      <li [attr.data-invalid]="dayHas(w) ? 'true' : null">
+        <fieldset class="item">
+          <legend>{{ day }}</legend>
+          @if (ps.length === 0) {
+            <p class="meta">{{ e.closedDay }}</p>
+          }
+          @for (x of ps; track x.i; let k = $index) {
+            <div class="period">
+              <div class="field">
+                <label [for]="'wk-' + x.i + '-o'">{{ e.opens }}</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  placeholder="09:00"
+                  maxlength="5"
+                  [id]="'wk-' + x.i + '-o'"
+                  [value]="x.p.opens"
+                  [attr.aria-invalid]="dayHas(w) ? 'true' : null"
+                  (input)="setPeriod(x.i, 'opens', value($event))"
+                />
+              </div>
+              <div class="field">
+                <label [for]="'wk-' + x.i + '-c'">{{ e.closes }}</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  placeholder="19:00"
+                  maxlength="5"
+                  [id]="'wk-' + x.i + '-c'"
+                  [value]="x.p.closes"
+                  [attr.aria-invalid]="dayHas(w) ? 'true' : null"
+                  (input)="setPeriod(x.i, 'closes', value($event))"
+                />
+              </div>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="removePeriod(x.i)"
+              >
+                {{ e.removePeriod(day, n(k)) }}
+              </button>
+            </div>
+          }
+          @if (ps.length < maxPeriods) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="addPeriod(w)"
+            >
+              {{ e.addPeriod(day) }}
+            </button>
+          }
+        </fieldset>
+      </li>
+    }
+  </ul>
+
+  <h3>{{ e.exceptions }}</h3>
+  <p class="hint">{{ e.exceptionsLead }}</p>
+  <ol class="items">
+    @for (x of exceptions(); track $index; let i = $index) {
+      <li>
+        <fieldset class="item">
+          <legend>{{ e.exception(n(i)) }}</legend>
+          <div class="row">
+            <div class="field">
+              <label [for]="'ex-day-' + i">{{ e.day }}</label>
+              <input
+                type="date"
+                [id]="'ex-day-' + i"
+                [value]="x.day"
+                [attr.aria-invalid]="exceptionHas(i) ? 'true' : null"
+                (input)="setException(i, { day: value($event) })"
+              />
+            </div>
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="x.closed"
+                (change)="
+                  setException(i, {
+                    closed: checked($event),
+                    opens: checked($event) ? null : (x.opens ?? ''),
+                    closes: checked($event) ? null : (x.closes ?? ''),
+                  })
+                "
+              />
+              {{ e.closedAllDay }}
+            </label>
+            @if (!x.closed) {
+              <div class="field">
+                <label [for]="'ex-o-' + i">{{ e.opens }}</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  placeholder="20:00"
+                  maxlength="5"
+                  [id]="'ex-o-' + i"
+                  [value]="x.opens ?? ''"
+                  (input)="setException(i, { opens: value($event).trim() })"
+                />
+              </div>
+              <div class="field">
+                <label [for]="'ex-c-' + i">{{ e.closes }}</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  dir="ltr"
+                  placeholder="24:00"
+                  maxlength="5"
+                  [id]="'ex-c-' + i"
+                  [value]="x.closes ?? ''"
+                  (input)="setException(i, { closes: value($event).trim() })"
+                />
+              </div>
+            }
+          </div>
+          <div class="langs">
+            @for (f of fields; track f.lang) {
+              <div class="field">
+                <label [for]="'ex-note-' + i + '-' + f.lang"
+                  >{{ e.note }} · {{ fieldLabel(f.lang) }}</label
+                >
+                <input
+                  type="text"
+                  maxlength="200"
+                  [id]="'ex-note-' + i + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="x.note?.[f.lang] ?? ''"
+                  (input)="setNote(i, f.lang, value($event))"
+                />
+              </div>
+            }
+          </div>
+          <div class="actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="removeException(i)"
+            >
+              {{ e.removeException(n(i)) }}
+            </button>
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  <p class="add">
+    <button ahButton="secondary" type="button" (click)="addException()">
+      {{ e.addException }}
+    </button>
+  </p>
+  @if (weekIssues().length > 0 || exceptionIssues().length > 0) {
+    <ul class="problem" role="alert">
+      @for (p of weekIssues(); track $index) {
+        <li>{{ weekProblemText(p) }}</li>
+      }
+      @for (p of exceptionIssues(); track $index) {
+        <li>{{ exceptionProblemText(p) }}</li>
+      }
+    </ul>
+  }
+  @if (failure().hours) {
+    <p class="problem" role="alert">{{ failure().hours }}</p>
+  }
+  <div class="actions save">
+    <button ahButton type="submit" [disabled]="saving() !== null">
+      {{ e.saveHours }}
+    </button>
+  </div>
+  <p class="message" role="status">{{ message().hours }}</p>
+</form>
+
+<!-- Texts -->
+<form (submit)="saveTexts($event)" novalidate aria-labelledby="pe-texts">
+  <h2 id="pe-texts">{{ e.texts }}</h2>
+  <p class="hint">{{ e.textsLead }}</p>
+  <ol class="items">
+    @for (k of textKeys; track k) {
+      <li>
+        <fieldset class="item">
+          <legend>{{ e.textNames[k] }}</legend>
+          <div class="langs">
+            @for (f of fields; track f.lang) {
+              <div class="field">
+                <label [for]="'tx-' + k + '-' + f.lang">{{
+                  fieldLabel(f.lang)
+                }}</label>
+                <textarea
+                  [attr.rows]="k === 'notice' ? 2 : 5"
+                  [attr.maxlength]="maxText(k)"
+                  [id]="'tx-' + k + '-' + f.lang"
+                  [attr.lang]="f.lang"
+                  [attr.dir]="f.dir"
+                  [value]="texts()[k][f.lang]"
+                  [attr.aria-invalid]="textIssues().includes(k) ? 'true' : null"
+                  (input)="setText(k, f.lang, value($event))"
+                ></textarea>
+              </div>
+            }
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  @if (textIssues().length > 0) {
+    <ul class="problem" role="alert">
+      @for (k of textIssues(); track k) {
+        <li>{{ textProblemText(k) }}</li>
+      }
+    </ul>
+  }
+  @if (failure().texts) {
+    <p class="problem" role="alert">{{ failure().texts }}</p>
+  }
+  <div class="actions save">
+    <button ahButton type="submit" [disabled]="saving() !== null">
+      {{ e.saveTexts }}
+    </button>
+  </div>
+  <p class="message" role="status">{{ message().texts }}</p>
+</form>

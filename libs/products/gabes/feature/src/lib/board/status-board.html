@@ -18,6 +18,17 @@
       }}</a>
     }
   </div>
+  @if (hoursToday(); as hours) {
+    <p class="hours">
+      <a routerLink="/park">{{ hours }}</a>
+    </p>
+  }
+  @if (notice(); as n) {
+    <p class="notice">
+      <span class="label">{{ t.park.texts.notice }}</span>
+      {{ n[lang] }}
+    </p>
+  }
 </header>
 
 <p class="sr-only announce" role="status">{{ board.announcement() }}</p>

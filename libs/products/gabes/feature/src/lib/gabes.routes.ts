@@ -83,6 +83,13 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            path: 'park',
+            loadComponent: () =>
+              import('./park-info/park-info-screen').then(
+                (m) => m.ParkInfoScreen,
+              ),
+          },
+          {
             path: 'forecast',
             loadComponent: () =>
               import('./weather/forecast-screen').then((m) => m.ForecastScreen),
@@ -119,6 +126,12 @@ export const GABES_ROUTES: Routes = [
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>
               import('./admin/activity-editor').then((m) => m.ActivityEditor),
+          },
+          {
+            path: 'admin/park',
+            canActivate: [allowedTo('activities.manage')],
+            loadComponent: () =>
+              import('./admin/park-editor').then((m) => m.ParkEditor),
           },
           {
             path: 'admin/emergency',

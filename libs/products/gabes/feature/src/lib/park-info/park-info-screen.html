@@ -1,0 +1,109 @@
+@let t = i18n.t();
+@let p = t.park;
+@let lang = i18n.lang();
+<h1>{{ p.title }}</h1>
+<p class="lead">{{ p.lead }}</p>
+
+@if (session.can('activities.manage')) {
+  <p class="toolbar">
+    <a routerLink="/admin/park">{{ p.edit }}</a>
+  </p>
+}
+
+<div role="status">
+  @if (store.fromPhone()) {
+    <p class="notice">{{ p.fromPhone }}</p>
+  }
+</div>
+@if (store.failed()) {
+  <p class="problem" role="alert">{{ p.failed }}</p>
+}
+
+@if (store.info(); as info) {
+  @if (today(); as day) {
+    <section class="today" aria-labelledby="park-today">
+      <div class="head">
+        <h2 id="park-today">{{ p.today }}</h2>
+        <ah-badge [variant]="openNow() ? 'success' : 'neutral'" [dot]="true">{{
+          openNow() ? p.openNow : p.closedNow
+        }}</ah-badge>
+      </div>
+      <p class="hours">
+        {{
+          day.periods.length > 0
+            ? p.openToday(periods(day.periods))
+            : p.closedToday
+        }}
+      </p>
+      @if (day.note; as note) {
+        <p class="meta">{{ note[lang] }}</p>
+      }
+    </section>
+  }
+
+  <section aria-labelledby="park-week">
+    <h2 id="park-week">{{ p.week }}</h2>
+    @if (info.week.length === 0) {
+      <p class="meta">{{ p.noHours }}</p>
+    } @else {
+      <dl class="week">
+        @for (w of weekdays; track w) {
+          <div>
+            <dt>{{ i18n.weekday(w) }}</dt>
+            <dd>
+              @let ps = weekdayPeriods(w);
+              {{ ps.length > 0 ? periods(ps) : p.closed }}
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+    @if (upcoming().length > 0) {
+      <h3>{{ p.exceptions }}</h3>
+      <ul class="exceptions">
+        @for (x of upcoming(); track x.day) {
+          <li>
+            <strong>{{ i18n.day(x.day) }}</strong>
+            · {{ exceptionHours(x) }}
+            @if (x.note; as note) {
+              <span class="meta"> · {{ note[lang] }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section aria-labelledby="park-prices">
+    <h2 id="park-prices">{{ p.prices }}</h2>
+    @if (info.prices.length === 0) {
+      <p class="meta">{{ p.noPrices }}</p>
+    }
+    <div class="groups">
+      @for (g of priceGroups(); track g.key) {
+        <div class="group">
+          <h3>{{ g.name }}</h3>
+          <dl class="prices">
+            @for (price of g.prices; track price.id) {
+              <div>
+                <dt>{{ price.name[lang] }}</dt>
+                <dd>{{ i18n.money(price.amountMillimes) }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      }
+    </div>
+  </section>
+
+  @for (k of textKeys; track k) {
+    @if (info.texts[k]; as text) {
+      <section [attr.aria-labelledby]="'park-' + k">
+        <h2 [id]="'park-' + k">{{ p.texts[k] }}</h2>
+        <p class="text">{{ text[lang] }}</p>
+      </section>
+    }
+  }
+} @else if (!store.loaded()) {
+  <p class="meta">{{ p.loading }}</p>
+}

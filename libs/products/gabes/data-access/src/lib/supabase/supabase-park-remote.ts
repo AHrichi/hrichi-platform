@@ -27,6 +27,14 @@ import {
   forecastFromServer,
   type Drill,
   type EmergencyPlan,
+  type OpeningException,
+  type OpeningPeriod,
+  type ParkInfo,
+  type ParkTexts,
+  PARK_TEXT_KEYS,
+  type ParkTextKey,
+  type Price,
+  type Weekday,
   type ErrorReport,
   type Duty,
   type DutyRole,
@@ -453,6 +461,100 @@ export class SupabaseParkRemote implements ParkRemote {
         .select('id'),
     )) as unknown[];
     if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async parkInfo(): Promise<ParkInfo> {
+    const db = await this.client();
+    const [prices, periods, exceptions, texts] = await Promise.all([
+      callPostgrest(
+        db
+          .from('price')
+          .select('id, activity_id, name, amount_millimes')
+          .eq('retired', false)
+          .order('position'),
+      ),
+      callPostgrest(
+        db
+          .from('opening_period')
+          .select('weekday, opens, closes')
+          .order('weekday')
+          .order('position'),
+      ),
+      callPostgrest(
+        db
+          .from('opening_exception')
+          .select('day, closed, opens, closes, note')
+          .order('day'),
+      ),
+      callPostgrest(db.from('park_text').select('key, body')),
+    ]);
+    // Postgres gives "09:00:00"; the app keeps "09:00".
+    const clock = (t: string | null) => (t === null ? null : t.slice(0, 5));
+    const textRows = texts as { key: string; body: Localized }[];
+    const kept: Partial<Record<ParkTextKey, Localized>> = {};
+    for (const r of textRows) {
+      if ((PARK_TEXT_KEYS as readonly string[]).includes(r.key)) {
+        kept[r.key as ParkTextKey] = r.body;
+      }
+    }
+    return {
+      prices: (
+        prices as {
+          id: string;
+          activity_id: string | null;
+          name: Localized;
+          amount_millimes: number;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        activityId: r.activity_id,
+        name: r.name,
+        amountMillimes: r.amount_millimes,
+      })),
+      week: (
+        periods as { weekday: number; opens: string; closes: string }[]
+      ).map((r) => ({
+        weekday: r.weekday as Weekday,
+        opens: clock(r.opens) as string,
+        closes: clock(r.closes) as string,
+      })),
+      exceptions: (
+        exceptions as {
+          day: string;
+          closed: boolean;
+          opens: string | null;
+          closes: string | null;
+          note: Localized | null;
+        }[]
+      ).map((r) => ({
+        day: r.day,
+        closed: r.closed,
+        opens: clock(r.opens),
+        closes: clock(r.closes),
+        note: r.note,
+      })),
+      texts: kept,
+    };
+  }
+
+  async savePrices(prices: readonly Price[]): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(db.rpc('save_prices', { lines: prices }));
+  }
+
+  async saveOpeningHours(
+    week: readonly OpeningPeriod[],
+    exceptions: readonly OpeningException[],
+  ): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('save_opening_hours', { periods: week, exceptions }),
+    );
+  }
+
+  async saveParkTexts(texts: ParkTexts): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(db.rpc('save_park_texts', { texts }));
   }
 
   async emergencyPlan(): Promise<EmergencyPlan> {

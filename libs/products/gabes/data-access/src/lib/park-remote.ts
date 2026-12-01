@@ -17,6 +17,11 @@ import type {
   Forecast,
   Drill,
   EmergencyPlan,
+  OpeningException,
+  OpeningPeriod,
+  ParkInfo,
+  ParkTexts,
+  Price,
   ErrorReport,
   Me,
   Role,
@@ -146,6 +151,20 @@ export interface ParkRemote {
   recordQualification(qualification: Qualification): Promise<void>;
   /** Withdrawn for good; the record stays. */
   withdrawQualification(id: string): Promise<void>;
+  /** Prices, opening hours (all exceptions, past ones too) and texts. */
+  parkInfo(): Promise<ParkInfo>;
+  /** The whole price list, in order; prices left out are retired. */
+  savePrices(prices: readonly Price[]): Promise<void>;
+  /**
+   * The usual week, whole, and the exceptions from today on; past ones
+   * stay as they were. Needs `activities.manage`.
+   */
+  saveOpeningHours(
+    week: readonly OpeningPeriod[],
+    exceptions: readonly OpeningException[],
+  ): Promise<void>;
+  /** Every text; one left out is removed. Needs `activities.manage`. */
+  saveParkTexts(texts: ParkTexts): Promise<void>;
   /** The safety and emergency plan, as the owner last saved it. */
   emergencyPlan(): Promise<EmergencyPlan>;
   /** Replaces the whole plan; needs `activities.manage`. */

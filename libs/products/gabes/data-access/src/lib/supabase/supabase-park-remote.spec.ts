@@ -564,6 +564,50 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ]);
   });
 
+  it('keeps prices, opening hours and texts, as the owner saved them', async () => {
+    const L = (en: string) => ({ ar: `ع ${en}`, fr: `fr ${en}`, en });
+    const id = crypto.randomUUID();
+    const later = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    await owner.savePrices([
+      { id, activityId: ZIPLINE, name: L('Adult'), amountMillimes: 25_500 },
+    ]);
+    await owner.saveOpeningHours(
+      [
+        { weekday: 2, opens: '09:00', closes: '13:00' },
+        { weekday: 2, opens: '15:00', closes: '24:00' },
+      ],
+      [{ day: later, closed: true, opens: null, closes: null, note: L('Eid') }],
+    );
+    await owner.saveParkTexts({ rules: L('Closed shoes') });
+    const info = await owner.parkInfo();
+    expect(info.prices).toEqual([
+      { id, activityId: ZIPLINE, name: L('Adult'), amountMillimes: 25_500 },
+    ]);
+    expect(info.week).toEqual([
+      { weekday: 2, opens: '09:00', closes: '13:00' },
+      { weekday: 2, opens: '15:00', closes: '24:00' },
+    ]);
+    expect(info.exceptions.find((x) => x.day === later)).toEqual({
+      day: later,
+      closed: true,
+      opens: null,
+      closes: null,
+      note: L('Eid'),
+    });
+    expect(info.texts).toEqual({ rules: L('Closed shoes') });
+    await expect(
+      owner.saveOpeningHours(
+        [
+          { weekday: 3, opens: '09:00', closes: '14:00' },
+          { weekday: 3, opens: '13:00', closes: '18:00' },
+        ],
+        [],
+      ),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+  });
+
   it('gives staff the kept forecast through the function, and nobody else', async () => {
     const forecast = await owner.forecast();
     // Without MET Norway's contact set the function never calls it, but a

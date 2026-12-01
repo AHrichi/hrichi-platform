@@ -1,9 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ActivityState, StatusReason } from '@ah/products/gabes/domain';
+import {
+  type ActivityState,
+  hoursOn,
+  parkDay,
+  type StatusReason,
+} from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { ActivityIcon } from '../ui/activity-icon';
+import { ParkInfoStore } from '../park-info/park-info-store';
 import { ParkSession } from '../park/park-session';
 import { type BoardRow, ParkBoard } from './park-board';
 
@@ -28,9 +39,31 @@ export class StatusBoard {
   protected readonly i18n = inject(GabesI18n);
   protected readonly board = inject(ParkBoard);
   protected readonly session = inject(ParkSession);
+  private readonly park = inject(ParkInfoStore);
+
+  /** Today's hours, as the owner set them; nothing until they have. */
+  protected readonly hoursToday = computed(() => {
+    const info = this.park.info();
+    if (!info || (info.week.length === 0 && info.exceptions.length === 0)) {
+      return null;
+    }
+    const day = hoursOn(parkDay(new Date()), info.week, info.exceptions);
+    const t = this.i18n.t().park;
+    return day.periods.length === 0
+      ? t.closedToday
+      : t.openToday(
+          this.i18n.list(day.periods.map((p) => t.period(p.opens, p.closes))),
+        );
+  });
+
+  /** The owner's notice for the team. */
+  protected readonly notice = computed(
+    () => this.park.info()?.texts.notice ?? null,
+  );
 
   constructor() {
     void this.board.load();
+    void this.park.load();
   }
 
   protected variant(state: ActivityState): BadgeVariant {

@@ -13,6 +13,15 @@ import {
   addDays,
   type Drill,
   type EmergencyPlan,
+  exceptionProblems,
+  type OpeningException,
+  type OpeningPeriod,
+  type ParkInfo,
+  type ParkTexts,
+  type Price,
+  sampleParkInfo,
+  SAMPLE_IDS,
+  weekProblems,
   type ErrorReport,
   SAMPLE_PLAN,
   type EquipmentCheck,
@@ -79,6 +88,7 @@ export class DemoParkRemote implements ParkRemote {
   private cinema: { screenings: Screening[]; counts: DoorCount[] };
   private nextScreening = 0;
   private errors: ErrorReport[] = [];
+  private info: ParkInfo;
 
   constructor(
     private readonly now: () => Date = () => new Date(),
@@ -93,6 +103,7 @@ export class DemoParkRemote implements ParkRemote {
     };
     this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
     this.cinema = sampleScreenings(now());
+    this.info = sampleParkInfo(now(), SAMPLE_IDS);
     // One made-up drill, five weeks ago, at the zip line.
     this.drillLog = [
       {
@@ -325,6 +336,48 @@ export class DemoParkRemote implements ParkRemote {
         x.id === id ? { ...x, withdrawn: true } : x,
       ),
     };
+  }
+
+  async parkInfo(): Promise<ParkInfo> {
+    await this.wait();
+    this.ensureOnline();
+    return this.info;
+  }
+
+  async savePrices(prices: readonly Price[]): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.info = { ...this.info, prices: [...prices] };
+  }
+
+  /** Refused as the database would: overlaps, past days, bad times. */
+  async saveOpeningHours(
+    week: readonly OpeningPeriod[],
+    exceptions: readonly OpeningException[],
+  ): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    const today = parkDay(this.now());
+    if (
+      weekProblems(week).length > 0 ||
+      exceptionProblems(exceptions, today).length > 0
+    ) {
+      throw new RemoteError('rejected', 'Hours refused (demo)');
+    }
+    this.info = {
+      ...this.info,
+      week: [...week],
+      exceptions: [
+        ...this.info.exceptions.filter((x) => x.day < today),
+        ...exceptions,
+      ],
+    };
+  }
+
+  async saveParkTexts(texts: ParkTexts): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.info = { ...this.info, texts: { ...texts } };
   }
 
   async emergencyPlan(): Promise<EmergencyPlan> {

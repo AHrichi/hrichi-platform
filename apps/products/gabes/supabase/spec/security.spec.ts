@@ -1808,3 +1808,244 @@ describe('the weather forecast', () => {
     });
   });
 });
+
+describe('prices, opening hours and texts', () => {
+  const L = (en: string) => ({ ar: `ع ${en}`, fr: `fr ${en}`, en });
+  const P1 = 'ab000000-0000-4000-8000-000000000001';
+  const P2 = 'ab000000-0000-4000-8000-000000000002';
+  const json = (v: unknown) => JSON.stringify(v).replaceAll("'", "''");
+  const prices = (lines: unknown[]) =>
+    `select public.save_prices('${json(lines)}'::jsonb)`;
+  const hours = (periods: unknown[], exceptions: unknown[] = []) =>
+    `select public.save_opening_hours('${json(periods)}'::jsonb, '${json(exceptions)}'::jsonb)`;
+  const texts = (t: Record<string, unknown>) =>
+    `select public.save_park_texts('${json(t)}'::jsonb)`;
+  const future = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+  it('are read by active staff and written only by the owner', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.rows(
+        prices([
+          {
+            id: P1,
+            activityId: ZIPLINE,
+            name: L('Adult'),
+            amountMillimes: 25000,
+          },
+        ]),
+      );
+      await s.as(OPERATOR);
+      expect(await s.rows('select amount_millimes from public.price')).toEqual([
+        { amount_millimes: 25000 },
+      ]);
+      expect(await s.error(prices([]))).toMatch(/Not allowed/);
+      expect(await s.error(hours([]))).toMatch(/Not allowed/);
+      expect(await s.error(texts({}))).toMatch(/Not allowed/);
+      expect(await s.count(`update public.price set amount_millimes = 1`)).toBe(
+        0,
+      );
+      await s.as(SUPERVISOR);
+      expect(await s.error(prices([]))).toMatch(/Not allowed/);
+      await s.as(FORMER);
+      expect(await s.rows('select id from public.price')).toEqual([]);
+      await s.as(null);
+      for (const t of [
+        'price',
+        'opening_period',
+        'opening_exception',
+        'park_text',
+      ]) {
+        expect(await s.error(`select * from public.${t}`)).toMatch(
+          /permission denied/,
+        );
+      }
+    });
+  });
+
+  it('keeps prices in millimes, in order, and retires the ones left out', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.rows(
+        prices([
+          {
+            id: P1,
+            activityId: ZIPLINE,
+            name: L('Adult'),
+            amountMillimes: 25000,
+          },
+          {
+            id: P2,
+            activityId: null,
+            name: L('Family pass'),
+            amountMillimes: 60500,
+          },
+        ]),
+      );
+      await s.rows(
+        prices([
+          {
+            id: P2,
+            activityId: null,
+            name: L('Family pass'),
+            amountMillimes: 62000,
+          },
+        ]),
+      );
+      expect(
+        await s.rows(
+          'select id::text, position, amount_millimes, retired from public.price order by id',
+        ),
+      ).toEqual([
+        { id: P1, position: 0, amount_millimes: 25000, retired: true },
+        { id: P2, position: 0, amount_millimes: 62000, retired: false },
+      ]);
+      expect(await s.error(`delete from public.price`)).toMatch(
+        /permission denied/,
+      );
+      expect(
+        await s.error(
+          prices([
+            { id: P1, activityId: null, name: L('x'), amountMillimes: -1 },
+          ]),
+        ),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(
+          prices([
+            {
+              id: P1,
+              activityId: null,
+              name: { ar: '', fr: 'x', en: 'x' },
+              amountMillimes: 1,
+            },
+          ]),
+        ),
+      ).toMatch(/check constraint/);
+      // The audit log says what changed, and only that.
+      await s.as(null);
+      await s.rows('reset role');
+      const log = await s.rows<{ action: string; after: unknown }>(
+        `select action, after from public.audit_log
+         where table_name = 'price' and row_key = $1 order by id`,
+        [P2],
+      );
+      expect(log.map((l) => l.action)).toEqual(['insert', 'update']);
+      expect(log[1]?.after).toEqual({ position: 0, amount_millimes: 62000 });
+    });
+  });
+
+  it('keeps a usual week of up to three periods a day, never overlapping', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.rows(
+        hours([
+          { weekday: 1, opens: '16:00', closes: '24:00' },
+          { weekday: 1, opens: '09:00', closes: '13:00' },
+          { weekday: 6, opens: '09:00', closes: '20:00' },
+        ]),
+      );
+      expect(
+        await s.rows(
+          `select weekday, position, opens::text, closes::text
+           from public.opening_period order by weekday, position`,
+        ),
+      ).toEqual([
+        { weekday: 1, position: 0, opens: '09:00:00', closes: '13:00:00' },
+        { weekday: 1, position: 1, opens: '16:00:00', closes: '24:00:00' },
+        { weekday: 6, position: 0, opens: '09:00:00', closes: '20:00:00' },
+      ]);
+      expect(
+        await s.error(
+          hours([
+            { weekday: 2, opens: '09:00', closes: '14:00' },
+            { weekday: 2, opens: '13:00', closes: '18:00' },
+          ]),
+        ),
+      ).toMatch(/overlapping-hours/);
+      expect(
+        await s.error(hours([{ weekday: 2, opens: '18:00', closes: '09:00' }])),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(
+          hours(
+            [8, 9, 10, 11].map((h) => ({
+              weekday: 3,
+              opens: `${h}:00`,
+              closes: `${h}:30`,
+            })),
+          ),
+        ),
+      ).toMatch(/check constraint/);
+      await s.rows(hours([{ weekday: 6, opens: '10:00', closes: '20:00' }]));
+      expect(
+        await s.rows('select weekday, opens::text from public.opening_period'),
+      ).toEqual([{ weekday: 6, opens: '10:00:00' }]);
+    });
+  });
+
+  it('keeps days that differ: future ones are edited, past ones stay', async () => {
+    await scenario(async (s) => {
+      await s.as(null);
+      await s.rows('reset role');
+      await s.rows(
+        `insert into public.opening_exception (day, closed) values ('2026-01-01', true)`,
+      );
+      await s.as(OWNER);
+      const eid = { day: future(10), closed: true, note: L('Eid') };
+      const ramadan = {
+        day: future(20),
+        closed: false,
+        opens: '20:00',
+        closes: '24:00',
+      };
+      await s.rows(hours([], [eid, ramadan]));
+      await s.rows(hours([], [ramadan]));
+      expect(
+        await s.rows(
+          'select day::text, closed from public.opening_exception order by day',
+        ),
+      ).toEqual([
+        { day: '2026-01-01', closed: true },
+        { day: future(20), closed: false },
+      ]);
+      expect(
+        await s.error(hours([], [{ day: '2026-01-02', closed: true }])),
+      ).toMatch(/past-exception/);
+      expect(
+        await s.error(
+          hours(
+            [],
+            [{ day: future(3), closed: true, opens: '09:00', closes: '10:00' }],
+          ),
+        ),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(hours([], [{ day: future(3), closed: false }])),
+      ).toMatch(/check constraint/);
+    });
+  });
+
+  it('keeps the texts in three languages; a missing one is removed', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.rows(
+        texts({ notice: L('School group at 10'), rules: L('Closed shoes') }),
+      );
+      await s.rows(texts({ rules: L('Closed shoes') }));
+      expect(await s.rows('select key from public.park_text')).toEqual([
+        { key: 'rules' },
+      ]);
+      expect(
+        await s.error(texts({ notice: { ar: 'ع', fr: '', en: 'x' } })),
+      ).toMatch(/check constraint/);
+      expect(await s.error(texts({ notice: L('x'.repeat(301)) }))).toMatch(
+        /check constraint/,
+      );
+      expect(await s.error(texts({ welcome: L('Hi') }))).toMatch(
+        /check constraint/,
+      );
+    });
+  });
+});

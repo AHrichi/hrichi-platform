@@ -103,6 +103,25 @@ export class GabesI18n {
         }).format(d);
   }
 
+  /** Millimes as dinars, three decimals, the language's own way. */
+  money(millimes: number): string {
+    return new Intl.NumberFormat(this.locale(), {
+      style: 'currency',
+      currency: 'TND',
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    }).format(millimes / 1000);
+  }
+
+  /** An ISO weekday's name (1 is Monday). */
+  weekday(weekday: number): string {
+    // 30 November 2026 was a Monday.
+    return new Intl.DateTimeFormat(this.locale(), {
+      weekday: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(2026, 10, 29 + weekday)));
+  }
+
   /** A list in the language's own way: "a, b and c". */
   list(items: readonly string[]): string {
     return new Intl.ListFormat(this.locale(), {
