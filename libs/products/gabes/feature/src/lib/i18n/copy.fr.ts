@@ -419,15 +419,16 @@ export const FR: GabesCopy = {
     rain: (mm: string) => `Pluie ${mm} mm`,
     dry: 'Sec',
     wind: (wind: string, gust: string) =>
-      `Vent jusqu’à ${wind} km/h, rafales jusqu’à ${gust} km/h`,
-    windOnly: (wind: string) =>
-      `Vent jusqu’à ${wind} km/h ; pas de prévision de rafales si loin`,
+      `Vent moyen jusqu’à ${wind} km/h, rafales jusqu’à ${gust} km/h`,
+    windOnly: (wind: string) => `Vent moyen jusqu’à ${wind} km/h`,
+    noGustsNote:
+      'MET Norway ne prévoit pas les rafales ici, seulement le vent moyen. Les rafales sont toujours plus fortes que le vent moyen : un vent moyen faible ne promet pas une journée calme.',
     limit: (limit: string) => `limite ${limit} km/h`,
     outlook: {
       over: 'Au-dessus de la limite',
       near: 'Proche de la limite',
       clear: 'Sous la limite',
-      'no-gusts': 'Pas de prévision de rafales',
+      unclear: 'Rafales non prévues',
       'no-limit': 'Pas de limite',
     },
     overAt: (spans: string) => `Rafales au-dessus de sa limite ${spans}.`,
@@ -435,7 +436,12 @@ export const FR: GabesCopy = {
     nearAt: (gust: string) =>
       `Rafales jusqu’à ${gust} km/h, proches de sa limite.`,
     clearAt: (gust: string) => `Rafales jusqu’à ${gust} km/h.`,
-    noGusts: 'Trop loin pour une prévision de rafales.',
+    overWindAt: (spans: string) =>
+      `Vent moyen au-dessus de sa limite ${spans}, donc les rafales aussi.`,
+    nearWindAt: (wind: string) =>
+      `Vent moyen jusqu’à ${wind} km/h : les rafales seront proches de sa limite, ou au-dessus.`,
+    unclearAt: (wind: string) =>
+      `Vent moyen jusqu’à ${wind} km/h ; les rafales seront plus fortes, de combien n’est pas prévu.`,
     noLimit:
       'Pas de limite de vent : l’activité reste fermée tant que le propriétaire n’en fixe pas.',
     hours: 'Heure par heure',

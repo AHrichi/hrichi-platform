@@ -18,7 +18,7 @@ export interface ForecastPoint {
   readonly temperatureC: number | null;
   /** 10-minute mean wind. */
   readonly windKmh: number | null;
-  /** MET Norway gives no gusts past about 60 hours. */
+  /** MET Norway gives gusts only in the Nordics, up to 60 hours. */
   readonly gustKmh: number | null;
   /** Where the wind comes from, degrees (0 = north). */
   readonly fromDegrees: number | null;
@@ -160,17 +160,22 @@ export function parkClock(at: Date): string {
   }).format(at);
 }
 
-/** Gusts from this share of a limit up are worth watching. */
+/** From this share of a limit up, it's worth watching. */
 export const NEAR_LIMIT = 0.8;
 
 /**
- * - `over`: gusts forecast above the limit at some point;
- * - `near`: within 80% of it;
- * - `clear`: well below;
- * - `no-gusts`: too far ahead for MET Norway to forecast gusts;
+ * Gusts are never weaker than the mean wind, so where MET Norway gives no
+ * gusts (anywhere outside the Nordics, and past 60 hours there) the mean
+ * wind still proves an activity will be over or near its limit; it can't
+ * prove it will be clear.
+ *
+ * - `over`: above the limit at some point;
+ * - `near`: from 80% of it;
+ * - `clear`: below that, by the gust forecast;
+ * - `unclear`: only the mean wind is known, and it's below 80%;
  * - `no-limit`: no limit set, so it stays closed whatever the weather.
  */
-export type WindOutlook = 'over' | 'near' | 'clear' | 'no-gusts' | 'no-limit';
+export type WindOutlook = 'over' | 'near' | 'clear' | 'unclear' | 'no-limit';
 
 export interface ClockSpan {
   readonly from: string;
@@ -180,8 +185,11 @@ export interface ClockSpan {
 export interface ActivityOutlook {
   readonly activity: Activity;
   readonly outlook: WindOutlook;
-  readonly peakGustKmh: number | null;
-  /** When gusts go over the limit, on the park's clock. */
+  /** What the outlook rests on: forecast gusts, or only the mean wind. */
+  readonly basis: 'gust' | 'wind';
+  /** The day's highest gust, or mean wind when there are no gusts. */
+  readonly peakKmh: number | null;
+  /** When it goes over the limit, on the park's clock. */
   readonly over: readonly ClockSpan[];
 }
 
@@ -193,9 +201,8 @@ export interface ForecastDay {
   readonly highC: number | null;
   readonly rainMm: number;
   readonly peakWindKmh: number | null;
+  /** Null when no step of the day has a gust forecast. */
   readonly peakGustKmh: number | null;
-  /** True when every step is an hour long (gusts included). */
-  readonly hourly: boolean;
   readonly activities: readonly ActivityOutlook[];
 }
 
@@ -209,11 +216,13 @@ const endOf = (p: ForecastPoint) => Date.parse(p.at) + p.hours * 3_600_000;
 /** Contiguous steps over the limit, merged, on the park's clock. */
 function overSpans(
   points: readonly ForecastPoint[],
+  value: (p: ForecastPoint) => number | null,
   limit: number,
 ): ClockSpan[] {
   const spans: { from: number; to: number }[] = [];
   for (const p of points) {
-    if (p.gustKmh === null || p.gustKmh <= limit) continue;
+    const v = value(p);
+    if (v === null || v <= limit) continue;
     const start = Date.parse(p.at);
     const last = spans[spans.length - 1];
     if (last && last.to === start) last.to = endOf(p);
@@ -229,22 +238,19 @@ export function activityOutlook(
   activity: Activity,
   points: readonly ForecastPoint[],
 ): ActivityOutlook {
-  const gust = peak(points.map((p) => p.gustKmh));
+  const basis = points.some((p) => p.gustKmh !== null) ? 'gust' : 'wind';
+  const value = (p: ForecastPoint) =>
+    basis === 'gust' ? p.gustKmh : p.windKmh;
+  const top = peak(points.map(value));
   const limit = activity.windLimitKmh;
-  if (limit === null) {
-    return { activity, outlook: 'no-limit', peakGustKmh: gust, over: [] };
+  const base = { activity, basis, peakKmh: top, over: [] } as const;
+  if (limit === null) return { ...base, outlook: 'no-limit' };
+  if (top === null) return { ...base, outlook: 'unclear' };
+  if (top > limit) {
+    return { ...base, outlook: 'over', over: overSpans(points, value, limit) };
   }
-  if (gust === null) {
-    return { activity, outlook: 'no-gusts', peakGustKmh: null, over: [] };
-  }
-  const outlook: WindOutlook =
-    gust > limit ? 'over' : gust >= limit * NEAR_LIMIT ? 'near' : 'clear';
-  return {
-    activity,
-    outlook,
-    peakGustKmh: gust,
-    over: outlook === 'over' ? overSpans(points, limit) : [],
-  };
+  if (top >= limit * NEAR_LIMIT) return { ...base, outlook: 'near' };
+  return { ...base, outlook: basis === 'gust' ? 'clear' : 'unclear' };
 }
 
 /**
@@ -286,21 +292,20 @@ export function forecastDays(
           10,
         peakWindKmh: peak(points.map((p) => p.windKmh)),
         peakGustKmh: peak(points.map((p) => p.gustKmh)),
-        hourly: points.every((p) => p.hours === 1),
         activities: windy.map((a) => activityOutlook(a, points)),
       };
     });
 }
 
 /**
- * The demo park's forecast: a sea breeze that peaks mid-afternoon,
- * strong enough tomorrow to stop the zipline, hourly for 60 hours and
- * six-hourly (without gusts) after, like MET Norway's.
+ * The demo park's forecast, shaped like MET Norway's for Gabès: mean wind
+ * and no gusts, hourly for 60 hours and six-hourly after. A sea breeze
+ * peaks mid-afternoon, strong enough tomorrow to stop the zipline.
  */
 export function sampleForecast(now: Date): Forecast {
   const hour = 3_600_000;
   const start = Math.floor(now.getTime() / hour) * hour;
-  const peaks = [19, 34, 10, 14, 22, 8, 12, 16];
+  const peaks = [21, 34, 10, 14, 22, 8, 12, 16];
   const points: ForecastPoint[] = [];
   const day0 = Date.parse(`${parkDay(now)}T00:00:00+01:00`);
   for (let t = start; t < start + 7 * 24 * hour;) {
@@ -309,14 +314,13 @@ export function sampleForecast(now: Date): Forecast {
     const clock = (t / hour + 1) % 24; // Tunis is UTC+1 all year
     // 0 at night, 1 at 15:00.
     const breeze = Math.max(0, Math.cos(((clock - 15) / 12) * Math.PI));
-    const gust = Math.round((6 + (peaks[d] ?? 20) * breeze) * 10) / 10;
     const rainy = d === 2 && clock >= 10 && clock < 18;
     points.push({
       at: new Date(t).toISOString(),
       hours,
       temperatureC: Math.round((12 + 9 * breeze) * 10) / 10,
-      windKmh: Math.round(gust * 0.6 * 10) / 10,
-      gustKmh: hours === 1 ? gust : null,
+      windKmh: Math.round((4 + (peaks[d] ?? 12) * breeze) * 10) / 10,
+      gustKmh: null,
       fromDegrees: breeze > 0.3 ? 90 : 250,
       rainMm: rainy ? 0.6 * hours : 0,
       symbol: rainy

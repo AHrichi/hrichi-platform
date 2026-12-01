@@ -410,22 +410,28 @@ export const AR: GabesCopy = {
     rain: (mm: string) => `أمطار ${mm} مم`,
     dry: 'جاف',
     wind: (wind: string, gust: string) =>
-      `رياح حتى ${wind} كم/س، وهبّات حتى ${gust} كم/س`,
-    windOnly: (wind: string) =>
-      `رياح حتى ${wind} كم/س؛ لا توقعات للهبّات لهذه المدة`,
+      `متوسط الرياح حتى ${wind} كم/س، وهبّات حتى ${gust} كم/س`,
+    windOnly: (wind: string) => `متوسط الرياح حتى ${wind} كم/س`,
+    noGustsNote:
+      'لا يتوقّع MET Norway الهبّات هنا، بل متوسط الرياح فقط. الهبّات دائمًا أقوى من المتوسط، فالرياح الخفيفة في المتوسط لا تعني يومًا هادئًا.',
     limit: (limit: string) => `الحدّ ${limit} كم/س`,
     outlook: {
       over: 'فوق الحدّ',
       near: 'قريب من الحدّ',
       clear: 'تحت الحدّ',
-      'no-gusts': 'لا توقعات للهبّات',
+      unclear: 'الهبّات غير متوقّعة',
       'no-limit': 'لا حدّ محدّد',
     },
     overAt: (spans: string) => `هبّات فوق حدّه ${spans}.`,
     span: (from: string, to: string) => `من ${from} إلى ${to}`,
     nearAt: (gust: string) => `هبّات حتى ${gust} كم/س، قريبة من حدّه.`,
     clearAt: (gust: string) => `هبّات حتى ${gust} كم/س.`,
-    noGusts: 'المدة بعيدة جدًا لتوقّع الهبّات.',
+    overWindAt: (spans: string) =>
+      `متوسط الرياح فوق حدّه ${spans}، فالهبّات كذلك.`,
+    nearWindAt: (wind: string) =>
+      `متوسط الرياح حتى ${wind} كم/س: ستكون الهبّات قريبة من حدّه أو فوقه.`,
+    unclearAt: (wind: string) =>
+      `متوسط الرياح حتى ${wind} كم/س؛ ستكون الهبّات أقوى، ومقدار ذلك غير متوقّع.`,
     noLimit: 'لا حدّ للرياح: يبقى مغلقًا حتى يحدّده المالك.',
     hours: 'ساعة بساعة',
     columns: {

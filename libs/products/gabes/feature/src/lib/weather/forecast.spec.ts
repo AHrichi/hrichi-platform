@@ -53,7 +53,7 @@ afterEach(async () => {
 });
 
 describe('the weather forecast', () => {
-  it('shows the week, with tomorrow’s gusts over the zipline’s limit', async () => {
+  it('shows the week, with tomorrow’s wind over the zipline’s limit', async () => {
     const { harness, root } = await open();
     await until(
       harness,
@@ -68,8 +68,11 @@ describe('the weather forecast', () => {
     expect(zipline?.textContent).toContain('Over the limit');
     expect(zipline?.textContent).toContain('(limit 30 km/h)');
     expect(zipline?.textContent).toMatch(
-      /Gusts over its limit \d\d:00–\d\d:00/,
+      /Mean wind over its limit \d\d:00–\d\d:00, so gusts are too/,
     );
+    // Like Gabès's: no gusts, said once, and no empty gust column.
+    expect(root.textContent).toContain('MET Norway forecasts no gusts here');
+    expect(tomorrow.querySelectorAll('thead th')).toHaveLength(6);
     expect(tomorrow.querySelectorAll('tbody tr')).toHaveLength(24);
     expect(root.textContent).toContain('never on this forecast');
     const credit = root.querySelector('.credit a') as HTMLAnchorElement;

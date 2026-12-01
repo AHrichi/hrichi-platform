@@ -27,7 +27,7 @@ const VARIANT: Record<WindOutlook, BadgeVariant> = {
   over: 'danger',
   near: 'warning',
   clear: 'success',
-  'no-gusts': 'neutral',
+  unclear: 'neutral',
   'no-limit': 'neutral',
 };
 
@@ -47,7 +47,7 @@ const ICON: Record<Sky, string> = {
 
 const RANK: readonly WindOutlook[] = [
   'no-limit',
-  'no-gusts',
+  'unclear',
   'clear',
   'near',
   'over',
@@ -75,6 +75,12 @@ export class ForecastScreen {
   protected readonly days = computed<readonly ForecastDay[]>(() => {
     const f = this.store.forecast();
     return f ? forecastDays(f, this.board.activities(), this.now()) : [];
+  });
+
+  /** MET Norway gives no gusts here at all (outside the Nordics). */
+  protected readonly noGusts = computed(() => {
+    const points = this.store.forecast()?.points ?? [];
+    return points.length > 0 && points.every((p) => p.gustKmh === null);
   });
 
   protected readonly old = computed(() => {
@@ -157,18 +163,19 @@ export class ForecastScreen {
 
   protected outlookText(o: ActivityOutlook): string {
     const t = this.i18n.t().forecast;
-    const gust = this.i18n.num(o.peakGustKmh ?? 0);
+    const top = this.i18n.num(o.peakKmh ?? 0);
+    const wind = o.basis === 'wind';
     switch (o.outlook) {
-      case 'over':
-        return t.overAt(
-          this.i18n.list(o.over.map((s) => t.span(s.from, s.to))),
-        );
+      case 'over': {
+        const spans = this.i18n.list(o.over.map((s) => t.span(s.from, s.to)));
+        return wind ? t.overWindAt(spans) : t.overAt(spans);
+      }
       case 'near':
-        return t.nearAt(gust);
+        return wind ? t.nearWindAt(top) : t.nearAt(top);
       case 'clear':
-        return t.clearAt(gust);
-      case 'no-gusts':
-        return t.noGusts;
+        return t.clearAt(top);
+      case 'unclear':
+        return t.unclearAt(top);
       case 'no-limit':
         return t.noLimit;
     }

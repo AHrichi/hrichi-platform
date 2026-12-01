@@ -6,7 +6,7 @@ import {
   updatedAtOf,
 } from '../functions/weather-forecast/met';
 
-/** A cut-down Locationforecast `complete` answer, shaped like MET's. */
+/** A cut-down Locationforecast answer, shaped like MET's. */
 function step(
   time: string,
   details: Record<string, number>,
@@ -67,9 +67,9 @@ const BODY = {
 };
 
 describe('MET Norway forecast', () => {
-  it('asks for the complete product at four decimals at most', () => {
+  it('asks for the compact product at four decimals at most', () => {
     expect(forecastUrl(33.881_567, 10.098_249)).toBe(
-      'https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=33.8815&lon=10.0982',
+      'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=33.8815&lon=10.0982',
     );
   });
 

@@ -10,8 +10,10 @@
 // - If-Modified-Since with the Last-Modified it sent;
 // - credit: "Data from MET Norway" (CC BY 4.0 / NLOD 2.0).
 //
-// The `complete` product is used because only it carries gusts
-// (`wind_speed_of_gust`), the number a zipline is run on.
+// The `compact` product: outside the Nordics the forecast comes from
+// ECMWF's global model, which has no gusts (`wind_speed_of_gust` is
+// Nordic-only, datamodel page), so `complete` would add nothing the park
+// uses. A gust, if one is ever given, is still read.
 
 /** Gabès; the venue can set its own point with GABES_PARK_LAT/LON. */
 export const GABES = { lat: 33.8815, lon: 10.0982 } as const;
@@ -32,7 +34,7 @@ export interface ForecastPoint {
   readonly temperatureC: number | null;
   /** 10-minute mean wind at 10 m. */
   readonly windKmh: number | null;
-  /** Gusts; MET Norway gives none past about 60 hours. */
+  /** Gusts: MET Norway gives them only in the Nordics. */
   readonly gustKmh: number | null;
   /** Where the wind comes from, degrees (0 = north, 90 = east). */
   readonly fromDegrees: number | null;
@@ -45,7 +47,7 @@ export interface ForecastPoint {
 export function forecastUrl(lat: number, lon: number): string {
   const four = (x: number) => (Math.trunc(x * 10_000) / 10_000).toString();
   return (
-    'https://api.met.no/weatherapi/locationforecast/2.0/complete' +
+    'https://api.met.no/weatherapi/locationforecast/2.0/compact' +
     `?lat=${four(lat)}&lon=${four(lon)}`
   );
 }

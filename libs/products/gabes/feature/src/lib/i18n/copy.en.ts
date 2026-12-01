@@ -417,22 +417,28 @@ export const EN = {
     rain: (mm: string) => `Rain ${mm} mm`,
     dry: 'Dry',
     wind: (wind: string, gust: string) =>
-      `Wind up to ${wind} km/h, gusts up to ${gust} km/h`,
-    windOnly: (wind: string) =>
-      `Wind up to ${wind} km/h; gusts aren’t forecast this far ahead`,
+      `Mean wind up to ${wind} km/h, gusts up to ${gust} km/h`,
+    windOnly: (wind: string) => `Mean wind up to ${wind} km/h`,
+    noGustsNote:
+      'MET Norway forecasts no gusts here, only the mean wind. Gusts are always stronger than the mean, so a light mean wind doesn’t promise a calm day.',
     limit: (limit: string) => `limit ${limit} km/h`,
     outlook: {
       over: 'Over the limit',
       near: 'Near the limit',
       clear: 'Below the limit',
-      'no-gusts': 'No gust forecast',
+      unclear: 'Gusts not forecast',
       'no-limit': 'No limit set',
     },
     overAt: (spans: string) => `Gusts over its limit ${spans}.`,
     span: (from: string, to: string) => `${from}–${to}`,
     nearAt: (gust: string) => `Gusts up to ${gust} km/h, close to its limit.`,
     clearAt: (gust: string) => `Gusts up to ${gust} km/h.`,
-    noGusts: 'Too far ahead for a gust forecast.',
+    overWindAt: (spans: string) =>
+      `Mean wind over its limit ${spans}, so gusts are too.`,
+    nearWindAt: (wind: string) =>
+      `Mean wind up to ${wind} km/h: gusts will be close to its limit, or over.`,
+    unclearAt: (wind: string) =>
+      `Mean wind up to ${wind} km/h; gusts will be stronger, by how much isn’t forecast.`,
     noLimit: 'No wind limit set: it stays closed until the owner sets one.',
     hours: 'Hour by hour',
     columns: {

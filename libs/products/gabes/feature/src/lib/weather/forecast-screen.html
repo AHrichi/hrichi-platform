@@ -39,6 +39,9 @@
         {{ f.madeAt(i18n.day(made.slice(0, 10)) + ', ' + i18n.time(made)) }}
       </p>
     }
+    @if (noGusts()) {
+      <p class="meta">{{ f.noGustsNote }}</p>
+    }
     @if (days().length === 0) {
       <p class="meta">{{ f.none }}</p>
     }
@@ -86,7 +89,9 @@
                       <th scope="col">{{ f.columns.sky }}</th>
                       <th scope="col">{{ f.columns.temperature }}</th>
                       <th scope="col">{{ f.columns.wind }}</th>
-                      <th scope="col">{{ f.columns.gust }}</th>
+                      @if (day.peakGustKmh !== null) {
+                        <th scope="col">{{ f.columns.gust }}</th>
+                      }
                       <th scope="col">{{ f.columns.from }}</th>
                       <th scope="col">{{ f.columns.rain }}</th>
                     </tr>
@@ -108,7 +113,9 @@
                         </td>
                         <td>{{ value(p.temperatureC) }}</td>
                         <td>{{ value(p.windKmh) }}</td>
-                        <td>{{ value(p.gustKmh) }}</td>
+                        @if (day.peakGustKmh !== null) {
+                          <td>{{ value(p.gustKmh) }}</td>
+                        }
                         <td>
                           @if (p.fromDegrees !== null) {
                             <span

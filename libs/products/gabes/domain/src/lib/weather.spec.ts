@@ -97,8 +97,7 @@ describe('the wind outlook for an activity', () => {
       at(14, 29),
       at(15, 32),
     ]);
-    expect(o.outlook).toBe('over');
-    expect(o.peakGustKmh).toBe(35);
+    expect(o).toMatchObject({ outlook: 'over', basis: 'gust', peakKmh: 35 });
     expect(o.over).toEqual([
       { from: '13:00', to: '15:00' },
       { from: '16:00', to: '17:00' },
@@ -111,8 +110,23 @@ describe('the wind outlook for an activity', () => {
     expect(activityOutlook(zipline, [at(12, 23.9)]).outlook).toBe('clear');
   });
 
-  it('has nothing to say without gusts or without a limit', () => {
-    expect(activityOutlook(zipline, [at(12, null)]).outlook).toBe('no-gusts');
+  it('without gusts, rests on the mean wind, which gusts never fall below', () => {
+    const calm = (wind: number) => at(12, null, { windKmh: wind });
+    expect(activityOutlook(zipline, [calm(31)])).toMatchObject({
+      outlook: 'over',
+      basis: 'wind',
+      peakKmh: 31,
+      over: [{ from: '13:00', to: '14:00' }],
+    });
+    expect(activityOutlook(zipline, [calm(24)]).outlook).toBe('near');
+    // A light mean wind can still hide strong gusts: not "clear".
+    expect(activityOutlook(zipline, [calm(10)]).outlook).toBe('unclear');
+    expect(
+      activityOutlook(zipline, [at(12, null, { windKmh: null })]).outlook,
+    ).toBe('unclear');
+  });
+
+  it('has nothing to say without a limit', () => {
     expect(
       activityOutlook({ ...zipline, windLimitKmh: null }, [at(12, 50)]).outlook,
     ).toBe('no-limit');
@@ -152,7 +166,6 @@ describe('the forecast by day', () => {
       highC: 14,
       rainMm: 0.4,
       peakGustKmh: 20,
-      hourly: true,
     });
     expect(today?.activities.map((a) => a.activity.kind)).toEqual([
       'zipline',
@@ -160,7 +173,7 @@ describe('the forecast by day', () => {
     ]);
   });
 
-  it('makes a week of demo forecast, with a windy day tomorrow', () => {
+  it('makes a week of demo forecast like Gabès’s: no gusts, a windy day tomorrow', () => {
     const demoNow = new Date('2026-12-02T07:00:00Z');
     const days = forecastDays(
       sampleForecast(demoNow),
@@ -171,9 +184,9 @@ describe('the forecast by day', () => {
     const zip = (i: number) =>
       days[i]?.activities.find((a) => a.activity.kind === 'zipline');
     expect(zip(0)?.outlook).toBe('near');
-    expect(zip(1)?.outlook).toBe('over');
+    expect(zip(1)).toMatchObject({ outlook: 'over', basis: 'wind' });
     expect(zip(1)?.over[0]?.from).toMatch(/^1[0-3]:00$/);
-    expect(zip(6)?.outlook).toBe('no-gusts');
+    expect(zip(2)?.outlook).toBe('unclear');
     expect(days[2]?.sky).toBe('rain');
   });
 });
