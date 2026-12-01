@@ -327,6 +327,27 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     expect(shows.length).toBeGreaterThan(0);
     expect(shows.every((e) => e.table === 'screening')).toBe(true);
 
+    // An error from the operator's phone: stored once, read by the owner.
+    const error = {
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      fingerprint: 'a1b2c3d4',
+      name: 'TypeError',
+      message: 'x is undefined',
+      stack: null,
+      route: '/rota',
+      device: 'Chrome 131 · Android',
+    };
+    await operator.reportError(error);
+    await operator.reportError(error);
+    await expect(
+      operator.errorReports(new Date(Date.now() - 60_000).toISOString()),
+    ).resolves.toEqual([]);
+    const seen = await owner.errorReports(
+      new Date(Date.now() - 60_000).toISOString(),
+    );
+    expect(seen.filter((e) => e.id === error.id)).toEqual([error]);
+
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);
     expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);

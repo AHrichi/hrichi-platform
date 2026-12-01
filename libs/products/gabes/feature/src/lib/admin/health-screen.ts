@@ -9,6 +9,8 @@ import { remoteErrorKind } from '@ah/products/gabes/data-access';
 import {
   backupLevel,
   backupsKeptEstimate,
+  type ErrorGroup,
+  groupErrors,
   FREE_LIMITS,
   type HealthLevel,
   parkDay,
@@ -56,6 +58,8 @@ export class HealthScreen {
   private readonly remote = inject(PARK_REMOTE);
 
   protected readonly server = signal<ServerHealth | null>(null);
+  /** Errors on phones in the last 7 days, grouped. */
+  protected readonly errors = signal<readonly ErrorGroup[] | null>(null);
   protected readonly failure = signal('');
   protected readonly loading = signal(false);
   private readonly now = signal(new Date());
@@ -98,6 +102,7 @@ export class HealthScreen {
       this.phone(),
       ...(this.backup() ? [this.backup() as HealthLevel] : []),
       ...this.meters().map((m) => m.level),
+      ...((this.errors()?.length ?? 0) > 0 ? (['warning'] as const) : []),
     ]),
   );
 
@@ -155,7 +160,15 @@ export class HealthScreen {
     this.loading.set(true);
     this.failure.set('');
     try {
-      this.server.set(await this.remote.systemHealth());
+      const since = new Date(
+        this.now().getTime() - 7 * 86_400_000,
+      ).toISOString();
+      const [server, errors] = await Promise.all([
+        this.remote.systemHealth(),
+        this.remote.errorReports(since),
+      ]);
+      this.server.set(server);
+      this.errors.set(groupErrors(errors));
     } catch (error) {
       this.failure.set(
         remoteErrorKind(error) === 'offline' ? t.offline : t.failed,

@@ -424,6 +424,14 @@ export const EN = {
       'Free plan limits: 500 MB of database, 1 GB of files, 10 GB of backups.',
     megabytes: (n: string) => `${n} MB`,
     gigabytes: (n: string) => `${n} GB`,
+    errors: 'Errors on phones (last 7 days)',
+    noErrors: 'No error reported in the last 7 days.',
+    errorCount: (count: string, last: string) =>
+      `Seen: ${count} · last ${last}`,
+    errorWhere: (route: string, devices: string) => `On ${route} · ${devices}`,
+    errorDetails: 'Details',
+    errorsPrivate:
+      'Reports are cleaned on the phone: no email, phone number, password or code is sent.',
     phone: 'This phone',
     nothingWaiting: 'Nothing waiting: everything is on the server.',
     waiting: (count: string, since: string) =>

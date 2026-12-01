@@ -73,6 +73,40 @@
   }
 </section>
 
+@if (session.can('staff.manage') && errors(); as groups) {
+  <section aria-labelledby="health-errors">
+    <h2 id="health-errors">{{ h.errors }}</h2>
+    @if (groups.length === 0) {
+      <p class="meta">{{ h.noErrors }}</p>
+    } @else {
+      <ul class="errors">
+        @for (g of groups; track g.fingerprint) {
+          <li>
+            <p>
+              <strong
+                ><bdi>{{ g.name }}: {{ g.message }}</bdi></strong
+              >
+            </p>
+            <p class="meta">
+              {{ h.errorCount(i18n.num(g.count), moment(g.lastAt)) }}
+            </p>
+            <p class="meta">
+              {{ h.errorWhere(g.route, i18n.list(g.devices)) }}
+            </p>
+            @if (g.stack) {
+              <details>
+                <summary>{{ h.errorDetails }}</summary>
+                <pre dir="ltr">{{ g.stack }}</pre>
+              </details>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <p class="meta">{{ h.errorsPrivate }}</p>
+  </section>
+}
+
 <section aria-labelledby="health-phone">
   <h2 id="health-phone">{{ h.phone }}</h2>
   @let q = sync.queue();

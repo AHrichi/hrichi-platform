@@ -72,6 +72,8 @@ const UNUSED: ParkRemote = {
   recordDoorCount: reject,
   systemHealth: reject,
   auditLog: reject,
+  reportError: reject,
+  errorReports: reject,
 };
 
 let db: ParkDatabase;

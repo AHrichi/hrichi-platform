@@ -25,6 +25,7 @@ import {
   type ServerHealth,
   type Drill,
   type EmergencyPlan,
+  type ErrorReport,
   type Duty,
   type DutyRole,
   type Localized,
@@ -669,6 +670,54 @@ export class SupabaseParkRemote implements ParkRemote {
       before: r.before,
       after: r.after,
     }));
+  }
+
+  /**
+   * Inserted once. A plain insert, since only the owner may read reports
+   * back (an upsert would need that); a resend that finds its id already
+   * stored counts as sent.
+   */
+  async reportError(report: ErrorReport): Promise<void> {
+    const db = await this.client();
+    try {
+      await callPostgrest(
+        db.from('error_report').insert({
+          id: report.id,
+          at: report.at,
+          fingerprint: report.fingerprint,
+          name: report.name,
+          message: report.message,
+          stack: report.stack,
+          route: report.route,
+          device: report.device,
+        }),
+      );
+    } catch (error) {
+      if (/duplicate key/i.test(String((error as Error).message))) return;
+      throw error;
+    }
+  }
+
+  async errorReports(since: string): Promise<ErrorReport[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('error_report')
+        .select('id, at, fingerprint, name, message, stack, route, device')
+        .gte('received_at', since)
+        .order('received_at', { ascending: false })
+        .limit(500),
+    )) as {
+      id: string;
+      at: string;
+      fingerprint: string;
+      name: string;
+      message: string;
+      stack: string | null;
+      route: string;
+      device: string;
+    }[];
+    return rows.map((r) => ({ ...r, at: iso(r.at) }));
   }
 
   async systemHealth(): Promise<ServerHealth> {

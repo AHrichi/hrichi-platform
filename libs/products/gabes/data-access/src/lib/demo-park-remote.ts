@@ -11,6 +11,7 @@ import {
   addDays,
   type Drill,
   type EmergencyPlan,
+  type ErrorReport,
   SAMPLE_PLAN,
   type EquipmentCheck,
   type EquipmentItem,
@@ -75,6 +76,7 @@ export class DemoParkRemote implements ParkRemote {
   private drillLog: Drill[];
   private cinema: { screenings: Screening[]; counts: DoorCount[] };
   private nextScreening = 0;
+  private errors: ErrorReport[] = [];
 
   constructor(
     now: () => Date = () => new Date(),
@@ -406,6 +408,22 @@ export class DemoParkRemote implements ParkRemote {
     );
     if (problem) throw new RemoteError('rejected', `door-closed: ${problem}`);
     this.cinema = { ...this.cinema, counts: [...this.cinema.counts, count] };
+  }
+
+  async reportError(report: ErrorReport): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (!this.errors.some((e) => e.id === report.id)) {
+      this.errors = [...this.errors, report];
+    }
+  }
+
+  async errorReports(since: string): Promise<ErrorReport[]> {
+    await this.wait();
+    this.ensureOnline();
+    return this.errors
+      .filter((e) => e.at >= since)
+      .sort((a, b) => b.at.localeCompare(a.at));
   }
 
   /** A few made-up changes, newest first. */

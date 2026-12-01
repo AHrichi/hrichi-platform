@@ -6,6 +6,7 @@ export * from './lib/dates';
 export * from './lib/emergency';
 export * from './lib/health';
 export * from './lib/equipment';
+export * from './lib/errors';
 export * from './lib/incidents';
 export * from './lib/inspections';
 export * from './lib/models';

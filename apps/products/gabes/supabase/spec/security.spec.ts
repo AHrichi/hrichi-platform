@@ -1685,3 +1685,73 @@ describe('the audit log', () => {
     });
   });
 });
+
+describe('error reports', () => {
+  let n = 0;
+  const report = (s: Session, who: string, at = 'now()') =>
+    s.count(
+      `insert into public.error_report
+         (id, at, fingerprint, name, message, route, device, recorded_by)
+       values ($1, ${at}, 'a1b2c3d4', 'TypeError', 'x is undefined', '/', 'Chrome 131 · Android', $2)`,
+      [`fc000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, who],
+    );
+
+  it('are sent by any active staff, as themselves, and read by the owner', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await report(s, OPERATOR)).toBe(1);
+      expect(await s.rows('select id from public.error_report')).toEqual([]);
+      await s
+        .error(
+          `insert into public.error_report (id, at, fingerprint, name, message, route, device, recorded_by)
+           values (gen_random_uuid(), now(), 'a1b2c3d4', 'E', 'm', '/', 'd', $1)`,
+          [SUPERVISOR],
+        )
+        .then((e) => expect(e).toMatch(/row-level security/));
+      await s.as(FORMER);
+      await s
+        .error(
+          `insert into public.error_report (id, at, fingerprint, name, message, route, device, recorded_by)
+           values (gen_random_uuid(), now(), 'a1b2c3d4', 'E', 'm', '/', 'd', $1)`,
+          [FORMER],
+        )
+        .then((e) => expect(e).toMatch(/row-level security/));
+      await s.as(OWNER);
+      expect(
+        await s.rows(
+          'select message, recorded_by::text as by from public.error_report',
+        ),
+      ).toEqual([{ message: 'x is undefined', by: OPERATOR }]);
+      expect(await s.error('delete from public.error_report')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('stop at 50 per person per day, and drop those older than 90 days', async () => {
+    await scenario(async (s) => {
+      await s.rows('reset role');
+      await s.rows(
+        `insert into public.error_report
+           (id, at, fingerprint, name, message, route, device, recorded_by, received_at)
+         values (gen_random_uuid(), now(), 'a1b2c3d4', 'E', 'old', '/', 'd', $1, now() - interval '91 days')`,
+        [OWNER],
+      );
+      await s.as(OPERATOR);
+      for (let i = 0; i < 50; i++) expect(await report(s, OPERATOR)).toBe(1);
+      expect(
+        await s.error(
+          `insert into public.error_report (id, at, fingerprint, name, message, route, device, recorded_by)
+           values (gen_random_uuid(), now(), 'a1b2c3d4', 'E', 'm', '/', 'd', $1)`,
+          [OPERATOR],
+        ),
+      ).toMatch(/too-many-reports/);
+      await s.as(OWNER);
+      expect(
+        await s.rows(
+          `select count(*)::int as n from public.error_report where message = 'old'`,
+        ),
+      ).toEqual([{ n: 0 }]);
+    });
+  });
+});

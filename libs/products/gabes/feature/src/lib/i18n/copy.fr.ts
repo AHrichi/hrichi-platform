@@ -428,6 +428,14 @@ export const FR: GabesCopy = {
       'Limites gratuites : 500 Mo de base de données, 1 Go de fichiers, 10 Go de sauvegardes.',
     megabytes: (n: string) => `${n} Mo`,
     gigabytes: (n: string) => `${n} Go`,
+    errors: 'Erreurs sur les téléphones (7 derniers jours)',
+    noErrors: 'Aucune erreur signalée ces 7 derniers jours.',
+    errorCount: (count: string, last: string) =>
+      `Vue : ${count} · dernière fois ${last}`,
+    errorWhere: (route: string, devices: string) => `Sur ${route} · ${devices}`,
+    errorDetails: 'Détails',
+    errorsPrivate:
+      'Les rapports sont nettoyés sur le téléphone : aucun e-mail, numéro, mot de passe ou code n’est envoyé.',
     phone: 'Ce téléphone',
     nothingWaiting: 'Rien en attente : tout est sur le serveur.',
     waiting: (count: string, since: string) =>

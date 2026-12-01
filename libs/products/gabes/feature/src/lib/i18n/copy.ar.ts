@@ -417,6 +417,14 @@ export const AR: GabesCopy = {
       'حدود الخطط المجانية: 500 ميغابايت لقاعدة البيانات، و1 غيغابايت للملفات، و10 غيغابايت للنسخ.',
     megabytes: (n: string) => `${n} ميغابايت`,
     gigabytes: (n: string) => `${n} غيغابايت`,
+    errors: 'أخطاء على الهواتف (آخر 7 أيام)',
+    noErrors: 'لم يُبلَّغ عن أيّ خطأ في آخر 7 أيام.',
+    errorCount: (count: string, last: string) =>
+      `المرّات: ${count} · آخرها ${last}`,
+    errorWhere: (route: string, devices: string) => `في ${route} · ${devices}`,
+    errorDetails: 'التفاصيل',
+    errorsPrivate:
+      'تُنظَّف التقارير على الهاتف: لا يُرسل بريد إلكتروني ولا رقم هاتف ولا كلمة مرور ولا رمز.',
     phone: 'هذا الهاتف',
     nothingWaiting: 'لا شيء ينتظر: كل شيء على الخادم.',
     waiting: (count: string, since: string) =>
