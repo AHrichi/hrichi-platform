@@ -12,6 +12,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `migrations/…_activity_settings.sql`                      | `activity.active` (archiving), names, posts and wind-limit rules                                                 |
 | `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
+| `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
 | `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
 | `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                            |
 | `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                |
@@ -118,6 +119,14 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - `error_report` holds errors from staff phones, cleaned on the phone first (no email, phone number, token, query string or long code). Any active staff member sends them, as themselves; `staff.manage` reads them.
 - A trigger caps them at 50 per person per day and drops reports older than 90 days as new ones come.
 - The app sends them with a plain insert: reading back is the owner's only, so an upsert (which reads) would be refused. A resend that finds its id is treated as sent.
+
+## Weather forecast
+
+- `weather_forecast` is one row: MET Norway's Locationforecast for the park, a week ahead, cut down to what planning needs (temperature, mean wind, gusts where given, direction, rain, sky). Active staff read it; nobody writes it through the API.
+- The `weather-forecast` Edge Function serves it to staff (it reads the row as the caller, so RLS decides). When the kept forecast has expired it claims the row (`claim_weather_refresh()`, service role only, one refresh at a time) and asks MET Norway again, with `If-Modified-Since`.
+- **MET Norway's terms** (read 2026-12-01): a `User-Agent` naming the app and a contact, set as the `MET_USER_AGENT` secret; coordinates to 4 decimals at most; never ask again before `Expires`, and outside the Nordics not more than every 3 hours. After an error it waits 30 minutes, after a 403 or 429 three hours. Credit: "Data from MET Norway", CC BY 4.0, shown under the forecast.
+- **No gusts for Gabès.** Outside the Nordics the forecast comes from ECMWF's global model, which has no gusts. The function asks for the `compact` product; the app plans on the mean wind, which gusts never fall below.
+- Planning only: whether an activity opens is decided on the gust measured at the tower (`wind_reading`).
 
 ## Backups
 

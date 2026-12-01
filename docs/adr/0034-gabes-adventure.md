@@ -230,3 +230,12 @@ The owner chose this monorepo over a new Nx workspace.
 - **The owner sees them** on the health page, last 7 days, grouped, with a stack excerpt; any error makes the page ask for a look.
 - **Not yet:** a build version in each report.
 - **Live:** the migration is applied on the hosted project after a dry run.
+
+## Addendum (2026-12-01): the weather forecast for planning, feature 12
+
+- **MET Norway behind a cached Edge Function**, as decided in the review: phones never call MET Norway. `weather-forecast` keeps one forecast in `weather_forecast` and asks again only after `Expires` and at least 3 hours (MET Norway's rule outside the Nordics), one refresh at a time. $0.
+- **The contact MET Norway asks for** is the owner's, set as the `MET_USER_AGENT` secret; until it is set the function never calls MET Norway.
+- **MET Norway forecasts no gusts outside the Nordics.** A real answer for Gabès had none, and the data model confirms gusts are Nordic-only. Gusts are never weaker than the mean wind, so the app plans on the mean: above an activity's limit is "over", from 80% of it "near", and anything lower is "gusts not forecast", never "clear". Where gusts are given, they are used and can say "clear".
+- **Per activity, a week ahead:** each wind-sensitive activity against its own limit, with the hours over it on the park's clock, cut at midnight ("to the end of the day", "all day"). Sky, temperature and rain per day; hour by hour behind a toggle. The last forecast stays on the phone for use without signal.
+- **Planning only:** the screen says so first, and nothing in it opens or closes an activity. The board still decides on the gust measured at the tower.
+- **Live:** the table and claim function on the hosted project, after a dry run. The function waits for the owner's go-ahead and contact.
