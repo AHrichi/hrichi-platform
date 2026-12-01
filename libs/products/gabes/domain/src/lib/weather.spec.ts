@@ -2,6 +2,8 @@ import type { Activity } from './models';
 import { SAMPLE_ACTIVITIES, SAMPLE_IDS } from './sample';
 import {
   activityOutlook,
+  type ClockSpan,
+  isAllDay,
   compassOf,
   type Forecast,
   forecastDays,
@@ -102,6 +104,27 @@ describe('the wind outlook for an activity', () => {
       { from: '13:00', to: '15:00' },
       { from: '16:00', to: '17:00' },
     ]);
+  });
+
+  it('cuts a span at the end of the day, and knows a whole day', () => {
+    const windy = (utc: string, hours: 1 | 6) =>
+      ({ ...at(0, 40), at: utc, hours }) as ForecastPoint;
+    // 18:00 to 01:00 in Gabès: the six-hour step runs past midnight.
+    const evening = activityOutlook(zipline, [
+      at(12, 10),
+      windy('2026-12-02T17:00:00.000Z', 1),
+      windy('2026-12-02T18:00:00.000Z', 6),
+    ]);
+    expect(evening.over).toEqual([{ from: '18:00', to: null }]);
+    expect(isAllDay(evening.over[0] as ClockSpan)).toBe(false);
+    const allDay = activityOutlook(zipline, [
+      windy('2026-12-01T23:00:00.000Z', 6),
+      windy('2026-12-02T05:00:00.000Z', 6),
+      windy('2026-12-02T11:00:00.000Z', 6),
+      windy('2026-12-02T17:00:00.000Z', 6),
+    ]);
+    expect(allDay.over).toEqual([{ from: '00:00', to: null }]);
+    expect(isAllDay(allDay.over[0] as ClockSpan)).toBe(true);
   });
 
   it('is near from 80% of the limit, clear below', () => {

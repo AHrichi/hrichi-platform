@@ -431,6 +431,8 @@ export const EN = {
     },
     overAt: (spans: string) => `Gusts over its limit ${spans}.`,
     span: (from: string, to: string) => `${from}–${to}`,
+    spanToEnd: (from: string) => `from ${from} to the end of the day`,
+    allDay: 'all day',
     nearAt: (gust: string) => `Gusts up to ${gust} km/h, close to its limit.`,
     clearAt: (gust: string) => `Gusts up to ${gust} km/h.`,
     overWindAt: (spans: string) =>

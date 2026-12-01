@@ -13,6 +13,7 @@ import {
   type ForecastPoint,
   forecastDays,
   forecastIsOld,
+  isAllDay,
   parkDay,
   skyOf,
   type Sky,
@@ -111,6 +112,14 @@ export class ForecastScreen {
     }).format(new Date(`${day}T00:00:00Z`));
   }
 
+  /** "07:13" today, "30 Nov 2026, 19:13" before, on the park's clock. */
+  protected moment(iso: string): string {
+    const day = parkDay(new Date(iso));
+    return day === parkDay(this.now())
+      ? this.i18n.time(iso)
+      : `${this.i18n.day(day)}, ${this.i18n.time(iso)}`;
+  }
+
   /** The day's border: its worst outlook. */
   protected dayOutlook(day: ForecastDay): WindOutlook {
     return day.activities.reduce<WindOutlook>(
@@ -155,19 +164,27 @@ export class ForecastScreen {
 
   protected wind(day: ForecastDay): string {
     const t = this.i18n.t().forecast;
-    const wind = this.i18n.num(day.peakWindKmh ?? 0);
+    const wind = this.i18n.decimal(day.peakWindKmh ?? 0, 1);
     return day.peakGustKmh === null
       ? t.windOnly(wind)
-      : t.wind(wind, this.i18n.num(day.peakGustKmh));
+      : t.wind(wind, this.i18n.decimal(day.peakGustKmh, 1));
   }
 
   protected outlookText(o: ActivityOutlook): string {
     const t = this.i18n.t().forecast;
-    const top = this.i18n.num(o.peakKmh ?? 0);
+    const top = this.i18n.decimal(o.peakKmh ?? 0, 1);
     const wind = o.basis === 'wind';
     switch (o.outlook) {
       case 'over': {
-        const spans = this.i18n.list(o.over.map((s) => t.span(s.from, s.to)));
+        const spans = this.i18n.list(
+          o.over.map((s) =>
+            isAllDay(s)
+              ? t.allDay
+              : s.to === null
+                ? t.spanToEnd(s.from)
+                : t.span(s.from, s.to),
+          ),
+        );
         return wind ? t.overWindAt(spans) : t.overAt(spans);
       }
       case 'near':

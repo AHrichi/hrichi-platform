@@ -70,9 +70,9 @@ describe('the weather forecast', () => {
     expect(zipline?.textContent).toMatch(
       /Mean wind over its limit \d\d:00–\d\d:00, so gusts are too/,
     );
-    // Like Gabès's: no gusts, said once, and no empty gust column.
+    // Like Gabès's: no gusts, said once; no empty gust or rain column.
     expect(root.textContent).toContain('MET Norway forecasts no gusts here');
-    expect(tomorrow.querySelectorAll('thead th')).toHaveLength(6);
+    expect(tomorrow.querySelectorAll('thead th')).toHaveLength(5);
     expect(tomorrow.querySelectorAll('tbody tr')).toHaveLength(24);
     expect(root.textContent).toContain('never on this forecast');
     const credit = root.querySelector('.credit a') as HTMLAnchorElement;

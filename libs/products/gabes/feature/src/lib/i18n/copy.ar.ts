@@ -406,7 +406,8 @@ export const AR: GabesCopy = {
     none: 'لا توجد توقعات بعد.',
     today: 'اليوم',
     tomorrow: 'غدًا',
-    temperature: (low: string, high: string) => `من ${low} إلى ${high} °C`,
+    temperature: (low: string, high: string) =>
+      `من ${low} إلى ${high} \u2068°C\u2069`,
     rain: (mm: string) => `أمطار ${mm} مم`,
     dry: 'جاف',
     wind: (wind: string, gust: string) =>
@@ -424,6 +425,8 @@ export const AR: GabesCopy = {
     },
     overAt: (spans: string) => `هبّات فوق حدّه ${spans}.`,
     span: (from: string, to: string) => `من ${from} إلى ${to}`,
+    spanToEnd: (from: string) => `من ${from} حتى نهاية اليوم`,
+    allDay: 'طوال اليوم',
     nearAt: (gust: string) => `هبّات حتى ${gust} كم/س، قريبة من حدّه.`,
     clearAt: (gust: string) => `هبّات حتى ${gust} كم/س.`,
     overWindAt: (spans: string) =>
@@ -437,7 +440,7 @@ export const AR: GabesCopy = {
     columns: {
       time: 'الساعة',
       sky: 'السماء',
-      temperature: 'الحرارة (°C)',
+      temperature: 'الحرارة (\u2068°C\u2069)',
       wind: 'الرياح',
       gust: 'الهبّات',
       from: 'الاتجاه',

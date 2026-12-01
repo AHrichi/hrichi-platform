@@ -433,6 +433,8 @@ export const FR: GabesCopy = {
     },
     overAt: (spans: string) => `Rafales au-dessus de sa limite ${spans}.`,
     span: (from: string, to: string) => `de ${from} à ${to}`,
+    spanToEnd: (from: string) => `de ${from} jusqu’à la fin de la journée`,
+    allDay: 'toute la journée',
     nearAt: (gust: string) =>
       `Rafales jusqu’à ${gust} km/h, proches de sa limite.`,
     clearAt: (gust: string) => `Rafales jusqu’à ${gust} km/h.`,

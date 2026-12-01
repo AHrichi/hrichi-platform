@@ -36,7 +36,7 @@
   } @else {
     @if (forecast.updatedAt; as made) {
       <p class="meta">
-        {{ f.madeAt(i18n.day(made.slice(0, 10)) + ', ' + i18n.time(made)) }}
+        {{ f.madeAt(moment(made)) }}
       </p>
     }
     @if (noGusts()) {
@@ -93,7 +93,9 @@
                         <th scope="col">{{ f.columns.gust }}</th>
                       }
                       <th scope="col">{{ f.columns.from }}</th>
-                      <th scope="col">{{ f.columns.rain }}</th>
+                      @if (day.rainMm > 0) {
+                        <th scope="col">{{ f.columns.rain }}</th>
+                      }
                     </tr>
                   </thead>
                   <tbody>
@@ -121,13 +123,16 @@
                             <span
                               class="arrow"
                               aria-hidden="true"
+                              [title]="from(p)"
                               [style.transform]="arrow(p)"
                               >↑</span
                             >
                           }
-                          {{ from(p) }}
+                          <span class="visually-hidden">{{ from(p) }}</span>
                         </td>
-                        <td>{{ value(p.rainMm, 1) }}</td>
+                        @if (day.rainMm > 0) {
+                          <td>{{ value(p.rainMm, 1) }}</td>
+                        }
                       </tr>
                     }
                   </tbody>

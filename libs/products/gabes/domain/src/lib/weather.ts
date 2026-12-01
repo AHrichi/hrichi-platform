@@ -177,9 +177,15 @@ export const NEAR_LIMIT = 0.8;
  */
 export type WindOutlook = 'over' | 'near' | 'clear' | 'unclear' | 'no-limit';
 
+/** Part of a park day, `HH:mm`; `to` null runs to the end of the day. */
 export interface ClockSpan {
   readonly from: string;
-  readonly to: string;
+  readonly to: string | null;
+}
+
+/** The whole park day. */
+export function isAllDay(span: ClockSpan): boolean {
+  return span.from === '00:00' && span.to === null;
 }
 
 export interface ActivityOutlook {
@@ -213,12 +219,22 @@ const peak = (values: readonly (number | null)[]): number | null => {
 
 const endOf = (p: ForecastPoint) => Date.parse(p.at) + p.hours * 3_600_000;
 
-/** Contiguous steps over the limit, merged, on the park's clock. */
+/** Midnight starting the day after (Tunis is UTC+1 all year). */
+const endOfParkDay = (day: string) =>
+  Date.parse(`${addDays(day, 1)}T00:00:00+01:00`);
+
+/**
+ * Contiguous steps over the limit, merged, on the park's clock, cut at
+ * the end of the day (a six-hour step can run past midnight).
+ */
 function overSpans(
   points: readonly ForecastPoint[],
   value: (p: ForecastPoint) => number | null,
   limit: number,
 ): ClockSpan[] {
+  const first = points[0];
+  if (!first) return [];
+  const dayEnd = endOfParkDay(parkDay(new Date(first.at)));
   const spans: { from: number; to: number }[] = [];
   for (const p of points) {
     const v = value(p);
@@ -230,7 +246,7 @@ function overSpans(
   }
   return spans.map((s) => ({
     from: parkClock(new Date(s.from)),
-    to: parkClock(new Date(s.to)),
+    to: s.to >= dayEnd ? null : parkClock(new Date(s.to)),
   }));
 }
 

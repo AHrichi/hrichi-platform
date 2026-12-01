@@ -566,9 +566,11 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
 
   it('gives staff the kept forecast through the function, and nobody else', async () => {
     const forecast = await owner.forecast();
-    expect(Array.isArray(forecast.points)).toBe(true);
-    // Without MET Norway's contact set, it says so and has no points.
-    if (!forecast.configured) expect(forecast.points).toEqual([]);
+    // Without MET Norway's contact set the function never calls it, but a
+    // forecast kept from before is still served.
+    expect(typeof forecast.configured).toBe('boolean');
+    for (const p of forecast.points)
+      expect(p.hours === 1 || p.hours === 6).toBe(true);
     const res = await fetch(`${url}/functions/v1/weather-forecast`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
     });
