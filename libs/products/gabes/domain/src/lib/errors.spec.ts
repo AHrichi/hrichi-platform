@@ -1,4 +1,5 @@
 import {
+  buildOf,
   deviceOf,
   type ErrorReport,
   fingerprint,
@@ -97,6 +98,7 @@ describe('groupErrors', () => {
     fp: string,
     at: string,
     device = 'A',
+    build: string | null = null,
   ): ErrorReport => ({
     id,
     at,
@@ -106,6 +108,7 @@ describe('groupErrors', () => {
     stack: null,
     route: '/',
     device,
+    build,
   });
 
   it('counts the same error once per group, the latest group first', () => {
@@ -120,5 +123,25 @@ describe('groupErrors', () => {
     ]);
     expect(groups[0]?.devices).toEqual(['Chrome', 'Safari']);
     expect(groups[0]?.lastAt).toBe('2026-12-01T10:00:00Z');
+  });
+
+  it('lists the builds an error was seen in, by day, old reports left out', () => {
+    const [group] = groupErrors([
+      report('1', 'a', '2026-12-02T08:00:00Z', 'A', 'b2c3d4e 2026-12-02'),
+      report('2', 'a', '2026-12-01T08:00:00Z', 'A', 'f00ba12 2026-11-30'),
+      report('3', 'a', '2026-12-01T09:00:00Z', 'A', null),
+      report('4', 'a', '2026-12-02T09:00:00Z', 'A', 'b2c3d4e 2026-12-02'),
+    ]);
+    expect(group?.builds).toEqual(['f00ba12 2026-11-30', 'b2c3d4e 2026-12-02']);
+  });
+});
+
+describe('buildOf', () => {
+  it('reads the stamp written after the build, and dev without one', () => {
+    expect(buildOf('efdb672 2026-12-01')).toBe('efdb672 2026-12-01');
+    expect(buildOf('efdb672+ 2026-12-01')).toBe('efdb672+ 2026-12-01');
+    expect(buildOf('__GABES_BUILD_STAMP__')).toBe('dev');
+    expect(buildOf('<script>')).toBe('dev');
+    expect(buildOf('x'.repeat(41))).toBe('dev');
   });
 });

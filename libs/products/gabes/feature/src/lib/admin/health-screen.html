@@ -93,6 +93,11 @@
             <p class="meta">
               {{ h.errorWhere(g.route, i18n.list(g.devices)) }}
             </p>
+            @if (g.builds.length > 0) {
+              <p class="meta">
+                {{ h.errorBuilds(isolated(g.builds)) }}
+              </p>
+            }
             @if (g.stack) {
               <details>
                 <summary>{{ h.errorDetails }}</summary>
@@ -120,6 +125,7 @@
       @if (q.pending === 0 && q.refused === 0) {
         <p>{{ h.nothingWaiting }}</p>
       }
+      <p class="meta">{{ h.thisBuild(isolated([build])) }}</p>
       @if (q.pending > 0 && q.oldestPendingAt) {
         <p>{{ h.waiting(i18n.num(q.pending), moment(q.oldestPendingAt)) }}</p>
         <button

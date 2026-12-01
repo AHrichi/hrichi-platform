@@ -69,6 +69,8 @@ describe('error reports', () => {
       name: 'TypeError',
       message: 'No staff for [email], [number]',
       route: '/incidents/:id',
+      // An unstamped build (a test, a dev server) says so.
+      build: 'dev',
     });
     expect(sent[0]?.fingerprint).toMatch(/^[0-9a-f]{8}$/);
   });
@@ -106,5 +108,7 @@ describe('error reports', () => {
     expect(root.querySelector('.summary')?.textContent).toContain(
       'Something needs a look.',
     );
+    expect(root.textContent).toContain('Build: ⁨dev⁩');
+    expect(root.textContent).toContain('This phone runs build');
   });
 });

@@ -22,6 +22,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { BUILD } from '../park/build-stamp';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
@@ -55,6 +56,8 @@ export class HealthScreen {
   protected readonly i18n = inject(GabesI18n);
   protected readonly session = inject(ParkSession);
   protected readonly sync = inject(CheckSync);
+  /** The build this phone runs, to compare with the reports. */
+  protected readonly build = BUILD;
   private readonly remote = inject(PARK_REMOTE);
 
   protected readonly server = signal<ServerHealth | null>(null);
@@ -112,6 +115,11 @@ export class HealthScreen {
 
   constructor() {
     void this.load();
+  }
+
+  /** Build stamps as a list, each kept left to right in any language. */
+  protected isolated(builds: readonly string[]): string {
+    return this.i18n.list(builds.map((b) => `\u2068${b}\u2069`));
   }
 
   protected variant(level: HealthLevel): BadgeVariant {

@@ -794,6 +794,7 @@ export class SupabaseParkRemote implements ParkRemote {
           stack: report.stack,
           route: report.route,
           device: report.device,
+          build: report.build,
         }),
       );
     } catch (error) {
@@ -807,7 +808,9 @@ export class SupabaseParkRemote implements ParkRemote {
     const rows = (await callPostgrest(
       db
         .from('error_report')
-        .select('id, at, fingerprint, name, message, stack, route, device')
+        .select(
+          'id, at, fingerprint, name, message, stack, route, device, build',
+        )
         .gte('received_at', since)
         .order('received_at', { ascending: false })
         .limit(500),
@@ -820,6 +823,7 @@ export class SupabaseParkRemote implements ParkRemote {
       stack: string | null;
       route: string;
       device: string;
+      build: string | null;
     }[];
     return rows.map((r) => ({ ...r, at: iso(r.at) }));
   }

@@ -626,6 +626,8 @@ export const EN = {
     errorCount: (count: string, last: string) =>
       `Seen: ${count} · last ${last}`,
     errorWhere: (route: string, devices: string) => `On ${route} · ${devices}`,
+    errorBuilds: (builds: string) => `Build: ${builds}`,
+    thisBuild: (build: string) => `This phone runs build ${build}.`,
     errorDetails: 'Details',
     errorsPrivate:
       'Reports are cleaned on the phone: no email, phone number, password or code is sent.',

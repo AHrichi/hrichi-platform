@@ -337,6 +337,7 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
       stack: null,
       route: '/rota',
       device: 'Chrome 131 · Android',
+      build: 'efdb672 2026-12-01',
     };
     await operator.reportError(error);
     await operator.reportError(error);

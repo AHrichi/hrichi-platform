@@ -13,7 +13,7 @@
       "outputs": ["{workspaceRoot}/dist/apps/products/gabes/ops"],
       "defaultConfiguration": "production",
       "options": {
-        "command": "ngsw-config dist/apps/products/gabes/ops/browser apps/products/gabes/ops/ngsw-config.json /"
+        "command": "node tools/scripts/stamp-build.mjs dist/apps/products/gabes/ops/browser && ngsw-config dist/apps/products/gabes/ops/browser apps/products/gabes/ops/ngsw-config.json /"
       },
       "configurations": {
         "production": {},

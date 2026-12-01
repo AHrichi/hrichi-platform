@@ -20,6 +20,23 @@ export interface ErrorReport {
   readonly route: string;
   /** Browser and system, briefly: `Chrome 131 · Android`. */
   readonly device: string;
+  /**
+   * Which build of the app: commit and day, `efdb672 2026-12-01`, or
+   * `dev`. Null on reports sent before builds were stamped.
+   */
+  readonly build: string | null;
+}
+
+/** A build stamp: letters, digits, spaces and `.+-_`, 40 at most. */
+export const BUILD_STAMP = /^[\w.+ -]{1,40}$/;
+
+/**
+ * The build this code is, from the stamp written into it after the build
+ * (`tools/scripts/stamp-build.mjs`). Unstamped (a dev server, a test) or
+ * malformed reads as `dev`.
+ */
+export function buildOf(stamp: string): string {
+  return BUILD_STAMP.test(stamp) && !stamp.startsWith('__') ? stamp : 'dev';
 }
 
 export const MAX_ERROR_MESSAGE = 500;
@@ -148,7 +165,15 @@ export interface ErrorGroup {
   readonly count: number;
   readonly lastAt: string;
   readonly devices: readonly string[];
+  /** The builds it was seen in, newest stamp last. */
+  readonly builds: readonly string[];
   readonly stack: string | null;
+}
+
+/** Stamps in the order of their day (`abc1234 2026-12-01`), then by name. */
+function byDay(a: string, b: string): number {
+  const day = (s: string) => /\d{4}-\d{2}-\d{2}$/.exec(s)?.[0] ?? '';
+  return day(a).localeCompare(day(b)) || a.localeCompare(b);
 }
 
 /** Reports grouped by fingerprint, the most recent group first. */
@@ -169,6 +194,11 @@ export function groupErrors(reports: readonly ErrorReport[]): ErrorGroup[] {
         count: all.length,
         lastAt: latest.at,
         devices: [...new Set(all.map((r) => r.device))].sort(),
+        builds: [
+          ...new Set(
+            all.map((r) => r.build).filter((b): b is string => b !== null),
+          ),
+        ].sort(byDay),
         stack: latest.stack,
       };
     })

@@ -9,6 +9,7 @@ import {
   scrub,
   shortStack,
 } from '@ah/products/gabes/domain';
+import { BUILD } from './build-stamp';
 import { ParkSession } from './park-session';
 import { PARK_REMOTE } from './park-remote.token';
 
@@ -59,6 +60,7 @@ export class ErrorReporter {
         stack,
         route: routeShape(this.router.url),
         device: deviceOf(globalThis.navigator?.userAgent ?? ''),
+        build: BUILD,
       });
       void this.send();
     } catch {

@@ -617,6 +617,8 @@ export const AR: GabesCopy = {
     errorCount: (count: string, last: string) =>
       `المرّات: ${count} · آخرها ${last}`,
     errorWhere: (route: string, devices: string) => `في ${route} · ${devices}`,
+    errorBuilds: (builds: string) => `الإصدار: ${builds}`,
+    thisBuild: (build: string) => `يعمل هذا الهاتف بالإصدار ${build}.`,
     errorDetails: 'التفاصيل',
     errorsPrivate:
       'تُنظَّف التقارير على الهاتف: لا يُرسل بريد إلكتروني ولا رقم هاتف ولا كلمة مرور ولا رمز.',

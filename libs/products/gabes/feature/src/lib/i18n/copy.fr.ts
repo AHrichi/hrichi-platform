@@ -637,6 +637,8 @@ export const FR: GabesCopy = {
     errorCount: (count: string, last: string) =>
       `Vue : ${count} · dernière fois ${last}`,
     errorWhere: (route: string, devices: string) => `Sur ${route} · ${devices}`,
+    errorBuilds: (builds: string) => `Version : ${builds}`,
+    thisBuild: (build: string) => `Ce téléphone utilise la version ${build}.`,
     errorDetails: 'Détails',
     errorsPrivate:
       'Les rapports sont nettoyés sur le téléphone : aucun e-mail, numéro, mot de passe ou code n’est envoyé.',

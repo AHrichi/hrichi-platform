@@ -2049,3 +2049,23 @@ describe('prices, opening hours and texts', () => {
     });
   });
 });
+
+describe('the build an error report came from', () => {
+  const insert = (build: string | null) =>
+    `insert into public.error_report
+       (id, at, fingerprint, name, message, route, device, recorded_by, build)
+     values (gen_random_uuid(), now(), 'a1b2c3d4', 'E', 'm', '/', 'd', '${OPERATOR}', ${
+       build === null ? 'null' : `'${build}'`
+     })`;
+
+  it('is a short stamp, or none on older reports', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await s.count(insert('efdb672 2026-12-01'))).toBe(1);
+      expect(await s.count(insert('efdb672+ 2026-12-01'))).toBe(1);
+      expect(await s.count(insert(null))).toBe(1);
+      expect(await s.error(insert('<script>'))).toMatch(/check constraint/);
+      expect(await s.error(insert('x'.repeat(41)))).toMatch(/check constraint/);
+    });
+  });
+});
