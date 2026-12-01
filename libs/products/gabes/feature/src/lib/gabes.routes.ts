@@ -133,6 +133,12 @@ export const GABES_ROUTES: Routes = [
               import('./admin/activity-editor').then((m) => m.ActivityEditor),
           },
           {
+            path: 'admin/dashboard',
+            canActivate: [allowedTo('staff.manage')],
+            loadComponent: () =>
+              import('./admin/dashboard-screen').then((m) => m.DashboardScreen),
+          },
+          {
             path: 'admin/park',
             canActivate: [allowedTo('activities.manage')],
             loadComponent: () =>

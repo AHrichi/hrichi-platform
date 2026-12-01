@@ -32,6 +32,7 @@ export const EN = {
     park: 'Park info',
     forecast: 'Weather',
     screenings: 'Movie nights',
+    dashboard: 'Dashboard',
     health: 'Health',
     audit: 'Audit log',
   },
@@ -623,6 +624,57 @@ export const EN = {
     refresh: 'Check again',
     share: (count: string, percent: string) => `${count} (${percent}%)`,
     caption: 'Rides per day and activity, newest day first',
+  },
+  dashboard: {
+    title: 'Dashboard',
+    lead: 'The park at a glance, from what the team records. Nothing here is estimated.',
+    period: 'Period',
+    days7: 'Last 7 days',
+    days30: 'Last 30 days',
+    refresh: 'Check again',
+    attention: 'Needs a look',
+    allClear: 'Nothing needs a look.',
+    overdueInspections: (count: string) =>
+      `Inspections overdue, failed or never done: ${count}`,
+    gearToCheck: (count: string) =>
+      `Gear due for a check or out of use: ${count}`,
+    lapsedCertificates: (count: string) =>
+      `Certificates lapsed or withdrawn and not renewed: ${count}`,
+    openIncidents: (count: string) => `Incidents still open: ${count}`,
+    rides: 'Rides',
+    ridesTotal: (count: string) => `${count} rides`,
+    up: (percent: string) => `Up ${percent}% on the period before`,
+    down: (percent: string) => `Down ${percent}% on the period before`,
+    same: 'The same as the period before',
+    noComparison: 'Nothing to compare with in the period before.',
+    busiestDay: (day: string, count: string) =>
+      `Busiest day: ${day}, ${count} rides`,
+    noRides: 'No rides counted in this period.',
+    cinema: 'Movie nights',
+    cinemaShows: (shows: string, entries: string) =>
+      `${shows} shows, ${entries} people in`,
+    seatsUsed: (percent: string) => `${percent}% of the seats offered`,
+    noShows: 'No show in this period.',
+    incidents: 'Incidents',
+    reported: (count: string) => `${count} reported`,
+    reportedBefore: (count: string) => `${count} in the period before`,
+    openSince: (count: string, day: string) =>
+      `${count} still open, the oldest since ${day}`,
+    noneOpen: 'None open.',
+    safety: 'Safety',
+    inspectionsLine: (overdue: string, soon: string) =>
+      `Inspections: ${overdue} overdue, ${soon} due within 14 days`,
+    gearLine: (count: string) => `Gear needing a check: ${count}`,
+    certificatesLine: (expiring: string, lapsed: string) =>
+      `Certificates: ${expiring} running out within 30 days, ${lapsed} lapsed`,
+    drillLine: (day: string, days: string) =>
+      `Last rescue drill: ${day} (${days} days ago)`,
+    noDrill: 'No rescue drill logged yet.',
+    money: 'Takings and visitors',
+    moneyLater:
+      'Not recorded yet. Walk-in sales (feature 19) will add takings, and online tickets (V2) will count visitors. Until then, rides and movie-night entries show how busy the park was.',
+    failed: 'Couldn’t be loaded.',
+    offline: 'No signal: the dashboard needs a connection.',
   },
   health: {
     title: 'System health',

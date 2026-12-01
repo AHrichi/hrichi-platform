@@ -28,6 +28,7 @@ export const AR: GabesCopy = {
     park: 'معلومات المنتزه',
     forecast: 'الطقس',
     screenings: 'سهرات السينما',
+    dashboard: 'لوحة المالك',
     health: 'حالة النظام',
     audit: 'سجلّ التعديلات',
   },
@@ -613,6 +614,56 @@ export const AR: GabesCopy = {
     refresh: 'تحقّق مجددًا',
     share: (count: string, percent: string) => `${count} (${percent}٪)`,
     caption: 'الجولات حسب اليوم والنشاط، الأحدث أولًا',
+  },
+  dashboard: {
+    title: 'لوحة المالك',
+    lead: 'المنتزه في لمحة، ممّا يسجّله الفريق. لا شيء هنا تقديري.',
+    period: 'الفترة',
+    days7: 'آخر 7 أيام',
+    days30: 'آخر 30 يومًا',
+    refresh: 'تحقّق مجددًا',
+    attention: 'يحتاج إلى نظرة',
+    allClear: 'لا شيء يحتاج إلى نظرة.',
+    overdueInspections: (count: string) =>
+      `فحوص متأخرة أو فاشلة أو لم تُجرَ: ${count}`,
+    gearToCheck: (count: string) => `معدّات حان فحصها أو خارج الخدمة: ${count}`,
+    lapsedCertificates: (count: string) =>
+      `شهادات منتهية أو مسحوبة ولم تُجدَّد: ${count}`,
+    openIncidents: (count: string) => `حوادث ما زالت مفتوحة: ${count}`,
+    rides: 'الجولات',
+    ridesTotal: (count: string) => `${count} جولة`,
+    up: (percent: string) => `بزيادة ${percent}٪ عن الفترة السابقة`,
+    down: (percent: string) => `بنقص ${percent}٪ عن الفترة السابقة`,
+    same: 'مثل الفترة السابقة',
+    noComparison: 'لا شيء للمقارنة في الفترة السابقة.',
+    busiestDay: (day: string, count: string) =>
+      `أكثر الأيام ازدحامًا: ${day}، ${count} جولة`,
+    noRides: 'لم تُحتسب أي جولة في هذه الفترة.',
+    cinema: 'سهرات السينما',
+    cinemaShows: (shows: string, entries: string) =>
+      `${shows} عروض، ${entries} شخصًا دخلوا`,
+    seatsUsed: (percent: string) => `${percent}٪ من المقاعد المتاحة`,
+    noShows: 'لا عرض في هذه الفترة.',
+    incidents: 'الحوادث',
+    reported: (count: string) => `${count} مُبلَّغ عنها`,
+    reportedBefore: (count: string) => `${count} في الفترة السابقة`,
+    openSince: (count: string, day: string) =>
+      `${count} ما زالت مفتوحة، أقدمها منذ ${day}`,
+    noneOpen: 'لا شيء مفتوح.',
+    safety: 'السلامة',
+    inspectionsLine: (overdue: string, soon: string) =>
+      `الفحوص الدورية: ${overdue} متأخرة، ${soon} مستحقة خلال 14 يومًا`,
+    gearLine: (count: string) => `معدّات تحتاج إلى فحص: ${count}`,
+    certificatesLine: (expiring: string, lapsed: string) =>
+      `الشهادات: ${expiring} تنتهي خلال 30 يومًا، ${lapsed} منتهية`,
+    drillLine: (day: string, days: string) =>
+      `آخر تمرين إنقاذ: ${day} (منذ ${days} يومًا)`,
+    noDrill: 'لم يُسجَّل أي تمرين إنقاذ بعد.',
+    money: 'المداخيل والزوار',
+    moneyLater:
+      'لا تُسجَّل بعد. ستضيف مبيعات الشبّاك (الميزة 19) المداخيل، وستعدّ التذاكر الإلكترونية (الإصدار الثاني) الزوار. حتى ذلك الحين، تُظهر الجولات ودخول السينما مدى ازدحام المنتزه.',
+    failed: 'تعذّر التحميل.',
+    offline: 'لا توجد تغطية: تحتاج اللوحة إلى اتصال.',
   },
   health: {
     title: 'حالة النظام',

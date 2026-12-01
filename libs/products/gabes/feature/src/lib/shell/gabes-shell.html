@@ -106,6 +106,13 @@
       }
       @if (session.can('staff.manage')) {
         <a
+          routerLink="/admin/dashboard"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.dashboard }}
+        </a>
+        <a
           routerLink="/admin/staff"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"

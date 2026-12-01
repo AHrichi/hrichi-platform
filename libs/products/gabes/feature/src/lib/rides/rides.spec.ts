@@ -5,6 +5,7 @@ import { DemoParkRemote, ParkDatabase } from '@ah/products/gabes/data-access';
 import { parkDay, ridesOn } from '@ah/products/gabes/domain';
 import { PreferencesStore } from '@ah/shared/state';
 import { GABES_ROUTES } from '../gabes.routes';
+import { CheckSync } from '../park/check-sync';
 import { PARK_DATABASE, PARK_REMOTE } from '../park/park-remote.token';
 
 async function until(
@@ -64,7 +65,14 @@ describe('ride counts on the board', () => {
     const before = Number(/\d+/.exec(counter())?.[0]);
     remote.setOnline(false);
     (card.querySelector('button.ride') as HTMLButtonElement).click();
-    await until(harness, () => counter().includes(String(before + 1)));
+    await until(
+      harness,
+      () =>
+        counter().includes(String(before + 1)) &&
+        (root.querySelector('.announce')?.textContent ?? '').includes(
+          `${before + 1} rides today`,
+        ),
+    );
     expect(counter()).toBe(`Rides today: ${before + 1}`);
     expect(root.querySelector('.announce')?.textContent).toContain(
       `${before + 1} rides today`,
@@ -73,7 +81,13 @@ describe('ride counts on the board', () => {
     await until(harness, () => counter().includes(String(before)));
     remote.setOnline(true);
     window.dispatchEvent(new Event('online'));
-    await until(harness);
+    const sync = TestBed.inject(CheckSync);
+    // Wait for the taps to leave the phone, not for a number of rounds.
+    await until(
+      harness,
+      () => sync.waitingRides().every((r) => r.status !== 'pending'),
+      200,
+    );
     const day = await remote.today();
     const id = card.querySelector('h2')?.id.replace('activity-', '') ?? '';
     expect(ridesOn(id, parkDay(new Date()), day.rides)).toBe(before);

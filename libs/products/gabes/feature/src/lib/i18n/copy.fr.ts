@@ -27,6 +27,7 @@ export const FR: GabesCopy = {
     park: 'Infos du parc',
     forecast: 'Météo',
     screenings: 'Soirées cinéma',
+    dashboard: 'Tableau de bord',
     health: 'État',
     audit: 'Journal',
   },
@@ -632,6 +633,58 @@ export const FR: GabesCopy = {
     refresh: 'Vérifier à nouveau',
     share: (count: string, percent: string) => `${count} (${percent} %)`,
     caption: 'Passages par jour et par activité, le plus récent en premier',
+  },
+  dashboard: {
+    title: 'Tableau de bord',
+    lead: 'Le parc en un coup d’œil, d’après ce que l’équipe enregistre. Rien n’est estimé.',
+    period: 'Période',
+    days7: '7 derniers jours',
+    days30: '30 derniers jours',
+    refresh: 'Vérifier à nouveau',
+    attention: 'À regarder',
+    allClear: 'Rien à regarder.',
+    overdueInspections: (count: string) =>
+      `Inspections en retard, échouées ou jamais faites : ${count}`,
+    gearToCheck: (count: string) =>
+      `Matériel à contrôler ou hors service : ${count}`,
+    lapsedCertificates: (count: string) =>
+      `Certificats expirés ou retirés, non renouvelés : ${count}`,
+    openIncidents: (count: string) => `Incidents encore ouverts : ${count}`,
+    rides: 'Passages',
+    ridesTotal: (count: string) => `${count} passages`,
+    up: (percent: string) => `En hausse de ${percent} % sur la période d’avant`,
+    down: (percent: string) =>
+      `En baisse de ${percent} % sur la période d’avant`,
+    same: 'Comme la période d’avant',
+    noComparison: 'Rien à comparer sur la période d’avant.',
+    busiestDay: (day: string, count: string) =>
+      `Jour le plus chargé : ${day}, ${count} passages`,
+    noRides: 'Aucun passage compté sur cette période.',
+    cinema: 'Soirées cinéma',
+    cinemaShows: (shows: string, entries: string) =>
+      `${shows} séances, ${entries} entrées`,
+    seatsUsed: (percent: string) => `${percent} % des places offertes`,
+    noShows: 'Aucune séance sur cette période.',
+    incidents: 'Incidents',
+    reported: (count: string) => `${count} signalés`,
+    reportedBefore: (count: string) => `${count} sur la période d’avant`,
+    openSince: (count: string, day: string) =>
+      `${count} encore ouverts, le plus ancien depuis le ${day}`,
+    noneOpen: 'Aucun ouvert.',
+    safety: 'Sécurité',
+    inspectionsLine: (overdue: string, soon: string) =>
+      `Inspections : ${overdue} en retard, ${soon} dues sous 14 jours`,
+    gearLine: (count: string) => `Matériel à contrôler : ${count}`,
+    certificatesLine: (expiring: string, lapsed: string) =>
+      `Certificats : ${expiring} expirent sous 30 jours, ${lapsed} expirés`,
+    drillLine: (day: string, days: string) =>
+      `Dernier exercice de sauvetage : ${day} (il y a ${days} jours)`,
+    noDrill: 'Aucun exercice de sauvetage enregistré.',
+    money: 'Recettes et visiteurs',
+    moneyLater:
+      'Pas encore enregistrés. Les ventes au guichet (fonction 19) ajouteront les recettes, et les billets en ligne (V2) compteront les visiteurs. D’ici là, les passages et les entrées cinéma montrent l’affluence.',
+    failed: 'N’a pas pu être chargé.',
+    offline: 'Pas de réseau : le tableau de bord a besoin d’une connexion.',
   },
   health: {
     title: 'État du système',
