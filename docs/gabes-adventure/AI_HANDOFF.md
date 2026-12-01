@@ -10,28 +10,28 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                   | State                                                                                                                            |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture review    | Done: [`architecture-review.md`](architecture-review.md)                                                                         |
-| Owner's plan file      | **None exists.** [`features.md`](features.md) is the starting scope                                                              |
-| Feature list           | Agreed (priorities confirmed 2026-11-30)                                                                                         |
-| Repo                   | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                                            |
-| Scaffolding            | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                                               |
-| Feature 7              | Done: opening and closing checklists, offline outbox, admin editor                                                               |
-| Board inputs           | Done: gust reading (12), today's rota (13), clearing a fault                                                                     |
-| Go-live code           | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                             |
-| Activity editor        | Done: add, edit, archive; wind limit only from the venue                                                                         |
-| Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                         |
-| Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                                              |
-| Incidents (feature 9)  | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                               |
-| Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                  |
-| Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                   |
-| Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                          |
-| System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                 |
-| Audit log (23)         | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                        |
-| Error tracking (24)    | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page; live                           |
-| Weather forecast (12)  | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; table live, **function not yet deployed** |
-| Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                           |
+| Step                   | State                                                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Architecture review    | Done: [`architecture-review.md`](architecture-review.md)                                                                   |
+| Owner's plan file      | **None exists.** [`features.md`](features.md) is the starting scope                                                        |
+| Feature list           | Agreed (priorities confirmed 2026-11-30)                                                                                   |
+| Repo                   | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                                      |
+| Scaffolding            | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                                         |
+| Feature 7              | Done: opening and closing checklists, offline outbox, admin editor                                                         |
+| Board inputs           | Done: gust reading (12), today's rota (13), clearing a fault                                                               |
+| Go-live code           | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                       |
+| Activity editor        | Done: add, edit, archive; wind limit only from the venue                                                                   |
+| Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                   |
+| Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                                        |
+| Incidents (feature 9)  | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                         |
+| Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                            |
+| Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                             |
+| Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                    |
+| System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live                           |
+| Audit log (23)         | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                  |
+| Error tracking (24)    | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page; live                     |
+| Weather forecast (12)  | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01) |
+| Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                     |
 
 **Verified (2026-11-30):**
 
@@ -78,12 +78,13 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):
   - the twenty-one migrations applied (the incident, qualification, emergency, movie night, health, audit, error and forecast ones on 2026-11-30 and 2026-12-01, each after a dry run);
   - `staff-accounts` deployed;
+  - `weather-forecast` deployed on 2026-12-01 with the owner's go-ahead, with the `MET_USER_AGENT` secret (`GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform`, the contact the owner chose); without a token it answers 401, with only the public key 403 "not-allowed";
   - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, `audit_log`, `error_report` and `weather_forecast` answer 401, `claim_weather_refresh` is refused, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
   - the production build points at it.
 
 **Not verified yet:**
 
-- the `weather-forecast` function on the hosted project: it isn't deployed yet (the CLI asks for the owner's go-ahead), and it needs the `MET_USER_AGENT` secret with the owner's contact;
+- the hosted `weather-forecast` fetching from MET Norway: it needs a signed-in staff member, and no owner exists there yet. The first owner's first visit to **Weather** fetches the forecast; the same code fetched it on the local stack;
 - a signed-in session on the hosted project (no owner exists yet);
 - the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
 - service worker registration (the browser pane blocks it for every app);
@@ -137,7 +138,7 @@ Left, in order:
 4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
-Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22), the audit log (23) error tracking (24) and the weather forecast for planning (the rest of 12), all live on the hosted project except the forecast's function (next). The V1 "Must" features in `features.md` are now built, apart from the parts listed next.
+Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22), the audit log (23), error tracking (24) and the weather forecast for planning (the rest of 12), all live on the hosted project. The V1 "Must" features in `features.md` are now built, apart from the parts listed next.
 
 **Before the park opens with the app**, the owner:
 
@@ -146,13 +147,9 @@ Built since: the equipment register (10), the inspection planner (11), incident 
 - has each staff phone open the **Emergency** page once with a signal, so it keeps a copy;
 - sets each movie night's capacity from the venue's own safety limit for the screening area, and notes its screening licence. The app suggests no capacity, and without a licence the door counter stays off.
 
-**Next: put the forecast live**, with the owner's go-ahead:
+**The forecast is live** (2026-12-01). MET Norway sees `GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform` as the contact; once the venue has its website, set the secret again with it: `npx -y supabase@3.1.0 --workdir apps/products/gabes secrets set MET_USER_AGENT="GabesAdventureOps/1.0 <website>"`. Optional: `GABES_PARK_LAT` and `GABES_PARK_LON` for the park's own point (default: Gabès, 33.8815, 10.0982).
 
-1. the contact MET Norway's terms ask for, as a secret: `npx -y supabase@3.1.0 --workdir apps/products/gabes secrets set MET_USER_AGENT="GabesAdventureOps/1.0 <the owner's website or email>"`. Without it the function never calls MET Norway, and the screen says the forecast isn't set up;
-2. `npx -y supabase@3.1.0 --workdir apps/products/gabes functions deploy weather-forecast` (the CLI asks for confirmation; in agent mode, only after the owner says yes);
-3. optional: `GABES_PARK_LAT` and `GABES_PARK_LON` as secrets for the park's own point (default: Gabès, 33.8815, 10.0982).
-
-Then the remaining V1 "Must" items:
+**Next:** the remaining V1 "Must" items:
 
 - prices, opening hours and texts in the admin panel (the rest of 6);
 - a version stamp in each build, so an error report says which build it came from;
