@@ -219,3 +219,14 @@ The owner chose this monorepo over a new Nx workspace.
 - **The owner reads it** (`staff.manage`) on the Audit log screen, in words: names for ids, dates as dates, posts, roles and kinds by name, a page at a time, everything or one kind of change. Each value is a bidi isolate so mixed scripts keep their order in Arabic.
 - **Known gap:** an account made through the `staff-accounts` Edge Function is logged as made by "the system", since the function writes with the service key.
 - **Live:** the migration is applied on the hosted project after a dry run.
+
+## Addendum (2026-12-01): error tracking, feature 24
+
+- **Reports go to the venue's own Supabase project**, not to Sentry as the review suggested: no new account for the owner, no other company receiving data from staff phones, and $0. Sentry's free plan stays an option for email alerts, with the owner's own account.
+- **Cleaned on the phone first:** emails, phone-like numbers, tokens, ids, query strings and long codes are replaced before anything is sent; routes keep their shape (`/incidents/:id`), and the device is just browser and system (`Chrome 131 · Android`).
+- **Grouped by a fingerprint** (name, message with numbers flattened, where it was thrown), so the same error reads as one line with a count.
+- **Bounded at every step:** each kind once per page load and at most 20 per load on the phone; 50 per person per day and 90 days' retention in the database.
+- **Both kinds of error are caught:** Angular's `ErrorHandler` and the browser's global error listeners. Reports wait in memory with no signal or before sign-in. Reporting never throws.
+- **The owner sees them** on the health page, last 7 days, grouped, with a stack excerpt; any error makes the page ask for a look.
+- **Not yet:** a build version in each report.
+- **Live:** the migration is applied on the hosted project after a dry run.

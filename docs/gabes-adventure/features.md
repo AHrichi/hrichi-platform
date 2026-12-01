@@ -48,7 +48,7 @@ Everything the venue might want to change (activities, prices, hours, checklists
 | 21  | **Nightly encrypted backups, with a monthly restore test**                                              | Must     | Supabase's free plan keeps no backups. Without this, one mistake or outage loses the park's records. |
 | 22  | **System health page**: last backup, storage used against free limits, sync failures (built 2026-11-30) | Must     | The venue's team can see that something is wrong before it hurts, without a developer.               |
 | 23  | **Audit log**: who changed what, and when (built 2026-12-01)                                            | Must     | Needed after an incident, for the insurer, and when a setting changes and nobody remembers why.      |
-| 24  | **Error tracking**                                                                                      | Must     | Errors on a staff phone reach us instead of being lost.                                              |
+| 24  | **Error tracking** (built 2026-12-01)                                                                   | Must     | Errors on a staff phone reach us instead of being lost.                                              |
 
 ## 5. V2: the client side
 

@@ -113,6 +113,12 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - `staff.manage` reads it. Nobody can write, edit or delete it through the API.
 - Event tables (checks, readings, incidents, drills, door counts) aren't audited: they are never edited and already say who and when.
 
+## Error reports
+
+- `error_report` holds errors from staff phones, cleaned on the phone first (no email, phone number, token, query string or long code). Any active staff member sends them, as themselves; `staff.manage` reads them.
+- A trigger caps them at 50 per person per day and drops reports older than 90 days as new ones come.
+- The app sends them with a plain insert: reading back is the owner's only, so an upsert (which reads) would be refused. A resend that finds its id is treated as sent.
+
 ## Backups
 
 The free plan keeps none. `.github/workflows/gabes-backup.yml` handles it:
