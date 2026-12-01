@@ -133,6 +133,19 @@ export class AuditScreen {
     const t = this.i18n.t();
     if (v === null || v === undefined || v === '') return t.audit.empty;
     if (typeof v === 'boolean') return v ? t.audit.yes : t.audit.no;
+    if (field === 'amount_millimes' && typeof v === 'number') {
+      return this.i18n.money(v);
+    }
+    if (field === 'weekday' && typeof v === 'number') {
+      return this.i18n.weekday(v);
+    }
+    if ((field === 'opens' || field === 'closes') && typeof v === 'string') {
+      return v.slice(0, 5); // "18:00:00" as "18:00"
+    }
+    if (field === 'key' && table === 'park_text' && typeof v === 'string') {
+      const names: Record<string, string> = t.parkEditor.textNames;
+      if (v in names) return names[v] as string;
+    }
     if (typeof v === 'number') return this.i18n.num(v);
     if (isLocalized(v)) return this.cut(v[this.i18n.lang()]);
     if (Array.isArray(v)) {
