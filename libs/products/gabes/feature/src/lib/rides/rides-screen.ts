@@ -87,14 +87,18 @@ export class RidesScreen {
     }
   }
 
-  /** "Tue 1 Dec": short enough for a table row on a phone. */
+  /** "Tue 1": short enough for a phone; two weeks never repeat one. */
   protected dayLabel(day: string): string {
     return new Intl.DateTimeFormat(this.i18n.locale(), {
       weekday: 'short',
       day: 'numeric',
-      month: 'short',
       timeZone: 'UTC',
     }).format(new Date(`${day}T00:00:00Z`));
+  }
+
+  /** The full date, for screen readers and a long press. */
+  protected dayName(day: string): string {
+    return this.i18n.day(day);
   }
 
   protected share(total: number, all: number): string {

@@ -70,7 +70,9 @@
           <tbody>
             @for (day of f.days; track day) {
               <tr>
-                <th scope="row">{{ dayLabel(day) }}</th>
+                <th scope="row">
+                  <abbr [title]="dayName(day)">{{ dayLabel(day) }}</abbr>
+                </th>
                 @for (a of f.activities; track a.id) {
                   <td>{{ i18n.num(f.rides(day, a.id)) }}</td>
                 }

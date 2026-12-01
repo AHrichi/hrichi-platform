@@ -59,7 +59,7 @@ table {
 
 th,
 td {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   border-block-end: 1px solid var(--color-border-default);
   text-align: end;
 }
@@ -80,6 +80,10 @@ thead th {
 tfoot td,
 tfoot th {
   font-weight: var(--font-weight-semibold);
+}
+
+abbr {
+  text-decoration: none;
 }
 
 .visually-hidden {
