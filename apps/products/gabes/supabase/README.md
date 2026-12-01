@@ -13,6 +13,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
 | `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
+| `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                      |
 | `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
 | `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                            |
 | `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                |
@@ -119,6 +120,14 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - `error_report` holds errors from staff phones, cleaned on the phone first (no email, phone number, token, query string or long code). Any active staff member sends them, as themselves; `staff.manage` reads them.
 - A trigger caps them at 50 per person per day and drops reports older than 90 days as new ones come.
 - The app sends them with a plain insert: reading back is the owner's only, so an upsert (which reads) would be refused. A resend that finds its id is treated as sent.
+
+## Prices, opening hours and texts
+
+- Active staff read them; only `activities.manage` (the owner) writes them, through `save_prices(lines)`, `save_opening_hours(periods, exceptions)` and `save_park_texts(texts)`. Each save changes only what changed, so the audit log shows what the owner really did.
+- **`price`**: money in millimes (1 dinar = 1000; Tunisian dinars have three decimals), 0 to 10,000 dinars, per activity or for the whole park (`activity_id` null), names in three languages. A price is **retired, never deleted**: `save_prices` retires the ones left out, and nobody can delete one through the API. Tickets and takings will point at them.
+- **`opening_period`**: the usual week, up to three periods a day, ISO weekdays (1 is Monday); `24:00` closes at midnight. `save_opening_hours` refuses overlapping periods (`overlapping-hours`).
+- **`opening_exception`**: a day that differs, closed or with other hours, with a reason in three languages. Only days from today on are edited (`past-exception` otherwise); past ones stay as they were.
+- **`park_text`**: `notice` (for the team, on the board, 300 characters), `about`, `rules` and `directions` (for visitors, 2000 each), each in all three languages or absent.
 
 ## Weather forecast
 

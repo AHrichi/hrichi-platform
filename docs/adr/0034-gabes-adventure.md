@@ -239,3 +239,12 @@ The owner chose this monorepo over a new Nx workspace.
 - **Per activity, a week ahead:** each wind-sensitive activity against its own limit, with the hours over it on the park's clock, cut at midnight ("to the end of the day", "all day"). Sky, temperature and rain per day; hour by hour behind a toggle. The last forecast stays on the phone for use without signal.
 - **Planning only:** the screen says so first, and nothing in it opens or closes an activity. The board still decides on the gust measured at the tower.
 - **Live** on the hosted project: the table and claim function after a dry run; the function deployed with the owner's go-ahead, with the repo's address as the contact until the venue has a website.
+
+## Addendum (2026-12-01): prices, opening hours and texts, the rest of feature 6
+
+- **What the owner edits** (`activities.manage`): prices per activity or for the whole park; the usual week, up to three periods a day; days that differ (holidays, Ramadan hours); four texts: a notice for the team, and "about", visitor rules and directions for visitors. All in three languages.
+- **Money in millimes**, as the review asked: integers, never floats. The app reads "25.5" or "25,500" as 25,500 millimes and shows dinars in each language's own way.
+- **History stays true:** each save changes only what changed (upserts, not delete-and-insert), so the audit log reads as what the owner did. A price is retired, never deleted, because tickets and takings will point at it (features 19, 26). Past exceptions stay as they were.
+- **Where staff see it:** **Park info** (every staff member, kept on the phone for the gate without signal) has today's hours, the week, the days ahead that differ, prices by activity and the visitor texts. The board shows today's hours and the team's notice. The editor is reached from Park info, so the menu doesn't grow.
+- **Hours are information, not a rule:** they don't open or close activities on the board, which still decides on checks, crew and wind. The public site (feature 25) will read the same tables.
+- **Live:** the migration on the hosted project after a dry run; the public key reaches none of it.

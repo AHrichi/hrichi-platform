@@ -15,7 +15,7 @@ Everything the venue might want to change (activities, prices, hours, checklists
 | 3   | **Staff qualifications with expiry dates** (zipline operator, rescuer, archery instructor, first aid; built 2026-11-30) | Must     | EN 15567-2 §4.3 asks the operator to prove instructor competence with records. The app can then refuse to put someone unqualified on a post. |
 | 4   | **Installable app that works offline**                                                                                  | Must     | Signal at the park can't be trusted. Checks, reports and (in V2) ticket scans must keep working and sync later.                              |
 | 5   | **Arabic (right to left), French, English**                                                                             | Must     | Staff and visitors use different languages. Arabic needs a mirrored layout, not just translated words.                                       |
-| 6   | **Admin panel** for activities, prices, opening hours, checklists, limits and texts                                     | Must     | The owner changes the park's setup without a developer.                                                                                      |
+| 6   | **Admin panel** for activities, prices, opening hours, checklists, limits and texts (built 2026-12-01)                  | Must     | The owner changes the park's setup without a developer.                                                                                      |
 
 ## 2. Safety and daily operations
 
