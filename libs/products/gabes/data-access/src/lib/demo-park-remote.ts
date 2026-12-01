@@ -8,6 +8,10 @@ import {
   type Screening,
   type ScreeningInput,
   type ServerHealth,
+  type Ride,
+  type RideTotal,
+  ridesOn,
+  sampleRideTotals,
   type Forecast,
   sampleForecast,
   addDays,
@@ -89,21 +93,36 @@ export class DemoParkRemote implements ParkRemote {
   private nextScreening = 0;
   private errors: ErrorReport[] = [];
   private info: ParkInfo;
+  private rideLog: Ride[] = [];
+  private pastRides: RideTotal[];
 
   constructor(
     private readonly now: () => Date = () => new Date(),
     private readonly delayMs = 0,
   ) {
     const register = sampleRegister(now());
-    this.kept = register;
+    this.kept = { ...register, wear: [] };
     this.day = {
       ...sampleDay(now()),
       plans: register.plans,
+      rides: [],
       inspections: register.inspections,
     };
     this.settings = this.day.activities.map((a) => ({ ...a, active: true }));
     this.cinema = sampleScreenings(now());
     this.info = sampleParkInfo(now(), SAMPLE_IDS);
+    this.pastRides = sampleRideTotals(parkDay(now()), this.day.activities);
+    // A morning's taps at the zipline so far.
+    const morning = Date.parse(`${parkDay(now())}T08:00:00Z`);
+    this.rideLog = Array.from({ length: 12 }, (_, i) => ({
+      id: `demo-ride-${i + 1}`,
+      activityId: SAMPLE_IDS.zipline,
+      delta: 1 as const,
+      at: new Date(
+        Math.min(morning + i * 600_000, now().getTime()),
+      ).toISOString(),
+      by: 'demo-staff-1',
+    }));
     // One made-up drill, five weeks ago, at the zip line.
     this.drillLog = [
       {
@@ -134,7 +153,11 @@ export class DemoParkRemote implements ParkRemote {
   /** Today as last loaded: a phone with no signal still shows it. */
   async today(): Promise<ParkDay> {
     await this.wait();
-    return this.day;
+    const today = parkDay(this.now());
+    return {
+      ...this.day,
+      rides: this.rideLog.filter((r) => parkDay(new Date(r.at)) === today),
+    };
   }
 
   async recordCheck(check: CheckEvent): Promise<void> {
@@ -202,7 +225,59 @@ export class DemoParkRemote implements ParkRemote {
   }
 
   async register(): Promise<ParkRegister> {
-    return this.kept;
+    return { ...this.kept, wear: this.wear() };
+  }
+
+  /** Rides since each limited item's last pass: past days, then today's. */
+  private wear(): ParkRegister['wear'] {
+    return this.kept.equipment
+      .filter((e) => e.checkEveryRides !== null && e.activityId !== null)
+      .map((e) => {
+        const lastPass = this.kept.equipmentChecks
+          .filter((c) => c.equipmentId === e.id && c.passed)
+          .map((c) => c.at)
+          .sort()
+          .at(-1);
+        const since = lastPass ? parkDay(new Date(lastPass)) : '';
+        const past = this.pastRides
+          .filter((t) => t.activityId === e.activityId && t.day > since)
+          .reduce((sum, t) => sum + t.rides, 0);
+        const today = this.rideLog
+          .filter(
+            (r) =>
+              r.activityId === e.activityId && (!lastPass || r.at > lastPass),
+          )
+          .reduce((sum, r) => sum + r.delta, 0);
+        return { equipmentId: e.id, ridesSinceCheck: past + today };
+      });
+  }
+
+  /** Refused as the database would: an undo needs a ride that day. */
+  async recordRide(ride: Ride): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.rideLog.some((r) => r.id === ride.id)) return;
+    const day = parkDay(new Date(ride.at));
+    if (ride.delta < 0 && ridesOn(ride.activityId, day, this.rideLog) <= 0) {
+      throw new RemoteError('rejected', 'no-ride-to-undo');
+    }
+    this.rideLog = [...this.rideLog, ride];
+  }
+
+  async rideTotals(fromDay: string, toDay: string): Promise<RideTotal[]> {
+    await this.wait();
+    this.ensureOnline();
+    const today = parkDay(this.now());
+    const taps = this.day.activities
+      .map((a) => ({
+        day: today,
+        activityId: a.id,
+        rides: ridesOn(a.id, today, this.rideLog),
+      }))
+      .filter((t) => t.rides !== 0);
+    return [...this.pastRides, ...taps].filter(
+      (t) => t.day >= fromDay && t.day <= toDay,
+    );
   }
 
   async saveEquipment(input: EquipmentInput): Promise<EquipmentItem> {

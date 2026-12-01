@@ -27,12 +27,14 @@ export function sampleRegister(now: Date): SampleRegister {
     activityId: string | null,
     checkEveryDays: number,
     retireOn: string | null = null,
+    checkEveryRides: number | null = null,
   ): EquipmentItem => ({
     id,
     kind,
     label,
     activityId,
     checkEveryDays,
+    checkEveryRides,
     retireOn,
     retired: false,
   });
@@ -55,7 +57,8 @@ export function sampleRegister(now: Date): SampleRegister {
     equipment: [
       item('demo-eq-h01', 'harness', 'H-01', zip, 30, addDays(today, 900)),
       item('demo-eq-h02', 'harness', 'H-02', zip, 30, addDays(today, 700)),
-      item('demo-eq-t01', 'trolley', 'T-01', zip, 7),
+      // Demo placeholder: the maker's manual gives the real ride limit.
+      item('demo-eq-t01', 'trolley', 'T-01', zip, 7, null, 500),
       item('demo-eq-t02', 'trolley', 'T-02', zip, 7),
       item('demo-eq-l01', 'lanyard', 'L-01', zip, 30, daysAgo(1)),
       item('demo-eq-k01', 'helmet', 'K-01', null, 30),

@@ -609,6 +609,54 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ).rejects.toMatchObject({ kind: 'rejected' });
   });
 
+  it('counts rides, refuses an undo with none to undo, and wears gear', async () => {
+    const me = await owner.me();
+    const by = me?.staffId as string;
+    const today = parkDay(new Date());
+    const before =
+      (await owner.rideTotals(today, today)).find(
+        (t) => t.activityId === ZIPLINE,
+      )?.rides ?? 0;
+    const label = `T-${Date.now().toString(36).slice(-6)}`;
+    const item = await owner.saveEquipment({
+      id: null,
+      kind: 'trolley',
+      label,
+      activityId: ZIPLINE,
+      checkEveryDays: 30,
+      checkEveryRides: 3,
+      retireOn: null,
+    });
+    const tap = (delta: 1 | -1) =>
+      owner.recordRide({
+        id: crypto.randomUUID(),
+        activityId: ZIPLINE,
+        delta,
+        at: new Date().toISOString(),
+        by,
+      });
+    await tap(1);
+    await tap(1);
+    await tap(-1);
+    const totals = await owner.rideTotals(today, today);
+    expect(totals.find((t) => t.activityId === ZIPLINE)?.rides).toBe(
+      before + 1,
+    );
+    expect((await owner.today()).rides.length).toBeGreaterThanOrEqual(3);
+    const register = await owner.register();
+    expect(
+      register.equipment.find((e) => e.id === item.id)?.checkEveryRides,
+    ).toBe(3);
+    expect(
+      register.wear.find((w) => w.equipmentId === item.id)?.ridesSinceCheck,
+    ).toBe(before + 1);
+    if (before + 1 > 0) {
+      // Undo everything today, then one more is refused.
+      for (let i = 0; i < before + 1; i++) await tap(-1);
+      await expect(tap(-1)).rejects.toMatchObject({ kind: 'rejected' });
+    }
+  });
+
   it('gives staff the kept forecast through the function, and nobody else', async () => {
     const forecast = await owner.forecast();
     // Without MET Norway's contact set the function never calls it, but a

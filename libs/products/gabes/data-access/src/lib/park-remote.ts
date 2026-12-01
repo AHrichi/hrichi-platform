@@ -14,6 +14,8 @@ import type {
   Screening,
   ScreeningInput,
   ServerHealth,
+  Ride,
+  RideTotal,
   Forecast,
   Drill,
   EmergencyPlan,
@@ -52,6 +54,8 @@ export interface ParkDay {
    * counts as filled only by someone holding the one it needs.
    */
   readonly qualifications: readonly Qualification[];
+  /** Today's ride taps, for the board's counters. */
+  readonly rides: readonly Ride[];
 }
 
 /** The equipment register and the inspection planner. */
@@ -60,6 +64,11 @@ export interface ParkRegister {
   readonly equipmentChecks: readonly EquipmentCheck[];
   readonly plans: readonly InspectionPlan[];
   readonly inspections: readonly InspectionRecord[];
+  /** Rides since each item's last passed check, for items with a ride limit. */
+  readonly wear: readonly {
+    readonly equipmentId: string;
+    readonly ridesSinceCheck: number;
+  }[];
 }
 
 /** Movie nights and their door counts. */
@@ -182,6 +191,10 @@ export interface ParkRemote {
   setScreeningCancelled(id: string, cancelled: boolean): Promise<void>;
   /** Stored once, however often it's sent; refused past capacity. */
   recordDoorCount(count: DoorCount): Promise<void>;
+  /** A ride tap, stored once (its id is made on the phone); no undo below 0. */
+  recordRide(ride: Ride): Promise<void>;
+  /** Rides per activity and park day, from one day to another. */
+  rideTotals(fromDay: string, toDay: string): Promise<readonly RideTotal[]>;
   /** Database and storage size, the last backup; needs `staff.manage`. */
   systemHealth(): Promise<ServerHealth>;
   /**

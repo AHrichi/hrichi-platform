@@ -10,6 +10,7 @@ import {
   type InspectionPlan,
   inspectionStatus,
   parkDay,
+  ridesOn,
   type WindReading,
 } from '@ah/products/gabes/domain';
 import { CheckSync } from '../park/check-sync';
@@ -160,6 +161,30 @@ export class ParkBoard {
       this.sync.waiting().find((c) => c.id === id) ??
       null
     );
+  }
+
+  /**
+   * Rides at an activity today: the server's, plus taps still on this
+   * phone (refused ones left out).
+   */
+  ridesToday(activityId: string): number {
+    const server = this.day()?.rides ?? [];
+    const known = new Set(server.map((r) => r.id));
+    const waiting = this.sync
+      .waitingRides()
+      .filter((r) => !known.has(r.id) && r.status !== 'rejected');
+    return ridesOn(activityId, parkDay(new Date()), [...server, ...waiting]);
+  }
+
+  /** A ride tap from this phone: saved here first, then sent. */
+  async recordRide(activityId: string, delta: 1 | -1): Promise<void> {
+    await this.sync.saveRide({
+      id: crypto.randomUUID(),
+      activityId,
+      delta,
+      at: new Date().toISOString(),
+      by: this.currentStaffId(),
+    });
   }
 
   /** A gust reading from this phone: saved here first, then sent. */

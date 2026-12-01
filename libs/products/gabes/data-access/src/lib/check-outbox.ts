@@ -1,6 +1,7 @@
 import type {
   CheckEvent,
   DoorCount,
+  Ride,
   WindReading,
 } from '@ah/products/gabes/domain';
 import { Outbox } from './outbox';
@@ -9,6 +10,7 @@ import type {
   IncidentRow,
   OutboxRow,
   ParkDatabase,
+  RideRow,
   WindRow,
 } from './park-database';
 import type { IncidentReport, ParkRemote } from './park-remote';
@@ -68,6 +70,27 @@ export class DoorOutbox extends Outbox<DoorCount> {
   ) {
     super(db.doorOutbox, (c) => remote.recordDoorCount(c), toDoor, now);
   }
+}
+
+/** Ride taps wait on the phone: the tower may have no signal. */
+export class RideOutbox extends Outbox<Ride> {
+  constructor(
+    db: ParkDatabase,
+    remote: ParkRemote,
+    now: () => Date = () => new Date(),
+  ) {
+    super(db.rideOutbox, (r) => remote.recordRide(r), toRide, now);
+  }
+}
+
+function toRide(row: RideRow): Ride {
+  return {
+    id: row.id,
+    activityId: row.activityId,
+    delta: row.delta,
+    at: row.at,
+    by: row.by,
+  };
 }
 
 function toDoor(row: DoorRow): DoorCount {

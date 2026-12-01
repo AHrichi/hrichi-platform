@@ -23,6 +23,8 @@ import {
   type Screening,
   type ScreeningInput,
   type ServerHealth,
+  type Ride,
+  type RideTotal,
   type Forecast,
   forecastFromServer,
   type Drill,
@@ -127,6 +129,7 @@ export class SupabaseParkRemote implements ParkRemote {
       plans,
       records,
       qualifications,
+      rides,
     ] = await Promise.all([
       callPostgrest(
         db
@@ -173,8 +176,30 @@ export class SupabaseParkRemote implements ParkRemote {
           .select(QUALIFICATION_COLUMNS)
           .order('issued_on'),
       ),
+      callPostgrest(
+        db
+          .from('ride')
+          .select('id, activity_id, delta, at, recorded_by')
+          .gte('at', from)
+          .order('at'),
+      ),
     ]);
     return {
+      rides: (
+        rides as {
+          id: string;
+          activity_id: string;
+          delta: 1 | -1;
+          at: string;
+          recorded_by: string;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        activityId: r.activity_id,
+        delta: r.delta,
+        at: iso(r.at),
+        by: r.recorded_by,
+      })),
       activities: (activities as ActivityRow[]).map(toActivity),
       staff: (staff as { user_id: string; full_name: string }[]).map((s) => ({
         id: s.user_id,
@@ -306,7 +331,7 @@ export class SupabaseParkRemote implements ParkRemote {
 
   async register(): Promise<ParkRegister> {
     const db = await this.client();
-    const [items, checks, plans, records] = await Promise.all([
+    const [items, checks, plans, records, wear] = await Promise.all([
       callPostgrest(
         db.from('equipment').select(EQUIPMENT_COLUMNS).order('label'),
       ),
@@ -322,8 +347,15 @@ export class SupabaseParkRemote implements ParkRemote {
       callPostgrest(
         db.from('inspection_record').select(RECORD_COLUMNS).order('done_on'),
       ),
+      callPostgrest(db.rpc('equipment_wear')),
     ]);
     return {
+      wear: (
+        wear as { equipment_id: string; rides_since_check: number | string }[]
+      ).map((w) => ({
+        equipmentId: w.equipment_id,
+        ridesSinceCheck: Number(w.rides_since_check),
+      })),
       equipment: (items as EquipmentRow[]).map(toEquipment),
       equipmentChecks: (
         checks as {
@@ -354,6 +386,7 @@ export class SupabaseParkRemote implements ParkRemote {
       label: input.label,
       activity_id: input.activityId,
       check_every_days: input.checkEveryDays,
+      check_every_rides: input.checkEveryRides,
       retire_on: input.retireOn,
     };
     const query =
@@ -719,6 +752,34 @@ export class SupabaseParkRemote implements ParkRemote {
   }
 
   /** Inserted once: a resend is `on conflict do nothing`. */
+  async recordRide(ride: Ride): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.from('ride').upsert(
+        {
+          id: ride.id,
+          activity_id: ride.activityId,
+          delta: ride.delta,
+          at: ride.at,
+          recorded_by: ride.by,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    );
+  }
+
+  async rideTotals(fromDay: string, toDay: string): Promise<RideTotal[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.rpc('ride_totals', { from_day: fromDay, to_day: toDay }),
+    )) as { day: string; activity_id: string; rides: number | string }[];
+    return rows.map((r) => ({
+      day: r.day,
+      activityId: r.activity_id,
+      rides: Number(r.rides),
+    }));
+  }
+
   async recordDoorCount(count: DoorCount): Promise<void> {
     const db = await this.client();
     await callPostgrest(
@@ -1131,7 +1192,7 @@ function toIncident(r: IncidentRow): Incident {
 }
 
 const EQUIPMENT_COLUMNS =
-  'id, kind, label, activity_id, check_every_days, retire_on, retired';
+  'id, kind, label, activity_id, check_every_days, check_every_rides, retire_on, retired';
 const PLAN_COLUMNS =
   'id, activity_id, kind, title, every_days, external, blocks_opening';
 const RECORD_COLUMNS =
@@ -1143,6 +1204,7 @@ interface EquipmentRow {
   label: string;
   activity_id: string | null;
   check_every_days: number;
+  check_every_rides: number | null;
   retire_on: string | null;
   retired: boolean;
 }
@@ -1175,6 +1237,7 @@ function toEquipment(r: EquipmentRow): EquipmentItem {
     label: r.label,
     activityId: r.activity_id,
     checkEveryDays: r.check_every_days,
+    checkEveryRides: r.check_every_rides,
     retireOn: r.retire_on,
     retired: r.retired,
   };

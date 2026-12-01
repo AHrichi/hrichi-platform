@@ -36,6 +36,11 @@ export interface EquipmentItem {
   readonly activityId: string | null;
   /** Days between checks, from the maker's manual. */
   readonly checkEveryDays: number;
+  /**
+   * Rides between checks, from the maker's manual, if it gives one (a
+   * trolley, a brake). Counted on its activity since its last passed check.
+   */
+  readonly checkEveryRides: number | null;
   /** The last day it may be used (the maker's lifetime), if any. */
   readonly retireOn: string | null;
   /** Taken out of use for good; its history stays. */
@@ -67,13 +72,19 @@ export interface EquipmentStatus {
   readonly lastCheck: EquipmentCheck | null;
   /** The day the next check is due; null if it has never passed one. */
   readonly nextCheckOn: string | null;
+  /** Rides on its activity since its last passed check, when it has a limit. */
+  readonly ridesSinceCheck: number | null;
 }
 
-/** Only `ok` gear may be handed out. Everything else is fail-safe. */
+/**
+ * Only `ok` gear may be handed out. Everything else is fail-safe. A check
+ * falls due by days, or by rides when the item has a ride limit.
+ */
 export function equipmentStatus(
   item: EquipmentItem,
   checks: readonly EquipmentCheck[],
   today: string,
+  ridesSinceCheck: number | null = null,
 ): EquipmentStatus {
   const own = checks
     .filter((c) => c.equipmentId === item.id)
@@ -88,16 +99,21 @@ export function equipmentStatus(
   const nextCheckOn = lastPass
     ? addDays(parkDay(new Date(lastPass.at)), item.checkEveryDays)
     : null;
+  const rides = item.checkEveryRides === null ? null : (ridesSinceCheck ?? 0);
+  const worn =
+    item.checkEveryRides !== null &&
+    rides !== null &&
+    rides >= item.checkEveryRides;
   const state: EquipmentState = item.retired
     ? 'retired'
     : item.retireOn !== null && today > item.retireOn
       ? 'expired'
       : lastCheck && !lastCheck.passed
         ? 'failed'
-        : nextCheckOn === null || today >= nextCheckOn
+        : nextCheckOn === null || today >= nextCheckOn || worn
           ? 'check-due'
           : 'ok';
-  return { state, lastCheck, nextCheckOn };
+  return { state, lastCheck, nextCheckOn, ridesSinceCheck: rides };
 }
 
 /** What the admin types when adding or changing an item. */
@@ -107,11 +123,23 @@ export interface EquipmentDraft {
   readonly label: string;
   readonly activityId: string | null;
   readonly checkEveryDays: string;
+  /** Empty when the maker gives no ride limit. */
+  readonly checkEveryRides: string;
   readonly retireOn: string;
 }
 
 export type EquipmentProblem =
-  'missing-label' | 'bad-interval' | 'bad-retire-date';
+  'missing-label' | 'bad-interval' | 'bad-ride-interval' | 'bad-retire-date';
+
+export const MAX_CHECK_EVERY_RIDES = 1_000_000;
+
+/** A typed ride limit, or null when empty or not a whole number in range. */
+function ridesOf(typed: string): number | null {
+  const t = typed.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= MAX_CHECK_EVERY_RIDES ? n : null;
+}
 
 const LABEL = /^[\p{L}\p{N}][\p{L}\p{N} ._/-]{0,23}$/u;
 
@@ -122,6 +150,12 @@ export function equipmentProblems(draft: EquipmentDraft): EquipmentProblem[] {
   const every = Number(draft.checkEveryDays.trim());
   if (!/^\d+$/.test(draft.checkEveryDays.trim()) || every < 1 || every > 366) {
     problems.push('bad-interval');
+  }
+  if (
+    draft.checkEveryRides.trim() !== '' &&
+    ridesOf(draft.checkEveryRides) === null
+  ) {
+    problems.push('bad-ride-interval');
   }
   if (draft.retireOn.trim() !== '' && !isDate(draft.retireOn.trim())) {
     problems.push('bad-retire-date');
@@ -138,6 +172,7 @@ export function equipmentFromDraft(
     label: draft.label.trim(),
     activityId: draft.activityId,
     checkEveryDays: Number(draft.checkEveryDays.trim()),
+    checkEveryRides: ridesOf(draft.checkEveryRides),
     retireOn: draft.retireOn.trim() || null,
   };
 }
@@ -150,6 +185,8 @@ export function equipmentDraftOf(item: EquipmentItem | null): EquipmentDraft {
         label: item.label,
         activityId: item.activityId,
         checkEveryDays: String(item.checkEveryDays),
+        checkEveryRides:
+          item.checkEveryRides === null ? '' : String(item.checkEveryRides),
         retireOn: item.retireOn ?? '',
       }
     : {
@@ -158,6 +195,7 @@ export function equipmentDraftOf(item: EquipmentItem | null): EquipmentDraft {
         label: '',
         activityId: null,
         checkEveryDays: '',
+        checkEveryRides: '',
         retireOn: '',
       };
 }

@@ -36,6 +36,7 @@ describe('equipmentStatus', () => {
     label: 'H-01',
     activityId: null,
     checkEveryDays: 30,
+    checkEveryRides: null,
     retireOn: null,
     retired: false,
   };
@@ -105,6 +106,7 @@ describe('equipmentProblems', () => {
     label: 'H-07',
     activityId: null,
     checkEveryDays: '30',
+    checkEveryRides: '',
     retireOn: '',
   };
   it('needs a tag, a sane interval and a real date', () => {

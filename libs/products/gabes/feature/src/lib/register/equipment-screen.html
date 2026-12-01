@@ -73,6 +73,20 @@
         />
       </div>
       <div class="field">
+        <label for="eq-every-rides">{{ e.everyRides }}</label>
+        <input
+          id="eq-every-rides"
+          type="text"
+          inputmode="numeric"
+          dir="ltr"
+          [value]="d.checkEveryRides"
+          [attr.aria-invalid]="
+            problems().includes('bad-ride-interval') ? 'true' : null
+          "
+          (input)="patch({ checkEveryRides: value($event) })"
+        />
+      </div>
+      <div class="field">
         <label for="eq-retire">{{ e.retire }}</label>
         <input
           id="eq-retire"
@@ -131,6 +145,19 @@
               (row.status.state === 'ok' || row.status.state === 'check-due')
             ) {
               <li>{{ e.nextCheck(i18n.day(row.status.nextCheckOn)) }}</li>
+            }
+            @if (
+              row.item.checkEveryRides !== null &&
+              row.status.ridesSinceCheck !== null
+            ) {
+              <li>
+                {{
+                  e.ridesSince(
+                    i18n.num(row.status.ridesSinceCheck),
+                    i18n.num(row.item.checkEveryRides)
+                  )
+                }}
+              </li>
             }
             @if (row.item.retireOn) {
               <li>{{ e.retireOn(i18n.day(row.item.retireOn)) }}</li>

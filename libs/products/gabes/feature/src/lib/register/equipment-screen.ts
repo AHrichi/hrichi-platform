@@ -104,7 +104,13 @@ export class EquipmentScreen {
     return reg.equipment
       .map((item) => ({
         item,
-        status: equipmentStatus(item, reg.equipmentChecks, today),
+        status: equipmentStatus(
+          item,
+          reg.equipmentChecks,
+          today,
+          reg.wear.find((w) => w.equipmentId === item.id)?.ridesSinceCheck ??
+            null,
+        ),
       }))
       .filter(
         (r) =>
@@ -210,7 +216,9 @@ export class EquipmentScreen {
       ? t.missingLabel
       : p === 'bad-interval'
         ? t.badInterval
-        : t.badRetireDate;
+        : p === 'bad-ride-interval'
+          ? t.badRideInterval
+          : t.badRetireDate;
   }
 
   protected async save(event: Event): Promise<void> {

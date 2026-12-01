@@ -70,6 +70,21 @@ export class StatusBoard {
     return VARIANT[state];
   }
 
+  /** A ride tap, kept on the phone first; said aloud for screen readers. */
+  protected async ride(row: BoardRow, delta: 1 | -1): Promise<void> {
+    const id = row.activity.id;
+    if (delta < 0 && this.board.ridesToday(id) <= 0) return;
+    await this.board.recordRide(id, delta);
+    this.board.announcement.set(
+      this.i18n
+        .t()
+        .board.rideCounted(
+          row.activity.name[this.i18n.lang()],
+          this.i18n.num(this.board.ridesToday(id)),
+        ),
+    );
+  }
+
   /** A failure stands, and no clearance for it waits on this phone. */
   protected clearDue(row: BoardRow): boolean {
     return (

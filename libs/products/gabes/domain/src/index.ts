@@ -12,6 +12,7 @@ export * from './lib/inspections';
 export * from './lib/models';
 export * from './lib/park-info';
 export * from './lib/qualifications';
+export * from './lib/rides';
 export * from './lib/sample';
 export * from './lib/sample-register';
 export * from './lib/screenings';

@@ -86,6 +86,39 @@
             }
           </dl>
 
+          @if (row.activity.kind !== 'cinema') {
+            @let rides = board.ridesToday(row.activity.id);
+            @let name = row.activity.name[lang];
+            <div class="rides">
+              <p>{{ t.board.ridesToday(i18n.num(rides)) }}</p>
+              @if (
+                session.can('checks.record') && row.status.state === 'open'
+              ) {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  class="ride"
+                  [attr.aria-label]="t.board.addRideLabel(name)"
+                  (click)="ride(row, 1)"
+                >
+                  {{ t.board.plusRide }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  class="undo-ride"
+                  [attr.aria-label]="t.board.undoRideLabel(name)"
+                  [disabled]="rides === 0"
+                  (click)="ride(row, -1)"
+                >
+                  {{ t.board.undoRide }}
+                </button>
+              }
+            </div>
+          }
+
           <div class="actions">
             @if (clearDue(row)) {
               <a

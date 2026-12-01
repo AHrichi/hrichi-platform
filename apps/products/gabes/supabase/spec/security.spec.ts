@@ -2069,3 +2069,147 @@ describe('the build an error report came from', () => {
     });
   });
 });
+
+describe('ride counts', () => {
+  let n = 0;
+  const tap = (s: Session, delta: 1 | -1, at = 'now()', id?: string) =>
+    s.count(
+      `insert into public.ride (id, activity_id, delta, at, recorded_by)
+       values ($1, $2, $3, ${at}, auth.uid()) on conflict (id) do nothing`,
+      [
+        id ?? `ad000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+        ZIPLINE,
+        delta,
+      ],
+    );
+
+  it('are tapped by those who record checks, as themselves, and read by staff', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(await tap(s, 1)).toBe(1);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.rows<{ n: string }>(
+          'select sum(delta)::text as n from public.ride',
+        ),
+      ).toEqual([{ n: '1' }]);
+      await s.as(OPERATOR);
+      expect(
+        await s.error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+           values (gen_random_uuid(), $1, 1, now(), $2)`,
+          [ZIPLINE, SUPERVISOR],
+        ),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+           values (gen_random_uuid(), $1, 2, now(), auth.uid())`,
+          [ZIPLINE],
+        ),
+      ).toMatch(/check constraint/);
+      expect(await s.error(`update public.ride set delta = -1`)).toMatch(
+        /permission denied/,
+      );
+      await s.as(FORMER);
+      expect(await s.rows('select id from public.ride')).toEqual([]);
+      await s
+        .error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+           values (gen_random_uuid(), $1, 1, now(), auth.uid())`,
+          [ZIPLINE],
+        )
+        .then((e) => expect(e).toMatch(/row-level security/));
+      await s.as(null);
+      expect(await s.error('select * from public.ride')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('never go below zero in a day, and a resend is kept once', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      const id = 'ad000000-0000-4000-8000-0000000000ff';
+      expect(await tap(s, 1, 'now()', id)).toBe(1);
+      expect(await tap(s, 1, 'now()', id)).toBe(0);
+      expect(await tap(s, -1)).toBe(1);
+      expect(
+        await s.error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+         values (gen_random_uuid(), $1, -1, now(), auth.uid())`,
+          [ZIPLINE],
+        ),
+      ).toMatch(/no-ride-to-undo/);
+      // Yesterday's rides don't pay for today's undo.
+      expect(await tap(s, 1, "now() - interval '1 day'")).toBe(1);
+      expect(
+        await s.error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+         values (gen_random_uuid(), $1, -1, now(), auth.uid())`,
+          [ZIPLINE],
+        ),
+      ).toMatch(/no-ride-to-undo/);
+      expect(
+        await s.error(
+          `insert into public.ride (id, activity_id, delta, at, recorded_by)
+         values (gen_random_uuid(), $1, 1, now() + interval '2 hours', auth.uid())`,
+          [ZIPLINE],
+        ),
+      ).toMatch(/row-level security/);
+    });
+  });
+
+  it('add up per activity and day', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await tap(s, 1);
+      await tap(s, 1);
+      await tap(s, -1);
+      await tap(s, 1, "now() - interval '1 day'");
+      const rows = await s.rows<{ rides: string }>(
+        `select rides::text from public.ride_totals(
+           ((now() at time zone 'Africa/Tunis')::date - 1),
+           (now() at time zone 'Africa/Tunis')::date)`,
+      );
+      expect(rows.map((r) => r.rides)).toEqual(['1', '1']);
+    });
+  });
+
+  it('wear gear: rides since its last passed check, against its own limit', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      const [item] = await s.rows<{ id: string }>(
+        `insert into public.equipment (kind, label, activity_id, check_every_days, check_every_rides)
+         values ('trolley', 'T-RIDES', $1, 30, 500) returning id::text`,
+        [ZIPLINE],
+      );
+      await s.count(
+        `insert into public.equipment (kind, label, activity_id, check_every_days)
+         values ('trolley', 'T-DAYS', $1, 30)`,
+        [ZIPLINE],
+      );
+      expect(
+        await s.error(
+          `insert into public.equipment (kind, label, check_every_days, check_every_rides)
+           values ('rope', 'R-0', 30, 0)`,
+        ),
+      ).toMatch(/check constraint/);
+      await tap(s, 1, "now() - interval '2 hours'");
+      await s.count(
+        `insert into public.equipment_check (id, equipment_id, at, passed, recorded_by)
+         values (gen_random_uuid(), $1, now() - interval '1 hour', true, auth.uid())`,
+        [item?.id],
+      );
+      await tap(s, 1);
+      await tap(s, 1);
+      await s.as(OPERATOR);
+      expect(
+        await s.rows(
+          `select equipment_id::text as id, rides_since_check::int as n
+           from public.equipment_wear()`,
+        ),
+      ).toEqual([{ id: item?.id, n: 2 }]);
+    });
+  });
+});
