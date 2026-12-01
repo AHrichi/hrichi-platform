@@ -1,6 +1,7 @@
 import type {
   Activity,
   ActivitySetting,
+  AuditEntry,
   EquipmentCheck,
   EquipmentItem,
   Incident,
@@ -162,6 +163,16 @@ export interface ParkRemote {
   recordDoorCount(count: DoorCount): Promise<void>;
   /** Database and storage size, the last backup; needs `staff.manage`. */
   systemHealth(): Promise<ServerHealth>;
+  /**
+   * The audit log, newest first: up to `limit` entries older than
+   * `beforeId` (null for the newest), of one table or all. Needs
+   * `staff.manage`.
+   */
+  auditLog(
+    beforeId: number | null,
+    limit: number,
+    table?: string | null,
+  ): Promise<AuditEntry[]>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;

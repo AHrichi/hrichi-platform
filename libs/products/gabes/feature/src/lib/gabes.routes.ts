@@ -135,6 +135,12 @@ export const GABES_ROUTES: Routes = [
               import('./admin/health-screen').then((m) => m.HealthScreen),
           },
           {
+            path: 'admin/audit',
+            canActivate: [allowedTo('staff.manage')],
+            loadComponent: () =>
+              import('./admin/audit-screen').then((m) => m.AuditScreen),
+          },
+          {
             path: 'admin/staff',
             canActivate: [allowedTo('staff.manage')],
             loadComponent: () =>

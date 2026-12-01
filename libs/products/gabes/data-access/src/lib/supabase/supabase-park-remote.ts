@@ -1,6 +1,7 @@
 import {
   type Activity,
   type ActivitySetting,
+  type AuditEntry,
   type EquipmentCheck,
   type EquipmentItem,
   type EquipmentKind,
@@ -627,6 +628,47 @@ export class SupabaseParkRemote implements ParkRemote {
         { onConflict: 'id', ignoreDuplicates: true },
       ),
     );
+  }
+
+  async auditLog(
+    beforeId: number | null,
+    limit: number,
+    table: string | null = null,
+  ): Promise<AuditEntry[]> {
+    const db = await this.client();
+    let query = db
+      .from('audit_log')
+      .select(
+        'id, at, actor, actor_name, table_name, action, row_key, subject, before, after',
+      )
+      .order('id', { ascending: false })
+      .limit(limit);
+    if (beforeId !== null) query = query.lt('id', beforeId);
+    if (table !== null) query = query.eq('table_name', table);
+    const rows = (await callPostgrest(query)) as {
+      id: number;
+      at: string;
+      actor: string | null;
+      actor_name: string | null;
+      table_name: string;
+      action: AuditEntry['action'];
+      row_key: string | null;
+      subject: unknown;
+      before: Record<string, unknown> | null;
+      after: Record<string, unknown> | null;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      at: iso(r.at),
+      actorId: r.actor,
+      actorName: r.actor_name,
+      table: r.table_name,
+      action: r.action,
+      rowKey: r.row_key,
+      subject: r.subject,
+      before: r.before,
+      after: r.after,
+    }));
   }
 
   async systemHealth(): Promise<ServerHealth> {

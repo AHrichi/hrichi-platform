@@ -1580,3 +1580,108 @@ describe('system health', () => {
     });
   });
 });
+
+describe('the audit log', () => {
+  const SHOW = 'fb000000-0000-4000-8000-000000000001';
+  const latest = `
+    select actor::text, actor_name, table_name, action, row_key, subject, before, after
+    from public.audit_log order by id desc limit 1`;
+
+  it('records who changed what, only what changed', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      await s.count(
+        `insert into public.screening (id, title, starts_at, capacity)
+         values ($1, 'Film', now(), 50)`,
+        [SHOW],
+      );
+      await s.count(
+        `update public.screening set capacity = 40, title = 'Film' where id = $1`,
+        [SHOW],
+      );
+      await s.as(OWNER);
+      expect(await s.rows(latest)).toEqual([
+        {
+          actor: SUPERVISOR,
+          actor_name: 'Supervisor',
+          table_name: 'screening',
+          action: 'update',
+          row_key: SHOW,
+          subject: 'Film',
+          before: { capacity: 50 },
+          after: { capacity: 40 },
+        },
+      ]);
+      const [insert] = await s.rows<{
+        action: string;
+        after: { title: string };
+      }>(
+        `select action, after from public.audit_log
+         where table_name = 'screening' and action = 'insert' and row_key = $1`,
+        [SHOW],
+      );
+      expect(insert?.after.title).toBe('Film');
+    });
+  });
+
+  it('skips an update that changes nothing, and keeps a deleted row', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      const [before] = await s.rows<{ n: number }>(
+        'select count(*)::int as n from public.audit_log',
+      );
+      await s.count(
+        `update public.activity set wind_limit_kmh = wind_limit_kmh where id = $1`,
+        [ZIPLINE],
+      );
+      const [after] = await s.rows<{ n: number }>(
+        'select count(*)::int as n from public.audit_log',
+      );
+      expect(after?.n).toBe(before?.n);
+
+      await s.rows(
+        `select public.save_emergency_plan($1::jsonb, '[]'::jsonb)`,
+        [
+          JSON.stringify([
+            {
+              title: { ar: 'ع', fr: 'A', en: 'A' },
+              body: { ar: 'ع', fr: 'B', en: 'B' },
+            },
+          ]),
+        ],
+      );
+      await s.rows(
+        `select public.save_emergency_plan('[]'::jsonb, '[]'::jsonb)`,
+      );
+      const [gone] = await s.rows<{
+        action: string;
+        before: { title: { en: string } };
+      }>(latest);
+      expect(gone).toMatchObject({
+        action: 'delete',
+        before: { title: { en: 'A' } },
+      });
+    });
+  });
+
+  it('is read by staff.manage only, and written by no one', async () => {
+    await scenario(async (s) => {
+      for (const who of [SUPERVISOR, OPERATOR]) {
+        await s.as(who);
+        expect(await s.rows('select id from public.audit_log')).toEqual([]);
+      }
+      await s.as(OWNER);
+      expect(
+        await s.error(
+          `insert into public.audit_log (table_name, action) values ('x', 'insert')`,
+        ),
+      ).toMatch(/permission denied/);
+      expect(await s.error('delete from public.audit_log')).toMatch(
+        /permission denied/,
+      );
+      expect(
+        await s.error(`update public.audit_log set actor_name = 'someone'`),
+      ).toMatch(/permission denied/);
+    });
+  });
+});

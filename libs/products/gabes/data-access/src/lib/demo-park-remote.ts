@@ -1,5 +1,6 @@
 import {
   type Activity,
+  type AuditEntry,
   type DoorCount,
   doorProblem,
   headcount,
@@ -405,6 +406,66 @@ export class DemoParkRemote implements ParkRemote {
     );
     if (problem) throw new RemoteError('rejected', `door-closed: ${problem}`);
     this.cinema = { ...this.cinema, counts: [...this.cinema.counts, count] };
+  }
+
+  /** A few made-up changes, newest first. */
+  async auditLog(
+    beforeId: number | null,
+    limit: number,
+    table: string | null = null,
+  ): Promise<AuditEntry[]> {
+    await this.wait();
+    this.ensureOnline();
+    const hour = 3_600_000;
+    const ago = (h: number) => new Date(Date.now() - h * hour).toISOString();
+    const zip = this.day.activities[0];
+    const all: AuditEntry[] = [
+      {
+        id: 3,
+        at: ago(1),
+        actorId: 'demo-staff-1',
+        actorName: 'Yassine B.',
+        table: 'activity',
+        action: 'update',
+        rowKey: zip?.id ?? null,
+        subject: zip?.name ?? null,
+        before: { wind_limit_kmh: 35 },
+        after: { wind_limit_kmh: 30 },
+      },
+      {
+        id: 2,
+        at: ago(5),
+        actorId: 'demo-staff-1',
+        actorName: 'Yassine B.',
+        table: 'qualification',
+        action: 'insert',
+        rowKey: 'demo-qualification-9',
+        subject: 'demo-staff-5',
+        before: null,
+        after: {
+          staff_id: 'demo-staff-5',
+          kind: 'climbing-instructor',
+          issued_on: '2026-10-02',
+          valid_until: '2028-10-01',
+        },
+      },
+      {
+        id: 1,
+        at: ago(26),
+        actorId: null,
+        actorName: null,
+        table: 'staff',
+        action: 'insert',
+        rowKey: 'demo-staff-6',
+        subject: 'Rim D.',
+        before: null,
+        after: { full_name: 'Rim D.', role_id: 'operator', active: true },
+      },
+    ];
+    return all
+      .filter((e) => beforeId === null || e.id < beforeId)
+      .filter((e) => table === null || e.table === table)
+      .slice(0, limit);
   }
 
   /** Made-up sizes; a backup from early this morning. */

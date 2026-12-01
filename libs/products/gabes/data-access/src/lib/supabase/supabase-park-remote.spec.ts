@@ -308,6 +308,25 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     expect(health.databaseBytes).toBeGreaterThan(0);
     expect(health.storageBytes).toBeGreaterThanOrEqual(0);
 
+    // The audit log: the owner reads who changed the show; an operator
+    // reads nothing.
+    const audit = await owner.auditLog(null, 20);
+    const cancelled = audit.find(
+      (e) =>
+        e.table === 'screening' &&
+        e.rowKey === show.id &&
+        e.action === 'update' &&
+        e.after?.['cancelled'] === true,
+    );
+    expect(cancelled?.actorName).toBe('Test owner');
+    expect(cancelled?.subject).toBe('Test film');
+    expect(await operator.auditLog(null, 20)).toEqual([]);
+    const older = await owner.auditLog(audit[0]?.id ?? 0, 5);
+    expect(older.every((e) => e.id < (audit[0]?.id ?? 0))).toBe(true);
+    const shows = await owner.auditLog(null, 50, 'screening');
+    expect(shows.length).toBeGreaterThan(0);
+    expect(shows.every((e) => e.table === 'screening')).toBe(true);
+
     // A reset gives a new one-time password that works.
     const reset = await owner.resetPassword(made.staffId);
     expect(reset.temporaryPassword).not.toBe(made.temporaryPassword);
