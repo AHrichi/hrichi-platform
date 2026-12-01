@@ -263,3 +263,10 @@ The owner chose this monorepo over a new Nx workspace.
 - **Which activities earn their place:** the Rides screen shows two weeks by day and each activity's share of the last 30 days, added up on the server (`ride_totals`).
 - **Not done:** rides don't close an activity on the board, and gear isn't tied to the rider who used it. If the venue wants gear due by rides to block opening, that is a later rule, like blocking inspections.
 - **Live:** the migration on the hosted project after a dry run.
+
+## Addendum (2026-12-01): the owner's dashboard, feature 20
+
+- **For the owner** (`staff.manage`), at `/admin/dashboard`: the last 7 or 30 days against the period before. Rides by activity and the busiest day; movie-night shows, entries and seats used; incidents by kind and those still open; inspections overdue or due soon, gear needing a check, certificates running out or lapsed, and the last rescue drill. What needs a look comes first, each item linking to its screen.
+- **Built from what the app records, in the app:** no new table or function. It reads the ride totals, incidents, screenings, the register and drills the owner can already read, so RLS stays the only gate. Each card stands on its own: a source that fails says so, and the others still show.
+- **Facts only:** takings and visitors say they aren't recorded yet (walk-in sales, feature 19; tickets, V2) instead of being estimated from rides. A change in percent is shown only when the period before had something to compare with.
+- **Certificates per person and kind:** a lapsed certificate that was renewed isn't counted; a person whose only certificate of a kind lapsed or was withdrawn is.
