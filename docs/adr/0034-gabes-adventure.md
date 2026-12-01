@@ -255,3 +255,11 @@ The owner chose this monorepo over a new Nx workspace.
 - **Error reports carry it** (`error_report.build`, short and plain by a check). The health page lists the builds each error was seen in and says which build this phone runs, so "is it fixed in the new version?" has an answer.
 - **A cached build keeps its stamp:** if Nx restores a build whose code didn't change, it keeps the stamp of the commit that built it, which is the same code.
 - **Live:** the column on the hosted project after a dry run.
+
+## Addendum (2026-12-01): ride counts, feature 16
+
+- **Counted on the board, one tap per ride:** staff with `checks.record` tap +1 on an activity that is open (−1 to undo). Taps are events saved on the phone first, like door counts, so the tower needs no signal; the database stores each once and refuses an undo below zero for the day.
+- **Wear by use:** gear can carry a ride limit from the maker's manual (a trolley, a brake). It falls due for a check when the rides on its activity since its last passed check reach it, as well as when its days run out. The app suggests no limit; the demo's 500 is a placeholder.
+- **Which activities earn their place:** the Rides screen shows two weeks by day and each activity's share of the last 30 days, added up on the server (`ride_totals`).
+- **Not done:** rides don't close an activity on the board, and gear isn't tied to the rider who used it. If the venue wants gear due by rides to block opening, that is a later rule, like blocking inspections.
+- **Live:** the migration on the hosted project after a dry run.

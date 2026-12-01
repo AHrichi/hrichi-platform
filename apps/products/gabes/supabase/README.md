@@ -130,6 +130,13 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - **`opening_exception`**: a day that differs, closed or with other hours, with a reason in three languages. Only days from today on are edited (`past-exception` otherwise); past ones stay as they were.
 - **`park_text`**: `notice` (for the team, on the board, 300 characters), `about`, `rules` and `directions` (for visitors, 2000 each), each in all three languages or absent.
 
+## Ride counts
+
+- `ride` holds the taps (feature 16): +1 for a ride, −1 to undo a mistake, made on the phone with its id and stored once. Anyone with `checks.record` taps, as themselves, not more than an hour ahead; active staff read them. Never edited or deleted.
+- **A trigger refuses an undo** that would take an activity's park day below zero (`no-ride-to-undo`), one activity at a time (an advisory lock), and lets a resend of a stored tap pass.
+- `ride_totals(from_day, to_day)` adds them up per activity and park day.
+- `equipment.check_every_rides` is an optional ride limit from the maker's manual; `equipment_wear()` gives, for each item with one and with one activity, the rides there since its last passed check. The app counts the item due for a check at its limit, as well as by days.
+
 ## Weather forecast
 
 - `weather_forecast` is one row: MET Norway's Locationforecast for the park, a week ahead, cut down to what planning needs (temperature, mean wind, gusts where given, direction, rain, sky). Active staff read it; nobody writes it through the API.
