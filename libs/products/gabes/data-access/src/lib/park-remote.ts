@@ -14,6 +14,7 @@ import type {
   Screening,
   ScreeningInput,
   ServerHealth,
+  Forecast,
   Drill,
   EmergencyPlan,
   ErrorReport,
@@ -164,6 +165,11 @@ export interface ParkRemote {
   recordDoorCount(count: DoorCount): Promise<void>;
   /** Database and storage size, the last backup; needs `staff.manage`. */
   systemHealth(): Promise<ServerHealth>;
+  /**
+   * MET Norway's forecast for the park, as the server keeps it (asked
+   * for again at most every 3 hours). Planning only.
+   */
+  forecast(): Promise<Forecast>;
   /** An error on this phone, cleaned; stored once (its id is made here). */
   reportError(report: ErrorReport): Promise<void>;
   /** Error reports received since then, newest first; needs `staff.manage`. */

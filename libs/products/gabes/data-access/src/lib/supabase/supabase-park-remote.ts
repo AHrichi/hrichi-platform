@@ -23,6 +23,8 @@ import {
   type Screening,
   type ScreeningInput,
   type ServerHealth,
+  type Forecast,
+  forecastFromServer,
   type Drill,
   type EmergencyPlan,
   type ErrorReport,
@@ -718,6 +720,21 @@ export class SupabaseParkRemote implements ParkRemote {
       device: string;
     }[];
     return rows.map((r) => ({ ...r, at: iso(r.at) }));
+  }
+
+  /** From the weather-forecast function, which keeps MET Norway's. */
+  async forecast(): Promise<Forecast> {
+    const db = await this.client();
+    let reply: { data: unknown; error: unknown };
+    try {
+      reply = await db.functions.invoke('weather-forecast', {
+        method: 'GET',
+      });
+    } catch (error) {
+      throw new RemoteError('offline', String(error));
+    }
+    if (reply.error) throw await functionError(reply.error);
+    return forecastFromServer(reply.data);
   }
 
   async systemHealth(): Promise<ServerHealth> {

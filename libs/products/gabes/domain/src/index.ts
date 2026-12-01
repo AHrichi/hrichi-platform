@@ -15,4 +15,5 @@ export * from './lib/sample';
 export * from './lib/sample-register';
 export * from './lib/screenings';
 export * from './lib/status';
+export * from './lib/weather';
 export * from './lib/zipline';

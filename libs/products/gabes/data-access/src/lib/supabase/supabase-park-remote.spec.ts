@@ -564,6 +564,17 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ]);
   });
 
+  it('gives staff the kept forecast through the function, and nobody else', async () => {
+    const forecast = await owner.forecast();
+    expect(Array.isArray(forecast.points)).toBe(true);
+    // Without MET Norway's contact set, it says so and has no points.
+    if (!forecast.configured) expect(forecast.points).toEqual([]);
+    const res = await fetch(`${url}/functions/v1/weather-forecast`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+    });
+    expect(res.status).toBe(403);
+  });
+
   it('never leaves the park without an active owner', async () => {
     const me = await owner.me();
     const owners = (await owner.staffList()).filter(

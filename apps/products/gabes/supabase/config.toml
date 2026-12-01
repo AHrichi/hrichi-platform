@@ -42,6 +42,10 @@ inspector_port = 8093
 [functions.staff-accounts]
 verify_jwt = true
 
+# The weather forecast (see README): staff only, MET Norway behind a cache.
+[functions.weather-forecast]
+verify_jwt = true
+
 [auth]
 enabled = true
 # The team app's dev server.

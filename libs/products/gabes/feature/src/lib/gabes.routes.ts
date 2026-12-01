@@ -83,6 +83,11 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            path: 'forecast',
+            loadComponent: () =>
+              import('./weather/forecast-screen').then((m) => m.ForecastScreen),
+          },
+          {
             path: 'screenings',
             loadComponent: () =>
               import('./screenings/screenings-screen').then(

@@ -1,0 +1,148 @@
+@let t = i18n.t();
+@let f = t.forecast;
+<h1>{{ f.title }}</h1>
+<p class="lead">{{ f.lead }}</p>
+
+<p class="toolbar">
+  <button
+    ahButton="secondary"
+    size="sm"
+    type="button"
+    [disabled]="store.loading()"
+    (click)="refresh()"
+  >
+    {{ f.refresh }}
+  </button>
+</p>
+
+<div role="status">
+  @if (store.loading() && !store.forecast()) {
+    <p class="meta">{{ f.loading }}</p>
+  }
+  @if (store.fromPhone()) {
+    <p class="notice">{{ f.fromPhone }}</p>
+  }
+  @if (old()) {
+    <p class="notice">{{ f.old }}</p>
+  }
+</div>
+@if (store.failed()) {
+  <p class="problem" role="alert">{{ f.failed }}</p>
+}
+
+@if (store.forecast(); as forecast) {
+  @if (!forecast.configured && forecast.points.length === 0) {
+    <p class="notice">{{ f.notSetUp }}</p>
+  } @else {
+    @if (forecast.updatedAt; as made) {
+      <p class="meta">
+        {{ f.madeAt(i18n.day(made.slice(0, 10)) + ', ' + i18n.time(made)) }}
+      </p>
+    }
+    @if (days().length === 0) {
+      <p class="meta">{{ f.none }}</p>
+    }
+    <ol class="days">
+      @for (day of days(); track day.day) {
+        <li [attr.data-outlook]="dayOutlook(day)">
+          <article [attr.aria-labelledby]="'day-' + day.day">
+            <div class="head">
+              <h2 [id]="'day-' + day.day">{{ dayName(day.day) }}</h2>
+              <p class="sky">
+                <span class="icon" aria-hidden="true">{{ dayIcon(day) }}</span>
+                {{ f.sky[day.sky] }}
+              </p>
+            </div>
+            <p class="facts">
+              <span>{{ temperature(day) }}</span>
+              <span>{{ rain(day) }}</span>
+              <span>{{ wind(day) }}</span>
+            </p>
+            @if (day.activities.length > 0) {
+              <ul class="outlooks">
+                @for (o of day.activities; track o.activity.id) {
+                  <li>
+                    <ah-badge [variant]="variant(o.outlook)" [dot]="true">{{
+                      f.outlook[o.outlook]
+                    }}</ah-badge>
+                    <p>
+                      <strong>{{ o.activity.name[i18n.lang()] }}</strong>
+                      @if (limit(o); as l) {
+                        <span class="meta"> ({{ l }})</span>
+                      }
+                    </p>
+                    <p>{{ outlookText(o) }}</p>
+                  </li>
+                }
+              </ul>
+            }
+            <details>
+              <summary>{{ f.hours }}</summary>
+              <div class="hours">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ f.columns.time }}</th>
+                      <th scope="col">{{ f.columns.sky }}</th>
+                      <th scope="col">{{ f.columns.temperature }}</th>
+                      <th scope="col">{{ f.columns.wind }}</th>
+                      <th scope="col">{{ f.columns.gust }}</th>
+                      <th scope="col">{{ f.columns.from }}</th>
+                      <th scope="col">{{ f.columns.rain }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of day.points; track p.at) {
+                      <tr>
+                        <th scope="row">{{ i18n.time(p.at) }}</th>
+                        <td>
+                          <span
+                            class="icon"
+                            aria-hidden="true"
+                            [title]="skyName(p.symbol)"
+                            >{{ icon(p.symbol) }}</span
+                          >
+                          <span class="visually-hidden">{{
+                            skyName(p.symbol)
+                          }}</span>
+                        </td>
+                        <td>{{ value(p.temperatureC) }}</td>
+                        <td>{{ value(p.windKmh) }}</td>
+                        <td>{{ value(p.gustKmh) }}</td>
+                        <td>
+                          @if (p.fromDegrees !== null) {
+                            <span
+                              class="arrow"
+                              aria-hidden="true"
+                              [style.transform]="arrow(p)"
+                              >↑</span
+                            >
+                          }
+                          {{ from(p) }}
+                        </td>
+                        <td>{{ value(p.rainMm, 1) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </article>
+        </li>
+      }
+    </ol>
+    <p class="credit">
+      {{ f.credit }}
+      <a href="https://www.met.no/en" rel="noopener" target="_blank">{{
+        f.creditSource
+      }}</a>
+      ·
+      <a
+        href="https://creativecommons.org/licenses/by/4.0/"
+        rel="noopener"
+        target="_blank"
+        >{{ f.licence }}</a
+      >
+    </p>
+  }
+}

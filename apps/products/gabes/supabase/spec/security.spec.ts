@@ -1755,3 +1755,56 @@ describe('error reports', () => {
     });
   });
 });
+
+describe('the weather forecast', () => {
+  it('is read by active staff only, and written by nobody in the app', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.rows('select id, points from public.weather_forecast'),
+      ).toEqual([{ id: 1, points: [] }]);
+      expect(
+        await s.error(
+          `update public.weather_forecast set points = '[{"x":1}]'`,
+        ),
+      ).toMatch(/permission denied/);
+      expect(await s.error('select public.claim_weather_refresh()')).toMatch(
+        /permission denied/,
+      );
+      await s.as(FORMER);
+      expect(await s.rows('select id from public.weather_forecast')).toEqual(
+        [],
+      );
+      await s.as(null);
+      expect(await s.error('select * from public.weather_forecast')).toMatch(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('is refreshed by one caller at a time, and only once it has expired', async () => {
+    await scenario(async (s) => {
+      await s.rows('reset role');
+      await s.rows('set local role service_role');
+      const claim = async () =>
+        (
+          await s.rows<{ c: boolean }>(
+            'select public.claim_weather_refresh() as c',
+          )
+        )[0]?.c;
+      expect(await claim()).toBe(true);
+      expect(await claim()).toBe(false);
+      await s.rows(
+        `update public.weather_forecast
+         set claimed_at = null, expires_at = now() + interval '3 hours'`,
+      );
+      expect(await claim()).toBe(false);
+      await s.rows(
+        `update public.weather_forecast
+         set expires_at = now() - interval '1 second',
+             claimed_at = now() - interval '2 minutes'`,
+      );
+      expect(await claim()).toBe(true);
+    });
+  });
+});

@@ -8,6 +8,8 @@ import {
   type Screening,
   type ScreeningInput,
   type ServerHealth,
+  type Forecast,
+  sampleForecast,
   addDays,
   type Drill,
   type EmergencyPlan,
@@ -79,7 +81,7 @@ export class DemoParkRemote implements ParkRemote {
   private errors: ErrorReport[] = [];
 
   constructor(
-    now: () => Date = () => new Date(),
+    private readonly now: () => Date = () => new Date(),
     private readonly delayMs = 0,
   ) {
     const register = sampleRegister(now());
@@ -484,6 +486,13 @@ export class DemoParkRemote implements ParkRemote {
       .filter((e) => beforeId === null || e.id < beforeId)
       .filter((e) => table === null || e.table === table)
       .slice(0, limit);
+  }
+
+  /** A made-up sea breeze, windy enough tomorrow to stop the zipline. */
+  async forecast(): Promise<Forecast> {
+    await this.wait();
+    this.ensureOnline();
+    return sampleForecast(this.now());
   }
 
   /** Made-up sizes; a backup from early this morning. */

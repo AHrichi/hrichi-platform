@@ -71,6 +71,7 @@ const UNUSED: ParkRemote = {
   setScreeningCancelled: reject,
   recordDoorCount: reject,
   systemHealth: reject,
+  forecast: reject,
   auditLog: reject,
   reportError: reject,
   errorReports: reject,
