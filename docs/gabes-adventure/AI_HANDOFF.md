@@ -28,15 +28,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live          |
 | Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live |
 | System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live        |
+| Audit log (23)         | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live |
 | Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live  |
 
 **Verified (2026-11-30):**
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 99 domain, 22 data-access (plus 13 integration), 73 feature and 57 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 103 domain, 22 data-access (plus 13 integration), 75 feature and 60 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
-- **on a local Supabase stack** (`supabase start`, Postgres 17), all eighteen migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
+- **on a local Supabase stack** (`supabase start`, Postgres 17), all nineteen migrations and the seed applied cleanly, and the adapter's integration spec passed 13 of 13:
   - making an account through the Edge Function, and a name already taken;
   - one-time password sign-in;
   - an operator refused the rota and account creation;
@@ -48,6 +49,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - the emergency plan saved by the owner and read back by an operator, who can't save one; a drill stored once, an operator refused logging one;
   - a screening planned by the owner (an operator refused); its door count refused without a licence, stored once with one, refused past capacity; cancelling;
   - system health read by the owner and refused to an operator;
+  - the audit log: the owner read who cancelled a show and its name, a page at a time and one table at a time; an operator read nothing;
 - **in the browser against that stack:**
   - the owner signed in and made an account on the Staff screen;
   - the new person signed in with the one-time password and had to choose their own;
@@ -58,8 +60,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - emergency plan: the editor refused empty sections and numbers, then the owner saved a section and a number; the plan page showed the number as a tap-to-call link and the section; the phone kept a copy; a drill logged through the form appeared, newest first;
   - movie nights: a show planned for tonight without a licence had no door counter; with a licence added, two taps reached its capacity of 2, "+1 in" turned off and said it was full, and the database held 2 inside;
   - system health: the owner saw the local stack's real figures (the last backup from the backup script's run, 14 MB of database, the incident photos' size) and "Nothing waiting" for the phone;
+  - audit log: a capacity changed on the Movie nights screen appeared at once as "Changed: Movie night · Browser test film, Capacity: 2 → 3" under the owner's name; roles and kinds read by name; in Arabic the name and date keep their order;
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
-- the Gabes look and the equipment, inspection, incident, qualification, emergency, movie night and health screens in the browser:
+- the Gabes look and the equipment, inspection, incident, qualification, emergency, movie night, health and audit screens in the browser:
   - light and dark;
   - English, French and Arabic (right to left);
   - phone (375 px), tablet (768 px) and desktop;
@@ -67,9 +70,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):
-  - the eighteen migrations applied (the incident, qualification, emergency, movie night and health ones on 2026-11-30, each after a dry run);
+  - the nineteen migrations applied (the incident, qualification, emergency, movie night, health and audit ones on 2026-11-30 and 2026-12-01, each after a dry run);
   - `staff-accounts` deployed;
-  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
+  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, `audit_log` answers 401, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
   - the production build points at it.
 
 **Not verified yet:**
@@ -125,7 +128,7 @@ Left, in order:
 4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
-Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18) and the system health page (22), all live on the hosted project.
+Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22) and the audit log (23), all live on the hosted project.
 
 **Before the park opens with the app**, the owner:
 
