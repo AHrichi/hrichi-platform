@@ -137,9 +137,8 @@ Built since: the equipment register (10), the inspection planner (11), incident 
 - has each staff phone open the **Emergency** page once with a signal, so it keeps a copy;
 - sets each movie night's capacity from the venue's own safety limit for the screening area, and notes its screening licence. The app suggests no capacity, and without a licence the door counter stays off.
 
-After that, the next features are the remaining V1 "Must" items. **Next: the audit log (23)**: who changed what and when, for settings, the emergency plan, the rota, certificates and screenings, readable by the owner, written by the database itself (triggers) so nothing can skip it:
+After that, the next features are the remaining V1 "Must" items. **Next: error tracking (24)**: errors on a staff phone reach the developer without anyone describing them, on a free tier, with no personal data in the reports:
 
-- the audit log (23): who changed what and when, for settings, plans, rota and certificates;
 - error tracking (24);
 - the weather forecast for planning (the rest of 12; the reading at the tower is done);
 - prices, opening hours and texts in the admin panel (the rest of 6).
@@ -151,5 +150,6 @@ Still open with the owner:
 - whether one person can hold two zipline posts (today it's "no");
 - which certificate each post needs. Today it's fixed in code and in the database: tower and landing operator need a zipline operator one, rescuer a rescue at height one, first-aider a first aid one, and an instructor the one for their activity; a host needs none. If the venue wants it different, it becomes a setting;
 - whether the 30-day "expires soon" warning is the right lead time;
+- accounts made through the Staff screen show in the audit log as made by "the system", because the Edge Function writes with the service key; passing the caller to it would name them;
 - whether refused items on a phone should be clearable from the health page. Today they stay, on purpose: a refused failed check still closes its activity on that phone;
 - the EN 15567 text.
