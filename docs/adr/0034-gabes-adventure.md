@@ -210,3 +210,12 @@ The owner chose this monorepo over a new Nx workspace.
 - **Everyone sees their own phone's queue:** how much waits and since when, and what the server refused, with its reason. Refused items stay on the phone on purpose; clearing them is left to the owner's decision, since a refused failed check still keeps its activity closed on that phone.
 - **R2 use is an estimate** (the latest backup's size times the eleven kept copies), since the app can't read the bucket.
 - **Live:** the migration is applied on the hosted project after a dry run.
+
+## Addendum (2026-12-01): the audit log, feature 23
+
+- **The database writes it**, from an after-trigger on every table that can change after it's written. The app, the API and the functions all go through it, so nothing can skip it, and nobody can write, edit or delete an entry.
+- **An entry** says who (with their name at the time), when, the table, the row and what it is (its name, title, label, or the person it's about), the whole row for an insert or delete, and only the fields that changed for an update. An update that changes nothing writes nothing.
+- **Event tables are left out:** checks, readings, incidents, drills and door counts are never edited and already record who and when.
+- **The owner reads it** (`staff.manage`) on the Audit log screen, in words: names for ids, dates as dates, posts, roles and kinds by name, a page at a time, everything or one kind of change. Each value is a bidi isolate so mixed scripts keep their order in Arabic.
+- **Known gap:** an account made through the `staff-accounts` Edge Function is logged as made by "the system", since the function writes with the service key.
+- **Live:** the migration is applied on the hosted project after a dry run.

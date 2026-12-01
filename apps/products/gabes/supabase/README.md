@@ -106,6 +106,13 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 
 `system_health()` gives `staff.manage` (the owner) the database's size, the files' total size in storage and the last row of `backup_log`. The app compares them with the free plans' limits (500 MB, 1 GB, and 10 GB on R2 for the kept backups, estimated as eleven times the latest one).
 
+## Audit log
+
+- `audit_log` is written by an after-trigger (`private.audit()`) on every table that can change after it's written: roles and their permissions, staff, activities, checklists, the rota, equipment, inspection plans, certificates, the emergency plan and screenings. No path can skip it.
+- Each entry has who (and their name at the time; none for the service key), when, the table, the row and its name, the whole row for an insert or delete, and only what changed for an update. An update that changes nothing writes nothing.
+- `staff.manage` reads it. Nobody can write, edit or delete it through the API.
+- Event tables (checks, readings, incidents, drills, door counts) aren't audited: they are never edited and already say who and when.
+
 ## Backups
 
 The free plan keeps none. `.github/workflows/gabes-backup.yml` handles it:

@@ -10,26 +10,26 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                   | State                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| Architecture review    | Done: [`architecture-review.md`](architecture-review.md)                                                |
-| Owner's plan file      | **None exists.** [`features.md`](features.md) is the starting scope                                     |
-| Feature list           | Agreed (priorities confirmed 2026-11-30)                                                                |
-| Repo                   | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                   |
-| Scaffolding            | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                      |
-| Feature 7              | Done: opening and closing checklists, offline outbox, admin editor                                      |
-| Board inputs           | Done: gust reading (12), today's rota (13), clearing a fault                                            |
-| Go-live code           | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                    |
-| Activity editor        | Done: add, edit, archive; wind limit only from the venue                                                |
-| Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                |
-| Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                     |
-| Incidents (feature 9)  | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30      |
-| Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live         |
-| Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live          |
-| Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live |
-| System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live        |
+| Step                   | State                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| Architecture review    | Done: [`architecture-review.md`](architecture-review.md)                                                  |
+| Owner's plan file      | **None exists.** [`features.md`](features.md) is the starting scope                                       |
+| Feature list           | Agreed (priorities confirmed 2026-11-30)                                                                  |
+| Repo                   | This monorepo, scope `scope:product-gabes` (ADR-0034)                                                     |
+| Scaffolding            | Done (ADR-0034 addendum): demo-first status board, schema with RLS                                        |
+| Feature 7              | Done: opening and closing checklists, offline outbox, admin editor                                        |
+| Board inputs           | Done: gust reading (12), today's rota (13), clearing a fault                                              |
+| Go-live code           | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                      |
+| Activity editor        | Done: add, edit, archive; wind limit only from the venue                                                  |
+| Gabes look             | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                  |
+| Equipment, inspections | Done: features 10 and 11; a blocking inspection closes its activity                                       |
+| Incidents (feature 9)  | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30        |
+| Qualifications (3)     | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live           |
+| Emergency plan (14)    | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live            |
+| Movie nights (18)      | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live   |
+| System health (22)     | Done: last backup, database and files against free limits, this phone's queue and refusals; live          |
 | Audit log (23)         | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live |
-| Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live  |
+| Hosted project         | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live    |
 
 **Verified (2026-11-30):**
 
