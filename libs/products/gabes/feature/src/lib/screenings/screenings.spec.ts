@@ -89,6 +89,14 @@ describe('movie nights', () => {
       harness,
       () => cardOf(root, TONIGHT).textContent?.includes('13 of 60 in') ?? false,
     );
+    // Read out once the count is saved on the phone.
+    await until(
+      harness,
+      () =>
+        root
+          .querySelector('[aria-live=polite]')
+          ?.textContent?.includes('13 in') ?? false,
+    );
     expect(root.querySelector('[aria-live=polite]')?.textContent).toContain(
       '13 in',
     );

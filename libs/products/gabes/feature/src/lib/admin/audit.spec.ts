@@ -21,7 +21,11 @@ async function until(
 
 const entries = (root: HTMLElement) =>
   [...root.querySelectorAll('.log > li')].map((li) =>
-    (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    (li.textContent ?? '')
+      // The bidi isolates around each value.
+      .replace(/[\u2068\u2069]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
   );
 
 let n = 0;
