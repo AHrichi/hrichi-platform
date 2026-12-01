@@ -119,6 +119,7 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 
 - `error_report` holds errors from staff phones, cleaned on the phone first (no email, phone number, token, query string or long code). Any active staff member sends them, as themselves; `staff.manage` reads them.
 - A trigger caps them at 50 per person per day and drops reports older than 90 days as new ones come.
+- Each says which build of the app sent it (`build`): the commit and day stamped into the built files by `tools/scripts/stamp-build.mjs` (`efdb672 2026-12-01`, `+` when built with uncommitted changes), or `dev`. Reports from before have none.
 - The app sends them with a plain insert: reading back is the owner's only, so an upsert (which reads) would be refused. A resend that finds its id is treated as sent.
 
 ## Prices, opening hours and texts

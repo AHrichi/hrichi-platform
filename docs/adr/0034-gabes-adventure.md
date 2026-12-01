@@ -228,7 +228,7 @@ The owner chose this monorepo over a new Nx workspace.
 - **Bounded at every step:** each kind once per page load and at most 20 per load on the phone; 50 per person per day and 90 days' retention in the database.
 - **Both kinds of error are caught:** Angular's `ErrorHandler` and the browser's global error listeners. Reports wait in memory with no signal or before sign-in. Reporting never throws.
 - **The owner sees them** on the health page, last 7 days, grouped, with a stack excerpt; any error makes the page ask for a look.
-- **Not yet:** a build version in each report.
+- **Builds:** each report says which build sent it (addendum below).
 - **Live:** the migration is applied on the hosted project after a dry run.
 
 ## Addendum (2026-12-01): the weather forecast for planning, feature 12
@@ -248,3 +248,10 @@ The owner chose this monorepo over a new Nx workspace.
 - **Where staff see it:** **Park info** (every staff member, kept on the phone for the gate without signal) has today's hours, the week, the days ahead that differ, prices by activity and the visitor texts. The board shows today's hours and the team's notice. The editor is reached from Park info, so the menu doesn't grow.
 - **Hours are information, not a rule:** they don't open or close activities on the board, which still decides on checks, crew and wind. The public site (feature 25) will read the same tables.
 - **Live:** the migration on the hosted project after a dry run; the public key reaches none of it.
+
+## Addendum (2026-12-01): each build says which it is
+
+- **Stamped after the build, not configured before it:** the code holds a placeholder; `tools/scripts/stamp-build.mjs` replaces it in the built files with the commit and day (`efdb672 2026-12-01`, `+` when the working tree had changes) as part of the `build` target, before `ngsw-config` hashes the files. Every build path gets it with no flags, and the build fails if the placeholder is ever lost. `GABES_BUILD` in the environment overrides it (for CI). Dev servers and tests read `dev`.
+- **Error reports carry it** (`error_report.build`, short and plain by a check). The health page lists the builds each error was seen in and says which build this phone runs, so "is it fixed in the new version?" has an answer.
+- **A cached build keeps its stamp:** if Nx restores a build whose code didn't change, it keeps the stamp of the commit that built it, which is the same code.
+- **Live:** the column on the hosted project after a dry run.

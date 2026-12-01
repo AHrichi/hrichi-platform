@@ -29,7 +29,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                     |
 | System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                            |
 | Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                   |
-| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page; live                                      |
+| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                 |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                  |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
@@ -38,9 +38,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
-- lint, tests and build on the five Gabes projects: green. That is 132 domain, 22 data-access (plus 15 integration), 87 feature and 73 schema tests;
+- lint, tests and build on the five Gabes projects: green. That is 134 domain, 22 data-access (plus 15 integration), 87 feature and 74 schema tests;
 - stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
-- **on a local Supabase stack** (`supabase start`, Postgres 17), all twenty-two migrations and the seed applied cleanly, and the adapter's integration spec passed 14 of 14:
+- **on a local Supabase stack** (`supabase start`, Postgres 17), all twenty-three migrations and the seed applied cleanly, and the adapter's integration spec passed 14 of 14:
   - making an account through the Edge Function, and a name already taken;
   - one-time password sign-in;
   - an operator refused the rota and account creation;
@@ -69,6 +69,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
   - audit log: a capacity changed on the Movie nights screen appeared at once as "Changed: Movie night · Browser test film, Capacity: 2 → 3" under the owner's name; roles and kinds read by name; in Arabic the name and date keep their order;
   - prices, hours and texts: the owner added a whole-park price (60 DT), opened Wednesday 10:00–18:00 and wrote a notice for the team, each section saved on its own; the database held them, the audit log named each change under the owner's name ("Price · Family pass", "Opening hours, Weekday: Wednesday, Opens: 10:00"), and the board showed today's hours and the notice. Park info showed the week, a holiday and the prices as dinars ("60.000 د.ت."). Checked in Arabic on a phone (no sideways scrolling, no tap target under 24 px);
   - weather forecast: the local function fetched MET Norway's real forecast for Gabès once (79 steps, a week ahead) and answered the next call from the table in 100 ms, without calling MET Norway again for 3 hours. **The answer had no gusts**: outside the Nordics MET Norway forecasts only the mean wind, so the outlook rests on it (see ADR-0034). The screen showed tomorrow's archery and zipline over their limits from 18:00 and 23:00 "to the end of the day", and a whole day over as "all day". Checked in Arabic on a phone (no sideways scrolling, °C reads right) and in English on desktop;
+  - build stamp: a `-c local` build was stamped `d25d8fa 2026-12-01` (the commit and day) before `ngsw-config` ran; an error thrown in that running app reached the database with `build = d25d8fa 2026-12-01`, and the health page showed it under the error and as "this phone runs build d25d8fa 2026-12-01". A build with uncommitted changes is marked `+`;
   - error tracking: an uncaught error thrown in the running app, with an email and a phone number in it, reached the server as "TypeError: Browser test: rota failed for [email] at [number]" on `/rota`; the database held no email or number; the health page showed it grouped and asked for a look;
 - the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
 - the Gabes look and the equipment, inspection, incident, qualification, emergency, movie night, health, audit, error, forecast, park info and park editor screens in the browser:
@@ -79,7 +80,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
 
 - **on the hosted project** (`jhnvdtigogfztcxkbldj`):
-  - the twenty-two migrations applied (the incident, qualification, emergency, movie night, health, audit, error, forecast and park info ones on 2026-11-30 and 2026-12-01, each after a dry run);
+  - the twenty-three migrations applied (the incident, qualification, emergency, movie night, health, audit, error, forecast, park info and build ones on 2026-11-30 and 2026-12-01, each after a dry run);
   - `staff-accounts` deployed;
   - `weather-forecast` deployed on 2026-12-01 with the owner's go-ahead, with the `MET_USER_AGENT` secret (`GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform`, the contact the owner chose); without a token it answers 401, with only the public key 403 "not-allowed";
   - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, `audit_log`, `error_report` and `weather_forecast` answer 401, `claim_weather_refresh` is refused, `price`, `opening_period`, `opening_exception` and `park_text` answer 401, `save_prices`, `save_opening_hours` and `save_park_texts` are refused, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
@@ -153,7 +154,7 @@ Built since: the equipment register (10), the inspection planner (11), incident 
 
 **The forecast is live** (2026-12-01). MET Norway sees `GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform` as the contact; once the venue has its website, set the secret again with it: `npx -y supabase@3.1.0 --workdir apps/products/gabes secrets set MET_USER_AGENT="GabesAdventureOps/1.0 <website>"`. Optional: `GABES_PARK_LAT` and `GABES_PARK_LON` for the park's own point (default: Gabès, 33.8815, 10.0982).
 
-**Next:** a version stamp in each build, so an error report says which build it came from. Then, with the owner:
+**Next**, with the owner (the app's V1 "Must" list is done, builds included):
 
 - the first owner on the hosted project (§6, step 2), and the park's setup there;
 - the deploy target, once the venue has its domain (step 4);
