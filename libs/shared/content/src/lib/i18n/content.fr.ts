@@ -221,15 +221,16 @@ export const CONTENT_FR: ContentBundle = {
         },
         {
           title: 'Plateforme d’édition visuelle sur le web (MyEasyContent)',
-          text: 'Création d’un studio de composition graphique multi-formats avec disposition dynamique des calques, gestion de palettes chromatiques et export vectoriel haute fidélité.',
+          text: 'Développement d’un espace de travail de conception graphique interactif avec Angular, Fabric.js et RxJS (synchronisation d’état par BehaviorSubject), avec authentification sécurisée OAuth 2.0 / JWT et contrôle d’accès basé sur les rôles.',
         },
         {
-          title: 'Modernisation de CRM financier',
-          text: 'Refonte modulaire d’un portail de gestion de portefeuilles et de simulation d’investissements, conversion vers des composants Angular découplés et optimisation du cycle de détection des changements.',
+          title:
+            'CRM financier & planification des flux (IXIA, France Finance Conseil)',
+          text: 'Conception d’un système interactif de planification des inspections et du traitement documentaire, pilotage d’une refonte de la détection des changements Angular et mise en place du socle de tests unitaires.',
         },
         {
-          title: 'PWA pour le réseau concessionnaire automobile',
-          text: 'Développement d’applications web progressives installables fonctionnant en mode déconnecté pour le diagnostic et le suivi d’ateliers mécaniques avec synchronisation en arrière-plan.',
+          title: 'PWA d’inspection automobile (GEFCO)',
+          text: 'Développement d’une application web progressive mobile-first pour l’inspection de véhicules sur le terrain, avec lecture de codes-barres matérielle en temps réel et parcours sécurisés authentifiés par JWT.',
         },
       ],
       stack: [
