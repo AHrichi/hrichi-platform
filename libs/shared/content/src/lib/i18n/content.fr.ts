@@ -55,16 +55,19 @@ export const CONTENT_FR: ContentBundle = {
       ],
     },
     {
-      name: 'Desktop, mobile & JVM',
-      items: ['Electron', 'Ionic & Capacitor', 'Java & Spring Boot'],
+      name: 'Desktop & mobile',
+      items: ['Electron', 'Ionic & Capacitor'],
     },
     {
       name: 'Qualité & livraison',
       items: [
-        'Vitest, Jest, Jasmine & Karma',
+        'Vitest',
+        'Jest',
+        'Jasmine & Karma',
         'Playwright',
         'GitHub Actions',
         'Agile / Scrum',
+        'Claude Code (assistant de code IA, usage quotidien)',
       ],
     },
   ],
@@ -186,7 +189,7 @@ export const CONTENT_FR: ContentBundle = {
       start: '2023-05',
       end: '2023-10',
       context:
-        'Thalasso n°1 : plateforme de gestion back-office et système de réservation pour le secteur de l’hôtellerie et du tourisme.',
+        'Thalasso n°1: plateforme de gestion back-office et système de réservation pour le secteur de l’hôtellerie et du tourisme.',
       highlights: [
         {
           title: 'Tableaux de bord à forte densité de données',

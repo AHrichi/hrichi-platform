@@ -55,16 +55,19 @@ export const CONTENT_AR: ContentBundle = {
       ],
     },
     {
-      name: 'تطبيقات سطح المكتب والجوال وJVM',
-      items: ['Electron', 'Ionic وCapacitor', 'Java وSpring Boot'],
+      name: 'تطبيقات سطح المكتب والجوال',
+      items: ['Electron', 'Ionic وCapacitor'],
     },
     {
       name: 'الجودة وتسليم البرمجيات',
       items: [
-        'Vitest وJest وJasmine وKarma',
+        'Vitest',
+        'Jest',
+        'Jasmine وKarma',
         'Playwright',
         'إجراءات GitHub Actions',
         'منهجيات Agile وScrum',
+        'Claude Code (مساعد برمجة بالذكاء الاصطناعي، استخدام يومي)',
       ],
     },
   ],

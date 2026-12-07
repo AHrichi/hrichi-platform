@@ -55,16 +55,19 @@ export const CONTENT_DE: ContentBundle = {
       ],
     },
     {
-      name: 'Desktop, Mobile & JVM',
-      items: ['Electron', 'Ionic & Capacitor', 'Java & Spring Boot'],
+      name: 'Desktop & Mobile',
+      items: ['Electron', 'Ionic & Capacitor'],
     },
     {
       name: 'Qualität & Software-Lieferung',
       items: [
-        'Vitest, Jest, Jasmine & Karma',
+        'Vitest',
+        'Jest',
+        'Jasmine & Karma',
         'Playwright',
         'GitHub Actions',
         'Agile / Scrum',
+        'Claude Code (KI-Programmierassistent, täglicher Einsatz)',
       ],
     },
   ],
