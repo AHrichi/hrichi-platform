@@ -50,16 +50,19 @@ export const skills: readonly SkillGroup[] = [
     ],
   },
   {
-    name: 'Desktop, mobile & JVM',
-    items: ['Electron', 'Ionic & Capacitor', 'Java & Spring Boot'],
+    name: 'Desktop & mobile',
+    items: ['Electron', 'Ionic & Capacitor'],
   },
   {
     name: 'Quality & delivery',
     items: [
-      'Vitest, Jest, Jasmine & Karma',
+      'Vitest',
+      'Jest',
+      'Jasmine & Karma',
       'Playwright',
       'GitHub Actions',
       'Agile / Scrum',
+      'Claude Code (AI coding assistant, daily use)',
     ],
   },
 ];
