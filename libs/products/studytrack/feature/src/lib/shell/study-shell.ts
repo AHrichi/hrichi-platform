@@ -1,0 +1,189 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { SyncEngine } from '@ah/platform/sync';
+import {
+  endStanding,
+  formatDayYear,
+  isoDay,
+  lateness,
+  parseDay,
+  START,
+  TARGET_END,
+  weekOf,
+  weekStart,
+} from '@ah/products/studytrack/domain';
+import { PreferencesStore } from '@ah/shared/state';
+import { LOOKS, StudyPrefs } from '../state/study-prefs';
+import { StudyStore } from '../state/study-store';
+import { StudyUpdates } from '../state/study-updates';
+import { provideStudySync } from '../sync/study-sync';
+import { SYNC_LINE } from '../sync/sync-copy';
+import { F } from '../ui/format';
+import { Metro } from '../ui/metro';
+
+export const VIEWS = [
+  { path: 'today', label: 'Today' },
+  { path: 'week', label: 'Week' },
+  { path: 'learn', label: 'Learn' },
+  { path: 'plan', label: 'Plan' },
+  { path: 'progress', label: 'Progress' },
+  { path: 'jobs', label: 'Jobs' },
+] as const;
+
+const TOAST_MS = 6000;
+
+/**
+ * The frame of Study Track: the verdict and the metro line on top, the six
+ * views as tabs (fixed at the bottom on a phone), the toast, the theme
+ * menu, and device sync for everything inside.
+ */
+@Component({
+  selector: 'st-shell',
+  imports: [Metro, RouterLink, RouterLinkActive, RouterOutlet],
+  providers: [provideStudySync()],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './study-shell.html',
+  styleUrl: './study-shell.scss',
+  host: { '(document:keydown)': 'shortcut($event)' },
+})
+export class StudyShell {
+  protected readonly store = inject(StudyStore);
+  protected readonly prefs = inject(StudyPrefs);
+  protected readonly updates = inject(StudyUpdates);
+  protected readonly preferences = inject(PreferencesStore);
+  protected readonly sync = inject(SyncEngine);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  protected readonly views = VIEWS;
+  protected readonly looks = LOOKS;
+  protected readonly f = F;
+  private readonly themeMenu =
+    viewChild<ElementRef<HTMLDetailsElement>>('themeMenu');
+
+  protected readonly verdict = computed(() => {
+    const model = this.store.model();
+    const late = model.end === null ? null : model.end - TARGET_END;
+    return {
+      standing: endStanding(late),
+      end: model.end === null ? null : formatDayYear(model.end),
+      lateness: lateness(late),
+      basis: model.usesPace
+        ? 'at your 14-day pace'
+        : 'at your planned hours a week',
+    };
+  });
+
+  protected readonly stats = computed(() => {
+    const model = this.store.model();
+    const state = this.store.state();
+    const t = model.today;
+    const cap = model.capacity(t);
+    const start = weekStart(t < START ? 1 : weekOf(t));
+    let weekCap = 0;
+    for (let d = start; d < start + 7; d++) weekCap += model.capacity(d);
+    const startIso = isoDay(start);
+    const endIso = isoDay(start + 6);
+    const weekLogged = state.logs
+      .filter((l) => l.d >= startIso && l.d <= endIso)
+      .reduce((s, l) => s + l.h, 0);
+    return [
+      cap > 0 || model.loggedToday > 0
+        ? {
+            value: F.h(model.loggedToday),
+            of: ` / ${F.h(cap)} h`,
+            label: 'today',
+          }
+        : { value: 'Rest', of: '', label: 'today' },
+      {
+        value: F.h(weekLogged),
+        of: ` / ${F.h(weekCap)} h`,
+        label: 'this week',
+      },
+      {
+        value: F.pct(model.earned / (model.totalEstimate || 1)),
+        of: '',
+        label: 'of the track done',
+      },
+    ];
+  });
+
+  protected readonly syncLine = computed(() => {
+    if (this.store.unsaved()) return 'Not saved: this browser blocks storage';
+    return SYNC_LINE[this.sync.on() ? this.sync.status() : 'off'];
+  });
+
+  protected readonly target = formatDayYear(TARGET_END);
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    afterNextRender(() => this.updates.start());
+    const engine = this.sync;
+    this.store.onLocalChange = () => engine.changed();
+    effect(() => {
+      const toast = this.store.toast();
+      if (!toast) return;
+      clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => {
+        untracked(() => {
+          if (this.store.toast()?.id === toast.id) this.store.toast.set(null);
+        });
+      }, TOAST_MS);
+    });
+    const close = (event: MouseEvent) => {
+      const menu = this.themeMenu()?.nativeElement;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    this.document.addEventListener('click', close);
+    inject(DestroyRef).onDestroy(() => {
+      this.document.removeEventListener('click', close);
+      clearTimeout(this.toastTimer);
+      this.store.onLocalChange = null;
+    });
+  }
+
+  /** Keys 1 to 6 open the views; Escape closes the theme menu. */
+  protected shortcut(event: KeyboardEvent): void {
+    const menu = this.themeMenu()?.nativeElement;
+    if (event.key === 'Escape' && menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('input, select, textarea, [contenteditable]')
+    ) {
+      return;
+    }
+    const view = VIEWS[Number(event.key) - 1];
+    if (view) void this.router.navigate(['/', view.path]);
+  }
+
+  protected setMotion(event: Event): void {
+    this.prefs.motion.set((event.target as HTMLInputElement).checked);
+  }
+
+  /** The gates' dates, for the legend. */
+  protected gateDay(iso: string): string {
+    return F.day(parseDay(iso));
+  }
+}

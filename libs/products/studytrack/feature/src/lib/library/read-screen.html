@@ -1,0 +1,164 @@
+<section class="st-view" aria-labelledby="read-title">
+  @let m = material();
+  <a class="st-link back st-small" routerLink="/learn">← Learn</a>
+  @if (!m) {
+    <h2 class="st-title" id="read-title">Material not found</h2>
+    <p class="st-sub">
+      It may have been removed on another device. Your materials are in
+      <a class="st-link" routerLink="/learn">Learn</a>.
+    </p>
+  } @else {
+    <div class="head">
+      <div class="st-grow">
+        <h2 class="st-title" id="read-title">{{ m.title }}</h2>
+        <p class="st-sub">
+          <span class="st-tag">{{ types[m.type] }}</span>
+          {{ f.skill(skill()) }}
+        </p>
+      </div>
+      <div class="tools">
+        <st-study-timer [skill]="skill()" [note]="note" />
+        <a
+          ahButton="secondary"
+          size="sm"
+          [href]="studyLm()"
+          target="_blank"
+          rel="noopener"
+          >Study in StudyLM<span class="ah-visually-hidden">
+            (opens in a new tab)</span
+          ></a
+        >
+      </div>
+    </div>
+
+    @switch (phase()) {
+      @case ('loading') {
+        <p class="st-empty" role="status">Opening the PDF…</p>
+      }
+      @case ('none') {
+        <div class="st-card none">
+          <p>
+            The PDF of <b>{{ m.title }}</b> isn't on this device. PDFs stay on
+            the device you add them on and are never uploaded, so add your copy
+            here.
+          </p>
+          <st-pdf-pick
+            [id]="m.id"
+            [title]="m.title"
+            label="Add your PDF"
+            (saved)="reload()"
+          />
+        </div>
+      }
+      @case ('error') {
+        <div class="st-card none" role="alert">
+          <p>This PDF couldn't be opened. It may be damaged or protected.</p>
+          <div class="st-row">
+            <st-pdf-pick
+              [id]="m.id"
+              [title]="m.title"
+              label="Choose another PDF"
+              (saved)="reload()"
+            />
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              (click)="removePdf()"
+            >
+              Remove the PDF
+            </button>
+          </div>
+        </div>
+      }
+    }
+
+    @if (phase() === 'open') {
+      <div class="bar" role="toolbar" aria-label="Pages and zoom">
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="page() <= 1"
+          (click)="go(page() - 1)"
+        >
+          <span aria-hidden="true">←</span> Previous
+        </button>
+        <label class="where st-small">
+          Page
+          <input
+            class="st-tabular"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="pages()"
+            [value]="page()"
+            (change)="goTo($event)"
+          />
+          of {{ pages() }}
+        </label>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="page() >= pages()"
+          (click)="go(page() + 1)"
+        >
+          Next <span aria-hidden="true">→</span>
+        </button>
+        <span class="zoom">
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            aria-label="Zoom out"
+            [disabled]="!canZoomOut()"
+            (click)="zoomBy(-1)"
+          >
+            −
+          </button>
+          <span class="st-small st-tabular" aria-live="polite"
+            >{{ zoom() * 100 }}%</span
+          >
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            aria-label="Zoom in"
+            [disabled]="!canZoomIn()"
+            (click)="zoomBy(1)"
+          >
+            +
+          </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            [disabled]="zoom() === 1"
+            (click)="fit()"
+          >
+            Fit width
+          </button>
+        </span>
+      </div>
+    }
+    <div
+      class="stage"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
+      [hidden]="phase() !== 'open'"
+      #stage
+    >
+      <div class="sheet" #sheet>
+        <canvas aria-hidden="true" #canvas></canvas>
+        <div class="text-layer" #text></div>
+      </div>
+    </div>
+    @if (phase() === 'open') {
+      <p class="st-small st-muted foot">
+        {{ fileName() }} · on this device only · arrow keys turn pages
+      </p>
+    }
+  }
+</section>

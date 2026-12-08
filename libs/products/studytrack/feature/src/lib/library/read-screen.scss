@@ -1,0 +1,164 @@
+// Not encapsulated: pdf.js builds the text layer's spans itself, so they
+// carry no component attribute. Everything is scoped under st-read instead.
+st-read {
+  .back {
+    display: inline-block;
+    margin-block-end: var(--space-2);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .none {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+
+    p {
+      max-inline-size: 60ch;
+      margin: 0;
+    }
+  }
+
+  .bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    padding-block: var(--space-2);
+    background: var(--color-bg-canvas);
+  }
+
+  .where {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+
+    input {
+      inline-size: 5.5ch;
+      min-block-size: var(--control-height-sm);
+      padding-inline: var(--space-2);
+      border: var(--border-width-hairline) solid var(--color-border-control);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-canvas);
+      color: var(--color-text-default);
+      font: inherit;
+      text-align: center;
+    }
+  }
+
+  .zoom {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    margin-inline-start: auto;
+  }
+
+  .stage {
+    max-block-size: 80vh;
+    overflow: auto;
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+
+  .sheet {
+    position: relative;
+    inline-size: var(--page-inline, 100%);
+    block-size: var(--page-block, auto);
+    margin-inline: auto;
+
+    --scale-round-x: 1px;
+    --scale-round-y: 1px;
+
+    canvas {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+  }
+
+  // pdf.js's text layer, from its pdf_viewer.css: transparent text laid over
+  // the canvas, so it can be selected and read by a screen reader.
+  .text-layer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+
+    :is(span, br) {
+      position: absolute;
+      color: transparent;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+      user-select: text;
+    }
+
+    > :not(.markedContent),
+    .markedContent span:not(.markedContent) {
+      --font-height: 0;
+      --scale-x: 1;
+      --rotate: 0deg;
+
+      z-index: 1;
+      font-size: calc(var(--text-scale-factor) * var(--font-height));
+      transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+        scale(var(--min-font-size-inv));
+    }
+
+    .markedContent {
+      display: contents;
+    }
+
+    ::selection {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .foot {
+    margin-block: var(--space-2) 0;
+  }
+
+  @media (width <= 520px) {
+    .zoom {
+      margin-inline-start: 0;
+    }
+
+    .stage {
+      max-block-size: none;
+    }
+  }
+}

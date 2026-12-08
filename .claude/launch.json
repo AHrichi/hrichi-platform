@@ -148,6 +148,18 @@
         "8789"
       ],
       "port": 8789
+    },
+    {
+      "name": "studytrack (static build)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "product-studytrack:serve-static"],
+      "port": 4316
+    },
+    {
+      "name": "studytrack (dev server)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "product-studytrack:serve"],
+      "port": 4316
     }
   ]
 }

@@ -1,0 +1,252 @@
+<section class="st-view" aria-labelledby="today-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="today-title">{{ title() }}</h2>
+      <p class="st-sub">{{ sub() }}</p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  <div class="layout">
+    <div class="col col-a">
+      <st-fold-card
+        class="o1"
+        heading="Today's plan"
+        key="today:todays-plan"
+        [summary]="summaries().plan"
+      >
+        @if (meter(); as m) {
+          <div class="st-small">
+            <b class="st-num">{{ f.h(m.logged) }} h</b> logged of
+            <span class="st-num">{{ f.h(m.cap) }} h</span> planned today
+          </div>
+          <div class="st-bar st-ok" aria-hidden="true">
+            <i [style.inline-size.%]="m.pct"></i>
+          </div>
+        }
+        @for (item of items(); track item[0]) {
+          <div class="st-item">
+            <span class="st-dot" [class]="f.phase(item[0])"></span>
+            <div class="st-grow">
+              <b>{{ f.skill(item[0]) }}</b>
+              <div class="st-small st-muted st-num">
+                {{ f.h(model().logged[item[0]] ?? 0) }} of
+                {{ f.h(model().estimate[item[0]]) }} h logged
+              </div>
+            </div>
+            <span class="st-num">{{ f.h(item[1]) }} h</span>
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              (click)="actions.logPlanned(item[0], roundHours(item[1]))"
+            >
+              Log {{ f.h(item[1]) }} h
+            </button>
+          </div>
+        } @empty {
+          @if (current() === null) {
+            <p class="st-empty">
+              Every skill is done. Book the exam, then rest.
+            </p>
+          } @else {
+            <p class="st-empty">
+              @if (capacity() > 0) {
+                Today's planned hours are done. Anything more you log moves the
+                plan forward.
+              } @else {
+                No study planned today by your settings.
+              }
+            </p>
+            @if (next(); as n) {
+              <p class="next st-small st-muted">
+                Next study day, {{ f.weekday(n.day) }}:
+              </p>
+              @for (item of n.items; track item[0]) {
+                <div class="st-item">
+                  <span class="st-dot" [class]="f.phase(item[0])"></span>
+                  <div class="st-grow">
+                    <b>{{ f.skill(item[0]) }}</b>
+                  </div>
+                  <span class="st-num">{{ f.h(item[1]) }} h</span>
+                </div>
+              }
+            }
+          }
+        }
+      </st-fold-card>
+
+      <st-fold-card
+        class="o3"
+        heading="Log a study session"
+        key="today:log-a-study-session"
+        [summary]="summaries().log"
+      >
+        <form class="st-form" (submit)="$event.preventDefault(); logSession()">
+          <label class="st-field st-wide" for="log-skill">
+            Skill
+            <st-skill-select
+              selectId="log-skill"
+              [value]="skillValue()"
+              (picked)="formSkill.set($event)"
+            />
+          </label>
+          <label class="st-field">
+            Hours
+            <input
+              type="number"
+              min="0.25"
+              max="16"
+              step="0.25"
+              inputmode="decimal"
+              [value]="formHours()"
+              (input)="formHours.set(value($event))"
+            />
+          </label>
+          <label class="st-field">
+            Date
+            <input
+              type="date"
+              [value]="dayValue()"
+              (input)="formDay.set(value($event))"
+            />
+          </label>
+          <label class="st-field st-wide">
+            Note
+            <input
+              type="text"
+              maxlength="500"
+              placeholder="What you built, or a bug you caught in AI output"
+              [value]="formNote()"
+              (input)="formNote.set(value($event))"
+            />
+          </label>
+          <div class="st-wide">
+            <st-check
+              [checked]="formFinishes()"
+              (toggled)="formFinishes.set($event)"
+            >
+              This session finishes the skill
+            </st-check>
+          </div>
+          <button ahButton type="submit">Log session</button>
+        </form>
+        @if (loggedToday().length) {
+          <div class="logged">
+            <p class="st-small st-muted">Logged today</p>
+            @for (log of loggedToday(); track log.id) {
+              <div class="st-item">
+                <span class="st-dot" [class]="f.phase(log.s)"></span>
+                <div class="st-grow">
+                  {{ f.skill(log.s) }}
+                  @if (log.n) {
+                    <div class="st-small st-muted">{{ log.n }}</div>
+                  }
+                </div>
+                <span class="st-num">{{ f.h(log.h) }} h</span>
+                <button
+                  class="st-x"
+                  type="button"
+                  aria-label="Delete this session"
+                  (click)="actions.deleteLog(log.id)"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </st-fold-card>
+    </div>
+    <div class="col col-b">
+      <st-fold-card
+        class="o2"
+        heading="Study from"
+        key="today:study-from"
+        [summary]="summaries().from"
+      >
+        <p class="st-small st-muted">
+          For today's skills, in the order to use them.
+        </p>
+        @for (block of materials(); track block.skill) {
+          <st-skill-materials [block]="block" />
+        } @empty {
+          <p class="st-empty">Every skill is done.</p>
+        }
+      </st-fold-card>
+    </div>
+    <div class="col col-c">
+      <st-fold-card
+        class="o4"
+        heading="To-do today"
+        key="today:to-do-today"
+        [summary]="summaries().todo"
+      >
+        <form class="add" (submit)="$event.preventDefault(); addTask()">
+          <label class="st-field st-grow">
+            <span class="ah-visually-hidden">New task</span>
+            <input
+              type="text"
+              maxlength="300"
+              placeholder="Add a task for today"
+              [value]="taskText()"
+              (input)="taskText.set(value($event))"
+            />
+          </label>
+          <button ahButton type="submit">Add</button>
+        </form>
+        @if (carry(); as c) {
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            class="next"
+            (click)="actions.carryTasks(c.day)"
+          >
+            {{ c.text }}
+          </button>
+        }
+        @for (task of tasks(); track task.id) {
+          <div class="task">
+            <st-check
+              [checked]="task.x"
+              (toggled)="actions.setTask(task.id, $event)"
+              >{{ task.t }}</st-check
+            >
+            <button
+              class="st-x"
+              type="button"
+              [attr.aria-label]="'Delete task: ' + task.t"
+              (click)="actions.deleteTask(task.id)"
+            >
+              ×
+            </button>
+          </div>
+        } @empty {
+          <p class="st-empty">
+            Nothing yet. Add what you mean to finish today, such as the no-AI
+            session or two applications.
+          </p>
+        }
+      </st-fold-card>
+
+      <st-fold-card
+        class="o5"
+        heading="Milestones for what you're on"
+        key="today:milestones"
+        [summary]="summaries().ms"
+      >
+        @for (m of milestones(); track m.i) {
+          <st-check
+            [checked]="!!store.state().ms[m.i]"
+            (toggled)="actions.setMilestone(m.i, $event)"
+          >
+            <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
+          </st-check>
+        } @empty {
+          <p class="st-empty">No milestones left for today.</p>
+        }
+      </st-fold-card>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,220 @@
+<section class="st-view" aria-labelledby="plan-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="plan-title">The plan</h2>
+      <p class="st-sub">
+        Change an estimate, mark a skill done early, or tick a gate check, and
+        every date in the tracker moves with it. Skills tagged "never drop" stay
+        even when you fall behind; "drop first" go first.
+      </p>
+    </div>
+    <st-fold-all [cards]="cards()" />
+  </div>
+
+  <div class="st-stack">
+    @for (p of phases(); track p.phase.n) {
+      <st-fold-card
+        class="phase"
+        [class]="'st-p' + p.phase.n"
+        [heading]="'Phase ' + p.phase.n + ' · ' + p.phase.name"
+        [key]="p.key"
+        [foldedByDefault]="p.folded"
+        [summary]="p.summary"
+      >
+        <p class="phase-meta st-small">
+          <span class="st-chip" [class]="'st-' + p.standing.tone">{{
+            p.standing.label
+          }}</span>
+          <span class="st-muted st-tabular"
+            >{{ f.h(p.hours.done) }} of {{ f.h(p.hours.total) }} plan hours ·
+            {{ p.gateText }}</span
+          >
+        </p>
+        <div class="st-bar" aria-hidden="true">
+          <i [style.inline-size.%]="p.pct"></i>
+        </div>
+        <p class="main st-small">
+          Main material:
+          @for (m of p.main; track m.id; let last = $last) {
+            <a
+              class="st-link"
+              [href]="m.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ m.title }}</a
+            >{{ last ? '' : ' · ' }}
+          }
+        </p>
+        <div class="skills">
+          @for (s of p.skills; track s.n) {
+            <div class="skill">
+              <div class="skill-head">
+                <b>{{ s.name }}</b>
+                @if (s.keep) {
+                  <span class="st-tag">never drop</span>
+                }
+                @if (s.drop) {
+                  <span class="st-tag">drop first</span>
+                }
+              </div>
+              <div class="st-bar" aria-hidden="true">
+                <i [style.inline-size.%]="s.pct"></i>
+              </div>
+              <div class="skill-foot">
+                <span class="st-small st-muted st-tabular"
+                  >{{ f.h(s.logged) }} of {{ f.h(s.estimate) }} h logged ·
+                  {{ s.status }}</span
+                >
+                <span class="st-row">
+                  <label class="estimate">
+                    Estimate
+                    <input
+                      type="number"
+                      min="0"
+                      max="400"
+                      step="1"
+                      [value]="s.estimate"
+                      [attr.aria-label]="
+                        'Estimate for skill ' + s.n + ' in hours'
+                      "
+                      (change)="setEstimate(s.n, $event)"
+                    />
+                    h
+                  </label>
+                  <button
+                    [ahButton]="s.done ? 'ghost' : 'secondary'"
+                    size="sm"
+                    type="button"
+                    (click)="actions.toggleDone(s.n)"
+                  >
+                    {{ s.done ? 'Undo done' : 'Mark done' }}
+                  </button>
+                </span>
+              </div>
+              @for (m of s.milestones; track m.k) {
+                <st-check
+                  [checked]="!!store.state().ms[m.k]"
+                  (toggled)="actions.setMilestone(m.k, $event)"
+                  >{{ m.text }}</st-check
+                >
+              }
+            </div>
+          }
+        </div>
+        <div class="skill gate">
+          <b>Gate {{ p.phase.n }} checks</b>
+          @for (c of p.checks; track c.id) {
+            <st-check
+              [checked]="c.done"
+              (toggled)="actions.setGateCheck(c.id, $event)"
+              >{{ c.text }}</st-check
+            >
+          }
+        </div>
+      </st-fold-card>
+    }
+
+    <st-fold-card
+      heading="Settings"
+      key="plan:settings"
+      [foldedByDefault]="true"
+      [summary]="f.h(store.state().set.wh) + ' h a week'"
+    >
+      @let set = store.state().set;
+      <div class="st-form">
+        <label class="st-field">
+          Study hours per week
+          <input
+            type="number"
+            min="1"
+            max="80"
+            step="1"
+            inputmode="numeric"
+            [value]="set.wh"
+            (change)="setNumber($event, 'wh', 1, 80)"
+          />
+        </label>
+        <label class="st-field">
+          End date uses
+          <select (change)="setMode($event)">
+            <option value="auto" [selected]="set.mode === 'auto'">
+              Your 14-day pace once you have a week of data
+            </option>
+            <option value="plan" [selected]="set.mode === 'plan'">
+              Planned hours per week
+            </option>
+            <option value="recent" [selected]="set.mode === 'recent'">
+              Your 14-day pace
+            </option>
+          </select>
+        </label>
+        <label class="st-field">
+          Referrals you aim for per month
+          <input
+            type="number"
+            min="0"
+            max="10"
+            step="1"
+            inputmode="numeric"
+            [value]="set.refm"
+            (change)="setNumber($event, 'refm', 0, 10)"
+          />
+        </label>
+      </div>
+      <p class="section-lead st-small st-muted">Study days</p>
+      <div class="days">
+        @for (d of dayNames; track d; let i = $index) {
+          <label class="st-check">
+            <input
+              type="checkbox"
+              [checked]="!!set.days[i]"
+              (change)="setDay(i, $event)"
+            />
+            <span>{{ d }}</span>
+          </label>
+        }
+      </div>
+      <div class="st-row section-lead">
+        <button ahButton="secondary" type="button" (click)="actions.ramadan()">
+          Ramadan: weeks 10 to 14 at 15 h
+        </button>
+      </div>
+
+      <h4>Backup</h4>
+      <p class="st-small st-muted">
+        Copy your whole tracker as text to keep somewhere safe, or paste a
+        backup to restore it. A backup from the single-page tracker works too.
+      </p>
+      <div class="st-row">
+        <button ahButton="secondary" type="button" (click)="copyBackup()">
+          Copy backup
+        </button>
+        <button ahButton="secondary" type="button" (click)="restore()">
+          Restore from the box
+        </button>
+        <button ahButton="ghost" type="button" (click)="erase()">
+          {{
+            erasing() ? 'Press again to erase everything' : 'Erase everything'
+          }}
+        </button>
+      </div>
+      <label>
+        <span class="ah-visually-hidden">Backup text</span>
+        <textarea
+          placeholder="Paste a backup here, then press Restore from the box"
+          [value]="backupText()"
+          (input)="backupText.set(value($event))"
+        ></textarea>
+      </label>
+    </st-fold-card>
+
+    <st-fold-card
+      id="devices"
+      heading="Your devices"
+      key="plan:your-devices"
+      summary="Device sync"
+    >
+      <st-sync-panel />
+    </st-fold-card>
+  </div>
+</section>

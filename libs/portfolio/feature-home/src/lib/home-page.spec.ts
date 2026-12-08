@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { PORTFOLIO_APPS_CONFIG } from '@ah/shared/content';
 import { PreferencesStore } from '@ah/shared/state';
 import { HomePage } from './home-page';
 
@@ -68,5 +69,28 @@ describe('HomePage', () => {
     prefs.setLanguage('de');
     await fixture.whenStable();
     expect(element.querySelector('dt')?.textContent).toBe('Standort');
+  });
+
+  it('links Study Track in the project graph to its standalone app', async () => {
+    const { element } = await setup();
+    const link = Array.from(
+      element.querySelectorAll<HTMLAnchorElement>('ah-constellation-figure a'),
+    ).find((a) => a.textContent?.includes('Study Track'));
+    expect(link?.getAttribute('href')).toBe(
+      'https://product-studytrack.ahmed-hrichi.workers.dev',
+    );
+    expect(link?.getAttribute('target')).toBe('_blank');
+  });
+
+  it('drops the graph link when Study Track is switched off', async () => {
+    PORTFOLIO_APPS_CONFIG.studytrack = false;
+    try {
+      const { element } = await setup();
+      expect(
+        element.querySelector('ah-constellation-figure')?.textContent,
+      ).not.toContain('Study Track');
+    } finally {
+      PORTFOLIO_APPS_CONFIG.studytrack = true;
+    }
   });
 });

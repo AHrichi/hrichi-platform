@@ -60,7 +60,7 @@ export function withStudyLmHooks() {
           storageService,
           (subjects, activeSubjectId) =>
             patchState(store, { subjects, activeSubjectId }),
-        );
+        ).finally(() => patchState(store, { subjectsHydrated: true }));
 
         // 1b. Start cross-device sync in standalone mode and refresh on remote pulls.
         if (syncService) {

@@ -1,0 +1,9 @@
+{
+  "name": "product-studytrack-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/studytrack/feature/src",
+  "prefix": "st",
+  "projectType": "library",
+  "tags": ["scope:product-studytrack", "type:feature", "runtime:browser"],
+  "targets": {}
+}

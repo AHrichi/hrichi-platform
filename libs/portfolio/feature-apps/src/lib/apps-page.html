@@ -126,11 +126,35 @@
     <p class="app-summary">{{ app.summary }}</p>
 
     <div class="app-card__actions">
-      <a [routerLink]="app.route" ahButton="primary" class="app-launch-btn">
-        {{ t().launchPrefix }} {{ app.ctaLabel || app.title }}
-        <span aria-hidden="true">{{ arrow() }}</span>
-      </a>
-      @if (standaloneUrl(app.id); as standaloneHref) {
+      @if (!app.route) {
+        <!-- A standalone-only app (no page in the portfolio): Launch opens it. -->
+        @if (standaloneUrl(app.id); as standaloneHref) {
+          <a
+            [href]="standaloneHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            ahButton="primary"
+            class="app-launch-btn"
+            [attr.aria-label]="
+              t().launchPrefix +
+              ' ' +
+              (app.ctaLabel || app.title) +
+              ' (' +
+              standaloneCopy().opensNewTab +
+              ')'
+            "
+          >
+            {{ t().launchPrefix }} {{ app.ctaLabel || app.title }}
+            <span aria-hidden="true">{{ externalArrow() }}</span>
+          </a>
+        }
+      } @else {
+        <a [routerLink]="app.route" ahButton="primary" class="app-launch-btn">
+          {{ t().launchPrefix }} {{ app.ctaLabel || app.title }}
+          <span aria-hidden="true">{{ arrow() }}</span>
+        </a>
+      }
+      @if (app.route && standaloneUrl(app.id); as standaloneHref) {
         <a
           [href]="standaloneHref"
           target="_blank"

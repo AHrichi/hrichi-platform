@@ -105,6 +105,8 @@ test('apps catalog provides direct standalone links and passes accessibility che
       'http://localhost:4311',
     ],
     ['Open standalone: Sky Lab (opens in a new tab)', 'http://localhost:4302'],
+    // Standalone only: its Launch button is the link.
+    ['Launch Study Track (opens in a new tab)', 'http://localhost:4316'],
   ];
 
   for (const [name, href] of cases) {

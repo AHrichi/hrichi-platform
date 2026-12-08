@@ -1,0 +1,364 @@
+import { isIsoDay } from './dates';
+import { MATERIAL_TYPES, type MaterialType } from './materials.data';
+import {
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+  CHANNELS,
+  type Channel,
+  SKILLS,
+} from './plan.data';
+
+/** Which pace sets the end date. */
+export type EndMode = 'auto' | 'plan' | 'recent';
+
+export interface Settings {
+  /** Study hours a week. */
+  wh: number;
+  /** Mon to Sun: 1 on a study day. */
+  days: number[];
+  /** Hours for one week, by week number, instead of `wh`. */
+  ov: Record<string, number>;
+  mode: EndMode;
+  /** Referrals aimed for each month. */
+  refm: number;
+}
+
+export interface LogEntry {
+  id: string;
+  /** The day studied, `YYYY-MM-DD`. */
+  d: string;
+  /** The skill's number. */
+  s: number;
+  h: number;
+  n: string;
+  /** When it was logged (ms). */
+  at: number;
+}
+
+export interface Task {
+  id: string;
+  t: string;
+  x: boolean;
+}
+
+export interface Application {
+  id: string;
+  d: string;
+  co: string;
+  role: string;
+  ch: Channel;
+  st: ApplicationStatus;
+  /** Reached an interview at some point. */
+  iv: boolean;
+}
+
+export interface MyMaterial {
+  id: string;
+  s: number;
+  t: string;
+  u: string;
+  k: MaterialType;
+}
+
+export type Habit = 'noai' | 'bug' | 'talk';
+export const HABITS: readonly Habit[] = ['noai', 'bug', 'talk'];
+
+export type MaterialStatus = 'doing' | 'done';
+
+/**
+ * Everything the learner has entered. The shape is the single-page
+ * tracker's, so a backup from it restores here unchanged. Maps keyed by a
+ * number (a skill, a milestone's index) use the number as a string.
+ */
+export interface TrackState {
+  v: 1;
+  set: Settings;
+  /** Estimates the learner changed, by skill. */
+  est: Record<string, number>;
+  /** The day each finished skill was marked done. */
+  done: Record<string, string>;
+  logs: LogEntry[];
+  /** To-dos by day. */
+  tasks: Record<string, Task[]>;
+  /** Ticked milestones by index: the day ticked. */
+  ms: Record<string, string>;
+  /** Ticked gate checks by `phase-index`. */
+  gc: Record<string, string>;
+  /** Weekly habits by week number. */
+  hab: Record<string, Partial<Record<Habit, boolean>>>;
+  apps: Application[];
+  /** The projected end each day it changed: a day, or `none`. */
+  hist: Record<string, string>;
+  /** Material status by id. */
+  res: Record<string, MaterialStatus>;
+  myres: MyMaterial[];
+  /** Fluent Python chapters read: the day. */
+  fp: Record<string, string>;
+  /**
+   * The page each PDF is open at, by material id (ADR-0036). New here: the
+   * single-page tracker had no reader, so its backups restore with none.
+   */
+  pl: Record<string, number>;
+  /** When anything last changed here (ms). */
+  updated: number;
+}
+
+export function defaultSettings(): Settings {
+  return { wh: 25, days: [1, 1, 1, 1, 1, 0, 0], ov: {}, mode: 'auto', refm: 1 };
+}
+
+export function blankState(): TrackState {
+  return {
+    v: 1,
+    set: defaultSettings(),
+    est: {},
+    done: {},
+    logs: [],
+    tasks: {},
+    ms: {},
+    gc: {},
+    hab: {},
+    apps: [],
+    hist: {},
+    res: {},
+    myres: [],
+    fp: {},
+    pl: {},
+    updated: 0,
+  };
+}
+
+/** A material's id: the plan's (`fluent`) or one the learner added (`u…`). */
+export function isMaterialId(id: unknown): id is string {
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(id);
+}
+
+/** A page number in a PDF. */
+export function isPage(page: unknown): page is number {
+  return (
+    Number.isInteger(page) &&
+    (page as number) >= 1 &&
+    (page as number) <= 100_000
+  );
+}
+
+/** A link a page may open: https only, no quotes or spaces. */
+export function isSafeUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url);
+}
+
+type Loose = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Loose =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isSkill = (value: unknown): boolean =>
+  Number.isInteger(value) &&
+  Number(value) >= 1 &&
+  Number(value) <= SKILLS.length;
+
+const isId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= 64;
+
+const text = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.slice(0, max) : '';
+
+const inRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= min &&
+  value <= max;
+
+/** The entries of a map whose values pass `keep`, each as `pick` returns it. */
+function mapOf<T>(
+  value: unknown,
+  pick: (entry: unknown, key: string) => T | undefined,
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  if (!isObject(value)) return out;
+  for (const [key, entry] of Object.entries(value)) {
+    if (key.length > 40) continue;
+    const picked = pick(entry, key);
+    if (picked !== undefined) out[key] = picked;
+  }
+  return out;
+}
+
+const dayValue = (entry: unknown) => (isIsoDay(entry) ? entry : undefined);
+
+export function normalizeSettings(value: unknown): Settings {
+  const set = defaultSettings();
+  if (!isObject(value)) return set;
+  if (inRange(value['wh'], 1, 80)) set.wh = value['wh'];
+  const days = value['days'];
+  if (
+    Array.isArray(days) &&
+    days.length === 7 &&
+    days.some((d) => d === 1 || d === true)
+  ) {
+    set.days = days.map((d) => (d === 1 || d === true ? 1 : 0));
+  }
+  set.ov = mapOf(value['ov'], (entry, key) =>
+    /^\d{1,3}$/.test(key) &&
+    (typeof entry === 'number' ||
+      (typeof entry === 'string' && entry !== '')) &&
+    inRange(Number(entry), 0, 80)
+      ? Number(entry)
+      : undefined,
+  );
+  const mode = value['mode'];
+  if (mode === 'plan' || mode === 'recent' || mode === 'auto') set.mode = mode;
+  if (inRange(value['refm'], 0, 10)) set.refm = value['refm'];
+  return set;
+}
+
+export function normalizeLog(value: unknown): LogEntry | null {
+  if (!isObject(value)) return null;
+  const h = Number(value['h']);
+  const s = Number(value['s']);
+  if (!isId(value['id']) || !isIsoDay(value['d']) || !isSkill(s)) return null;
+  if (!(h > 0 && h <= 24)) return null;
+  return {
+    id: value['id'],
+    d: value['d'],
+    s,
+    h,
+    n: text(value['n'], 500),
+    at: Number(value['at']) || 0,
+  };
+}
+
+export function normalizeTask(value: unknown): Task | null {
+  if (!isObject(value) || !isId(value['id'])) return null;
+  const t = text(value['t'], 300).trim();
+  return t ? { id: value['id'], t, x: value['x'] === true } : null;
+}
+
+export function normalizeApplication(value: unknown): Application | null {
+  if (!isObject(value) || !isId(value['id']) || !isIsoDay(value['d'])) {
+    return null;
+  }
+  const co = text(value['co'], 140).trim();
+  if (!co) return null;
+  const ch = value['ch'];
+  const st = value['st'];
+  const status = APPLICATION_STATUSES.some((s) => s.id === st)
+    ? (st as ApplicationStatus)
+    : 'applied';
+  return {
+    id: value['id'],
+    d: value['d'],
+    co,
+    role: text(value['role'], 140).trim(),
+    ch: typeof ch === 'string' && ch in CHANNELS ? (ch as Channel) : 'board',
+    st: status,
+    iv: value['iv'] === true || status === 'interview' || status === 'offer',
+  };
+}
+
+export function normalizeMyMaterial(value: unknown): MyMaterial | null {
+  if (!isObject(value) || !isId(value['id'])) return null;
+  const t = text(value['t'], 140).trim();
+  const s = Number(value['s']);
+  if (!t || !isSafeUrl(value['u']) || !isSkill(s)) return null;
+  const k = value['k'];
+  return {
+    id: value['id'],
+    s,
+    t,
+    u: value['u'].slice(0, 2000),
+    k:
+      typeof k === 'string' && k in MATERIAL_TYPES
+        ? (k as MaterialType)
+        : 'docs',
+  };
+}
+
+/** One map, one list, one id: keeps the first of each id. */
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => !seen.has(item.id) && !!seen.add(item.id));
+}
+
+function listOf<T extends { id: string }>(
+  value: unknown,
+  pick: (entry: unknown) => T | null,
+): T[] {
+  return Array.isArray(value)
+    ? uniqueById(value.map(pick).filter((x): x is T => x !== null))
+    : [];
+}
+
+/**
+ * Any value as a valid state: a backup pasted in, a record from another
+ * device, or what this device saved. Whatever doesn't fit is dropped.
+ */
+export function normalizeState(value: unknown): TrackState {
+  const state = blankState();
+  if (!isObject(value)) return state;
+  state.set = normalizeSettings(value['set']);
+  state.est = mapOf(value['est'], (entry, key) =>
+    isSkill(Number(key)) && inRange(entry, 0, 400) ? entry : undefined,
+  );
+  state.done = mapOf(value['done'], (entry, key) =>
+    isSkill(Number(key)) ? dayValue(entry) : undefined,
+  );
+  state.logs = listOf(value['logs'], normalizeLog);
+  state.tasks = mapOf(value['tasks'], (entry, key) => {
+    if (!isIsoDay(key)) return undefined;
+    const tasks = listOf(entry, normalizeTask);
+    return tasks.length ? tasks : undefined;
+  });
+  state.ms = mapOf(value['ms'], (entry, key) =>
+    /^\d{1,3}$/.test(key) ? dayValue(entry) : undefined,
+  );
+  state.gc = mapOf(value['gc'], (entry, key) =>
+    /^[1-4]-\d$/.test(key) ? dayValue(entry) : undefined,
+  );
+  state.hab = mapOf(value['hab'], (entry, key) => {
+    if (!/^\d{1,3}$/.test(key) || !isObject(entry)) return undefined;
+    const ticked: Partial<Record<Habit, boolean>> = {};
+    for (const habit of HABITS) if (entry[habit] === true) ticked[habit] = true;
+    return Object.keys(ticked).length ? ticked : undefined;
+  });
+  state.apps = listOf(value['apps'], normalizeApplication);
+  state.hist = mapOf(value['hist'], (entry, key) =>
+    isIsoDay(key) && (entry === 'none' || isIsoDay(entry)) ? entry : undefined,
+  );
+  state.res = mapOf(value['res'], (entry) =>
+    entry === 'doing' || entry === 'done' ? entry : undefined,
+  );
+  state.myres = listOf(value['myres'], normalizeMyMaterial);
+  state.fp = mapOf(value['fp'], (entry, key) =>
+    /^\d{1,2}$/.test(key) ? dayValue(entry) : undefined,
+  );
+  state.pl = mapOf(value['pl'], (entry, key) =>
+    isMaterialId(key) && isPage(entry) ? entry : undefined,
+  );
+  state.updated = Number(value['updated']) || 0;
+  return state;
+}
+
+/** Whether pasted text is a backup of this tracker (or the page before it). */
+export function parseBackup(raw: string): TrackState | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  return isObject(value) && Array.isArray(value['logs'])
+    ? normalizeState(value)
+    : null;
+}
+
+/** A short random id, unique enough for one learner's records. */
+export function newId(now = Date.now()): string {
+  const random =
+    typeof crypto !== 'undefined' && 'getRandomValues' in crypto
+      ? Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =>
+          b.toString(36).padStart(2, '0'),
+        ).join('')
+      : Math.random().toString(36).slice(2, 10);
+  return now.toString(36) + random;
+}
