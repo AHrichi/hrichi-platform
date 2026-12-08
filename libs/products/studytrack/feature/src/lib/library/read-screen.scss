@@ -14,11 +14,8 @@ st-read {
     justify-content: space-between;
   }
 
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
+  .panel {
+    margin-block: var(--space-3);
   }
 
   .none {
@@ -62,11 +59,128 @@ st-read {
     }
   }
 
-  .zoom {
+  // The open panel and the fit in use, marked.
+  .bar :is([aria-expanded='true'], [aria-pressed='true']) {
+    background: var(--color-accent-subtle);
+  }
+
+  .group {
     display: inline-flex;
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
     align-items: center;
+  }
+
+  .zoom {
+    gap: var(--space-1);
     margin-inline-start: auto;
+  }
+
+  .body {
+    display: grid;
+    gap: var(--space-3);
+
+    &.with-side {
+      @media (width > 900px) {
+        grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+        align-items: start;
+      }
+    }
+  }
+
+  .side {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    max-block-size: 80vh;
+    padding: var(--space-3);
+    overflow: auto;
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+
+    p {
+      margin: 0;
+    }
+
+    @media (width <= 900px) {
+      max-block-size: 40vh;
+    }
+  }
+
+  .side-title {
+    margin: 0;
+    font-size: var(--font-size-200);
+  }
+
+  .outline,
+  .hits {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .outline li {
+    padding-inline-start: calc(var(--space-3) * var(--depth, 0));
+  }
+
+  .entry {
+    display: grid;
+    gap: var(--space-1);
+    inline-size: 100%;
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  button.entry {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg-raised);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
+
+    &[aria-current='page'] {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .snippet mark {
+    border-radius: var(--radius-sm);
+    background: var(--color-warning-subtle);
+    color: inherit;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+
+    input {
+      flex: 1 1 8rem;
+      min-inline-size: 0;
+      min-block-size: var(--control-height-sm);
+      padding-inline: var(--space-2);
+      border: var(--border-width-hairline) solid var(--color-border-control);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-canvas);
+      color: var(--color-text-default);
+      font: inherit;
+    }
   }
 
   .stage {
@@ -80,6 +194,11 @@ st-read {
       display: none;
     }
 
+    // Unzoomed, a sideways swipe turns the page instead of panning.
+    &.swipe {
+      touch-action: pan-y pinch-zoom;
+    }
+
     &:focus-visible {
       outline: var(--focus-ring-width) solid var(--color-focus-ring);
       outline-offset: var(--focus-ring-offset);
@@ -88,6 +207,8 @@ st-read {
 
   .sheet {
     position: relative;
+    // A PDF page is laid out in its own coordinates, whatever the language.
+    direction: ltr;
     inline-size: var(--page-inline, 100%);
     block-size: var(--page-block, auto);
     margin-inline: auto;
@@ -146,13 +267,89 @@ st-read {
     ::selection {
       background: var(--color-accent-subtle);
     }
+
+    // The searched words, on the page.
+    .hit {
+      border-radius: var(--radius-sm);
+      background: var(--color-warning-subtle);
+      opacity: 0.6;
+    }
+  }
+
+  // The page's own links, over the text.
+  .link-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .pdf-link {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--w);
+    block-size: var(--h);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:hover {
+      background: var(--color-accent-subtle);
+      opacity: 0.5;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    }
   }
 
   .foot {
-    margin-block: var(--space-2) 0;
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-2);
+
+    progress {
+      inline-size: 100%;
+      block-size: var(--space-1);
+      accent-color: var(--color-accent-default);
+    }
+
+    p {
+      margin: 0;
+    }
   }
 
+  // Full screen: the reader fills it, the page as tall as it can be.
+  &:fullscreen {
+    overflow: auto;
+    padding: var(--space-3);
+    background: var(--color-bg-canvas);
+
+    .stage {
+      max-block-size: calc(100vh - 12rem);
+    }
+  }
+
+  // On a phone the bar scrolls away, and the page buttons are arrows, still
+  // named for a screen reader.
   @media (width <= 520px) {
+    .bar {
+      position: static;
+    }
+
+    .bar .label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
     .zoom {
       margin-inline-start: 0;
     }

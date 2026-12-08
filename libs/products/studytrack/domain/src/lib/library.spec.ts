@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS } from './plan.data';
 import {
   canAttachPdf,
+  FOCUS_MAX,
   STUDYLM_DOMAINS,
+  studyLmFocus,
   studyLmLink,
   youtubeEmbed,
 } from './library';
@@ -32,6 +34,24 @@ describe('youtubeEmbed', () => {
     ).toBe(
       'https://www.youtube-nocookie.com/embed/0sOvCWFmrtA?list=PLEt8Tae2spYnHy378vMlPH--87cfeh33P&rel=0',
     );
+  });
+
+  it('starts where the learner stopped and reports to the page', () => {
+    expect(
+      youtubeEmbed('https://youtu.be/0sOvCWFmrtA', {
+        start: 754,
+        origin: 'https://study.example',
+      }),
+    ).toBe(
+      'https://www.youtube-nocookie.com/embed/0sOvCWFmrtA?rel=0&start=754&enablejsapi=1&origin=https%3A%2F%2Fstudy.example',
+    );
+    // A bad start or origin is left out, never passed through.
+    expect(
+      youtubeEmbed('https://youtu.be/0sOvCWFmrtA', {
+        start: 1.5,
+        origin: 'https://x.example/"><script>',
+      }),
+    ).toBe('https://www.youtube-nocookie.com/embed/0sOvCWFmrtA?rel=0');
   });
 
   it('refuses what is not a YouTube video', () => {
@@ -75,29 +95,72 @@ describe('studyLmLink', () => {
     }
   });
 
-  it('hands StudyLM the skill, its domain and its materials, and nothing else', () => {
-    const url = new URL(
-      studyLmLink('https://studylm.example', 1, [
-        'Fluent Python, 2nd edition',
-        'The Python Tutorial',
-      ]),
-    );
+  it('hands StudyLM the skill, its domain and the focus notes', () => {
+    const url = new URL(studyLmLink('https://studylm.example', 1, 'My notes'));
     expect(url.origin + url.pathname).toBe('https://studylm.example/roadmap');
     expect(url.searchParams.get('new')).toBe('Python for backend');
     expect(url.searchParams.get('domain')).toBe('languages-runtimes');
+    expect(url.searchParams.get('focus')).toBe('My notes');
     expect(url.searchParams.get('from')).toBe('studytrack');
-    const focus = url.searchParams.get('focus') ?? '';
+  });
+});
+
+describe('studyLmFocus', () => {
+  const fluent = MATERIALS.find((m) => m.id === 'fluent');
+
+  it('says what the skill is for, its hours, goals, gate and materials', () => {
+    const state = blankState();
+    state.logs.push({ id: 'a', d: '2026-12-08', s: 1, h: 2.5, n: '', at: 1 });
+    const focus = studyLmFocus(state, 1, { current: fluent, page: 42 });
+    expect(focus).toContain('skill #1 of 34, "Python for backend"');
+    expect(focus).toContain('phase 1, Backend core');
+    expect(focus).toContain('about 30 hours; I have logged 2.5 h so far');
+    expect(focus).toContain('By the end I must be able to:');
+    expect(focus).toContain(
+      '- Webhook classifier typed end to end and passing a type checker',
+    );
+    expect(focus).toContain('The phase 1 gate checks:');
+    expect(focus).toContain('I study from, in this order:');
     expect(focus).toContain('Fluent Python, 2nd edition');
-    expect(focus).toContain('Phase 1');
+    expect(focus).toContain(
+      'Its chapters for this skill: 1 The Python Data Model',
+    );
+    expect(focus).toContain('Right now I am on "Fluent Python');
+    expect(focus).toContain('at page 42');
+    expect(focus).toContain('Next in my plan: #2 FastAPI and REST design.');
+    expect(focus).toContain('Make it practical');
   });
 
-  it('keeps the focus notes short', () => {
-    const many = Array.from({ length: 80 }, (_, i) => `A long material ${i}`);
-    const focus =
-      new URL(
-        studyLmLink('https://studylm.example', 10, many),
-      ).searchParams.get('focus') ?? '';
-    expect(focus.length).toBeLessThanOrEqual(500);
+  it('leaves out materials marked done, and says when the skill is done', () => {
+    const state = blankState();
+    state.res['py-tut'] = 'done';
+    state.done[1] = '2027-01-10';
+    const focus = studyLmFocus(state, 1);
+    expect(focus).not.toContain('The Python Tutorial');
+    expect(focus).toContain('aim at review');
+  });
+
+  it('stays within the cap and keeps the essentials when it is cut', () => {
+    const state = blankState();
+    for (let i = 0; i < 40; i++) {
+      state.myres.push({
+        id: `u${i}`,
+        s: 10,
+        t: `A very long material title number ${i} `.repeat(3),
+        u: 'https://example.com',
+        k: 'article',
+      });
+    }
+    for (const skill of SKILLS) {
+      const focus = studyLmFocus(state, skill.n);
+      expect(focus.length, skill.name).toBeLessThanOrEqual(FOCUS_MAX);
+      expect(focus, skill.name).toContain(`"${skill.name}"`);
+      expect(focus, skill.name).toContain('Make it practical');
+    }
+    const rag = studyLmFocus(state, 10);
+    expect(rag).toContain('By the end I must be able to:');
+    // A heading never stands alone.
+    expect(rag.split('\n').at(-2)).not.toMatch(/:$/);
   });
 });
 

@@ -15,7 +15,8 @@ export interface SubjectDraft {
 export const HANDOFF_PARAMS = ['new', 'domain', 'focus', 'from'] as const;
 
 const TITLE_MAX = 120;
-const FOCUS_MAX = 500;
+/** Study Track sends detailed notes (its `studyLmFocus`), up to 2,000 characters. */
+const FOCUS_MAX = 2000;
 
 /**
  * Reads a hand-off from Study Track (ADR-0036):

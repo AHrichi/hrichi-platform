@@ -95,7 +95,8 @@ export interface TrackState {
   /** Fluent Python chapters read: the day. */
   fp: Record<string, string>;
   /**
-   * The page each PDF is open at, by material id (ADR-0036). New here: the
+   * The page each PDF is open at, or the second a YouTube video was left
+   * at, by material id (ADR-0036). New here: the
    * single-page tracker had no reader, so its backups restore with none.
    */
   pl: Record<string, number>;
