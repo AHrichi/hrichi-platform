@@ -223,6 +223,25 @@ test.describe('Study Track, on one device', () => {
     ).toBeVisible();
   });
 
+  test('stays English, left to right, whatever the browser or another app on this origin chose', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      locale: 'fr-FR',
+      serviceWorkers: 'block',
+    });
+    // Another local app on the same port stored the portfolio's language key.
+    await context.addInitScript(() =>
+      localStorage.setItem('preferred_language', 'ar'),
+    );
+    const page = await context.newPage();
+    await page.goto('/today');
+    await expect(page.locator('h2').first()).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await context.close();
+  });
+
   for (const [name, width, scheme] of [
     ['a phone, light', 390, 'light'],
     ['a laptop, dark', 1280, 'dark'],
