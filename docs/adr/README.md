@@ -39,6 +39,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0031](0031-assistant.md)                      | An in-app assistant that can act: the model proposes, the app runs its tools after Apply, on a free Worker               |
 | [0032](0032-sync-spaces.md)                    | Sync spaces: opt-in cloud sync without accounts, a one-use code to link a device, on a Worker and D1                     |
 | [0033](0033-barq-laser-tag.md)                 | BARQ: a laser tag player app and venue system; passkeys, rotating QR badges, guests, a D1 Worker, the match log as truth |
+| [0034](0034-study-track.md)                    | Study Track: the 37-week study plan tracker as a PWA, local-first, with device sync on sync spaces                       |
 
 ## Proposed (written when the area is built)
 
