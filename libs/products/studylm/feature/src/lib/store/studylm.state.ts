@@ -21,6 +21,8 @@ export interface StudyLmQuizFilter {
   sectionId: string | 'all';
 }
 
+import type { SubjectDraft } from '../shell/studytrack-handoff';
+
 export interface StudyLmState {
   subjects: StudySubject[];
   activeSubjectId: string;
@@ -48,6 +50,10 @@ export interface StudyLmState {
   editingSource: StudySource | null;
   selectedSourceForPreview: StudySource | null;
   showCreateSubjectModal: boolean;
+  /** New Subject filled in by a hand-off from Study Track (ADR-0036). */
+  subjectDraft: SubjectDraft | null;
+  /** True once the saved subjects have been read from this device. */
+  subjectsHydrated: boolean;
   showAddFlashcardModal: boolean;
   showAddQuizModal: boolean;
   showJsonImportModal: boolean;
@@ -356,6 +362,8 @@ export const initialStudyLmState: StudyLmState = {
   editingSource: null,
   selectedSourceForPreview: null,
   showCreateSubjectModal: false,
+  subjectDraft: null,
+  subjectsHydrated: false,
   showAddFlashcardModal: false,
   showAddQuizModal: false,
   showJsonImportModal: false,

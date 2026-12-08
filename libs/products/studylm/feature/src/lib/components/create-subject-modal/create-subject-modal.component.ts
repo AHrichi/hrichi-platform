@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -58,6 +60,18 @@ export class CreateSubjectModalComponent {
       message: 'Subject title must be at least 2 characters',
     });
   });
+
+  constructor() {
+    // A hand-off from Study Track fills in the form (ADR-0036).
+    effect(() => {
+      const draft = this.store.subjectDraft();
+      if (!draft) return;
+      untracked(() => {
+        this.model.set({ ...draft });
+        this.store.clearSubjectDraft();
+      });
+    });
+  }
 
   selectSuggestedTopic(
     topic: string,

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  ActivatedRoute,
   NavigationEnd,
   Router,
   RouterLink,
@@ -51,6 +52,7 @@ import { AddQuizModalComponent } from '../add-quiz-modal/add-quiz-modal.componen
 import { JsonImportModalComponent } from '../json-import-modal/json-import-modal.component';
 import { ElaborationModalComponent } from '../elaboration-modal/elaboration-modal.component';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
+import { readHandoff, subjectFor } from '../../shell/studytrack-handoff';
 
 /** One word each, for the phone tab bar. */
 const SHORT_LABELS: Record<StudyLmScreen, string> = {
@@ -113,6 +115,8 @@ export class StudyLmShellComponent {
     (inject(APP_MODE, { optional: true }) ?? 'standalone') === 'standalone';
   protected readonly learningOn = this.standalone || isAppEnabled('learning');
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly queryParams = toSignal(this.route.queryParamMap);
   /** Inside a lesson, phones give the lesson the room the stats take. */
   protected readonly inLesson = toSignal(
     this.router.events.pipe(
@@ -136,6 +140,26 @@ export class StudyLmShellComponent {
       if (reviews.justLinked()) {
         untracked(() => void reviews.sendFinishedLessons());
       }
+    });
+    // A hand-off from Study Track (ADR-0036), read once the saved subjects
+    // are in: open that subject, or New Subject filled in. Nothing is made
+    // or generated until the learner presses Create.
+    let handled = false;
+    effect(() => {
+      const params = this.queryParams();
+      if (handled || !params || !this.store.subjectsHydrated()) return;
+      handled = true;
+      const draft = readHandoff((name) => params.get(name));
+      if (!draft) return;
+      untracked(() => {
+        const existing = subjectFor(draft, this.store.subjects());
+        if (existing) this.store.setActiveSubject(existing.id);
+        else this.store.openSubjectDraft(draft);
+        void this.router.navigate(['roadmap'], {
+          relativeTo: this.route,
+          replaceUrl: true,
+        });
+      });
     });
   }
 
