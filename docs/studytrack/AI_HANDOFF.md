@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-08 (third session): **The app, its sync, its tests, a QA pass, a Lighthouse target, the portfolio card and now the library (your PDFs, YouTube in the app, a study timer, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) are on the branch `feat/studytrack`. It waits for the owner's review; no PR is open yet.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
+Last updated 2026-12-08 (third session): **The app, its sync, its tests, a QA pass, a Lighthouse target, the portfolio card and now the library (your PDFs, YouTube in the app, a study timer, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) are on the branch `feat/studytrack`. It is in review as [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62); don't merge without the owner.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
 
 ## 0. Resume in five minutes
 
@@ -189,7 +189,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app, the new `sync-edge` config, and StudyLM (it reads the hand-off now).
+1. **The owner reviews [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62)** and merges it when ready. Merging deploys the app, the new `sync-edge` config, and StudyLM (it reads the hand-off now).
 2. **Try the library on the phone:** add a bought book's PDF from Learn, read a few pages, and check that the laptop opens the same book at the same page once its own copy is added.
 3. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
 4. **Gabes:** done on its own branch (ADR-0035, port 4317). Study Track needed no change.
