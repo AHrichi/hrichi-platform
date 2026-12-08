@@ -66,6 +66,8 @@ export const nodeLinks: Readonly<Record<string, string>> = {
   'product-system-design': '/apps/system-design',
   'product-greenhouse': '/apps/greenhouse',
   'product-serracalc': '/apps/serracalc',
+  // Standalone only: no page in the portfolio, so the node opens the app.
+  'product-studytrack': 'https://product-studytrack.ahmed-hrichi.workers.dev',
   'lab-rxjs': '/labs/rxjs',
   'lab-sky': '/labs/sky',
   'design-system': 'https://design.ahmed-hrichi.workers.dev',
@@ -93,6 +95,10 @@ export const nodeLinks: Readonly<Record<string, string>> = {
   'product-greenhouse-ui': '/apps/greenhouse',
   'product-serracalc-feature': '/apps/serracalc',
   'product-serracalc-domain': '/apps/serracalc',
+  'product-studytrack-feature':
+    'https://product-studytrack.ahmed-hrichi.workers.dev',
+  'product-studytrack-domain':
+    'https://product-studytrack.ahmed-hrichi.workers.dev',
   'lab-rxjs-feature': '/labs/rxjs',
   'lab-sky-feature': '/labs/sky',
   'lab-sky-domain': '/labs/sky',

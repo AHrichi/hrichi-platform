@@ -18,7 +18,7 @@ import {
   viewBox,
 } from '@ah/three/constellation';
 import { SceneHost } from '@ah/three/angular';
-import { isRouteEnabled } from '@ah/shared/content';
+import { isAppEnabled, isRouteEnabled } from '@ah/shared/content';
 import { PreferencesStore } from '@ah/shared/state';
 
 /** What each linked project is called in the caption. */
@@ -31,11 +31,27 @@ const linkLabels: Record<string, string> = {
   'product-learning': 'Learning Engine · Capture and daily review',
   'product-system-design': 'System Design · Interactive course',
   'product-serracalc': 'SerraCalc · Greenhouse heat, water & climate',
+  'product-studytrack': 'Study Track · A 37-week study plan, synced',
   'lab-rxjs': 'RxJS practice pad',
   'lab-sky': 'Sky lab',
   'design-system': 'Design system & Storybook',
   api: 'The API behind the contact form',
 };
+
+/**
+ * Whether a node may link: its route is on, and so is its app, read from the
+ * node's id (`product-studytrack` is `studytrack`). The second check is what
+ * hides a link to a standalone app, which has no route to switch off.
+ */
+function linkEnabled(id: string, href: string | undefined): boolean {
+  return (
+    !!href &&
+    isRouteEnabled(href) &&
+    isAppEnabled(
+      id.replace(/^(product|lab)-/, '').replace(/-(feature|domain)$/, ''),
+    )
+  );
+}
 
 const degree = degrees(constellation);
 const placed = constellation.nodes.map((node, i) => {
@@ -70,7 +86,7 @@ export class ConstellationFigure {
     Object.fromEntries(
       Object.entries(nodeLinks).map(([id, url]) => [
         id,
-        isRouteEnabled(url) ? url : undefined,
+        linkEnabled(id, url) ? url : undefined,
       ]),
     );
   protected readonly projectCount = constellation.nodes.length;
@@ -88,7 +104,9 @@ export class ConstellationFigure {
     token: placed[s].token,
   }));
   protected readonly links = constellation.nodes
-    .filter((node) => linkLabels[node.id] && isRouteEnabled(nodeLinks[node.id]))
+    .filter(
+      (node) => linkLabels[node.id] && linkEnabled(node.id, nodeLinks[node.id]),
+    )
     .map((node) => ({
       id: node.id,
       href: nodeLinks[node.id],
