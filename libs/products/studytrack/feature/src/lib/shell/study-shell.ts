@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -31,6 +32,7 @@ import {
 import { PreferencesStore } from '@ah/shared/state';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
+import { StudyUpdates } from '../state/study-updates';
 import { provideStudySync } from '../sync/study-sync';
 import { SYNC_LINE } from '../sync/sync-copy';
 import { F } from '../ui/format';
@@ -64,6 +66,7 @@ const TOAST_MS = 6000;
 export class StudyShell {
   protected readonly store = inject(StudyStore);
   protected readonly prefs = inject(StudyPrefs);
+  protected readonly updates = inject(StudyUpdates);
   protected readonly preferences = inject(PreferencesStore);
   protected readonly sync = inject(SyncEngine);
   private readonly router = inject(Router);
@@ -130,6 +133,7 @@ export class StudyShell {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    afterNextRender(() => this.updates.start());
     const engine = this.sync;
     this.store.onLocalChange = () => engine.changed();
     effect(() => {

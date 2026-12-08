@@ -1,9 +1,11 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SYNC_TRANSPORT } from '@ah/platform/sync';
 import { START } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
+import { StudyUpdates } from '../state/study-updates';
 import { STUDYTRACK_ROUTES } from '../studytrack.routes';
 
 /** Waits for async work and renders: zoneless, so stability is explicit. */
@@ -38,6 +40,27 @@ async function open(url: string) {
 beforeEach(() => localStorage.clear());
 
 describe('Study Track screens', () => {
+  it('shows a new version above the view, with Reload and Later', async () => {
+    const harness = await open('/today');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.update')).toBeNull();
+
+    const updates = TestBed.inject(StudyUpdates);
+    const reload = vi.spyOn(updates, 'reload').mockResolvedValue();
+    updates.state.set('ready');
+    await settle(harness);
+    const banner = root.querySelector('[role="status"] .update');
+    expect(text(banner)).toContain('A new version of Study Track is ready');
+    const [go, later] = Array.from(
+      banner?.querySelectorAll('button') ?? [],
+    ) as HTMLButtonElement[];
+    go.click();
+    expect(reload).toHaveBeenCalled();
+    later.click();
+    await settle(harness);
+    expect(root.querySelector('.update')).toBeNull();
+  });
+
   it("opens on today's plan and logs its hours in one tap", async () => {
     const harness = await open('/');
     const root = harness.fixture.nativeElement as HTMLElement;

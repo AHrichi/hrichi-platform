@@ -122,6 +122,30 @@
   }
 </nav>
 
+<div class="update-region" role="status">
+  @if (updates.visible()) {
+    <div class="update">
+      <p>
+        @if (updates.state() === 'broken') {
+          This copy of Study Track can't update itself. Reload to fetch a fresh
+          one; your tracker stays on this device.
+        } @else {
+          A new version of Study Track is ready. Reload to use it; your tracker
+          stays as it is.
+        }
+      </p>
+      <div class="update-actions">
+        <button type="button" class="update-go" (click)="updates.reload()">
+          Reload
+        </button>
+        <button type="button" class="update-later" (click)="updates.dismiss()">
+          Later
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
 <main id="st-main" tabindex="-1">
   <router-outlet />
 </main>
