@@ -262,6 +262,15 @@ test.describe('Study Track, on one device', () => {
         if (/Content Security Policy/i.test(m.text())) csp.push(m.text());
       });
       await logSession(page, '2', 'Something logged');
+      // An application, so the Jobs table is drawn and checked too.
+      await page.goto('/jobs');
+      const add = page.locator('form', { hasText: 'Company' });
+      await add.getByLabel('Company').fill('Northwind Analytics');
+      await add.getByLabel('Role').fill('Python backend engineer');
+      await add.getByRole('button', { name: 'Add' }).click();
+      await expect(
+        page.getByRole('region', { name: 'Applications, a table' }),
+      ).toBeVisible();
       for (const view of [
         'today',
         'week',
