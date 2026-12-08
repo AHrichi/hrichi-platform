@@ -27,12 +27,12 @@ describe('a hand-off from Study Track', () => {
     expect(readHandoff(from('new=%20x%20'))).toBeNull();
     const draft = readHandoff(
       from(
-        `new=${'T'.repeat(300)}&domain=not-a-domain&focus=${'f'.repeat(900)}`,
+        `new=${'T'.repeat(300)}&domain=not-a-domain&focus=${'f'.repeat(2500)}`,
       ),
     );
     expect(draft?.title.length).toBe(120);
     expect(draft?.domain).toBe('languages-runtimes');
-    expect(draft?.description.length).toBe(500);
+    expect(draft?.description.length).toBe(2000);
   });
 
   it('finds a subject of the same title, whatever its case', () => {

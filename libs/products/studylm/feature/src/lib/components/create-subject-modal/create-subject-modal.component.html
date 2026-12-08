@@ -46,7 +46,7 @@
         <label for="subjDesc">{{ copy().modals.focusNotesLabel }}</label>
         <textarea
           id="subjDesc"
-          rows="2"
+          [rows]="model().description.length > 200 ? 8 : 2"
           [formField]="subjectForm.description"
           class="form-textarea"
           [placeholder]="copy().modals.focusNotesPlaceholder"
