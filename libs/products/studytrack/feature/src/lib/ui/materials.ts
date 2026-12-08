@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   inject,
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  canAttachPdf,
   chaptersRead,
   FLUENT_CORE,
   hasChapters,
@@ -16,7 +18,13 @@ import {
   MATERIAL_TYPES,
   type MaterialStatus,
   type SkillMaterials,
+  studyLmLink,
+  youtubeEmbed,
 } from '@ah/products/studytrack/domain';
+import { AhButton } from '@ah/ui';
+import { studyLmBase } from '../library/pdf';
+import { PdfPick } from '../library/pdf-pick';
+import { StudyFiles } from '../library/study-files';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { Check } from './check';
@@ -67,7 +75,7 @@ export class Chapters {
 /** One material: what it is, a link, its status, and its chapters for a book. */
 @Component({
   selector: 'st-material',
-  imports: [Chapters, RouterLink],
+  imports: [AhButton, Chapters, PdfPick, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.st-done]': "status() === 'done'" },
   template: `
@@ -95,6 +103,32 @@ export class Chapters {
       }
       @if (m.note) {
         <div class="st-small">{{ m.note }}</div>
+      }
+      @if (watch() || pdf()) {
+        <div class="study">
+          @if (watch()) {
+            <a ahButton size="sm" [routerLink]="['/watch', m.id]"
+              >Watch<span class="ah-visually-hidden">: {{ m.title }}</span></a
+            >
+          }
+          @if (pdf()) {
+            @if (hasPdf()) {
+              <a ahButton size="sm" [routerLink]="['/read', m.id]"
+                >Read<span class="ah-visually-hidden">: {{ m.title }}</span>
+                @if (page()) {
+                  <span class="st-tabular"> · p. {{ page() }}</span>
+                }
+              </a>
+              <button class="drop st-small" type="button" (click)="dropPdf()">
+                Remove PDF<span class="ah-visually-hidden"
+                  >: {{ m.title }}</span
+                >
+              </button>
+            } @else if (files.ready()) {
+              <st-pdf-pick [id]="m.id" [title]="m.title" />
+            }
+          }
+        </div>
       }
       @if (m.id === 'fluent') {
         @if (skill() && withChapters()) {
@@ -129,7 +163,7 @@ export class Chapters {
           class="st-x"
           type="button"
           [attr.aria-label]="'Remove ' + m.title"
-          (click)="actions.removeMaterial(m.id)"
+          (click)="remove()"
         >
           ×
         </button>
@@ -172,6 +206,30 @@ export class Chapters {
       margin: var(--space-2) 0 0;
     }
 
+    .study {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+      margin-block-start: var(--space-2);
+    }
+
+    .drop {
+      min-block-size: var(--control-height-sm);
+      padding-inline: var(--space-2);
+      border: 0;
+      background: none;
+      color: var(--color-text-muted);
+      font: inherit;
+      font-size: var(--font-size-200);
+      text-decoration: underline;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--color-text-default);
+      }
+    }
+
     .actions {
       display: flex;
       flex: none;
@@ -207,6 +265,7 @@ export class Chapters {
 export class MaterialRow {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  protected readonly files = inject(StudyFiles);
   protected readonly types = MATERIAL_TYPES;
   protected readonly core = FLUENT_CORE.length;
   readonly material = input.required<Material>();
@@ -220,6 +279,18 @@ export class MaterialRow {
     MAIN_MATERIALS.has(this.material().id),
   );
   protected readonly safe = computed(() => isSafeUrl(this.material().url));
+  /** Plays in the Watch view: a YouTube video or playlist. */
+  protected readonly watch = computed(
+    () => youtubeEmbed(this.material().url) !== null,
+  );
+  /** Takes a PDF: anything read rather than watched. */
+  protected readonly pdf = computed(() => canAttachPdf(this.material()));
+  protected readonly hasPdf = computed(() =>
+    this.files.ids().has(this.material().id),
+  );
+  protected readonly page = computed(
+    () => this.store.state().pl[this.material().id] ?? 0,
+  );
   protected readonly withChapters = computed(() => hasChapters(this.skill()));
   protected readonly read = computed(() => chaptersRead(this.store.state()));
   protected readonly meta = computed(() => {
@@ -228,6 +299,19 @@ export class MaterialRow {
       .filter(Boolean)
       .join(' · ');
   });
+
+  /** Removes the learner's own material, and its PDF on this device. */
+  protected remove(): void {
+    const id = this.material().id;
+    this.actions.removeMaterial(id);
+    void this.files.remove(id);
+  }
+
+  protected async dropPdf(): Promise<void> {
+    const m = this.material();
+    await this.files.remove(m.id);
+    this.store.say(`Removed the PDF of ${m.title} from this device`);
+  }
 
   protected setStatus(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
@@ -254,6 +338,15 @@ export class MaterialRow {
       @if (finishing()) {
         <span class="st-tag">finish this month</span>
       }
+      <a
+        class="st-link st-small studylm"
+        [href]="studyLm()"
+        target="_blank"
+        rel="noopener"
+        >Study in StudyLM<span class="ah-visually-hidden">
+          : {{ f.skill(b.skill) }} (opens in a new tab)</span
+        ></a
+      >
     </div>
     <div class="list">
       @for (m of b.list; track m.id) {
@@ -316,6 +409,10 @@ export class MaterialRow {
       align-items: center;
     }
 
+    .studylm {
+      margin-inline-start: auto;
+    }
+
     .list {
       padding-inline-start: var(--space-5);
     }
@@ -355,8 +452,18 @@ export class MaterialRow {
 })
 export class SkillMaterialsBlock {
   protected readonly f = F;
+  private readonly document = inject(DOCUMENT);
   readonly block = input.required<SkillMaterials>();
   /** Hours beside the name: this week's, this month's. */
   readonly meta = input('');
   readonly finishing = input(false);
+  /** Hands the skill and its materials to StudyLM (ADR-0036). */
+  protected readonly studyLm = computed(() => {
+    const b = this.block();
+    return studyLmLink(
+      studyLmBase(this.document.defaultView?.location),
+      b.skill,
+      b.list.map((m) => m.title),
+    );
+  });
 }

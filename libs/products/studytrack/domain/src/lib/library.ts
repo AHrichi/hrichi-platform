@@ -50,9 +50,20 @@ export function youtubeEmbed(url: string): string | null {
   return null;
 }
 
-/** Whether a material can hold a PDF: anything read, not a video. */
-export function canAttachPdf(material: Pick<Material, 'type'>): boolean {
-  return material.type !== 'yt';
+/**
+ * Whether a material can hold a PDF: a book or an article from the plan, or
+ * anything but a video the learner added (a book they bought, say). Online
+ * docs and courses are read where they are.
+ */
+export function canAttachPdf(
+  material: Pick<Material, 'type' | 'mine'>,
+): boolean {
+  if (material.type === 'yt') return false;
+  return (
+    material.mine === true ||
+    material.type === 'book' ||
+    material.type === 'article'
+  );
 }
 
 /** StudyLM's subject areas (its `SoftwareEngineeringDomain`): the link's contract. */

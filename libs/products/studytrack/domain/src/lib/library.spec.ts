@@ -57,11 +57,14 @@ describe('youtubeEmbed', () => {
 });
 
 describe('canAttachPdf', () => {
-  it('takes a PDF for reading material, not for videos', () => {
+  it('takes a PDF for books, articles and your own, never for videos', () => {
     const fluent = MATERIALS.find((m) => m.id === 'fluent');
     const video = MATERIALS.find((m) => m.type === 'yt');
     expect(fluent && canAttachPdf(fluent)).toBe(true);
     expect(video && canAttachPdf(video)).toBe(false);
+    expect(canAttachPdf({ type: 'docs' })).toBe(false);
+    expect(canAttachPdf({ type: 'course', mine: true })).toBe(true);
+    expect(canAttachPdf({ type: 'yt', mine: true })).toBe(false);
   });
 });
 
