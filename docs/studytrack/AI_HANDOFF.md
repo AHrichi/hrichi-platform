@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-08 (third session): **The app, its sync, its tests, a QA pass, a Lighthouse target, the portfolio card and now the library (your PDFs, YouTube in the app, a study timer, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) are on the branch `feat/studytrack`. It is in review as [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62); don't merge without the owner.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
+Last updated 2026-12-08 (fourth session): **The app, its sync, its tests, the portfolio card and the first library (your PDFs, YouTube in the app, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) were merged to `main` with [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62) (merge commit `879cd06`), which deploys them through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`. The second library pass is on the branch `feat/studytrack-library-2`, not merged and with no PR yet:** one study session timed across the app, a Study view that opens every link from the app, a fuller reader (contents, search, the PDF's links, fit page, full screen, swipe), videos that pick up where you stopped, and much more detailed focus notes for StudyLM's roadmaps (ADR-0036's amendment). Don't open a PR or merge without the owner.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack`, from `main` at `f66177e`. The library touches StudyLM too (`libs/products/studylm/feature`), so check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/studytrack-library-2`, from `main` at `879cd06` (PR #62's merge). The library touches StudyLM too (`libs/products/studylm/feature`), so check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -34,9 +34,11 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - add your own.
 - **The library (ADR-0036), on each material and skill:**
   - **Add PDF / Read** on books, articles and your own materials. The PDF stays in this device's IndexedDB and is never synced. `/read/:id` shows it with pdf.js, and the page you're on syncs;
-  - **Watch** on YouTube materials: `/watch/:id` plays them in the nocookie player;
-  - a **study timer** in both, whose **Log** records a session on the material's skill;
-  - **Study in StudyLM** on each skill and in both views. It opens StudyLM's New Subject filled in, and StudyLM's own AI makes the roadmap, flashcards and quizzes.
+  - the reader has the book's contents, a search across it, the PDF's own links, fit width or page, zoom keys, full screen and swipe;
+  - **Watch** on YouTube materials: `/watch/:id` plays them in the nocookie player, and a single video picks up where you stopped;
+  - **Study** on every other material with a link: `/study/:id` opens the link in a new tab and starts the timer. Material titles open the material in the app;
+  - **one study session** (`StudySession`): opening a book, playing a video or opening a link times it, across every view and a reload. A bar above the other views shows it; **Log** records a session on the material's skill, with the pages read;
+  - **Study in StudyLM** on each skill and in the three views. It opens StudyLM's New Subject filled in with detailed notes (the plan, the skill's milestones and gate, the materials in order, where you are), and StudyLM's own AI makes the roadmap, flashcards and quizzes.
 - **Plan:**
   - phases with skills, estimates, Mark done, milestones and gate checks;
   - settings: hours, study days, end-date mode, referrals;
@@ -56,8 +58,10 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | QA pass on all six views, desktop and phone      | **Done, waiting for review**          |
 | `lighthouse` target (`lighthouserc.json`)        | **Built, run, waiting for review**    |
 | Portfolio catalog card (five languages)          | **Built, tested, waiting for review** |
-| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Built, tested, waiting for review** |
-| StudyLM: reads the hand-off, fills New Subject   | **Built, tested, waiting for review** |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**                   |
+| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                   |
+| Library 2: session, Study view, reader, focus    | **Built, tested, on the branch**      |
+| StudyLM: 2,000-character focus, shown in lines   | **Built, tested, on the branch**      |
 
 **Verified (2026-12-08):**
 
@@ -132,7 +136,29 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - pdf.js 6 has no eval path, and wasm is off, so the CSP gains nothing for it;
   - only `--youtube` adds `https://www.youtube-nocookie.com` to `frame-src`. Study Track's `deploy` and `serve-static` pass it. Its longest `_headers` line is 910 characters.
 
+**Verified in the fourth session (2026-12-08), library 2:**
+
+- Unit tests:
+  - domain, 33: `studyLmFocus` (what it says, done materials left out, "aim at review", the 2,000-character cap with 40 long own materials on every skill, no heading without its items), `studyLmLink` passing the notes, and `youtubeEmbed`'s start and origin (a bad one is left out);
+  - feature, 33: `StudySession` (rounding, the clock, the note it writes, one material at a time, in progress on first start, Log through the store with the pages, pause, discard, a session left running stopped where it was last seen, a bad stored one ignored) and the study panel's choice when another material is timed;
+  - StudyLM feature, 61: the 2,000-character cap.
+- E2e 11 of 11. The library's five:
+  - the reader: contents, the PDF's web link and its link to page 3, a search with 3 matches and highlights, End, axe with the search open, the StudyLM link's notes, and five minutes logged as "Read …, pp. 1–3";
+  - the Study view: a title opens it, Open starts the timer and sets In progress, the bar on Today logs 0.15 h, axe on both;
+  - a stand-in YouTube player that reports 2:05: playing starts the timer, the reload starts at 2:02, Play from the start drops it;
+  - the Watch, Study and empty reader views, axe-clean at 390 px and 1280 px.
+- The e2e book (`fixtures/three-pages.pdf`) now has a table of contents and two links. `fixtures/make-pdf.mjs` writes it.
+- In the browser pane at 800 px and 375 px: the Study view, the timer bar, and the reader's contents, search, links and phone toolbar.
+- Lint, strict stylelint on Study Track, `check:zoneless`, prettier on the changed files, and the builds of both apps. `export-graph.mjs`: no change.
+- The toast after logging now shows hundredths ("Logged 0.15 h"), since the timer logs in steps of 0.05 h.
+
 **Not verified yet:**
+
+- The YouTube spot against the real player. Only a stand-in that speaks its `postMessage` protocol was tested; YouTube doesn't document that protocol, so check on the deployed app that a video starts where you stopped.
+- Full screen and swipe on a real phone or tablet.
+- Search on a long book (it reads every page's text once, then keeps it for the visit).
+- The detailed notes producing a better roadmap in StudyLM's n8n workflow; only the link was checked.
+- Lighthouse on the new views. The six views are unchanged.
 
 - The library on a real phone. Android Chrome with a large PDF (300 MB and up), and whether `navigator.storage.persist()` is granted to the installed PWA.
 - A PDF with JPEG 2000 or JBIG2 images. They decode through pdf.js's JS fallbacks, because wasm is off; this is untested.
@@ -157,8 +183,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | `libs/products/studytrack/feature/src/lib/state/`                   | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs` |
 | `…/feature/src/lib/shell/`                                          | Header, metro line, tabs, theme menu, toast, `provideStudySync`                         |
 | `…/feature/src/lib/screens/`                                        | The six views                                                                           |
-| `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmLink` (ADR-0036)             |
-| `…/feature/src/lib/library/`                                        | `StudyFiles` (IndexedDB), pdf.js loader, reader, Watch view, timer, PDF picker          |
+| `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`        |
+| `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
 | `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
 | `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
 | `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
@@ -172,7 +198,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - Milestones and gate checks are stored by index: add new ones at the end, never in between.
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
-- PDFs never leave the device: no sync, no upload. The StudyLM link carries only the skill's name, its domain and material titles.
+- PDFs never leave the device: no sync, no upload. The StudyLM link carries the skill's name, its domain and notes written from the plan (milestones, materials, the page you're on), never anything from a PDF.
+- The study session is device state in `localStorage`, like the theme; only its Log goes through `StudyStore.commit`.
+- The Watch view trusts player messages only from `https://www.youtube-nocookie.com` and from its own frame.
 - Nothing from a material is put into a page as HTML. YouTube links pass through `youtubeEmbed`, which rebuilds the player address from checked ids. That is the only reason `WatchScreen` may call `bypassSecurityTrustResourceUrl`.
 
 ## 5. Commands and gotchas
@@ -189,12 +217,11 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62)** and merges it when ready. Merging deploys the app, the new `sync-edge` config, and StudyLM (it reads the hand-off now).
-2. **Try the library on the phone:** add a bought book's PDF from Learn, read a few pages, and check that the laptop opens the same book at the same page once its own copy is added.
-3. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
-4. **Gabes:** done on its own branch (ADR-0035, port 4317). Study Track needed no change.
+1. **The owner reviews `feat/studytrack-library-2`**, and says whether to open a PR. Merging deploys Study Track and StudyLM (its focus cap and display changed).
+2. **After it deploys:** open a single YouTube video in Watch, play a minute, leave, and come back: it should pick up a few seconds before where you stopped. If it doesn't, the player isn't answering `postMessage` on the deployed origin; look at `WatchScreen.listen`.
+3. **Make a StudyLM roadmap from a skill** and judge whether the detailed notes give a better one. The notes are built in `studyLmFocus`; their order of importance decides what goes when they are too long.
+4. **Try the library on the phone:** add a bought book's PDF, read with swipe and full screen, and check that the laptop opens the same page.
 5. **The owner's calls:**
-   - where a video was paused: it needs YouTube's IFrame API script in `script-src` (ADR-0036 left it out);
    - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;

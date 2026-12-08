@@ -76,3 +76,37 @@ The owner chose two things on 2026-12-08:
   - Feature: the PDF store over fake IndexedDB, the timer and logging.
   - StudyLM: the prefill.
   - E2e: attach a small PDF, turn pages, reload and land on the same page, log the time, open a video's Watch view; all axe-clean at phone and laptop width.
+
+## Amendment, 2026-12-08: one study session, a Study view, a fuller reader, detailed StudyLM notes
+
+The owner asked for everything to open from the app with its time logged, a reader with more features, and richer notes for StudyLM's roadmaps.
+
+**One study session across the app** (`StudySession`) replaces the per-view timer.
+
+- One material is timed at a time, wherever the learner goes. It survives a reload, kept in `localStorage` like the theme: it is device state and doesn't sync.
+- Opening a book, playing a video or opening a link starts it, unless another material is being timed. Then the view offers "Log it and time this" or "Drop it and time this".
+- A first start puts the material in progress.
+- A session left running while the app was closed more than ten minutes stops where the app last saw it, so a forgotten tab doesn't log hours.
+- **Log** still goes through `StudyActions.logSession`, so `StudyStore.commit`, with a note written from what was studied ("Read Fluent Python, pp. 40–62", "Watched …", "Studied …"), or the learner's own.
+- A bar above every other view shows the session, with Pause and Log, and links back to it.
+
+**A Study view** (`/study/:id`) for every material that isn't a PDF or a video: an Open button that opens the link in a new tab and starts the timer, the material's status, the latest sessions logged on its skill, adding its PDF where it takes one, and the StudyLM hand-off. Material titles now open the material in the app (the reader, the Watch view or the Study view).
+
+**The reader** adds:
+
+- the book's contents (pdf.js's outline), and a search across the book with each match in context and highlighted on the page;
+- the PDF's own links, laid over the page as real elements: a web address opens in a new tab (http and https only), a link inside the book turns to its page;
+- fit page as well as fit width, + / − / 0 and Home / End keys, a zoom kept on the device, full screen where the browser allows it, swipe to turn pages on a touch screen when the page isn't zoomed in, and how far through the book you are.
+
+**Where a video was paused is now tracked**, without YouTube's script. The nocookie player is embedded with `enablejsapi=1` and the page's origin. The page asks it, by `postMessage`, to report its state, and accepts messages only from `https://www.youtube-nocookie.com` and from that frame. The second a single video was left at goes in `place` (now "the page of a book, or the second of a video"). The player starts a few seconds before it, and playing starts the timer. Playlists aren't tracked: their position spans videos.
+
+**Detailed focus notes for StudyLM.** `studyLmFocus` writes the notes in the learner's voice:
+
+- the plan and its phases;
+- the skill's place in it, its hours, its gate date and what is logged so far;
+- the milestones it must reach and what the phase gate checks;
+- the materials still to do, in order, with Fluent Python's chapters;
+- where the learner is now, and what comes next;
+- how the roadmap should be built.
+
+They are capped at 2,000 characters, dropping the least useful parts first. StudyLM raises its cap to match and shows the notes with their line breaks.
