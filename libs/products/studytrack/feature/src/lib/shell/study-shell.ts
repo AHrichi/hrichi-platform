@@ -81,7 +81,9 @@ export class StudyShell {
       standing: endStanding(late),
       end: model.end === null ? null : formatDayYear(model.end),
       lateness: lateness(late),
-      basis: model.usesPace ? 'your 14-day pace' : 'planned hours per week',
+      basis: model.usesPace
+        ? 'at your 14-day pace'
+        : 'at your planned hours a week',
     };
   });
 

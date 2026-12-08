@@ -52,7 +52,6 @@
                 <th scope="col">Target</th>
                 <th scope="col">Projected</th>
                 <th scope="col">Status</th>
-                <th scope="col">Checks</th>
               </tr>
             </thead>
             <tbody>
@@ -61,6 +60,7 @@
                   <td>
                     <b>Gate {{ g.phase.n }}</b>
                     <span class="st-muted"> {{ g.phase.name }}</span>
+                    <div class="st-small st-muted">{{ g.checks }} checks</div>
                   </td>
                   <td class="st-num">{{ g.target }}</td>
                   <td class="st-num">{{ g.projected }}</td>
@@ -69,7 +69,6 @@
                       g.standing.label
                     }}</span>
                   </td>
-                  <td class="st-num">{{ g.checks }}</td>
                 </tr>
               }
             </tbody>

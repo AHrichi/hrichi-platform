@@ -75,7 +75,7 @@ interface Pill {
         var(--color-border-default);
 
       @media (width <= 520px) {
-        grid-template-columns: 5.5rem minmax(0, 1fr);
+        grid-template-columns: 6.75rem minmax(0, 1fr);
       }
     }
 
@@ -91,6 +91,8 @@ interface Pill {
     .when {
       padding-inline-start: var(--space-2);
       font-weight: var(--font-weight-semibold);
+      // "Wed 10 Dec" reads as one label; never break it across lines.
+      white-space: nowrap;
     }
 
     .pills {

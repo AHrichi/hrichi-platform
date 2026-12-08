@@ -301,6 +301,15 @@ test.describe('Study Track, on one device', () => {
             .slice(0, 5),
         );
         expect(cut, `${view} runs past the edge`).toEqual([]);
+        // The tables these views draw fit a phone without scrolling sideways.
+        const scrolls = await page.evaluate(() =>
+          [...document.querySelectorAll('main .st-scroll')]
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.getAttribute('aria-label')),
+        );
+        expect(scrolls, `${view} has a table wider than the screen`).toEqual(
+          [],
+        );
       }
       expect(csp).toEqual([]);
       await context.close();

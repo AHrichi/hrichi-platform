@@ -231,7 +231,8 @@
 
   .st-kpis {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10.5em, 1fr));
+    // Two a row on a 375 px phone; one a row doubled every KPI block's height.
+    grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
     gap: var(--space-4);
   }
 
@@ -389,7 +390,8 @@
 
     th,
     td {
-      padding: var(--space-2) var(--space-3) var(--space-2) 0;
+      padding-block: var(--space-2);
+      padding-inline: 0 var(--space-3);
       border-block-end: var(--border-width-hairline) solid
         var(--color-border-default);
       text-align: start;
@@ -399,6 +401,24 @@
     th {
       color: var(--color-text-muted);
       font-weight: var(--font-weight-semibold);
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-inline-end: 0;
+    }
+
+    // A phone fits the gates table without scrolling sideways.
+    @media (width <= 520px) {
+      th:not(:last-child),
+      td:not(:last-child) {
+        padding-inline-end: var(--space-2);
+      }
+
+      .st-chip {
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+      }
     }
   }
 
