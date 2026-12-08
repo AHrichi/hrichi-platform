@@ -6,6 +6,7 @@ import {
 } from '@ah/shared/sync';
 import { type SyncOutcome, SyncService } from '@ah/shared/sync-server';
 import { SERRA_SYNC } from '@ah/products/serracalc/domain';
+import { STUDY_SYNC } from '@ah/products/studytrack/domain';
 import { type D1Database, D1SyncRepository } from './d1-repository';
 
 /** Cloudflare's rate limit binding. */
@@ -33,7 +34,7 @@ export interface Deps {
 }
 
 /** The apps this server syncs for. */
-export const SPECS: readonly SyncAppSpec[] = [SERRA_SYNC];
+export const SPECS: readonly SyncAppSpec[] = [SERRA_SYNC, STUDY_SYNC];
 
 const fallbackWindow = new Map<string, number[]>();
 function fallbackLimit(key: string, limit: number, now: number): boolean {

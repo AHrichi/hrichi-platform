@@ -38,6 +38,6 @@
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
-    "ALLOWED_ORIGINS": "https://product-serracalc.ahmed-hrichi.workers.dev,https://portfolio.ahmed-hrichi.workers.dev,http://localhost:4314,http://localhost:4200",
+    "ALLOWED_ORIGINS": "https://product-serracalc.ahmed-hrichi.workers.dev,https://product-studytrack.ahmed-hrichi.workers.dev,https://portfolio.ahmed-hrichi.workers.dev,http://localhost:4314,http://localhost:4316,http://localhost:4200",
   },
 }
