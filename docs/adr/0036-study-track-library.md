@@ -28,7 +28,7 @@ The owner chose two things on 2026-12-08:
 
 **PDFs on the device.**
 
-- A PDF is attached to a material: any of the plan's materials, or one the learner added.
+- A PDF is attached to a material: a book or an article from the plan, or any material the learner added except a video. Online docs and courses are read where they are.
 - It is kept in IndexedDB (`studytrack-files`, one blob per material id), never synced and never sent anywhere.
 - The app asks the browser to keep its storage (`navigator.storage.persist()`), so books aren't evicted, and shows the space used.
 - Removing the PDF, or the material, frees it.
@@ -37,7 +37,7 @@ The owner chose two things on 2026-12-08:
 **A reader inside the app, on pdf.js.**
 
 - `pdfjs-dist` (Apache-2.0, Mozilla) is loaded only when a book opens. Its worker and standard fonts are copied into the build under `pdfjs/` and served from `'self'`.
-- `isEvalSupported: false`, so no `unsafe-eval`.
+- No `unsafe-eval` and no `wasm-unsafe-eval`. pdf.js 6 has no eval path, and wasm is off (`useWasm: false`). JPEG 2000 and JBIG2 images decode through pdf.js's own JS fallbacks, copied under `pdfjs/wasm/`.
 - Each page is a canvas plus pdf.js's text layer, so text can be selected and read by a screen reader.
 - Controls: previous and next, a page number, fit to width, zoom, arrow keys.
 

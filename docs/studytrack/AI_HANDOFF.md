@@ -2,16 +2,16 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-08 (second session): **The app, its sync, its tests, a QA pass, a Lighthouse target and the portfolio card are on the branch `feat/studytrack`. It waits for the owner's review; no PR is open yet.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
+Last updated 2026-12-08 (third session): **The app, its sync, its tests, a QA pass, a Lighthouse target, the portfolio card and now the library (your PDFs, YouTube in the app, a study timer, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) are on the branch `feat/studytrack`. It waits for the owner's review; no PR is open yet.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack`, from `main` at `f66177e`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/studytrack`, from `main` at `f66177e`. The library touches StudyLM too (`libs/products/studylm/feature`), so check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
    ```bash
-   pnpm nx run-many -t lint test build -p "product-studytrack*" sync-edge --output-style=static
+   pnpm nx run-many -t lint test build -p "product-studytrack*" "product-studylm*" sync-edge --output-style=static
    pnpm exec stylelint "libs/products/studytrack/**/*.scss" "apps/products/studytrack/**/*.scss"
    CI=1 pnpm exec playwright test -c apps/products/studytrack/web-e2e/playwright.config.mts --reporter=line --trace off
    pnpm nx run product-studytrack:lighthouse   # about 8 minutes; reports in dist/.lighthouse/studytrack
@@ -32,6 +32,11 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - the Fluent Python chapter plan, with ticks;
   - every material by phase;
   - add your own.
+- **The library (ADR-0036), on each material and skill:**
+  - **Add PDF / Read** on books, articles and your own materials. The PDF stays in this device's IndexedDB and is never synced. `/read/:id` shows it with pdf.js, and the page you're on syncs;
+  - **Watch** on YouTube materials: `/watch/:id` plays them in the nocookie player;
+  - a **study timer** in both, whose **Log** records a session on the material's skill;
+  - **Study in StudyLM** on each skill and in both views. It opens StudyLM's New Subject filled in, and StudyLM's own AI makes the roadmap, flashcards and quizzes.
 - **Plan:**
   - phases with skills, estimates, Mark done, milestones and gate checks;
   - settings: hours, study days, end-date mode, referrals;
@@ -51,6 +56,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | QA pass on all six views, desktop and phone      | **Done, waiting for review**          |
 | `lighthouse` target (`lighthouserc.json`)        | **Built, run, waiting for review**    |
 | Portfolio catalog card (five languages)          | **Built, tested, waiting for review** |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Built, tested, waiting for review** |
+| StudyLM: reads the hand-off, fills New Subject   | **Built, tested, waiting for review** |
 
 **Verified (2026-12-08):**
 
@@ -103,7 +110,34 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - **A new-version notice.** `StudyUpdates` (`feature/src/lib/state/study-updates.ts`, after SerraCalc's) checks for a new build when the tab comes back and every half hour. It shows a banner between the tabs and the view, with Reload and Later; the next view opens in the new version. A broken cache is cleared, and the tracker in localStorage stays. Checked by 4 service tests and a shell test. In the dev server's pane, the banner reads at 16:1 in both themes, its buttons at 5.7:1 or more, and it fits at 375 px. A real update on a deployed, installed copy is not tried yet.
   - **The home graph.** `product-studytrack` (and its feature and domain) open the standalone app in a new tab. Graph links now also follow the node's app switch in `app-visibility.ts`, so a standalone app's link hides with it. Checked by 2 home page tests, `nx affected -t lint test build` (10 projects) and the hero e2e (5 of 5).
 
+**Verified in the third session (2026-12-08), the library:**
+
+- Unit tests:
+  - domain, 30: `youtubeEmbed` (every YouTube material in the plan plays; other hosts, `http:` and look-alike hosts are refused), `canAttachPdf`, every skill has a StudyLM domain, the link's parameters and its 500-character cap, and the `place` record (checked, synced, deleted, absent from old backups);
+  - feature, 28: `StudyFiles` on fake IndexedDB (keeps, sizes and frees a PDF; refuses a non-PDF by its first bytes, and one over 500 MB), the timer (rounding, clock, Log through the store), `setPage`, and `removeMaterial` also dropping the page;
+  - StudyLM feature, 61: `readHandoff` and `subjectFor`.
+- E2e 9 of 9: the six before, plus three:
+  - attach a 3-page PDF, Next, arrow key, reload onto page 3, a StudyLM link, axe, five minutes logged as "Read …, p. 3", and Remove PDF;
+  - the Watch view, with YouTube answered by the test, axe-clean at 390 px and 1280 px, and the reader's empty state the same.
+
+  The first run found a real axe issue: the page area scrolled but couldn't be focused. It is now a focusable, labelled region.
+
+- In the browser pane: a PDF opens with a selectable text layer, arrow keys turn pages, the page survives a reload, and the YouTube player loads under the real CSP with no console errors. StudyLM's static build (`localhost:4307`) opened New Subject filled in from the link and cleared the link; nothing was created.
+- Lint, strict stylelint, `check:zoneless`, prettier on the changed files, and the builds of both apps.
+- Lighthouse: all assertions pass on the six views (unchanged; the reader and Watch views are not in `lighthouserc.json`).
+- `export-graph.mjs`: no change.
+- Build and CSP:
+  - pdf.js is `pdfjs-dist` 6.5 (Apache-2.0), copied into `pdfjs/` and fetched only when a book opens;
+  - the service worker caches `pdfjs/**` lazily;
+  - pdf.js 6 has no eval path, and wasm is off, so the CSP gains nothing for it;
+  - only `--youtube` adds `https://www.youtube-nocookie.com` to `frame-src`. Study Track's `deploy` and `serve-static` pass it. Its longest `_headers` line is 910 characters.
+
 **Not verified yet:**
+
+- The library on a real phone. Android Chrome with a large PDF (300 MB and up), and whether `navigator.storage.persist()` is granted to the installed PWA.
+- A PDF with JPEG 2000 or JBIG2 images. They decode through pdf.js's JS fallbacks, because wasm is off; this is untested.
+- The hand-off against the deployed StudyLM. Only the local static build has been tried.
+- The reader and Watch views under Lighthouse.
 
 - Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
@@ -113,18 +147,21 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 3. Code map
 
-| Where                                                  | What                                                                                    |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `libs/products/studytrack/domain/src/lib/plan.data.ts` | Skills, phases and gates, milestones (append only: ticks use the index)                 |
-| `…/domain/src/lib/materials.data.ts`                   | 72 materials, main per phase, optional ones, Fluent Python chapters                     |
-| `…/domain/src/lib/model.ts`                            | `trackModel`: fill, pace, gates, end, series; standings                                 |
-| `…/domain/src/lib/state.ts`                            | `TrackState`, the single-page tracker's shape; `normalizeState`, `parseBackup`          |
-| `…/domain/src/lib/sync.ts`                             | `STUDY_SYNC`, `studyParts`, `changedParts`, `applyParts`                                |
-| `libs/products/studytrack/feature/src/lib/state/`      | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs` |
-| `…/feature/src/lib/shell/`                             | Header, metro line, tabs, theme menu, toast, `provideStudySync`                         |
-| `…/feature/src/lib/screens/`                           | The six views                                                                           |
-| `…/feature/src/lib/styles/study.scss`                  | Shared `st-` classes and the phase colours, loaded by the app                           |
-| `apps/products/studytrack/web`                         | The app; `web-e2e` its Playwright suite                                                 |
+| Where                                                               | What                                                                                    |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `libs/products/studytrack/domain/src/lib/plan.data.ts`              | Skills, phases and gates, milestones (append only: ticks use the index)                 |
+| `…/domain/src/lib/materials.data.ts`                                | 72 materials, main per phase, optional ones, Fluent Python chapters                     |
+| `…/domain/src/lib/model.ts`                                         | `trackModel`: fill, pace, gates, end, series; standings                                 |
+| `…/domain/src/lib/state.ts`                                         | `TrackState`, the single-page tracker's shape; `normalizeState`, `parseBackup`          |
+| `…/domain/src/lib/sync.ts`                                          | `STUDY_SYNC`, `studyParts`, `changedParts`, `applyParts`                                |
+| `libs/products/studytrack/feature/src/lib/state/`                   | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs` |
+| `…/feature/src/lib/shell/`                                          | Header, metro line, tabs, theme menu, toast, `provideStudySync`                         |
+| `…/feature/src/lib/screens/`                                        | The six views                                                                           |
+| `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmLink` (ADR-0036)             |
+| `…/feature/src/lib/library/`                                        | `StudyFiles` (IndexedDB), pdf.js loader, reader, Watch view, timer, PDF picker          |
+| `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
+| `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
+| `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
 
 ## 4. Hard rules
 
@@ -135,6 +172,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - Milestones and gate checks are stored by index: add new ones at the end, never in between.
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
+- PDFs never leave the device: no sync, no upload. The StudyLM link carries only the skill's name, its domain and material titles.
+- Nothing from a material is put into a page as HTML. YouTube links pass through `youtubeEmbed`, which rebuilds the player address from checked ids. That is the only reason `WatchScreen` may call `bypassSecurityTrustResourceUrl`.
 
 ## 5. Commands and gotchas
 
@@ -144,13 +183,19 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - The e2e's `webServer` reuses anything already on :4316. Stop a preview server first, or the tests run against an old build.
 - The service worker caches the app in the browser pane: after a rebuild, unregister it (or use a fresh context) before judging a change.
 - The study plan's dates are fixed in `dates.ts` (`START`, `TARGET_END`). The tests that depend on dates use explicit days, not the real date.
+- The reader isn't view-encapsulated (`ViewEncapsulation.None`, styles scoped under `st-read`): pdf.js builds the text layer's spans itself, so they carry no component attribute.
+- pdf.js is loaded from `pdfjs/pdf.min.mjs` by URL, not bundled; only its types are imported. After upgrading `pdfjs-dist`, check `getDocument`'s options; v6 dropped `isEvalSupported`, for one.
+- In unit tests, jsdom's `Blob` has no `arrayBuffer()`; `library.spec.ts` adds one for the test only.
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app and the new `sync-edge` config.
-2. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
-3. **On the Gabes branch:** renumber its ADR to 0035 and move it to port 4317 (§5). Study Track keeps 4316 and ADR-0034 and needs no change.
-4. **The owner's calls:**
+1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app, the new `sync-edge` config, and StudyLM (it reads the hand-off now).
+2. **Try the library on the phone:** add a bought book's PDF from Learn, read a few pages, and check that the laptop opens the same book at the same page once its own copy is added.
+3. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
+4. **Gabes:** done on its own branch (ADR-0035, port 4317). Study Track needed no change.
+5. **The owner's calls:**
+   - where a video was paused: it needs YouTube's IFrame API script in `script-src` (ADR-0036 left it out);
+   - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;
    - Learn's performance (78–80): its long material list is most of the blocking time.
