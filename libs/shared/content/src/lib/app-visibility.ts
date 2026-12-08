@@ -16,6 +16,7 @@ export type PortfolioAppKey =
   | 'system-design'
   | 'greenhouse'
   | 'serracalc'
+  | 'studytrack'
   | 'alarm-engine'
   | 'sky'
   | 'rxjs'
@@ -35,6 +36,7 @@ export const PORTFOLIO_APPS_CONFIG: Record<PortfolioAppKey, boolean> = {
   'system-design': true, // System Design course · step lessons, practice, lab (ADR-0025)
   greenhouse: true, // Greenhouse Labor Planner · demo farm, plan, performance, hygiene (ADR-0026)
   serracalc: true, // SerraCalc · greenhouse heating, cooling and water engineering (ADR-0027)
+  studytrack: true, // Study Track · 37-week study plan tracker, standalone PWA with device sync (ADR-0034)
   'alarm-engine': false, // Nightly Alarm Decision Engine
 
   // --- Interactive Engineering Labs ---
@@ -88,6 +90,8 @@ export function isRouteEnabled(route: string): boolean {
     'labor-planner': 'greenhouse',
     serracalc: 'serracalc',
     'greenhouse-energy': 'serracalc',
+    studytrack: 'studytrack',
+    'study-track': 'studytrack',
     'alarm-engine': 'alarm-engine',
     alarm: 'alarm-engine',
     'nightly-alarm': 'alarm-engine',

@@ -43,7 +43,10 @@ describe('AppsPage', () => {
       expect(card.classList.contains('app-card--collapsed')).toBe(true);
       expect(card.querySelector('.app-summary')).toBeTruthy();
       const launch = card.querySelector('.app-launch-btn');
-      expect(launch?.getAttribute('href')).toMatch(/^\/(apps|labs)\//);
+      // A page in the portfolio, or a standalone-only app (Study Track).
+      expect(launch?.getAttribute('href')).toMatch(
+        /^(\/(apps|labs)\/|https?:\/\/)/,
+      );
       expect(
         (card.querySelector('.app-card__body') as HTMLElement).hidden,
       ).toBe(true);
@@ -170,8 +173,54 @@ describe('AppsPage', () => {
     expect(resolveStandaloneAppUrl('sky', false)).toBe(
       'https://lab-sky.ahmed-hrichi.workers.dev',
     );
+    expect(resolveStandaloneAppUrl('studytrack', false)).toBe(
+      'https://product-studytrack.ahmed-hrichi.workers.dev',
+    );
+    expect(resolveStandaloneAppUrl('studytrack', true)).toBe(
+      'http://localhost:4316',
+    );
     expect(resolveStandaloneAppUrl('autosphere', false)).toBeNull();
   });
+
+  it('launches Study Track, a standalone-only app, in a new tab', async () => {
+    const { el } = await setup();
+    const card = el
+      .querySelector('#card-title-studytrack')
+      ?.closest('.app-card');
+    expect(card?.textContent).toContain('Study Track');
+    const launch = card?.querySelector<HTMLAnchorElement>('.app-launch-btn');
+    // The test page runs on localhost, so the link is the local app's.
+    expect(launch?.getAttribute('href')).toBe('http://localhost:4316');
+    expect(launch?.getAttribute('target')).toBe('_blank');
+    expect(launch?.getAttribute('rel')).toContain('noopener');
+    expect(launch?.getAttribute('aria-label')).toBe(
+      'Launch Study Track (opens in a new tab)',
+    );
+    expect(card?.querySelector('.app-standalone-btn')).toBeNull();
+  });
+
+  for (const [lang, words] of [
+    ['fr', 'plan d’études de 37 semaines'],
+    ['ar', 'خطة دراسة من 37 أسبوعًا'],
+    ['it', 'piano di studio di 37 settimane'],
+    ['de', '37-Wochen-Lernplan'],
+  ] as const) {
+    it(`lists Study Track in ${lang}`, async () => {
+      TestBed.configureTestingModule({
+        providers: [provideZonelessChangeDetection(), provideRouter([])],
+      });
+      TestBed.inject(PreferencesStore).setLanguage(lang);
+      const fixture = TestBed.createComponent(AppsPage);
+      await fixture.whenStable();
+      const card = (fixture.nativeElement as HTMLElement)
+        .querySelector('#card-title-studytrack')
+        ?.closest('.app-card');
+      expect(card?.textContent).toContain(words);
+      expect(
+        card?.querySelector('.app-launch-btn')?.getAttribute('target'),
+      ).toBe('_blank');
+    });
+  }
 
   it('renders a standalone link for every federated app card and omits it for shell-only apps', async () => {
     const { el } = await setup();
@@ -179,8 +228,9 @@ describe('AppsPage', () => {
       el.querySelectorAll<HTMLAnchorElement>('.app-standalone-btn'),
     );
     const cards = Array.from(el.querySelectorAll<HTMLElement>('.app-card'));
-    // Enabled federated apps: lighting, studylm, learning, system-design, greenhouse, sky, rxjs, ngrx (autosphere is shell-only).
-    expect(standaloneLinks.length).toBe(cards.length - 1);
+    // Enabled federated apps: lighting, studylm, learning, system-design, greenhouse, sky, rxjs, ngrx.
+    // AutoSphere is shell-only; Study Track's Launch is its standalone link, so it has no second one.
+    expect(standaloneLinks.length).toBe(cards.length - 2);
     for (const link of standaloneLinks) {
       expect(link.getAttribute('target')).toBe('_blank');
       expect(link.getAttribute('rel')).toContain('noopener');
