@@ -2,7 +2,7 @@
 
 ## 0. Working branch
 
-`claude/gabes-adventure-arch-review-3e5668`
+`claude/gabes-renumber-0035-4317`, branched from the tip of `claude/gabes-adventure-arch-review-3e5668` (7329cfb6). It renumbers Gabes to ADR-0035 and port 4317 so it no longer clashes with Study Track (`feat/studytrack`), which keeps ADR-0034 and port 4316 (owner's decision, 2026-12-08). Merge this branch back into the Gabes branch, or carry on from it.
 
 ## 1. What this is
 
@@ -34,9 +34,12 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live |
 | Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                  |
 | Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet  |
+| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth site URL and functions not updated yet                    |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
+
+- 2026-12-08, after renumbering to ADR-0035 and port 4317: lint, tests and build on the five Gabes projects, stylelint, `pnpm check:zoneless` and `pnpm nx format:check` green; the static build served on `http://localhost:4317` (the `gabes-ops (static build)` preview) with no console errors. Gabes has no Playwright e2e;
 
 - vendor limits and prices against official pages;
 - the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
@@ -92,6 +95,8 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 **Not verified yet:**
 
+- the hosted project after the move to port 4317: its Auth site URL (pushed as `http://localhost:4316` on 2026-11-30) and the deployed functions' default origin still name 4316 until the owner pushes the config and redeploys (§6);
+
 - the hosted `weather-forecast` fetching from MET Norway: it needs a signed-in staff member, and no owner exists there yet. The first owner's first visit to **Weather** fetches the forecast; the same code fetched it on the local stack;
 - a signed-in session on the hosted project (no owner exists yet);
 - the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
@@ -121,6 +126,8 @@ The schema README has the rest: accounts, backups, the integration spec.
 **Restarting the local stack after `link`:** `link` saved the hosted project's service versions in `apps/products/gabes/supabase/.temp/`, and `start` then asks for a PostgREST image (`v17.1`) that isn't published. Move `.temp/rest-version` aside for the `start`, then put it back; the other versions (database, auth, storage) must stay, or storage refuses the database it already migrated.
 
 ## 6. Next step
+
+**First, after the move to port 4317 (2026-12-08), with the owner's go-ahead:** `npx -y supabase@3.1.0 --workdir apps/products/gabes config push` (the site URL is now `http://localhost:4317`), then redeploy `staff-accounts` and `weather-forecast` so their default allowed origin is 4317 (unless `GABES_APP_ORIGINS` is already set). Then merge this branch into `claude/gabes-adventure-arch-review-3e5668` (or open the PR from it) once the owner agrees.
 
 The hosted project exists. These were done on 2026-11-30:
 
