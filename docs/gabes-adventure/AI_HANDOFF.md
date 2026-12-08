@@ -108,7 +108,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 ## 3. How to run it
 
 ```bash
-pnpm nx serve product-gabes-ops                               # demo park on http://localhost:4316
+pnpm nx serve product-gabes-ops                               # demo park on http://localhost:4317
 npx -y supabase@3.1.0 --workdir apps/products/gabes start     # local stack (Docker)
 node apps/products/gabes/supabase/scripts/local-owner.mjs     # first owner on it
 pnpm nx build product-gabes-ops -c local                      # the app against it
@@ -143,7 +143,7 @@ Left, in order:
 
 2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
 3. **The park's activities.** The first owner adds them on the **Activities** screen (built 2026-11-30): names in three languages, posts, and wind limits set with the inspector. Until a limit is set, a wind-sensitive activity stays closed. Then they write each activity's checklists on the **Checklists** screen.
-4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4316` only. The deploy target waits for the venue's domain.
+4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4317` only. The deploy target waits for the venue's domain.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
 Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22), the audit log (23), error tracking (24), the weather forecast for planning (the rest of 12) and prices, opening hours and texts (the rest of 6), all live on the hosted project. **Every V1 "Must" feature in `features.md` is now built.**

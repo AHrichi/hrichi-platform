@@ -39,7 +39,7 @@
       },
       "defaultConfiguration": "development",
       "options": {
-        "port": 4316
+        "port": 4317
       }
     },
     "esbuild": {

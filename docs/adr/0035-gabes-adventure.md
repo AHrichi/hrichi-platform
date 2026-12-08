@@ -52,7 +52,7 @@ The owner chose this monorepo over a new Nx workspace.
 ## Addendum (2026-11-30): the scaffold
 
 - **Built:** every project in the table except `product-gabes-site`, which waits for V2.
-- **What runs:** the team app (port 4316) opens on the **status board** (features 8 and 12), with the made-up demo park:
+- **What runs:** the team app (port 4317) opens on the **status board** (features 8 and 12), with the made-up demo park:
   - in Arabic by default, and in French and English;
   - a fault reported from the board closes the activity until someone clears it.
 - **The rules are pure TypeScript** in the domain lib (`activityStatus`), and they fail safe. Any of these keeps an activity closed:

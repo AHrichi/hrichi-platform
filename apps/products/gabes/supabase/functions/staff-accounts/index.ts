@@ -29,7 +29,7 @@ function temporaryPassword(): string {
 /** Origins allowed to call from a browser, comma-separated in the env. */
 function allowedOrigin(req: Request): string | null {
   const origin = req.headers.get('Origin');
-  const allowed = (Deno.env.get('GABES_APP_ORIGINS') ?? 'http://localhost:4316')
+  const allowed = (Deno.env.get('GABES_APP_ORIGINS') ?? 'http://localhost:4317')
     .split(',')
     .map((o) => o.trim());
   return origin && allowed.includes(origin) ? origin : null;

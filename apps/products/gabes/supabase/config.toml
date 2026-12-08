@@ -49,7 +49,7 @@ verify_jwt = true
 [auth]
 enabled = true
 # The team app's dev server.
-site_url = "http://localhost:4316"
+site_url = "http://localhost:4317"
 # Access tokens live 15 minutes (review §3.1). Rights are read from the
 # database on every request anyway; this bounds what a stolen token can do.
 jwt_expiry = 900
