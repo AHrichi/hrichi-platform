@@ -1,4 +1,4 @@
-# ADR-0034: Gabes Adventure, an ops app for an adventure park, in this monorepo
+# ADR-0035: Gabes Adventure, an ops app for an adventure park, in this monorepo
 
 - **Status:** Accepted. Scaffolded 2026-11-30 (see the addendum).
 - **Date:** 2026-11-30

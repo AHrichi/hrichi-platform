@@ -23,7 +23,7 @@ interface HandOver extends Credentials {
 
 /**
  * Features 1 and 2, the admin side: accounts are made here, never by
- * sign-up and never by email (ADR-0034). The one-time password is shown
+ * sign-up and never by email (ADR-0035). The one-time password is shown
  * once and handed over in person. Needs a connection, and `staff.manage`.
  */
 @Component({

@@ -5,7 +5,7 @@
   "prefix": "ah",
   "sourceRoot": "apps/products/gabes/ops/src",
   "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
-  "// targets": "No deploy target until the venue's domain exists (ADR-0034); lasertag/web/project.json has the shape to copy.",
+  "// targets": "No deploy target until the venue's domain exists (ADR-0035); lasertag/web/project.json has the shape to copy.",
   "targets": {
     "build": {
       "executor": "nx:run-commands",

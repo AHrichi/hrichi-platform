@@ -1,5 +1,5 @@
 /**
- * The park's vocabulary (ADR-0034). Pure data: no Angular, no Supabase.
+ * The park's vocabulary (ADR-0035). Pure data: no Angular, no Supabase.
  * Every limit and rule here is set by the venue in the admin panel; the
  * app never invents a safety value.
  */

@@ -1,5 +1,5 @@
 -- A made-up park for local development, with no staff (accounts come from
--- the admin, ADR-0034). Every wind limit here is a placeholder, not advice:
+-- the admin, ADR-0035). Every wind limit here is a placeholder, not advice:
 -- the venue sets the real ones with its inspector.
 
 insert into public.activity (id, kind, name, required_crew, wind_sensitive, wind_limit_kmh) values

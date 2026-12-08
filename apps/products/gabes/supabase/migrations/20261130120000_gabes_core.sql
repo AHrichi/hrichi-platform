@@ -1,4 +1,4 @@
--- Gabes Adventure: roles, staff, activities and the check log (ADR-0034).
+-- Gabes Adventure: roles, staff, activities and the check log (ADR-0035).
 --
 -- Security lives in the database (review §3.1):
 --   * private.has_permission() reads the caller's CURRENT role and active

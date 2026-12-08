@@ -34,7 +34,7 @@ const NAME_FIELDS: readonly {
 ];
 
 /**
- * The admin's activities (ADR-0034: run without a developer): what the
+ * The admin's activities (ADR-0035: run without a developer): what the
  * park runs, the posts to fill before each opens, and whether wind decides,
  * with the limit the venue sets with its inspector. Archiving keeps the
  * history. Needs a connection, and `activities.manage`.

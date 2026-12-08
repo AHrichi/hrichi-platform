@@ -64,7 +64,7 @@ export interface Credentials {
 }
 
 /**
- * Sign-in names, not emails (ADR-0034: no email). Supabase Auth needs an
+ * Sign-in names, not emails (ADR-0035: no email). Supabase Auth needs an
  * email-shaped login, so a name maps to an address under a reserved
  * domain that can never receive mail (RFC 2606).
  */

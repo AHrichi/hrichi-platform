@@ -1,6 +1,6 @@
 # Gabes Adventure: Supabase
 
-The Postgres schema, row-level security and Edge Function behind the team app ([ADR-0034](../../../../docs/adr/0034-gabes-adventure.md)). The demo build never calls Supabase; the `local` build uses the stack below, and the production build uses the venue's project once it exists.
+The Postgres schema, row-level security and Edge Function behind the team app ([ADR-0035](../../../../docs/adr/0035-gabes-adventure.md)). The demo build never calls Supabase; the `local` build uses the stack below, and the production build uses the venue's project once it exists.
 
 | File                                                      | What it holds                                                                                                    |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -80,7 +80,7 @@ A check that comes from a checklist carries its `answers`, item words included, 
 
 ## Accounts
 
-There is no public sign-up and no email (ADR-0034).
+There is no public sign-up and no email (ADR-0035).
 
 - **Sign-in names.** Staff sign in with a name such as `ines.k`. Auth stores it as `ines.k@staff.gabes.invalid`; `.invalid` is a reserved domain that can never receive mail.
 - **Making an account.** The admin uses the app's **Staff** screen. It calls the `staff-accounts` Edge Function, which:

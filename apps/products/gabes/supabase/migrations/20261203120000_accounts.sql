@@ -1,4 +1,4 @@
--- Accounts for going live (ADR-0034): staff sign in with a name, not an
+-- Accounts for going live (ADR-0035): staff sign in with a name, not an
 -- email, and the app asks the database who they are and what they may do.
 
 -- What the person types to sign in. Auth stores it as

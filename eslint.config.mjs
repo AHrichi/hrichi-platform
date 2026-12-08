@@ -194,7 +194,7 @@ export default [
                 'scope:design-system',
               ],
             },
-            // Gabes Adventure, the park ops app (ADR-0034).
+            // Gabes Adventure, the park ops app (ADR-0035).
             {
               sourceTag: 'scope:product-gabes',
               onlyDependOnLibsWithTags: [

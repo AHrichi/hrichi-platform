@@ -102,7 +102,7 @@ interface WhoamiRow {
 }
 
 /**
- * The park on a Supabase project (ADR-0034). Every call runs as the signed-
+ * The park on a Supabase project (ADR-0035). Every call runs as the signed-
  * in person, so row-level security decides what they read and write; the
  * app never holds a key that could do more. Failures are `RemoteError`s.
  */

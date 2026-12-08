@@ -9,7 +9,7 @@ import { ParkClient } from './park-client';
 
 /**
  * The server the screens talk to: the Supabase project when the build
- * names one, the made-up park otherwise (ADR-0034, demo first). Screens
+ * names one, the made-up park otherwise (ADR-0035, demo first). Screens
  * never know which one they hold.
  */
 export const PARK_REMOTE = new InjectionToken<ParkRemote>('PARK_REMOTE', {

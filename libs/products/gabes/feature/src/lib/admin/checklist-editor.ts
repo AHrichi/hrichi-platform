@@ -29,7 +29,7 @@ const FIELDS: readonly { readonly lang: Lang; readonly dir: 'rtl' | 'ltr' }[] =
 
 /**
  * Feature 7, the admin side: the venue writes each activity's opening and
- * closing checklist in three languages (ADR-0034: run without a developer).
+ * closing checklist in three languages (ADR-0035: run without a developer).
  * Saving replaces the whole list at once. Who may do this comes with
  * sign-in; the database already allows it only with `activities.manage`.
  */

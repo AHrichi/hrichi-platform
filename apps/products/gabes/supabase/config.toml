@@ -25,7 +25,7 @@ sql_paths = ["./seed.sql"]
 enabled = true
 port = 54333
 
-# The local mail catcher. Nothing is ever sent (ADR-0034), but the stack
+# The local mail catcher. Nothing is ever sent (ADR-0035), but the stack
 # starts it; this port keeps clear of Greenhouse's.
 [local_smtp]
 enabled = true
@@ -53,7 +53,7 @@ site_url = "http://localhost:4316"
 # Access tokens live 15 minutes (review §3.1). Rights are read from the
 # database on every request anyway; this bounds what a stolen token can do.
 jwt_expiry = 900
-# Nobody signs themselves up: the admin creates staff accounts (ADR-0034).
+# Nobody signs themselves up: the admin creates staff accounts (ADR-0035).
 enable_signup = false
 
 [auth.email]

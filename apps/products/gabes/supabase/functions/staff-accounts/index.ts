@@ -1,4 +1,4 @@
-// Staff accounts without email (ADR-0034): the admin makes an account or
+// Staff accounts without email (ADR-0035): the admin makes an account or
 // resets a password here, and hands the one-time password over in person.
 // Runs on Supabase Edge Functions (Deno). The gateway checks the caller's
 // JWT (verify_jwt); this function then asks the database, as the caller,

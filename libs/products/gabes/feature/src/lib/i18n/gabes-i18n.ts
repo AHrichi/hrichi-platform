@@ -56,7 +56,7 @@ export class GabesI18n {
 
   /**
    * Restores the saved language. Staff who never picked one get Arabic
-   * (ADR-0034), whatever the phone's own language.
+   * (ADR-0035), whatever the phone's own language.
    */
   restore(): void {
     this.preferences.restore();

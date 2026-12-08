@@ -68,7 +68,7 @@ import type {
 import { RemoteError } from './remote-error';
 
 /**
- * The made-up park, kept in memory: the build with no server (ADR-0034,
+ * The made-up park, kept in memory: the build with no server (ADR-0035,
  * demo first). Checks behave as the server's will: one per id, never
  * edited. A "no signal" switch shows what the phone does offline.
  */

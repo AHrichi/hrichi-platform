@@ -13,7 +13,7 @@ import type {
 } from './models';
 
 /**
- * A made-up day at a made-up park, for the demo build (ADR-0034: the demo
+ * A made-up day at a made-up park, for the demo build (ADR-0035: the demo
  * comes first). No real person, venue or reading.
  *
  * Only the zipline's crew is the owner's rule (features.md §7). The other

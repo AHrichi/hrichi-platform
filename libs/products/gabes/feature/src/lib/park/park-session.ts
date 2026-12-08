@@ -29,7 +29,7 @@ export type PasswordProblem = 'weak' | 'mismatch' | 'offline' | 'failed';
 const ME_KEY = 'gabes-me';
 
 /**
- * Who is using this phone and what they may do (ADR-0034). The app shows
+ * Who is using this phone and what they may do (ADR-0035). The app shows
  * screens from `can()`; the database's policies are what actually decide.
  * In the demo there's no sign-in: the made-up owner may do everything.
  */
