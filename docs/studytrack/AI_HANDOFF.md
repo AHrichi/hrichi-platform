@@ -99,13 +99,17 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - the shell's catalog e2e (the link, and axe on `/apps`);
   - Arabic right to left at 375 px, by eye.
 - `export-graph.mjs`: no change (115 projects, 333 dependencies).
+- Built later the same day:
+  - **A new-version notice.** `StudyUpdates` (`feature/src/lib/state/study-updates.ts`, after SerraCalc's) checks for a new build when the tab comes back and every half hour. It shows a banner between the tabs and the view, with Reload and Later; the next view opens in the new version. A broken cache is cleared, and the tracker in localStorage stays. Checked by 4 service tests and a shell test. In the dev server's pane, the banner reads at 16:1 in both themes, its buttons at 5.7:1 or more, and it fits at 375 px. A real update on a deployed, installed copy is not tried yet.
+  - **The home graph.** `product-studytrack` (and its feature and domain) open the standalone app in a new tab. Graph links now also follow the node's app switch in `app-visibility.ts`, so a standalone app's link hides with it. Checked by 2 home page tests, `nx affected -t lint test build` (10 projects) and the hero e2e (5 of 5).
 
 **Not verified yet:**
 
 - Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
 - The Lighthouse target in CI (`affected -t lighthouse`): only run locally. CI runners may be slower; Learn is nearest the 0.75 budget.
-- The portfolio card on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
+- A new version reaching an installed copy after a deploy (the notice).
+- The portfolio card and the graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
 
 ## 3. Code map
 
@@ -146,10 +150,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app and the new `sync-edge` config.
 2. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
 3. **On the Gabes branch:** renumber its ADR to 0035 and move it to port 4317 (§5). Study Track keeps 4316 and ADR-0034 and needs no change.
-4. **Not built yet** (found 2026-12-08):
-   - a new-version notice: there is no `SwUpdate`, so an installed copy keeps the old version until every tab is closed (SerraCalc has one);
-   - the home page's project graph: `product-studytrack` is a node but not a link (`nodeLinks` in `libs/three/constellation/src/lib/view.ts` and the label in `constellation-figure.ts`); it could point at the standalone app, as `design-system` does.
-5. **The owner's calls:**
+4. **The owner's calls:**
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;
    - Learn's performance (78–80): its long material list is most of the blocking time.
