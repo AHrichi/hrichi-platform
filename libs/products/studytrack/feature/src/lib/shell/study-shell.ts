@@ -30,6 +30,7 @@ import {
   weekStart,
 } from '@ah/products/studytrack/domain';
 import { PreferencesStore } from '@ah/shared/state';
+import { SessionBar } from '../library/study-panel';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { StudyUpdates } from '../state/study-updates';
@@ -56,7 +57,7 @@ const TOAST_MS = 6000;
  */
 @Component({
   selector: 'st-shell',
-  imports: [Metro, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Metro, RouterLink, RouterLinkActive, RouterOutlet, SessionBar],
   providers: [provideStudySync()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study-shell.html',

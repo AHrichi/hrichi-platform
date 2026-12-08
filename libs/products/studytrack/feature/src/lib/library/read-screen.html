@@ -16,20 +16,23 @@
           {{ f.skill(skill()) }}
         </p>
       </div>
-      <div class="tools">
-        <st-study-timer [skill]="skill()" [note]="note" />
-        <a
-          ahButton="secondary"
-          size="sm"
-          [href]="studyLm()"
-          target="_blank"
-          rel="noopener"
-          >Study in StudyLM<span class="ah-visually-hidden">
-            (opens in a new tab)</span
-          ></a
-        >
-      </div>
+      <a
+        ahButton="secondary"
+        size="sm"
+        [href]="studyLm()"
+        target="_blank"
+        rel="noopener"
+        >Study in StudyLM<span class="ah-visually-hidden">
+          (opens in a new tab)</span
+        ></a
+      >
     </div>
+    <st-study-panel
+      class="panel"
+      [material]="m"
+      kind="read"
+      [page]="phase() === 'open' ? page() : undefined"
+    />
 
     @switch (phase()) {
       @case ('loading') {
@@ -75,38 +78,63 @@
 
     @if (phase() === 'open') {
       <div class="bar" role="toolbar" aria-label="Pages and zoom">
-        <button
-          ahButton="secondary"
-          size="sm"
-          type="button"
-          [disabled]="page() <= 1"
-          (click)="go(page() - 1)"
-        >
-          <span aria-hidden="true">←</span> Previous
-        </button>
-        <label class="where st-small">
-          Page
-          <input
-            class="st-tabular"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            [max]="pages()"
-            [value]="page()"
-            (change)="goTo($event)"
-          />
-          of {{ pages() }}
-        </label>
-        <button
-          ahButton="secondary"
-          size="sm"
-          type="button"
-          [disabled]="page() >= pages()"
-          (click)="go(page() + 1)"
-        >
-          Next <span aria-hidden="true">→</span>
-        </button>
-        <span class="zoom">
+        <span class="group">
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="panel() === 'contents'"
+            aria-controls="read-side"
+            (click)="toggle('contents')"
+          >
+            Contents
+          </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="panel() === 'search'"
+            aria-controls="read-side"
+            (click)="toggle('search')"
+          >
+            Search
+          </button>
+        </span>
+        <span class="group">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="go(page() - 1)"
+          >
+            <span aria-hidden="true">←</span
+            ><span class="label"> Previous</span>
+          </button>
+          <label class="where st-small">
+            Page
+            <input
+              class="st-tabular"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [max]="pages()"
+              [value]="page()"
+              (change)="goTo($event)"
+            />
+            of {{ pages() }}
+          </label>
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            [disabled]="page() >= pages()"
+            (click)="go(page() + 1)"
+          >
+            <span class="label">Next </span><span aria-hidden="true">→</span>
+          </button>
+        </span>
+        <span class="group zoom">
           <button
             ahButton="ghost"
             size="sm"
@@ -134,31 +162,170 @@
             ahButton="ghost"
             size="sm"
             type="button"
-            [disabled]="zoom() === 1"
-            (click)="fit()"
+            [attr.aria-pressed]="fitMode() === 'width' && zoom() === 1"
+            (click)="fit('width')"
           >
             Fit width
           </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            [attr.aria-pressed]="fitMode() === 'page' && zoom() === 1"
+            (click)="fit('page')"
+          >
+            Fit page
+          </button>
+          @if (canFullscreen) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="toggleFullscreen()"
+            >
+              {{ fullscreen() ? 'Exit full screen' : 'Full screen' }}
+            </button>
+          }
         </span>
       </div>
     }
-    <div
-      class="stage"
-      tabindex="0"
-      role="region"
-      [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
-      [hidden]="phase() !== 'open'"
-      #stage
-    >
-      <div class="sheet" #sheet>
-        <canvas aria-hidden="true" #canvas></canvas>
-        <div class="text-layer" #text></div>
+    <div class="body" [class.with-side]="phase() === 'open' && !!panel()">
+      @if (phase() === 'open' && panel()) {
+        <div class="side" id="read-side">
+          @if (panel() === 'contents') {
+            <h3 class="side-title">Contents</h3>
+            @if (outline().length) {
+              <ul class="outline">
+                @for (entry of outline(); track $index) {
+                  <li [style.--depth]="entry.depth">
+                    @if (entry.dest) {
+                      <button
+                        type="button"
+                        class="entry"
+                        (click)="goDest(entry.dest)"
+                      >
+                        {{ entry.title }}
+                      </button>
+                    } @else if (entry.url) {
+                      <a
+                        class="entry st-link"
+                        [href]="entry.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >{{ entry.title
+                        }}<span class="ah-visually-hidden">
+                          (opens in a new tab)</span
+                        ></a
+                      >
+                    } @else {
+                      <span class="entry">{{ entry.title }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="st-small st-muted">
+                This PDF has no table of contents. Search it instead.
+              </p>
+            }
+          } @else {
+            <h3 class="side-title">Search the book</h3>
+            <form class="search" role="search" (submit)="search($event)">
+              <label class="ah-visually-hidden" for="read-query"
+                >Words to find</label
+              >
+              <input
+                id="read-query"
+                type="search"
+                autocomplete="off"
+                maxlength="100"
+                placeholder="Words to find"
+                [value]="query()"
+                (input)="setQuery($event)"
+              />
+              <button ahButton size="sm" type="submit">Find</button>
+              @if (searched()) {
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="clearSearch()"
+                >
+                  Clear
+                </button>
+              }
+            </form>
+            <p class="st-small st-muted" role="status">
+              @if (searching()) {
+                Searching… page {{ searchedPages() }} of {{ pages() }},
+                {{ hits().length }} found so far.
+              } @else if (searched()) {
+                @if (hits().length) {
+                  {{ hits().length }}{{ hits().length >= 200 ? '+' : '' }}
+                  {{ hits().length === 1 ? 'match' : 'matches' }} on
+                  {{ hitPages() }} {{ hitPages() === 1 ? 'page' : 'pages' }}.
+                } @else {
+                  No matches for “{{ searched() }}”. Scanned PDFs have no text
+                  to search.
+                }
+              }
+            </p>
+            @if (hits().length) {
+              <ol class="hits">
+                @for (hit of hits(); track $index) {
+                  <li>
+                    <button
+                      type="button"
+                      class="entry"
+                      [attr.aria-current]="hit.page === page() ? 'page' : null"
+                      (click)="go(hit.page)"
+                    >
+                      <span class="st-small st-muted st-tabular"
+                        >p. {{ hit.page }}</span
+                      >
+                      <span class="snippet"
+                        >{{ hit.before }}<mark>{{ hit.match }}</mark
+                        >{{ hit.after }}</span
+                      >
+                    </button>
+                  </li>
+                }
+              </ol>
+            }
+          }
+        </div>
+      }
+      <div
+        class="stage"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
+        [hidden]="phase() !== 'open'"
+        (pointerdown)="swipeStart($event)"
+        (pointerup)="swipeEnd($event)"
+        (pointercancel)="swipeCancel()"
+        [class.swipe]="zoom() <= 1"
+        #stage
+      >
+        <div class="sheet" #sheet>
+          <canvas aria-hidden="true" #canvas></canvas>
+          <div class="text-layer" #text></div>
+          <div class="link-layer" #links></div>
+        </div>
       </div>
     </div>
     @if (phase() === 'open') {
-      <p class="st-small st-muted foot">
-        {{ fileName() }} · on this device only · arrow keys turn pages
-      </p>
+      <div class="foot">
+        <progress
+          [value]="page()"
+          [max]="pages()"
+          aria-label="Through the book"
+        ></progress>
+        <p class="st-small st-muted">
+          {{ percent() }}% through · {{ fileName() }} · on this device only ·
+          arrow keys turn pages, + and − zoom
+        </p>
+      </div>
     }
   }
 </section>

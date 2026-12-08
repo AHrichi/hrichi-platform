@@ -2,33 +2,54 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   DOCUMENT,
+  ElementRef,
   inject,
   input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   allMaterials,
+  isPage,
   isSafeUrl,
   MATERIAL_TYPES,
-  studyLmLink,
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
+import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
-import { studyLmBase } from './pdf';
-import { StudyTimer } from './study-timer';
+import { StatusSelect } from '../ui/status-select';
+import { StudyLmLinks } from './study-lm';
+import { SkillLog, StudyPanel } from './study-panel';
+import { clock, StudySession } from './study-session';
+
+const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
+/** While playing, the spot is saved this often. */
+const SAVE_MS = 30_000;
+/** Resuming starts a few seconds back, to pick up the thread. */
+const REWIND_S = 3;
+
+/** YouTube's player states, from its iframe API. */
+const PLAYING = 1;
+const ENDED = 0;
 
 /**
  * A YouTube course played inside Study Track (ADR-0036), in the nocookie
- * player, with the study timer beside it.
+ * player. The player tells the page where it is: the video starts where
+ * you stopped, and playing it starts the study session.
  */
 @Component({
   selector: 'st-watch',
-  imports: [AhButton, RouterLink, StudyTimer],
+  imports: [AhButton, RouterLink, SkillLog, StatusSelect, StudyPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:message)': 'heard($event)' },
   template: `
     <section class="st-view" aria-labelledby="watch-title">
       @let m = material();
@@ -52,7 +73,7 @@ import { StudyTimer } from './study-timer';
             </p>
           </div>
           <div class="tools">
-            <st-study-timer [skill]="skill()" [note]="note" />
+            <st-status-select [material]="m" />
             <a
               ahButton="secondary"
               size="sm"
@@ -65,6 +86,7 @@ import { StudyTimer } from './study-timer';
             >
           </div>
         </div>
+        <st-study-panel class="panel" [material]="m" kind="watch" />
         @if (player(); as src) {
           <div class="frame">
             <iframe
@@ -72,28 +94,42 @@ import { StudyTimer } from './study-timer';
               [title]="'Video: ' + m.title"
               allow="encrypted-media; picture-in-picture; fullscreen"
               referrerpolicy="strict-origin-when-cross-origin"
-              loading="lazy"
+              (load)="listen()"
+              #frame
             ></iframe>
           </div>
+          <p class="st-small st-muted foot">
+            @if (resumeAt()) {
+              Picks up at {{ clock(resumeAt() * 1000) }}, where you stopped.
+              <button class="again" type="button" (click)="fromStart()">
+                Play from the start
+              </button>
+              ·
+            }
+            @if (at()) {
+              <span class="st-tabular">At {{ clock(at() * 1000) }}.</span>
+            }
+            Playing from youtube-nocookie.com.
+            @if (safe()) {
+              <a
+                class="st-link"
+                [href]="m.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Open it on YouTube<span class="ah-visually-hidden">
+                  (opens in a new tab)</span
+                ></a
+              >
+            }
+          </p>
         } @else {
           <p class="st-card">
             This link isn't a YouTube video Study Track can play.
           </p>
         }
-        @if (safe()) {
-          <p class="st-small st-muted foot">
-            Playing from youtube-nocookie.com.
-            <a
-              class="st-link"
-              [href]="m.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Open it on YouTube<span class="ah-visually-hidden">
-                (opens in a new tab)</span
-              ></a
-            >
-          </p>
-        }
+        <div class="st-card log">
+          <st-skill-log [skill]="skill()" />
+        </div>
       }
     </section>
   `,
@@ -118,6 +154,10 @@ import { StudyTimer } from './study-timer';
       align-items: center;
     }
 
+    .panel {
+      margin-block: var(--space-3);
+    }
+
     .frame {
       overflow: hidden;
       border-radius: var(--radius-lg);
@@ -135,13 +175,31 @@ import { StudyTimer } from './study-timer';
     .foot {
       margin-block: var(--space-2) 0;
     }
+
+    .again {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .log {
+      margin-block-start: var(--space-4);
+    }
   `,
 })
 export class WatchScreen {
   private readonly store = inject(StudyStore);
+  private readonly actions = inject(StudyActions);
+  private readonly session = inject(StudySession);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly document = inject(DOCUMENT);
+  private readonly links = inject(StudyLmLinks);
+  private readonly view = inject(DOCUMENT).defaultView;
   protected readonly f = F;
+  protected readonly clock = clock;
   protected readonly types = MATERIAL_TYPES;
   /** The material's id, from the route. */
   readonly id = input.required<string>();
@@ -150,29 +208,140 @@ export class WatchScreen {
     () =>
       allMaterials(this.store.state()).find((m) => m.id === this.id()) ?? null,
   );
+  private readonly url = computed(() => this.material()?.url ?? '');
   protected readonly skill = computed(() => this.material()?.skills[0] ?? 1);
-  protected readonly safe = computed(() =>
-    isSafeUrl(this.material()?.url ?? ''),
-  );
+  protected readonly safe = computed(() => isSafeUrl(this.url()));
+  /** A playlist moves between videos, so only a single video keeps its spot. */
+  private readonly single = computed(() => {
+    const embed = youtubeEmbed(this.url());
+    return !!embed && !embed.includes('list=');
+  });
+  /** Play from the start, until another video opens. */
+  private readonly restart = linkedSignal({
+    source: this.id,
+    computation: () => false,
+  });
   /**
-   * The player's address. youtubeEmbed rebuilds it from checked ids on the
-   * nocookie host, so it is trusted as a resource URL.
+   * The second to start at: read once per video, so saving the spot
+   * while it plays doesn't reload the player.
    */
+  protected readonly resumeAt = computed(() => {
+    const id = this.id();
+    if (this.restart() || !this.single()) return 0;
+    const saved = untracked(() => this.store.state().pl[id]);
+    return isPage(saved) && saved > REWIND_S ? saved - REWIND_S : 0;
+  });
+  /** The player's address, rebuilt from checked ids on the nocookie host. */
+  private readonly embed = computed(() =>
+    youtubeEmbed(this.url(), {
+      start: this.resumeAt() || undefined,
+      origin: this.view?.location.origin,
+    }),
+  );
   protected readonly player = computed(() => {
-    const embed = youtubeEmbed(this.material()?.url ?? '');
+    const embed = this.embed();
     return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
   });
   protected readonly studyLm = computed(() => {
     const m = this.material();
-    return m
-      ? studyLmLink(
-          studyLmBase(this.document.defaultView?.location),
-          m.skills[0],
-          [m.title],
-        )
-      : '';
+    return m ? this.links.forSkill(m.skills[0], { current: m }) : '';
   });
 
-  protected readonly note = () =>
-    `Watched ${this.material()?.title ?? 'a video'}`;
+  /** Where the video is, in seconds, as the player last said. */
+  protected readonly at = signal(0);
+  private state = -1;
+  private savedAt = 0;
+  private heardFrom = false;
+  private asking: ReturnType<typeof setInterval> | undefined;
+  private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.asking);
+      this.save();
+    });
+  }
+
+  /** Asks the player to report its time, until it answers. */
+  protected listen(): void {
+    clearInterval(this.asking);
+    this.heardFrom = false;
+    let tries = 0;
+    const ask = () => {
+      const target = this.frame()?.nativeElement.contentWindow;
+      if (this.heardFrom || !target || ++tries > 20) {
+        clearInterval(this.asking);
+        return;
+      }
+      target.postMessage(
+        JSON.stringify({
+          event: 'listening',
+          id: 'st-watch',
+          channel: 'widget',
+        }),
+        PLAYER_ORIGIN,
+      );
+    };
+    ask();
+    this.asking = setInterval(ask, 500);
+  }
+
+  /** The player's messages: its time and whether it plays. */
+  protected heard(event: MessageEvent): void {
+    const frame = this.frame()?.nativeElement;
+    if (
+      !frame ||
+      event.origin !== PLAYER_ORIGIN ||
+      event.source !== frame.contentWindow
+    ) {
+      return;
+    }
+    let data: unknown;
+    try {
+      data = typeof event.data === 'string' ? JSON.parse(event.data) : null;
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== 'object') return;
+    this.heardFrom = true;
+    const { event: name, info } = data as { event?: unknown; info?: unknown };
+    let state: number | null = null;
+    if (name === 'onStateChange' && typeof info === 'number') state = info;
+    if (name === 'infoDelivery' && info && typeof info === 'object') {
+      const { currentTime, playerState } = info as Record<string, unknown>;
+      if (typeof currentTime === 'number' && Number.isFinite(currentTime)) {
+        this.at.set(Math.max(0, Math.floor(currentTime)));
+      }
+      if (typeof playerState === 'number') state = playerState;
+    }
+    if (state !== null && state !== this.state) this.changed(state);
+    if (this.state === PLAYING && Date.now() - this.savedAt > SAVE_MS) {
+      this.save();
+    }
+  }
+
+  private changed(state: number): void {
+    const was = this.state;
+    this.state = state;
+    const m = this.material();
+    if (!m) return;
+    // Playing starts timing it, unless something else is timed.
+    if (state === PLAYING) this.session.start(m, 'watch');
+    if (was === PLAYING) this.save(state === ENDED);
+  }
+
+  /** Remembers the spot; a video watched to the end starts over next time. */
+  private save(ended = false): void {
+    if (!this.single()) return;
+    const id = untracked(this.id);
+    this.savedAt = Date.now();
+    const at = ended ? 1 : this.at();
+    if (at >= 1) this.actions.setPage(id, at);
+  }
+
+  protected fromStart(): void {
+    this.at.set(0);
+    this.actions.setPage(untracked(this.id), 1);
+    this.restart.set(true);
+  }
 }

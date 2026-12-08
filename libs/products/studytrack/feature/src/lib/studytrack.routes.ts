@@ -1,5 +1,6 @@
 import type { Route } from '@angular/router';
 import { ReadScreen } from './library/read-screen';
+import { StudyScreen } from './library/study-screen';
 import { WatchScreen } from './library/watch-screen';
 import { JobsScreen } from './screens/jobs';
 import { LearnScreen } from './screens/learn';
@@ -9,7 +10,7 @@ import { TodayScreen } from './screens/today';
 import { WeekScreen } from './screens/week';
 import { StudyShell } from './shell/study-shell';
 
-/** Study Track's six views inside its shell (ADR-0034), and the library's two. */
+/** Study Track's six views inside its shell (ADR-0034), and the library's three. */
 export const STUDYTRACK_ROUTES: Route[] = [
   {
     path: '',
@@ -32,6 +33,12 @@ export const STUDYTRACK_ROUTES: Route[] = [
         path: 'watch/:id',
         component: WatchScreen,
         title: 'Watch · Study Track',
+      },
+      // Any other material: its link, the timer and the notes for it.
+      {
+        path: 'study/:id',
+        component: StudyScreen,
+        title: 'Study · Study Track',
       },
       { path: '**', redirectTo: 'today' },
     ],

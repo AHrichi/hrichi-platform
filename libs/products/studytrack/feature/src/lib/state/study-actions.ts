@@ -14,7 +14,6 @@ import {
   type MaterialStatus,
   type MaterialType,
   newId,
-  oneDecimal,
   parseBackup,
   SKILLS,
   type Settings,
@@ -59,7 +58,8 @@ export class StudyActions {
         });
         if (entry.finishes) s.done[entry.skill] = entry.day || this.today();
       },
-      `Logged ${oneDecimal(entry.hours)} h on #${entry.skill}`,
+      // To the hundredth: the timer logs in steps of 0.05 h.
+      `Logged ${Math.round(entry.hours * 100) / 100} h on #${entry.skill}`,
       true,
     );
     return true;

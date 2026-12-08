@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DOCUMENT,
   inject,
   input,
 } from '@angular/core';
@@ -16,19 +15,19 @@ import {
   MAIN_MATERIALS,
   type Material,
   MATERIAL_TYPES,
-  type MaterialStatus,
   type SkillMaterials,
-  studyLmLink,
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
-import { studyLmBase } from '../library/pdf';
+import { StudyLmLinks } from '../library/study-lm';
 import { PdfPick } from '../library/pdf-pick';
 import { StudyFiles } from '../library/study-files';
+import { StudySession } from '../library/study-session';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { Check } from './check';
 import { F } from './format';
+import { StatusSelect } from './status-select';
 
 /** Fluent Python's chapters for one skill, in reading order, to tick. */
 @Component({
@@ -72,10 +71,13 @@ export class Chapters {
   );
 }
 
-/** One material: what it is, a link, its status, and its chapters for a book. */
+/**
+ * One material: what it is, where to study it in the app, its status, and
+ * its chapters for a book.
+ */
 @Component({
   selector: 'st-material',
-  imports: [AhButton, Chapters, PdfPick, RouterLink],
+  imports: [AhButton, Chapters, PdfPick, RouterLink, StatusSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.st-done]': "status() === 'done'" },
   template: `
@@ -87,16 +89,9 @@ export class Chapters {
           <span class="st-tag st-tag--main">Main</span>
         }
       </span>
-      @if (safe()) {
-        <a
-          class="st-link name"
-          [href]="m.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ m.title }}</a
-        >
-      } @else {
-        <span class="name">{{ m.title }}</span>
+      <a class="st-link name" [routerLink]="view()">{{ m.title }}</a>
+      @if (timing()) {
+        <span class="st-tag">Timing now</span>
       }
       @if (meta()) {
         <div class="st-small st-muted">{{ meta() }}</div>
@@ -104,8 +99,13 @@ export class Chapters {
       @if (m.note) {
         <div class="st-small">{{ m.note }}</div>
       }
-      @if (watch() || pdf()) {
+      @if (watch() || pdf() || safe()) {
         <div class="study">
+          @if (!watch() && !hasPdf() && safe()) {
+            <a ahButton size="sm" [routerLink]="['/study', m.id]"
+              >Study<span class="ah-visually-hidden">{{ m.title }}</span></a
+            >
+          }
           @if (watch()) {
             <a ahButton size="sm" [routerLink]="['/watch', m.id]"
               >Watch<span class="ah-visually-hidden">{{ m.title }}</span></a
@@ -148,16 +148,7 @@ export class Chapters {
       }
     </div>
     <div class="actions">
-      <select
-        [attr.aria-label]="'Status of ' + m.title"
-        (change)="setStatus($event)"
-      >
-        <option value="" [selected]="!status()">To start</option>
-        <option value="doing" [selected]="status() === 'doing'">
-          In progress
-        </option>
-        <option value="done" [selected]="status() === 'done'">Done</option>
-      </select>
+      <st-status-select [material]="m" />
       @if (m.mine) {
         <button
           class="st-x"
@@ -237,17 +228,6 @@ export class Chapters {
       align-items: center;
     }
 
-    select {
-      min-block-size: var(--control-height-md);
-      padding-inline: var(--space-2);
-      border: var(--border-width-hairline) solid var(--color-border-control);
-      border-radius: var(--radius-md);
-      background: var(--color-bg-canvas);
-      color: var(--color-text-default);
-      font: inherit;
-      font-size: var(--font-size-200);
-    }
-
     // On a phone the status goes above, so the words get the full width.
     @media (width <= 520px) {
       :host {
@@ -266,6 +246,7 @@ export class MaterialRow {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
   protected readonly files = inject(StudyFiles);
+  private readonly session = inject(StudySession);
   protected readonly types = MATERIAL_TYPES;
   protected readonly core = FLUENT_CORE.length;
   readonly material = input.required<Material>();
@@ -291,6 +272,16 @@ export class MaterialRow {
   protected readonly page = computed(
     () => this.store.state().pl[this.material().id] ?? 0,
   );
+  /** Where the title goes: the reader, the player, or the study view. */
+  protected readonly view = computed(() => {
+    const id = this.material().id;
+    if (this.watch()) return ['/watch', id];
+    if (this.hasPdf()) return ['/read', id];
+    return ['/study', id];
+  });
+  protected readonly timing = computed(
+    () => this.session.current()?.id === this.material().id,
+  );
   protected readonly withChapters = computed(() => hasChapters(this.skill()));
   protected readonly read = computed(() => chaptersRead(this.store.state()));
   protected readonly meta = computed(() => {
@@ -311,14 +302,6 @@ export class MaterialRow {
     const m = this.material();
     await this.files.remove(m.id);
     this.store.say(`Removed the PDF of ${m.title} from this device`);
-  }
-
-  protected setStatus(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.actions.setMaterial(
-      this.material().id,
-      value === 'doing' || value === 'done' ? (value as MaterialStatus) : '',
-    );
   }
 }
 
@@ -452,18 +435,13 @@ export class MaterialRow {
 })
 export class SkillMaterialsBlock {
   protected readonly f = F;
-  private readonly document = inject(DOCUMENT);
+  private readonly links = inject(StudyLmLinks);
   readonly block = input.required<SkillMaterials>();
   /** Hours beside the name: this week's, this month's. */
   readonly meta = input('');
   readonly finishing = input(false);
   /** Hands the skill and its materials to StudyLM (ADR-0036). */
-  protected readonly studyLm = computed(() => {
-    const b = this.block();
-    return studyLmLink(
-      studyLmBase(this.document.defaultView?.location),
-      b.skill,
-      b.list.map((m) => m.title),
-    );
-  });
+  protected readonly studyLm = computed(() =>
+    this.links.forSkill(this.block().skill),
+  );
 }
