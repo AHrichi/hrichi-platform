@@ -108,20 +108,20 @@ export class Chapters {
         <div class="study">
           @if (watch()) {
             <a ahButton size="sm" [routerLink]="['/watch', m.id]"
-              >Watch<span class="ah-visually-hidden">: {{ m.title }}</span></a
+              >Watch<span class="ah-visually-hidden">{{ m.title }}</span></a
             >
           }
           @if (pdf()) {
             @if (hasPdf()) {
               <a ahButton size="sm" [routerLink]="['/read', m.id]"
-                >Read<span class="ah-visually-hidden">: {{ m.title }}</span>
+                >Read<span class="ah-visually-hidden">{{ m.title }}</span>
                 @if (page()) {
                   <span class="st-tabular"> · p. {{ page() }}</span>
                 }
               </a>
               <button class="drop st-small" type="button" (click)="dropPdf()">
                 Remove PDF<span class="ah-visually-hidden"
-                  >: {{ m.title }}</span
+                  >of {{ m.title }}</span
                 >
               </button>
             } @else if (files.ready()) {
@@ -344,7 +344,7 @@ export class MaterialRow {
         target="_blank"
         rel="noopener"
         >Study in StudyLM<span class="ah-visually-hidden">
-          : {{ f.skill(b.skill) }} (opens in a new tab)</span
+          for {{ f.skill(b.skill) }} (opens in a new tab)</span
         ></a
       >
     </div>

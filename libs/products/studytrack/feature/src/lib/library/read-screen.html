@@ -142,13 +142,15 @@
         </span>
       </div>
     }
-    <div class="stage" [hidden]="phase() !== 'open'" #stage>
-      <div
-        class="sheet"
-        role="region"
-        [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
-        #sheet
-      >
+    <div
+      class="stage"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
+      [hidden]="phase() !== 'open'"
+      #stage
+    >
+      <div class="sheet" #sheet>
         <canvas aria-hidden="true" #canvas></canvas>
         <div class="text-layer" #text></div>
       </div>

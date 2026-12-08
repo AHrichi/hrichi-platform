@@ -293,6 +293,16 @@ export class ReadScreen {
     ) {
       return;
     }
+    // Zoomed in past the width, the arrows scroll the page sideways instead.
+    const stage = this.stage()?.nativeElement;
+    if (
+      stage &&
+      target instanceof Node &&
+      stage.contains(target) &&
+      stage.scrollWidth > stage.clientWidth
+    ) {
+      return;
+    }
     const step =
       event.key === 'ArrowRight' || event.key === 'PageDown'
         ? 1

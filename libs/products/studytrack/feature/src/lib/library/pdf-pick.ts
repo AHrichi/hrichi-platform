@@ -32,7 +32,7 @@ const SAID: Record<Exclude<PutResult, 'saved'>, string> = {
         (change)="take($event)"
       />
       {{ busy() ? 'Saving…' : label() }}
-      <span class="ah-visually-hidden">: {{ title() }}</span>
+      <span class="ah-visually-hidden">for {{ title() }}</span>
     </label>
   `,
   styles: `
