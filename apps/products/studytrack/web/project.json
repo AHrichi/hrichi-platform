@@ -44,7 +44,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env development --cors --site-config && node tools/scripts/serve-static.mjs dist/apps/products/studytrack/web/browser 4316"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env development --cors --site-config --youtube && node tools/scripts/serve-static.mjs dist/apps/products/studytrack/web/browser 4316"
       }
     },
     "esbuild": {
@@ -60,6 +60,31 @@
           {
             "glob": "**/*",
             "input": "apps/products/studytrack/web/public"
+          },
+          {
+            "glob": "pdf{,.worker}.min.mjs",
+            "input": "node_modules/pdfjs-dist/build",
+            "output": "pdfjs"
+          },
+          {
+            "glob": "**/*",
+            "input": "node_modules/pdfjs-dist/standard_fonts",
+            "output": "pdfjs/standard_fonts"
+          },
+          {
+            "glob": "**/*",
+            "input": "node_modules/pdfjs-dist/cmaps",
+            "output": "pdfjs/cmaps"
+          },
+          {
+            "glob": "**/*",
+            "input": "node_modules/pdfjs-dist/iccs",
+            "output": "pdfjs/iccs"
+          },
+          {
+            "glob": "*_nowasm_fallback.js",
+            "input": "node_modules/pdfjs-dist/wasm",
+            "output": "pdfjs/wasm"
           }
         ],
         "styles": [
@@ -112,7 +137,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env production --app product-studytrack --site-config",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env production --app product-studytrack --site-config --youtube",
           "wrangler deploy --config apps/products/studytrack/web/wrangler.jsonc"
         ],
         "parallel": false

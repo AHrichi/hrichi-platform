@@ -21,6 +21,8 @@
 //                         with Angular's JIT compiler in the browser, ADR-0015)
 //   --microphone          Let the page use the microphone (the Learning Engine's
 //                         voice capture, ADR-0024); every other app keeps it off
+//   --youtube             Let the page frame YouTube's nocookie player (Study
+//                         Track's Watch view, ADR-0036); every other app can't
 //   --headers-only        Write only _headers, still allowing the origins that
 //                         --federation and --site-config name. serve-static.mjs
 //                         applies it, so e2e tests and Lighthouse run under the
@@ -57,6 +59,7 @@ const { positionals, values } = parseArgs({
     'allow-eval': { type: 'boolean', default: false },
     'headers-only': { type: 'boolean', default: false },
     microphone: { type: 'boolean', default: false },
+    youtube: { type: 'boolean', default: false },
   },
 });
 const writeFiles = !values['headers-only'];
@@ -267,6 +270,8 @@ const remotes = cspSources(remoteOrigins).join(' ');
 const turnstile = turnstileOrigins.join(' ');
 const self = values['frame-self'] ? "'self'" : '';
 const evaluate = values['allow-eval'] ? "'unsafe-eval'" : '';
+// Study Track plays the plan's YouTube courses in the nocookie player (--youtube).
+const youtube = values.youtube ? 'https://www.youtube-nocookie.com' : '';
 // OpenStreetMap tiles for LuxPath's site map. In img-src for the page, and in
 // connect-src because once the service worker controls the page it fetches
 // every request itself, and a worker's fetches are checked against
@@ -285,7 +290,7 @@ const csp = [
   `script-src 'self' ${evaluate} ${inlineScriptHashes(dir).join(' ')} blob: ${remotes} ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   `connect-src 'self' ${cspSources([...remoteOrigins, ...apiOrigins]).join(' ')} ${socketOrigins.join(' ')} ${tiles} ${geocoder} ${weather}${devConnectSources}`,
-  `frame-src ${[self, turnstile].join(' ').trim() || "'none'"}`,
+  `frame-src ${[self, turnstile, youtube].join(' ').trim() || "'none'"}`,
   // The remotes: an embedded app's own images (SerraCalc's Science photos)
   // are served from its origin.
   `img-src 'self' data: ${tiles} ${remotes}`,
