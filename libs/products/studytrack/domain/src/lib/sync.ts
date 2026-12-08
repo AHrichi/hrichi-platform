@@ -50,6 +50,8 @@ export const STUDY_SYNC = {
     chapter: { maxBytes: 256 },
     /** By day: the projected end recorded that day. */
     history: { maxBytes: 256 },
+    /** By material id: the page its PDF is open at (ADR-0036). */
+    place: { maxBytes: 128 },
   },
 } as const satisfies SyncAppSpec;
 
@@ -131,6 +133,7 @@ export function studyParts(state: TrackState): StudyPart[] {
   }
   each('chapter', state.fp, day);
   each('history', state.hist, (end) => ({ end }));
+  each('place', state.pl, (p) => ({ p }));
   return parts;
 }
 
@@ -264,6 +267,13 @@ export function applyParts(
           next.res,
           key,
           normalizeState({ res: { [key]: raw('status') } }).res[key],
+        );
+        break;
+      case 'place':
+        setOrDelete(
+          next.pl,
+          key,
+          normalizeState({ pl: { [key]: raw('p') } }).pl[key],
         );
         break;
       case 'history':

@@ -8,6 +8,8 @@ import {
   estimateOf,
   FLUENT_CORE,
   type Habit,
+  isMaterialId,
+  isPage,
   isSafeUrl,
   type MaterialStatus,
   type MaterialType,
@@ -227,10 +229,21 @@ export class StudyActions {
       (s) => {
         s.myres = s.myres.filter((m) => m.id !== id);
         delete s.res[id];
+        delete s.pl[id];
       },
       'Material removed',
       true,
     );
+  }
+
+  /** Remembers the page a material's PDF is open at; it syncs (ADR-0036). */
+  setPage(id: string, page: number): void {
+    if (!isMaterialId(id) || !isPage(page)) return;
+    if (this.store.state().pl[id] === page) return;
+    this.store.commit((s) => {
+      if (page === 1) delete s.pl[id];
+      else s.pl[id] = page;
+    });
   }
 
   // Weeks and settings

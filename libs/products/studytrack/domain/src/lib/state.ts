@@ -94,6 +94,11 @@ export interface TrackState {
   myres: MyMaterial[];
   /** Fluent Python chapters read: the day. */
   fp: Record<string, string>;
+  /**
+   * The page each PDF is open at, by material id (ADR-0036). New here: the
+   * single-page tracker had no reader, so its backups restore with none.
+   */
+  pl: Record<string, number>;
   /** When anything last changed here (ms). */
   updated: number;
 }
@@ -118,8 +123,23 @@ export function blankState(): TrackState {
     res: {},
     myres: [],
     fp: {},
+    pl: {},
     updated: 0,
   };
+}
+
+/** A material's id: the plan's (`fluent`) or one the learner added (`u…`). */
+export function isMaterialId(id: unknown): id is string {
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(id);
+}
+
+/** A page number in a PDF. */
+export function isPage(page: unknown): page is number {
+  return (
+    Number.isInteger(page) &&
+    (page as number) >= 1 &&
+    (page as number) <= 100_000
+  );
 }
 
 /** A link a page may open: https only, no quotes or spaces. */
@@ -311,6 +331,9 @@ export function normalizeState(value: unknown): TrackState {
   state.myres = listOf(value['myres'], normalizeMyMaterial);
   state.fp = mapOf(value['fp'], (entry, key) =>
     /^\d{1,2}$/.test(key) ? dayValue(entry) : undefined,
+  );
+  state.pl = mapOf(value['pl'], (entry, key) =>
+    isMaterialId(key) && isPage(entry) ? entry : undefined,
   );
   state.updated = Number(value['updated']) || 0;
   return state;

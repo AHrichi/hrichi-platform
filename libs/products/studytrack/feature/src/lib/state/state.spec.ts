@@ -258,8 +258,22 @@ describe('StudyStore and StudyActions', () => {
     ).toBe(true);
     const id = store.state().myres[0].id;
     actions.setMaterial(id, 'doing');
+    actions.setPage(id, 12);
+    expect(store.state().pl[id]).toBe(12);
     actions.removeMaterial(id);
     expect(store.state().myres).toEqual([]);
     expect(store.state().res[id]).toBeUndefined();
+    expect(store.state().pl[id]).toBeUndefined();
+  });
+
+  it('keeps the page a PDF is open at, and forgets page 1', () => {
+    const { store, actions } = setup();
+    actions.setPage('fluent', 40);
+    expect(store.state().pl).toEqual({ fluent: 40 });
+    actions.setPage('fluent', 0);
+    actions.setPage('bad id!', 3);
+    expect(store.state().pl).toEqual({ fluent: 40 });
+    actions.setPage('fluent', 1);
+    expect(store.state().pl).toEqual({});
   });
 });
