@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-08: **The app, its sync and its tests are on the branch `feat/studytrack`. It waits for the owner's review; no PR is open yet.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
+Last updated 2026-12-08 (second session): **The app, its sync, its tests, a QA pass, a Lighthouse target and the portfolio card are on the branch `feat/studytrack`. It waits for the owner's review; no PR is open yet.** Nothing is deployed. Merging to `main` deploys it through CI's `affected -t deploy`, to `product-studytrack.ahmed-hrichi.workers.dev`, and redeploys `sync-edge` with the new app and origins.
 
 ## 0. Resume in five minutes
 
@@ -14,11 +14,12 @@ Last updated 2026-12-08: **The app, its sync and its tests are on the branch `fe
    pnpm nx run-many -t lint test build -p "product-studytrack*" sync-edge --output-style=static
    pnpm exec stylelint "libs/products/studytrack/**/*.scss" "apps/products/studytrack/**/*.scss"
    CI=1 pnpm exec playwright test -c apps/products/studytrack/web-e2e/playwright.config.mts --reporter=line --trace off
+   pnpm nx run product-studytrack:lighthouse   # about 8 minutes; reports in dist/.lighthouse/studytrack
    ```
 
    The e2e builds the app and serves it on :4316 under its real CSP. The sync server is a `SyncService` in the test process, so no Worker is needed. Free :4316 first.
 
-4. **See it:** run `pnpm nx run product-studytrack:serve-static`, then open `http://localhost:4316`. For real sync locally, also run `sync-edge` on :8789; `libs/platform/sync/README.md` has the steps.
+4. **See it:** run `pnpm nx run product-studytrack:serve-static` (or the `studytrack (static build)` launch config), then open `http://localhost:4316`. For real sync locally, also run `sync-edge` on :8789; `libs/platform/sync/README.md` has the steps.
 
 ## 1. What this is
 
@@ -47,7 +48,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Feature: store, outbox, six screens, sync panel  | **Built, tested, waiting for review** |
 | App: PWA on :4316, icons, service worker, deploy | **Built, tested, waiting for review** |
 | `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Built, tested, waiting for review** |
-| Portfolio catalog card                           | Not started (owner's call, §6)        |
+| QA pass on all six views, desktop and phone      | **Done, waiting for review**          |
+| `lighthouse` target (`lighthouserc.json`)        | **Built, run, waiting for review**    |
+| Portfolio catalog card (five languages)          | **Built, tested, waiting for review** |
 
 **Verified (2026-12-08):**
 
@@ -68,11 +71,41 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - all six views are axe-clean at 390 px (light) and 1280 px (dark), with no sideways scroll and no CSP errors.
 - Screens checked by eye at 1440 px in light and dark, and at 390 px.
 
+**Verified in the second session (2026-12-08):**
+
+- The QA pass, in the browser pane at 800 px and 375 px, fixed:
+  - the page following the portfolio's stored or browser language (`PreferencesStore.restore()`), so a French browser marked it `lang="fr"` and an Arabic one turned it right to left. The app now pins `lang="en" dir="ltr"`; an e2e test covers it;
+  - the header's "· planned hours per week", which had nothing before it, now reads "at your planned hours a week" / "at your 14-day pace";
+  - Week's day labels breaking over two lines on a phone;
+  - KPI tiles one a row on a phone, now two;
+  - the Progress gates table (407 px) and the Jobs applications table (375 px) scrolling sideways in a 309 px card. Checks and the channel moved under the name. The e2e now adds an application and fails if any `.st-scroll` table is wider than the screen.
+- E2e 6 of 6 (the five before, plus the language one); unit tests, lint, strict stylelint, `check:zoneless`, `format:check` and the production build.
+- Lighthouse, devtools throttling, 3 runs a view, all assertions pass:
+
+  | View      | Perf  | A11y | Best pr. | SEO | LCP       | TBT        | CLS |
+  | --------- | ----- | ---- | -------- | --- | --------- | ---------- | --- |
+  | /today    | 85–86 | 100  | 100      | 100 | 3.4 s     | 0–121 ms   | 0   |
+  | /week     | 88    | 100  | 100      | 100 | 3.1 s     | 0–44 ms    | 0   |
+  | /learn    | 78–80 | 100  | 100      | 100 | 3.7–3.8 s | 194–270 ms | 0   |
+  | /plan     | 84–86 | 100  | 100      | 100 | 3.4–3.6 s | 0 ms       | 0   |
+  | /progress | 86–87 | 100  | 100      | 100 | 3.2–3.3 s | 73–120 ms  | 0   |
+  | /jobs     | 87    | 100  | 100      | 100 | 3.3 s     | 0–45 ms    | 0   |
+
+  The budget is BARQ's (performance 0.75). Learn has the least room, from its long material list.
+
+- Portfolio card: a `studytrack` key in `app-visibility.ts` and copy in en, fr, ar, de and it in `libs/portfolio/feature-apps/src/lib/apps-page.ts`. A card with no `route` gets a Launch button that opens the standalone app in a new tab (`product-studytrack.ahmed-hrichi.workers.dev`, `localhost:4316` locally). Checked:
+  - unit tests in five languages;
+  - `nx affected -t lint test` (49 projects);
+  - the shell's catalog e2e (the link, and axe on `/apps`);
+  - Arabic right to left at 375 px, by eye.
+- `export-graph.mjs`: no change (115 projects, 333 dependencies).
+
 **Not verified yet:**
 
 - Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
-- Lighthouse; there is no `lighthouse` target yet.
+- The Lighthouse target in CI (`affected -t lighthouse`): only run locally. CI runners may be slower; Learn is nearest the 0.75 budget.
+- The portfolio card on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
 
 ## 3. Code map
 
@@ -103,13 +136,17 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 - The e2e forces reduced motion for axe: a view fading in measures as low contrast.
 - In this cloud sandbox, Playwright's Chromium build differed from the installed one, so the runs used a symlinked browser folder (`PLAYWRIGHT_BROWSERS_PATH`). CI installs its own.
+- **Port and ADR clash with Gabes Adventure.** The unmerged branch `claude/gabes-adventure-arch-review-3e5668` also uses port **4316** (`product-gabes-ops`) and **ADR-0034** (`0034-gabes-adventure.md`). Whichever merges second must take a new port (and update e2e, `lighthouserc.json`, `sync-edge` origins, the catalog's dev URL) and a new ADR number. The owner decides which. Both apps on one port also share `localStorage` locally, which is how the language bug above showed.
+- The e2e's `webServer` reuses anything already on :4316. Stop a preview server first, or the tests run against an old build.
+- The service worker caches the app in the browser pane: after a rebuild, unregister it (or use a fresh context) before judging a change.
 - The study plan's dates are fixed in `dates.ts` (`START`, `TARGET_END`). The tests that depend on dates use explicit days, not the real date.
 
 ## 6. Next step
 
 1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app and the new `sync-edge` config.
 2. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
-3. **The owner's calls:**
-   - a card for Study Track in the portfolio's Apps catalog (a key in `app-visibility.ts` and copy in five languages);
-   - a `lighthouse` target like BARQ's;
-   - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol.
+3. **Settle the port and ADR clash with the Gabes branch** (§5) before merging either.
+4. **The owner's calls:**
+   - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
+   - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;
+   - Learn's performance (78–80): its long material list is most of the blocking time.

@@ -84,14 +84,9 @@ The outbox comes from a diff of the records before and after each change (`chang
 - **Zero cost.** The app is static on Cloudflare. Sync shares `sync-edge` and its D1 allowance with SerraCalc.
 - **Size.** A year of daily use is roughly 600 sessions, 800 to-dos and 200 history days, well inside a space's 5,000 records.
 - **The sync Worker** lists `STUDY_SYNC` in `SPECS`, and its origins in `ALLOWED_ORIGINS`: production and `localhost:4316`.
-- **Not in the portfolio catalog yet.** Adding a card means:
-  - an `app-visibility` key;
-  - catalog copy in five languages;
-  - optionally an embedded demo through federation.
+- **In the portfolio catalog as a standalone-only card:** a `studytrack` key in `app-visibility`, copy in five languages, and a Launch button that opens the standalone app in a new tab, since it has no page in the portfolio. An embedded demo through federation stays possible later.
 
-  These are the owner's next calls, listed in the hand-off.
-
-- **English only.** Like the single-page tracker, which the owner used in English.
+- **English only.** Like the single-page tracker, which the owner used in English. The app pins `lang="en" dir="ltr"` after `PreferencesStore.restore()`, which would otherwise apply the portfolio's language.
 - **Testing:**
   - Domain (21): data integrity, the 885-hour plan, the model, odds, backups and records.
   - Feature (16): the local store and outbox, actions, and the screens through the router.
