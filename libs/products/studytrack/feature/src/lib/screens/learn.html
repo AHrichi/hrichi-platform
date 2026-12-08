@@ -1,0 +1,200 @@
+<section class="st-view" aria-labelledby="learn-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="learn-title">Learn</h2>
+      <p class="st-sub">
+        Courses, videos, books and docs for every skill, mostly free, listed in
+        the order to use them. "Main" marks the one to finish in each phase.
+        Marking a material done does not move your dates; the hours you log do.
+      </p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  <div class="st-stack">
+    <div class="st-card st-kpis">
+      @for (k of kpis(); track k[1]) {
+        <div class="st-kpi">
+          <b class="st-num">{{ k[0] }}</b
+          ><span>{{ k[1] }}</span>
+        </div>
+      }
+    </div>
+
+    <st-fold-card
+      heading="By month"
+      key="learn:by-month"
+      [summary]="summaries().month"
+    >
+      <div class="months" role="group" aria-label="Choose a month" #monthsBar>
+        @for (m of months(); track m.key) {
+          <button
+            #monthButton
+            type="button"
+            [class.now]="m.key === nowMonth()"
+            [attr.aria-pressed]="m.key === month()"
+            (click)="pickMonth(m.key, monthButton)"
+          >
+            {{ m.label }}
+          </button>
+        }
+      </div>
+      @let mv = monthView();
+      @if (mv.empty) {
+        <p class="st-empty">{{ mv.empty }}</p>
+      } @else {
+        <div class="month">
+          <div class="goal">
+            <b>Goals for {{ mv.name }}</b>
+            <p class="st-small">{{ mv.goal }}</p>
+            @for (m of mv.milestones; track m.i) {
+              <st-check
+                [checked]="!!store.state().ms[m.i]"
+                (toggled)="actions.setMilestone(m.i, $event)"
+              >
+                <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
+              </st-check>
+            }
+          </div>
+          <div>
+            @for (b of mv.blocks; track b.block.skill) {
+              <st-skill-materials
+                [block]="b.block"
+                [meta]="b.meta"
+                [finishing]="b.finishing"
+              />
+            }
+          </div>
+        </div>
+      }
+    </st-fold-card>
+
+    <st-fold-card
+      id="fluent-python"
+      heading="Fluent Python: your chapter plan"
+      key="learn:fluent-python"
+      [summary]="summaries().fluent"
+    >
+      @let fp = fluent();
+      <p class="st-small">
+        <b class="st-num">{{ fp.read }} of {{ fp.core }}</b> chapters read,
+        <span class="st-num">{{ f.h(fp.left) }} of {{ f.h(fp.hours) }} h</span>
+        left. Reading time is part of each skill's hours, so log it to that
+        skill. Page numbers are your PDF's.
+      </p>
+      <div class="st-bar" aria-hidden="true">
+        <i [style.inline-size.%]="fp.pct"></i>
+      </div>
+      <div class="fp">
+        @for (g of fp.groups; track g.skill) {
+          <div>
+            <div class="group-head">
+              <span class="st-dot" [class]="f.phase(g.skill)"></span>
+              <b>{{ f.skill(g.skill) }}</b>
+              <span class="st-small st-muted">{{ g.when }}</span>
+            </div>
+            <st-chapters [skill]="g.skill" />
+          </div>
+        }
+      </div>
+      <details class="later">
+        <summary>
+          <b>Later: not needed for the track</b>
+          <span class="st-small st-muted">{{
+            f.plural(fp.later.length, 'chapter')
+          }}</span>
+        </summary>
+        @for (c of fp.later; track c.n) {
+          <p class="st-small">
+            Ch {{ c.n }} {{ c.title }}
+            <span class="st-muted st-tabular"
+              >· pp. {{ c.from }}–{{ c.to
+              }}{{ c.why ? ' · ' + c.why : '' }}</span
+            >
+          </p>
+        }
+      </details>
+    </st-fold-card>
+
+    <st-fold-card
+      heading="By phase"
+      key="learn:by-phase"
+      [summary]="summaries().phase"
+    >
+      @for (p of phases(); track p.phase.n) {
+        <details
+          [class]="'st-p' + p.phase.n"
+          [open]="p.phase.n === openPhase()"
+        >
+          <summary>
+            <b>Phase {{ p.phase.n }} · {{ p.phase.name }}</b>
+            <span class="st-small st-muted st-num"
+              >{{ p.done }} of {{ p.size }} done</span
+            >
+          </summary>
+          <p class="st-small st-muted">Main for this phase</p>
+          @for (m of p.main; track m.id) {
+            <st-material [material]="m" />
+          }
+          @for (b of p.blocks; track b.skill) {
+            <st-skill-materials [block]="b" />
+          }
+        </details>
+      }
+    </st-fold-card>
+
+    <st-fold-card
+      heading="Add your own"
+      key="learn:add-your-own"
+      [foldedByDefault]="true"
+      [summary]="summaries().own"
+    >
+      <p class="st-small st-muted">
+        A video, book or course you found. It shows next to the others for that
+        skill, on Today, Week and here.
+      </p>
+      <form class="st-form" (submit)="$event.preventDefault(); add()">
+        <label class="st-field st-wide" for="own-skill">
+          Skill
+          <st-skill-select
+            selectId="own-skill"
+            [value]="skillValue()"
+            (picked)="formSkill.set($event)"
+          />
+        </label>
+        <label class="st-field st-wide">
+          Title
+          <input
+            type="text"
+            required
+            maxlength="140"
+            [value]="title()"
+            (input)="title.set(value($event))"
+          />
+        </label>
+        <label class="st-field st-wide">
+          Link
+          <input
+            type="url"
+            inputmode="url"
+            placeholder="https://"
+            required
+            [value]="url()"
+            (input)="url.set(value($event))"
+          />
+        </label>
+        <label class="st-field">
+          Type
+          <select (change)="setType($event)">
+            @for (t of types; track t[0]) {
+              <option [value]="t[0]" [selected]="t[0] === type()">
+                {{ t[1] }}
+              </option>
+            }
+          </select>
+        </label>
+        <button ahButton type="submit">Add</button>
+      </form>
+    </st-fold-card>
+  </div>
+</section>

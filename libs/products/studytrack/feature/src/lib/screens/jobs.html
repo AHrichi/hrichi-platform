@@ -1,0 +1,187 @@
+<section class="st-view" aria-labelledby="jobs-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="jobs-title">Job search</h2>
+      <p class="st-sub">{{ sub() }}</p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  <div class="st-stack">
+    <div class="st-card st-kpis">
+      @for (k of kpis(); track k[1]) {
+        <div class="st-kpi">
+          <b class="st-num">{{ k[0] }}</b
+          ><span>{{ k[1] }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="st-grid">
+      <st-fold-card
+        heading="Applications"
+        key="jobs:applications"
+        [summary]="summaries().list"
+      >
+        @if (rows().length) {
+          <div
+            class="st-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Applications, a table"
+          >
+            <table class="st-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Company and role</th>
+                  <th scope="col">Channel</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">
+                    <span class="ah-visually-hidden">Delete</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of rows(); track a.id) {
+                  <tr>
+                    <td class="st-num">{{ a.day }}</td>
+                    <td>
+                      <b>{{ a.co }}</b>
+                      @if (a.role) {
+                        <div class="st-small st-muted">{{ a.role }}</div>
+                      }
+                    </td>
+                    <td class="st-small">{{ a.channel }}</td>
+                    <td>
+                      <select
+                        [attr.aria-label]="'Status at ' + a.co"
+                        (change)="changeStatus(a.id, $event)"
+                      >
+                        @for (s of statuses; track s.id) {
+                          <option [value]="s.id" [selected]="s.id === a.st">
+                            {{ s.label }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <button
+                        class="st-x"
+                        type="button"
+                        [attr.aria-label]="'Delete the application to ' + a.co"
+                        (click)="actions.deleteApplication(a.id)"
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="st-empty">
+            No applications logged yet. Add each one as you send it, so the
+            interview rate becomes yours.
+          </p>
+        }
+      </st-fold-card>
+
+      <div class="st-stack">
+        <st-fold-card
+          heading="Add an application"
+          key="jobs:add-an-application"
+        >
+          <form class="st-form" (submit)="$event.preventDefault(); add()">
+            <label class="st-field">
+              Date
+              <input
+                type="date"
+                [value]="dayValue()"
+                (input)="day.set(value($event))"
+              />
+            </label>
+            <label class="st-field">
+              Company
+              <input
+                type="text"
+                required
+                maxlength="140"
+                [value]="company()"
+                (input)="company.set(value($event))"
+              />
+            </label>
+            <label class="st-field">
+              Role
+              <input
+                type="text"
+                maxlength="140"
+                [value]="role()"
+                (input)="role.set(value($event))"
+              />
+            </label>
+            <label class="st-field">
+              Channel
+              <select (change)="setChannel($event)">
+                @for (c of channels; track c[0]) {
+                  <option [value]="c[0]" [selected]="c[0] === channel()">
+                    {{ c[1] }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="st-field">
+              Status
+              <select (change)="setStatus($event)">
+                @for (s of statuses; track s.id) {
+                  <option [value]="s.id" [selected]="s.id === status()">
+                    {{ s.label }}
+                  </option>
+                }
+              </select>
+            </label>
+            <button ahButton type="submit">Add</button>
+          </form>
+        </st-fold-card>
+
+        <st-fold-card
+          heading="Your odds to Gate 4"
+          key="jobs:odds"
+          [summary]="summaries().odds"
+        >
+          @let o = odds();
+          @if (o.offers) {
+            <p class="offer">
+              <b>You have an offer logged.</b> The odds below assume you keep
+              applying anyway.
+            </p>
+          }
+          <div class="st-kpis">
+            <div class="st-kpi">
+              <b>{{ f.pct(o.chance) }}</b
+              ><span
+                >from about {{ o.moreApplications }} more applications</span
+              >
+            </div>
+            <div class="st-kpi">
+              <b>{{ f.pct(o.chanceWithReferrals) }}</b
+              ><span
+                >adding {{ f.plural(o.moreReferrals, 'referral') }},
+                {{ store.state().set.refm }} a month</span
+              >
+            </div>
+          </div>
+          <p class="note st-small st-muted">
+            Chance of at least one offer by 22 Aug 2027, from 1 − (1 − i × o)^n.
+            i is your interview rate per application (now
+            {{ f.h(o.rate * 100) }}%; until you have 20 applications, the
+            missing ones count at 5%); o is 20% of interview processes ending in
+            an offer; a referral counts as a 1-in-16 chance. The plan's middle
+            estimates were 10%, 34%, 50% and 75% at Gates 1 to 4.
+          </p>
+        </st-fold-card>
+      </div>
+    </div>
+  </div>
+</section>

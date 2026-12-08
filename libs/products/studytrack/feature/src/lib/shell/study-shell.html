@@ -1,0 +1,136 @@
+<a class="ah-skip-link" href="#st-main">Skip to the content</a>
+
+<header class="top">
+  <div class="tophead">
+    <h1>Study track</h1>
+    <dl class="stats">
+      @for (s of stats(); track s.label) {
+        <div class="stat">
+          <dt>{{ s.label }}</dt>
+          <dd>
+            <b>{{ s.value }}</b
+            ><small>{{ s.of }}</small>
+          </dd>
+        </div>
+      }
+    </dl>
+    <details class="theme" #themeMenu>
+      <summary aria-label="Theme and animations">
+        <span class="swirl" aria-hidden="true"></span>Theme
+      </summary>
+      <div class="pop">
+        <p class="pop-label" id="st-look-label">Look</p>
+        <div class="looks" role="group" aria-labelledby="st-look-label">
+          @for (l of looks; track l.id) {
+            <button
+              type="button"
+              class="look"
+              [attr.data-look]="l.id === 'plain' ? null : l.id"
+              [attr.aria-pressed]="prefs.look() === l.id"
+              (click)="prefs.look.set(l.id)"
+            >
+              <span class="look-sample" aria-hidden="true">
+                <em>Aa</em><i></i>
+              </span>
+              {{ l.name }}
+            </button>
+          }
+        </div>
+        <p class="pop-label" id="st-mode-label">Light or dark</p>
+        <div class="modes" role="group" aria-labelledby="st-mode-label">
+          <button
+            type="button"
+            [attr.aria-pressed]="preferences.theme() === 'system'"
+            (click)="preferences.setTheme('system')"
+          >
+            Like this device
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="preferences.theme() === 'light'"
+            (click)="preferences.setTheme('light')"
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="preferences.theme() === 'dark'"
+            (click)="preferences.setTheme('dark')"
+          >
+            Dark
+          </button>
+        </div>
+        <label class="st-check motion">
+          <input
+            type="checkbox"
+            [checked]="prefs.motion()"
+            (change)="setMotion($event)"
+          />
+          <span>Animations</span>
+        </label>
+        <p class="st-small st-muted pop-note">
+          Kept on this device only. Your progress syncs; these don't.
+        </p>
+      </div>
+    </details>
+  </div>
+
+  @let v = verdict();
+  <div class="status">
+    <span class="st-chip" [class]="'st-' + v.standing.tone">{{
+      v.standing.label
+    }}</span>
+    <span class="endline">
+      @if (v.end) {
+        Projected end <b>{{ v.end }}</b
+        >, {{ v.lateness }}
+        <span class="st-muted"> · target {{ target }} · {{ v.basis }}</span>
+      } @else {
+        <b>No end date yet</b>
+        <span class="st-muted">
+          at your 14-day pace: no hours logged in the last two weeks</span
+        >
+      }
+    </span>
+    <a
+      class="sync"
+      routerLink="/plan"
+      fragment="devices"
+      [attr.data-status]="sync.on() ? sync.status() : 'off'"
+      ><span class="sync-dot" aria-hidden="true"></span>{{ syncLine() }}</a
+    >
+  </div>
+
+  <st-metro />
+  <div class="legend">
+    <span><i class="k-you"></i>You, by plan hours done</span>
+    <span><i class="k-plan"></i>Where the plan expects you today</span>
+    <span>Stations are gates</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Views">
+  @for (view of views; track view.path; let i = $index) {
+    <a
+      [routerLink]="['/', view.path]"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [attr.aria-keyshortcuts]="i + 1"
+      [attr.title]="view.label + ' (' + (i + 1) + ')'"
+      >{{ view.label }}</a
+    >
+  }
+</nav>
+
+<main id="st-main" tabindex="-1">
+  <router-outlet />
+</main>
+
+<div class="toast" [class.on]="!!store.toast()" role="status">
+  @if (store.toast(); as toast) {
+    <span>{{ toast.text }}</span>
+    @if (toast.undo) {
+      <button type="button" (click)="store.undo()">Undo</button>
+    }
+  }
+</div>

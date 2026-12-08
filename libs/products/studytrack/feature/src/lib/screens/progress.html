@@ -1,0 +1,145 @@
+@let t = top();
+<section class="st-view" aria-labelledby="progress-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="progress-title">{{ t.title }}</h2>
+      <p class="st-sub">{{ t.sub }}</p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  <div class="st-stack">
+    <div class="st-card st-kpis">
+      @for (k of t.kpis; track k[1]) {
+        <div class="st-kpi">
+          <b>{{ k[0] }}</b
+          ><span>{{ k[1] }}</span>
+        </div>
+      }
+    </div>
+
+    <st-fold-card
+      heading="Plan hours done, against the plan"
+      key="progress:chart"
+      [summary]="summaries().chart"
+    >
+      <st-burn-chart />
+      <div class="legend">
+        <span
+          ><i class="k-plan"></i>Plan, 25 h a week with the buffer week</span
+        >
+        <span><i class="k-you"></i>You, plan hours done</span>
+        <span><i class="k-projection"></i>Projection to the end</span>
+      </div>
+    </st-fold-card>
+
+    <div class="st-grid st-grid--even">
+      <st-fold-card
+        heading="Gates"
+        key="progress:gates"
+        [summary]="summaries().gates"
+      >
+        <div
+          class="st-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Gates, a table"
+        >
+          <table class="st-table">
+            <thead>
+              <tr>
+                <th scope="col">Gate</th>
+                <th scope="col">Target</th>
+                <th scope="col">Projected</th>
+                <th scope="col">Status</th>
+                <th scope="col">Checks</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of gates(); track g.phase.n) {
+                <tr>
+                  <td>
+                    <b>Gate {{ g.phase.n }}</b>
+                    <span class="st-muted"> {{ g.phase.name }}</span>
+                  </td>
+                  <td class="st-num">{{ g.target }}</td>
+                  <td class="st-num">{{ g.projected }}</td>
+                  <td>
+                    <span class="st-chip" [class]="'st-' + g.standing.tone">{{
+                      g.standing.label
+                    }}</span>
+                  </td>
+                  <td class="st-num">{{ g.checks }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="note st-small st-muted">
+          Phases 1 to 3 hold 585 hours in 23 weeks, a little over 25 a week, so
+          at exactly 25 hours a gate can land 2 to 3 days after its date. That
+          counts as on track; the buffer week absorbs it.
+        </p>
+      </st-fold-card>
+
+      <st-fold-card
+        heading="End date"
+        key="progress:end-date"
+        [summary]="summaries().end"
+      >
+        @let e = ends();
+        <div class="st-kpis">
+          <div class="st-kpi">
+            <b>{{ e.target }}</b
+            ><span>target end, Gate 4</span>
+          </div>
+          <div class="st-kpi">
+            <b>{{ e.plan }}</b
+            ><span>{{ e.planText }}</span>
+          </div>
+          <div class="st-kpi">
+            <b>{{ e.pace }}</b
+            ><span>{{ e.paceText }}</span>
+          </div>
+        </div>
+        <p class="st-small st-muted">
+          End = the day your remaining plan hours run out, plus one week for the
+          exam and catch-up.
+        </p>
+        <h4>How your end date has moved</h4>
+        @if (e.history.length) {
+          <div
+            class="st-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="How your end date has moved, a table"
+          >
+            <table class="st-table">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Projected end</th>
+                  <th scope="col">Against target</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (h of e.history; track h.day) {
+                  <tr>
+                    <td class="st-num">{{ h.day }}</td>
+                    <td class="st-num">{{ h.end }}</td>
+                    <td>{{ h.against }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="st-empty">
+            Each day you log or change something, the projected end is recorded
+            here, so you can see it move.
+          </p>
+        }
+      </st-fold-card>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,437 @@
+// The frame: the verdict and the metro line, the tabs, the toast. The idea
+// is a metro map — four coloured lines, gates as stations, the learner as
+// the train — so the top is quiet type and one bold line.
+
+:host {
+  --st-gutter: max(1rem, 4vw, calc((100vw - 82.5rem) / 2));
+
+  display: block;
+  min-block-size: 100dvh;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font-family: var(--font-family-sans);
+  overflow-x: clip;
+}
+
+h1 {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: clamp(1.625rem, 4vw, 2.375rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.top {
+  padding: var(--space-4) var(--st-gutter) var(--space-2);
+  border-block-end: var(--border-width-hairline) solid
+    var(--color-border-default);
+}
+
+.tophead {
+  display: flex;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+}
+
+.stats {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+
+  @media (width <= 760px) {
+    display: none;
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-100);
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  b {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  small {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// Theme menu
+
+.theme {
+  position: relative;
+  flex: none;
+}
+
+summary {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3) var(--space-4);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-canvas);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    border-color: var(--color-border-control);
+  }
+}
+
+.swirl {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--st-p1) 0 25%,
+    var(--st-p2) 0 50%,
+    var(--st-p3) 0 75%,
+    var(--st-p4) 0
+  );
+}
+
+.pop {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  z-index: var(--z-dropdown);
+  inline-size: min(22.5rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-canvas);
+  box-shadow: var(--shadow-overlay);
+
+  .theme[open] & {
+    animation: pop-in 180ms var(--st-ease);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem) scale(0.98);
+  }
+}
+
+.pop-label {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-semibold);
+
+  &:not(:first-child) {
+    margin-block-start: var(--space-4);
+  }
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+// Each sample wears its own look, so it shows the colours before picking.
+.look {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--color-text-default);
+    box-shadow: inset 0 0 0 1px var(--color-text-default);
+  }
+}
+
+.look-sample {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  block-size: 2.25rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+
+  em {
+    font-style: normal;
+    font-weight: 800;
+  }
+
+  i {
+    flex: 1;
+    block-size: 0.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-default);
+  }
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+
+  button {
+    flex: 1 1 auto;
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-3);
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-200);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-text-default);
+      background: var(--color-text-default);
+      color: var(--color-bg-canvas);
+    }
+  }
+}
+
+.motion {
+  margin-block-start: var(--space-3);
+}
+
+.pop-note {
+  margin: var(--space-2) 0 0;
+}
+
+// Verdict and line
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin-block-start: var(--space-3);
+}
+
+.endline b {
+  white-space: nowrap;
+}
+
+.sync {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-text-default);
+    text-decoration: underline;
+  }
+}
+
+.sync-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+
+  [data-status='synced'] & {
+    background: var(--color-success-default);
+  }
+
+  [data-status='syncing'] & {
+    background: var(--color-accent-default);
+  }
+
+  [data-status='attention'] &,
+  [data-status='removed'] & {
+    background: var(--color-warning-default);
+  }
+}
+
+st-metro {
+  margin-block-start: var(--space-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+
+  i {
+    display: inline-block;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    margin-inline-end: var(--space-1);
+    border-radius: 50%;
+    vertical-align: -0.0625rem;
+  }
+}
+
+.k-you {
+  background: var(--color-text-default);
+}
+
+.k-plan {
+  border: 2px solid var(--color-text-default);
+}
+
+// Tabs: ink fills the current one. On a phone they sit at the bottom, in
+// reach of the thumb.
+
+.tabs {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--st-gutter);
+  border-block-end: var(--border-width-hairline) solid
+    var(--color-border-default);
+  background: var(--color-bg-canvas);
+
+  a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: 9.5rem;
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    transition:
+      color 250ms var(--st-ease),
+      background-color 250ms var(--st-ease);
+
+    &:hover {
+      color: var(--color-text-default);
+    }
+
+    &.active {
+      background: var(--color-text-default);
+      color: var(--color-bg-canvas);
+    }
+  }
+
+  @media (width <= 600px) {
+    position: fixed;
+    inset: auto 0 0;
+    gap: 0.125rem;
+    padding: var(--space-1) var(--space-1) var(--space-2);
+    border-block: var(--border-width-hairline) solid var(--color-border-default)
+      0;
+
+    a {
+      max-inline-size: none;
+      padding-inline: 0.0625rem;
+      font-size: var(--font-size-100);
+    }
+  }
+}
+
+main {
+  padding: var(--space-5) var(--st-gutter) var(--space-9);
+
+  &:focus {
+    outline: none;
+  }
+
+  @media (width <= 600px) {
+    padding-block-end: 7rem;
+  }
+}
+
+// The toast: what just happened, with Undo when it can be undone.
+
+.toast {
+  position: fixed;
+  inset-block-end: var(--space-5);
+  inset-inline-start: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  max-inline-size: calc(100vw - 2rem);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-inverse);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-overlay);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 1rem);
+  transition:
+    opacity 200ms var(--st-ease),
+    transform 200ms var(--st-ease);
+
+  &.on {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+
+  &:empty {
+    padding: 0;
+  }
+
+  button {
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-3);
+    border: var(--border-width-hairline) solid currentcolor;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  @media (width <= 600px) {
+    inset-block-end: 5.25rem;
+  }
+}
+
+:host-context([dir='rtl']) .toast {
+  transform: translate(50%, 1rem);
+
+  &.on {
+    transform: translate(50%, 0);
+  }
+}
