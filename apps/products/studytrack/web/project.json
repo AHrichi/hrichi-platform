@@ -98,6 +98,15 @@
         }
       }
     },
+    "lighthouse": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "lhci autorun --config=apps/products/studytrack/web/lighthouserc.json"
+        ],
+        "parallel": false
+      }
+    },
     "deploy": {
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
