@@ -136,7 +136,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 - The e2e forces reduced motion for axe: a view fading in measures as low contrast.
 - In this cloud sandbox, Playwright's Chromium build differed from the installed one, so the runs used a symlinked browser folder (`PLAYWRIGHT_BROWSERS_PATH`). CI installs its own.
-- **Port and ADR clash with Gabes Adventure.** The unmerged branch `claude/gabes-adventure-arch-review-3e5668` also uses port **4316** (`product-gabes-ops`) and **ADR-0034** (`0034-gabes-adventure.md`). Whichever merges second must take a new port (and update e2e, `lighthouserc.json`, `sync-edge` origins, the catalog's dev URL) and a new ADR number. The owner decides which. Both apps on one port also share `localStorage` locally, which is how the language bug above showed.
+- **Port and ADR clash with Gabes Adventure: decided.** The unmerged branch `claude/gabes-adventure-arch-review-3e5668` also used port **4316** (`product-gabes-ops`) and **ADR-0034** (`0034-gabes-adventure.md`). **The owner decided on 2026-12-08 that Study Track keeps both.** Gabes Adventure moves to the next free ones: ADR-0035 and port 4317 (free on every branch on 2026-12-08). That change belongs on the Gabes branch, not here. Both apps on one port also shared `localStorage` locally, which is how the language bug above showed.
 - The e2e's `webServer` reuses anything already on :4316. Stop a preview server first, or the tests run against an old build.
 - The service worker caches the app in the browser pane: after a rebuild, unregister it (or use a fresh context) before judging a change.
 - The study plan's dates are fixed in `dates.ts` (`START`, `TARGET_END`). The tests that depend on dates use explicit days, not the real date.
@@ -145,8 +145,11 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 1. **The owner reviews `feat/studytrack`**, then opens a PR. Merging deploys the app and the new `sync-edge` config.
 2. **On two real devices**, turn on sync on one, link the other from Plan → Your devices, and check that a session logged on the phone shows on the laptop.
-3. **Settle the port and ADR clash with the Gabes branch** (§5) before merging either.
-4. **The owner's calls:**
+3. **On the Gabes branch:** renumber its ADR to 0035 and move it to port 4317 (§5). Study Track keeps 4316 and ADR-0034 and needs no change.
+4. **Not built yet** (found 2026-12-08):
+   - a new-version notice: there is no `SwUpdate`, so an installed copy keeps the old version until every tab is closed (SerraCalc has one);
+   - the home page's project graph: `product-studytrack` is a node but not a link (`nodeLinks` in `libs/three/constellation/src/lib/view.ts` and the label in `constellation-figure.ts`); it could point at the standalone app, as `design-system` does.
+5. **The owner's calls:**
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;
    - Learn's performance (78–80): its long material list is most of the blocking time.
