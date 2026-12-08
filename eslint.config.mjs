@@ -194,6 +194,16 @@ export default [
                 'scope:design-system',
               ],
             },
+            // Study Track, the study plan tracker (ADR-0034).
+            {
+              sourceTag: 'scope:product-studytrack',
+              onlyDependOnLibsWithTags: [
+                'scope:product-studytrack',
+                'scope:shared',
+                'scope:platform',
+                'scope:design-system',
+              ],
+            },
             // The Learning Engine (ADR-0024): its own scope, like a product.
             {
               sourceTag: 'scope:learning',
@@ -241,6 +251,7 @@ export default [
                 'scope:shared',
                 'scope:product-serracalc',
                 'scope:product-lasertag',
+                'scope:product-studytrack',
               ],
             },
             // The API shares only contracts with the browser apps (ADR-0010).

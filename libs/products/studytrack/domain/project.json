@@ -1,0 +1,9 @@
+{
+  "name": "product-studytrack-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/studytrack/domain/src",
+  "prefix": "st",
+  "projectType": "library",
+  "tags": ["scope:product-studytrack", "type:domain", "runtime:agnostic"],
+  "targets": {}
+}
