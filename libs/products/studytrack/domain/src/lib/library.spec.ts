@@ -112,7 +112,7 @@ describe('studyLmFocus', () => {
     const state = blankState();
     state.logs.push({ id: 'a', d: '2026-12-08', s: 1, h: 2.5, n: '', at: 1 });
     const focus = studyLmFocus(state, 1, { current: fluent, page: 42 });
-    expect(focus).toContain('skill #1 of 34, "Python for backend"');
+    expect(focus).toContain('skill 1 of 35 in my plan, "Python for backend"');
     expect(focus).toContain('phase 1, Backend core');
     expect(focus).toContain('about 30 hours; I have logged 2.5 h so far');
     expect(focus).toContain('By the end I must be able to:');

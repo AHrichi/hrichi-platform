@@ -2,28 +2,29 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-09 (sixth session).
+Last updated 2026-12-09 (seventh session).
 
 **On `main`:**
 
 - the app, its sync, its tests, the portfolio card and the first library, from [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62);
 - library 2, from [PR #63](https://github.com/AHrichi/hrichi-platform/pull/63) (merge commit `f25663b`, 2026-12-08): one study session, the Study view, the fuller reader, video resume and detailed StudyLM notes;
-- the premium PDF reader, from [PR #64](https://github.com/AHrichi/hrichi-platform/pull/64) (merge commit `d65f604`, 2026-12-09): continuous pages, thumbnails, highlights, notes, bookmarks, search, read aloud (ADR-0036's second amendment).
+- the premium PDF reader, from [PR #64](https://github.com/AHrichi/hrichi-platform/pull/64) (merge commit `d65f604`, 2026-12-09): continuous pages, thumbnails, highlights, notes, bookmarks, search, read aloud (ADR-0036's second amendment);
+- the immersive reader, from [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65) (merge commit `241c40c`, 2026-12-09): full screen like ReadEra, a tap for the bars, sheets, a page slider (ADR-0036's third amendment).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `feat/studytrack-reader-immersive`, in [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65), not merged:** the reader made immersive, like the ReadEra app the owner uses (ADR-0036's third amendment):
+**On the branch `feat/studytrack-system-design`, not merged and with no PR yet:** system design as a fundamental (ADR-0034's amendment):
 
-- the book fills the screen, edge to edge on a phone; the app's header and tabs step aside on `/read/…`;
-- a tap on the page shows or hides a top bar (back, title, the chapter you're in, page; read aloud, search, contents, settings, more) and a bottom bar (page box, page slider, bookmark, Back, timer, thumbnails);
-- the panels open as a bottom sheet on a phone and a drawer on a wide screen;
-- page by page, a tap near either edge turns the page.
+- a new skill, **#35 System design fundamentals**, 15 h, studied at the end of phase 1, after #8 and before #9. Its number is new, but `STUDY_ORDER` schedules skills phase by phase;
+- the owner's own System Design course (44 lessons, on the portfolio) as a material for #35 and #20;
+- three milestones for #35 and one more for #20, appended to `MILESTONES`;
+- #35 on the never-drop list. The plan's skills now add up to 900 h against the 885 h of the calendar.
 
 Don't open a PR or merge without the owner.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack-reader-immersive`, from `main` at `d65f604` (PR #64's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/studytrack-system-design`, from `main` at `241c40c` (PR #65's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -80,7 +81,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**         |
 | StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
 | Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
-| Immersive reader: tap bars, sheets, slider       | **Built, tested, in PR #65**          |
+| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**         |
+| System design: skill #35, course, study order    | **Built, tested, on the branch**      |
 
 **Verified (2026-12-08):**
 
@@ -211,7 +213,16 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - In the browser pane at 375 px and 1280 px with a 20-page book: edge-to-edge pages, tap to hide and show, the Contents sheet, the drawer between the bars.
 - Lint, strict stylelint, prettier and the build.
 
+**Verified in the seventh session (2026-12-09), system design in the plan:**
+
+- Unit tests: domain 46 (adds #35's place in `STUDY_ORDER`, its schedule between #8 and #9, its milestones, material and never-drop), feature 44. Lint and the build.
+- E2e 12 of 12, with no retries.
+- The cost, from 9 December with an empty tracker: the projected end moves from 19 August (3 days early) to 24 August (2 days late), and the phase 1 gate from 4 to 9 February. Setting 26 hours a week in Plan absorbs it.
+
 **Not verified yet:**
+
+- **System design in the plan:**
+  - a device still on the old version ignores #35's records (they fail its `isSkill` check) and may not fetch them again after it updates. Update both devices before logging #35.
 
 - **The immersive reader:**
   - on a real phone: the tap timing (it waits 220 ms so a double tap can select a word), the safe-area padding under a notch, and the swipe and edge taps page by page;
@@ -290,20 +301,21 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65)** on a phone and a laptop, compares it with ReadEra, and decides whether to merge. Merging deploys Study Track only.
-2. **Try the reader with a real book**, on the laptop and the phone:
+1. **The owner reviews `feat/studytrack-system-design`** and says whether to open a PR. Merging deploys Study Track only. Then, in the app, decide how to absorb the 15 hours: 26 hours a week, or a smaller estimate elsewhere.
+2. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
+3. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
    - read aloud for a page or two;
    - pinch to zoom on the phone;
    - search a long book, and time it.
-3. **Still open from library 2,** on the deployed app:
+4. **Still open from library 2,** on the deployed app:
    - a YouTube video picks up where you stopped (look at `WatchScreen.listen` if not);
    - the detailed notes give a better StudyLM roadmap.
-4. **Next ideas for the reader, if the owner wants them:**
+5. **Next ideas for the reader, if the owner wants them:**
    - ink (drawing) on a page;
    - a reading-time estimate per chapter;
    - syncing highlights and notes. They quote the book, so today they stay on the device (ADR-0036); syncing them would need the owner's decision.
-5. **The owner's calls** (unchanged):
+6. **The owner's calls** (unchanged):
    - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;

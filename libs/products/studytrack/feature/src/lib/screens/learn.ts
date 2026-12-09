@@ -30,6 +30,8 @@ import {
   SKILLS,
   skillMaterials,
   START,
+  STUDY_ORDER,
+  studyRank,
   TARGET_END,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
@@ -262,12 +264,12 @@ export class LearnScreen {
     }
     const skills = Object.keys(hours)
       .map(Number)
-      .sort((p, q) => p - q);
+      .sort((p, q) => studyRank(p) - studyRank(q));
     const total = skills.reduce(
       (s, n) => s + hours[n].logged + hours[n].planned,
       0,
     );
-    const finishing = SKILLS.map((s) => s.n).filter((n) => {
+    const finishing = STUDY_ORDER.map((s) => s.n).filter((n) => {
       const e = state.done[n] ? model.doneDay[n] : model.plan.end[n];
       return e !== undefined && e >= a && e < b;
     });

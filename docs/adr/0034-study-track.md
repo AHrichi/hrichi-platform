@@ -91,3 +91,18 @@ The outbox comes from a diff of the records before and after each change (`chang
   - Domain (21): data integrity, the 885-hour plan, the model, odds, backups and records.
   - Feature (16): the local store and outbox, actions, and the screens through the router.
   - E2e (5): two browser contexts as two devices against the real `SyncService`, linking by code and by link, plus persistence, backup restore, and axe at phone and laptop width in light and dark with no sideways scroll or CSP errors.
+
+## Amendment, 2026-12-09: system design as a fundamental
+
+The plan had system design only as #20, "System design for AI apps", 30 h in phase 3. The owner wants it as a fundamental, learned early. They chose to add hours rather than cut another skill.
+
+- **A new skill, #35 "System design fundamentals"**, 15 h in phase 1. It is studied from the owner's own System Design course on the portfolio: Foundations, Scaling, and Data & Storage. Its milestones:
+  - those three modules with their quizzes;
+  - the phase 1 API sized on paper;
+  - two Design Lab challenges.
+
+  The rest of the course goes to #20, with one more milestone. #35 joins the never-drop list.
+
+- **Numbers stay put.** Logs, estimates, done days and sync records are keyed by a skill's number, so #35 takes the next number and is appended to `SKILLS`. `STUDY_ORDER` (phase by phase, then by number) is what the schedule, the current skill and "next in my plan" follow, so #35 is studied after #8 and before #9. `MILESTONES` stays append-only.
+- **The cost:** the skills now add up to 900 h, against the 885 h of the calendar at 25 hours a week. From 9 December with an empty tracker, the projected end moves 5 days later, to 24 August, two days past the target, and each gate about 5 days later. 26 hours a week absorbs it. The calendar (`BASE_HOURS`) is unchanged.
+- An older app version rejects #35's records (`isSkill` allows 1 to 34 there), so both devices should be updated before logging #35.

@@ -15,6 +15,7 @@ import {
   plural,
   skillMaterials,
   START,
+  studyRank,
   weekOf,
   WEEKS,
   weekStart,
@@ -191,7 +192,7 @@ export class WeekScreen {
         empty: model.capacity(d) > 0 && d < today ? 'Nothing logged' : 'Rest',
       };
     });
-    const skills = [...used].sort((a, b) => a - b);
+    const skills = [...used].sort((a, b) => studyRank(a) - studyRank(b));
     const all = allMaterials(state);
     const seen = new Set<string>();
     const applications = state.apps.filter((a) => {

@@ -8,7 +8,7 @@ import {
   weekOf,
   WEEKS,
 } from './dates';
-import { PHASES, SKILLS } from './plan.data';
+import { PHASES, SKILLS, STUDY_ORDER } from './plan.data';
 import type { LogEntry, TrackState } from './state';
 
 /** Hours of one skill on one day. */
@@ -32,8 +32,8 @@ export function baseHours(day: number): number {
 }
 
 /**
- * Lays each skill's remaining hours onto the days from `today`, in skill
- * order, at `capacity` hours a day. `usedToday` is already logged today.
+ * Lays each skill's remaining hours onto the days from `today`, in study
+ * order (STUDY_ORDER), at `capacity` hours a day. `usedToday` is already logged today.
  */
 export function fill(
   remaining: Readonly<Record<number, number>>,
@@ -44,7 +44,7 @@ export function fill(
   const alloc: Record<number, Slot[]> = {};
   const end: Record<number, number> = {};
   const queue: [number, number][] = [];
-  for (const s of SKILLS) {
+  for (const s of STUDY_ORDER) {
     if ((remaining[s.n] ?? 0) > 1e-9) queue.push([s.n, remaining[s.n]]);
   }
   let i = 0;
@@ -292,7 +292,7 @@ export function lateness(daysLate: number | null): string {
 
 /** The first skill with hours left, or null when every one is done. */
 export function currentSkill(model: TrackModel): number | null {
-  return SKILLS.find((s) => model.remaining[s.n] > 0)?.n ?? null;
+  return STUDY_ORDER.find((s) => model.remaining[s.n] > 0)?.n ?? null;
 }
 
 /** Plan hours done in a phase, and its total. */
