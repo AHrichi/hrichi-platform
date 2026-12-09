@@ -13,7 +13,7 @@ Last updated 2026-12-09 (seventh session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `feat/studytrack-system-design`, not merged and with no PR yet:** system design as a fundamental (ADR-0034's amendment):
+**On the branch `feat/studytrack-system-design`, in [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66), not merged:** system design as a fundamental (ADR-0034's amendment):
 
 - a new skill, **#35 System design fundamentals**, 15 h, studied at the end of phase 1, after #8 and before #9. Its number is new, but `STUDY_ORDER` schedules skills phase by phase;
 - the owner's own System Design course (44 lessons, on the portfolio) as a material for #35 and #20;
@@ -82,7 +82,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
 | Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
 | Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**         |
-| System design: skill #35, course, study order    | **Built, tested, on the branch**      |
+| System design: skill #35, course, study order    | **Built, tested, in PR #66**          |
 
 **Verified (2026-12-08):**
 
@@ -301,7 +301,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack-system-design`** and says whether to open a PR. Merging deploys Study Track only. Then, in the app, decide how to absorb the 15 hours: 26 hours a week, or a smaller estimate elsewhere.
+1. **The owner reviews [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66)** and decides whether to merge. Merging deploys Study Track only. Then, in the app, decide how to absorb the 15 hours: 26 hours a week, or a smaller estimate elsewhere.
 2. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
 3. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
