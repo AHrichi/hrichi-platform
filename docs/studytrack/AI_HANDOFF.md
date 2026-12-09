@@ -12,7 +12,7 @@ Last updated 2026-12-09 (sixth session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `feat/studytrack-reader-immersive`, not merged and with no PR yet:** the reader made immersive, like the ReadEra app the owner uses (ADR-0036's third amendment):
+**On the branch `feat/studytrack-reader-immersive`, in [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65), not merged:** the reader made immersive, like the ReadEra app the owner uses (ADR-0036's third amendment):
 
 - the book fills the screen, edge to edge on a phone; the app's header and tabs step aside on `/read/…`;
 - a tap on the page shows or hides a top bar (back, title, the chapter you're in, page; read aloud, search, contents, settings, more) and a bottom bar (page box, page slider, bookmark, Back, timer, thumbnails);
@@ -80,7 +80,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**         |
 | StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
 | Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
-| Immersive reader: tap bars, sheets, slider       | **Built, tested, on the branch**      |
+| Immersive reader: tap bars, sheets, slider       | **Built, tested, in PR #65**          |
 
 **Verified (2026-12-08):**
 
@@ -290,7 +290,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack-reader-immersive`** on a phone and a laptop, compares it with ReadEra, and says whether to open a PR. Merging deploys Study Track only.
+1. **The owner reviews [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65)** on a phone and a laptop, compares it with ReadEra, and decides whether to merge. Merging deploys Study Track only.
 2. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
    - read aloud for a page or two;
