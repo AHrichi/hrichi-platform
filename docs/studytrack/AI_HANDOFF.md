@@ -2,31 +2,28 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-09 (fifth session).
+Last updated 2026-12-09 (sixth session).
 
 **On `main`:**
 
 - the app, its sync, its tests, the portfolio card and the first library, from [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62);
-- library 2, from [PR #63](https://github.com/AHrichi/hrichi-platform/pull/63) (merge commit `f25663b`, 2026-12-08): one study session, the Study view, the fuller reader, video resume and detailed StudyLM notes.
+- library 2, from [PR #63](https://github.com/AHrichi/hrichi-platform/pull/63) (merge commit `f25663b`, 2026-12-08): one study session, the Study view, the fuller reader, video resume and detailed StudyLM notes;
+- the premium PDF reader, from [PR #64](https://github.com/AHrichi/hrichi-platform/pull/64) (merge commit `d65f604`, 2026-12-09): continuous pages, thumbnails, highlights, notes, bookmarks, search, read aloud (ADR-0036's second amendment).
 
-Both deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
+All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `feat/studytrack-reader`, not merged and with no PR yet:** a premium PDF reader (ADR-0036's second amendment):
+**On the branch `feat/studytrack-reader-immersive`, in [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65), not merged:** the reader made immersive, like the ReadEra app the owner uses (ADR-0036's third amendment):
 
-- continuous, lazily drawn pages, or page by page, one or two across;
-- thumbnails, page labels, rotation and reading themes;
-- highlights in four colours, with notes, plus bookmarks and Markdown export, all kept on the device;
-- search with match case, whole words, a counter, and next and previous;
-- read aloud;
-- Back after a jump;
-- pinch and Ctrl+wheel zoom;
-- a shortcuts dialog.
+- the book fills the screen, edge to edge on a phone; the app's header and tabs step aside on `/read/…`;
+- a tap on the page shows or hides a top bar (back, title, the chapter you're in, page; read aloud, search, contents, settings, more) and a bottom bar (page box, page slider, bookmark, Back, timer, thumbnails);
+- the panels open as a bottom sheet on a phone and a drawer on a wide screen;
+- page by page, a tap near either edge turns the page.
 
 Don't open a PR or merge without the owner.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack-reader`, from `main` at `f25663b` (PR #63's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/studytrack-reader-immersive`, from `main` at `d65f604` (PR #64's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -82,7 +79,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                   |
 | Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**         |
 | StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
-| Premium reader: pages, marks, search, aloud      | **Built, tested, on the branch**      |
+| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
+| Immersive reader: tap bars, sheets, slider       | **Built, tested, in PR #65**          |
 
 **Verified (2026-12-08):**
 
@@ -202,7 +200,23 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - nothing overflows sideways on a phone.
 - Lint, strict stylelint, `check:zoneless`, prettier and the build. `export-graph.mjs`: no change.
 
+**Verified in the sixth session (2026-12-09), the immersive reader:**
+
+- Unit tests: feature 44 (adds `sectionAt`, the chapter a page is in), domain 43.
+- End to end, 12 of 12, with no retries; the two reader tests also passed three times each with `--repeat-each 3 --retries 0`:
+  - on `/read/…` the app's tabs are gone; the top bar names the chapter;
+  - a tap on the page hides the bars and Escape brings them back;
+  - the page slider goes to a page; Next page, the Study session sheet and its Log;
+  - Notes from the More menu, Reading settings, and the old checks (highlights, search, thumbnails, themes, links), axe-clean at 1280 px and 390 px.
+- In the browser pane at 375 px and 1280 px with a 20-page book: edge-to-edge pages, tap to hide and show, the Contents sheet, the drawer between the bars.
+- Lint, strict stylelint, prettier and the build.
+
 **Not verified yet:**
+
+- **The immersive reader:**
+  - on a real phone: the tap timing (it waits 220 ms so a double tap can select a word), the safe-area padding under a notch, and the swipe and edge taps page by page;
+  - the chapter name on a real book with a deep outline (the test book has three chapters);
+  - right to left: the edge taps turn the other way, untested.
 
 - **The premium reader:**
   - read aloud with a real voice (`speechSynthesis` isn't in the tests);
@@ -276,7 +290,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack-reader`**, and says whether to open a PR. Merging deploys Study Track only.
+1. **The owner reviews [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65)** on a phone and a laptop, compares it with ReadEra, and decides whether to merge. Merging deploys Study Track only.
 2. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
    - read aloud for a page or two;

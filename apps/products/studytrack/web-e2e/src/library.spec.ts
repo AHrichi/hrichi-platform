@@ -53,6 +53,11 @@ const sheet = (page: Page, n: number) => {
     },
   };
 };
+/** Opens the reader's More menu and picks an item. */
+const more = async (page: Page, item: RegExp) => {
+  await page.locator('st-read .menu > summary').click();
+  await page.getByRole('button', { name: item }).click();
+};
 /** A page of the book, wherever the reader is. */
 const sheetAt = (page: Page, n: number) =>
   page.getByRole('group', { name: `Page ${n}`, exact: true });
@@ -68,8 +73,16 @@ test.describe('Study Track, the library', () => {
     await page.locator('st-read input[type=file]').setInputFiles(PDF);
 
     await sheet(page, 1).toContainText('Study Track test page 1');
-    await page.getByRole('button', { name: 'Next' }).click();
+    // Like a reading app, the book fills the screen: no header, no tabs.
+    await expect(page.getByRole('navigation', { name: 'Views' })).toHaveCount(
+      0,
+    );
+    await page.getByRole('button', { name: 'Next page' }).click();
     await sheet(page, 2).toContainText('Chapter 2');
+    // The top bar names the chapter you're in.
+    await expect(page.locator('st-read .where-line')).toContainText(
+      'Chapter 2',
+    );
     await page.keyboard.press('ArrowRight');
     await sheet(page, 3).toContainText('Study Track test page 3');
 
@@ -77,6 +90,7 @@ test.describe('Study Track, the library', () => {
     await page.clock.fastForward(2000);
     await page.reload();
     await sheet(page, 3).toContainText('Study Track test page 3');
+    await page.locator('st-read .menu > summary').click();
     const studyLm = new URL(
       (await page
         .getByRole('link', { name: /Study in StudyLM/ })
@@ -89,6 +103,8 @@ test.describe('Study Track, the library', () => {
     const focus = studyLm.searchParams.getAll('focus').join('');
     expect(focus).toContain('By the end I must be able to:');
     expect(focus).toContain('at page 3');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('st-read .menu')).not.toHaveAttribute('open');
 
     // The book's contents, its own links, and a search across it.
     await page.getByRole('button', { name: 'Contents' }).click();
@@ -127,8 +143,27 @@ test.describe('Study Track, the library', () => {
     await page.keyboard.press('End');
     await sheet(page, 3).toContainText('Study Track test page 3');
 
+    // A tap on the page puts the bars away; Escape brings them back.
+    await page
+      .locator('#read-side')
+      .getByRole('button', { name: 'Close' })
+      .click();
+    const reader = page.locator('st-read .reader');
+    await page
+      .locator('st-read .stage')
+      .click({ position: { x: 200, y: 300 } });
+    await expect(reader).not.toHaveClass(/\bchrome\b/);
+    await page.keyboard.press('Escape');
+    await expect(reader).toHaveClass(/\bchrome\b/);
+    // The slider at the bottom goes to a page.
+    await page.getByRole('slider', { name: 'Go to page' }).fill('2');
+    await sheet(page, 2).toContainText('Chapter 2');
+    await page.keyboard.press('End');
+    await sheet(page, 3).toContainText('Study Track test page 3');
+
     // Opening the book started the timer: five minutes, logged on its
     // skill with the pages read.
+    await page.getByRole('button', { name: /^Study session/ }).click();
     const log = page.locator('st-study-panel').getByRole('button', {
       name: /^Log/,
     });
@@ -168,7 +203,7 @@ test.describe('Study Track, the library', () => {
     await sheet(page, 1).toContainText('Study Track test page 1');
 
     // Select a sentence, highlight it green from the tools beside it.
-    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Next page' }).click();
     await sheet(page, 2).toContainText('Chapter 2');
     await sheetAt(page, 2)
       .locator('.text-layer span', {
@@ -191,7 +226,7 @@ test.describe('Study Track, the library', () => {
     ).toHaveAttribute('aria-pressed', 'true');
 
     // The Notes panel lists them; a note sticks to the highlight.
-    await page.getByRole('button', { name: /^Notes/ }).click();
+    await more(page, /^Notes and bookmarks/);
     await expect(page.locator('.side .quote')).toHaveText(
       'Chapter 2: a sentence you can select.',
     );
@@ -217,7 +252,7 @@ test.describe('Study Track, the library', () => {
     await page.reload();
     await sheet(page, 2).toContainText('Chapter 2');
     await expect(sheetAt(page, 2).locator('.mark-green')).toHaveCount(1);
-    await page.getByRole('button', { name: /^Notes/ }).click();
+    await more(page, /^Notes and bookmarks/);
     await expect(note).toHaveValue('The key sentence.');
 
     // Search steps through the matches, Enter and Shift+Enter.
@@ -246,16 +281,16 @@ test.describe('Study Track, the library', () => {
     await axe(page, 'read, with thumbnails');
 
     // Page by page, two across, at night; kept for next time.
-    await page.getByText('View', { exact: true }).click();
+    await page.getByRole('button', { name: 'Reading settings' }).click();
     await page.getByRole('radio', { name: 'Page by page' }).click();
     await expect(page.locator('st-pdf-page')).toHaveCount(1);
     await page.getByRole('radio', { name: 'Two pages' }).click();
     await expect(page.locator('st-pdf-page')).toHaveCount(2);
     await page.getByRole('radio', { name: 'Night' }).click();
-    await expect(page.locator('st-read .body')).toHaveClass(/theme-night/);
+    await expect(page.locator('st-read .reader')).toHaveClass(/theme-night/);
     await page.reload();
     await expect(page.locator('st-pdf-page')).toHaveCount(2);
-    await expect(page.locator('st-read .body')).toHaveClass(/theme-night/);
+    await expect(page.locator('st-read .reader')).toHaveClass(/theme-night/);
 
     // ? lists the keys.
     await page.locator('st-read .stage').focus();
@@ -268,7 +303,7 @@ test.describe('Study Track, the library', () => {
 
     // On a phone too.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: /^Notes/ }).click();
+    await more(page, /^Notes and bookmarks/);
     await axe(page, 'read on a phone, with notes');
     expect(csp).toEqual([]);
     await context.close();

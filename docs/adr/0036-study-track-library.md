@@ -160,3 +160,17 @@ Matches are boxed exactly over their words, measured from pdf.js's text layer. E
 - signing PDFs;
 - saving marks into the PDF file itself;
 - OCR for scanned books. A scanned book has no text to search or select, and the reader says so.
+
+## Amendment, 2026-12-09: an immersive reader
+
+The owner reads with the ReadEra app and wanted the same feel. The reader keeps everything from the amendment above and changes its frame:
+
+- **The book fills the screen.** On `/read/…` the app's header and tabs step aside (`StudyShell.reading`). On a phone the pages run edge to edge with a thin line between them; on a wide screen they keep a small margin.
+- **A tap shows or hides the bars**, which float over the page:
+  - the top bar: back to Learn, the title, the chapter you're in and the page; read aloud, search, contents, reading settings, and a More menu (notes and bookmarks, thumbnails, the study session, StudyLM, hiding the browser, shortcuts);
+  - the bottom bar: the page box, a slider across the book, Back after a jump, bookmark, the session timer and thumbnails.
+- Scrolling on puts the bars away. Escape shows and hides them, and they come back whenever one of their buttons takes the focus, so a keyboard never loses them.
+- A tap waits 220 ms, so a double tap still selects a word. Page by page, a tap near either edge turns the page, like a swipe.
+- **The panels** open as a sheet from the bottom on a phone, and as a drawer between the bars on a wide screen. A tap on the page or Escape closes them.
+- The chapter name is the last heading of the book's outline that starts on or before the page you're on (`sectionAt`).
+- The icons are the reader's own inline SVGs (`ReaderIcon`), always decorative: each button carries its name.

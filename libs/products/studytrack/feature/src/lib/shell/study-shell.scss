@@ -376,6 +376,11 @@ main {
   @media (width <= 600px) {
     padding-block-end: 7rem;
   }
+
+  // The reader fills the screen and pads itself.
+  &.reading {
+    padding: 0;
+  }
 }
 
 // The toast: what just happened, with Undo when it can be undone.
