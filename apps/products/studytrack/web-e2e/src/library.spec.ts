@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
@@ -40,8 +41,21 @@ async function axe(page: Page, label: string): Promise<void> {
   ).toEqual([]);
 }
 
-const sheet = (page: Page, n: number) =>
-  page.getByRole('region', { name: `Page ${n} of 3` });
+/** A page of the book, once the reader is on it. */
+const sheet = (page: Page, n: number) => {
+  const where = page.locator('st-read .where input');
+  return {
+    toContainText: async (text: string) => {
+      await expect(where).toHaveValue(String(n));
+      await expect(
+        page.getByRole('group', { name: `Page ${n}`, exact: true }),
+      ).toContainText(text);
+    },
+  };
+};
+/** A page of the book, wherever the reader is. */
+const sheetAt = (page: Page, n: number) =>
+  page.getByRole('group', { name: `Page ${n}`, exact: true });
 
 test.describe('Study Track, the library', () => {
   test('reads a PDF kept on this device, comes back to the page, and logs the reading', async ({
@@ -53,16 +67,16 @@ test.describe('Study Track, the library', () => {
     await expect(page.getByText("isn't on this device")).toBeVisible();
     await page.locator('st-read input[type=file]').setInputFiles(PDF);
 
-    await expect(sheet(page, 1)).toContainText('Study Track test page 1');
+    await sheet(page, 1).toContainText('Study Track test page 1');
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(sheet(page, 2)).toContainText('Chapter 2');
+    await sheet(page, 2).toContainText('Chapter 2');
     await page.keyboard.press('ArrowRight');
-    await expect(sheet(page, 3)).toContainText('Study Track test page 3');
+    await sheet(page, 3).toContainText('Study Track test page 3');
 
     // The page is remembered (and synced) once you stay on it a moment.
     await page.clock.fastForward(2000);
     await page.reload();
-    await expect(sheet(page, 3)).toContainText('Study Track test page 3');
+    await sheet(page, 3).toContainText('Study Track test page 3');
     const studyLm = new URL(
       (await page
         .getByRole('link', { name: /Study in StudyLM/ })
@@ -79,16 +93,27 @@ test.describe('Study Track, the library', () => {
     // The book's contents, its own links, and a search across it.
     await page.getByRole('button', { name: 'Contents' }).click();
     await page.getByRole('button', { name: 'Chapter 1' }).click();
-    await expect(sheet(page, 1)).toContainText('Study Track test page 1');
+    await sheet(page, 1).toContainText('Study Track test page 1');
+    // The page's links: over the page, and listed in Contents.
+    const pageOne = page.locator('st-pdf-page[data-page="1"]');
     await expect(
-      page.getByRole('link', {
+      pageOne.getByRole('link', {
         name: 'https://docs.python.org/3/ (opens in a new tab)',
       }),
     ).toHaveAttribute('href', 'https://docs.python.org/3/');
-    await page
+    const side = page.locator('st-read .side');
+    await expect(
+      side.getByRole('link', {
+        name: 'https://docs.python.org/3/ (opens in a new tab)',
+      }),
+    ).toHaveAttribute('href', 'https://docs.python.org/3/');
+    await expect(
+      side.getByRole('button', { name: 'Go to p. 3' }),
+    ).toBeVisible();
+    await pageOne
       .getByRole('button', { name: 'Go to the linked place in the book' })
       .click();
-    await expect(sheet(page, 3)).toContainText('Study Track test page 3');
+    await sheet(page, 3).toContainText('Study Track test page 3');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page
       .getByRole('searchbox', { name: 'Words to find' })
@@ -96,11 +121,11 @@ test.describe('Study Track, the library', () => {
     await page.getByRole('button', { name: 'Find' }).click();
     await expect(page.getByText('3 matches on 3 pages.')).toBeVisible();
     await page.getByRole('button', { name: /^p\. 2 / }).click();
-    await expect(sheet(page, 2)).toContainText('Chapter 2');
-    await expect(page.locator('.text-layer .hit')).not.toHaveCount(0);
+    await sheet(page, 2).toContainText('Chapter 2');
+    await expect(page.locator('.hit-box')).not.toHaveCount(0);
     await axe(page, 'read, with search');
     await page.keyboard.press('End');
-    await expect(sheet(page, 3)).toContainText('Study Track test page 3');
+    await sheet(page, 3).toContainText('Study Track test page 3');
 
     // Opening the book started the timer: five minutes, logged on its
     // skill with the pages read.
@@ -130,6 +155,121 @@ test.describe('Study Track, the library', () => {
       .first()
       .click();
     await expect(read).toHaveCount(0);
+    expect(csp).toEqual([]);
+    await context.close();
+  });
+
+  test('highlights, notes and bookmarks stay with the book; search steps; thumbnails, layouts and themes', async ({
+    browser,
+  }) => {
+    const { context, page, csp } = await device(browser);
+    await page.goto('/read/fluent');
+    await page.locator('st-read input[type=file]').setInputFiles(PDF);
+    await sheet(page, 1).toContainText('Study Track test page 1');
+
+    // Select a sentence, highlight it green from the tools beside it.
+    await page.getByRole('button', { name: 'Next' }).click();
+    await sheet(page, 2).toContainText('Chapter 2');
+    await sheetAt(page, 2)
+      .locator('.text-layer span', {
+        hasText: 'Chapter 2: a sentence you can select.',
+      })
+      .selectText();
+    await page
+      .getByRole('toolbar', { name: 'Selected text' })
+      .getByRole('button', { name: 'Highlight green' })
+      .click();
+    await expect(sheetAt(page, 2).locator('.mark-green')).toHaveCount(1);
+    await expect(
+      page.getByRole('toolbar', { name: 'Selected text' }),
+    ).toHaveCount(0);
+
+    // B bookmarks the page you're on.
+    await page.keyboard.press('b');
+    await expect(
+      page.getByRole('button', { name: 'Bookmark' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // The Notes panel lists them; a note sticks to the highlight.
+    await page.getByRole('button', { name: /^Notes/ }).click();
+    await expect(page.locator('.side .quote')).toHaveText(
+      'Chapter 2: a sentence you can select.',
+    );
+    const note = page.getByRole('textbox', {
+      name: 'Note on the highlight on p. 2',
+    });
+    await note.fill('The key sentence.');
+    await note.blur();
+    await expect(sheetAt(page, 2).locator('.mark-note')).toHaveCount(1);
+    await axe(page, 'read, with notes');
+
+    // Exported as Markdown.
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download .md' }).click();
+    const file = await (await downloading).path();
+    const markdown = readFileSync(file, 'utf8');
+    expect(markdown).toContain('# Fluent Python, 2nd edition (your copy)');
+    expect(markdown).toContain('> Chapter 2: a sentence you can select.');
+    expect(markdown).toContain('The key sentence.');
+    expect(markdown).toContain('## Bookmarks');
+
+    // They stay on the device with the book.
+    await page.reload();
+    await sheet(page, 2).toContainText('Chapter 2');
+    await expect(sheetAt(page, 2).locator('.mark-green')).toHaveCount(1);
+    await page.getByRole('button', { name: /^Notes/ }).click();
+    await expect(note).toHaveValue('The key sentence.');
+
+    // Search steps through the matches, Enter and Shift+Enter.
+    await page.keyboard.press('Control+f');
+    const query = page.getByRole('searchbox', { name: 'Words to find' });
+    await expect(query).toBeFocused();
+    await query.fill('chapter');
+    await query.press('Enter');
+    const counter = page.locator('.match-count');
+    await expect(counter).toHaveText('2 of 3');
+    await expect(page.locator('.hit-box.current')).toHaveCount(1);
+    await query.press('Enter');
+    await expect(counter).toHaveText('3 of 3');
+    await sheet(page, 3).toContainText('Chapter 3');
+    await query.press('Shift+Enter');
+    await query.press('Shift+Enter');
+    await expect(counter).toHaveText('1 of 3');
+    await sheet(page, 1).toContainText('Chapter 1');
+
+    // Thumbnails go to a page, and Back returns.
+    await page.getByRole('button', { name: 'Pages', exact: true }).click();
+    await page.getByRole('button', { name: 'Page 3', exact: true }).click();
+    await sheet(page, 3).toContainText('Chapter 3');
+    await page.getByRole('button', { name: /Back to p\. 1/ }).click();
+    await sheet(page, 1).toContainText('Chapter 1');
+    await axe(page, 'read, with thumbnails');
+
+    // Page by page, two across, at night; kept for next time.
+    await page.getByText('View', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Page by page' }).click();
+    await expect(page.locator('st-pdf-page')).toHaveCount(1);
+    await page.getByRole('radio', { name: 'Two pages' }).click();
+    await expect(page.locator('st-pdf-page')).toHaveCount(2);
+    await page.getByRole('radio', { name: 'Night' }).click();
+    await expect(page.locator('st-read .body')).toHaveClass(/theme-night/);
+    await page.reload();
+    await expect(page.locator('st-pdf-page')).toHaveCount(2);
+    await expect(page.locator('st-read .body')).toHaveClass(/theme-night/);
+
+    // ? lists the keys.
+    await page.locator('st-read .stage').focus();
+    await page.keyboard.press('?');
+    await expect(
+      page.getByRole('dialog', { name: 'Reader shortcuts' }),
+    ).toBeVisible();
+    await axe(page, 'read, shortcuts');
+    await page.keyboard.press('Escape');
+
+    // On a phone too.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /^Notes/ }).click();
+    await axe(page, 'read on a phone, with notes');
     expect(csp).toEqual([]);
     await context.close();
   });

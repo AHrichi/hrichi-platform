@@ -18,12 +18,13 @@ import {
   findMatches,
   type Highlight,
   type HighlightColor,
-  isSafeUrl,
   type PdfRect,
 } from '@ah/products/studytrack/domain';
 import {
+  linksOf,
   type PdfDocument,
   type PdfLib,
+  type PdfLink,
   type PdfPageProxy,
   type PdfTextLayer,
   type PdfViewport,
@@ -49,16 +50,14 @@ interface HitBox extends Box {
   readonly current: boolean;
 }
 
-type LinkBox = Box &
-  (
-    | { readonly url: string; readonly dest?: undefined }
-    | { readonly url?: undefined; readonly dest: string | unknown[] }
-  );
+/** Links this size or more are targets of their own (WCAG 2.5.8). */
+const TARGET_PX = 24;
 
-interface RawLink {
-  readonly rect: PdfRect;
+interface LinkBox extends Box {
   readonly url: string;
   readonly dest: string | unknown[] | null;
+  /** Big enough to be a link of its own, for keyboards and screen readers. */
+  readonly big: boolean;
 }
 
 /** The size of a page at a scale, from a viewport or a guess. */
@@ -105,7 +104,7 @@ function boxOf(viewport: PdfViewport, [x1, y1, x2, y2]: PdfRect): Box {
     '[style.--total-scale-factor]': 'scale()',
   },
   template: `
-    <canvas aria-hidden="true" #canvas></canvas>
+    <canvas aria-hidden="true" width="0" height="0" #canvas></canvas>
     @if (!drawn()) {
       <span class="pdf-page-wait st-muted" aria-hidden="true">{{
         label()
@@ -139,7 +138,20 @@ function boxOf(viewport: PdfViewport, [x1, y1, x2, y2]: PdfRect): Box {
     <div class="text-layer" #text></div>
     <div class="link-layer">
       @for (l of links(); track $index) {
-        @if (l.url) {
+        @if (!l.big) {
+          <!-- Too small to be a target of its own: a shortcut for a pointer.
+               Every link is also listed, full size, in the Contents panel. -->
+          <span
+            class="pdf-link"
+            aria-hidden="true"
+            [title]="l.url || 'Go to the linked place'"
+            [style.--x]="l.x + 'px'"
+            [style.--y]="l.y + 'px'"
+            [style.--w]="l.w + 'px'"
+            [style.--h]="l.h + 'px'"
+            (click)="follow(l)"
+          ></span>
+        } @else if (l.url) {
           <a
             class="pdf-link"
             [href]="l.url"
@@ -195,7 +207,7 @@ export class PdfPage {
   readonly found = output<number>();
 
   private readonly proxy = signal<PdfPageProxy | null>(null);
-  private readonly raw = signal<readonly RawLink[]>([]);
+  private readonly raw = signal<readonly PdfLink[]>([]);
   private readonly viewport = computed(() => {
     const page = this.proxy();
     return page
@@ -235,11 +247,15 @@ export class PdfPage {
   protected readonly links = computed<LinkBox[]>(() => {
     const vp = this.viewport();
     if (!vp) return [];
-    return this.raw().map((l) =>
-      l.url
-        ? { ...boxOf(vp, l.rect), url: l.url }
-        : { ...boxOf(vp, l.rect), dest: l.dest as string | unknown[] },
-    );
+    return this.raw().map((l) => {
+      const box = boxOf(vp, l.rect);
+      return {
+        ...box,
+        url: l.url,
+        dest: l.dest,
+        big: box.w >= TARGET_PX && box.h >= TARGET_PX,
+      };
+    });
   });
   protected readonly hits = signal<HitBox[]>([]);
 
@@ -298,18 +314,10 @@ export class PdfPage {
     try {
       const page = await doc.getPage(n);
       this.proxy.set(page);
-      const annotations = (await page
+      const annotations = await page
         .getAnnotations({ intent: 'display' })
-        .catch(() => [])) as Record<string, unknown>[];
-      const links: RawLink[] = [];
-      for (const a of annotations.slice(0, 300)) {
-        if (a['subtype'] !== 'Link' || !Array.isArray(a['rect'])) continue;
-        const url = typeof a['url'] === 'string' ? a['url'] : '';
-        const dest = (a['dest'] as string | unknown[] | undefined) ?? null;
-        if (url ? !isSafeUrl(url) : !dest) continue;
-        links.push({ rect: a['rect'] as unknown as PdfRect, url, dest });
-      }
-      this.raw.set(links);
+        .catch(() => []);
+      this.raw.set(linksOf(annotations));
     } catch {
       // The book closed, or the page is broken: it stays blank.
     }
@@ -412,7 +420,15 @@ export class PdfPage {
   }
 
   protected follow(link: LinkBox): void {
-    if (link.dest) this.dest.emit(link.dest);
+    if (link.url) {
+      this.document.defaultView?.open(
+        link.url,
+        '_blank',
+        'noopener,noreferrer',
+      );
+    } else if (link.dest) {
+      this.dest.emit(link.dest);
+    }
   }
 
   /** The text selected on this page, in the page's own units. */
@@ -444,12 +460,5 @@ export class PdfPage {
     }
     const text = range.toString().trim();
     return rects.length && text ? { page: this.n(), rects, text } : null;
-  }
-
-  /** The page's words, for reading aloud. */
-  async words(): Promise<string> {
-    if (this.pageText) return this.pageText;
-    const page = this.proxy() ?? (await this.doc().getPage(this.n()));
-    return textOf((await page.getTextContent()).items).text;
   }
 }

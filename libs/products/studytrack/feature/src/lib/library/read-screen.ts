@@ -33,6 +33,7 @@ import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
 import {
+  linksOf,
   loadPdfJs,
   openPdf,
   type PdfDocument,
@@ -146,6 +147,14 @@ function flatten(
   return out;
 }
 
+/** A link on the page you're on, for the Contents panel. */
+interface PageLink {
+  readonly url: string;
+  readonly dest: string | unknown[] | null;
+  /** The page a link in the book goes to, once known. */
+  readonly to: number | null;
+}
+
 /** Text selected on a page, and where to show its tools. */
 interface Selected extends PageSelection {
   readonly x: number;
@@ -182,6 +191,9 @@ interface Selected extends PageSelection {
     '(document:keydown)': 'key($event)',
     '(document:fullscreenchange)': 'fullscreenChanged()',
     '(document:selectionchange)': 'selectionChanged()',
+    // Leaving or hiding the tab keeps the page at once, not after the wait.
+    '(window:pagehide)': 'keepPage()',
+    '(document:visibilitychange)': 'keepPage()',
   },
 })
 export class ReadScreen {
@@ -296,6 +308,11 @@ export class ReadScreen {
 
   // Around it
   protected readonly panel = signal<Panel | null>(null);
+  /**
+   * The links on the page you're on, listed full size in Contents: on a
+   * small page they're too small to be targets of their own.
+   */
+  protected readonly pageLinks = signal<readonly PageLink[]>([]);
   protected readonly back = signal<readonly number[]>([]);
   protected readonly selected = signal<Selected | null>(null);
   /** The highlight whose note is being written. */
@@ -360,7 +377,15 @@ export class ReadScreen {
         // Storage refused: the choices last as long as the page.
       }
     });
+    // The open Contents panel lists the page's links.
+    effect(() => {
+      const doc = this.doc();
+      const n = this.page();
+      if (!doc || this.panel() !== 'contents') return;
+      untracked(() => void this.listLinks(doc, n));
+    });
     // Once laid out, and after each zoom or layout change, the view stays
+
     // on its page.
     afterRenderEffect(() => {
       this.scale();
@@ -404,6 +429,12 @@ export class ReadScreen {
       this.search.use(null);
       void this.close();
     });
+  }
+
+  protected keepPage(): void {
+    if (this.phase() !== 'open') return;
+    clearTimeout(this.saveTimer);
+    this.actions.setPage(this.id(), this.page());
   }
 
   private storage(): Storage | null {
@@ -568,6 +599,7 @@ export class ReadScreen {
     }
     this.page.set(to);
     this.anchor = { page: to, frac: 0 };
+    this.pending = null;
     if (this.layout() === 'scroll') {
       this.scrollTo(to, 0);
     } else {
@@ -616,6 +648,23 @@ export class ReadScreen {
       // A broken destination goes nowhere.
     }
     return null;
+  }
+
+  private async listLinks(doc: PdfDocument, n: number): Promise<void> {
+    try {
+      const page = await doc.getPage(n);
+      const links = linksOf(await page.getAnnotations({ intent: 'display' }));
+      const listed = await Promise.all(
+        links.slice(0, 50).map(async (l) => ({
+          url: l.url,
+          dest: l.dest,
+          to: l.url || !l.dest ? null : await this.destPage(l.dest),
+        })),
+      );
+      if (this.doc() === doc && this.page() === n) this.pageLinks.set(listed);
+    } catch {
+      if (this.doc() === doc) this.pageLinks.set([]);
+    }
   }
 
   protected async goDest(dest: string | unknown[] | null): Promise<void> {
@@ -714,6 +763,21 @@ export class ReadScreen {
     if (!this.shown().includes(hit.page) || hit.page !== this.page()) {
       this.go(hit.page);
     }
+    // The list follows the selected match.
+    setTimeout(() => {
+      const host = this.host.nativeElement;
+      const item = host.querySelector<HTMLElement>(
+        '.hits [aria-current="true"]',
+      );
+      const panel = host.querySelector<HTMLElement>('.side');
+      if (!item || !panel) return;
+      // Only the panel scrolls, never the window.
+      const top =
+        item.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      if (top < 0 || top + item.offsetHeight > panel.clientHeight) {
+        panel.scrollTop += top - panel.clientHeight / 3;
+      }
+    });
   }
 
   /** A page drew the selected match: bring it into view. */
@@ -757,15 +821,21 @@ export class ReadScreen {
       return;
     }
     const box = range.getBoundingClientRect();
+    const root = this.document.documentElement;
+    const width = root.clientWidth;
+    const height = root.clientHeight;
     const below = box.top < 72;
-    const center = box.left + box.width / 2;
-    const rtl = this.document.documentElement.dir === 'rtl';
-    const width = this.document.documentElement.clientWidth;
+    // The tools stay inside the window, however far the selection runs.
+    const center = Math.min(
+      Math.max(box.left + box.width / 2, 150),
+      Math.max(width - 150, 150),
+    );
+    const y = below ? box.bottom : box.top;
     this.selected.set({
       ...picked,
       // From the inline start, as the toolbar is placed.
-      x: rtl ? width - center : center,
-      y: below ? box.bottom : box.top,
+      x: root.dir === 'rtl' ? width - center : center,
+      y: below ? Math.min(y, height - 64) : Math.max(Math.min(y, height), 72),
       below,
     });
   }

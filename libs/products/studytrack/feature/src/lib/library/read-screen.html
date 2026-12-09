@@ -341,6 +341,41 @@
                   thumbnails.
                 </p>
               }
+              <h4 class="side-sub">Links on p. {{ labelOf(page()) }}</h4>
+              @if (pageLinks().length) {
+                <ul class="outline">
+                  @for (l of pageLinks(); track $index) {
+                    <li>
+                      @if (l.url) {
+                        <a
+                          class="entry st-link"
+                          [href]="l.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ l.url
+                          }}<span class="ah-visually-hidden">
+                            (opens in a new tab)</span
+                          ></a
+                        >
+                      } @else {
+                        <button
+                          type="button"
+                          class="entry"
+                          (click)="goDest(l.dest)"
+                        >
+                          @if (l.to) {
+                            Go to p. {{ labelOf(l.to) }}
+                          } @else {
+                            Go to the linked place
+                          }
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="st-small st-muted">None on this page.</p>
+              }
             }
             @case ('search') {
               <h3 class="side-title">Search the book</h3>

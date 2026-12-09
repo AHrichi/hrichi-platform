@@ -2,11 +2,31 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-08 (fourth session): **The app, its sync, its tests, the portfolio card and the first library (your PDFs, YouTube in the app, the hand-off to StudyLM; [ADR-0036](../adr/0036-study-track-library.md)) were merged to `main` with [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62) (merge commit `879cd06`), which deploys them through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`. The second library pass is on the branch `feat/studytrack-library-2`, not merged and with no PR yet:** one study session timed across the app, a Study view that opens every link from the app, a fuller reader (contents, search, the PDF's links, fit page, full screen, swipe), videos that pick up where you stopped, and much more detailed focus notes for StudyLM's roadmaps (ADR-0036's amendment). Don't open a PR or merge without the owner.
+Last updated 2026-12-09 (fifth session).
+
+**On `main`:**
+
+- the app, its sync, its tests, the portfolio card and the first library, from [PR #62](https://github.com/AHrichi/hrichi-platform/pull/62);
+- library 2, from [PR #63](https://github.com/AHrichi/hrichi-platform/pull/63) (merge commit `f25663b`, 2026-12-08): one study session, the Study view, the fuller reader, video resume and detailed StudyLM notes.
+
+Both deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
+
+**On the branch `feat/studytrack-reader`, not merged and with no PR yet:** a premium PDF reader (ADR-0036's second amendment):
+
+- continuous, lazily drawn pages, or page by page, one or two across;
+- thumbnails, page labels, rotation and reading themes;
+- highlights in four colours, with notes, plus bookmarks and Markdown export, all kept on the device;
+- search with match case, whole words, a counter, and next and previous;
+- read aloud;
+- Back after a jump;
+- pinch and Ctrl+wheel zoom;
+- a shortcuts dialog.
+
+Don't open a PR or merge without the owner.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack-library-2`, from `main` at `879cd06` (PR #62's merge). The library touches StudyLM too (`libs/products/studylm/feature`), so check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/studytrack-reader`, from `main` at `f25663b` (PR #63's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -60,8 +80,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Portfolio catalog card (five languages)          | **Built, tested, waiting for review** |
 | Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**                   |
 | StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                   |
-| Library 2: session, Study view, reader, focus    | **Built, tested, on the branch**      |
-| StudyLM: 2,000-character focus, shown in lines   | **Built, tested, on the branch**      |
+| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**         |
+| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
+| Premium reader: pages, marks, search, aloud      | **Built, tested, on the branch**      |
 
 **Verified (2026-12-08):**
 
@@ -152,7 +173,43 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - Lint, strict stylelint on Study Track, `check:zoneless`, prettier on the changed files, and the builds of both apps. `export-graph.mjs`: no change.
 - The toast after logging now shows hundredths ("Logged 0.15 h"), since the timer logs in steps of 0.05 h.
 
+**Verified in the fifth session (2026-12-09), the premium reader:**
+
+- Unit tests:
+  - domain, 43: `reader.ts`, which covers `normalizeMarks` (bad entries dropped, bookmarks de-duplicated, the cap), `sortMarks`, `mergeRects`, `findPattern` (case, whole words, spaces across lines), `findMatches`, `snippet`, page labels and `marksMarkdown`;
+  - feature, 41: `ReaderMarks` on fake IndexedDB (highlights, notes and bookmarks kept per book across visits, renamed, removed), `ReaderSearch` against a fake book (starts at your page, steps round it, match case, forgets the last book), `textOf`, `linksOf` (only http and https links), `readPrefs` and `speechChunks`.
+- E2e 12 of 12, with no retries on the last run: the library's reader test, updated for the continuous layout (and the PDF's links listed in Contents), plus a new one that covers:
+  - selecting a sentence and highlighting it green from the selection tools;
+  - B to bookmark, a note on the highlight, and the Markdown download;
+  - everything still there after a reload;
+  - Ctrl+F, Enter and Shift+Enter through the matches;
+  - a thumbnail, then Back;
+  - page by page, two across, the night theme, all kept after a reload;
+  - the shortcuts dialog;
+  - axe with the notes, the thumbnails and the dialog at 1280 px, and with the notes at 390 px.
+- axe found two real problems, both fixed in the markup:
+  - the sticky reader bar covered the study panel's note field. The bar no longer sticks; the pages scroll in a frame that fills the window below it;
+  - on a phone, the PDF's own link boxes are a few pixels tall. Links under 24 px are now pointer-only shortcuts, and every link on the page is listed full size under Contents, "Links on p. N".
+- Two runs earlier, two tests passed only on retry:
+  - the new reader test, because a page turned less than 1.2 s before a reload wasn't saved yet. The reader now saves the page at once when the tab is hidden or closed;
+  - the device-sync test in `studytrack.spec.ts`, which this branch doesn't touch. Watch it in CI.
+- In the browser pane, with a 20-page book at 800 px, 1280 px and 375 px:
+  - only the pages near the view draw: pages 4 to 8 around page 6, with the rest released;
+  - search found 480 matches on 20 pages and boxed the exact words;
+  - the selection tools appear centred above the text, and the highlight lands on the line;
+  - the marks and the chosen view survive a reload;
+  - page by page, two across, the night theme, thumbnails and Back all work;
+  - nothing overflows sideways on a phone.
+- Lint, strict stylelint, `check:zoneless`, prettier and the build. `export-graph.mjs`: no change.
+
 **Not verified yet:**
+
+- **The premium reader:**
+  - read aloud with a real voice (`speechSynthesis` isn't in the tests);
+  - pinch zoom on a real touch screen;
+  - a long book of 500 pages or more, for scrolling, memory, and search time;
+  - a book with page labels (roman numerals) and one with rotated pages;
+  - the reader in Arabic (right to left): the selection tools place themselves from the inline start, but this wasn't tried.
 
 - The YouTube spot against the real player. Only a stand-in that speaks its `postMessage` protocol was tested; YouTube doesn't document that protocol, so check on the deployed app that a video starts where you stopped.
 - Full screen and swipe on a real phone or tablet.
@@ -185,6 +242,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | `…/feature/src/lib/screens/`                                        | The six views                                                                           |
 | `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`        |
 | `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
+| `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                 |
+| `…/domain/src/lib/reader.ts`                                        | Highlights, bookmarks, `findPattern`, `marksMarkdown`, page labels                      |
 | `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
 | `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
 | `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
@@ -217,11 +276,20 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews `feat/studytrack-library-2`**, and says whether to open a PR. Merging deploys Study Track and StudyLM (its focus cap and display changed).
-2. **After it deploys:** open a single YouTube video in Watch, play a minute, leave, and come back: it should pick up a few seconds before where you stopped. If it doesn't, the player isn't answering `postMessage` on the deployed origin; look at `WatchScreen.listen`.
-3. **Make a StudyLM roadmap from a skill** and judge whether the detailed notes give a better one. The notes are built in `studyLmFocus`; their order of importance decides what goes when they are too long.
-4. **Try the library on the phone:** add a bought book's PDF, read with swipe and full screen, and check that the laptop opens the same page.
-5. **The owner's calls:**
+1. **The owner reviews `feat/studytrack-reader`**, and says whether to open a PR. Merging deploys Study Track only.
+2. **Try the reader with a real book**, on the laptop and the phone:
+   - highlight in each colour, write a note, export it;
+   - read aloud for a page or two;
+   - pinch to zoom on the phone;
+   - search a long book, and time it.
+3. **Still open from library 2,** on the deployed app:
+   - a YouTube video picks up where you stopped (look at `WatchScreen.listen` if not);
+   - the detailed notes give a better StudyLM roadmap.
+4. **Next ideas for the reader, if the owner wants them:**
+   - ink (drawing) on a page;
+   - a reading-time estimate per chapter;
+   - syncing highlights and notes. They quote the book, so today they stay on the device (ADR-0036); syncing them would need the owner's decision.
+5. **The owner's calls** (unchanged):
    - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;

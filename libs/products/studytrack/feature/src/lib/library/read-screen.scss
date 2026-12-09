@@ -29,9 +29,10 @@ st-read {
     }
   }
 
+  // Not sticky: the pages scroll in their own frame, which fills the
+  // window below the bar.
   .bar {
-    position: sticky;
-    inset-block-start: 0;
+    position: relative;
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
@@ -171,10 +172,13 @@ st-read {
   }
 
   .side {
+    // The thumbnails' offsets are measured from here.
+    position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     align-content: start;
-    max-block-size: 80vh;
+    max-block-size: max(20rem, calc(100dvh - 9rem));
     padding: var(--space-3);
     overflow: auto;
     border: var(--border-width-hairline) solid var(--color-border-default);
@@ -455,7 +459,9 @@ st-read {
 
   // The pages sit on a neutral desk; each page is paper whatever the theme.
   .stage {
-    block-size: 78vh;
+    // The pages' offsets are measured from here.
+    position: relative;
+    block-size: max(20rem, calc(100dvh - 9rem));
     overflow: auto;
     border: var(--border-width-hairline) solid var(--color-border-default);
     border-radius: var(--radius-md);
@@ -711,10 +717,6 @@ st-read {
   // On a phone the bar scrolls away, and the page buttons are arrows, still
   // named for a screen reader.
   @media (width <= 520px) {
-    .bar {
-      position: static;
-    }
-
     .bar .label {
       position: absolute;
       inline-size: 1px;
@@ -725,7 +727,7 @@ st-read {
     }
 
     .stage {
-      block-size: 72vh;
+      block-size: max(20rem, calc(100dvh - 6rem));
     }
   }
 }

@@ -1,5 +1,9 @@
 import type * as PdfJs from 'pdfjs-dist';
-import { STUDYLM_URLS } from '@ah/products/studytrack/domain';
+import {
+  isSafeUrl,
+  type PdfRect,
+  STUDYLM_URLS,
+} from '@ah/products/studytrack/domain';
 
 export type PdfLib = typeof PdfJs;
 export type PdfDocument = PdfJs.PDFDocumentProxy;
@@ -86,4 +90,35 @@ export function textOf(items: readonly unknown[]): {
     if (hasEOL && !/\s$/.test(str)) text += ' ';
   }
   return { text, starts };
+}
+
+/** A link on a page: a web address, or a place in the book. */
+export interface PdfLink {
+  readonly rect: PdfRect;
+  /** An http or https address, or empty. */
+  readonly url: string;
+  readonly dest: string | unknown[] | null;
+}
+
+/**
+ * The links among a page's annotations: web addresses that are safe to
+ * open (http and https only) and places in the book. 300 at most.
+ */
+export function linksOf(annotations: readonly unknown[]): PdfLink[] {
+  const links: PdfLink[] = [];
+  for (const raw of annotations.slice(0, 300)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const a = raw as Record<string, unknown>;
+    if (a['subtype'] !== 'Link' || !Array.isArray(a['rect'])) continue;
+    const rect = a['rect'].map(Number);
+    if (rect.length !== 4 || rect.some((v) => !Number.isFinite(v))) continue;
+    const url = typeof a['url'] === 'string' ? a['url'] : '';
+    const dest =
+      typeof a['dest'] === 'string' || Array.isArray(a['dest'])
+        ? (a['dest'] as string | unknown[])
+        : null;
+    if (url ? !isSafeUrl(url) : !dest) continue;
+    links.push({ rect: rect as unknown as PdfRect, url, dest });
+  }
+  return links;
 }

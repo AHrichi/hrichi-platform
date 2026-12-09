@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   DOCUMENT,
+  effect,
   ElementRef,
   inject,
   input,
@@ -109,6 +110,21 @@ export class PdfThumb {
       queueMicrotask(() => observer?.observe(this.host.nativeElement));
     }
     inject(DestroyRef).onDestroy(() => observer?.disconnect());
+    // The page you're on stays in sight in the panel.
+    effect(() => {
+      if (!this.current()) return;
+      // Only the panel scrolls, never the window, which may be reading.
+      queueMicrotask(() => {
+        const el = this.host.nativeElement;
+        const panel = el.closest<HTMLElement>('.side');
+        if (!panel) return;
+        const top = el.offsetTop;
+        if (top < panel.scrollTop) panel.scrollTop = top;
+        else if (top + el.offsetHeight > panel.scrollTop + panel.clientHeight) {
+          panel.scrollTop = top + el.offsetHeight - panel.clientHeight;
+        }
+      });
+    });
   }
 
   private async draw(): Promise<void> {
