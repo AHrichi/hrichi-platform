@@ -27,7 +27,14 @@ import {
   lateness,
   trackModel,
 } from './model';
-import { MILESTONES, PHASES, SKILLS } from './plan.data';
+import {
+  MILESTONES,
+  NEVER_DROP,
+  PHASES,
+  SKILLS,
+  STUDY_ORDER,
+  studyRank,
+} from './plan.data';
 import {
   blankState,
   newId,
@@ -77,9 +84,9 @@ describe('dates', () => {
 });
 
 describe('the plan data', () => {
-  it('numbers the 34 skills in order, each in a phase', () => {
+  it('numbers the 35 skills in order, each in a phase', () => {
     expect(SKILLS.map((s) => s.n)).toEqual(
-      Array.from({ length: 34 }, (_, i) => i + 1),
+      Array.from({ length: 35 }, (_, i) => i + 1),
     );
     expect(SKILLS.find((s) => s.n === 14)).toMatchObject({
       name: 'Java and Spring Boot gateway',
@@ -102,13 +109,49 @@ describe('the plan data', () => {
       expect(m.url).toMatch(/^https:\/\//);
       for (const s of m.skills) expect(SKILLS[s - 1]).toBeDefined();
     }
-    expect(MATERIALS).toHaveLength(72);
+    expect(MATERIALS).toHaveLength(73);
     for (const list of Object.values(PHASE_MAIN)) {
       for (const id of list) expect(ids.has(id), id).toBe(true);
     }
     for (const id of OPTIONAL_MATERIALS) expect(ids.has(id), id).toBe(true);
     expect(FLUENT_CHAPTERS).toHaveLength(25);
     expect(FLUENT_CORE).toHaveLength(13);
+  });
+});
+
+describe('system design in the plan', () => {
+  it('studies the fundamentals (#35) at the end of phase 1, before #9', () => {
+    expect(SKILLS[34]).toMatchObject({
+      n: 35,
+      name: 'System design fundamentals',
+      phase: 1,
+      hours: 15,
+    });
+    expect(STUDY_ORDER.map((s) => s.n).slice(0, 10)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 35, 9,
+    ]);
+    expect(studyRank(35)).toBe(8);
+    expect(STUDY_ORDER).toHaveLength(SKILLS.length);
+  });
+
+  it('schedules #35 after #8 and before #9, inside phase 1', () => {
+    const state = blankState();
+    for (let n = 1; n <= 7; n++) state.done[n] = '2026-12-08';
+    const model = trackModel(state, START);
+    expect(currentSkill(model)).toBe(8);
+    const end = model.plan.end;
+    expect(end[35]).toBeGreaterThanOrEqual(end[8]);
+    expect(end[9]).toBeGreaterThan(end[35]);
+    // #8 is 20 h at 5 a day: #35 starts on the fifth study day.
+    expect(model.plan.alloc[START + 4]).toEqual([[35, 5]]);
+  });
+
+  it('keeps the fundamentals when the plan runs late, with three milestones', () => {
+    expect(NEVER_DROP).toContain(35);
+    expect(MILESTONES.filter((m) => m.skill === 35)).toHaveLength(3);
+    expect(MATERIALS.find((m) => m.id === 'sd-course')?.skills).toEqual([
+      35, 20,
+    ]);
   });
 });
 

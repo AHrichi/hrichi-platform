@@ -4,7 +4,13 @@ import { formatDayYear, parseDay } from './dates';
 import { allMaterials, materialsFor } from './materials';
 import { FLUENT_CORE, type Material, MATERIAL_TYPES } from './materials.data';
 import { estimateOf } from './model';
-import { MILESTONES, PHASES, SKILLS } from './plan.data';
+import {
+  MILESTONES,
+  PHASES,
+  SKILLS,
+  STUDY_ORDER,
+  studyRank,
+} from './plan.data';
 import type { TrackState } from './state';
 
 const YOUTUBE_HOSTS = new Set([
@@ -144,6 +150,7 @@ export const STUDYLM_DOMAINS: Readonly<Record<number, StudyLmDomain>> = {
   32: 'backend-distributed',
   33: 'backend-distributed',
   34: 'languages-runtimes',
+  35: 'architecture-patterns',
 };
 
 /** Where StudyLM runs on its own. */
@@ -204,7 +211,7 @@ export function studyLmFocus(
     0,
   );
   add(
-    `This subject is skill #${s.n} of ${SKILLS.length}, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(parseDay(phase.gate))}. ` +
+    `This subject is skill ${studyRank(s.n) + 1} of ${SKILLS.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(parseDay(phase.gate))}. ` +
       `Size the roadmap for about ${h(planned)} hours` +
       (logged ? `; I have logged ${h(logged)} h so far.` : '.') +
       (state.done[skill] ? ' I marked it done, so aim at review.' : ''),
@@ -259,7 +266,7 @@ export function studyLmFocus(
       0,
     );
   }
-  const next = SKILLS.find((k) => k.n === skill + 1);
+  const next = STUDY_ORDER[studyRank(skill) + 1];
   if (next) add(`Next in my plan: #${next.n} ${next.name}.`, 5);
   add(
     'Make it practical: sections that build toward those milestones in the order of my materials, no programming basics, and flashcards and quiz questions on what the milestones and the gate need.',

@@ -593,6 +593,17 @@ export const MATERIALS: readonly Material[] = [
     note: 'Queues, workers, retries and backoff on Redis, in TypeScript.',
   },
   {
+    id: 'sd-course',
+    skills: [35, 20],
+    type: 'course',
+    title: 'System Design, your interactive course',
+    by: 'Your portfolio',
+    cost: 'Free',
+    hours: 8,
+    url: 'https://portfolio.ahmed-hrichi.workers.dev/apps/system-design',
+    note: '44 animated lessons in nine modules, with quizzes, cheatsheets and the Design Lab. For #35, Foundations, Scaling and Data & Storage; the rest for #20.',
+  },
+  {
     id: 'ddia',
     skills: [20],
     type: 'book',

@@ -1,6 +1,9 @@
-// The study plan: 34 skills in four phases, their gates and milestones.
+// The study plan: 35 skills in four phases, their gates and milestones.
 // Ported from the single-page tracker (December 2026). Ticks are stored by
 // a milestone's index, so new milestones go at the end of MILESTONES.
+// Logs, estimates and ticks are stored by a skill's number, so new skills
+// take the next number and go at the end of SKILLS; STUDY_ORDER puts them
+// in their phase.
 
 export type PhaseNumber = 1 | 2 | 3 | 4;
 
@@ -60,7 +63,22 @@ export const SKILLS: readonly Skill[] = [
   { n: 32, name: 'SAP AI on BTP', phase: 4, hours: 15 },
   { n: 33, name: 'SAP APIs and integration', phase: 4, hours: 10 },
   { n: 34, name: 'C_ABAPD exam preparation', phase: 4, hours: 15 },
+  // Added 2026-12-09: the fundamentals, early, from the owner's own course.
+  { n: 35, name: 'System design fundamentals', phase: 1, hours: 15 },
 ];
+
+/**
+ * The order the skills are studied in: phase by phase, and by number within
+ * a phase. So #35 comes after #8, at the end of phase 1.
+ */
+export const STUDY_ORDER: readonly Skill[] = [...SKILLS].sort(
+  (a, b) => a.phase - b.phase || a.n - b.n,
+);
+
+/** A skill's place in STUDY_ORDER, for sorting. */
+export function studyRank(n: number): number {
+  return STUDY_ORDER.findIndex((s) => s.n === n);
+}
 
 export const PHASES: readonly Phase[] = [
   {
@@ -215,10 +233,23 @@ export const MILESTONES: readonly Milestone[] = [
     skill: 14,
     text: 'Spring Boot gateway: JWT auth, rate limits, streaming proxy to the Python service, and tests',
   },
+  {
+    skill: 35,
+    text: 'Foundations, Scaling and Data & Storage of your System Design course, with their practice quizzes',
+  },
+  {
+    skill: 35,
+    text: 'Your phase 1 API sized on paper: requests a second, storage a year, and its first bottleneck',
+  },
+  { skill: 35, text: 'Two Design Lab challenges passed' },
+  {
+    skill: 20,
+    text: 'The rest of your System Design course: Communication, Reliability, Architecture, Security, Shipping and the case studies',
+  },
 ];
 
 /** Skills kept even when the plan runs late. */
-export const NEVER_DROP: readonly number[] = [7, 11, 13, 20, 29, 30];
+export const NEVER_DROP: readonly number[] = [7, 11, 13, 20, 29, 30, 35];
 /** Skills to drop first when it does. */
 export const DROP_FIRST: readonly number[] = [18, 19, 32, 33];
 
