@@ -77,11 +77,19 @@
     }
 
     @if (phase() === 'open') {
-      <div class="bar" role="toolbar" aria-label="Pages and zoom">
+      <div class="bar" role="toolbar" aria-label="Reader">
         <span class="group">
           <button
-            ahButton="ghost"
-            size="sm"
+            class="tool"
+            type="button"
+            [attr.aria-expanded]="panel() === 'pages'"
+            aria-controls="read-side"
+            (click)="toggle('pages')"
+          >
+            Pages
+          </button>
+          <button
+            class="tool"
             type="button"
             [attr.aria-expanded]="panel() === 'contents'"
             aria-controls="read-side"
@@ -90,8 +98,7 @@
             Contents
           </button>
           <button
-            ahButton="ghost"
-            size="sm"
+            class="tool"
             type="button"
             [attr.aria-expanded]="panel() === 'search'"
             aria-controls="read-side"
@@ -99,198 +106,521 @@
           >
             Search
           </button>
-        </span>
-        <span class="group">
           <button
-            ahButton="secondary"
-            size="sm"
+            class="tool"
+            type="button"
+            [attr.aria-expanded]="panel() === 'notes'"
+            aria-controls="read-side"
+            (click)="toggle('notes')"
+          >
+            Notes
+            @if (marks.count()) {
+              <span class="count st-tabular">{{ marks.count() }}</span>
+            }
+          </button>
+        </span>
+
+        <span class="group pager">
+          @if (back().at(-1); as last) {
+            <button
+              class="tool"
+              type="button"
+              [title]="'Back to p. ' + labelOf(last) + ' (Alt+←)'"
+              (click)="goBack()"
+            >
+              <span aria-hidden="true">↩</span
+              ><span class="label"> Back to p. {{ labelOf(last) }}</span>
+            </button>
+          }
+          <button
+            class="tool"
             type="button"
             [disabled]="page() <= 1"
-            (click)="go(page() - 1)"
+            (click)="turn(-1)"
           >
             <span aria-hidden="true">←</span
             ><span class="label"> Previous</span>
           </button>
           <label class="where st-small">
-            Page
+            <span class="ah-visually-hidden">Page</span>
             <input
               class="st-tabular"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              [max]="pages()"
-              [value]="page()"
+              type="text"
+              autocomplete="off"
+              [size]="4"
+              [value]="labelOf(page())"
               (change)="goTo($event)"
             />
-            of {{ pages() }}
+            <span class="st-muted">of {{ pages() }}</span>
           </label>
           <button
-            ahButton="secondary"
-            size="sm"
+            class="tool"
             type="button"
             [disabled]="page() >= pages()"
-            (click)="go(page() + 1)"
+            (click)="turn(1)"
           >
             <span class="label">Next </span><span aria-hidden="true">→</span>
           </button>
         </span>
-        <span class="group zoom">
+
+        <span class="group">
           <button
-            ahButton="ghost"
-            size="sm"
+            class="tool"
             type="button"
             aria-label="Zoom out"
-            [disabled]="!canZoomOut()"
-            (click)="zoomBy(-1)"
+            title="Zoom out (−)"
+            (click)="zoomBy(1 / 1.2)"
           >
             −
           </button>
-          <span class="st-small st-tabular" aria-live="polite"
-            >{{ zoom() * 100 }}%</span
-          >
+          <span class="st-small st-tabular zoom-text">{{ zoomText() }}</span>
           <button
-            ahButton="ghost"
-            size="sm"
+            class="tool"
             type="button"
             aria-label="Zoom in"
-            [disabled]="!canZoomIn()"
-            (click)="zoomBy(1)"
+            title="Zoom in (+)"
+            (click)="zoomBy(1.2)"
           >
             +
           </button>
           <button
-            ahButton="ghost"
-            size="sm"
+            class="tool"
             type="button"
-            [attr.aria-pressed]="fitMode() === 'width' && zoom() === 1"
-            (click)="fit('width')"
+            [attr.aria-pressed]="bookmarkedHere()"
+            title="Bookmark this page (B)"
+            (click)="toggleBookmark()"
           >
-            Fit width
+            <span aria-hidden="true">{{ bookmarkedHere() ? '★' : '☆' }}</span
+            ><span class="label"> Bookmark</span>
           </button>
-          <button
-            ahButton="ghost"
-            size="sm"
-            type="button"
-            [attr.aria-pressed]="fitMode() === 'page' && zoom() === 1"
-            (click)="fit('page')"
-          >
-            Fit page
-          </button>
-          @if (canFullscreen) {
+          @if (speech.supported) {
             <button
-              ahButton="ghost"
-              size="sm"
+              class="tool"
               type="button"
-              (click)="toggleFullscreen()"
+              [attr.aria-pressed]="speech.speaking()"
+              (click)="readAloud()"
             >
+              {{ speech.speaking() ? 'Stop reading' : 'Read aloud' }}
+            </button>
+          }
+          <details class="menu">
+            <summary class="tool">View</summary>
+            <div class="menu-body st-card">
+              <ah-segmented-control
+                label="Layout"
+                [options]="layouts"
+                [(value)]="layout"
+              />
+              <ah-segmented-control
+                label="Pages across"
+                [options]="spreads"
+                [(value)]="spread"
+              />
+              <ah-segmented-control
+                label="Fit"
+                [options]="fits"
+                [value]="fit()"
+                (valueChange)="setFit($event)"
+              />
+              <ah-segmented-control
+                label="Theme"
+                [options]="themes"
+                [(value)]="theme"
+              />
+              <div class="menu-row">
+                <span class="st-small">Turn the pages</span>
+                <button
+                  class="tool"
+                  type="button"
+                  aria-label="Turn left"
+                  (click)="rotate(-90)"
+                >
+                  ↺
+                </button>
+                <button
+                  class="tool"
+                  type="button"
+                  aria-label="Turn right"
+                  (click)="rotate(90)"
+                >
+                  ↻
+                </button>
+              </div>
+              @if (speech.supported) {
+                <label class="menu-row st-small">
+                  Reading speed
+                  <select (change)="setRate($event)">
+                    @for (r of rates; track r) {
+                      <option [value]="r" [selected]="r === speech.rate()">
+                        {{ r }}×
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          </details>
+          @if (canFullscreen) {
+            <button class="tool" type="button" (click)="toggleFullscreen()">
               {{ fullscreen() ? 'Exit full screen' : 'Full screen' }}
             </button>
           }
+          <button
+            class="tool"
+            type="button"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            (click)="help.set(true)"
+          >
+            ?
+          </button>
         </span>
       </div>
     }
-    <div class="body" [class.with-side]="phase() === 'open' && !!panel()">
-      @if (phase() === 'open' && panel()) {
+
+    <div
+      class="body"
+      [class.with-side]="phase() === 'open' && !!panel()"
+      [class.theme-sepia]="theme() === 'sepia'"
+      [class.theme-night]="theme() === 'night'"
+    >
+      @if (phase() === 'open' && panel(); as open) {
         <div class="side" id="read-side">
-          @if (panel() === 'contents') {
-            <h3 class="side-title">Contents</h3>
-            @if (outline().length) {
-              <ul class="outline">
-                @for (entry of outline(); track $index) {
-                  <li [style.--depth]="entry.depth">
-                    @if (entry.dest) {
+          @switch (open) {
+            @case ('pages') {
+              <h3 class="side-title">Pages</h3>
+              @if (doc(); as d) {
+                <div class="thumbs">
+                  @for (n of allPages(); track n) {
+                    <st-pdf-thumb
+                      [doc]="d"
+                      [n]="n"
+                      [label]="labelOf(n)"
+                      [current]="n === page()"
+                      [marked]="marks.bookmarked().has(n)"
+                      (go)="go($event, true)"
+                    />
+                  }
+                </div>
+              }
+            }
+            @case ('contents') {
+              <h3 class="side-title">Contents</h3>
+              @if (outline().length) {
+                <ul class="outline">
+                  @for (entry of outline(); track $index) {
+                    <li [style.--depth]="entry.depth">
+                      @if (entry.dest) {
+                        <button
+                          type="button"
+                          class="entry"
+                          (click)="goDest(entry.dest)"
+                        >
+                          {{ entry.title }}
+                        </button>
+                      } @else if (entry.url) {
+                        <a
+                          class="entry st-link"
+                          [href]="entry.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ entry.title
+                          }}<span class="ah-visually-hidden">
+                            (opens in a new tab)</span
+                          ></a
+                        >
+                      } @else {
+                        <span class="entry">{{ entry.title }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="st-small st-muted">
+                  This PDF has no table of contents. Search it, or use the page
+                  thumbnails.
+                </p>
+              }
+              <h4 class="side-sub">Links on p. {{ labelOf(page()) }}</h4>
+              @if (pageLinks().length) {
+                <ul class="outline">
+                  @for (l of pageLinks(); track $index) {
+                    <li>
+                      @if (l.url) {
+                        <a
+                          class="entry st-link"
+                          [href]="l.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ l.url
+                          }}<span class="ah-visually-hidden">
+                            (opens in a new tab)</span
+                          ></a
+                        >
+                      } @else {
+                        <button
+                          type="button"
+                          class="entry"
+                          (click)="goDest(l.dest)"
+                        >
+                          @if (l.to) {
+                            Go to p. {{ labelOf(l.to) }}
+                          } @else {
+                            Go to the linked place
+                          }
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="st-small st-muted">None on this page.</p>
+              }
+            }
+            @case ('search') {
+              <h3 class="side-title">Search the book</h3>
+              <form class="search" role="search" (submit)="find($event)">
+                <label class="ah-visually-hidden" for="read-query"
+                  >Words to find</label
+                >
+                <input
+                  id="read-query"
+                  type="search"
+                  autocomplete="off"
+                  maxlength="100"
+                  placeholder="Words to find"
+                  [value]="search.query()"
+                  (input)="setQuery($event)"
+                  (keydown)="searchKey($event)"
+                />
+                <button ahButton size="sm" type="submit">Find</button>
+              </form>
+              <div class="options st-small">
+                <label
+                  ><input
+                    type="checkbox"
+                    [checked]="search.matchCase()"
+                    (change)="setOption('matchCase', $event)"
+                  />
+                  Match case</label
+                >
+                <label
+                  ><input
+                    type="checkbox"
+                    [checked]="search.wholeWord()"
+                    (change)="setOption('wholeWord', $event)"
+                  />
+                  Whole words</label
+                >
+              </div>
+              @if (search.hits().length) {
+                <div class="stepper">
+                  <button
+                    class="tool"
+                    type="button"
+                    aria-label="Previous match"
+                    title="Previous match (Shift+Enter)"
+                    (click)="stepMatch(-1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="tool"
+                    type="button"
+                    aria-label="Next match"
+                    title="Next match (Enter)"
+                    (click)="stepMatch(1)"
+                  >
+                    ↓
+                  </button>
+                  <span class="st-small st-tabular match-count"
+                    >{{ search.at() + 1 }} of {{ search.hits().length
+                    }}{{ search.full() ? '+' : '' }}</span
+                  >
+                  <button class="tool" type="button" (click)="search.clear()">
+                    Clear
+                  </button>
+                </div>
+              }
+              <p class="st-small st-muted" role="status">
+                @if (search.running()) {
+                  Searching… page {{ search.scanned() }} of {{ pages() }},
+                  {{ search.hits().length }} found so far.
+                } @else if (search.pattern()) {
+                  @if (search.hits().length) {
+                    {{ search.hits().length }}{{ search.full() ? '+' : '' }}
+                    {{ search.hits().length === 1 ? 'match' : 'matches' }} on
+                    {{ search.pages() }}
+                    {{ search.pages() === 1 ? 'page' : 'pages' }}.
+                  } @else {
+                    No matches. A scanned PDF has no text to search.
+                  }
+                }
+              </p>
+              @if (search.hits().length) {
+                <ol class="hits">
+                  @for (hit of search.hits(); track $index) {
+                    <li>
                       <button
                         type="button"
                         class="entry"
-                        (click)="goDest(entry.dest)"
+                        [attr.aria-current]="
+                          search.selected() === hit ? 'true' : null
+                        "
+                        (click)="pickHit(hit)"
                       >
-                        {{ entry.title }}
+                        <span class="st-small st-muted st-tabular"
+                          >p. {{ labelOf(hit.page) }}</span
+                        >
+                        <span class="snippet"
+                          >{{ hit.before }}<mark>{{ hit.match }}</mark
+                          >{{ hit.after }}</span
+                        >
                       </button>
-                    } @else if (entry.url) {
-                      <a
-                        class="entry st-link"
-                        [href]="entry.url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >{{ entry.title
-                        }}<span class="ah-visually-hidden">
-                          (opens in a new tab)</span
-                        ></a
-                      >
-                    } @else {
-                      <span class="entry">{{ entry.title }}</span>
-                    }
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="st-small st-muted">
-                This PDF has no table of contents. Search it instead.
-              </p>
+                    </li>
+                  }
+                </ol>
+              }
             }
-          } @else {
-            <h3 class="side-title">Search the book</h3>
-            <form class="search" role="search" (submit)="search($event)">
-              <label class="ah-visually-hidden" for="read-query"
-                >Words to find</label
-              >
-              <input
-                id="read-query"
-                type="search"
-                autocomplete="off"
-                maxlength="100"
-                placeholder="Words to find"
-                [value]="query()"
-                (input)="setQuery($event)"
-              />
-              <button ahButton size="sm" type="submit">Find</button>
-              @if (searched()) {
-                <button
-                  ahButton="ghost"
-                  size="sm"
-                  type="button"
-                  (click)="clearSearch()"
-                >
-                  Clear
-                </button>
+            @case ('notes') {
+              <h3 class="side-title">Notes</h3>
+              <p class="st-small st-muted">
+                Select text on a page to highlight it. Highlights, notes and
+                bookmarks stay on this device, with the PDF.
+              </p>
+              @if (marks.count()) {
+                <div class="st-row">
+                  <button class="tool" type="button" (click)="copyMarks()">
+                    Copy as Markdown
+                  </button>
+                  <button class="tool" type="button" (click)="downloadMarks()">
+                    Download .md
+                  </button>
+                </div>
               }
-            </form>
-            <p class="st-small st-muted" role="status">
-              @if (searching()) {
-                Searching… page {{ searchedPages() }} of {{ pages() }},
-                {{ hits().length }} found so far.
-              } @else if (searched()) {
-                @if (hits().length) {
-                  {{ hits().length }}{{ hits().length >= 200 ? '+' : '' }}
-                  {{ hits().length === 1 ? 'match' : 'matches' }} on
-                  {{ hitPages() }} {{ hitPages() === 1 ? 'page' : 'pages' }}.
-                } @else {
-                  No matches for “{{ searched() }}”. Scanned PDFs have no text
-                  to search.
-                }
+              <h4 class="side-sub">Bookmarks</h4>
+              @if (marks.bookmarks().length) {
+                <ul class="bookmarks">
+                  @for (b of marks.bookmarks(); track b.id) {
+                    <li>
+                      <button
+                        class="tool"
+                        type="button"
+                        (click)="go(b.page, true)"
+                      >
+                        p. {{ labelOf(b.page) }}
+                      </button>
+                      <input
+                        type="text"
+                        maxlength="140"
+                        placeholder="Name it"
+                        [attr.aria-label]="
+                          'Name of the bookmark on p. ' + labelOf(b.page)
+                        "
+                        [value]="b.label"
+                        (change)="renameBookmark(b.id, $event)"
+                      />
+                      <button
+                        class="st-x"
+                        type="button"
+                        [attr.aria-label]="
+                          'Remove the bookmark on p. ' + labelOf(b.page)
+                        "
+                        (click)="marks.toggleBookmark(b.page)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="st-small st-muted">
+                  None yet. ☆ in the bar, or B, bookmarks the page.
+                </p>
               }
-            </p>
-            @if (hits().length) {
-              <ol class="hits">
-                @for (hit of hits(); track $index) {
-                  <li>
-                    <button
-                      type="button"
-                      class="entry"
-                      [attr.aria-current]="hit.page === page() ? 'page' : null"
-                      (click)="go(hit.page)"
-                    >
-                      <span class="st-small st-muted st-tabular"
-                        >p. {{ hit.page }}</span
-                      >
-                      <span class="snippet"
-                        >{{ hit.before }}<mark>{{ hit.match }}</mark
-                        >{{ hit.after }}</span
-                      >
-                    </button>
-                  </li>
+              <div class="notes-head">
+                <h4 class="side-sub">Highlights</h4>
+                @if (marks.highlights().length) {
+                  <label class="st-small">
+                    <span class="ah-visually-hidden">Show</span>
+                    <select (change)="setColorFilter($event)">
+                      <option value="" [selected]="!colorFilter()">
+                        All colours
+                      </option>
+                      @for (c of colors; track c) {
+                        <option [value]="c" [selected]="colorFilter() === c">
+                          {{ c }}
+                        </option>
+                      }
+                    </select>
+                  </label>
                 }
-              </ol>
+              </div>
+              @if (shownHighlights().length) {
+                <ul class="highlights">
+                  @for (h of shownHighlights(); track h.id) {
+                    <li [class]="'note note-' + h.color">
+                      <div class="note-top">
+                        <button
+                          class="tool"
+                          type="button"
+                          (click)="go(h.page, true)"
+                        >
+                          p. {{ labelOf(h.page) }}
+                        </button>
+                        <span
+                          class="swatches"
+                          role="group"
+                          [attr.aria-label]="
+                            'Colour of the highlight on p. ' + labelOf(h.page)
+                          "
+                        >
+                          @for (c of colors; track c) {
+                            <button
+                              type="button"
+                              [class]="'swatch swatch-' + c"
+                              [attr.aria-label]="c"
+                              [attr.aria-pressed]="h.color === c"
+                              (click)="recolor(h, c)"
+                            ></button>
+                          }
+                        </span>
+                        <button
+                          class="st-x"
+                          type="button"
+                          [attr.aria-label]="
+                            'Remove the highlight on p. ' + labelOf(h.page)
+                          "
+                          (click)="removeHighlight(h)"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <blockquote class="quote">{{ h.text }}</blockquote>
+                      <label class="ah-visually-hidden" [for]="'note-' + h.id"
+                        >Note on the highlight on p.
+                        {{ labelOf(h.page) }}</label
+                      >
+                      <textarea
+                        [id]="'note-' + h.id"
+                        rows="2"
+                        maxlength="4000"
+                        placeholder="Add a note"
+                        [value]="h.note"
+                        (change)="note(h, $event)"
+                      ></textarea>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="st-small st-muted">
+                  @if (colorFilter()) {
+                    No {{ colorFilter() }} highlights.
+                  } @else {
+                    None yet.
+                  }
+                </p>
+              }
             }
           }
         </div>
@@ -299,21 +629,72 @@
         class="stage"
         tabindex="0"
         role="region"
-        [attr.aria-label]="'Page ' + page() + ' of ' + pages()"
+        [class.paged]="layout() === 'page'"
+        [class.two]="spread() === 'two'"
+        [attr.aria-label]="'Pages, now ' + nameOf(page()) + ' of ' + pages()"
         [hidden]="phase() !== 'open'"
-        (pointerdown)="swipeStart($event)"
-        (pointerup)="swipeEnd($event)"
-        (pointercancel)="swipeCancel()"
-        [class.swipe]="zoom() <= 1"
+        (scroll)="scrolled()"
+        (wheel)="wheel($event)"
+        (pointerdown)="pointerDown($event)"
+        (pointermove)="pointerMove($event)"
+        (pointerup)="pointerUp($event)"
+        (pointercancel)="pointerUp($event)"
         #stage
       >
-        <div class="sheet" #sheet>
-          <canvas aria-hidden="true" #canvas></canvas>
-          <div class="text-layer" #text></div>
-          <div class="link-layer" #links></div>
-        </div>
+        @if (doc(); as d) {
+          @if (lib(); as l) {
+            <div class="pages">
+              @for (n of shown(); track n) {
+                <st-pdf-page
+                  [lib]="l"
+                  [doc]="d"
+                  [n]="n"
+                  [label]="nameOf(n)"
+                  [scale]="scale()"
+                  [rotation]="rotation()"
+                  [active]="isActive(n)"
+                  [guess]="guess()"
+                  [highlights]="highlightsOn(n)"
+                  [pattern]="search.pattern()"
+                  [current]="search.currentOn(n)"
+                  (dest)="goDest($event)"
+                  (found)="foundAt(n, $event)"
+                />
+              }
+            </div>
+          }
+        }
       </div>
     </div>
+
+    @if (selected(); as s) {
+      <div
+        class="select-tools st-card"
+        role="toolbar"
+        aria-label="Selected text"
+        [class.below]="s.below"
+        [style.--x]="s.x + 'px'"
+        [style.--y]="s.y + 'px'"
+        (pointerdown)="$event.preventDefault()"
+      >
+        @for (c of colors; track c) {
+          <button
+            type="button"
+            [class]="'swatch swatch-' + c"
+            [attr.aria-label]="'Highlight ' + c"
+            [title]="'Highlight ' + c"
+            (click)="highlight(c)"
+          ></button>
+        }
+        <button class="tool" type="button" (click)="highlight('yellow', true)">
+          Note
+        </button>
+        <button class="tool" type="button" (click)="copySelection()">
+          Copy
+        </button>
+      </div>
+    }
+
     @if (phase() === 'open') {
       <div class="foot">
         <progress
@@ -322,10 +703,39 @@
           aria-label="Through the book"
         ></progress>
         <p class="st-small st-muted">
-          {{ percent() }}% through · {{ fileName() }} · on this device only ·
-          arrow keys turn pages, + and − zoom
+          p. {{ nameOf(page()) }} of {{ pages() }} · {{ percent() }}% through ·
+          {{ fileName() }} · on this device only · ? for shortcuts
         </p>
       </div>
     }
+
+    <ah-modal title="Reader shortcuts" [(open)]="help">
+      <dl class="keys">
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+        <dd>Previous and next page</dd>
+        <dt><kbd>Home</kbd> <kbd>End</kbd></dt>
+        <dd>First and last page</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt>
+        <dd>Zoom in, out, and fit the width</dd>
+        <dt><kbd>Ctrl</kbd> + wheel</dt>
+        <dd>Zoom; pinch on a touch screen</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt>
+        <dd>Search the book</dd>
+        <dt>
+          <kbd>Enter</kbd> <kbd>Shift</kbd>+<kbd>Enter</kbd> <kbd>F3</kbd>
+        </dt>
+        <dd>Next and previous match</dd>
+        <dt><kbd>Alt</kbd> <kbd>←</kbd></dt>
+        <dd>Back, after a link or the contents</dd>
+        <dt><kbd>B</kbd></dt>
+        <dd>Bookmark the page</dd>
+        <dt><kbd>N</kbd> <kbd>T</kbd></dt>
+        <dd>Notes, and the page thumbnails</dd>
+        <dt><kbd>R</kbd></dt>
+        <dd>Turn the pages</dd>
+        <dt>Select text</dt>
+        <dd>Highlight it, add a note, or copy it</dd>
+      </dl>
+    </ah-modal>
   }
 </section>

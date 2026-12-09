@@ -110,3 +110,53 @@ The owner asked for everything to open from the app with its time logged, a read
 - how the roadmap should be built.
 
 They are capped at 2,000 characters, dropping the least useful parts first. StudyLM raises its cap to match and shows the notes with their line breaks.
+
+## Amendment, 2026-12-09: a premium reader
+
+The owner asked for a PDF reader on a par with dedicated readers. The reader keeps pdf.js and the device-only rule, and adds the following.
+
+**Pages are laid out continuously** (`PdfPage`, one component per page), or one at a time, one or two across.
+
+- Every page keeps its place at its size, but only pages within two of the one you're on are drawn: canvas, text layer, links. Pages further away let their canvas go.
+- A page is drawn off screen and then copied in, so a zoom doesn't flash blank.
+- Zoom keeps your place in the page, with + / −, Ctrl and the wheel, or two fingers on a touch screen.
+
+**Around the pages:**
+
+- thumbnails, drawn when they scroll into view;
+- the book's own page labels ("iv", "12"), which the page box also accepts;
+- turning the pages (rotation);
+- reading themes: paper, sepia and night. They are CSS filters on the drawn page, so the PDF isn't changed;
+- Back after a link, the contents, a thumbnail or a typed page (Alt+←);
+- a keyboard shortcuts dialog (`?`).
+
+The layout, fit, zoom, theme and reading speed are kept on the device. The page you're on is saved a moment after you stop turning, and at once when the tab is hidden or closed.
+
+**Highlights, notes and bookmarks** (`ReaderMarks`):
+
+- Select text on a page and the tools appear beside it: four highlight colours, Note, and Copy.
+- A highlight stores the selected text and its boxes in PDF units, so it lands on the words at any zoom or rotation.
+- Notes are written on a highlight in the Notes panel. Bookmarks can be named.
+- Everything can be copied or downloaded as Markdown.
+- Marks are kept in their own IndexedDB database, `studytrack-marks`, one record per book. Like the PDF, they **stay on the device and never sync**, because they quote the book. Removing the PDF leaves them, so adding the PDF again brings them back.
+
+**Search** (`ReaderSearch`):
+
+- match case and whole words;
+- a counter ("2 of 31") and next and previous, with Enter, Shift+Enter or F3;
+- the current match drawn apart and scrolled into view;
+- Ctrl+F opens the book's search instead of the browser's.
+
+Matches are boxed exactly over their words, measured from pdf.js's text layer. Each page's text is read once per visit.
+
+**Read aloud** (`ReaderSpeech`) uses the browser's own `speechSynthesis`. It reads from the page you're on, sentence by sentence, turning the pages as it goes, at a speed you choose. Study Track sends nothing anywhere for it, though a browser may use an online voice.
+
+**The PDF's links** are laid over the page as real links where they are at least 24 px (WCAG 2.5.8). Smaller ones, as on a phone, are pointer-only shortcuts. Every link on the page you're on is also listed full size in the Contents panel, so a keyboard or screen reader reaches each one.
+
+**Still out of scope:**
+
+- drawing and handwriting;
+- filling in PDF forms;
+- signing PDFs;
+- saving marks into the PDF file itself;
+- OCR for scanned books. A scanned book has no text to search or select, and the reader says so.
