@@ -1,74 +1,253 @@
 // Not encapsulated: pdf.js builds the text layer's spans itself, so they
 // carry no component attribute. Everything is scoped under st-read instead.
 st-read {
-  .back {
-    display: inline-block;
-    margin-block-end: var(--space-2);
-  }
+  display: block;
 
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-
-  .panel {
-    margin-block: var(--space-3);
-  }
-
-  .none {
+  // Like a reading app: the book fills the screen, and a tap brings bars
+  // over it (ADR-0036).
+  .reader {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-sticky);
     display: grid;
-    gap: var(--space-3);
-    justify-items: start;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-default);
 
-    p {
-      max-inline-size: 60ch;
-      margin: 0;
+    &.open {
+      display: block;
+      background: var(--color-bg-raised);
     }
   }
 
-  // Not sticky: the pages scroll in their own frame, which fills the
-  // window below the bar.
-  .bar {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  // Round icon buttons, at least 44 pixels, on the bars and the sheets.
+  .icon-btn {
+    display: inline-flex;
+    flex: none;
+    gap: var(--space-1);
     align-items: center;
-    padding-block: var(--space-2);
-    background: var(--color-bg-canvas);
+    justify-content: center;
+    min-inline-size: var(--control-height-md);
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-bg-raised);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.4;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
+
+    &:is([aria-expanded='true'], [aria-pressed='true']) {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .topbar,
+  .bottombar {
+    z-index: 2;
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-overlay);
+    transition: translate var(--motion-duration-base)
+      var(--motion-easing-standard);
+  }
+
+  .topbar {
+    display: grid;
+    grid-template-areas: 'back titles actions';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    padding-block-start: max(var(--space-1), env(safe-area-inset-top));
+
+    > a {
+      grid-area: back;
+    }
+
+    // On a phone the icons take the first row and the title the second.
+    @media (width <= 700px) {
+      grid-template-areas:
+        'back . actions'
+        'titles titles titles';
+    }
+  }
+
+  .titles {
+    grid-area: titles;
+    min-inline-size: 0;
+    padding-inline: var(--space-2);
+    padding-block-end: var(--space-1);
+  }
+
+  .book-title,
+  .where-line {
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .book-title {
+    font-size: var(--font-size-300);
+  }
+
+  .where-line {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-200);
+  }
+
+  .actions {
+    grid-area: actions;
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+  }
+
+  .bottombar {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    padding-block-end: max(var(--space-1), env(safe-area-inset-bottom));
+  }
+
+  .bar-row {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: space-between;
   }
 
   .where {
     display: inline-flex;
+    flex: 1;
     gap: var(--space-2);
-    align-items: center;
+    align-items: baseline;
+    justify-content: center;
+    font-size: var(--font-size-400);
 
     input {
-      inline-size: 5.5ch;
-      min-block-size: var(--control-height-sm);
-      padding-inline: var(--space-2);
+      inline-size: 5ch;
+      min-block-size: var(--control-height-md);
+      padding-inline: var(--space-1);
       border: var(--border-width-hairline) solid var(--color-border-control);
       border-radius: var(--radius-md);
       background: var(--color-bg-canvas);
       color: var(--color-text-default);
       font: inherit;
+      font-weight: var(--font-weight-semibold);
       text-align: center;
     }
   }
 
-  // The open panel and the fit in use, marked.
-  .bar :is([aria-expanded='true'], [aria-pressed='true']) {
-    background: var(--color-accent-subtle);
+  .scrubber {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--control-height-md);
+    margin: 0;
+    accent-color: var(--color-accent-default);
+    cursor: pointer;
   }
 
-  .group {
-    display: inline-flex;
+  // Open, the bars float over the pages; put away, they slide off the
+  // screen and come back when one of their buttons takes the focus.
+  .open {
+    .topbar,
+    .bottombar {
+      position: absolute;
+      inset-inline: 0;
+    }
+
+    .topbar {
+      inset-block-start: 0;
+    }
+
+    .bottombar {
+      inset-block-end: 0;
+    }
+
+    &:not(.chrome) {
+      .topbar {
+        translate: 0 -110%;
+      }
+
+      .bottombar {
+        translate: 0 110%;
+      }
+    }
+  }
+
+  .menu {
+    position: relative;
+
+    &[open] > summary {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .menu-body {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-end: 0;
+    z-index: 3;
+    display: grid;
+    inline-size: max-content;
+    max-inline-size: min(20rem, 90vw);
+    padding: var(--space-1);
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-overlay);
+
+    > :is(a, button) {
+      display: flex;
+      gap: var(--space-3);
+      align-items: center;
+      min-block-size: var(--control-height-md);
+      padding-inline: var(--space-3);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--color-text-default);
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-bg-raised);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-ring-width) solid var(--color-focus-ring);
+        outline-offset: calc(var(--focus-ring-width) * -1);
+      }
+    }
+  }
+
+  .menu-row {
+    display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    gap: var(--space-2);
     align-items: center;
   }
 
@@ -80,7 +259,7 @@ st-read {
   .count {
     display: inline-block;
     min-inline-size: 2.5ch;
-    margin-inline-start: var(--space-1);
+    margin-inline-start: auto;
     padding-inline: var(--space-1);
     border-radius: var(--radius-pill);
     background: var(--color-accent-default);
@@ -89,7 +268,7 @@ st-read {
     text-align: center;
   }
 
-  // The bar's own small buttons.
+  // The small buttons on the selected-text toolbar.
   .tool {
     display: inline-flex;
     gap: var(--space-1);
@@ -109,89 +288,89 @@ st-read {
       background: var(--color-bg-raised);
     }
 
-    &:disabled {
-      cursor: default;
-      opacity: 0.5;
-    }
-
     &:focus-visible {
       outline: var(--focus-ring-width) solid var(--color-focus-ring);
       outline-offset: var(--focus-ring-offset);
     }
   }
 
-  .menu {
-    position: relative;
+  // Before the book opens: a card under the title.
+  .state {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    justify-items: center;
+    padding: var(--space-5) var(--space-4);
+    overflow: auto;
 
-    > summary {
-      list-style: none;
-
-      &::-webkit-details-marker {
-        display: none;
-      }
-
-      &::after {
-        content: '▾';
-      }
-    }
-
-    &[open] > summary {
-      background: var(--color-accent-subtle);
+    > * {
+      inline-size: min(40rem, 100%);
     }
   }
 
-  .menu-body {
+  .none {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+
+    p {
+      max-inline-size: 60ch;
+      margin: 0;
+    }
+  }
+
+  // A panel: a sheet from the bottom on a phone, a drawer on a wide screen.
+  .sheet {
     position: absolute;
-    inset-block-start: calc(100% + var(--space-1));
-    inset-inline-end: 0;
-    z-index: 3;
-    display: grid;
-    gap: var(--space-3);
-    inline-size: max-content;
-    max-inline-size: min(22rem, 90vw);
-    box-shadow: var(--shadow-overlay);
-  }
-
-  .menu-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
-  }
-
-  .body {
-    display: grid;
-    gap: var(--space-3);
-
-    &.with-side {
-      @media (width > 900px) {
-        grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
-        align-items: start;
-      }
-    }
-  }
-
-  .side {
-    // The thumbnails' offsets are measured from here.
-    position: relative;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: 4;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     align-content: start;
-    max-block-size: max(20rem, calc(100dvh - 9rem));
-    padding: var(--space-3);
+    max-block-size: 75%;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
     overflow: auto;
-    border: var(--border-width-hairline) solid var(--color-border-default);
-    border-radius: var(--radius-md);
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
     background: var(--color-bg-surface);
+    box-shadow: var(--shadow-modal);
+    overscroll-behavior: contain;
 
     p {
       margin: 0;
     }
 
-    @media (width <= 900px) {
-      max-block-size: 40vh;
+    @media (width > 700px) {
+      inset-block-start: 0;
+      inset-inline: auto 0;
+      z-index: 1;
+      inline-size: min(24rem, 90vw);
+      max-block-size: none;
+      border-radius: 0;
     }
+  }
+
+  // With the bars showing, a drawer fits between them.
+  @media (width > 700px) {
+    .chrome .sheet {
+      inset-block: var(--bar-top, 0) var(--bar-bottom, 0);
+    }
+  }
+
+  .sheet-head {
+    position: sticky;
+    inset-block-start: calc(var(--space-2) * -1);
+    z-index: 1;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+    margin-block: calc(var(--space-2) * -1) 0;
+    padding-block: var(--space-1);
+    background: var(--color-bg-surface);
   }
 
   .side-title {
@@ -457,14 +636,13 @@ st-read {
     }
   }
 
-  // The pages sit on a neutral desk; each page is paper whatever the theme.
+  // The pages sit on a neutral desk, edge to edge on a phone; each page is
+  // paper whatever the theme.
   .stage {
     // The pages' offsets are measured from here.
-    position: relative;
-    block-size: max(20rem, calc(100dvh - 9rem));
+    position: absolute;
+    inset: 0;
     overflow: auto;
-    border: var(--border-width-hairline) solid var(--color-border-default);
-    border-radius: var(--radius-md);
     background: var(--color-bg-raised);
     overscroll-behavior: contain;
     // Two fingers zoom the book, not the whole app.
@@ -476,18 +654,18 @@ st-read {
 
     &:focus-visible {
       outline: var(--focus-ring-width) solid var(--color-focus-ring);
-      outline-offset: var(--focus-ring-offset);
+      outline-offset: calc(var(--focus-ring-width) * -1);
     }
   }
 
   .pages {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--gap, var(--space-4));
     align-items: safe center;
     inline-size: max-content;
     min-inline-size: 100%;
-    padding: var(--space-4);
+    padding: var(--gutter, var(--space-4));
   }
 
   // Two across: the pages pair up, row by row.
@@ -683,51 +861,8 @@ st-read {
     }
   }
 
-  .foot {
-    display: grid;
-    gap: var(--space-1);
-    margin-block-start: var(--space-2);
-
-    progress {
-      inline-size: 100%;
-      block-size: var(--space-1);
-      accent-color: var(--color-accent-default);
-    }
-
-    p {
-      margin: 0;
-    }
-  }
-
-  // Full screen: the reader fills it, the page as tall as it can be.
+  // Full screen: the reader is already the whole window.
   &:fullscreen {
-    overflow: auto;
-    padding: var(--space-3);
-    background: var(--color-bg-canvas);
-
-    .stage {
-      block-size: calc(100vh - 10rem);
-    }
-
-    .side {
-      max-block-size: calc(100vh - 10rem);
-    }
-  }
-
-  // On a phone the bar scrolls away, and the page buttons are arrows, still
-  // named for a screen reader.
-  @media (width <= 520px) {
-    .bar .label {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      white-space: nowrap;
-      clip-path: inset(50%);
-    }
-
-    .stage {
-      block-size: max(20rem, calc(100dvh - 6rem));
-    }
+    background: var(--color-bg-raised);
   }
 }

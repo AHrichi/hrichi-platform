@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { linksOf, type PdfDocument, textOf } from './pdf';
-import { readPrefs } from './read-screen';
+import { readPrefs, sectionAt } from './read-screen';
 import { ReaderMarks } from './reader-marks';
 import { ReaderSearch } from './reader-search';
 import { speechChunks } from './reader-speech';
@@ -59,6 +59,25 @@ describe('linksOf', () => {
       { rect, url: 'https://docs.python.org/3/', dest: null },
       { rect, url: '', dest: 'chapter-2' },
     ]);
+  });
+});
+
+describe('sectionAt', () => {
+  const starts = [1, 3, 3, null, 8];
+
+  it('is the heading that started last, on or before the page', () => {
+    expect(sectionAt(starts, 1)).toBe(0);
+    expect(sectionAt(starts, 5)).toBe(2);
+    expect(sectionAt(starts, 20)).toBe(4);
+  });
+
+  it('skips headings whose page is unknown', () => {
+    expect(sectionAt([2, null], 9)).toBe(0);
+  });
+
+  it('is -1 before the first heading or with no contents', () => {
+    expect(sectionAt([4, 6], 2)).toBe(-1);
+    expect(sectionAt([], 2)).toBe(-1);
   });
 });
 

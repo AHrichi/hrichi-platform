@@ -11,12 +11,15 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { SyncEngine } from '@ah/platform/sync';
 import {
   endStanding,
@@ -73,6 +76,20 @@ export class StudyShell {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly views = VIEWS;
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /**
+   * Reading a book: the reader fills the screen, like a reading app, so the
+   * header and the tabs step aside (ADR-0036).
+   */
+  protected readonly reading = computed(() =>
+    /^\/read\//.test(this.url().split(/[?#]/)[0]),
+  );
   protected readonly looks = LOOKS;
   protected readonly f = F;
   private readonly themeMenu =
@@ -175,6 +192,8 @@ export class StudyShell {
     ) {
       return;
     }
+    // The reader has its own keys, and the tabs are hidden.
+    if (this.reading()) return;
     const view = VIEWS[Number(event.key) - 1];
     if (view) void this.router.navigate(['/', view.path]);
   }

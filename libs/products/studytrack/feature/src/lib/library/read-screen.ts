@@ -43,6 +43,7 @@ import {
 import { PdfPage, type PageSelection, type PageSize } from './pdf-page';
 import { PdfPick } from './pdf-pick';
 import { PdfThumb } from './pdf-thumb';
+import { ReaderIcon } from './reader-icon';
 import { ReaderMarks } from './reader-marks';
 import { ReaderSearch, type SearchHit } from './reader-search';
 import { ReaderSpeech } from './reader-speech';
@@ -60,8 +61,14 @@ const MAX_ZOOM = 5;
 const ZOOM_STEP = 1.2;
 /** A swipe turns the page past this many pixels sideways. */
 const SWIPE_PX = 60;
-/** Space around and between pages, in pixels. */
+/** Space around and between pages on a wide screen, in pixels; none on a phone. */
 const GUTTER = 16;
+/** Below this width the pages run edge to edge, like a reading app. */
+const EDGE_PX = 600;
+/** How far the pages scroll before the bars step aside. */
+const HIDE_PX = 48;
+/** A tap waits this long, so a double tap can select a word instead. */
+const TAP_MS = 220;
 /** 100% is a PDF point at 96 dpi: 1.25 CSS pixels... close enough to print size. */
 const PRINT = 1.25;
 
@@ -70,7 +77,7 @@ export type Fit = 'width' | 'page' | 'free';
 export type Layout = 'scroll' | 'page';
 export type Spread = 'one' | 'two';
 export type Theme = 'paper' | 'sepia' | 'night';
-type Panel = 'pages' | 'contents' | 'search' | 'notes';
+type Panel = 'pages' | 'contents' | 'search' | 'notes' | 'view' | 'study';
 
 export interface ReaderPrefs {
   zoom: number;
@@ -119,6 +126,26 @@ interface OutlineEntry {
   readonly depth: number;
   readonly dest: string | unknown[] | null;
   readonly url: string | null;
+}
+
+/**
+ * The heading a page is under: of the headings that start on or before it,
+ * the one starting latest, and the last listed of those on the same page.
+ * -1 before the first heading, or when the pages aren't known.
+ */
+export function sectionAt(
+  starts: readonly (number | null)[],
+  page: number,
+): number {
+  let best = -1;
+  let bestPage = 0;
+  starts.forEach((start, i) => {
+    if (start !== null && start <= page && start >= bestPage) {
+      best = i;
+      bestPage = start;
+    }
+  });
+  return best;
 }
 
 /** Flattens pdf.js's outline tree, four levels and 400 headings at most. */
@@ -179,6 +206,7 @@ interface Selected extends PageSelection {
     PdfPage,
     PdfPick,
     PdfThumb,
+    ReaderIcon,
     RouterLink,
     StudyPanel,
   ],
@@ -189,6 +217,8 @@ interface Selected extends PageSelection {
   encapsulation: ViewEncapsulation.None,
   host: {
     '(document:keydown)': 'key($event)',
+    // A tap on the pages shows or hides the bars; Escape does it by key.
+    '(click)': 'tapped($event)',
     '(document:fullscreenchange)': 'fullscreenChanged()',
     '(document:selectionchange)': 'selectionChanged()',
     // Leaving or hiding the tab keeps the page at once, not after the wait.
@@ -204,7 +234,7 @@ export class ReadScreen {
   protected readonly search = inject(ReaderSearch);
   protected readonly speech = inject(ReaderSpeech);
   private readonly links = inject(StudyLmLinks);
-  private readonly session = inject(StudySession);
+  protected readonly session = inject(StudySession);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -273,6 +303,12 @@ export class ReadScreen {
   ];
   protected readonly rates = [0.75, 1, 1.25, 1.5, 2];
 
+  /** Space around the pages: none on a phone, where they fill the width. */
+  protected readonly gutter = computed(() =>
+    this.width() && this.width() < EDGE_PX ? 0 : GUTTER,
+  );
+  /** Space between pages: a thin line on a phone. */
+  protected readonly gap = computed(() => this.gutter() || 4);
   /** CSS pixels per PDF unit: the fit, times the zoom. */
   protected readonly scale = computed(() => {
     const { w, h } = this.guess();
@@ -280,8 +316,10 @@ export class ReadScreen {
     const pw = turned ? h : w;
     const ph = turned ? w : h;
     const across = this.spread() === 'two' ? 2 : 1;
-    const width = (this.width() || 800) - GUTTER * (across + 1);
-    const height = (this.height() || 1000) - GUTTER * 2;
+    const pad = this.gutter();
+    const gap = this.gap();
+    const width = (this.width() || 800) - pad * 2 - gap * (across - 1);
+    const height = (this.height() || 1000) - pad * 2;
     const byWidth = Math.max(width / across, 120) / pw;
     const byPage = Math.min(byWidth, Math.max(height, 120) / ph);
     const fit = this.fit();
@@ -307,7 +345,28 @@ export class ReadScreen {
   });
 
   // Around it
+  /** The bars over the page, shown by a tap and put away by reading on. */
+  protected readonly chrome = signal(true);
+  /** The page the slider is being dragged to, before it's let go. */
+  protected readonly scrubbing = signal<number | null>(null);
+  /** The page each heading of the contents starts on, once known. */
+  private readonly outlinePages = signal<readonly (number | null)[]>([]);
+  /** The heading you're reading under: the last one started by this page. */
+  protected readonly sectionIndex = computed(() =>
+    sectionAt(this.outlinePages(), this.page()),
+  );
+  protected readonly section = computed(
+    () => this.outline()[this.sectionIndex()]?.title ?? '',
+  );
   protected readonly panel = signal<Panel | null>(null);
+  protected readonly panelTitles: Record<Panel, string> = {
+    pages: 'Pages',
+    contents: 'Contents',
+    search: 'Search the book',
+    notes: 'Notes and bookmarks',
+    view: 'Reading settings',
+    study: 'Study session',
+  };
   /**
    * The links on the page you're on, listed full size in Contents: on a
    * small page they're too small to be targets of their own.
@@ -332,6 +391,11 @@ export class ReadScreen {
 
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly pageViews = viewChildren(PdfPage);
+  private readonly topBar = viewChild<ElementRef<HTMLElement>>('topbar');
+  private readonly bottomBar = viewChild<ElementRef<HTMLElement>>('bottombar');
+  /** The bars' heights: a drawer on a wide screen sits between them. */
+  protected readonly barTop = signal(0);
+  protected readonly barBottom = signal(0);
 
   private opening: PdfLoading | null = null;
   private loads = 0;
@@ -344,6 +408,13 @@ export class ReadScreen {
   private swipe: { x: number; y: number } | null = null;
   private pinch: { distance: number; zoom: number } | null = null;
   private readonly pointers = new Map<number, { x: number; y: number }>();
+  /** Where a press on the page began, to tell a tap from a drag. */
+  private down: { x: number; y: number } | null = null;
+  private tapTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Scrolls the reader makes itself don't put the bars away. */
+  private quietUntil = 0;
+  /** Where the pages were when the bars were last shown. */
+  private chromeAt = 0;
 
   constructor() {
     this.speech.rate.set(this.prefs.rate);
@@ -418,9 +489,25 @@ export class ReadScreen {
       observer ??= new view.ResizeObserver(() => this.measure());
       observer.observe(stage);
     });
+    let bars: ResizeObserver | null = null;
+    effect(() => {
+      const top = this.topBar()?.nativeElement;
+      const bottom = this.bottomBar()?.nativeElement;
+      bars?.disconnect();
+      const view = this.document.defaultView;
+      if (!view?.ResizeObserver) return;
+      bars ??= new view.ResizeObserver(() => {
+        this.barTop.set(this.topBar()?.nativeElement.offsetHeight ?? 0);
+        this.barBottom.set(this.bottomBar()?.nativeElement.offsetHeight ?? 0);
+      });
+      if (top) bars.observe(top);
+      if (bottom) bars.observe(bottom);
+    });
     this.destroyRef.onDestroy(() => {
       observer?.disconnect();
+      bars?.disconnect();
       clearTimeout(this.saveTimer);
+      clearTimeout(this.tapTimer);
       cancelAnimationFrame(this.tracking);
       if (this.phase() === 'open') this.actions.setPage(this.id(), this.page());
       if (this.document.fullscreenElement === this.host.nativeElement) {
@@ -475,6 +562,8 @@ export class ReadScreen {
     const load = ++this.loads;
     this.phase.set('loading');
     this.outline.set([]);
+    this.outlinePages.set([]);
+    this.chrome.set(true);
     this.labels.set(null);
     this.back.set([]);
     this.selected.set(null);
@@ -519,7 +608,10 @@ export class ReadScreen {
       void doc
         .getOutline()
         .then((items) => {
-          if (load === this.loads && items) this.outline.set(flatten(items));
+          if (load !== this.loads || !items) return;
+          const entries = flatten(items);
+          this.outline.set(entries);
+          void this.placeOutline(load, entries);
         })
         .catch(() => undefined);
     } catch {
@@ -551,14 +643,18 @@ export class ReadScreen {
     const stage = this.stage()?.nativeElement;
     const el = this.element(n);
     if (!stage || !el) return;
+    this.quietUntil = performance.now() + 400;
     stage.scrollTop = Math.max(
       0,
-      el.offsetTop - GUTTER + el.offsetHeight * frac,
+      el.offsetTop - this.gutter() + el.offsetHeight * frac,
     );
+    // Reading on is measured from where the reader put you.
+    this.chromeAt = stage.scrollTop;
   }
 
   /** While scrolling, the page at the top third of the view is the one you're on. */
   protected scrolled(): void {
+    this.readOn();
     if (this.layout() !== 'scroll') return;
     cancelAnimationFrame(this.tracking);
     this.tracking = requestAnimationFrame(() => {
@@ -578,12 +674,126 @@ export class ReadScreen {
           page: current,
           frac: Math.max(
             0,
-            (stage.scrollTop + GUTTER - el.offsetTop) / (el.offsetHeight || 1),
+            (stage.scrollTop + this.gutter() - el.offsetTop) /
+              (el.offsetHeight || 1),
           ),
         };
       }
       if (current !== this.page()) this.page.set(current);
     });
+  }
+
+  // The bars
+
+  protected setChrome(on: boolean): void {
+    this.chrome.set(on);
+    if (on) this.chromeAt = this.stage()?.nativeElement.scrollTop ?? 0;
+  }
+
+  /** Reading on, by scrolling the pages, puts the bars away. */
+  private readOn(): void {
+    const stage = this.stage()?.nativeElement;
+    if (!stage || !this.chrome()) return;
+    // The reader's own scrolls, and reading with a panel open or text
+    // selected, move the mark rather than put the bars away.
+    if (
+      this.panel() ||
+      this.selected() ||
+      performance.now() < this.quietUntil
+    ) {
+      this.chromeAt = stage.scrollTop;
+      return;
+    }
+    if (Math.abs(stage.scrollTop - this.chromeAt) < HIDE_PX) return;
+    this.chrome.set(false);
+    this.closeMenus();
+  }
+
+  /**
+   * A tap on the page shows or hides the bars, or closes an open panel.
+   * Page by page, a tap near either edge turns the page instead.
+   */
+  protected tapped(event: MouseEvent): void {
+    const down = this.down;
+    this.down = null;
+    if (
+      down &&
+      Math.hypot(event.clientX - down.x, event.clientY - down.y) > 10
+    ) {
+      return;
+    }
+    const target = event.target;
+    const stage = this.stage()?.nativeElement;
+    if (
+      !(target instanceof Element) ||
+      !stage?.contains(target) ||
+      target.closest('a, button, input, select, textarea, label, .pdf-link')
+    ) {
+      return;
+    }
+    clearTimeout(this.tapTimer);
+    // The first tap of a double tap waits; the second selects a word.
+    if (event.detail > 1) return;
+    const x = event.clientX;
+    this.tapTimer = setTimeout(() => {
+      const selection = this.document.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      if (this.panel()) {
+        this.panel.set(null);
+        return;
+      }
+      if (this.layout() === 'page') {
+        const box = stage.getBoundingClientRect();
+        const at = (x - box.left) / (box.width || 1);
+        const rtl = this.document.documentElement.dir === 'rtl';
+        if (at < 0.25 || at > 0.75) {
+          this.turn(at > 0.75 !== rtl ? 1 : -1);
+          return;
+        }
+      }
+      this.closeMenus();
+      this.setChrome(!this.chrome());
+    }, TAP_MS);
+  }
+
+  /** Closes the bar's drop-down menus. */
+  protected closeMenus(): void {
+    for (const menu of Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLDetailsElement>(
+        'details[open]',
+      ),
+    )) {
+      menu.open = false;
+    }
+  }
+
+  /** Opens a panel from the More menu. */
+  protected openPanel(panel: Panel): void {
+    this.closeMenus();
+    this.setChrome(true);
+    this.panel.set(panel);
+  }
+
+  /** The slider shows where it would go; letting go goes there. */
+  protected scrub(event: Event): void {
+    this.scrubbing.set(Number((event.target as HTMLInputElement).value));
+  }
+
+  protected scrubbed(event: Event): void {
+    const page = Number((event.target as HTMLInputElement).value);
+    this.scrubbing.set(null);
+    if (Number.isFinite(page)) this.go(page, true);
+  }
+
+  /** Finds the page each heading of the contents starts on. */
+  private async placeOutline(
+    load: number,
+    entries: readonly OutlineEntry[],
+  ): Promise<void> {
+    const pages = await Promise.all(
+      entries.map((e) => (e.dest ? this.destPage(e.dest) : null)),
+    );
+    if (load === this.loads) this.outlinePages.set(pages);
   }
 
   /**
@@ -699,6 +909,8 @@ export class ReadScreen {
   }
 
   protected toggle(panel: Panel): void {
+    this.closeMenus();
+    this.setChrome(true);
     this.panel.update((open) => (open === panel ? null : panel));
   }
 
@@ -964,6 +1176,7 @@ export class ReadScreen {
   // Touch and wheel
 
   protected pointerDown(event: PointerEvent): void {
+    this.down = { x: event.clientX, y: event.clientY };
     if (event.pointerType !== 'touch') return;
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (this.pointers.size === 1) {
@@ -1037,6 +1250,8 @@ export class ReadScreen {
     // Ctrl+F opens the book's search rather than the browser's.
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
       event.preventDefault();
+      this.closeMenus();
+      this.setChrome(true);
       this.panel.set('search');
       setTimeout(() => this.document.getElementById('read-query')?.focus());
       return;
@@ -1052,10 +1267,17 @@ export class ReadScreen {
       return;
     }
     if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+    // Escape clears a selection, closes a panel, or shows and hides the bars.
     if (event.key === 'Escape') {
       if (this.selected()) {
         this.document.getSelection()?.removeAllRanges();
         this.selected.set(null);
+      } else if (this.host.nativeElement.querySelector('details[open]')) {
+        this.closeMenus();
+      } else if (this.panel()) {
+        this.panel.set(null);
+      } else {
+        this.setChrome(!this.chrome());
       }
       return;
     }
