@@ -4,6 +4,9 @@ import { STUDYLM_URLS } from '@ah/products/studytrack/domain';
 export type PdfLib = typeof PdfJs;
 export type PdfDocument = PdfJs.PDFDocumentProxy;
 export type PdfLoading = PdfJs.PDFDocumentLoadingTask;
+export type PdfPageProxy = PdfJs.PDFPageProxy;
+export type PdfViewport = PdfJs.PageViewport;
+export type PdfTextLayer = PdfJs.TextLayer;
 
 let loading: Promise<PdfLib> | null = null;
 
@@ -56,4 +59,31 @@ export function studyLmBase(location: Location | undefined): string {
   return host === 'localhost' || host === '127.0.0.1'
     ? STUDYLM_URLS.local
     : STUDYLM_URLS.production;
+}
+
+/** A text item of a page, as pdf.js gives it. */
+export interface PdfTextItem {
+  readonly str: string;
+  readonly hasEOL?: boolean;
+}
+
+/**
+ * A page's text for searching, and where each text item starts in it. The
+ * text layer draws one span per item, in this order, so a match maps back
+ * to the spans it covers. A line's end becomes a space.
+ */
+export function textOf(items: readonly unknown[]): {
+  text: string;
+  starts: number[];
+} {
+  let text = '';
+  const starts: number[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || !('str' in item)) continue;
+    const { str, hasEOL } = item as PdfTextItem;
+    starts.push(text.length);
+    text += str;
+    if (hasEOL && !/\s$/.test(str)) text += ' ';
+  }
+  return { text, starts };
 }
