@@ -21,9 +21,12 @@
   block-size: 3.5rem;
   translate: -50% -50%;
   background:
-    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 2px 100% no-repeat,
-    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 100% 2px no-repeat;
-  filter: drop-shadow(0 0 2px var(--color-neutral-950)) drop-shadow(0 0 1px var(--color-neutral-950));
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 2px
+      100% no-repeat,
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center /
+      100% 2px no-repeat;
+  filter: drop-shadow(0 0 2px var(--color-neutral-950))
+    drop-shadow(0 0 1px var(--color-neutral-950));
   pointer-events: none;
 }
 
