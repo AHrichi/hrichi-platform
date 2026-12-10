@@ -1,0 +1,130 @@
+@let t = i18n.t();
+@let p = t.palms;
+@let d = draft();
+<form class="panel" (submit)="save($event)" novalidate>
+  <h2>{{ palm() ? d.code : p.newPalm }}</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="pm-code">{{ p.code }}</label>
+      <input
+        id="pm-code"
+        type="text"
+        dir="ltr"
+        [value]="d.code"
+        (input)="patch({ code: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label for="pm-species">{{ p.species }}</label>
+      <input
+        id="pm-species"
+        type="text"
+        dir="ltr"
+        [value]="d.species"
+        (input)="patch({ species: value($event) })"
+      />
+    </div>
+    @for (f of numbers; track f[0]) {
+      <div class="field">
+        <label [for]="'pm-' + f[0]">{{ p[f[1]] }}</label>
+        <input
+          [id]="'pm-' + f[0]"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          [value]="d[f[0]]"
+          (input)="setNumber(f[0], value($event))"
+        />
+      </div>
+    }
+    <div class="field">
+      <label for="pm-crown">{{ p.crown }}</label>
+      <select id="pm-crown" (change)="patch({ crown: $any(value($event)) })">
+        @for (c of crowns; track c) {
+          <option [value]="c" [selected]="c === d.crown">
+            {{ p.crowns[c] }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="pm-soil">{{ p.soil }}</label>
+      <input
+        id="pm-soil"
+        type="text"
+        [value]="d.soil"
+        (input)="patch({ soil: value($event) })"
+      />
+    </div>
+  </div>
+
+  <fieldset class="checks">
+    <legend>{{ p.defects }}</legend>
+    @for (x of defects; track x) {
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="d.defects.includes(x)"
+          (change)="toggleDefect(x, checked($event))"
+        />
+        {{ p.defectNames[x] }}
+      </label>
+    }
+  </fieldset>
+  <div class="checks">
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="d.irrigationNear"
+        (change)="patch({ irrigationNear: checked($event) })"
+      />
+      {{ p.irrigation }}
+    </label>
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="d.diggingNear"
+        (change)="patch({ diggingNear: checked($event) })"
+      />
+      {{ p.digging }}
+    </label>
+  </div>
+
+  <div class="actions">
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="locating()"
+      (click)="locate()"
+    >
+      {{ p.usePosition }}
+    </button>
+    @if (d.lat !== null && d.lon !== null) {
+      <span dir="ltr">{{ i18n.n(d.lat, 6) }}, {{ i18n.n(d.lon, 6) }}</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="pm-note">{{ p.note }}</label>
+    <textarea
+      id="pm-note"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+  <h3>{{ t.common.photos }}</h3>
+  <ga-build-photos
+    [ids]="d.photoIds"
+    (added)="patch({ photoIds: [...d.photoIds, $event] })"
+  />
+
+  @if (bad()) {
+    <p class="problem" role="alert">{{ p.badInput }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit">{{ t.common.save }}</button>
+    <button ahButton="ghost" type="button" (click)="done.emit(null)">
+      {{ t.common.cancel }}
+    </button>
+  </div>
+</form>

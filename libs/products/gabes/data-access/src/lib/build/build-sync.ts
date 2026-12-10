@@ -18,8 +18,7 @@ export interface BuildSyncResult {
 const LAST_PULL = 'lastPull';
 
 function strip(row: BuildOutboxRow): BuildEvent {
-  const { status: _s, savedAt: _v, attempts: _a, error: _e, ...event } = row;
-  return event as BuildEvent;
+  return { id: row.id, kind: row.kind, at: row.at, by: row.by, data: row.data } as BuildEvent;
 }
 
 /**

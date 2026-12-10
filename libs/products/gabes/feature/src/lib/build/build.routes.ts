@@ -1,0 +1,77 @@
+import type { Routes } from '@angular/router';
+import { BuildLayout } from './build-layout';
+
+/**
+ * The construction module (ADR-0037), lazy as a whole. The service worker
+ * prefetches every chunk, so it opens with no signal once installed.
+ */
+export const BUILD_ROUTES: Routes = [
+  {
+    path: '',
+    component: BuildLayout,
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./home/build-home').then((m) => m.BuildHome),
+      },
+      {
+        path: 'library',
+        loadComponent: () =>
+          import('./library/library-screen').then((m) => m.LibraryScreen),
+      },
+      {
+        path: 'library/:id',
+        loadComponent: () =>
+          import('./library/item-screen').then((m) => m.ItemScreen),
+      },
+      {
+        path: 'stock',
+        loadComponent: () =>
+          import('./stock/stock-screen').then((m) => m.StockScreen),
+      },
+      {
+        path: 'elements',
+        loadComponent: () =>
+          import('./elements/elements-screen').then((m) => m.ElementsScreen),
+      },
+      {
+        path: 'palms',
+        loadComponent: () =>
+          import('./palms/palms-screen').then((m) => m.PalmsScreen),
+      },
+      {
+        path: 'palms/:id',
+        loadComponent: () =>
+          import('./palms/palm-screen').then((m) => m.PalmScreen),
+      },
+      {
+        path: 'calc',
+        loadComponent: () =>
+          import('./calc/calc-screen').then((m) => m.CalcScreen),
+      },
+      {
+        path: 'measure',
+        loadComponent: () =>
+          import('./measure/measure-screen').then((m) => m.MeasureScreen),
+      },
+      {
+        path: 'weather',
+        loadComponent: () =>
+          import('./weather/build-weather-screen').then(
+            (m) => m.BuildWeatherScreen,
+          ),
+      },
+      {
+        path: 'safety',
+        loadComponent: () =>
+          import('./safety/safety-screen').then((m) => m.SafetyScreen),
+      },
+      {
+        path: 'safety/:guideId',
+        loadComponent: () =>
+          import('./safety/guide-screen').then((m) => m.GuideScreen),
+      },
+    ],
+  },
+];

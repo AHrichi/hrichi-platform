@@ -79,6 +79,15 @@
       >
         {{ t.app.screenings }}
       </a>
+      @if (session.can('build.manage')) {
+        <a
+          routerLink="/build"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.build }}
+        </a>
+      }
       @if (session.can('rota.manage')) {
         <a
           routerLink="/rota"

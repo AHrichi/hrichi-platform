@@ -17,6 +17,7 @@ export const EN = {
     noSignal: 'No signal (demo)',
     waiting: (count: string) => `Waiting to send: ${count}`,
     sendNow: 'Send now',
+    build: 'Build',
     rota: 'Rota',
     signOut: 'Sign out',
     signedInAs: (name: string) => `Signed in: ${name}`,

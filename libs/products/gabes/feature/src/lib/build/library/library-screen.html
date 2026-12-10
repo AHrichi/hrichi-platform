@@ -1,0 +1,128 @@
+@let t = i18n.t();
+@let l = t.library;
+<h1>{{ l.title }}</h1>
+<p class="lead">{{ l.lead }}</p>
+
+<div class="toolbar">
+  <div class="field">
+    <label for="lib-search">{{ l.search }}</label>
+    <input
+      id="lib-search"
+      type="search"
+      [placeholder]="l.searchHint"
+      [value]="query()"
+      (input)="query.set(value($event))"
+    />
+  </div>
+  <div class="actions">
+    <button
+      ahButton="secondary"
+      type="button"
+      [attr.aria-expanded]="finding()"
+      aria-controls="lib-finder"
+      (click)="finding.set(!finding())"
+    >
+      {{ l.finder }}
+    </button>
+    @if (!adding()) {
+      <button ahButton type="button" (click)="adding.set(true)">
+        {{ l.newItem }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (adding()) {
+  <ga-item-editor (done)="added($event)" />
+}
+
+@if (finding()) {
+  <section id="lib-finder" class="panel" [attr.aria-label]="l.finder">
+    <p class="muted">{{ l.finderLead }}</p>
+    <div class="grid">
+      <div class="field">
+        <label for="lib-cat">{{ l.category }}</label>
+        <select
+          id="lib-cat"
+          (change)="answer({ category: $any(value($event)) || null })"
+        >
+          <option value="" [selected]="answers().category === null">
+            {{ t.common.unknown }}
+          </option>
+          @for (c of categories; track c) {
+            <option [value]="c" [selected]="answers().category === c">
+              {{ l.categories[c] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lib-shape">{{ l.shape }}</label>
+        <select
+          id="lib-shape"
+          (change)="answer({ shape: $any(value($event)) || null })"
+        >
+          <option value="" [selected]="answers().shape === null">
+            {{ t.common.unknown }}
+          </option>
+          @for (s of shapes(); track s) {
+            <option [value]="s" [selected]="answers().shape === s">
+              {{ l.shapes[s] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lib-thread">{{ l.threaded }}</label>
+        <select id="lib-thread" (change)="setThreaded(value($event))">
+          <option value="" [selected]="answers().threaded === null">
+            {{ t.common.unknown }}
+          </option>
+          <option value="yes" [selected]="answers().threaded === true">
+            {{ t.common.yes }}
+          </option>
+          <option value="no" [selected]="answers().threaded === false">
+            {{ t.common.no }}
+          </option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="lib-dia">{{ l.diameter }}</label>
+        <input
+          id="lib-dia"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          [value]="diameterText()"
+          (input)="setDiameter(value($event))"
+        />
+      </div>
+    </div>
+    <div class="actions">
+      <button ahButton="ghost" type="button" (click)="clear()">
+        {{ l.clear }}
+      </button>
+    </div>
+  </section>
+}
+
+<p class="muted" role="status">{{ l.results(i18n.n(results().length, 0)) }}</p>
+@if (results().length === 0) {
+  <p>{{ l.noResults }}</p>
+}
+<ul class="cards">
+  @for (item of results(); track item.id) {
+    <li>
+      <a class="card" [routerLink]="['/build/library', item.id]">
+        <span class="head">
+          <strong>{{ i18n.local(item.name) }}</strong>
+          @if (item.starter) {
+            <ah-badge variant="neutral">{{ l.starter }}</ah-badge>
+          }
+        </span>
+        <span class="muted">{{ l.categories[item.category] }} ·
+          {{ l.inStock(i18n.n(stock(item.id), 2) + ' ' + l.units[item.unit]) }}</span>
+      </a>
+    </li>
+  }
+</ul>

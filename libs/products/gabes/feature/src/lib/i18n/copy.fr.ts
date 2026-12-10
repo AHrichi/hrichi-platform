@@ -12,6 +12,7 @@ export const FR: GabesCopy = {
     noSignal: 'Pas de réseau (démo)',
     waiting: (count: string) => `En attente d’envoi : ${count}`,
     sendNow: 'Envoyer maintenant',
+    build: 'Construction',
     rota: 'Planning',
     signOut: 'Se déconnecter',
     signedInAs: (name: string) => `Connecté·e : ${name}`,

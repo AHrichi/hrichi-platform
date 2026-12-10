@@ -1,0 +1,249 @@
+@let t = i18n.t();
+@let s = t.safety;
+<h1>{{ s.title }}</h1>
+<p class="lead">{{ s.lead }}</p>
+
+<h2>{{ s.guides }}</h2>
+@for (topic of topics; track topic) {
+  <h3>{{ s.topics[topic] }}</h3>
+  <ul class="cards">
+    @for (g of guidesOf(topic); track g.id) {
+      <li>
+        <a class="card" [routerLink]="['/build/safety', g.id]">
+          <span class="head">
+            <strong>{{ i18n.local(g.title) }}</strong>
+            @if (approved(g.id)) {
+              <ah-badge variant="success" [dot]="true">{{ s.approved }}</ah-badge>
+            } @else {
+              <ah-badge variant="warning" [dot]="true">{{ s.draft }}</ah-badge>
+            }
+          </span>
+          <span class="muted">{{ i18n.local(g.use) }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+}
+
+<div class="head">
+  <h2>{{ s.permits }}</h2>
+  @if (!permit()) {
+    <button ahButton type="button" (click)="startPermit()">
+      {{ s.newPermit }}
+    </button>
+  }
+</div>
+@if (permit(); as p) {
+  <form class="panel" (submit)="issue($event)" novalidate>
+    <div class="grid">
+      <div class="field">
+        <label for="pm-kind">{{ s.permitKind }}</label>
+        <select
+          id="pm-kind"
+          (change)="patchPermit({ kind: $any(value($event)), checks: [] })"
+        >
+          @for (k of kinds; track k) {
+            <option [value]="k" [selected]="k === p.kind">{{ s.kinds[k] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="pm-place">{{ s.place }}</label>
+        <input
+          id="pm-place"
+          type="text"
+          [value]="p.place"
+          (input)="patchPermit({ place: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="pm-el">{{ t.calc.cable.element }}</label>
+        <select id="pm-el" (change)="patchPermit({ elementId: value($event) })">
+          <option value="" [selected]="!p.elementId">—</option>
+          @for (e of store.elements(); track e.id) {
+            <option [value]="e.id" [selected]="e.id === p.elementId">
+              {{ e.code }} {{ e.name }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="pm-from">{{ s.startsAt }}</label>
+        <input
+          id="pm-from"
+          type="datetime-local"
+          dir="ltr"
+          [value]="p.startsAt"
+          (input)="patchPermit({ startsAt: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="pm-to">{{ s.endsAt }}</label>
+        <input
+          id="pm-to"
+          type="datetime-local"
+          dir="ltr"
+          [value]="p.endsAt"
+          (input)="patchPermit({ endsAt: value($event) })"
+        />
+      </div>
+    </div>
+    <fieldset class="checks">
+      <legend>{{ s.checks }}</legend>
+      @for (c of checksOf(p.kind); track c.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="p.checks.includes(c.id)"
+            (change)="toggleCheck(c.id, checked($event))"
+          />
+          {{ i18n.local(c.text) }}
+        </label>
+      }
+    </fieldset>
+    @if (permitBad() && !ready()) {
+      <p class="problem" role="alert">{{ s.notReady }}</p>
+    }
+    <div class="actions">
+      <button ahButton type="submit">{{ s.issue }}</button>
+      <button ahButton="ghost" type="button" (click)="permit.set(null)">
+        {{ t.common.cancel }}
+      </button>
+    </div>
+  </form>
+}
+@if (permits().length === 0) {
+  <p class="muted">{{ s.noPermits }}</p>
+}
+<ul class="cards">
+  @for (p of permits(); track p.id) {
+    <li class="card" [attr.data-tone]="p.closedAt ? null : 'warn'">
+      <div class="head">
+        <strong>{{ s.kinds[p.kind] }} · {{ p.place }}</strong>
+        <ah-badge [variant]="p.closedAt ? 'neutral' : 'warning'">
+          {{ p.closedAt ? s.closed : s.open }}
+        </ah-badge>
+      </div>
+      <p class="muted">{{ time(p.startsAt) }} → {{ time(p.endsAt) }}</p>
+      @if (p.issuedBy) {
+        <p class="muted">{{ s.issuedBy(p.issuedBy) }}</p>
+      }
+      @if (p.closeNote) {
+        <p>{{ p.closeNote }}</p>
+      }
+      @if (!p.closedAt) {
+        @if (closing() === p.id) {
+          <div class="field">
+            <label [for]="'cl-' + p.id">{{ s.closeNote }}</label>
+            <input
+              [id]="'cl-' + p.id"
+              type="text"
+              [value]="closeNote()"
+              (input)="closeNote.set(value($event))"
+            />
+          </div>
+          <div class="actions">
+            <button ahButton size="sm" type="button" (click)="close(p)">
+              {{ s.close }}
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="closing.set(null)"
+            >
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        } @else {
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="closing.set(p.id)"
+          >
+            {{ s.close }}
+          </button>
+        }
+      }
+    </li>
+  }
+</ul>
+
+<div class="head">
+  <h2>{{ s.talks }}</h2>
+  @if (!talk()) {
+    <button ahButton="secondary" type="button" (click)="startTalk()">
+      {{ s.newTalk }}
+    </button>
+  }
+</div>
+@if (talk(); as d) {
+  <form class="panel" (submit)="saveTalk($event)" novalidate>
+    <div class="grid">
+      <div class="field">
+        <label for="tk-on">{{ t.palms.testOn }}</label>
+        <input
+          id="tk-on"
+          type="date"
+          dir="ltr"
+          [value]="d.on"
+          (input)="patchTalk({ on: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="tk-topic">{{ s.topic }}</label>
+        <input
+          id="tk-topic"
+          type="text"
+          [value]="d.topic"
+          (input)="patchTalk({ topic: value($event) })"
+        />
+      </div>
+    </div>
+    <div class="field">
+      <label for="tk-points">{{ s.points }}</label>
+      <textarea
+        id="tk-points"
+        [value]="d.points"
+        (input)="patchTalk({ points: value($event) })"
+      ></textarea>
+    </div>
+    <div class="field">
+      <label for="tk-who">{{ s.attendees }}</label>
+      <input
+        id="tk-who"
+        type="text"
+        [value]="d.attendees"
+        (input)="patchTalk({ attendees: value($event) })"
+      />
+    </div>
+    @if (talkBad()) {
+      <p class="problem" role="alert">{{ t.common.failed }}</p>
+    }
+    <div class="actions">
+      <button ahButton type="submit">{{ t.common.save }}</button>
+      <button ahButton="ghost" type="button" (click)="talk.set(null)">
+        {{ t.common.cancel }}
+      </button>
+    </div>
+  </form>
+}
+@if (talks().length === 0) {
+  <p class="muted">{{ s.noTalks }}</p>
+}
+<ul class="facts">
+  @for (k of talks(); track k.id) {
+    <li>
+      <strong>{{ i18n.day(k.on) }} · {{ k.topic }}</strong>
+      <ul>
+        @for (pt of k.points; track $index) {
+          <li>{{ pt }}</li>
+        }
+      </ul>
+      @if (k.attendees.length > 0) {
+        <span class="muted">{{ k.attendees.join(', ') }}</span>
+      }
+    </li>
+  }
+</ul>

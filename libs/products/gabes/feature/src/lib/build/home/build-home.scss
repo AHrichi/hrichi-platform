@@ -1,0 +1,48 @@
+.stages {
+  display: flex;
+  gap: var(--space-1);
+  min-block-size: 3.5rem;
+}
+
+.stage {
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 4.5rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+}
+
+.stage[data-stage='checked'],
+.stage[data-stage='handed-over'] {
+  background: var(--color-success-subtle);
+}
+
+.stage[data-stage='building'],
+.stage[data-stage='built'] {
+  background: var(--color-warning-subtle);
+}
+
+.count {
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+}
+
+.name {
+  font-size: var(--font-size-200);
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sections .card {
+  font-weight: var(--font-weight-semibold);
+}

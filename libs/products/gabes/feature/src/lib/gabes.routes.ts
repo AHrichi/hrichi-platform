@@ -175,6 +175,13 @@ export const GABES_ROUTES: Routes = [
             loadComponent: () =>
               import('./account/staff-screen').then((m) => m.StaffScreen),
           },
+          {
+            // Building the courses (ADR-0037): the owner's alone.
+            path: 'build',
+            canActivate: [allowedTo('build.manage')],
+            loadChildren: () =>
+              import('./build/build.routes').then((m) => m.BUILD_ROUTES),
+          },
         ],
       },
       { path: '**', redirectTo: '' },

@@ -1,0 +1,103 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  BUILD_TASKS,
+  type BuildTask,
+  forecastIsOld,
+  type LimitsDraft,
+  limitsDraftOf,
+  limitsFromDraft,
+  type LimitsProblem,
+  taskDays,
+  type TaskWeather,
+} from '@ah/products/gabes/domain';
+import { AhBadge, AhButton, AhSegmentedControl, type BadgeVariant } from '@ah/ui';
+import { ForecastStore } from '../../weather/forecast-store';
+import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
+
+const TONE: Record<TaskWeather, BadgeVariant> = {
+  ok: 'success',
+  near: 'warning',
+  off: 'danger',
+  'no-limits': 'neutral',
+};
+
+/**
+ * The park's forecast (MET Norway, ADR-0035) read against the owner's own
+ * limits for each kind of work. Planning only.
+ */
+@Component({
+  selector: 'ga-build-weather-screen',
+  imports: [AhBadge, AhButton, AhSegmentedControl],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './build-weather-screen.html',
+  styleUrl: '../build.scss',
+})
+export class BuildWeatherScreen {
+  protected readonly i18n = inject(BuildI18n);
+  protected readonly store = inject(BuildStore);
+  protected readonly forecast = inject(ForecastStore);
+
+  protected readonly task = signal<BuildTask>('height');
+  protected readonly editing = signal<LimitsDraft | null>(null);
+  protected readonly problems = signal<readonly LimitsProblem[]>([]);
+  protected readonly tone = TONE;
+
+  protected readonly limits = computed(() =>
+    this.store.state().limits.get(this.task()),
+  );
+  protected readonly days = computed(() => {
+    const f = this.forecast.forecast();
+    return f ? taskDays(f.points, this.limits(), new Date()) : [];
+  });
+  protected readonly old = computed(() => {
+    const f = this.forecast.forecast();
+    return f ? forecastIsOld(f, new Date()) : false;
+  });
+
+  constructor() {
+    void this.forecast.load();
+  }
+
+  protected tasks() {
+    const t = this.i18n.t().weather.tasks;
+    return BUILD_TASKS.map((value) => ({ value, label: t[value] }));
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  protected reasons(list: readonly ('wind' | 'rain' | 'cold' | 'heat')[]): string {
+    const r = this.i18n.t().weather.reasons;
+    return this.i18n.app.list(list.map((x) => r[x]));
+  }
+
+  protected edit(): void {
+    this.editing.set(limitsDraftOf(this.task(), this.limits()));
+    this.problems.set([]);
+  }
+
+  protected patch(change: Partial<LimitsDraft>): void {
+    this.editing.update((d) => (d ? { ...d, ...change } : d));
+  }
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const d = this.editing();
+    if (!d) return;
+    const r = limitsFromDraft(d);
+    if (!r.limits) {
+      this.problems.set(r.problems);
+      return;
+    }
+    await this.store.record('limits.saved', r.limits);
+    this.editing.set(null);
+  }
+}

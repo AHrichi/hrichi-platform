@@ -117,7 +117,9 @@ describe('stock', () => {
   });
 
   it('lists what is under the minimum', () => {
-    const plank = { ...STARTER_LIBRARY.find((i) => i.id === 'lib-plank')!, minStock: 20 };
+    const found = STARTER_LIBRARY.find((i) => i.id === 'lib-plank');
+    if (!found) throw new Error('no plank in the starter library');
+    const plank = { ...found, minStock: 20 };
     const list = shoppingList([plank], stockLevels(ms));
     expect(list[0]?.short).toBe(12);
   });
@@ -196,7 +198,7 @@ describe('palms', () => {
   it('fits a pull test', () => {
     const steps = parsePullSteps('0 0\n2 0,1\n4 0.2\n');
     expect(steps).toHaveLength(3);
-    const fit = fitPullTest(steps!);
+    const fit = fitPullTest(steps ?? []);
     expect(fit?.slope).toBeCloseTo(0.05, 9);
     expect(fit?.r2).toBeCloseTo(1, 9);
     expect(parsePullSteps('2 x')).toBeNull();

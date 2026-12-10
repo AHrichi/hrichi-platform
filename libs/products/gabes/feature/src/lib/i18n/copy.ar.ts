@@ -13,6 +13,7 @@ export const AR: GabesCopy = {
     noSignal: 'لا توجد تغطية (تجريبي)',
     waiting: (count: string) => `بانتظار الإرسال: ${count}`,
     sendNow: 'أرسل الآن',
+    build: 'البناء',
     rota: 'جدول المناوبة',
     signOut: 'تسجيل الخروج',
     signedInAs: (name: string) => `الحساب الحالي: ${name}`,

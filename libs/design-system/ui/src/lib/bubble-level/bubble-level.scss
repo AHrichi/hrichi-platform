@@ -1,0 +1,52 @@
+:host {
+  display: inline-block;
+  inline-size: 100%;
+  max-inline-size: 14rem;
+  aspect-ratio: 1;
+  color: var(--color-text-default);
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.glass {
+  fill: var(--color-bg-raised);
+  stroke: var(--color-border-control);
+  stroke-width: 2;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.cross {
+  stroke: var(--color-border-default);
+  stroke-width: 1;
+}
+
+.bubble {
+  fill: var(--color-warning-subtle);
+  stroke: var(--color-warning-default);
+  stroke-width: 2;
+  transition: transform 120ms ease-out;
+}
+
+:host(.is-level) .bubble {
+  fill: var(--color-success-subtle);
+  stroke: var(--color-success-default);
+}
+
+:host(.is-level) .ring {
+  stroke: var(--color-success-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: none;
+  }
+}
