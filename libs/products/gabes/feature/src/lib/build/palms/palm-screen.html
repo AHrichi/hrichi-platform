@@ -120,6 +120,37 @@
       </section>
 
       <section class="panel">
+        <h2>{{ p.estimateTitle }}</h2>
+        @if (estimate(); as e) {
+          <p>
+            {{
+              p.estimate(
+                i18n.day(e.on),
+                i18n.n(e.capacityKn, 2),
+                i18n.n(e.attachM, 1),
+                i18n.n(e.strengthMpa, 1),
+                i18n.n(e.gamma, 2)
+              )
+            }}
+          </p>
+          @if (e.share !== null && e.pullKn > 0) {
+            <p [class.problem]="e.share > 1">
+              {{ p.estimateNow(i18n.n(e.pullKn, 2), i18n.n(e.share * 100, 0)) }}
+            </p>
+          }
+        } @else {
+          <p class="muted">{{ p.noEstimate }}</p>
+        }
+        <p class="muted">{{ p.estimateLimits }}</p>
+        <a
+          ahButton="secondary"
+          routerLink="/build/calc"
+          [queryParams]="{ palm: palm.id }"
+          >{{ p.workOut }}</a
+        >
+      </section>
+
+      <section class="panel">
         <h2>{{ p.flagsTitle }}</h2>
         @if (v.flags.length === 0) {
           <p class="muted">{{ p.noFlags }}</p>
@@ -236,6 +267,29 @@
           {{ p.withdraw }}
         </button>
       }
+      <p>{{ p.evidenceTitle }}</p>
+      <ul class="facts">
+        <li>
+          @if (estimate(); as e) {
+            {{ p.evidenceEstimate(i18n.n(e.capacityKn, 2), i18n.day(e.on)) }}
+          } @else {
+            {{ p.noEstimate }}
+          }
+        </li>
+        <li>
+          @if (lastTest(); as lt) {
+            {{
+              p.evidenceTest(
+                i18n.day(lt.on),
+                i18n.n(lt.fit.maxLoadKn, 1),
+                i18n.n(lt.fit.maxTiltDeg, 2)
+              )
+            }}
+          } @else {
+            {{ p.evidenceNoTest }}
+          }
+        </li>
+      </ul>
       @if (sign(); as d) {
         <form (submit)="saveSign($event)" novalidate>
           <div class="grid">

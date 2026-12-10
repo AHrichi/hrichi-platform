@@ -8,6 +8,16 @@ import {
   gpsLayout,
   nearest,
   nextCode,
+  connectLine,
+  dropLastEnd,
+  lineEnds,
+  spotPlaces,
+  nextPalmCode,
+  planGeo,
+  mapTiles,
+  tileZoom,
+  toLatLon,
+  toPlan,
   pathLength,
   planBounds,
   roundPoint,
@@ -150,5 +160,134 @@ describe('site plan', () => {
     expect(nextCode('zipline', els)).toBe('Z-08');
     expect(nextCode('tower', els)).toBe('T-03');
     expect(nextCode('bridge', els)).toBe('B-01');
+  });
+
+  it('numbers new palms', () => {
+    expect(
+      nextPalmCode([palm('a', { code: 'P-03' }), palm('b', { code: 'p7' })]),
+    ).toBe('P-08');
+    expect(nextPalmCode([])).toBe('P-01');
+  });
+
+  it('ties the plan to the map through a palm with a place and a fix', () => {
+    expect(planGeo([palm('a', { at: { x: 1, y: 1 } })])).toBeNull();
+    const geo = planGeo([
+      palm('a', { lat: 33.88, lon: 10.1 }),
+      palm('b', { at: { x: 10, y: -5 }, lat: 33.881, lon: 10.101 }),
+    ]);
+    expect(geo?.palms).toBe(1);
+    if (!geo) return;
+    const p = toPlan(geo, { lat: 33.88, lon: 10.1 });
+    expect(p.x).toBeCloseTo(10 - 92.4, 0);
+    expect(p.y).toBeCloseTo(-5 - 111.2, 0);
+    const back = toLatLon(geo, p);
+    expect(back.lat).toBeCloseTo(33.88, 7);
+    expect(back.lon).toBeCloseTo(10.1, 7);
+  });
+
+  it('sits the plan on the map by all its tied palms', () => {
+    // b's fix is 4 m east of where its place says: the plan splits it.
+    const a = palm('a', { at: { x: 0, y: 0 }, lat: 33.88, lon: 10.1 });
+    const east = toLatLon(
+      { anchor: { lat: 33.88, lon: 10.1 }, at: { x: 0, y: 0 }, palms: 1 },
+      { x: 24, y: 0 },
+    );
+    const b = palm('b', { at: { x: 20, y: 0 }, ...east });
+    const geo = planGeo([a, b]);
+    expect(geo?.palms).toBe(2);
+    if (!geo) return;
+    expect(toPlan(geo, { lat: 33.88, lon: 10.1 }).x).toBeCloseTo(-2, 1);
+    expect(toPlan(geo, east).x).toBeCloseTo(22, 1);
+  });
+
+  it('lists the map tiles under a view, and none when too many', () => {
+    const geo = planGeo([
+      palm('a', { at: { x: 0, y: 0 }, lat: 33.88, lon: 10.1 }),
+    ]);
+    if (!geo) throw new Error('no geo');
+    expect(tileZoom(0.25, 33.88)).toBe(19);
+    expect(tileZoom(1000, 33.88)).toBe(7);
+    const tiles = mapTiles(
+      geo,
+      { minX: -50, minY: -50, maxX: 50, maxY: 50 },
+      18,
+    );
+    expect(tiles.length).toBeGreaterThan(0);
+    const covers = tiles.some(
+      (t) => t.nw.x <= 0 && t.se.x >= 0 && t.nw.y >= 0 && t.se.y <= 0,
+    );
+    expect(covers).toBe(true);
+    expect(
+      mapTiles(geo, { minX: -5000, minY: -5000, maxX: 5000, maxY: 5000 }, 19),
+    ).toEqual([]);
+  });
+
+  describe('connecting lines', () => {
+    const palms = new Map([
+      ['p1', palm('p1', { at: { x: 0, y: 0 } })],
+      ['p2', palm('p2', { at: { x: 30, y: 0 } })],
+      ['p3', palm('p3', { at: { x: 10, y: 0 } })],
+      ['p4', palm('p4')],
+    ]);
+    const tower = element({
+      id: 't1',
+      code: 'T-01',
+      kind: 'tower',
+      palmIds: [],
+      at: { x: 0, y: 20 },
+    });
+    const deck = element({
+      id: 'd1',
+      code: 'PF-01',
+      kind: 'platform',
+      palmIds: ['p2'],
+      at: null,
+    });
+    const zip = element({
+      id: 'z1',
+      code: 'Z-01',
+      kind: 'zipline',
+      palmIds: [],
+      at: null,
+      fromId: 't1',
+    });
+    const elements = new Map([tower, deck, zip].map((e) => [e.id, e]));
+    const spots = spotPlaces(elements.values(), palms);
+
+    it('starts at the tower and follows it', () => {
+      expect(spots.get('d1')).toEqual({ x: 30, y: 0 });
+      expect(elementPath(zip, palms, spots).points).toEqual([{ x: 0, y: 20 }]);
+      const moved = new Map(spots).set('t1', { x: 5, y: 25 });
+      expect(elementPath(zip, palms, moved).points[0]).toEqual({ x: 5, y: 25 });
+    });
+
+    it('suggests the nearest ends, not its own start', () => {
+      const ends = lineEnds(zip, palms, spots, elements);
+      expect(ends.map((e) => e.id)).toEqual(['p1', 'p3', 'p2']);
+      expect(ends[0].distanceM).toBeCloseTo(20, 5);
+      expect(ends[0].bearingDeg).toBeCloseTo(180, 5);
+    });
+
+    it('runs on to a palm, then ends at a tower, and back', () => {
+      const a = connectLine(zip, { type: 'palm', id: 'p3' });
+      expect(a?.palmIds).toEqual(['p3']);
+      expect(connectLine(zip, { type: 'element', id: 't1' })).toBeNull();
+      const other = element({
+        id: 't2',
+        code: 'T-02',
+        kind: 'tower',
+        palmIds: [],
+        at: { x: 50, y: 0 },
+      });
+      const b = connectLine(a ?? zip, { type: 'element', id: other.id });
+      expect(b?.toId).toBe('t2');
+      const withEnd = new Map(spots).set('t2', { x: 50, y: 0 });
+      const path = elementPath(b ?? zip, palms, withEnd);
+      expect(path.points).toHaveLength(3);
+      expect(pathLength(path.points)).toBeCloseTo(Math.hypot(10, 20) + 40, 5);
+      expect(lineEnds(b ?? zip, palms, withEnd, elements)).toEqual([]);
+      expect(dropLastEnd(b ?? zip).toId).toBeNull();
+      expect(dropLastEnd(a ?? zip).palmIds).toEqual([]);
+    });
   });
 });

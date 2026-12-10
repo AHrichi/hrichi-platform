@@ -41,5 +41,16 @@
       }
     }
   ],
+  "dataGroups": [
+    {
+      "name": "map-tiles",
+      "urls": ["https://tile.openstreetmap.org/**"],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 400,
+        "maxAge": "30d"
+      }
+    }
+  ],
   "navigationRequestStrategy": "freshness"
 }

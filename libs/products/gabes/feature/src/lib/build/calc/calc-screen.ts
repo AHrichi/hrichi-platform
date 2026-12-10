@@ -18,6 +18,12 @@ import {
   clipPositions,
   concrete,
   convert,
+  currentLoads,
+  fitPullTest,
+  type PalmCapacityInputs,
+  palmCapacity,
+  palmCapacityInputProblems,
+  palmPull,
   CEMENT_KG_PER_M3,
   cutList,
   type CutPiece,
@@ -51,6 +57,8 @@ import {
   CUT_FIELDS,
   type CutKey,
   type FieldDef,
+  PALM_FIELDS,
+  type PalmKey,
   TIMBER_FIELDS,
   type TimberKey,
   WELD_FIELDS,
@@ -62,13 +70,22 @@ import { CableDiagram } from './diagrams/cable-diagram';
 import { ClipDiagram } from './diagrams/clip-diagram';
 import { CutDiagram } from './diagrams/cut-diagram';
 import { FootingDiagram } from './diagrams/footing-diagram';
+import { PalmDiagram } from './diagrams/palm-diagram';
 import { WeldDiagram } from './diagrams/weld-diagram';
 
 type Tab =
-  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cuts' | 'units';
+  | 'cable'
+  | 'palm'
+  | 'clips'
+  | 'timber'
+  | 'weld'
+  | 'concrete'
+  | 'cuts'
+  | 'units';
 
 const TABS: readonly Tab[] = [
   'cable',
+  'palm',
   'clips',
   'timber',
   'weld',
@@ -124,6 +141,7 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
     ClipDiagram,
     CutDiagram,
     FootingDiagram,
+    PalmDiagram,
     WeldDiagram,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,6 +171,7 @@ export class CalcScreen {
     CONCRETE_FIELDS,
   );
   protected readonly cutForm = new CalcForm<CutKey>('cuts', CUT_FIELDS);
+  protected readonly palmForm = new CalcForm<PalmKey>('palm', PALM_FIELDS);
   protected readonly shape = signal<FootingShape>('round');
   protected readonly pieces = signal('');
   protected readonly unitValue = signal<number | null>(1);
@@ -165,12 +184,15 @@ export class CalcScreen {
     beam: limits(TIMBER_FIELDS, 'span'),
     leg: limits(WELD_FIELDS, 'leg'),
     depth: limits(CONCRETE_FIELDS, 'depth'),
+    attach: limits(PALM_FIELDS, 'attach'),
   };
 
   protected readonly elementId = signal('');
   protected readonly highPalm = signal('');
   protected readonly lowPalm = signal('');
   protected readonly cableItem = signal('');
+  /** The palm the trunk estimate is for. */
+  protected readonly palmId = signal('');
   protected readonly message = signal('');
   protected readonly libraryNote = signal('');
 
@@ -189,6 +211,8 @@ export class CalcScreen {
         return this.concreteForm;
       case 'cuts':
         return this.cutForm;
+      case 'palm':
+        return this.palmForm;
       default:
         return null;
     }
@@ -208,10 +232,15 @@ export class CalcScreen {
   });
 
   constructor() {
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    // A palm's page opens its trunk estimate.
+    const palm = query.get('palm');
+    if (palm) {
+      this.tab.set('palm');
+      this.usePalm(palm);
+    }
     // A span measured on the site plan or with the camera comes in the link.
-    const span = Number(
-      inject(ActivatedRoute).snapshot.queryParamMap.get('span') ?? Number.NaN,
-    );
+    const span = Number(query.get('span') ?? Number.NaN);
     const { min, max } = this.limits.span;
     if (Number.isFinite(span) && span >= min && span <= max) {
       this.cableForm.patch({ span });
@@ -222,6 +251,7 @@ export class CalcScreen {
   protected selectTab(tab: Tab): void {
     this.tab.set(tab);
     this.message.set('');
+    this.libraryNote.set('');
   }
 
   protected focusField(key: string): void {
@@ -444,6 +474,100 @@ export class CalcScreen {
     this.unitTo.set(to);
   }
 
+  // ----------------------------------------------------------------- palm
+
+  /** Fills the trunk's sizes and the cables' pull from a palm's page. */
+  protected usePalm(id: string): void {
+    this.palmId.set(id);
+    const palm = this.store.state().palms.get(id);
+    const c = this.i18n.t().calc.palm;
+    if (!palm) {
+      this.libraryNote.set('');
+      return;
+    }
+    const pull = palmPull(currentLoads(this.store.state().loads.values(), id));
+    const sizes = {
+      circBase: palm.circumferenceBaseCm,
+      circAttach: palm.circumferenceAttachCm,
+      attach: palm.attachHeightM,
+      lean: palm.leanDeg,
+      height: palm.heightM,
+    };
+    const known = Object.fromEntries(
+      Object.entries(sizes).filter(([, v]) => v !== null),
+    ) as Partial<Record<PalmKey, number>>;
+    this.palmForm.patch({
+      ...known,
+      ...(pull.loads.length > 0
+        ? { pull: round(pull.horizontalKn), down: round(pull.downKn) }
+        : {}),
+    });
+    const labels = this.i18n.t().calc.labels.palm;
+    const filled = [
+      ...Object.keys(known).map((k) => labels[k as PalmKey]),
+      ...(pull.loads.length > 0 ? [labels.pull, labels.down] : []),
+    ];
+    this.libraryNote.set(
+      filled.length > 0
+        ? c.filled(palm.code, this.i18n.app.list(filled))
+        : c.nothingMeasured(palm.code),
+    );
+  }
+
+  protected readonly palmInputs = computed<PalmCapacityInputs | null>(() => {
+    const f = this.palmForm.values();
+    if (
+      f.circBase === null ||
+      f.attach === null ||
+      f.strength === null ||
+      f.gamma === null
+    )
+      return null;
+    return {
+      circumferenceBaseCm: f.circBase,
+      circumferenceAttachCm: f.circAttach,
+      attachHeightM: f.attach,
+      hollowCm: f.hollow ?? 0,
+      leanDeg: f.lean ?? 0,
+      palmHeightM: f.height,
+      strengthMpa: f.strength,
+      safetyFactor: f.gamma,
+      pullKn: f.pull,
+      downKn: f.down ?? 0,
+      crownKn: f.crown ?? 0,
+      windKn: f.wind ?? 0,
+    };
+  });
+
+  protected readonly palmProblems = computed(() => {
+    const i = this.palmInputs();
+    return i ? palmCapacityInputProblems(i) : [];
+  });
+
+  /** The stem's estimate; null when the values don't make sense. */
+  protected readonly palmEstimate = computed(() => {
+    const i = this.palmInputs();
+    return i ? palmCapacity(i) : undefined;
+  });
+
+  /** What the pull tests say about the roots, which no formula can. */
+  protected readonly roots = computed(() => {
+    const c = this.i18n.t().calc.palm;
+    const id = this.palmId();
+    if (!id) return c.rootsNoPalm;
+    const tests = [...this.store.state().pullTests.values()]
+      .filter((t) => t.palmId === id)
+      .sort((a, b) => b.on.localeCompare(a.on));
+    const latest = tests[0];
+    const fit = latest ? fitPullTest(latest.steps) : null;
+    if (!latest || !fit) return c.rootsNone;
+    return c.rootsTested(
+      this.i18n.day(latest.on),
+      this.n(fit.maxLoadKn, 1),
+      this.n(fit.maxTiltDeg, 2),
+    );
+  });
+
   // -------------------------------------------------- results, per tab
 
   /** The verdict at the top of the results: one sentence, then details. */
@@ -463,6 +587,32 @@ export class CalcScreen {
         if (r.problems.length > 0)
           return { tone: 'warn', text: c.cable.verdictWarn, details };
         return { tone: 'ok', text: c.cable.verdictOk };
+      }
+      case 'palm': {
+        const p = c.palm;
+        const problems = this.palmProblems();
+        if (problems.length > 0)
+          return {
+            tone: 'bad',
+            text: p.inputProblems,
+            details: problems.map((x) => p.problems[x]),
+          };
+        const r = this.palmEstimate();
+        if (r === null) return { tone: 'bad', text: p.bad };
+        if (!r) return null;
+        const details = [this.roots(), p.notSignOff];
+        const cap = this.n(r.capacityKn, 2);
+        const at = this.n(this.palmForm.values().attach ?? 0, 1);
+        if (r.utilisation === null)
+          return { tone: 'warn', text: p.capacityOnly(cap, at), details };
+        const pull = this.n(this.palmForm.values().pull ?? 0, 2);
+        return r.utilisation > 1
+          ? { tone: 'bad', text: p.over(pull, cap), details }
+          : {
+              tone: 'ok',
+              text: p.within(pull, cap, this.n(r.utilisation * 100, 0)),
+              details,
+            };
       }
       case 'clips': {
         const r = this.clips();
@@ -561,6 +711,46 @@ export class CalcScreen {
               ? 'warning'
               : 'default') as MetricCardVariant,
           },
+        ];
+      }
+      case 'palm': {
+        const r = this.palmEstimate();
+        if (!r) return [];
+        const m = c.palm.metrics;
+        return [
+          {
+            label: m.capacity,
+            value: this.n(r.capacityKn),
+            unit: 'kN',
+            hint: this.kgf(r.capacityKn),
+          },
+          ...(r.utilisation === null
+            ? []
+            : [
+                {
+                  label: m.used,
+                  value: this.n(r.utilisation * 100, 0),
+                  unit: '%',
+                  variant: (r.utilisation > 1
+                    ? 'danger'
+                    : r.utilisation > 0.8
+                      ? 'warning'
+                      : 'success') as MetricCardVariant,
+                },
+              ]),
+          {
+            label: m.weakest,
+            value: this.n(r.criticalHeightM, 1),
+            unit: 'm',
+            hint: c.palm.aboveGround,
+          },
+          {
+            label: m.diameter,
+            value: this.n(r.diameterMm / 10, 1),
+            unit: 'cm',
+          },
+          { label: m.modulus, value: this.n(r.modulusCm3, 0), unit: 'cm³' },
+          { label: m.allowed, value: this.n(r.allowedMpa), unit: 'N/mm²' },
         ];
       }
       case 'clips': {
@@ -684,6 +874,52 @@ export class CalcScreen {
               ? `c = y − hang − ground = ${n(r.minClearanceM)} m`
               : 'c = y − hang − ground',
           },
+        ];
+      }
+      case 'palm': {
+        const s = c.palm.steps;
+        const f = this.palmForm.values();
+        const r = this.palmEstimate();
+        const d = f.circBase === null ? null : f.circBase / Math.PI;
+        return [
+          {
+            label: s.diameter,
+            math:
+              d === null
+                ? 'D = C / π'
+                : `D = ${n(f.circBase as number, 0)} / π = ${n(d, 1)} cm`,
+          },
+          {
+            label: s.modulus,
+            math: r
+              ? `W = π (D⁴ − d⁴) / 32D = ${n(r.modulusCm3, 0)} cm³ (z = ${n(r.criticalHeightM, 1)} m)`
+              : 'W = π (D⁴ − d⁴) / 32D',
+          },
+          {
+            label: s.allowed,
+            math:
+              f.strength !== null && f.gamma !== null && f.gamma > 0
+                ? `σ = f / γ = ${n(f.strength, 1)} / ${n(f.gamma)} = ${n(f.strength / f.gamma)} N/mm²`
+                : 'σ = f / γ',
+          },
+          {
+            label: s.moment,
+            math: 'M(z) = (H + V tan θ)(h − z) + (Wc tan θ + Fw)(Ht − z)',
+          },
+          {
+            label: s.capacity,
+            math: r
+              ? `H = min over z of [σ W(z) − other(z)] / (h − z) = ${n(r.capacityKn)} kN`
+              : 'H = min over z of [σ W(z) − other(z)] / (h − z)',
+          },
+          ...(r && r.utilisation !== null
+            ? [
+                {
+                  label: s.used,
+                  math: `M = ${n(r.momentKnm ?? 0)} kN·m → ${n(r.stressMpa ?? 0)} / ${n(r.allowedMpa)} = ${n(r.utilisation * 100, 0)} %`,
+                },
+              ]
+            : []),
         ];
       }
       case 'clips': {
@@ -869,8 +1105,8 @@ export class CalcScreen {
 
   /** Saves the open calculator's values and results on the chosen element. */
   protected async saveCalc(which: CalculatorId): Promise<string | null> {
-    const element = this.elementId();
-    if (!element) return null;
+    const element = which === 'palm' ? null : this.elementId();
+    if (which === 'palm' ? !this.palmId() : !element) return null;
     const concreteText = this.concreteForm.asText();
     const inputs: Readonly<Record<string, string>> = {
       cable: this.cableForm.asText(),
@@ -887,6 +1123,7 @@ export class CalcScreen {
         ].join(':'),
       },
       'cut-list': { ...this.cutForm.asText(), pieces: this.pieces() },
+      palm: { ...this.palmForm.asText(), palmId: this.palmId() },
     }[which];
     const results: Record<string, number | string> = {};
     const c = this.cable();
@@ -901,6 +1138,14 @@ export class CalcScreen {
         ...(c.factorAchieved === null ? {} : { factor: c.factorAchieved }),
       });
     }
+    const est = this.palmEstimate();
+    if (which === 'palm' && est) {
+      Object.assign(results, {
+        capacityKn: est.capacityKn,
+        criticalHeightM: est.criticalHeightM,
+        ...(est.utilisation === null ? {} : { utilisation: est.utilisation }),
+      });
+    }
     const id = crypto.randomUUID();
     await this.store.record('calc.saved', {
       id,
@@ -911,7 +1156,11 @@ export class CalcScreen {
       results,
       at: new Date().toISOString(),
     });
-    this.message.set(this.i18n.t().calc.calcSaved);
+    this.message.set(
+      which === 'palm'
+        ? this.i18n.t().calc.palm.saved
+        : this.i18n.t().calc.calcSaved,
+    );
     return id;
   }
 
@@ -937,8 +1186,14 @@ export class CalcScreen {
         return !!this.concrete();
       case 'cuts':
         return !!this.cuts();
+      case 'palm':
+        return !!this.palmEstimate();
       default:
         return false;
     }
   });
+}
+
+function round(v: number): number {
+  return Math.round(v * 100) / 100;
 }

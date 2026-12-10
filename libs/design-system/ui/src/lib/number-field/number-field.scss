@@ -1,5 +1,7 @@
 :host {
   display: grid;
+  // One column that can shrink: a slider or long label never pushes it wider.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-inline-size: 0;
   font-family: var(--font-family-sans);

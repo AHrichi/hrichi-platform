@@ -72,6 +72,11 @@ const ORDER: readonly FieldSource[] = ['site', 'datasheet', 'maker', 'design'];
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
       gap: var(--space-3);
     }
+
+    /* A long label or a slider must not push a field past its column. */
+    .fields > * {
+      min-inline-size: 0;
+    }
   `,
 })
 export class CalcFieldsPanel {

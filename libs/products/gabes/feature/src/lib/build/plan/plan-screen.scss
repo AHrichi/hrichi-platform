@@ -78,6 +78,27 @@
   opacity: 0.6;
 }
 
+.gridlines.over-map line {
+  stroke: var(--color-text-default);
+  opacity: 0.18;
+}
+
+.tiles image {
+  opacity: 0.9;
+}
+
+.attribution {
+  position: absolute;
+  inset-block-end: var(--space-1);
+  inset-inline-end: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-bg-raised) 85%, transparent);
+  color: var(--color-text-default);
+  font-size: var(--font-size-100);
+}
+
 .scale {
   line {
     stroke: var(--color-text-default);
@@ -371,6 +392,10 @@
     background: var(--color-accent-default);
   }
 
+  &.new {
+    border-style: dashed;
+  }
+
   &.palm-chip .swatch {
     border-color: var(--color-warning-default);
     border-radius: 50%;
@@ -389,4 +414,54 @@
   font-weight: var(--font-weight-semibold);
   translate: -50% -140%;
   pointer-events: none;
+}
+
+.preview {
+  pointer-events: none;
+
+  line {
+    stroke: var(--color-accent-default);
+    stroke-width: 3px;
+    stroke-dasharray: 8 6;
+  }
+
+  .ring {
+    fill: none;
+    stroke: var(--color-accent-default);
+    stroke-width: 3px;
+  }
+}
+
+.tip {
+  fill: var(--color-bg-raised);
+  stroke: var(--color-accent-default);
+  stroke-width: 3px;
+  cursor: grab;
+  touch-action: none;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    stroke: var(--color-focus-ring);
+  }
+}
+
+.spot.target rect {
+  stroke: var(--color-accent-default);
+  stroke-dasharray: 4 3;
+}
+
+.ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+
+  .dir {
+    display: inline-block;
+    color: var(--color-accent-default);
+    font-weight: var(--font-weight-bold);
+  }
 }

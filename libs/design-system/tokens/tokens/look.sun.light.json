@@ -1,0 +1,101 @@
+{
+  "color": {
+    "$type": "color",
+    "bg": {
+      "canvas": {
+        "$value": "{color.neutral.0}"
+      },
+      "surface": {
+        "$value": "{color.neutral.0}"
+      },
+      "raised": {
+        "$value": "{color.neutral.0}"
+      },
+      "inverse": {
+        "$value": "{color.neutral.950}"
+      }
+    },
+    "text": {
+      "default": {
+        "$value": "{color.neutral.950}"
+      },
+      "muted": {
+        "$value": "{color.neutral.800}"
+      },
+      "inverse": {
+        "$value": "{color.neutral.0}"
+      }
+    },
+    "border": {
+      "default": {
+        "$value": "{color.neutral.600}"
+      },
+      "strong": {
+        "$value": "{color.neutral.800}"
+      },
+      "control": {
+        "$value": "{color.neutral.900}"
+      }
+    },
+    "accent": {
+      "default": {
+        "$value": "{color.blue.800}"
+      },
+      "hover": {
+        "$value": "{color.blue.900}"
+      },
+      "subtle": {
+        "$value": "{color.blue.50}"
+      },
+      "on": {
+        "$value": "{color.neutral.0}"
+      },
+      "solid": {
+        "$value": "{color.blue.800}"
+      },
+      "solid-hover": {
+        "$value": "{color.blue.900}"
+      },
+      "on-solid": {
+        "$value": "{color.neutral.0}"
+      }
+    },
+    "success": {
+      "default": {
+        "$value": "{color.green.800}"
+      },
+      "subtle": {
+        "$value": "{color.green.50}"
+      }
+    },
+    "warning": {
+      "default": {
+        "$value": "{color.amber.900}"
+      },
+      "subtle": {
+        "$value": "{color.amber.50}"
+      }
+    },
+    "info": {
+      "default": {
+        "$value": "{color.blue.800}"
+      },
+      "subtle": {
+        "$value": "{color.blue.50}"
+      }
+    },
+    "danger": {
+      "default": {
+        "$value": "{color.red.800}"
+      },
+      "subtle": {
+        "$value": "{color.red.50}"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$value": "{color.amber.700}"
+      }
+    }
+  }
+}

@@ -24,7 +24,25 @@
       >
         @let g = grid();
         @let b = box();
-        <g class="gridlines" aria-hidden="true">
+        @if (tiles().length > 0) {
+          <g class="tiles" aria-hidden="true">
+            @for (t of tiles(); track t.key) {
+              <image
+                [attr.href]="t.href"
+                [attr.x]="t.x"
+                [attr.y]="t.y"
+                [attr.width]="t.w"
+                [attr.height]="t.h"
+                preserveAspectRatio="none"
+              />
+            }
+          </g>
+        }
+        <g
+          class="gridlines"
+          [class.over-map]="tiles().length > 0"
+          aria-hidden="true"
+        >
           @for (x of g.xs; track x) {
             <line
               [attr.x1]="x"
@@ -91,6 +109,7 @@
               class="spot"
               [attr.data-kind]="game.element.kind"
               [class.selected]="isSelected(ref)"
+              [class.target]="connecting()"
               [class.on-palm]="!game.at"
               role="button"
               tabindex="0"
@@ -155,6 +174,48 @@
           </g>
         }
 
+        @if (preview(); as pv) {
+          <g class="preview" aria-hidden="true">
+            <line
+              [attr.x1]="pv.from.x"
+              [attr.y1]="-pv.from.y"
+              [attr.x2]="pv.to.x"
+              [attr.y2]="-pv.to.y"
+            />
+            @if (pv.target) {
+              <circle
+                class="ring"
+                [attr.cx]="pv.to.x"
+                [attr.cy]="-pv.to.y"
+                [attr.r]="u * 3.4"
+              />
+            }
+            <text
+              class="tag"
+              [attr.x]="(pv.from.x + pv.to.x) / 2"
+              [attr.y]="-(pv.from.y + pv.to.y) / 2 - u * 1.4"
+              [attr.font-size]="u * 2.8"
+            >
+              {{ p.metres(i18n.n(pv.lengthM, 1)) }}
+            </text>
+          </g>
+        }
+        @if (lineTip(); as tip) {
+          @if (!connecting()) {
+            <circle
+              class="tip"
+              [attr.cx]="tip.x"
+              [attr.cy]="-tip.y"
+              [attr.r]="u * 1.8"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="p.dragEnd"
+              (pointerdown)="tipDown($event)"
+              (keydown.enter)="connecting.set(true)"
+            />
+          }
+        }
+
         @let barM = g.step * 2;
         <g class="scale" aria-hidden="true">
           <line
@@ -199,7 +260,30 @@
         >
           ⤢
         </button>
+        @if (geo()) {
+          <button
+            type="button"
+            [attr.aria-label]="p.mapToggle"
+            [attr.aria-pressed]="mapOn()"
+            [title]="p.mapToggle"
+            (click)="toggleMap()"
+          >
+            🗺
+          </button>
+        }
       </div>
+      @if (tiles().length > 0) {
+        <p class="attribution">
+          ©
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            >OpenStreetMap</a
+          >
+          {{ p.contributors }}
+        </p>
+      }
       @if (placing(); as armed) {
         <p class="banner" role="status">
           {{ p.placeTap(dropLabel(armed)) }}
@@ -217,6 +301,9 @@
       }
     </div>
     <p class="message" role="status">{{ message() }}</p>
+    @if (!geo()) {
+      <p class="muted small">{{ p.mapHint }}</p>
+    }
     <p class="muted small">{{ p.scale }}</p>
   </section>
 
@@ -244,6 +331,33 @@
           </button>
         }
       </div>
+
+      <h3>{{ p.palms }}</h3>
+      <div class="chips">
+        <button
+          type="button"
+          class="chip palm-chip new"
+          [class.armed]="isArmed(newPalmDrop)"
+          [attr.aria-pressed]="isArmed(newPalmDrop)"
+          (pointerdown)="trayDown($event, newPalmDrop)"
+          (pointermove)="trayMove($event)"
+          (pointerup)="trayUp($event)"
+          (pointercancel)="trayCancel()"
+          (keydown.enter)="placing.set(newPalmDrop)"
+        >
+          <span class="swatch" aria-hidden="true"></span>
+          + {{ p.newPalm }}
+        </button>
+      </div>
+      <button
+        ahButton="secondary"
+        type="button"
+        [disabled]="locating()"
+        (click)="palmHere()"
+      >
+        {{ locating() ? p.locating : p.palmHereButton }}
+      </button>
+      <p class="muted small">{{ p.palmHereHint }}</p>
 
       <h3>{{ p.unplaced }}</h3>
       @if (store.palms().length === 0) {
@@ -299,6 +413,21 @@
             </button>
           }
         </div>
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="locating()"
+          (click)="pinHere()"
+        >
+          {{ locating() ? p.locating : p.pinHere }}
+        </button>
+        <p class="muted small">
+          {{
+            palm.lat !== null
+              ? p.hasFix(i18n.n(palm.lat, 6), i18n.n(palm.lon ?? 0, 6))
+              : p.pinHint
+          }}
+        </p>
       } @else if (selectedGame(); as sg) {
         @let e = sg.element;
         <h2>{{ e.code }} · {{ kindName(e.kind) }}</h2>
@@ -306,7 +435,7 @@
           <p>{{ e.name }}</p>
         }
         @if (sg.line) {
-          @if (e.at) {
+          @if (e.at || e.fromId) {
             <p class="small">
               {{ p.startsAt(startName(e)) }}
             </p>
@@ -320,8 +449,30 @@
               }
             </p>
           }
+          @if (e.toId) {
+            <p class="small">{{ p.endsAt(endName(e.toId)) }}</p>
+          }
           @if (sg.drawn?.length; as len) {
             <p class="result">{{ p.length(i18n.n(len, 1)) }}</p>
+          }
+          @if (ends().length > 0) {
+            <p class="small">{{ p.nearbyEnds }}</p>
+            <div class="ends">
+              @for (end of ends(); track end.id) {
+                <button type="button" class="chip end" (click)="connectTo(end)">
+                  <span
+                    class="dir"
+                    aria-hidden="true"
+                    [style.transform]="'rotate(' + end.bearingDeg + 'deg)'"
+                    >↑</span
+                  >
+                  <bdi>{{ endCode(end) }}</bdi>
+                  <span class="muted">{{
+                    p.metres(i18n.n(end.distanceM, 1))
+                  }}</span>
+                </button>
+              }
+            </div>
           }
           @if (sg.drawn && !sg.drawn.complete) {
             <p class="muted small">{{ p.incomplete }}</p>
@@ -335,7 +486,7 @@
             >
               {{ connecting() ? p.pickPalm : p.addPalm }}
             </button>
-            @if (e.palmIds.length > 0) {
+            @if (e.palmIds.length > 0 || e.toId) {
               <button
                 ahButton="secondary"
                 type="button"

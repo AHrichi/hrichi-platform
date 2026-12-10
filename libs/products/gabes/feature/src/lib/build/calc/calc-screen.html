@@ -66,6 +66,19 @@
               (spanChange)="cableForm.set('span', $event)"
             />
           }
+          @case ('palm') {
+            <ga-palm-diagram
+              [attach]="palmForm.get('attach', 6)"
+              [height]="palmForm.values().height"
+              [baseCm]="palmForm.get('circBase', 150)"
+              [attachCm]="palmForm.values().circAttach"
+              [lean]="palmForm.get('lean', 0)"
+              [critical]="palmEstimate()?.criticalHeightM ?? null"
+              [capacity]="palmEstimate()?.capacityKn ?? null"
+              [limits]="limits.attach"
+              (attachChange)="palmForm.set('attach', $event)"
+            />
+          }
           @case ('clips') {
             <ga-clip-diagram
               [positions]="clips() ?? []"
@@ -205,6 +218,22 @@
             <p class="message" role="status">{{ libraryNote() }}</p>
           }
         }
+        @if (tab() === 'palm') {
+          <label class="select library">
+            <span>{{ c.palm.fromPalm }}</span>
+            <select (change)="usePalm($any($event.target).value)">
+              <option value="" [selected]="!palmId()">—</option>
+              @for (p of store.palms(); track p.id) {
+                <option [value]="p.id" [selected]="p.id === palmId()">
+                  {{ p.code }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (libraryNote()) {
+            <p class="message" role="status">{{ libraryNote() }}</p>
+          }
+        }
         @if (tab() === 'concrete') {
           <ah-segmented-control
             [options]="shapes()"
@@ -238,17 +267,21 @@
       @if (calcId(); as which) {
         <section class="panel save" aria-labelledby="calc-save">
           <h2 id="calc-save">{{ c.save }}</h2>
-          <label class="select">
-            <span>{{ c.cable.element }}</span>
-            <select (change)="elementId.set($any($event.target).value)">
-              <option value="" [selected]="!elementId()">—</option>
-              @for (e of store.elements(); track e.id) {
-                <option [value]="e.id" [selected]="e.id === elementId()">
-                  {{ e.code }} {{ e.name }}
-                </option>
-              }
-            </select>
-          </label>
+          @if (tab() === 'palm') {
+            <p class="muted">{{ c.palm.saveLead }}</p>
+          } @else {
+            <label class="select">
+              <span>{{ c.cable.element }}</span>
+              <select (change)="elementId.set($any($event.target).value)">
+                <option value="" [selected]="!elementId()">—</option>
+                @for (e of store.elements(); track e.id) {
+                  <option [value]="e.id" [selected]="e.id === elementId()">
+                    {{ e.code }} {{ e.name }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
           @if (tab() === 'cable') {
             <div class="pair">
               <label class="select">
@@ -291,10 +324,12 @@
             <button
               [ahButton]="tab() === 'cable' ? 'secondary' : 'primary'"
               type="button"
-              [disabled]="!canSave() || !elementId()"
+              [disabled]="
+                !canSave() || (tab() === 'palm' ? !palmId() : !elementId())
+              "
               (click)="saveCalc(which)"
             >
-              {{ c.saveCalc }}
+              {{ tab() === 'palm' ? c.palm.savePalm : c.saveCalc }}
             </button>
           </div>
           <p class="message" role="status">{{ message() }}</p>

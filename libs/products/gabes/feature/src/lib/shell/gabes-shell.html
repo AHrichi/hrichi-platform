@@ -7,6 +7,7 @@
   </a>
   @if (focused()) {
     <span class="nav"></span>
+    <ga-theme-picker />
     <label class="lang">
       <span class="ah-visually-hidden">{{ t.app.language }}</span>
       <select (change)="setLanguage($any($event.target).value)">
@@ -168,6 +169,7 @@
     </div>
   }
   @if (!focused()) {
+    <ga-theme-picker />
     <ah-segmented-control
       class="langs"
       [options]="languages"
