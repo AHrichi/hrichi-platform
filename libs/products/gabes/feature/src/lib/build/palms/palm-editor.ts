@@ -172,6 +172,8 @@ export class PalmEditor {
       soil: d.soil.trim(),
       lat: d.lat,
       lon: d.lon,
+      // The editor has no map: keep where the plan put it.
+      at: this.palm()?.at ?? null,
       note: d.note.trim(),
       photoIds: d.photoIds,
     };

@@ -5,6 +5,7 @@ import {
   type ElementKind,
   type ElementStage,
   type PlanLine,
+  type PlanPoint,
 } from './models';
 import type { PalmState } from './palms';
 import { blockingPalms } from './palms';
@@ -83,6 +84,7 @@ export function elementFromDraft(
   d: ElementDraft,
   id: string,
   photoIds: readonly string[] = [],
+  at: PlanPoint | null = null,
 ): CourseElement {
   const plan: PlanLine[] = d.plan.map((p) => ({
     itemId: p.itemId,
@@ -98,6 +100,7 @@ export function elementFromDraft(
     plan,
     note: d.note.trim(),
     photoIds,
+    at,
   };
 }
 

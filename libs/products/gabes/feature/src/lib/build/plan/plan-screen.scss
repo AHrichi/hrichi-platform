@@ -1,0 +1,392 @@
+.head {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
+.small {
+  font-size: var(--font-size-200);
+}
+
+.workspace {
+  display: grid;
+  gap: var(--space-4);
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+.board {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.map-wrap {
+  position: relative;
+}
+
+.map {
+  display: block;
+  inline-size: 100%;
+  block-size: min(62dvh, 40rem);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  // A map has east on the right in every language: labels anchor the same.
+  direction: ltr;
+
+  &.armed {
+    cursor: crosshair;
+    outline: 2px dashed var(--color-accent-default);
+    outline-offset: -2px;
+  }
+
+  // Strokes in screen pixels, not in metres.
+  line,
+  polyline,
+  circle,
+  rect,
+  polygon,
+  text {
+    vector-effect: non-scaling-stroke;
+  }
+
+  text {
+    font-family: var(--font-family-sans);
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: var(--color-bg-surface);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+}
+
+.gridlines line {
+  stroke: var(--color-border-default);
+  stroke-width: 1px;
+  opacity: 0.6;
+}
+
+.scale {
+  line {
+    stroke: var(--color-text-default);
+    stroke-width: 3px;
+  }
+
+  text {
+    fill: var(--color-text-default);
+    text-anchor: start;
+  }
+}
+
+.palm {
+  cursor: grab;
+
+  .crown {
+    fill: color-mix(in srgb, var(--color-warning-default) 22%, transparent);
+    stroke: var(--color-warning-default);
+    stroke-width: 1.5px;
+  }
+
+  .trunk {
+    fill: var(--color-warning-default);
+  }
+
+  &.signed {
+    .crown {
+      fill: color-mix(in srgb, var(--color-success-default) 22%, transparent);
+      stroke: var(--color-success-default);
+    }
+
+    .trunk {
+      fill: var(--color-success-default);
+    }
+  }
+
+  &.target .crown {
+    stroke: var(--color-accent-default);
+    stroke-width: 3px;
+    stroke-dasharray: 4 3;
+  }
+
+  &.selected .crown {
+    stroke: var(--color-accent-default);
+    stroke-width: 4px;
+  }
+
+  .code {
+    fill: var(--color-text-default);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.line {
+  cursor: pointer;
+
+  .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 18px;
+  }
+
+  .cable {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 3px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .head {
+    fill: var(--color-accent-default);
+  }
+
+  .tag {
+    fill: var(--color-text-default);
+  }
+
+  &[data-kind='zipline'] .cable {
+    stroke: var(--color-accent-default);
+    stroke-dasharray: 10 6;
+  }
+
+  &[data-kind='bridge'] .cable {
+    stroke: var(--color-warning-default);
+    stroke-width: 6px;
+  }
+
+  &[data-kind='net'] .cable {
+    stroke: var(--color-info-default);
+    stroke-width: 5px;
+    stroke-dasharray: 2 3;
+  }
+
+  &.incomplete .cable {
+    opacity: 0.5;
+  }
+
+  &.selected .cable {
+    stroke-width: 6px;
+  }
+}
+
+.start {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-accent-default);
+  stroke-width: 2px;
+  cursor: grab;
+
+  &.selected {
+    stroke-width: 4px;
+  }
+}
+
+.spot {
+  cursor: grab;
+
+  rect {
+    fill: var(--color-accent-subtle);
+    stroke: var(--color-accent-default);
+    stroke-width: 2px;
+  }
+
+  &[data-kind='tower'] rect {
+    fill: var(--color-accent-default);
+  }
+
+  &.on-palm {
+    cursor: pointer;
+
+    rect {
+      fill: transparent;
+      stroke-dasharray: 4 3;
+    }
+  }
+
+  &.selected rect {
+    stroke-width: 4px;
+  }
+
+  .tag {
+    fill: var(--color-text-default);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.palm,
+.line,
+.spot {
+  // The browser's own ring is drawn round the whole group; the marker's
+  // stroke shows focus instead.
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    .crown,
+    .cable,
+    rect {
+      stroke: var(--color-focus-ring);
+      stroke-width: 4px;
+    }
+  }
+}
+
+.north,
+.zoom {
+  position: absolute;
+  inset-block-start: var(--space-2);
+}
+
+.north {
+  inset-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+  font-weight: var(--font-weight-semibold);
+  pointer-events: none;
+}
+
+.zoom {
+  display: grid;
+  gap: var(--space-1);
+  inset-inline-end: var(--space-2);
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-400);
+    cursor: pointer;
+  }
+}
+
+.banner {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-200);
+
+  button {
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+  }
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.tray,
+.detail {
+  display: grid;
+  gap: var(--space-2);
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: var(--font-size-200);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &.armed {
+    border-color: var(--color-accent-default);
+    background: var(--color-accent-subtle);
+    box-shadow: 0 0 0 2px var(--color-accent-default);
+  }
+
+  .swatch {
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+    border: 2px solid var(--color-accent-default);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-subtle);
+  }
+
+  &[data-kind='tower'] .swatch {
+    background: var(--color-accent-default);
+  }
+
+  &[data-kind='zipline'] .swatch,
+  &[data-kind='cable-span'] .swatch,
+  &[data-kind='bridge'] .swatch,
+  &[data-kind='net'] .swatch {
+    block-size: 0.25rem;
+    border: 0;
+    background: var(--color-accent-default);
+  }
+
+  &.palm-chip .swatch {
+    border-color: var(--color-warning-default);
+    border-radius: 50%;
+    background: var(--color-warning-subtle);
+  }
+}
+
+.ghost {
+  position: fixed;
+  z-index: 50;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  translate: -50% -140%;
+  pointer-events: none;
+}

@@ -40,12 +40,14 @@ export const BUILD_FR: BuildCopy = {
     library: 'Bibliothèque',
     stock: 'Stock',
     elements: 'Éléments',
+    plan: 'Plan',
     palms: 'Palmiers',
     calc: 'Calculateurs',
     measure: 'Mesurer',
     weather: 'Météo',
     safety: 'Sécurité',
     more: 'Plus',
+    short: { calc: 'Calculs' },
   },
   home: {
     title: 'Construire le parcours',
@@ -257,6 +259,7 @@ export const BUILD_FR: BuildCopy = {
     openRegister: 'Ouvrir le registre des équipements',
     none: 'Aucun élément pour l’instant.',
     kinds: {
+      tower: 'Tour',
       platform: 'Plateforme',
       'cable-span': 'Traversée',
       zipline: 'Tyrolienne',
@@ -686,6 +689,91 @@ export const BUILD_FR: BuildCopy = {
       'move-element': 'Déplacer l’élément sur un autre palmier',
     },
   },
+  sighting: {
+    start: 'Viser avec la caméra',
+    stop: 'Fermer la caméra',
+    how: 'Tenez le téléphone droit et mettez la croix sur le pied, là où le tronc touche le sol.',
+    eye: 'Hauteur de vos yeux',
+    eyeHint:
+      'Du sol à vos yeux, debout. Mesurez-la une fois : cela marche sur un sol plat.',
+    take: 'Prendre cette distance',
+    tooFlat: 'Visez plus bas : le pied est trop près de l’horizon.',
+    noEye: 'Saisissez d’abord la hauteur de vos yeux.',
+    noCompass: 'Pas de boussole sur ce téléphone : seule la distance est lue.',
+    denied:
+      'Le téléphone a refusé les capteurs de mouvement. Autorisez-les dans les réglages du navigateur.',
+    noSensor: 'Cet appareil n’a pas de capteur de mouvement.',
+  },
+  ar: {
+    lead: 'Mesurez au sol avec la caméra, comme un mètre : posez l’anneau sur un point, touchez, marchez, touchez.',
+    start: 'Lancer le mètre RA',
+    close: 'Fermer',
+    addPoint: 'Ajouter un point',
+    undo: 'Annuler',
+    clear: 'Effacer',
+    checking: 'Vérification de la réalité augmentée…',
+    scanning: 'Balayez lentement le sol jusqu’à voir l’anneau.',
+    aim: 'Posez l’anneau sur le premier point et touchez « Ajouter un point ».',
+    next: 'Posez l’anneau sur le point suivant et touchez « Ajouter un point ».',
+    total: 'Total',
+    last: 'Dernier segment',
+    use: 'Utiliser cette distance',
+    unsupported:
+      'Le mètre RA demande Chrome sur un téléphone Android avec les services Google Play pour la RA. Sinon, visez avec la caméra ci-dessus.',
+    failed: 'La RA n’a pas pu démarrer. Autorisez la caméra et réessayez.',
+    accuracy:
+      'En général à 1–2 % près sur un sol texturé en plein jour ; moins sûr sur un sol uni ou brillant et au-delà de 10 m.',
+  },
+  plan: {
+    title: 'Plan du site',
+    lead: 'Où sont les palmiers et où va chaque jeu, vu d’en haut. Glissez pour déplacer ; déposez un jeu du bac sur la carte.',
+    tray: 'Glisser sur la carte',
+    trayHint: 'Ou touchez-en un, puis touchez la carte.',
+    placeTap: (what: string) => `Touchez la carte pour placer : ${what}`,
+    cancel: 'Annuler',
+    unplaced: 'Palmiers pas encore sur la carte',
+    allPlaced: 'Tous les palmiers sont sur la carte.',
+    noPalms: 'Pas encore de palmiers : ajoutez-les sous Palmiers.',
+    fromGps: (n: number) => `En placer ${n} par GPS`,
+    gpsNote:
+      'Le GPS est précis à quelques mètres : glissez-les là où ils sont vraiment.',
+    zoomIn: 'Zoomer',
+    zoomOut: 'Dézoomer',
+    fit: 'Tout afficher',
+    north: 'N',
+    metres: (m: string) => `${m} m`,
+    mapLabel: 'Plan du site : palmiers et jeux vus d’en haut, nord en haut',
+    selected: 'Sélection',
+    nothingSelected:
+      'Touchez un palmier ou un jeu sur la carte pour le voir, le relier ou le déplacer.',
+    length: (m: string) => `Longueur sur le plan : ${m} m`,
+    incomplete: 'Un palmier de cette ligne n’est pas encore sur la carte.',
+    hangsOn: 'Passe par',
+    startsAt: (what: string) => `Part de ${what}`,
+    addPalm: 'Ajouter un palmier : touchez-le sur la carte',
+    pickPalm: 'Touchez le palmier sur la carte…',
+    removeLast: 'Retirer le dernier palmier',
+    unplace: 'Retirer de la carte',
+    openPalm: 'Ouvrir le palmier',
+    openElements: 'Ouvrir dans Éléments',
+    toCable: 'Ouvrir dans le calcul du câble',
+    sightFrom: 'Placer en visant',
+    sightLead: (from: string) =>
+      `Placez-vous à ${from}. Visez le pied du palmier à placer : sa distance et sa direction le mettent sur la carte.`,
+    sightPick: 'Palmier à placer',
+    sightNeedsPlaced:
+      'Placez d’abord un palmier ou une tour en le glissant : on vise depuis lui.',
+    sightPlaced: (code: string) => `${code} placé par la visée.`,
+    created: (code: string) =>
+      `${code} ajouté au plan. Nommez-le sous Éléments.`,
+    moved: 'Déplacé.',
+    scale:
+      'Les distances sont une esquisse (GPS, visées, glisser) : mesurez au ruban tout ce qui compte.',
+    status: {
+      signed: 'Validé',
+      other: 'Pas validé',
+    },
+  },
   measure: {
     title: 'Mesurer',
     lead: 'Le téléphone comme niveau, inclinomètre, boussole et télémètre. Calibrez-le, et gardez les mesures comme des notes, pas comme un relevé de géomètre.',
@@ -738,6 +826,21 @@ export const BUILD_FR: BuildCopy = {
     noCompass: 'Ce téléphone ne donne pas de cap.',
     compassNote:
       'L’acier proche fausse la boussole : éloignez-vous des câbles et des véhicules.',
+    camTitle: 'Avec la caméra',
+    camLead:
+      'Visez le pied d’un tronc pour savoir à quelle distance il est. Visez deux troncs depuis le même endroit pour avoir la distance entre eux.',
+    sighted: (n: number, m: string, error: string) =>
+      `${n}. ${m} m (± ${error} m)`,
+    sightedToward: (deg: string, point: string) => `vers ${deg}° ${point}`,
+    span: (m: string, error: string) =>
+      `Entre les deux : ${m} m (± ${error} m)`,
+    spanNeedsCompass:
+      'La distance entre eux demande la boussole : ce téléphone n’a pas donné de direction.',
+    clearSightings: 'Recommencer',
+    toCable: 'Utiliser comme portée du câble',
+    tapeUsed: 'Gardée comme distance mesurée, sous Hauteur.',
+    arTitle: 'Mètre RA',
+    gpsTitle: 'Avec le GPS',
     pinA: 'Placer le point A',
     pinB: 'Placer le point B',
     gpsDistance: (m: string, accuracy: string) =>

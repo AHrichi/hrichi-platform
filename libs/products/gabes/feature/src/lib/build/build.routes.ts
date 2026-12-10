@@ -31,6 +31,11 @@ export const BUILD_ROUTES: Routes = [
           import('./stock/stock-screen').then((m) => m.StockScreen),
       },
       {
+        path: 'plan',
+        loadComponent: () =>
+          import('./plan/plan-screen').then((m) => m.PlanScreen),
+      },
+      {
         path: 'elements',
         loadComponent: () =>
           import('./elements/elements-screen').then((m) => m.ElementsScreen),

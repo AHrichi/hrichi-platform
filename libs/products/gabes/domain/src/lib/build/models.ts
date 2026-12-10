@@ -227,6 +227,7 @@ export interface Movement {
 // ----------------------------------------------------------- elements --
 
 export type ElementKind =
+  | 'tower'
   | 'platform'
   | 'cable-span'
   | 'zipline'
@@ -238,6 +239,7 @@ export type ElementKind =
   | 'other';
 
 export const ELEMENT_KINDS: readonly ElementKind[] = [
+  'tower',
   'platform',
   'cable-span',
   'zipline',
@@ -265,6 +267,15 @@ export interface PlanLine {
   readonly quantity: number;
 }
 
+/**
+ * A place on the park's site plan, in metres from the plan's origin: x to
+ * the east, y to the north. It is a sketch for building, not a survey.
+ */
+export interface PlanPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** A platform, cable, bridge or anchor of the course. */
 export interface CourseElement {
   readonly id: string;
@@ -273,8 +284,14 @@ export interface CourseElement {
   readonly name: string;
   readonly kind: ElementKind;
   readonly stage: ElementStage;
-  /** The palms it hangs on. */
+  /** The palms it hangs on, in order along it. */
   readonly palmIds: readonly string[];
+  /**
+   * Where it stands on the site plan: a tower's place, or the start of a
+   * line that doesn't start at a palm (a zip line from a tower). Absent in
+   * records saved before the plan existed.
+   */
+  readonly at?: PlanPoint | null;
   readonly plan: readonly PlanLine[];
   readonly note: string;
   readonly photoIds: readonly string[];
@@ -331,6 +348,8 @@ export interface Palm {
   readonly soil: string;
   readonly lat: number | null;
   readonly lon: number | null;
+  /** Where it stands on the site plan; absent until placed. */
+  readonly at?: PlanPoint | null;
   readonly note: string;
   readonly photoIds: readonly string[];
 }
