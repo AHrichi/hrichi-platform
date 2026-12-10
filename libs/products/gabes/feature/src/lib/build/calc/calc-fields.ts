@@ -1,0 +1,208 @@
+import { computed, effect, signal, type Signal } from '@angular/core';
+
+/**
+ * Where a value comes from. Only `site` values have a slider and a starting
+ * value (a shape to draw, not a strength). The others start empty and stay
+ * the owner's: from a datasheet, the maker's instructions or the design
+ * (ADR-0037: the app never fills in a strength, a limit or a factor).
+ */
+export type FieldSource = 'site' | 'datasheet' | 'maker' | 'design';
+
+export interface FieldDef<K extends string> {
+  readonly key: K;
+  readonly unit?: string;
+  readonly source: FieldSource;
+  /** The result waits for it. */
+  readonly required?: boolean;
+  /** Site values: the slider's range, and where it starts. */
+  readonly slider?: { min: number; max: number; step: number; start: number };
+}
+
+export type FieldValues<K extends string> = Readonly<Record<K, number | null>>;
+
+const STORE = 'gabes.build.calc.';
+
+/**
+ * One calculator's values: what was typed last on this phone, so a
+ * datasheet value is typed once. Site values start at their slider's start;
+ * every other value starts empty.
+ */
+export class CalcForm<K extends string> {
+  readonly values;
+  /** Required values still empty, in the order of the form. */
+  readonly missing: Signal<readonly FieldDef<K>[]>;
+
+  constructor(
+    readonly id: string,
+    readonly fields: readonly FieldDef<K>[],
+  ) {
+    const start = Object.fromEntries(
+      fields.map((f) => [f.key, f.slider?.start ?? null]),
+    ) as Record<K, number | null>;
+    this.values = signal<FieldValues<K>>({ ...start, ...this.load() });
+    this.missing = computed(() =>
+      fields.filter((f) => f.required && this.values()[f.key] === null),
+    );
+    effect(() => this.save(this.values()));
+  }
+
+  set(key: K, value: number | null): void {
+    this.values.update((v) => ({ ...v, [key]: value }));
+  }
+
+  patch(values: Partial<Record<K, number | null>>): void {
+    this.values.update((v) => ({ ...v, ...values }));
+  }
+
+  /** A value, or `fallback` when it's empty. */
+  get(key: K, fallback = Number.NaN): number {
+    return this.values()[key] ?? fallback;
+  }
+
+  group(source: FieldSource): readonly FieldDef<K>[] {
+    return this.fields.filter((f) => f.source === source);
+  }
+
+  /** The values as text, as a saved calculation keeps them. */
+  asText(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(this.values())) {
+      if (v !== null) out[k] = String(v);
+    }
+    return out;
+  }
+
+  private load(): Partial<Record<K, number | null>> {
+    try {
+      const raw = globalThis.localStorage?.getItem(STORE + this.id);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const keys = new Set<string>(this.fields.map((f) => f.key));
+      return Object.fromEntries(
+        Object.entries(parsed).filter(
+          ([k, v]) =>
+            keys.has(k) &&
+            (v === null || (typeof v === 'number' && Number.isFinite(v))),
+        ),
+      ) as Partial<Record<K, number | null>>;
+    } catch {
+      return {};
+    }
+  }
+
+  private save(values: FieldValues<K>): void {
+    try {
+      globalThis.localStorage?.setItem(STORE + this.id, JSON.stringify(values));
+    } catch {
+      // Private mode or a full disk: the values just aren't remembered.
+    }
+  }
+}
+
+const site = (min: number, max: number, step: number, start: number) => ({
+  source: 'site' as const,
+  slider: { min, max, step, start },
+});
+
+export type CableKey =
+  | 'span'
+  | 'high'
+  | 'drop'
+  | 'groundDrop'
+  | 'sag'
+  | 'hang'
+  | 'bearing'
+  | 'weight'
+  | 'ea'
+  | 'mbl'
+  | 'rider'
+  | 'dynamic'
+  | 'required';
+
+export const CABLE_FIELDS: readonly FieldDef<CableKey>[] = [
+  { key: 'span', unit: 'm', required: true, ...site(5, 150, 0.5, 30) },
+  { key: 'high', unit: 'm', required: true, ...site(1, 25, 0.1, 8) },
+  { key: 'drop', unit: 'm', required: true, ...site(0, 15, 0.1, 1.5) },
+  { key: 'groundDrop', unit: 'm', required: true, ...site(-5, 15, 0.1, 0) },
+  { key: 'sag', unit: 'm', required: true, ...site(0.1, 10, 0.05, 1) },
+  { key: 'hang', unit: 'm', required: true, ...site(0, 3, 0.05, 1.5) },
+  { key: 'bearing', unit: '°', ...site(0, 359, 1, 0) },
+  { key: 'weight', unit: 'kg/m', source: 'datasheet', required: true },
+  { key: 'mbl', unit: 'kN', source: 'datasheet' },
+  { key: 'ea', unit: 'kN', source: 'datasheet' },
+  { key: 'rider', unit: 'kg', source: 'design', required: true },
+  { key: 'dynamic', unit: '×', source: 'design', required: true },
+  { key: 'required', unit: '×', source: 'design' },
+];
+
+export type ClipKey = 'turnBack' | 'count' | 'saddle';
+
+export const CLIP_FIELDS: readonly FieldDef<ClipKey>[] = [
+  { key: 'turnBack', unit: 'mm', source: 'maker', required: true },
+  { key: 'count', source: 'maker', required: true },
+  { key: 'saddle', unit: 'mm', source: 'maker', required: true },
+];
+
+export type TimberKey =
+  | 'span'
+  | 'width'
+  | 'depth'
+  | 'spacing'
+  | 'areaLoad'
+  | 'point'
+  | 'allowable'
+  | 'e'
+  | 'ratio';
+
+export const TIMBER_FIELDS: readonly FieldDef<TimberKey>[] = [
+  { key: 'span', unit: 'm', required: true, ...site(0.3, 6, 0.05, 1.2) },
+  { key: 'width', unit: 'mm', required: true, ...site(20, 300, 5, 45) },
+  { key: 'depth', unit: 'mm', required: true, ...site(20, 400, 5, 145) },
+  { key: 'spacing', unit: 'm', required: true, ...site(0.1, 2, 0.05, 0.4) },
+  { key: 'allowable', unit: 'N/mm²', source: 'datasheet', required: true },
+  { key: 'e', unit: 'N/mm²', source: 'datasheet', required: true },
+  { key: 'areaLoad', unit: 'kN/m²', source: 'design', required: true },
+  { key: 'point', unit: 'kN', source: 'design' },
+  { key: 'ratio', unit: 'L/…', source: 'design', required: true },
+];
+
+export type WeldKey = 'leg' | 'length' | 'fu' | 'betaW' | 'gamma' | 'load';
+
+export const WELD_FIELDS: readonly FieldDef<WeldKey>[] = [
+  { key: 'leg', unit: 'mm', required: true, ...site(3, 15, 0.5, 5) },
+  { key: 'length', unit: 'mm', required: true, ...site(10, 600, 5, 100) },
+  { key: 'fu', unit: 'N/mm²', source: 'datasheet', required: true },
+  { key: 'betaW', source: 'design', required: true },
+  { key: 'gamma', source: 'design', required: true },
+  { key: 'load', unit: 'kN', source: 'design' },
+];
+
+export type ConcreteKey =
+  | 'count'
+  | 'size'
+  | 'depth'
+  | 'extra'
+  | 'cement'
+  | 'sand'
+  | 'gravel'
+  | 'water'
+  | 'bag';
+
+export const CONCRETE_FIELDS: readonly FieldDef<ConcreteKey>[] = [
+  { key: 'count', required: true, ...site(1, 30, 1, 4) },
+  { key: 'size', unit: 'm', required: true, ...site(0.2, 1.5, 0.05, 0.4) },
+  { key: 'depth', unit: 'm', required: true, ...site(0.3, 2.5, 0.05, 0.8) },
+  { key: 'extra', unit: '%', required: true, ...site(0, 30, 1, 10) },
+  { key: 'bag', unit: 'kg', source: 'datasheet', required: true },
+  { key: 'cement', source: 'design', required: true },
+  { key: 'sand', source: 'design', required: true },
+  { key: 'gravel', source: 'design', required: true },
+  { key: 'water', source: 'design', required: true },
+];
+
+export type CutKey = 'stock' | 'kerf';
+
+export const CUT_FIELDS: readonly FieldDef<CutKey>[] = [
+  { key: 'stock', unit: 'mm', required: true, ...site(500, 6000, 100, 4800) },
+  { key: 'kerf', unit: 'mm', required: true, ...site(0, 10, 0.5, 3) },
+];

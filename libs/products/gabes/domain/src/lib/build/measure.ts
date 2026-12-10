@@ -119,6 +119,25 @@ export function heightFromAngles(
   };
 }
 
+/**
+ * No tape: standing on level ground, the eye height and the angle down to
+ * the foot give the distance, d = eye / tan(−foot). Near the horizon a
+ * small angle error makes a big distance error, so a foot less than 3°
+ * below gives none.
+ */
+export function distanceFromEyeHeight(
+  eyeM: number,
+  footDeg: number,
+  angleErrorDeg: number,
+): { distanceM: number; errorM: number } | null {
+  if (!(eyeM > 0) || !(footDeg <= -3) || footDeg <= -89) return null;
+  const f = -footDeg * RAD;
+  return {
+    distanceM: eyeM / Math.tan(f),
+    errorM: (eyeM / Math.sin(f) ** 2) * angleErrorDeg * RAD,
+  };
+}
+
 // ------------------------------------------------------------- compass --
 
 /**

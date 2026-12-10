@@ -1,0 +1,179 @@
+.head h1 {
+  margin-block-end: var(--space-1);
+}
+
+.calc-tabs {
+  display: block;
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.workbench {
+  display: grid;
+  gap: var(--space-4);
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.column {
+  display: contents;
+
+  @media (min-width: 64rem) {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+}
+
+/* One column: the drawing, the values, the results, saving, then the maths. */
+.drawing {
+  order: 1;
+  margin: 0;
+
+  figcaption {
+    margin-block-start: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-100);
+  }
+}
+
+.how {
+  order: 5;
+}
+
+.values {
+  order: 2;
+}
+
+.results {
+  order: 3;
+}
+
+.save {
+  order: 4;
+}
+
+.steps-math {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+
+  li {
+    display: grid;
+    gap: 2px;
+  }
+
+  code {
+    overflow-x: auto;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-canvas);
+    font-size: var(--font-size-100);
+    white-space: nowrap;
+  }
+}
+
+.select {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+
+  select {
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-3);
+    border: var(--border-width-hairline) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    color: var(--color-text-default);
+    font: inherit;
+    font-weight: var(--font-weight-regular);
+  }
+}
+
+.library {
+  margin-block-end: var(--space-3);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.needed {
+  padding: var(--space-3);
+  border: 1px dashed var(--color-warning-default);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-subtle);
+
+  p {
+    margin: 0 0 var(--space-2);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    min-block-size: 2.5rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-warning-default);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.verdict {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border-inline-start: 4px solid var(--color-success-default);
+  border-radius: var(--radius-md);
+  background: var(--color-success-subtle);
+
+  &[data-tone='warn'] {
+    border-inline-start-color: var(--color-warning-default);
+    background: var(--color-warning-subtle);
+  }
+
+  &[data-tone='bad'] {
+    border-inline-start-color: var(--color-danger-default);
+    background: var(--color-danger-subtle);
+  }
+
+  ul {
+    margin: var(--space-2) 0 0;
+    padding-inline-start: var(--space-5);
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3);
+}
+
+.unit-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.converted {
+  margin-block: var(--space-4) 0;
+  font-size: var(--font-size-500);
+}

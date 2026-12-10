@@ -23,6 +23,7 @@ import {
   flipCalibration,
   headingOf,
   heightFromAngles,
+  distanceFromEyeHeight,
   leanFromVertical,
   levelAngles,
   upVector,
@@ -428,6 +429,19 @@ describe('measuring', () => {
       10 * (1 + Math.tan((10 * Math.PI) / 180)),
       9,
     );
+  });
+
+  it('finds the distance from the eye height, without a tape', () => {
+    const r = distanceFromEyeHeight(1.6, -45, 0);
+    expect(r?.distanceM).toBeCloseTo(1.6, 9);
+    expect(r?.errorM).toBe(0);
+    // Too near the horizon to trust, and looking up gives nothing.
+    expect(distanceFromEyeHeight(1.6, -2, 1)).toBeNull();
+    expect(distanceFromEyeHeight(1.6, 10, 1)).toBeNull();
+    // The error grows as the angle gets shallower.
+    const steep = distanceFromEyeHeight(1.6, -30, 1);
+    const shallow = distanceFromEyeHeight(1.6, -6, 1);
+    expect((shallow?.errorM ?? 0) > (steep?.errorM ?? 0)).toBe(true);
   });
 
   it('reads compass headings', () => {
