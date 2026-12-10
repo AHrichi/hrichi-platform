@@ -5,6 +5,7 @@ import { ChecklistScreen } from './checklist/checklist-screen';
 import { EmergencyScreen } from './emergency/emergency-screen';
 import {
   allowedTo,
+  buildFocus,
   choosingPassword,
   signedIn,
   signedOut,
@@ -33,6 +34,7 @@ export const GABES_ROUTES: Routes = [
       {
         path: '',
         canActivate: [signedIn],
+        canActivateChild: [buildFocus],
         children: [
           { path: '', component: StatusBoard },
           { path: 'emergency', component: EmergencyScreen },

@@ -6,7 +6,7 @@
 <ah-segmented-control
   [options]="tabs()"
   [value]="tab()"
-  (valueChange)="tab.set($event)"
+  (valueChange)="selectTab($event)"
   [label]="m.title"
 />
 
@@ -102,38 +102,89 @@
   }
   @case ('height') {
     <section class="panel" [attr.aria-label]="m.tabs.height">
-      <p class="muted">{{ m.heightHow }}</p>
-      <div class="field target">
-        <label for="ms-dist">{{ m.distance }}</label>
-        <input
-          id="ms-dist"
-          type="text"
-          inputmode="decimal"
-          dir="ltr"
-          [value]="distance()"
-          (input)="distance.set(value($event))"
-        />
+      <p class="muted">
+        {{ sighting() ? m.sightHow : m.heightHow }}
+      </p>
+      <div class="actions">
+        <button
+          [ahButton]="sighting() ? 'secondary' : 'primary'"
+          type="button"
+          (click)="toggleSighting()"
+        >
+          <ga-icon name="camera" />
+          {{ sighting() ? m.stopSighting : m.sightCamera }}
+        </button>
       </div>
+
+      @if (sighting()) {
+        <ga-camera-view
+          #cam
+          class="sight"
+          [class.off]="cam.state() === 'denied' || cam.state() === 'missing'"
+        >
+          <div class="cross" aria-hidden="true"></div>
+          <div class="readout" aria-live="off">
+            @let e = elevation();
+            {{ e === null ? '—' : i18n.n(e, 1) + '°' }}
+          </div>
+        </ga-camera-view>
+        @switch (cam.state()) {
+          @case ('denied') {
+            <p class="problem" role="alert">{{ t.common.camera.denied }}</p>
+          }
+          @case ('missing') {
+            <p class="problem" role="alert">{{ t.common.camera.missing }}</p>
+          }
+        }
+      }
+
       @if (elevation() !== null) {
-        <div class="actions">
-          <button ahButton="secondary" type="button" (click)="aim('top')">
-            {{ m.aimTop }}
-          </button>
+        <div class="actions aim">
           <button ahButton="secondary" type="button" (click)="aim('foot')">
             {{ m.aimFoot }}
+          </button>
+          <button ahButton="secondary" type="button" (click)="aim('top')">
+            {{ m.aimTop }}
           </button>
         </div>
       }
       @let tp = top();
       @let ft = foot();
       <ul class="facts">
-        @if (tp !== null) {
-          <li>{{ m.topAngle(i18n.n(tp, 1)) }}</li>
-        }
         @if (ft !== null) {
           <li>{{ m.footAngle(i18n.n(ft, 1)) }}</li>
         }
+        @if (tp !== null) {
+          <li>{{ m.topAngle(i18n.n(tp, 1)) }}</li>
+        }
       </ul>
+
+      <div class="distances">
+        <ah-number-field
+          [label]="m.distance"
+          unit="m"
+          [hint]="m.distanceHint"
+          [errorText]="t.calc.notANumber"
+          [value]="distance()"
+          (valueChange)="distance.set($event)"
+        />
+        <ah-number-field
+          [label]="m.eyeHeight"
+          unit="m"
+          [hint]="m.eyeHint"
+          [errorText]="t.calc.notANumber"
+          [value]="eye()"
+          (valueChange)="eye.set($event)"
+        />
+      </div>
+      @if (fromEye(); as fe) {
+        <p class="muted">
+          {{ m.fromEye(i18n.n(fe.distanceM, 1), i18n.n(fe.errorM, 1)) }}
+        </p>
+      } @else if (distance() === null && eye() !== null && ft !== null) {
+        <p class="muted">{{ m.footTooFlat }}</p>
+      }
+
       @if (height(); as h) {
         <p class="result big">
           {{ m.heightResult(i18n.n(h.heightM, 1), i18n.n(h.errorM, 1)) }}

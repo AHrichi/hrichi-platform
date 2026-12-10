@@ -1,0 +1,168 @@
+@let d = i18n.t().calc.diagram;
+@let s = shape();
+<svg
+  [attr.viewBox]="'0 0 ' + w + ' 300'"
+  role="img"
+  [attr.aria-label]="
+    d.cable(i18n.n(s.span, 1), i18n.n(s.sag, 2), i18n.n(s.high, 1))
+  "
+>
+  <!-- The ground falls in a straight line to the low palm's foot. -->
+  <path
+    class="ground"
+    [attr.d]="
+      'M0 ' +
+      groundY +
+      ' L' +
+      x0 +
+      ' ' +
+      groundY +
+      ' L' +
+      x1() +
+      ' ' +
+      lowGroundY() +
+      ' L' +
+      w +
+      ' ' +
+      lowGroundY() +
+      ' V300 H0 Z'
+    "
+  />
+
+  <!-- The palms -->
+  <path class="trunk" [attr.d]="palm(x0, groundY, highY())" />
+  <path class="frond" [attr.d]="fronds(x0, highY())" />
+  <path class="trunk" [attr.d]="palm(x1(), lowGroundY(), lowY())" />
+  <path class="frond" [attr.d]="fronds(x1(), lowY())" />
+
+  <!-- Where the rider's feet pass, once the forces are worked out -->
+  @if (feetPath(); as path) {
+    <path class="feet-path" [attr.d]="path" />
+  }
+  @if (lowest(); as low) {
+    <line
+      class="clearance"
+      [class.bad]="!low.ok"
+      [attr.x1]="low.x"
+      [attr.x2]="low.x"
+      [attr.y1]="low.feet"
+      [attr.y2]="low.ground"
+    />
+  }
+
+  <!-- The cable, the rider at mid-span -->
+  <path
+    class="cable"
+    [attr.d]="
+      'M' +
+      x0 +
+      ' ' +
+      highY() +
+      ' L' +
+      midX() +
+      ' ' +
+      riderY() +
+      ' L' +
+      x1() +
+      ' ' +
+      lowY()
+    "
+  />
+  <line
+    class="chord"
+    [attr.x1]="x0"
+    [attr.y1]="highY()"
+    [attr.x2]="x1()"
+    [attr.y2]="lowY()"
+  />
+  <circle class="anchor" [attr.cx]="x0" [attr.cy]="highY()" r="5" />
+  <circle class="anchor" [attr.cx]="x1()" [attr.cy]="lowY()" r="5" />
+
+  <!-- The rider hangs below the trolley -->
+  <line
+    class="rider"
+    [attr.x1]="midX()"
+    [attr.y1]="riderY()"
+    [attr.x2]="midX()"
+    [attr.y2]="feetY() - 10"
+  />
+  <circle
+    class="rider-head"
+    [attr.cx]="midX()"
+    [attr.cy]="riderY() + (feetY() - riderY()) * 0.35"
+    r="6"
+  />
+  <path
+    class="rider"
+    [attr.d]="
+      'M' +
+      (midX() - 7) +
+      ' ' +
+      feetY() +
+      ' L' +
+      midX() +
+      ' ' +
+      (feetY() - 10) +
+      ' L' +
+      (midX() + 7) +
+      ' ' +
+      feetY()
+    "
+  />
+
+  <!-- Labels -->
+  <text class="label" [attr.x]="(x0 + x1()) / 2" y="288" text-anchor="middle">
+    {{ d.span(i18n.n(s.span, 1)) }}
+  </text>
+  <text
+    class="label"
+    [attr.x]="midX() + 14"
+    [attr.y]="(highY() + lowY()) / 2 + (riderY() - (highY() + lowY()) / 2) / 2"
+  >
+    {{ d.sag(i18n.n(s.sag, 2)) }}
+  </text>
+  @if (lowest(); as low) {
+    <text
+      class="label"
+      [class.bad]="!low.ok"
+      [attr.x]="low.x + 8"
+      [attr.y]="(low.feet + low.ground) / 2"
+    >
+      {{ d.clearance(i18n.n(result()?.minClearanceM ?? 0, 2)) }}
+    </text>
+  }
+
+  <!-- Handles: the rider (sag) and the low palm (span) -->
+  <circle
+    class="handle"
+    [attr.cx]="midX()"
+    [attr.cy]="riderY()"
+    r="11"
+    tabindex="0"
+    role="slider"
+    [attr.aria-label]="d.dragSag"
+    [attr.aria-valuenow]="s.sag"
+    [attr.aria-valuemin]="sagLimits().min"
+    [attr.aria-valuemax]="sagLimits().max"
+    [attr.aria-valuetext]="i18n.n(s.sag, 2) + ' m'"
+    (gaSvgDrag)="dragSag($event)"
+    (keydown)="keySag($event)"
+  />
+  <circle
+    class="handle"
+    [attr.cx]="x1()"
+    [attr.cy]="lowGroundY() - 4"
+    r="11"
+    tabindex="0"
+    role="slider"
+    [attr.aria-label]="d.dragSpan"
+    [attr.aria-valuenow]="s.span"
+    [attr.aria-valuemin]="spanLimits().min"
+    [attr.aria-valuemax]="spanLimits().max"
+    [attr.aria-valuetext]="i18n.n(s.span, 1) + ' m'"
+    (gaSvgDrag)="dragSpan($event)"
+    (gaDragStart)="startSpan()"
+    (gaDragEnd)="endSpan()"
+    (keydown)="keySpan($event)"
+  />
+</svg>

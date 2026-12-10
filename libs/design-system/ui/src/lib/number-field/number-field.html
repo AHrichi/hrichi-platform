@@ -1,0 +1,46 @@
+<label class="head" [for]="id">
+  <span class="label">{{ label() }}</span>
+  @if (badge()) {
+    <span class="badge">{{ badge() }}</span>
+  }
+</label>
+<div class="box">
+  <input
+    #field
+    class="exact"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    dir="ltr"
+    [id]="id"
+    [value]="text()"
+    [attr.aria-required]="required() || null"
+    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-describedby]="described()"
+    (input)="onType($any($event.target).value)"
+    (blur)="onBlur()"
+  />
+  @if (unit()) {
+    <span class="unit" dir="ltr">{{ unit() }}</span>
+  }
+</div>
+@if (slider()) {
+  <input
+    class="slider"
+    type="range"
+    tabindex="-1"
+    aria-hidden="true"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [value]="sliderValue()"
+    [class.is-empty]="value() === null"
+    (input)="onSlide($any($event.target).value)"
+  />
+}
+@if (invalid()) {
+  <small class="error" [id]="id + '-error'">{{ errorText() }}</small>
+}
+@if (hint()) {
+  <small class="hint" [id]="id + '-hint'">{{ hint() }}</small>
+}

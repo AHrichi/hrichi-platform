@@ -1,0 +1,175 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  direction: ltr;
+  overflow: visible;
+  font-family: var(--font-family-sans);
+  user-select: none;
+}
+
+.ground {
+  fill: var(--color-bg-canvas);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.trunk {
+  fill: none;
+  stroke: var(--color-warning-default);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.frond {
+  fill: none;
+  stroke: var(--color-success-default);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.cable {
+  fill: none;
+  stroke: var(--color-text-default);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chord {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.anchor {
+  fill: var(--color-bg-raised);
+  stroke: var(--color-text-default);
+  stroke-width: 2;
+}
+
+.rider {
+  fill: none;
+  stroke: var(--color-accent-default);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.rider-head {
+  fill: var(--color-accent-default);
+}
+
+.feet-path {
+  fill: none;
+  stroke: var(--color-accent-default);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.clearance {
+  stroke: var(--color-success-default);
+  stroke-width: 2;
+
+  &.bad {
+    stroke: var(--color-danger-default);
+  }
+}
+
+.member {
+  fill: var(--color-warning-subtle);
+  stroke: var(--color-warning-default);
+  stroke-width: 2;
+}
+
+.steel {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+}
+
+.weld {
+  fill: var(--color-accent-subtle);
+  stroke: var(--color-accent-default);
+  stroke-width: 2;
+}
+
+.load {
+  fill: none;
+  stroke: var(--color-danger-default);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.load-head {
+  fill: var(--color-danger-default);
+}
+
+.bent {
+  fill: none;
+  stroke: var(--color-accent-default);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.support {
+  fill: var(--color-text-muted);
+}
+
+.concrete {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+}
+
+.dim {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.label {
+  fill: var(--color-text-default);
+  font-size: 15px;
+
+  &.muted {
+    fill: var(--color-text-muted);
+  }
+
+  &.bad {
+    fill: var(--color-danger-default);
+  }
+}
+
+.handle {
+  fill: var(--color-accent-default);
+  fill-opacity: 0.25;
+  stroke: var(--color-accent-default);
+  stroke-width: 2;
+  cursor: grab;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: none;
+    stroke-width: 4;
+    fill-opacity: 0.5;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.piece {
+  fill: var(--color-accent-subtle);
+  stroke: var(--color-accent-default);
+  stroke-width: 1;
+}
+
+.offcut {
+  fill: var(--color-bg-canvas);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}

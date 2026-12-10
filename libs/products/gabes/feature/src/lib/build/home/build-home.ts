@@ -8,12 +8,15 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   ELEMENT_STAGES,
+  GUIDES,
+  isApproved,
   palmUsable,
   progress,
 } from '@ah/products/gabes/domain';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { BuildIcon } from '../shared/build-icon';
 
 /**
  * The build's overview: is this phone ready to work with no signal, what
@@ -21,7 +24,7 @@ import { BuildStore } from '../build-store';
  */
 @Component({
   selector: 'ga-build-home',
-  imports: [AhButton, RouterLink],
+  imports: [AhButton, BuildIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-home.html',
   styleUrls: ['../build.scss', './build-home.scss'],
@@ -45,16 +48,33 @@ export class BuildHome {
         .length,
   );
 
-  protected readonly sections = [
-    'library',
-    'stock',
-    'elements',
-    'palms',
-    'calc',
-    'measure',
-    'weather',
-    'safety',
-  ] as const;
+  /** Guides not yet approved in the reader's language. */
+  protected readonly drafts = computed(
+    () =>
+      GUIDES.filter(
+        (g) =>
+          !isApproved(this.store.state().approvals, g.id, this.i18n.lang()),
+      ).length,
+  );
+
+  /** One tile per part of the work, each with what is in it now. */
+  protected readonly tiles = computed(() => {
+    const f = this.i18n.t().home.facts;
+    const n = (v: number) => this.i18n.n(v, 0);
+    return [
+      { key: 'elements', fact: f.elements(n(this.total())) },
+      {
+        key: 'palms',
+        fact: f.palms(n(this.store.palms().length), n(this.palmsClosed())),
+      },
+      { key: 'calc', fact: f.calc },
+      { key: 'measure', fact: f.measure },
+      { key: 'stock', fact: f.stock(n(this.store.shopping().length)) },
+      { key: 'library', fact: f.library(n(this.store.items().length)) },
+      { key: 'weather', fact: f.weather },
+      { key: 'safety', fact: f.safety(n(this.drafts())) },
+    ] as const;
+  });
 
   constructor() {
     void navigator.storage?.persisted?.().then((p) => this.persisted.set(p));

@@ -1,72 +1,155 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { filter, map } from 'rxjs';
+import { ParkSession } from '../park/park-session';
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
+import { BuildIcon, type BuildIconName } from './shared/build-icon';
 
-/** The construction module's frame: its own menu, then the screen. */
+type NavKey =
+  | 'home'
+  | 'library'
+  | 'stock'
+  | 'elements'
+  | 'palms'
+  | 'calc'
+  | 'measure'
+  | 'weather'
+  | 'safety';
+
+interface NavItem {
+  readonly key: NavKey;
+  readonly path: string;
+  readonly icon: BuildIconName;
+}
+
+const item = (key: NavKey, icon: BuildIconName = key as BuildIconName) => ({
+  key,
+  icon,
+  path: key === 'home' ? '/build' : `/build/${key}`,
+});
+
+/** On a phone: these four in the bottom bar, the rest under "More". */
+const PRIMARY: readonly NavItem[] = [
+  item('home'),
+  item('palms'),
+  item('calc'),
+  item('measure'),
+];
+const SECONDARY: readonly NavItem[] = [
+  item('elements'),
+  item('stock'),
+  item('library'),
+  item('weather'),
+  item('safety'),
+];
+
+/**
+ * The construction module's frame. On a desktop or tablet, a menu down the
+ * side; on a phone, a bar at the bottom within reach of a thumb, and the rest
+ * under "More". The account (who is signed in, sign-out) lives here too.
+ */
 @Component({
   selector: 'ga-build-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    BuildIcon,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @let n = i18n.t().nav;
-    <nav class="subnav" [attr.aria-label]="n.label">
-      @for (link of links; track link.path) {
-        <a
-          [routerLink]="link.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: link.path === '/build' }"
-          ariaCurrentWhenActive="page"
-          >{{ n[link.key] }}</a
-        >
-      }
-    </nav>
-    <router-outlet />
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .subnav {
-      display: flex;
-      gap: var(--space-1);
-      margin: 0 0 var(--space-4);
-      padding-block-end: var(--space-2);
-      flex-wrap: wrap;
-      border-block-end: 1px solid var(--color-border-default);
-    }
-    .subnav a {
-      flex: none;
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-sm);
-      color: var(--color-text-default);
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .subnav a:hover {
-      background: var(--color-bg-surface);
-    }
-    .subnav a.active {
-      background: var(--color-accent-subtle, var(--color-bg-surface));
-      font-weight: var(--font-weight-semibold);
-    }
-  `,
+  templateUrl: './build-layout.html',
+  styleUrl: './build-layout.scss',
 })
 export class BuildLayout {
   protected readonly i18n = inject(BuildI18n);
-  protected readonly links = [
-    { path: '/build', key: 'home' },
-    { path: '/build/library', key: 'library' },
-    { path: '/build/stock', key: 'stock' },
-    { path: '/build/elements', key: 'elements' },
-    { path: '/build/palms', key: 'palms' },
-    { path: '/build/calc', key: 'calc' },
-    { path: '/build/measure', key: 'measure' },
-    { path: '/build/weather', key: 'weather' },
-    { path: '/build/safety', key: 'safety' },
-  ] as const;
+  protected readonly store = inject(BuildStore);
+  protected readonly session = inject(ParkSession);
+  private readonly router = inject(Router);
+
+  /** The side menu, in the order of the work. */
+  protected readonly all: readonly NavItem[] = [
+    item('home'),
+    item('elements'),
+    item('palms'),
+    item('calc'),
+    item('measure'),
+    item('stock'),
+    item('library'),
+    item('weather'),
+    item('safety'),
+  ];
+  protected readonly primary = PRIMARY;
+  protected readonly secondary = SECONDARY;
+  protected readonly moreOpen = signal(false);
+  protected readonly signOutRefused = signal(false);
+  private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
+  private opener: HTMLElement | null = null;
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** "More" lights up while one of its screens is open. */
+  protected readonly inSecondary = computed(() =>
+    SECONDARY.some((i) => this.url().startsWith(i.path)),
+  );
 
   constructor() {
-    void inject(BuildStore).start();
+    void this.store.start();
+  }
+
+  protected exact(path: string): boolean {
+    return path === '/build';
+  }
+
+  protected toggleMore(trigger: HTMLElement): void {
+    if (this.moreOpen()) {
+      this.closeMore();
+      return;
+    }
+    this.opener = trigger;
+    this.moreOpen.set(true);
+    setTimeout(() => {
+      const sheet = this.sheet()?.nativeElement;
+      (sheet?.querySelector<HTMLElement>('a') ?? sheet)?.focus();
+    });
+  }
+
+  protected closeMore(): void {
+    if (!this.moreOpen()) return;
+    this.moreOpen.set(false);
+    this.opener?.focus();
+    this.opener = null;
+  }
+
+  /** Refused while this person's events wait: they'd be sent as no one. */
+  protected async signOut(): Promise<void> {
+    const done = await this.session.signOut();
+    this.signOutRefused.set(!done);
+    if (done) {
+      this.moreOpen.set(false);
+      await this.router.navigateByUrl('/sign-in');
+    }
   }
 }

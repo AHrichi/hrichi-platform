@@ -1,0 +1,55 @@
+.sight {
+  aspect-ratio: 3 / 4;
+  max-block-size: 60dvh;
+  margin-block: var(--space-3);
+  border-radius: var(--radius-md);
+
+  @media (min-width: 48rem) {
+    aspect-ratio: 4 / 3;
+  }
+
+  &.off {
+    display: none;
+  }
+}
+
+/* The cross to aim with, in the middle of the picture. */
+.cross {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  translate: -50% -50%;
+  background:
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 2px
+      100% no-repeat,
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center /
+      100% 2px no-repeat;
+  filter: drop-shadow(0 0 2px var(--color-neutral-950))
+    drop-shadow(0 0 1px var(--color-neutral-950));
+  pointer-events: none;
+}
+
+.readout {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline: 0;
+  color: var(--color-neutral-0);
+  font-size: var(--font-size-500);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  text-shadow: 0 1px 3px var(--color-neutral-950);
+  direction: ltr;
+}
+
+.aim button {
+  flex: 1 1 10rem;
+}
+
+.distances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}

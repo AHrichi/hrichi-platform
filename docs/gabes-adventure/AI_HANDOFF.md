@@ -2,7 +2,7 @@
 
 ## 0. Working branch
 
-`feat/gabes-build` (2026-12-10). It carries the whole Gabes app, including the renumbering to ADR-0035 and port 4317 (Study Track keeps ADR-0034 and 4316), and adds the construction module (ADR-0037). main was merged into it on 2026-12-10. This is the first time Gabes goes to main and deploys: the PR from this branch ships the app to `https://product-gabes-ops.ahmed-hrichi.workers.dev`.
+`feat/gabes-build-ux` (2026-12-10), from main after PR #67 (which shipped the whole app). It makes the app construction-first, lays the calculators out like LuxPath's and adds the camera: see section 4, "Usability pass". Merging and deploying wait for the owner's go-ahead.
 
 ## 1. What this is
 
@@ -135,7 +135,8 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **AI:** profile `gabes-build` on the assistant Worker. It picks only from a fixed list, and the app recomputes. The Worker allows `product-gabes-ops.ahmed-hrichi.workers.dev` and `localhost:4317`.
 - **Design system:** `ah-bubble-level` (Storybook "Display/Bubble level", with baselines).
 - **Verified:** domain 34 tests; sync and the copy in three languages; the security spec (build log: read and insert only with the permission). A demo build was served with the production headers in Chromium; with the network cut, all ten `/build` screens opened, a palm was saved and shown "Not verified", and the cable calculator ran.
-- **Not verified:** the sensors on a real phone (level, compass, iOS permission prompt); photos from a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 11 safety guides, which stay drafts until the owner approves each one in each language.
+- **Usability pass (2026-12-10, `feat/gabes-build-ux`, ADR-0037 addendum):** the app opens on `/build` (`GABES_FOCUS`, `focus: 'build'` in the environments; set `'park'` to bring the park screens back); a bottom bar on phones and a rail on wide screens; the overview lists what needs attention, then a tile per section. The calculators (`build/calc/`) use `CalcForm` and the field lists in `calc-fields.ts`, `ga-calc-fields`, and one drawing per calculator in `calc/diagrams/` (drag via `gaSvgDrag`, copied from LuxPath); only site geometry starts on an example value. Photos use `ga-camera-view` (`build/shared/camera-view.ts`) in a full-screen dialog; Measure's height can be aimed through the camera, and `distanceFromEyeHeight` gives the distance with no tape. New in @ah/ui: `ah-number-field` (Storybook "Forms/Number field", with baselines). Checked in the Browser pane at 375 px and 1280 px: every calculator tab, the cable verdict and steps with typed datasheet values, the weld verdict with a load, values kept after a reload, the camera dialog (with a canvas standing in for the camera: two photos taken and shown), the sighting maths with simulated sensor events (foot −20°, top 30°, eye 1.6 m: 4.4 m away, 4.1 m high), and the no-camera fallback.
+- **Not verified:** the sensors on a real phone (level, compass, iOS permission prompt); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 11 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
 

@@ -1,11 +1,23 @@
 @let t = i18n.t();
 <a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
-<header class="header">
+<header class="header" [class.focused]="focused()">
   <a class="brand" routerLink="/">
     <ga-mark />
     <span>{{ t.app.name }}</span>
   </a>
-  @if (session.ready()) {
+  @if (focused()) {
+    <span class="nav"></span>
+    <label class="lang">
+      <span class="ah-visually-hidden">{{ t.app.language }}</span>
+      <select (change)="setLanguage($any($event.target).value)">
+        @for (l of languages; track l.value) {
+          <option [value]="l.value" [selected]="l.value === i18n.lang()">
+            {{ l.label }}
+          </option>
+        }
+      </select>
+    </label>
+  } @else if (session.ready()) {
     <nav class="nav" [attr.aria-label]="t.app.nav">
       <a
         routerLink="/"
@@ -147,7 +159,7 @@
   } @else {
     <span class="nav"></span>
   }
-  @if (session.enabled && session.me(); as me) {
+  @if (!focused() && session.enabled && session.me(); as me) {
     <div class="who">
       <span>{{ t.app.signedInAs(me.fullName) }}</span>
       <button ahButton="ghost" size="sm" type="button" (click)="signOut()">
@@ -155,13 +167,15 @@
       </button>
     </div>
   }
-  <ah-segmented-control
-    class="langs"
-    [options]="languages"
-    [value]="i18n.lang()"
-    (valueChange)="setLanguage($event)"
-    [label]="t.app.language"
-  />
+  @if (!focused()) {
+    <ah-segmented-control
+      class="langs"
+      [options]="languages"
+      [value]="i18n.lang()"
+      (valueChange)="setLanguage($event)"
+      [label]="t.app.language"
+    />
+  }
 </header>
 @if (isDemo) {
   <div class="demo">
@@ -189,6 +203,6 @@
     </button>
   </div>
 }
-<main id="gabes-main" class="main" tabindex="-1">
+<main id="gabes-main" class="main" [class.wide]="focused()" tabindex="-1">
   <router-outlet />
 </main>

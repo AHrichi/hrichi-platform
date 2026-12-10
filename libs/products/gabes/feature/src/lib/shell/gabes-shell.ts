@@ -20,6 +20,7 @@ import { ParkBoard } from '../board/park-board';
 import { GabesMark } from '../ui/gabes-mark';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
+import { GABES_FOCUS } from '../park/focus';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
@@ -50,6 +51,14 @@ export class GabesShell {
   protected readonly demoRemote =
     this.remote instanceof DemoParkRemote ? this.remote : null;
   protected readonly noSignal = signal(false);
+  private readonly focus = inject(GABES_FOCUS);
+  /**
+   * Building (`GABES_FOCUS`), for whoever may build: no park menu. The
+   * construction module brings its own, with the account and sign-out.
+   */
+  protected readonly focused = computed(
+    () => this.focus === 'build' && this.session.can('build.manage'),
+  );
   protected readonly pending = computed(() => this.sync.pendingCount());
   protected readonly languages = GABES_LANGUAGES.map((l) => ({
     value: l.id,

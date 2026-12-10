@@ -3,12 +3,15 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import {
   bearingDeg,
+  cameraElevation,
   compassPoint,
+  distanceFromEyeHeight,
   distanceM,
   edgeElevation,
   flipCalibration,
@@ -22,9 +25,16 @@ import {
   type Up,
   upVector,
 } from '@ah/products/gabes/domain';
-import { AhBubbleLevel, AhButton, AhSegmentedControl } from '@ah/ui';
+import {
+  AhBubbleLevel,
+  AhButton,
+  AhNumberField,
+  AhSegmentedControl,
+} from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { BuildIcon } from '../shared/build-icon';
+import { CameraView } from '../shared/camera-view';
 
 type Tab = 'level' | 'lean' | 'height' | 'compass' | 'gps';
 type Sensors = 'off' | 'on' | 'denied' | 'none';
@@ -40,6 +50,16 @@ const STEADY_DEG = 0.2;
 /** What a phone sensor and a hand are good to, for the height's ± only. */
 const ANGLE_ERROR_DEG = 1;
 const TAPE_ERROR_M = 0.05;
+const EYE_KEY = 'gabes.build.eye';
+
+function storedEye(): number | null {
+  try {
+    const v = Number(localStorage.getItem(EYE_KEY));
+    return v >= 0.5 && v <= 2.5 ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 interface OrientationPermission {
   requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -51,10 +71,17 @@ interface OrientationPermission {
  */
 @Component({
   selector: 'ga-measure-screen',
-  imports: [AhBubbleLevel, AhButton, AhSegmentedControl],
+  imports: [
+    AhBubbleLevel,
+    AhButton,
+    AhNumberField,
+    AhSegmentedControl,
+    BuildIcon,
+    CameraView,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './measure-screen.html',
-  styleUrl: '../build.scss',
+  styleUrls: ['../build.scss', './measure-screen.scss'],
 })
 export class MeasureScreen {
   protected readonly i18n = inject(BuildI18n);
@@ -69,7 +96,10 @@ export class MeasureScreen {
   protected readonly offset = signal(0);
   protected readonly first = signal<number | null>(null);
 
-  protected readonly distance = signal('');
+  protected readonly distance = signal<number | null>(null);
+  protected readonly eye = signal<number | null>(storedEye());
+  /** Aiming through the camera, the cross on what's measured. */
+  protected readonly sighting = signal(false);
   protected readonly top = signal<number | null>(null);
   protected readonly foot = signal<number | null>(null);
 
@@ -95,24 +125,40 @@ export class MeasureScreen {
     const up = this.up();
     return up ? leanFromVertical(up) : null;
   });
+  /**
+   * The angle to what's aimed at: along the camera's line of sight while
+   * sighting, else along the phone's top edge (with the level's offset).
+   */
   protected readonly elevation = computed(() => {
     const up = this.up();
-    return up ? edgeElevation(up) - this.offset() : null;
+    if (!up) return null;
+    return this.sighting()
+      ? cameraElevation(up)
+      : edgeElevation(up) - this.offset();
+  });
+  /** No tape: the distance from the eye height and the foot's angle. */
+  protected readonly fromEye = computed(() => {
+    const eye = this.eye();
+    const foot = this.foot();
+    if (this.distance() !== null || eye === null || foot === null) return null;
+    return distanceFromEyeHeight(eye, foot, ANGLE_ERROR_DEG);
   });
   protected readonly steady = computed(
     () => spread(this.recent()) < STEADY_DEG,
   );
   protected readonly height = computed(() => {
-    const d = Number(this.distance().trim().replace(',', '.'));
+    const taped = this.distance();
+    const eye = this.fromEye();
+    const d = taped ?? eye?.distanceM ?? null;
     const top = this.top();
     const foot = this.foot();
-    if (top === null || foot === null || !(d > 0)) return null;
+    if (top === null || foot === null || d === null || !(d > 0)) return null;
     return heightFromAngles({
       distanceM: d,
       topDeg: top,
       footDeg: foot,
       angleErrorDeg: ANGLE_ERROR_DEG,
-      distanceErrorM: TAPE_ERROR_M,
+      distanceErrorM: taped === null ? (eye?.errorM ?? 0) : TAPE_ERROR_M,
     });
   });
   protected readonly gps = computed(() => {
@@ -143,6 +189,25 @@ export class MeasureScreen {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
+    effect(() => {
+      const eye = this.eye();
+      try {
+        if (eye === null) localStorage.removeItem(EYE_KEY);
+        else localStorage.setItem(EYE_KEY, String(eye));
+      } catch {
+        // Storage can be blocked; the eye height is then asked again.
+      }
+    });
+  }
+
+  /** Opens the camera to aim with, starting the sensors if needed. */
+  protected async toggleSighting(): Promise<void> {
+    if (this.sighting()) {
+      this.sighting.set(false);
+      return;
+    }
+    if (this.sensors() !== 'on') await this.start();
+    this.sighting.set(true);
   }
 
   protected tabs() {
@@ -154,6 +219,11 @@ export class MeasureScreen {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
+  }
+
+  protected selectTab(tab: Tab): void {
+    this.tab.set(tab);
+    if (tab !== 'height') this.sighting.set(false);
   }
 
   protected point(deg: number): string {

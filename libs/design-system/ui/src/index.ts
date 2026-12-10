@@ -105,6 +105,7 @@ export * from './lib/ruler/ruler';
 export { Ruler as AhRuler } from './lib/ruler/ruler';
 export * from './lib/bubble-level/bubble-level';
 export { BubbleLevel as AhBubbleLevel } from './lib/bubble-level/bubble-level';
+export * from './lib/number-field/number-field';
 export * from './lib/coachmark/coachmark';
 export {
   Coachmark as AhCoachmark,
