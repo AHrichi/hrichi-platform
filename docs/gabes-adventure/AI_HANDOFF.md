@@ -2,7 +2,7 @@
 
 ## 0. Working branch
 
-`claude/gabes-renumber-0035-4317`, branched from the tip of `claude/gabes-adventure-arch-review-3e5668` (7329cfb6). It renumbers Gabes to ADR-0035 and port 4317 so it no longer clashes with Study Track (`feat/studytrack`), which keeps ADR-0034 and port 4316 (owner's decision, 2026-12-08). Merge this branch back into the Gabes branch, or carry on from it.
+`feat/gabes-build` (2026-12-10). It carries the whole Gabes app, including the renumbering to ADR-0035 and port 4317 (Study Track keeps ADR-0034 and 4316), and adds the construction module (ADR-0037). main was merged into it on 2026-12-10. This is the first time Gabes goes to main and deploys: the PR from this branch ships the app to `https://product-gabes-ops.ahmed-hrichi.workers.dev`.
 
 ## 1. What this is
 
@@ -34,7 +34,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live |
 | Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                  |
 | Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet  |
-| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth site URL and functions not updated yet                    |
+| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                          |
+| Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
+| Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
@@ -95,8 +97,6 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 **Not verified yet:**
 
-- the hosted project after the move to port 4317: its Auth site URL (pushed as `http://localhost:4316` on 2026-11-30) and the deployed functions' default origin still name 4316 until the owner pushes the config and redeploys (§6);
-
 - the hosted `weather-forecast` fetching from MET Norway: it needs a signed-in staff member, and no owner exists there yet. The first owner's first visit to **Weather** fetches the forecast; the same code fetched it on the local stack;
 - a signed-in session on the hosted project (no owner exists yet);
 - the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
@@ -125,9 +125,21 @@ The schema README has the rest: accounts, backups, the integration spec.
 
 **Restarting the local stack after `link`:** `link` saved the hosted project's service versions in `apps/products/gabes/supabase/.temp/`, and `start` then asks for a PostgREST image (`v17.1`) that isn't published. Move `.temp/rest-version` aside for the `start`, then put it back; the other versions (database, auth, storage) must stay, or storage refuses the database it already migrated.
 
+## 4. The construction module (ADR-0037)
+
+Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's fully deployed"):
+
+- **Where:** `/build` in the team app, for the `build.manage` permission (only the owner's role). Code in `libs/products/gabes/{domain,data-access,feature}/src/lib/build/`.
+- **Data:** an append-only event log. On the phone it lives in IndexedDB `gabes-build` (events, outbox, photos). On the server it is `build_event`, which accepts select and insert only, plus the private bucket `build-photos`. Migrations `20261217120000_build_permission.sql` and `20261217120100_build.sql` were pushed to the hosted project on 2026-12-10 after a dry run. With the public key, `build_event` answers 401 and the bucket lists nothing.
+- **Palms:** every palm is "not verified", and its elements can't be handed over, until a qualified person's sign-off is recorded. The app sums the cable pulls and lists what to bring to the assessment. It never says a palm is strong enough.
+- **AI:** profile `gabes-build` on the assistant Worker. It picks only from a fixed list, and the app recomputes. The Worker allows `product-gabes-ops.ahmed-hrichi.workers.dev` and `localhost:4317`.
+- **Design system:** `ah-bubble-level` (Storybook "Display/Bubble level", with baselines).
+- **Verified:** domain 34 tests; sync and the copy in three languages; the security spec (build log: read and insert only with the permission). A demo build was served with the production headers in Chromium; with the network cut, all ten `/build` screens opened, a palm was saved and shown "Not verified", and the cable calculator ran.
+- **Not verified:** the sensors on a real phone (level, compass, iOS permission prompt); photos from a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 11 safety guides, which stay drafts until the owner approves each one in each language.
+
 ## 6. Next step
 
-**First, after the move to port 4317 (2026-12-08), with the owner's go-ahead:** `npx -y supabase@3.1.0 --workdir apps/products/gabes config push` (the site URL is now `http://localhost:4317`), then redeploy `staff-accounts` and `weather-forecast` so their default allowed origin is 4317 (unless `GABES_APP_ORIGINS` is already set). Then merge this branch into `claude/gabes-adventure-arch-review-3e5668` (or open the PR from it) once the owner agrees.
+**Done 2026-12-10:** the hosted Auth site URL is now `https://product-gabes-ops.ahmed-hrichi.workers.dev` (with `http://localhost:4317` as a redirect), and `GABES_APP_ORIGINS` is set to both. The functions read it on each request, so no redeploy was needed.
 
 The hosted project exists. These were done on 2026-11-30:
 
@@ -150,7 +162,7 @@ Left, in order:
 
 2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
 3. **The park's activities.** The first owner adds them on the **Activities** screen (built 2026-11-30): names in three languages, posts, and wind limits set with the inspector. Until a limit is set, a wind-sensitive activity stays closed. Then they write each activity's checklists on the **Checklists** screen.
-4. **`GABES_APP_ORIGINS`** on the function, once the app has its address. Until then it allows `http://localhost:4317` only. The deploy target waits for the venue's domain.
+4. **`GABES_APP_ORIGINS`: done 2026-12-10** (workers.dev and localhost:4317). When the venue's domain exists, add it here, in `config.toml`'s site URL, in the assistant Worker's `ALLOWED_ORIGINS`, and as a custom domain on the Worker.
 5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
 
 Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22), the audit log (23), error tracking (24), the weather forecast for planning (the rest of 12) and prices, opening hours and texts (the rest of 6), all live on the hosted project. **Every V1 "Must" feature in `features.md` is now built.**
@@ -168,7 +180,8 @@ Built since: the equipment register (10), the inspection planner (11), incident 
 **Next**, with the owner (the app's V1 "Must" list is done, builds included):
 
 - the first owner on the hosted project (§6, step 2), and the park's setup there;
-- the deploy target, once the venue has its domain (step 4);
+- the venue's own domain on the deployed Worker (step 4);
+- on `/build`: find an arborist or structural engineer for the palms, read and approve each safety guide in each language, and enter the datasheet values (cable MBL, timber grade, weld metal) and the limits for each kind of work;
 - email alerts for errors, if wanted (Sentry's free plan, which needs the owner's own account);
 - the rest of the "Later" features in `features.md` (ride counts, 16, and the dashboard, 20, are built), in the owner's order. Walk-in sales and takings (19) need the owner's answer first: how walk-in tickets are sold and cash recorded today (`features.md`, open question 2);
 - each piece of gear's ride limit, from its maker's manual, on the **Equipment** screen.
