@@ -2213,3 +2213,49 @@ describe('ride counts', () => {
     });
   });
 });
+
+describe('the build log (ADR-0037)', () => {
+  const add = `
+    insert into public.build_event (id, kind, at, data, recorded_by)
+    values ($1, $2, now(), $3, $4) on conflict (id) do nothing`;
+  const EVENT = 'fc000000-0000-4000-8000-000000000001';
+
+  it('is read and added to by build.manage only, once per id', async () => {
+    await scenario(async (s) => {
+      await s.as(SUPERVISOR);
+      expect(
+        await s.error(add, [EVENT, 'store.saved', '{"id":"s1"}', SUPERVISOR]),
+      ).toMatch(/row-level security/);
+      await s.as(OWNER);
+      expect(await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER])).toBe(1);
+      expect(await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER])).toBe(0);
+      expect(await s.rows('select kind from public.build_event')).toEqual([
+        { kind: 'store.saved' },
+      ]);
+      await s.as(OPERATOR);
+      expect(await s.rows('select id from public.build_event')).toEqual([]);
+    });
+  });
+
+  it('refuses edits, deletes, unknown kinds and other names', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(add, [EVENT, 'palm.saved', '{"id":"p1"}', OWNER]);
+      expect(
+        await s.error(`update public.build_event set data = '{}'`),
+      ).toMatch(/permission denied/);
+      expect(await s.error('delete from public.build_event')).toMatch(
+        /permission denied/,
+      );
+      expect(
+        await s.error(add, [crypto.randomUUID(), 'palm.deleted', '{}', OWNER]),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(add, [crypto.randomUUID(), 'palm.saved', '[]', OWNER]),
+      ).toMatch(/check constraint/);
+      expect(
+        await s.error(add, [crypto.randomUUID(), 'palm.saved', '{}', SUPERVISOR]),
+      ).toMatch(/row-level security/);
+    });
+  });
+});
