@@ -48,8 +48,9 @@ verify_jwt = true
 
 [auth]
 enabled = true
-# The team app's dev server.
-site_url = "http://localhost:4317"
+# The team app on workers.dev (ADR-0037), and its dev server.
+site_url = "https://product-gabes-ops.ahmed-hrichi.workers.dev"
+additional_redirect_urls = ["http://localhost:4317"]
 # Access tokens live 15 minutes (review §3.1). Rights are read from the
 # database on every request anyway; this bounds what a stolen token can do.
 jwt_expiry = 900
