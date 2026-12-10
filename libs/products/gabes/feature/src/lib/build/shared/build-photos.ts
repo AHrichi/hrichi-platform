@@ -169,11 +169,11 @@ import { CameraView } from './camera-view';
       margin: 0;
       padding: 0;
       border: 0;
-      background: #000;
-      color: #fff;
+      background: var(--color-neutral-950);
+      color: var(--color-neutral-0);
     }
     .camera::backdrop {
-      background: #000;
+      background: var(--color-neutral-950);
     }
     .live {
       position: absolute;
@@ -185,16 +185,16 @@ import { CameraView } from './camera-view';
       inset-block-start: 30%;
       padding: var(--space-4);
       border-radius: var(--radius-md);
-      background: rgb(0 0 0 / 0.75);
+      background: rgb(15 15 18 / 0.75);
       text-align: center;
     }
     .text {
       min-block-size: 2.75rem;
       padding-inline: var(--space-4);
-      border: 1px solid #fff;
+      border: 1px solid var(--color-neutral-0);
       border-radius: var(--radius-pill);
       background: none;
-      color: #fff;
+      color: var(--color-neutral-0);
       font: inherit;
     }
     .taken {
@@ -203,7 +203,7 @@ import { CameraView } from './camera-view';
       inset-block-end: 7.5rem;
       margin: 0;
       text-align: center;
-      text-shadow: 0 1px 3px #000;
+      text-shadow: 0 1px 3px var(--color-neutral-950);
     }
     .bar {
       position: absolute;
@@ -214,7 +214,7 @@ import { CameraView } from './camera-view';
       align-items: center;
       padding: var(--space-4) var(--space-4)
         calc(var(--space-5) + env(safe-area-inset-bottom));
-      background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
+      background: linear-gradient(transparent, rgb(15 15 18 / 0.6));
     }
     .round {
       display: grid;
@@ -224,16 +224,16 @@ import { CameraView } from './camera-view';
       border: 0;
       border-radius: 50%;
       background: rgb(255 255 255 / 0.2);
-      color: #fff;
+      color: var(--color-neutral-0);
       font-size: 1rem;
     }
     .shutter {
       inline-size: 4.5rem;
       block-size: 4.5rem;
-      border: 4px solid #fff;
+      border: 4px solid var(--color-neutral-0);
       border-radius: 50%;
       background: rgb(255 255 255 / 0.85);
-      box-shadow: 0 0 0 3px rgb(0 0 0 / 0.3);
+      box-shadow: 0 0 0 3px rgb(15 15 18 / 0.3);
     }
     .shutter:active:not(:disabled) {
       transform: scale(0.92);
@@ -243,7 +243,7 @@ import { CameraView } from './camera-view';
       opacity: 0.4;
     }
     button:focus-visible {
-      outline: 3px solid #fff;
+      outline: 3px solid var(--color-neutral-0);
       outline-offset: 3px;
     }
   `,

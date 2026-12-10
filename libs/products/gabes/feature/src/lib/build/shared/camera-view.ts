@@ -35,7 +35,7 @@ export type Facing = 'environment' | 'user';
       position: relative;
       display: block;
       overflow: hidden;
-      background: #000;
+      background: var(--color-neutral-950);
     }
     video {
       display: block;

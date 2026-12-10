@@ -131,7 +131,7 @@
   background: var(--color-bg-raised);
   color: var(--color-text-default);
   text-decoration: none;
-  transition: border-color var(--duration-fast, 120ms);
+  transition: border-color var(--motion-duration-fast, 120ms);
 
   &:hover {
     border-color: var(--color-accent-default);

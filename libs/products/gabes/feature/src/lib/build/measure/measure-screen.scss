@@ -21,9 +21,9 @@
   block-size: 3.5rem;
   translate: -50% -50%;
   background:
-    linear-gradient(#fff, #fff) center / 2px 100% no-repeat,
-    linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
-  filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 2px 100% no-repeat,
+    linear-gradient(var(--color-neutral-0), var(--color-neutral-0)) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 2px var(--color-neutral-950)) drop-shadow(0 0 1px var(--color-neutral-950));
   pointer-events: none;
 }
 
@@ -31,12 +31,12 @@
   position: absolute;
   inset-block-start: var(--space-3);
   inset-inline: 0;
-  color: #fff;
+  color: var(--color-neutral-0);
   font-size: var(--font-size-500);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-semibold);
   text-align: center;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 3px var(--color-neutral-950);
   direction: ltr;
 }
 
