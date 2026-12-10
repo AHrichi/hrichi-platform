@@ -120,8 +120,12 @@
             <ah-badge variant="neutral">{{ l.starter }}</ah-badge>
           }
         </span>
-        <span class="muted">{{ l.categories[item.category] }} ·
-          {{ l.inStock(i18n.n(stock(item.id), 2) + ' ' + l.units[item.unit]) }}</span>
+        <span class="muted"
+          >{{ l.categories[item.category] }} ·
+          {{
+            l.inStock(i18n.n(stock(item.id), 2) + ' ' + l.units[item.unit])
+          }}</span
+        >
       </a>
     </li>
   }

@@ -12,9 +12,7 @@
     }
     <li>
       {{
-        store.pending() > 0
-          ? h.pending(i18n.n(store.pending(), 0))
-          : h.allSent
+        store.pending() > 0 ? h.pending(i18n.n(store.pending(), 0)) : h.allSent
       }}
     </li>
     @if (store.demo) {

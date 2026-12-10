@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  // The Gabes Adventure team app (ADR-0035): static assets only. Its data
+  // lives in the hosted Supabase project, behind sign-in and row-level
+  // security; the deploy allows that origin in the CSP (--connect).
+  "name": "product-gabes-ops",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "../../../../dist/apps/products/gabes/ops/browser",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "single-page-application",
+  },
+}

@@ -21,6 +21,9 @@
 //                         with Angular's JIT compiler in the browser, ADR-0015)
 //   --microphone          Let the page use the microphone (the Learning Engine's
 //                         voice capture, ADR-0024); every other app keeps it off
+//   --connect <origin>    Also allow <origin> in connect-src: an app's own
+//                         backend, such as the Gabes app's Supabase project
+//                         (ADR-0035). Repeat it for more than one
 //   --headers-only        Write only _headers, still allowing the origins that
 //                         --federation and --site-config name. serve-static.mjs
 //                         applies it, so e2e tests and Lighthouse run under the
@@ -57,6 +60,7 @@ const { positionals, values } = parseArgs({
     'allow-eval': { type: 'boolean', default: false },
     'headers-only': { type: 'boolean', default: false },
     microphone: { type: 'boolean', default: false },
+    connect: { type: 'string', multiple: true, default: [] },
   },
 });
 const writeFiles = !values['headers-only'];
@@ -107,7 +111,7 @@ if (values.federation && writeFiles) {
   }
 }
 
-const apiOrigins = [];
+const apiOrigins = values.connect.map((url) => new URL(url).origin);
 // WebSocket origins: Chrome doesn't let an http(s) source cover ws(s) on
 // another origin. Only BARQ's edge opens sockets (its live tactic boards),
 // so only it is listed, keeping the header under 2,000 characters.

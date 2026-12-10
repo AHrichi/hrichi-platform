@@ -1,6 +1,8 @@
 @let t = i18n.t();
 @let p = t.palms;
-<p><a routerLink="/build/palms">← {{ t.nav.palms }}</a></p>
+<p>
+  <a routerLink="/build/palms">← {{ t.nav.palms }}</a>
+</p>
 @if (palm(); as palm) {
   @if (editing()) {
     <ga-palm-editor [palm]="palm" (done)="editing.set(false)" />
@@ -18,11 +20,15 @@
     <section class="panel">
       <ul class="facts">
         @if (palm.species) {
-          <li dir="ltr"><em>{{ palm.species }}</em></li>
+          <li dir="ltr">
+            <em>{{ palm.species }}</em>
+          </li>
         }
         <li>
           {{ p.height }}:
-          {{ palm.heightM === null ? t.common.notSet : i18n.n(palm.heightM, 1) }}
+          {{
+            palm.heightM === null ? t.common.notSet : i18n.n(palm.heightM, 1)
+          }}
         </li>
         <li>
           {{ p.circBase }}:
@@ -52,7 +58,9 @@
         </li>
         <li>
           {{ p.lean }}:
-          {{ palm.leanDeg === null ? t.common.notSet : i18n.n(palm.leanDeg, 1) }}
+          {{
+            palm.leanDeg === null ? t.common.notSet : i18n.n(palm.leanDeg, 1)
+          }}
           @if (palm.leanTowardDeg !== null) {
             · {{ p.leanToward }} {{ toward(palm.leanTowardDeg) }}
           }
@@ -85,7 +93,10 @@
           <ul class="result">
             <li>
               {{
-                p.horizontal(i18n.n(v.pull.horizontalKn, 1), toward(v.pull.towardDeg))
+                p.horizontal(
+                  i18n.n(v.pull.horizontalKn, 1),
+                  toward(v.pull.towardDeg)
+                )
               }}
             </li>
             <li>{{ p.down(i18n.n(v.pull.downKn, 1)) }}</li>
@@ -94,7 +105,9 @@
           </ul>
           <ul class="facts">
             @for (l of loads(); track l.id) {
-              <li>{{ p.loadFrom(elementCode(l.elementId), i18n.n(l.forceKn, 1)) }}</li>
+              <li>
+                {{ p.loadFrom(elementCode(l.elementId), i18n.n(l.forceKn, 1)) }}
+              </li>
             }
           </ul>
         }
@@ -209,7 +222,12 @@
       @if (signOff(); as s) {
         <p>{{ p.signedBy(s.name, s.qualification, i18n.day(s.on)) }}</p>
         <p>
-          {{ p.acceptedUpTo(i18n.n(s.acceptedLoadKn, 1), i18n.day(s.nextAssessmentOn)) }}
+          {{
+            p.acceptedUpTo(
+              i18n.n(s.acceptedLoadKn, 1),
+              i18n.day(s.nextAssessmentOn)
+            )
+          }}
         </p>
         @if (s.note) {
           <p class="muted">{{ s.note }}</p>

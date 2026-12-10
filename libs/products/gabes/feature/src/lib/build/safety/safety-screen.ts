@@ -21,7 +21,13 @@ import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 
-const TOPICS: readonly GuideTopic[] = ['cable', 'wood', 'steel', 'height', 'palms'];
+const TOPICS: readonly GuideTopic[] = [
+  'cable',
+  'wood',
+  'steel',
+  'height',
+  'palms',
+];
 
 interface PermitDraft {
   readonly kind: PermitKind;
@@ -163,7 +169,9 @@ export class SafetyScreen {
       place: p.place.trim(),
       startsAt: new Date(p.startsAt).toISOString(),
       endsAt: new Date(p.endsAt).toISOString(),
-      checks: p.checks.filter((c) => PERMIT_CHECKS[p.kind].some((x) => x.id === c)),
+      checks: p.checks.filter((c) =>
+        PERMIT_CHECKS[p.kind].some((x) => x.id === c),
+      ),
       issuedBy: this.session.me()?.fullName ?? '',
       closedAt: null,
       closeNote: '',
@@ -185,7 +193,12 @@ export class SafetyScreen {
   // ---- talks ----
 
   protected startTalk(): void {
-    this.talk.set({ on: parkDay(new Date()), topic: '', points: '', attendees: '' });
+    this.talk.set({
+      on: parkDay(new Date()),
+      topic: '',
+      points: '',
+      attendees: '',
+    });
     this.talkBad.set(false);
   }
 
@@ -197,8 +210,14 @@ export class SafetyScreen {
     event.preventDefault();
     const t = this.talk();
     if (!t) return;
-    const points = t.points.split('\n').map((x) => x.trim()).filter(Boolean);
-    const attendees = t.attendees.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
+    const points = t.points
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const attendees = t.attendees
+      .split(/[,،]/)
+      .map((x) => x.trim())
+      .filter(Boolean);
     if (!t.topic.trim() || points.length === 0) {
       this.talkBad.set(true);
       return;

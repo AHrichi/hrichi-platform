@@ -47,14 +47,16 @@ export const BUILD_AR: BuildCopy = {
     demo: 'عرض تجريبي: البيانات تبقى على هذا الهاتف فقط.',
     syncNow: 'أرسل وحدّث الآن',
     syncing: 'جارٍ الإرسال…',
-    synced: (sent: string, received: string) => `أُرسل ${sent}، استُلم ${received}.`,
+    synced: (sent: string, received: string) =>
+      `أُرسل ${sent}، استُلم ${received}.`,
     syncOffline: 'لا توجد شبكة: يبقى على الهاتف ويُرسل لاحقًا.',
     syncAuth: 'سجّل الدخول من جديد للإرسال.',
     syncServer: 'لم يرد الخادم. ستعاد المحاولة.',
     rejected: (count: string) => `رفض الخادم ${count}: راجعها في صفحة الحالة.`,
     progressTitle: 'العناصر',
     attention: 'يحتاج انتباهك',
-    palmsClosed: (count: string) => `${count} نخلات غير معتمدة: العناصر المثبتة عليها تبقى مغلقة.`,
+    palmsClosed: (count: string) =>
+      `${count} نخلات غير معتمدة: العناصر المثبتة عليها تبقى مغلقة.`,
     shortItems: (count: string) => `${count} مواد تحت الحد الأدنى للمخزون.`,
     nothing: 'لا شيء ينتظرك.',
   },
@@ -275,7 +277,8 @@ export const BUILD_AR: BuildCopy = {
     diameter: (cm: string) => `القطر ≈ ${cm} سم`,
     pull: 'شدّ الكابلات',
     noLoads: 'لا كابل يشدها بعد. احفظ كابلًا من الحاسبة.',
-    horizontal: (kn: string, toward: string) => `${kn} كيلونيوتن جانبيًا نحو ${toward}`,
+    horizontal: (kn: string, toward: string) =>
+      `${kn} كيلونيوتن جانبيًا نحو ${toward}`,
     down: (kn: string) => `${kn} كيلونيوتن إلى الأسفل`,
     moment: (knm: string) => `${knm} كيلونيوتن·م عزم انحناء عند القاعدة`,
     largest: (kn: string) => `أكبر كابل منفرد: ${kn} كيلونيوتن`,
@@ -290,7 +293,8 @@ export const BUILD_AR: BuildCopy = {
     testToward: 'اتجاه السحب (درجة من الشمال)',
     steps: 'المراحل: السحب (كيلونيوتن) والميل (°)، زوج في كل سطر',
     stepsBad: 'اكتب كل مرحلة كرقمين: السحب والميل.',
-    fit: (slope: string, r2: string) => `${slope}° لكل كيلونيوتن (المطابقة ${r2})`,
+    fit: (slope: string, r2: string) =>
+      `${slope}° لكل كيلونيوتن (المطابقة ${r2})`,
     signOff: 'الاعتماد',
     newSignOff: 'تسجيل اعتماد',
     signName: 'اسمه',
@@ -299,9 +303,12 @@ export const BUILD_AR: BuildCopy = {
     accepted: 'السحب المقبول (كيلونيوتن)',
     nextAssessment: 'التقييم القادم قبل',
     withdraw: 'سحب هذا الاعتماد',
-    signedBy: (name: string, qualification: string, on: string) => `اعتمدها ${name} (${qualification}) بتاريخ ${on}`,
-    acceptedUpTo: (kn: string, next: string) => `مقبولة حتى ${kn} كيلونيوتن، والتقييم القادم قبل ${next}`,
-    badInput: 'أعطِ النخلة رمزاً؛ القياسات أرقام من 0 فما فوق، والاتجاه أقل من 360.',
+    signedBy: (name: string, qualification: string, on: string) =>
+      `اعتمدها ${name} (${qualification}) بتاريخ ${on}`,
+    acceptedUpTo: (kn: string, next: string) =>
+      `مقبولة حتى ${kn} كيلونيوتن، والتقييم القادم قبل ${next}`,
+    badInput:
+      'أعطِ النخلة رمزاً؛ القياسات أرقام من 0 فما فوق، والاتجاه أقل من 360.',
     signProblem: 'املأ كل حقول الاعتماد، والسحب المقبول أكبر من صفر.',
     states: {
       'not-verified': 'غير معتمدة',
@@ -367,15 +374,18 @@ export const BUILD_AR: BuildCopy = {
       atLow: (kn: string) => `أكبر شد عند المرساة السفلى: ${kn} كيلونيوتن`,
       kgf: (kgf: string) => `(${kgf} كغ قوة)`,
       factor: (factor: string) => `معامل الأمان المحقق: ${factor}`,
-      clearance: (m: string, at: string) => `أقل ارتفاع تحت القدمين: ${m} م عند ${at} م`,
-      formula: 'المستعمل في أي نقطة من المسافة، مع وزن الكابل وتمدده، في إحدى عشرة نقطة؛ يُعرض أسوأ كل قيمة.',
+      clearance: (m: string, at: string) =>
+        `أقل ارتفاع تحت القدمين: ${m} م عند ${at} م`,
+      formula:
+        'المستعمل في أي نقطة من المسافة، مع وزن الكابل وتمدده، في إحدى عشرة نقطة؛ يُعرض أسوأ كل قيمة.',
       problems: {
         'below-required-factor': 'معامل الأمان أقل مما يطلبه المخطط.',
         'no-clearance': 'قدما المستعمل تلمسان الأرض في مكان ما.',
         'deep-sag': 'التدلي أعمق من ثُمن المسافة: النموذج أقل دقة هنا.',
         'no-breaking-load': 'أدخل حمل الكسر لترى معامل الأمان.',
       },
-      inputProblems: 'تحقق من الأرقام: المسافة والارتفاعات والوزن والمستعمل والتدلي يجب أن تتوافق.',
+      inputProblems:
+        'تحقق من الأرقام: المسافة والارتفاعات والوزن والمستعمل والتدلي يجب أن تتوافق.',
       savePull: 'احفظ هذا الشد على النخيل',
       highPalm: 'النخلة في الطرف العلوي',
       lowPalm: 'النخلة في الطرف السفلي',
@@ -387,7 +397,8 @@ export const BUILD_AR: BuildCopy = {
       count: 'عدد المشابك (جدول الصانع)',
       saddle: 'عرض قاعدة المشبك (مم)',
       positions: 'مواضع المشابك من الحلقة (مم)',
-      formula: 'الأول بجانب الحلقة، والأخير على بعد قاعدة من الطرف، والبقية بمسافات متساوية.',
+      formula:
+        'الأول بجانب الحلقة، والأخير على بعد قاعدة من الطرف، والبقية بمسافات متساوية.',
       bad: 'مشبكان أو أكثر، وطول ثني أكبر من المشابك.',
     },
     timber: {
@@ -401,11 +412,14 @@ export const BUILD_AR: BuildCopy = {
       e: 'معامل المرونة (نيوتن/مم²، درجة الخشب)',
       ratio: 'حد الانحناء: المسافة مقسومة على',
       moment: (knm: string) => `عزم الانحناء: ${knm} كيلونيوتن·م`,
-      stress: (mpa: string, share: string) => `الإجهاد: ${mpa} نيوتن/مم² (${share} من المسموح)`,
-      deflection: (mm: string, limit: string) => `الانحناء: ${mm} مم (الحد ${limit} مم)`,
+      stress: (mpa: string, share: string) =>
+        `الإجهاد: ${mpa} نيوتن/مم² (${share} من المسموح)`,
+      deflection: (mm: string, limit: string) =>
+        `الانحناء: ${mm} مم (الحد ${limit} مم)`,
       ok: 'ضمن الحدين.',
       notOk: 'تجاوز حدًا: مقطع أكبر أو مسافة أقصر.',
-      formula: 'على مسندين: M = qL²/8 + PL/4، σ = M/W، δ = 5qL⁴/384EI + PL³/48EI.',
+      formula:
+        'على مسندين: M = qL²/8 + PL/4، σ = M/W، δ = 5qL⁴/384EI + PL³/48EI.',
       bad: 'كل قيمة يجب أن تكون أكبر من صفر.',
     },
     weld: {
@@ -417,7 +431,8 @@ export const BUILD_AR: BuildCopy = {
       throat: (mm: string) => `الحلق: ${mm} مم`,
       strength: (mpa: string) => `مقاومة التصميم: ${mpa} نيوتن/مم²`,
       resistance: (kn: string) => `المقاومة: ${kn} كيلونيوتن`,
-      formula: 'الطريقة المبسطة EN 1993-1-8: a = 0.707 × الضلع، fvw = fu / (√3 · βw · γM2).',
+      formula:
+        'الطريقة المبسطة EN 1993-1-8: a = 0.707 × الضلع، fvw = fu / (√3 · βw · γM2).',
       bad: 'كل قيمة يجب أن تكون أكبر من صفر.',
     },
     concrete: {
@@ -436,7 +451,8 @@ export const BUILD_AR: BuildCopy = {
       sand: (m3: string) => `الرمل: ${m3} م³`,
       gravel: (m3: string) => `الحصى: ${m3} م³`,
       water2: (l: string) => `الماء: ${l} لتر`,
-      formula: 'المواد الجافة تشغل حوالي 1.54 × الحجم الرطب، والإسمنت 1440 كغ/م³.',
+      formula:
+        'المواد الجافة تشغل حوالي 1.54 × الحجم الرطب، والإسمنت 1440 كغ/م³.',
       bad: 'تحقق من الأرقام.',
     },
     cuts: {
@@ -505,26 +521,30 @@ export const BUILD_AR: BuildCopy = {
     steady: 'ثابت',
     moving: 'لا تتحرك…',
     calibrate: 'المعايرة (القلب)',
-    flipFirst: 'اقرأ، ثم اقلب الهاتف طرفًا لطرف في المكان نفسه، واقرأ مرة أخرى.',
+    flipFirst:
+      'اقرأ، ثم اقلب الهاتف طرفًا لطرف في المكان نفسه، واقرأ مرة أخرى.',
     readFirst: 'القراءة الأولى',
     readTurned: 'القراءة بعد القلب',
     offset: (deg: string) => `انحراف الحساس: ${deg}° (يُطرح من الآن)`,
     lean: (deg: string) => `${deg}° عن الشاقول`,
     leanHow: 'ضع الحافة الطويلة للهاتف مستوية على الجذع.',
     leanToward: 'تميل نحو',
-    heightHow: 'قِس المسافة إلى الجذع بالشريط. وجّه الحافة العليا للهاتف نحو القمة ثم نحو القاعدة.',
+    heightHow:
+      'قِس المسافة إلى الجذع بالشريط. وجّه الحافة العليا للهاتف نحو القمة ثم نحو القاعدة.',
     distance: 'المسافة إلى الجذع (م)',
     aimTop: 'خذ زاوية القمة',
     aimFoot: 'خذ زاوية القاعدة',
     topAngle: (deg: string) => `القمة: ${deg}°`,
     footAngle: (deg: string) => `القاعدة: ${deg}°`,
-    heightResult: (m: string, error: string) => `الارتفاع ≈ ${m} م (± ${error} م)`,
+    heightResult: (m: string, error: string) =>
+      `الارتفاع ≈ ${m} م (± ${error} م)`,
     heading: (deg: string, point: string) => `${deg}° باتجاه ${point}`,
     noCompass: 'هذا الهاتف لا يعطي اتجاه البوصلة.',
     compassNote: 'الفولاذ القريب يربك البوصلة: ابتعد عن الكابلات والمركبات.',
     pinA: 'حدد النقطة أ',
     pinB: 'حدد النقطة ب',
-    gpsDistance: (m: string, accuracy: string) => `${m} م (كل نقطة ± ${accuracy} م)`,
+    gpsDistance: (m: string, accuracy: string) =>
+      `${m} م (كل نقطة ± ${accuracy} م)`,
     gpsBearing: (deg: string) => `الاتجاه من أ إلى ب: ${deg}°`,
     gpsNote: 'دقة GPS بضعة أمتار: قِس بالشريط كل ما يهم.',
     noGps: 'لا يوجد موقع: اسمح بتحديد الموقع أو اذهب إلى مكان مكشوف.',

@@ -72,14 +72,17 @@ export const BUILD_EN = {
     demo: 'Demo: data stays on this phone only.',
     syncNow: 'Send and update now',
     syncing: 'Sending…',
-    synced: (sent: string, received: string) => `Sent ${sent}, received ${received}.`,
+    synced: (sent: string, received: string) =>
+      `Sent ${sent}, received ${received}.`,
     syncOffline: 'No signal: it stays on the phone and goes later.',
     syncAuth: 'Sign in again to send.',
     syncServer: 'The server didn’t answer. It will try again.',
-    rejected: (count: string) => `${count} refused by the server: see them in Health.`,
+    rejected: (count: string) =>
+      `${count} refused by the server: see them in Health.`,
     progressTitle: 'Elements',
     attention: 'Needs attention',
-    palmsClosed: (count: string) => `${count} palms not verified: elements on them stay closed.`,
+    palmsClosed: (count: string) =>
+      `${count} palms not verified: elements on them stay closed.`,
     shortItems: (count: string) => `${count} items below their minimum stock.`,
     nothing: 'Nothing waiting on you.',
   },
@@ -300,13 +303,15 @@ export const BUILD_EN = {
     diameter: (cm: string) => `≈ ${cm} cm across`,
     pull: 'Pull of the cables',
     noLoads: 'No cable pulls on it yet. Save a cable from the calculator.',
-    horizontal: (kn: string, toward: string) => `${kn} kN sideways, toward ${toward}`,
+    horizontal: (kn: string, toward: string) =>
+      `${kn} kN sideways, toward ${toward}`,
     down: (kn: string) => `${kn} kN down`,
     moment: (knm: string) => `${knm} kN·m bending at the base`,
     largest: (kn: string) => `Largest single cable: ${kn} kN`,
     loadFrom: (element: string, kn: string) => `${element}: ${kn} kN`,
     flagsTitle: 'To bring to the assessment',
-    noFlags: 'Nothing flagged. That is not a verdict: it still needs a sign-off.',
+    noFlags:
+      'Nothing flagged. That is not a verdict: it still needs a sign-off.',
     pullTests: 'Pull tests',
     newPullTest: 'Record a pull test',
     testOn: 'Date',
@@ -324,10 +329,14 @@ export const BUILD_EN = {
     accepted: 'Accepted pull (kN)',
     nextAssessment: 'Next assessment by',
     withdraw: 'Withdraw this sign-off',
-    signedBy: (name: string, qualification: string, on: string) => `Signed by ${name} (${qualification}) on ${on}`,
-    acceptedUpTo: (kn: string, next: string) => `Accepted up to ${kn} kN; next assessment by ${next}`,
-    badInput: 'Give the palm a code; measurements are numbers of 0 or more, the direction under 360.',
-    signProblem: 'Fill in every sign-off field; the accepted pull must be above 0.',
+    signedBy: (name: string, qualification: string, on: string) =>
+      `Signed by ${name} (${qualification}) on ${on}`,
+    acceptedUpTo: (kn: string, next: string) =>
+      `Accepted up to ${kn} kN; next assessment by ${next}`,
+    badInput:
+      'Give the palm a code; measurements are numbers of 0 or more, the direction under 360.',
+    signProblem:
+      'Fill in every sign-off field; the accepted pull must be above 0.',
     states: {
       'not-verified': 'Not verified',
       signed: 'Signed off',
@@ -392,15 +401,20 @@ export const BUILD_EN = {
       atLow: (kn: string) => `Largest pull at the low anchor: ${kn} kN`,
       kgf: (kgf: string) => `(${kgf} kgf)`,
       factor: (factor: string) => `Safety factor reached: ${factor}`,
-      clearance: (m: string, at: string) => `Lowest clearance under the feet: ${m} m, at ${at} m`,
-      formula: 'Rider anywhere on the span, the cable’s own weight and stretch, eleven positions; the worst of each is shown.',
+      clearance: (m: string, at: string) =>
+        `Lowest clearance under the feet: ${m} m, at ${at} m`,
+      formula:
+        'Rider anywhere on the span, the cable’s own weight and stretch, eleven positions; the worst of each is shown.',
       problems: {
-        'below-required-factor': 'The safety factor is below what the design requires.',
+        'below-required-factor':
+          'The safety factor is below what the design requires.',
         'no-clearance': 'The rider’s feet touch the ground somewhere.',
-        'deep-sag': 'The sag is deeper than 1/8 of the span: the model is less accurate there.',
+        'deep-sag':
+          'The sag is deeper than 1/8 of the span: the model is less accurate there.',
         'no-breaking-load': 'Enter the breaking load to see the safety factor.',
       } satisfies Record<CableProblem, string>,
-      inputProblems: 'Check the numbers: the span, heights, weight, rider and sag must make sense together.',
+      inputProblems:
+        'Check the numbers: the span, heights, weight, rider and sag must make sense together.',
       savePull: 'Save these pulls on the palms',
       highPalm: 'Palm at the high end',
       lowPalm: 'Palm at the low end',
@@ -412,7 +426,8 @@ export const BUILD_EN = {
       count: 'Number of clips (maker’s table)',
       saddle: 'Saddle width (mm)',
       positions: 'Clip positions from the thimble (mm)',
-      formula: 'First beside the thimble, last a saddle from the tail, the others evenly between.',
+      formula:
+        'First beside the thimble, last a saddle from the tail, the others evenly between.',
       bad: 'Two clips or more, and a turn-back longer than the clips.',
     },
     timber: {
@@ -426,11 +441,14 @@ export const BUILD_EN = {
       e: 'Modulus of elasticity (N/mm², timber grade)',
       ratio: 'Deflection limit: span over',
       moment: (knm: string) => `Bending moment: ${knm} kN·m`,
-      stress: (mpa: string, share: string) => `Stress: ${mpa} N/mm² (${share} of allowable)`,
-      deflection: (mm: string, limit: string) => `Deflection: ${mm} mm (limit ${limit} mm)`,
+      stress: (mpa: string, share: string) =>
+        `Stress: ${mpa} N/mm² (${share} of allowable)`,
+      deflection: (mm: string, limit: string) =>
+        `Deflection: ${mm} mm (limit ${limit} mm)`,
       ok: 'Within both limits.',
       notOk: 'Past a limit: a bigger section or a shorter span.',
-      formula: 'Simply supported: M = qL²/8 + PL/4, σ = M/W, δ = 5qL⁴/384EI + PL³/48EI.',
+      formula:
+        'Simply supported: M = qL²/8 + PL/4, σ = M/W, δ = 5qL⁴/384EI + PL³/48EI.',
       bad: 'Every value must be above 0.',
     },
     weld: {
@@ -442,7 +460,8 @@ export const BUILD_EN = {
       throat: (mm: string) => `Throat: ${mm} mm`,
       strength: (mpa: string) => `Design strength: ${mpa} N/mm²`,
       resistance: (kn: string) => `Resistance: ${kn} kN`,
-      formula: 'EN 1993-1-8 simplified method: a = 0.707 × leg, fvw = fu / (√3 · βw · γM2).',
+      formula:
+        'EN 1993-1-8 simplified method: a = 0.707 × leg, fvw = fu / (√3 · βw · γM2).',
       bad: 'Every value must be above 0.',
     },
     concrete: {
@@ -461,7 +480,8 @@ export const BUILD_EN = {
       sand: (m3: string) => `Sand: ${m3} m³`,
       gravel: (m3: string) => `Gravel: ${m3} m³`,
       water2: (l: string) => `Water: ${l} L`,
-      formula: 'Dry materials take about 1.54 × the wet volume; cement at 1440 kg/m³.',
+      formula:
+        'Dry materials take about 1.54 × the wet volume; cement at 1440 kg/m³.',
       bad: 'Check the numbers.',
     },
     cuts: {
@@ -523,33 +543,39 @@ export const BUILD_EN = {
       gps: 'Distance',
     },
     start: 'Start the sensors',
-    denied: 'The phone refused the motion sensors. Allow them in the browser settings.',
+    denied:
+      'The phone refused the motion sensors. Allow them in the browser settings.',
     noSensor: 'This device has no motion sensor.',
     along: (deg: string) => `Along: ${deg}°`,
     across: (deg: string) => `Across: ${deg}°`,
     steady: 'Steady',
     moving: 'Hold still…',
     calibrate: 'Calibrate (flip test)',
-    flipFirst: 'Read it, turn the phone end for end on the same spot, read again.',
+    flipFirst:
+      'Read it, turn the phone end for end on the same spot, read again.',
     readFirst: 'Read first',
     readTurned: 'Read turned',
     offset: (deg: string) => `Sensor offset: ${deg}° (taken off from now on)`,
     lean: (deg: string) => `${deg}° from vertical`,
     leanHow: 'Hold the phone’s long edge flat against the trunk.',
     leanToward: 'Leans toward',
-    heightHow: 'Tape the distance to the trunk. Aim the top edge of the phone at the top, then at the foot.',
+    heightHow:
+      'Tape the distance to the trunk. Aim the top edge of the phone at the top, then at the foot.',
     distance: 'Distance to the trunk (m)',
     aimTop: 'Take the top angle',
     aimFoot: 'Take the foot angle',
     topAngle: (deg: string) => `Top: ${deg}°`,
     footAngle: (deg: string) => `Foot: ${deg}°`,
-    heightResult: (m: string, error: string) => `Height ≈ ${m} m (± ${error} m)`,
+    heightResult: (m: string, error: string) =>
+      `Height ≈ ${m} m (± ${error} m)`,
     heading: (deg: string, point: string) => `${deg}° ${point}`,
     noCompass: 'This phone gives no compass heading.',
-    compassNote: 'Phones are thrown off by steel nearby: step away from cables and vehicles.',
+    compassNote:
+      'Phones are thrown off by steel nearby: step away from cables and vehicles.',
     pinA: 'Set point A',
     pinB: 'Set point B',
-    gpsDistance: (m: string, accuracy: string) => `${m} m (each point ± ${accuracy} m)`,
+    gpsDistance: (m: string, accuracy: string) =>
+      `${m} m (each point ± ${accuracy} m)`,
     gpsBearing: (deg: string) => `Bearing A → B: ${deg}°`,
     gpsNote: 'GPS is good to a few metres: tape anything that matters.',
     noGps: 'No position: allow location, or go where the sky is open.',
@@ -571,7 +597,8 @@ export const BUILD_EN = {
     lead: 'The park’s forecast against your own limits for each kind of work. Planning only: on the day, the wind measured on site decides.',
     task: 'Work',
     limits: 'Your limits',
-    noLimits: 'Set your limits for this work first: from the machine’s, the crane’s or the product’s manual.',
+    noLimits:
+      'Set your limits for this work first: from the machine’s, the crane’s or the product’s manual.',
     maxWind: 'Highest wind (km/h)',
     maxRain: 'Most rain (mm per hour)',
     minTemp: 'Lowest temperature (°C)',
@@ -583,7 +610,8 @@ export const BUILD_EN = {
     },
     noForecast: 'No forecast yet: it comes with a signal.',
     old: 'This forecast is old.',
-    gustNote: 'Gusts aren’t forecast here: the mean wind is shown, and gusts are stronger.',
+    gustNote:
+      'Gusts aren’t forecast here: the mean wind is shown, and gusts are stronger.',
     tasks: {
       welding: 'Welding',
       height: 'Work at height',

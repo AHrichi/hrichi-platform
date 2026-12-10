@@ -16,7 +16,12 @@ import {
   taskDays,
   type TaskWeather,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton, AhSegmentedControl, type BadgeVariant } from '@ah/ui';
+import {
+  AhBadge,
+  AhButton,
+  AhSegmentedControl,
+  type BadgeVariant,
+} from '@ah/ui';
 import { ForecastStore } from '../../weather/forecast-store';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -74,7 +79,9 @@ export class BuildWeatherScreen {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected reasons(list: readonly ('wind' | 'rain' | 'cold' | 'heat')[]): string {
+  protected reasons(
+    list: readonly ('wind' | 'rain' | 'cold' | 'heat')[],
+  ): string {
     const r = this.i18n.t().weather.reasons;
     return this.i18n.app.list(list.map((x) => r[x]));
   }

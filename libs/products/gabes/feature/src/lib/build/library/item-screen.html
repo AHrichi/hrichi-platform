@@ -1,6 +1,8 @@
 @let t = i18n.t();
 @let l = t.library;
-<p><a routerLink="/build/library">← {{ t.nav.library }}</a></p>
+<p>
+  <a routerLink="/build/library">← {{ t.nav.library }}</a>
+</p>
 @if (item(); as it) {
   @if (editing()) {
     <ga-item-editor [item]="it" (done)="editing.set(false)" />

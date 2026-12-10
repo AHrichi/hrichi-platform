@@ -55,7 +55,14 @@ interface TestDraft {
  */
 @Component({
   selector: 'ga-palm-screen',
-  imports: [AdvicePanel, AhBadge, AhButton, BuildPhotos, PalmEditor, RouterLink],
+  imports: [
+    AdvicePanel,
+    AhBadge,
+    AhButton,
+    BuildPhotos,
+    PalmEditor,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './palm-screen.html',
   styleUrl: '../build.scss',
@@ -78,7 +85,9 @@ export class PalmScreen {
   protected readonly palm = computed(
     () => this.store.state().palms.get(this.id()) ?? null,
   );
-  protected readonly view = computed(() => this.store.palmViews().get(this.id()));
+  protected readonly view = computed(() =>
+    this.store.palmViews().get(this.id()),
+  );
   protected readonly loads = computed(() =>
     currentLoads(this.store.state().loads.values(), this.id()),
   );
@@ -205,7 +214,8 @@ export class PalmScreen {
     this.test.set({
       on: parkDay(new Date()),
       by: '',
-      ropeHeight: p?.attachHeightM === null || !p ? '' : String(p.attachHeightM),
+      ropeHeight:
+        p?.attachHeightM === null || !p ? '' : String(p.attachHeightM),
       toward: '',
       steps: '',
       note: '',

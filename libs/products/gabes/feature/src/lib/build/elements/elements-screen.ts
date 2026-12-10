@@ -122,10 +122,16 @@ export class ElementsScreen {
     return (event.target as HTMLInputElement).checked;
   }
 
-  protected setLine(i: number, change: { itemId?: string; quantity?: string }): void {
+  protected setLine(
+    i: number,
+    change: { itemId?: string; quantity?: string },
+  ): void {
     this.draft.update((d) =>
       d
-        ? { ...d, plan: d.plan.map((l, k) => (k === i ? { ...l, ...change } : l)) }
+        ? {
+            ...d,
+            plan: d.plan.map((l, k) => (k === i ? { ...l, ...change } : l)),
+          }
         : d,
     );
   }

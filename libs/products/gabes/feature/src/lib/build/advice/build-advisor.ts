@@ -10,7 +10,10 @@ import { SiteConfigService } from '@ah/shared/site-config';
 
 export type AdviceResult =
   | { readonly ok: true; readonly suggestions: readonly Suggestion[] }
-  | { readonly ok: false; readonly reason: 'off' | 'offline' | 'busy' | 'failed' };
+  | {
+      readonly ok: false;
+      readonly reason: 'off' | 'offline' | 'busy' | 'failed';
+    };
 
 /**
  * Asks the assistant Worker (ADR-0031) which fixes fit a problem, from the
@@ -58,7 +61,10 @@ export class BuildAdvisor {
               : 'failed',
         };
       }
-      const suggestions = readSuggestions(answer.message.content ?? '', context);
+      const suggestions = readSuggestions(
+        answer.message.content ?? '',
+        context,
+      );
       return suggestions.length > 0
         ? { ok: true, suggestions }
         : { ok: false, reason: 'failed' };

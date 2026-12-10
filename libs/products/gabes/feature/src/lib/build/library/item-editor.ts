@@ -84,7 +84,10 @@ export class ItemEditor {
 
   protected setText(field: TextField, text: string): void {
     const lang = this.i18n.lang();
-    this.draft.update((d) => ({ ...d, [field]: { ...d[field], [lang]: text } }));
+    this.draft.update((d) => ({
+      ...d,
+      [field]: { ...d[field], [lang]: text },
+    }));
   }
 
   protected setSpec(key: SpecKey, text: string): void {

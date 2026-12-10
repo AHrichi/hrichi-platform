@@ -23,7 +23,9 @@ import { BuildStore } from '../build-store';
   template: `
     @let t = i18n.t();
     @let s = t.safety;
-    <p><a routerLink="/build/safety">← {{ t.nav.safety }}</a></p>
+    <p>
+      <a routerLink="/build/safety">← {{ t.nav.safety }}</a>
+    </p>
     @if (guide(); as g) {
       <div class="head">
         <h1>{{ i18n.local(g.title) }}</h1>

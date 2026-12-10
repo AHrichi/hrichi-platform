@@ -56,7 +56,10 @@ export class LibraryScreen {
   });
 
   protected readonly results = computed(() =>
-    finderMatches(searchLibrary(this.store.items(), this.query()), this.answers()),
+    finderMatches(
+      searchLibrary(this.store.items(), this.query()),
+      this.answers(),
+    ),
   );
 
   protected value(event: Event): string {
@@ -70,11 +73,15 @@ export class LibraryScreen {
   protected setDiameter(text: string): void {
     this.diameterText.set(text);
     const n = Number(text.trim().replace(',', '.'));
-    this.answer({ diameterMm: text.trim() && Number.isFinite(n) && n > 0 ? n : null });
+    this.answer({
+      diameterMm: text.trim() && Number.isFinite(n) && n > 0 ? n : null,
+    });
   }
 
   protected setThreaded(text: string): void {
-    this.answer({ threaded: text === 'yes' ? true : text === 'no' ? false : null });
+    this.answer({
+      threaded: text === 'yes' ? true : text === 'no' ? false : null,
+    });
   }
 
   protected clear(): void {

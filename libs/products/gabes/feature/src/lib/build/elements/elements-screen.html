@@ -172,7 +172,9 @@
       "
     >
       <div class="head">
-        <h2 class="code">{{ el.code }} <span class="muted">{{ el.name }}</span></h2>
+        <h2 class="code">
+          {{ el.code }} <span class="muted">{{ el.name }}</span>
+        </h2>
         <ah-badge [variant]="tone(el.stage)">{{ e.stages[el.stage] }}</ah-badge>
       </div>
       <p class="muted">{{ e.kinds[el.kind] }}</p>
@@ -181,7 +183,10 @@
           {{ e.palms }}:
           @for (p of el.palmIds; track p) {
             <a [routerLink]="['/build/palms', p]">
-              <ah-badge [variant]="palmOk(p) ? 'success' : 'danger'" [dot]="true">
+              <ah-badge
+                [variant]="palmOk(p) ? 'success' : 'danger'"
+                [dot]="true"
+              >
                 {{ palmCode(p) }}
               </ah-badge>
             </a>
@@ -190,7 +195,11 @@
       }
       @if (bill(el).length > 0) {
         <table>
-          <caption class="muted">{{ e.bill }}</caption>
+          <caption class="muted">
+            {{
+              e.bill
+            }}
+          </caption>
           <thead>
             <tr>
               <th scope="col">{{ t.stock.item }}</th>

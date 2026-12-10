@@ -30,7 +30,7 @@
   ],
   "vars": {
     // Pages allowed to call it (comma-separated, exact origins).
-    "ALLOWED_ORIGINS": "https://product-serracalc.ahmed-hrichi.workers.dev,https://portfolio.ahmed-hrichi.workers.dev,http://localhost:4314,http://localhost:4200,https://product-lasertag.ahmed-hrichi.workers.dev,http://localhost:4315",
+    "ALLOWED_ORIGINS": "https://product-serracalc.ahmed-hrichi.workers.dev,https://portfolio.ahmed-hrichi.workers.dev,http://localhost:4314,http://localhost:4200,https://product-lasertag.ahmed-hrichi.workers.dev,http://localhost:4315,https://product-gabes-ops.ahmed-hrichi.workers.dev,http://localhost:4317",
     // The models, tried in order (provider:model, !read-only keeps a model
     // away from data). Changing provider or model is a change here.
     "LADDER": "groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemini:gemini-flash-latest,gemini:gemini-3.5-flash-lite,workers-ai:@cf/meta/llama-3.3-70b-instruct-fp8-fast!read-only",

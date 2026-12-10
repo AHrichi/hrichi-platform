@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   effect,
   inject,
   input,
@@ -97,15 +96,16 @@ export class BuildPhotos {
     effect(() => {
       const ids = this.ids();
       void Promise.all(
-        ids.map(async (id) => ({ id, url: await this.store.photoUrl(id) })),
-      ).then((list) => {
-        this.revoke();
+        ids.map(async (id) => ({
+          id,
+          url: await this.store.photoUrl(id).catch(() => null),
+        })),
+      ).then((list) =>
         this.urls.set(
           list.filter((p): p is { id: string; url: string } => p.url !== null),
-        );
-      });
+        ),
+      );
     });
-    inject(DestroyRef).onDestroy(() => this.revoke());
   }
 
   protected async pick(event: Event): Promise<void> {
@@ -119,9 +119,5 @@ export class BuildPhotos {
     } catch {
       this.failed.set(true);
     }
-  }
-
-  private revoke(): void {
-    for (const p of this.urls()) URL.revokeObjectURL(p.url);
   }
 }

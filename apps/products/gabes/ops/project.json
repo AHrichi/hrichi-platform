@@ -5,7 +5,7 @@
   "prefix": "ah",
   "sourceRoot": "apps/products/gabes/ops/src",
   "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
-  "// targets": "No deploy target until the venue's domain exists (ADR-0035); lasertag/web/project.json has the shape to copy.",
+  "// targets": "Deployed to workers.dev until the venue's domain exists (ADR-0035, ADR-0037); the deploy allows the Supabase origin in the CSP.",
   "targets": {
     "build": {
       "executor": "nx:run-commands",
@@ -135,6 +135,22 @@
           "serviceWorker": "apps/products/gabes/ops/ngsw-config.json"
         }
       }
+    },
+    "deploy": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --connect https://jhnvdtigogfztcxkbldj.supabase.co",
+          "wrangler deploy --config apps/products/gabes/ops/wrangler.jsonc"
+        ],
+        "parallel": false
+      },
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs"
+      ]
     }
   }
 }

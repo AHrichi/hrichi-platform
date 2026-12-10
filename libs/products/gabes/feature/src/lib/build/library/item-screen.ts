@@ -7,7 +7,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { guideById, levelAt, SPEC_KEYS, totalOf } from '@ah/products/gabes/domain';
+import {
+  guideById,
+  levelAt,
+  SPEC_KEYS,
+  totalOf,
+} from '@ah/products/gabes/domain';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
@@ -32,7 +37,9 @@ export class ItemScreen {
   );
 
   protected readonly editing = signal(false);
-  protected readonly item = computed(() => this.store.state().items.get(this.id()) ?? null);
+  protected readonly item = computed(
+    () => this.store.state().items.get(this.id()) ?? null,
+  );
   protected readonly specs = computed(() => {
     const item = this.item();
     return item ? SPEC_KEYS.filter((k) => item.specs[k]) : [];
@@ -48,7 +55,10 @@ export class ItemScreen {
     if (!item) return [];
     return this.store
       .stores()
-      .map((s) => ({ store: s, quantity: levelAt(this.store.levels(), item.id, s.id) }))
+      .map((s) => ({
+        store: s,
+        quantity: levelAt(this.store.levels(), item.id, s.id),
+      }))
       .filter((r) => r.quantity !== 0);
   });
   protected readonly total = computed(() => {

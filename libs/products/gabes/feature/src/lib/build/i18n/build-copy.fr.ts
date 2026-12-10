@@ -37,8 +37,10 @@ export const BUILD_FR: BuildCopy = {
     title: 'Construire le parcours',
     lead: 'Matériaux, palmiers, câbles et sécurité du chantier. Tout fonctionne sans réseau.',
     offlineTitle: 'Hors ligne',
-    installed: 'Toute l’application est sur ce téléphone : elle s’ouvre sans réseau.',
-    notInstalled: 'Ouvrez l’application une fois avec du réseau, puis elle marche hors ligne.',
+    installed:
+      'Toute l’application est sur ce téléphone : elle s’ouvre sans réseau.',
+    notInstalled:
+      'Ouvrez l’application une fois avec du réseau, puis elle marche hors ligne.',
     kept: 'Vos données sont gardées sur ce téléphone même si le stockage manque.',
     notKept: 'Le téléphone peut effacer ces données si le stockage manque.',
     keep: 'Garder les données sur ce téléphone',
@@ -47,14 +49,18 @@ export const BUILD_FR: BuildCopy = {
     demo: 'Démo : les données restent sur ce téléphone.',
     syncNow: 'Envoyer et mettre à jour',
     syncing: 'Envoi…',
-    synced: (sent: string, received: string) => `Envoyé ${sent}, reçu ${received}.`,
-    syncOffline: 'Pas de réseau : c’est gardé sur le téléphone et partira plus tard.',
+    synced: (sent: string, received: string) =>
+      `Envoyé ${sent}, reçu ${received}.`,
+    syncOffline:
+      'Pas de réseau : c’est gardé sur le téléphone et partira plus tard.',
     syncAuth: 'Reconnectez-vous pour envoyer.',
     syncServer: 'Le serveur n’a pas répondu. Nouvel essai plus tard.',
-    rejected: (count: string) => `${count} refusés par le serveur : voir dans Santé.`,
+    rejected: (count: string) =>
+      `${count} refusés par le serveur : voir dans Santé.`,
     progressTitle: 'Éléments',
     attention: 'À traiter',
-    palmsClosed: (count: string) => `${count} palmiers non vérifiés : les éléments qui y sont fixés restent fermés.`,
+    palmsClosed: (count: string) =>
+      `${count} palmiers non vérifiés : les éléments qui y sont fixés restent fermés.`,
     shortItems: (count: string) => `${count} articles sous leur stock minimum.`,
     nothing: 'Rien ne vous attend.',
   },
@@ -166,7 +172,8 @@ export const BUILD_FR: BuildCopy = {
     element: 'Pour l’élément',
     batch: 'Livraison (lot)',
     note: 'Note',
-    overdraw: 'Plus que ce que les registres montrent dans ce magasin : vérifiez l’étagère.',
+    overdraw:
+      'Plus que ce que les registres montrent dans ce magasin : vérifiez l’étagère.',
     negative: 'Sous zéro : les registres sont en retard sur l’étagère.',
     kinds: {
       received: 'Reçu',
@@ -188,7 +195,8 @@ export const BUILD_FR: BuildCopy = {
     stores: 'Magasins',
     newStore: 'Nouveau magasin',
     storeName: 'Nom du magasin',
-    noStores: 'Ajoutez d’abord un magasin : un conteneur, un abri, le chantier.',
+    noStores:
+      'Ajoutez d’abord un magasin : un conteneur, un abri, le chantier.',
     newBatch: 'Nouvelle livraison',
     batchCode: 'Numéro de lot ou de bobine',
     supplier: 'Fournisseur',
@@ -274,14 +282,17 @@ export const BUILD_FR: BuildCopy = {
     note: 'Note',
     diameter: (cm: string) => `≈ ${cm} cm de diamètre`,
     pull: 'Traction des câbles',
-    noLoads: 'Aucun câble ne tire encore dessus. Enregistrez un câble depuis le calculateur.',
-    horizontal: (kn: string, toward: string) => `${kn} kN latéral, vers ${toward}`,
+    noLoads:
+      'Aucun câble ne tire encore dessus. Enregistrez un câble depuis le calculateur.',
+    horizontal: (kn: string, toward: string) =>
+      `${kn} kN latéral, vers ${toward}`,
     down: (kn: string) => `${kn} kN vers le bas`,
     moment: (knm: string) => `${knm} kN·m de flexion à la base`,
     largest: (kn: string) => `Plus fort câble seul : ${kn} kN`,
     loadFrom: (element: string, kn: string) => `${element} : ${kn} kN`,
     flagsTitle: 'À présenter lors de l’évaluation',
-    noFlags: 'Rien de signalé. Ce n’est pas un verdict : il faut quand même une validation.',
+    noFlags:
+      'Rien de signalé. Ce n’est pas un verdict : il faut quand même une validation.',
     pullTests: 'Essais de traction',
     newPullTest: 'Enregistrer un essai de traction',
     testOn: 'Date',
@@ -289,7 +300,8 @@ export const BUILD_FR: BuildCopy = {
     ropeHeight: 'Hauteur de la corde sur le tronc (m)',
     testToward: 'Tiré vers (° depuis le nord)',
     steps: 'Paliers : traction (kN) et inclinaison (°), une paire par ligne',
-    stepsBad: 'Écrivez chaque palier en deux nombres : traction et inclinaison.',
+    stepsBad:
+      'Écrivez chaque palier en deux nombres : traction et inclinaison.',
     fit: (slope: string, r2: string) => `${slope}° par kN (ajustement ${r2})`,
     signOff: 'Validation',
     newSignOff: 'Enregistrer une validation',
@@ -299,10 +311,14 @@ export const BUILD_FR: BuildCopy = {
     accepted: 'Traction acceptée (kN)',
     nextAssessment: 'Prochaine évaluation avant le',
     withdraw: 'Retirer cette validation',
-    signedBy: (name: string, qualification: string, on: string) => `Validé par ${name} (${qualification}) le ${on}`,
-    acceptedUpTo: (kn: string, next: string) => `Accepté jusqu’à ${kn} kN ; prochaine évaluation avant le ${next}`,
-    badInput: 'Donnez un code au palmier ; les mesures sont des nombres de 0 ou plus, la direction sous 360.',
-    signProblem: 'Remplissez chaque champ de la validation ; la traction acceptée doit dépasser 0.',
+    signedBy: (name: string, qualification: string, on: string) =>
+      `Validé par ${name} (${qualification}) le ${on}`,
+    acceptedUpTo: (kn: string, next: string) =>
+      `Accepté jusqu’à ${kn} kN ; prochaine évaluation avant le ${next}`,
+    badInput:
+      'Donnez un code au palmier ; les mesures sont des nombres de 0 ou plus, la direction sous 360.',
+    signProblem:
+      'Remplissez chaque champ de la validation ; la traction acceptée doit dépasser 0.',
     states: {
       'not-verified': 'Non vérifié',
       signed: 'Validé',
@@ -367,15 +383,21 @@ export const BUILD_FR: BuildCopy = {
       atLow: (kn: string) => `Traction maximale à l’ancrage bas : ${kn} kN`,
       kgf: (kgf: string) => `(${kgf} kgf)`,
       factor: (factor: string) => `Coefficient de sécurité atteint : ${factor}`,
-      clearance: (m: string, at: string) => `Garde au sol minimale sous les pieds : ${m} m, à ${at} m`,
-      formula: 'Pratiquant n’importe où sur la portée, poids propre et allongement du câble, onze positions ; le pire de chacun est affiché.',
+      clearance: (m: string, at: string) =>
+        `Garde au sol minimale sous les pieds : ${m} m, à ${at} m`,
+      formula:
+        'Pratiquant n’importe où sur la portée, poids propre et allongement du câble, onze positions ; le pire de chacun est affiché.',
       problems: {
-        'below-required-factor': 'Le coefficient de sécurité est sous celui exigé par le plan.',
+        'below-required-factor':
+          'Le coefficient de sécurité est sous celui exigé par le plan.',
         'no-clearance': 'Les pieds du pratiquant touchent le sol quelque part.',
-        'deep-sag': 'La flèche dépasse 1/8 de la portée : le modèle y est moins précis.',
-        'no-breaking-load': 'Entrez la charge de rupture pour voir le coefficient de sécurité.',
+        'deep-sag':
+          'La flèche dépasse 1/8 de la portée : le modèle y est moins précis.',
+        'no-breaking-load':
+          'Entrez la charge de rupture pour voir le coefficient de sécurité.',
       },
-      inputProblems: 'Vérifiez les nombres : portée, hauteurs, poids, pratiquant et flèche doivent être cohérents.',
+      inputProblems:
+        'Vérifiez les nombres : portée, hauteurs, poids, pratiquant et flèche doivent être cohérents.',
       savePull: 'Enregistrer ces tractions sur les palmiers',
       highPalm: 'Palmier côté haut',
       lowPalm: 'Palmier côté bas',
@@ -387,7 +409,8 @@ export const BUILD_FR: BuildCopy = {
       count: 'Nombre de serre-câbles (tableau du fabricant)',
       saddle: 'Largeur de l’étrier (mm)',
       positions: 'Positions depuis la cosse (mm)',
-      formula: 'Le premier contre la cosse, le dernier à un étrier du bout, les autres à intervalles égaux.',
+      formula:
+        'Le premier contre la cosse, le dernier à un étrier du bout, les autres à intervalles égaux.',
       bad: 'Deux serre-câbles ou plus, et un retour plus long que les serre-câbles.',
     },
     timber: {
@@ -401,11 +424,15 @@ export const BUILD_FR: BuildCopy = {
       e: 'Module d’élasticité (N/mm², classe du bois)',
       ratio: 'Flèche limite : portée divisée par',
       moment: (knm: string) => `Moment fléchissant : ${knm} kN·m`,
-      stress: (mpa: string, share: string) => `Contrainte : ${mpa} N/mm² (${share} de l’admissible)`,
-      deflection: (mm: string, limit: string) => `Flèche : ${mm} mm (limite ${limit} mm)`,
+      stress: (mpa: string, share: string) =>
+        `Contrainte : ${mpa} N/mm² (${share} de l’admissible)`,
+      deflection: (mm: string, limit: string) =>
+        `Flèche : ${mm} mm (limite ${limit} mm)`,
       ok: 'Dans les deux limites.',
-      notOk: 'Une limite est dépassée : section plus forte ou portée plus courte.',
-      formula: 'Sur deux appuis : M = qL²/8 + PL/4, σ = M/W, δ = 5qL⁴/384EI + PL³/48EI.',
+      notOk:
+        'Une limite est dépassée : section plus forte ou portée plus courte.',
+      formula:
+        'Sur deux appuis : M = qL²/8 + PL/4, σ = M/W, δ = 5qL⁴/384EI + PL³/48EI.',
       bad: 'Chaque valeur doit dépasser 0.',
     },
     weld: {
@@ -417,7 +444,8 @@ export const BUILD_FR: BuildCopy = {
       throat: (mm: string) => `Gorge : ${mm} mm`,
       strength: (mpa: string) => `Résistance de calcul : ${mpa} N/mm²`,
       resistance: (kn: string) => `Résistance : ${kn} kN`,
-      formula: 'Méthode simplifiée EN 1993-1-8 : a = 0,707 × côté, fvw = fu / (√3 · βw · γM2).',
+      formula:
+        'Méthode simplifiée EN 1993-1-8 : a = 0,707 × côté, fvw = fu / (√3 · βw · γM2).',
       bad: 'Chaque valeur doit dépasser 0.',
     },
     concrete: {
@@ -436,7 +464,8 @@ export const BUILD_FR: BuildCopy = {
       sand: (m3: string) => `Sable : ${m3} m³`,
       gravel: (m3: string) => `Gravier : ${m3} m³`,
       water2: (l: string) => `Eau : ${l} L`,
-      formula: 'Les matériaux secs occupent environ 1,54 × le volume frais ; ciment à 1440 kg/m³.',
+      formula:
+        'Les matériaux secs occupent environ 1,54 × le volume frais ; ciment à 1440 kg/m³.',
       bad: 'Vérifiez les nombres.',
     },
     cuts: {
@@ -446,8 +475,10 @@ export const BUILD_FR: BuildCopy = {
       bars: (count: string) => `${count} longueurs à acheter`,
       bar: (n: string, offcut: string) => `Longueur ${n} — chute ${offcut} mm`,
       waste: (mm: string) => `Chute totale : ${mm} mm`,
-      tooLong: (labels: string) => `Plus long qu’une longueur du commerce : ${labels}`,
-      formula: 'Les plus longues d’abord, chacune dans la première longueur où elle tient.',
+      tooLong: (labels: string) =>
+        `Plus long qu’une longueur du commerce : ${labels}`,
+      formula:
+        'Les plus longues d’abord, chacune dans la première longueur où elle tient.',
       bad: 'Écrivez chaque pièce : longueur, nombre, repère.',
     },
     units: {
@@ -482,7 +513,8 @@ export const BUILD_FR: BuildCopy = {
       'share-between-palms': 'Répartir la traction entre palmiers',
       'steel-post': 'Utiliser un poteau acier',
       'pull-test': 'Faire un essai de traction',
-      'arborist-assessment': 'Le faire évaluer par un arboriste ou un ingénieur',
+      'arborist-assessment':
+        'Le faire évaluer par un arboriste ou un ingénieur',
       'fix-defect-first': 'Traiter d’abord le défaut',
       'move-element': 'Déplacer l’élément sur un autre palmier',
     },
@@ -498,36 +530,44 @@ export const BUILD_FR: BuildCopy = {
       gps: 'Distance',
     },
     start: 'Démarrer les capteurs',
-    denied: 'Le téléphone a refusé les capteurs de mouvement. Autorisez-les dans les réglages du navigateur.',
+    denied:
+      'Le téléphone a refusé les capteurs de mouvement. Autorisez-les dans les réglages du navigateur.',
     noSensor: 'Cet appareil n’a pas de capteur de mouvement.',
     along: (deg: string) => `Longueur : ${deg}°`,
     across: (deg: string) => `Largeur : ${deg}°`,
     steady: 'Stable',
     moving: 'Ne bougez plus…',
     calibrate: 'Calibrer (retournement)',
-    flipFirst: 'Lisez, retournez le téléphone bout pour bout au même endroit, relisez.',
+    flipFirst:
+      'Lisez, retournez le téléphone bout pour bout au même endroit, relisez.',
     readFirst: 'Première lecture',
     readTurned: 'Lecture retournée',
     offset: (deg: string) => `Décalage du capteur : ${deg}° (retiré désormais)`,
     lean: (deg: string) => `${deg}° de la verticale`,
     leanHow: 'Posez le long bord du téléphone à plat contre le tronc.',
     leanToward: 'Penche vers',
-    heightHow: 'Mesurez au mètre la distance au tronc. Visez le sommet avec le bord haut du téléphone, puis le pied.',
+    heightHow:
+      'Mesurez au mètre la distance au tronc. Visez le sommet avec le bord haut du téléphone, puis le pied.',
     distance: 'Distance au tronc (m)',
     aimTop: 'Prendre l’angle du sommet',
     aimFoot: 'Prendre l’angle du pied',
     topAngle: (deg: string) => `Sommet : ${deg}°`,
     footAngle: (deg: string) => `Pied : ${deg}°`,
-    heightResult: (m: string, error: string) => `Hauteur ≈ ${m} m (± ${error} m)`,
+    heightResult: (m: string, error: string) =>
+      `Hauteur ≈ ${m} m (± ${error} m)`,
     heading: (deg: string, point: string) => `${deg}° ${point}`,
     noCompass: 'Ce téléphone ne donne pas de cap.',
-    compassNote: 'L’acier proche fausse la boussole : éloignez-vous des câbles et des véhicules.',
+    compassNote:
+      'L’acier proche fausse la boussole : éloignez-vous des câbles et des véhicules.',
     pinA: 'Placer le point A',
     pinB: 'Placer le point B',
-    gpsDistance: (m: string, accuracy: string) => `${m} m (chaque point ± ${accuracy} m)`,
+    gpsDistance: (m: string, accuracy: string) =>
+      `${m} m (chaque point ± ${accuracy} m)`,
     gpsBearing: (deg: string) => `Direction A → B : ${deg}°`,
-    gpsNote: 'Le GPS est précis à quelques mètres : mesurez au mètre ce qui compte.',
-    noGps: 'Pas de position : autorisez la localisation, ou allez à ciel ouvert.',
+    gpsNote:
+      'Le GPS est précis à quelques mètres : mesurez au mètre ce qui compte.',
+    noGps:
+      'Pas de position : autorisez la localisation, ou allez à ciel ouvert.',
     saveTo: 'Enregistrer sur un palmier',
     savedReading: 'Mesure enregistrée sur le palmier.',
     points: {
@@ -546,7 +586,8 @@ export const BUILD_FR: BuildCopy = {
     lead: 'La prévision du parc comparée à vos limites pour chaque type de travail. Pour préparer seulement : le jour même, le vent mesuré sur place décide.',
     task: 'Travail',
     limits: 'Vos limites',
-    noLimits: 'Fixez d’abord vos limites pour ce travail : selon la notice de la machine, de la grue ou du produit.',
+    noLimits:
+      'Fixez d’abord vos limites pour ce travail : selon la notice de la machine, de la grue ou du produit.',
     maxWind: 'Vent maximal (km/h)',
     maxRain: 'Pluie maximale (mm par heure)',
     minTemp: 'Température minimale (°C)',
@@ -558,7 +599,8 @@ export const BUILD_FR: BuildCopy = {
     },
     noForecast: 'Pas encore de prévision : elle arrive avec le réseau.',
     old: 'Cette prévision est ancienne.',
-    gustNote: 'Les rafales ne sont pas prévues ici : le vent moyen est affiché, les rafales sont plus fortes.',
+    gustNote:
+      'Les rafales ne sont pas prévues ici : le vent moyen est affiché, les rafales sont plus fortes.',
     tasks: {
       welding: 'Soudure',
       height: 'Travail en hauteur',
@@ -583,7 +625,8 @@ export const BUILD_FR: BuildCopy = {
     title: 'Sécurité',
     lead: 'Comment utiliser les outils, et les permis pour le travail à chaud et en hauteur.',
     guides: 'Guides',
-    draft: 'Brouillon : pas encore approuvé par le propriétaire dans cette langue.',
+    draft:
+      'Brouillon : pas encore approuvé par le propriétaire dans cette langue.',
     approved: 'Approuvé par le propriétaire.',
     approve: 'Je l’ai lu : l’approuver',
     wear: 'Porter',

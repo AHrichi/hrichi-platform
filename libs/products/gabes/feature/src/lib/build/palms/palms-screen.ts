@@ -64,7 +64,9 @@ export const PALM_TONE: Record<PalmState, BadgeVariant> = {
               <span>{{ p.largest(i18n.n(v.pull.largestKn, 1)) }}</span>
             }
             @if (v && v.flags.length > 0) {
-              <span class="muted">{{ p.flagsTitle }}: {{ i18n.n(v.flags.length, 0) }}</span>
+              <span class="muted"
+                >{{ p.flagsTitle }}: {{ i18n.n(v.flags.length, 0) }}</span
+              >
             }
           </a>
         </li>

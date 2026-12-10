@@ -199,7 +199,11 @@
             <p class="problem" role="alert">{{ t.common.failed }}</p>
           }
           <div class="actions">
-            <button ahButton="secondary" type="button" (click)="saveBatch($event)">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="saveBatch($event)"
+            >
               {{ t.common.save }}
             </button>
             <button ahButton="ghost" type="button" (click)="batch.set(null)">
@@ -299,8 +303,9 @@
   <ul class="facts">
     @for (m of history(); track m.id) {
       <li>
-        {{ i18n.day(m.at.slice(0, 10)) }} {{ i18n.app.time(m.at) }} · {{ s.kinds[m.kind] }} ·
-        {{ name(m.itemId) }} · {{ i18n.n(m.quantity, 2) }} ·
+        {{ i18n.day(m.at.slice(0, 10)) }} {{ i18n.app.time(m.at) }} ·
+        {{ s.kinds[m.kind] }} · {{ name(m.itemId) }} ·
+        {{ i18n.n(m.quantity, 2) }} ·
         {{ storeLabel(m.storeId) }}
         @if (m.toStoreId) {
           → {{ storeLabel(m.toStoreId) }}

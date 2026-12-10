@@ -5,7 +5,11 @@ import { BUILD_AR } from './i18n/build-copy.ar';
 import { type BuildCopy, BUILD_EN } from './i18n/build-copy.en';
 import { BUILD_FR } from './i18n/build-copy.fr';
 
-const COPY: Record<Lang, BuildCopy> = { en: BUILD_EN, fr: BUILD_FR, ar: BUILD_AR };
+const COPY: Record<Lang, BuildCopy> = {
+  en: BUILD_EN,
+  fr: BUILD_FR,
+  ar: BUILD_AR,
+};
 
 /** The construction module's words, in the app's language (ADR-0037). */
 @Injectable({ providedIn: 'root' })

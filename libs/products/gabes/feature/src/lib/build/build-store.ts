@@ -111,7 +111,11 @@ export class BuildStore {
       const on = elements.filter((e) => e.palmIds.includes(palm.id)).length;
       views.set(palm.id, {
         pull,
-        status: palmStatus(currentSignOff(s.signOffs.values(), palm.id), pull, today),
+        status: palmStatus(
+          currentSignOff(s.signOffs.values(), palm.id),
+          pull,
+          today,
+        ),
         flags: palmFlags({
           palm,
           pull,
@@ -170,7 +174,8 @@ export class BuildStore {
 
   async photoUrl(id: string): Promise<string | null> {
     const bytes = await this.sync.photo(id);
-    return bytes ? URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })) : null;
+    // A data: URL, not a blob: one: the CSP's img-src allows data: only.
+    return bytes ? toDataUrl(bytes) : null;
   }
 
   async syncNow(): Promise<BuildSyncResult | null> {
@@ -192,4 +197,13 @@ export class BuildStore {
     this.events.set(await this.sync.events());
     this.pending.set(await this.sync.pendingCount());
   }
+}
+
+function toDataUrl(bytes: ArrayBuffer): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(new Blob([bytes], { type: 'image/jpeg' }));
+  });
 }

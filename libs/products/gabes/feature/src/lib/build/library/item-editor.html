@@ -6,7 +6,9 @@
   <div class="grid">
     @for (lang of langs; track lang) {
       <div class="field">
-        <label [for]="'it-name-' + lang">{{ l.name(lang.toUpperCase()) }}</label>
+        <label [for]="'it-name-' + lang">{{
+          l.name(lang.toUpperCase())
+        }}</label>
         <input
           [id]="'it-name-' + lang"
           type="text"

@@ -13,7 +13,9 @@
           <span class="head">
             <strong>{{ i18n.local(g.title) }}</strong>
             @if (approved(g.id)) {
-              <ah-badge variant="success" [dot]="true">{{ s.approved }}</ah-badge>
+              <ah-badge variant="success" [dot]="true">{{
+                s.approved
+              }}</ah-badge>
             } @else {
               <ah-badge variant="warning" [dot]="true">{{ s.draft }}</ah-badge>
             }
@@ -43,7 +45,9 @@
           (change)="patchPermit({ kind: $any(value($event)), checks: [] })"
         >
           @for (k of kinds; track k) {
-            <option [value]="k" [selected]="k === p.kind">{{ s.kinds[k] }}</option>
+            <option [value]="k" [selected]="k === p.kind">
+              {{ s.kinds[k] }}
+            </option>
           }
         </select>
       </div>

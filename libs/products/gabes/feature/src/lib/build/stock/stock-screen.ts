@@ -70,7 +70,10 @@ export class StockScreen {
   protected readonly stocked = computed(() =>
     this.liveItems()
       .map((item) => ({ item, total: totalOf(this.store.levels(), item.id) }))
-      .filter((r) => r.total !== 0 || (this.store.levels().get(r.item.id)?.size ?? 0) > 0),
+      .filter(
+        (r) =>
+          r.total !== 0 || (this.store.levels().get(r.item.id)?.size ?? 0) > 0,
+      ),
   );
   protected readonly item = computed(() => {
     const m = this.move();
@@ -196,6 +199,10 @@ export class StockScreen {
       note: '',
     });
     this.batch.set(null);
-    this.patch({ batchId: id, quantity: length !== null && m.kind === 'received' ? String(length) : m.quantity });
+    this.patch({
+      batchId: id,
+      quantity:
+        length !== null && m.kind === 'received' ? String(length) : m.quantity,
+    });
   }
 }

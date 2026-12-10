@@ -6,7 +6,11 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ELEMENT_STAGES, palmUsable, progress } from '@ah/products/gabes/domain';
+import {
+  ELEMENT_STAGES,
+  palmUsable,
+  progress,
+} from '@ah/products/gabes/domain';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -28,8 +32,7 @@ export class BuildHome {
   protected readonly stages = ELEMENT_STAGES;
 
   protected readonly installed = signal(
-    typeof navigator !== 'undefined' &&
-      !!navigator.serviceWorker?.controller,
+    typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller,
   );
   protected readonly persisted = signal<boolean | null>(null);
   protected readonly syncText = signal('');
@@ -73,7 +76,10 @@ export class BuildHome {
           ? t.syncAuth
           : r.stoppedBy === 'server'
             ? t.syncServer
-            : t.synced(this.i18n.n(r.sent + r.photosSent, 0), this.i18n.n(r.received, 0)),
+            : t.synced(
+                this.i18n.n(r.sent + r.photosSent, 0),
+                this.i18n.n(r.received, 0),
+              ),
     );
   }
 

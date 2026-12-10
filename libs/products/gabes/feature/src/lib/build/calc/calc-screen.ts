@@ -29,7 +29,8 @@ import { AdvicePanel } from '../advice/advice-panel';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 
-type Tab = 'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cuts' | 'units';
+type Tab =
+  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cuts' | 'units';
 type Values = Readonly<Record<string, string>>;
 
 const TABS: readonly Tab[] = [
@@ -71,7 +72,15 @@ const TIMBER_KEYS = [
   'ratio',
 ] as const;
 const WELD_KEYS = ['leg', 'length', 'fu', 'betaW', 'gamma'] as const;
-const CONCRETE_KEYS = ['count', 'size', 'depth', 'mix', 'water', 'bag', 'extra'] as const;
+const CONCRETE_KEYS = [
+  'count',
+  'size',
+  'depth',
+  'mix',
+  'water',
+  'bag',
+  'extra',
+] as const;
 
 /** A typed number; empty is `empty`, anything else unreadable is NaN. */
 function num(v: string | undefined, empty = Number.NaN): number {
@@ -111,7 +120,11 @@ export class CalcScreen {
   protected readonly concreteV = signal<Values>({ mix: '1:2:3' });
   protected readonly shape = signal<FootingShape>('round');
   protected readonly cutV = signal<Values>({ kerf: '3' });
-  protected readonly unitV = signal<Values>({ value: '1', from: 'kN', to: 'kgf' });
+  protected readonly unitV = signal<Values>({
+    value: '1',
+    from: 'kN',
+    to: 'kgf',
+  });
 
   protected readonly elementId = signal('');
   protected readonly highPalm = signal('');
@@ -127,7 +140,11 @@ export class CalcScreen {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected set(which: 'cable' | 'clip' | 'timber' | 'weld' | 'concrete' | 'cut' | 'unit', key: string, text: string): void {
+  protected set(
+    which: 'cable' | 'clip' | 'timber' | 'weld' | 'concrete' | 'cut' | 'unit',
+    key: string,
+    text: string,
+  ): void {
     const target = {
       cable: this.cableV,
       clip: this.clipV,
@@ -145,7 +162,15 @@ export class CalcScreen {
 
   protected readonly cableInputs = computed<CableInputs | null>(() => {
     const v = this.cableV();
-    const required = ['span', 'high', 'weight', 'rider', 'dynamic', 'sag', 'hang'];
+    const required = [
+      'span',
+      'high',
+      'weight',
+      'rider',
+      'dynamic',
+      'sag',
+      'hang',
+    ];
     if (required.some((k) => !(v[k] ?? '').trim())) return null;
     return {
       spanM: num(v['span']),
@@ -182,13 +207,17 @@ export class CalcScreen {
       sagM: i.sagM,
       sagRatio: round(r.sagRatio),
       largestKn: round(r.largestKn),
-      factorAchieved: r.factorAchieved === null ? null : round(r.factorAchieved),
+      factorAchieved:
+        r.factorAchieved === null ? null : round(r.factorAchieved),
       requiredFactor: i.requiredFactor,
       minClearanceM: round(r.minClearanceM),
       problems: [...r.problems],
     };
   });
-  protected readonly cableTryable: readonly AdviceOption[] = ['more-sag', 'split-span'];
+  protected readonly cableTryable: readonly AdviceOption[] = [
+    'more-sag',
+    'split-span',
+  ];
 
   protected kgf(kn: number): string {
     return this.i18n.t().calc.cable.kgf(this.i18n.n(knToKgf(kn), 0));
@@ -263,7 +292,8 @@ export class CalcScreen {
 
   protected readonly timber = computed(() => {
     const v = this.timberV();
-    if (TIMBER_KEYS.some((k) => k !== 'point' && !(v[k] ?? '').trim())) return undefined;
+    if (TIMBER_KEYS.some((k) => k !== 'point' && !(v[k] ?? '').trim()))
+      return undefined;
     return beam({
       spanM: num(v['span']),
       widthMm: num(v['width']),
@@ -292,7 +322,10 @@ export class CalcScreen {
   protected readonly concrete = computed(() => {
     const v = this.concreteV();
     if (CONCRETE_KEYS.some((k) => !(v[k] ?? '').trim())) return undefined;
-    const mix = (v['mix'] ?? '').split(/[:;,/\s]+/).filter(Boolean).map((x) => num(x));
+    const mix = (v['mix'] ?? '')
+      .split(/[:;,/\s]+/)
+      .filter(Boolean)
+      .map((x) => num(x));
     if (mix.length !== 3) return null;
     return concrete({
       shape: this.shape(),
@@ -310,7 +343,8 @@ export class CalcScreen {
 
   protected readonly cuts = computed(() => {
     const v = this.cutV();
-    if (!(v['stock'] ?? '').trim() || !(v['pieces'] ?? '').trim()) return undefined;
+    if (!(v['stock'] ?? '').trim() || !(v['pieces'] ?? '').trim())
+      return undefined;
     const pieces: CutPiece[] = [];
     for (const line of (v['pieces'] ?? '').split('\n')) {
       const t = line.trim();
@@ -331,7 +365,9 @@ export class CalcScreen {
   protected readonly converted = computed(() => {
     const v = this.unitV();
     const n = num(v['value']);
-    return Number.isFinite(n) ? convert(n, v['from'] ?? '', v['to'] ?? '') : null;
+    return Number.isFinite(n)
+      ? convert(n, v['from'] ?? '', v['to'] ?? '')
+      : null;
   });
 
   protected setFrom(id: string): void {

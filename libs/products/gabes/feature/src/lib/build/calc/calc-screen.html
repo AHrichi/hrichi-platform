@@ -151,7 +151,9 @@
             }
           </span>
         </p>
-        <ng-container *ngTemplateOutlet="saveButton; context: { $implicit: 'clips' }" />
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'clips' }"
+        />
       }
     </section>
   }
@@ -198,7 +200,9 @@
         <p [class]="r.ok ? 'message' : 'problem'">
           {{ r.ok ? c.timber.ok : c.timber.notOk }}
         </p>
-        <ng-container *ngTemplateOutlet="saveButton; context: { $implicit: 'timber' }" />
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'timber' }"
+        />
       }
     </section>
   }
@@ -228,7 +232,9 @@
           <li>{{ c.weld.strength(i18n.n(r.strengthMpa, 0)) }}</li>
           <li>{{ c.weld.resistance(i18n.n(r.resistanceKn, 1)) }}</li>
         </ul>
-        <ng-container *ngTemplateOutlet="saveButton; context: { $implicit: 'weld' }" />
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'weld' }"
+        />
       }
     </section>
   }
@@ -268,7 +274,9 @@
           <li>{{ c.concrete.gravel(i18n.n(r.gravelM3, 3)) }}</li>
           <li>{{ c.concrete.water2(i18n.n(r.waterL, 0)) }}</li>
         </ul>
-        <ng-container *ngTemplateOutlet="saveButton; context: { $implicit: 'concrete' }" />
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'concrete' }"
+        />
       }
     </section>
   }
@@ -318,7 +326,9 @@
               {{ c.cuts.bar(i18n.n($index + 1, 0), i18n.n(bar.offcutMm, 0)) }}:
               <span dir="ltr">
                 @for (cut of bar.cuts; track $index) {
-                  {{ cut.label }} ({{ i18n.n(cut.lengthMm, 0) }}){{ $last ? '' : ' · ' }}
+                  {{ cut.label }} ({{ i18n.n(cut.lengthMm, 0) }}){{
+                    $last ? '' : ' · '
+                  }}
                 }
               </span>
             </li>
@@ -330,7 +340,9 @@
             {{ c.cuts.tooLong(tooLong(plan.tooLong)) }}
           </p>
         }
-        <ng-container *ngTemplateOutlet="saveButton; context: { $implicit: 'cut-list' }" />
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'cut-list' }"
+        />
       }
     </section>
   }

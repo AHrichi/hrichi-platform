@@ -251,6 +251,8 @@ export default [
                 'scope:shared',
                 'scope:product-serracalc',
                 'scope:product-lasertag',
+                // The construction assistant's profile (ADR-0037).
+                'scope:product-gabes',
               ],
             },
             // The API shares only contracts with the browser apps (ADR-0010).
