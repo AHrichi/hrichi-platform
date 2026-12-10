@@ -1,0 +1,200 @@
+# Gabes Adventure: AI hand-off
+
+## 0. Working branch
+
+`feat/gabes-build` (2026-12-10). It carries the whole Gabes app, including the renumbering to ADR-0035 and port 4317 (Study Track keeps ADR-0034 and 4316), and adds the construction module (ADR-0037). main was merged into it on 2026-12-10. This is the first time Gabes goes to main and deploys: the PR from this branch ships the app to `https://product-gabes-ops.ahmed-hrichi.workers.dev`.
+
+## 1. What this is
+
+Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini golf, movie nights). V1 is team-only; V2 adds bookings, tickets, waivers and payments. Lives in this monorepo ([ADR-0035](../adr/0035-gabes-adventure.md)), on the Greenhouse planner's shape: Angular PWA, Supabase with RLS, Cloudflare, GitHub Actions, a weather API.
+
+## 2. Status
+
+| Step                     | State                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture review      | Done: [`architecture-review.md`](architecture-review.md)                                                                                    |
+| Owner's plan file        | **None exists.** [`features.md`](features.md) is the starting scope                                                                         |
+| Feature list             | Agreed (priorities confirmed 2026-11-30)                                                                                                    |
+| Repo                     | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                       |
+| Scaffolding              | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                          |
+| Feature 7                | Done: opening and closing checklists, offline outbox, admin editor                                                                          |
+| Board inputs             | Done: gust reading (12), today's rota (13), clearing a fault                                                                                |
+| Go-live code             | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                        |
+| Activity editor          | Done: add, edit, archive; wind limit only from the venue                                                                                    |
+| Gabes look               | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                    |
+| Equipment, inspections   | Done: features 10 and 11; a blocking inspection closes its activity                                                                         |
+| Incidents (feature 9)    | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                          |
+| Qualifications (3)       | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                             |
+| Emergency plan (14)      | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                              |
+| Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                     |
+| System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                            |
+| Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                   |
+| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                 |
+| Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                  |
+| Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live |
+| Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                  |
+| Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet  |
+| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                          |
+| Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
+| Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
+| Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
+
+**Verified (2026-11-30):**
+
+- 2026-12-08, after renumbering to ADR-0035 and port 4317: lint, tests and build on the five Gabes projects, stylelint, `pnpm check:zoneless` and `pnpm nx format:check` green; the static build served on `http://localhost:4317` (the `gabes-ops (static build)` preview) with no console errors. Gabes has no Playwright e2e;
+
+- vendor limits and prices against official pages;
+- the zipline worked example (`zipline_check.py`, pinned in `zipline.spec.ts`);
+- lint, tests and build on the five Gabes projects: green. That is 146 domain, 31 data-access (9 of them against a local stack, skipped without one), 94 feature and 78 schema tests;
+- stylelint (strict), `pnpm check:zoneless` and `pnpm nx format:check`: green;
+- **on a local Supabase stack** (`supabase start`, Postgres 17), all twenty-four migrations and the seed applied cleanly, and the adapter's integration spec passed (31 of 31 data-access tests with the stack):
+  - making an account through the Edge Function, and a name already taken;
+  - one-time password sign-in;
+  - an operator refused the rota and account creation;
+  - checks and readings stored once;
+  - a re-attributed check refused;
+  - a deactivated person refused at their next request;
+  - an incident report with its photo stored once, a photo read back through a signed link, an operator refused someone else's report and follow-ups;
+  - a rescuer post refused without a rescue certificate, accepted with one, refused again once it was withdrawn; an operator refused recording or withdrawing one;
+  - the emergency plan saved by the owner and read back by an operator, who can't save one; a drill stored once, an operator refused logging one;
+  - a screening planned by the owner (an operator refused); its door count refused without a licence, stored once with one, refused past capacity; cancelling;
+  - system health read by the owner and refused to an operator;
+  - the audit log: the owner read who cancelled a show and its name, a page at a time and one table at a time; an operator read nothing;
+  - an error report from an operator's phone stored once and read by the owner, not by the operator;
+  - the forecast served to staff through `weather-forecast`, and refused (403) with only the public key;
+  - prices, the week, a day that differs and a text saved by the owner and read back as saved (times as `09:00`, money in millimes); overlapping hours refused;
+- **in the browser against that stack:**
+  - the owner signed in and made an account on the Staff screen;
+  - the new person signed in with the one-time password and had to choose their own;
+  - they saw only the board, with the gust and fault buttons;
+  - their fault landed in the database under their name;
+  - incidents: the owner reported an equipment fault at the zipline with a photo (a 3000 px PNG left the phone as a 1600 px JPEG); it reached the server with its photo, the detail page showed the photo through a signed link, a closing follow-up closed it, and the failed check that closes the activity was stored;
+  - qualifications: the owner recorded a rescue certificate for a local test person; on the rota only they could be picked as rescuer, and every other name read "(no certificate)"; the rota saved; once the certificate was withdrawn, the board said "On duty without a valid certificate: Rescuer.";
+  - emergency plan: the editor refused empty sections and numbers, then the owner saved a section and a number; the plan page showed the number as a tap-to-call link and the section; the phone kept a copy; a drill logged through the form appeared, newest first;
+  - movie nights: a show planned for tonight without a licence had no door counter; with a licence added, two taps reached its capacity of 2, "+1 in" turned off and said it was full, and the database held 2 inside;
+  - system health: the owner saw the local stack's real figures (the last backup from the backup script's run, 14 MB of database, the incident photos' size) and "Nothing waiting" for the phone;
+  - audit log: a capacity changed on the Movie nights screen appeared at once as "Changed: Movie night · Browser test film, Capacity: 2 → 3" under the owner's name; roles and kinds read by name; in Arabic the name and date keep their order;
+  - prices, hours and texts: the owner added a whole-park price (60 DT), opened Wednesday 10:00–18:00 and wrote a notice for the team, each section saved on its own; the database held them, the audit log named each change under the owner's name ("Price · Family pass", "Opening hours, Weekday: Wednesday, Opens: 10:00"), and the board showed today's hours and the notice. Park info showed the week, a holiday and the prices as dinars ("60.000 د.ت."). Checked in Arabic on a phone (no sideways scrolling, no tap target under 24 px);
+  - weather forecast: the local function fetched MET Norway's real forecast for Gabès once (79 steps, a week ahead) and answered the next call from the table in 100 ms, without calling MET Norway again for 3 hours. **The answer had no gusts**: outside the Nordics MET Norway forecasts only the mean wind, so the outlook rests on it (see ADR-0035). The screen showed tomorrow's archery and zipline over their limits from 18:00 and 23:00 "to the end of the day", and a whole day over as "all day". Checked in Arabic on a phone (no sideways scrolling, °C reads right) and in English on desktop;
+  - dashboard: on the local stack, the owner's dashboard showed the 444 test rides by activity with the busiest day, the incidents, certificates, gear and drill left by the integration runs, a movie night's entries against its seats, and what needs a look first (gear, lapsed certificates, open incidents), each linking to its screen; the 7/30-day switch worked; on a 375 px phone in Arabic nothing scrolled sideways and no tap target was under 24 px. A card whose source fails says so and the others stay (tested);
+  - ride counts: with taps over six days in the local database (444 rides), the Rides screen showed two weeks by day with totals and each activity's 30-day share, fitting a 375 px phone in Arabic; a test trolley with a limit of 3 rides read "180 rides since its last check (check every 3)" and was due. On the demo build, a tap on the open zipline took it from 12 to 13 rides and was announced to screen readers; a closed activity showed its count without buttons. The integration spec tapped, undid, was refused an undo below zero, and read the wear;
+  - build stamp: a `-c local` build was stamped `d25d8fa 2026-12-01` (the commit and day) before `ngsw-config` ran; an error thrown in that running app reached the database with `build = d25d8fa 2026-12-01`, and the health page showed it under the error and as "this phone runs build d25d8fa 2026-12-01". A build with uncommitted changes is marked `+`;
+  - error tracking: an uncaught error thrown in the running app, with an email and a phone number in it, reached the server as "TypeError: Browser test: rota failed for [email] at [number]" on `/rota`; the database held no email or number; the health page showed it grouped and asked for a look;
+- the backup script's dump, check and log steps, inside the stack's Postgres 17 container;
+- the Gabes look and the equipment, inspection, incident, qualification, emergency, movie night, health, audit, error, forecast, park info, park editor, rides and dashboard screens in the browser:
+  - light and dark;
+  - English, French and Arabic (right to left);
+  - phone (375 px), tablet (768 px) and desktop;
+  - no sideways scrolling, and no tap target under 24 px;
+- earlier: the demo flows in the browser (checklists offline, gusts, rota, clearing).
+
+- **on the hosted project** (`jhnvdtigogfztcxkbldj`):
+  - the twenty-four migrations applied (the incident, qualification, emergency, movie night, health, audit, error, forecast, park info, build and rides ones on 2026-11-30 and 2026-12-01, each after a dry run);
+  - `staff-accounts` deployed;
+  - `weather-forecast` deployed on 2026-12-01 with the owner's go-ahead, with the `MET_USER_AGENT` secret (`GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform`, the contact the owner chose); without a token it answers 401, with only the public key 403 "not-allowed";
+  - with only the public key, every table answers 401 (permission denied), `whoami()` is refused, the `incident-photos` bucket lists nothing (`qualification`, `emergency_section`, `emergency_contact`, `drill`, `screening` and `door_count` too answer 401, `system_health()` is refused, `audit_log`, `error_report` and `weather_forecast` answer 401, `claim_weather_refresh` is refused, `price`, `opening_period`, `opening_exception` and `park_text` answer 401, `save_prices`, `save_opening_hours` and `save_park_texts` are refused, `ride` answers 401, `ride_totals` and `equipment_wear` are refused, and `save_emergency_plan` is refused), and the function answers 403 "not-allowed" (its own whoami check turned the request away);
+  - the production build points at it.
+
+**Not verified yet:**
+
+- the hosted `weather-forecast` fetching from MET Norway: it needs a signed-in staff member, and no owner exists there yet. The first owner's first visit to **Weather** fetches the forecast; the same code fetched it on the local stack;
+- a signed-in session on the hosted project (no owner exists yet);
+- the backup workflow on GitHub (it needs the owner's secrets), and a full restore into a fresh project;
+- service worker registration (the browser pane blocks it for every app);
+- the health page against the hosted project with a real backup in its log (no backup has run there yet; it will say so until the owner sets backups up);
+- two phones counting at two doors at once against the real server (the database locks the screening row, so it can't go over capacity; tested one phone at a time);
+- the emergency plan opening from the phone's copy on a real phone with no signal (covered by a test; in the browser the kept copy was checked, not a real loss of signal);
+- taking an incident photo with a real phone camera (tested with a generated image), and a report sent from a phone that was offline against the real server (offline sending is covered by tests and the demo);
+- an axe or Lighthouse run;
+- the Arabic copy, which needs a fluent reader;
+- zipline safety factor and inspection intervals (paid standards);
+- Tunisian rules for ziplines.
+
+## 3. How to run it
+
+```bash
+pnpm nx serve product-gabes-ops                               # demo park on http://localhost:4317
+npx -y supabase@3.1.0 --workdir apps/products/gabes start     # local stack (Docker)
+node apps/products/gabes/supabase/scripts/local-owner.mjs     # first owner on it
+pnpm nx build product-gabes-ops -c local                      # the app against it
+pnpm nx test product-gabes-supabase                           # schema and RLS on PGlite
+python docs/gabes-adventure/zipline_check.py                  # the review's zipline numbers
+```
+
+The schema README has the rest: accounts, backups, the integration spec.
+
+**Restarting the local stack after `link`:** `link` saved the hosted project's service versions in `apps/products/gabes/supabase/.temp/`, and `start` then asks for a PostgREST image (`v17.1`) that isn't published. Move `.temp/rest-version` aside for the `start`, then put it back; the other versions (database, auth, storage) must stay, or storage refuses the database it already migrated.
+
+## 4. The construction module (ADR-0037)
+
+Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's fully deployed"):
+
+- **Where:** `/build` in the team app, for the `build.manage` permission (only the owner's role). Code in `libs/products/gabes/{domain,data-access,feature}/src/lib/build/`.
+- **Data:** an append-only event log. On the phone it lives in IndexedDB `gabes-build` (events, outbox, photos). On the server it is `build_event`, which accepts select and insert only, plus the private bucket `build-photos`. Migrations `20261217120000_build_permission.sql` and `20261217120100_build.sql` were pushed to the hosted project on 2026-12-10 after a dry run. With the public key, `build_event` answers 401 and the bucket lists nothing.
+- **Palms:** every palm is "not verified", and its elements can't be handed over, until a qualified person's sign-off is recorded. The app sums the cable pulls and lists what to bring to the assessment. It never says a palm is strong enough.
+- **AI:** profile `gabes-build` on the assistant Worker. It picks only from a fixed list, and the app recomputes. The Worker allows `product-gabes-ops.ahmed-hrichi.workers.dev` and `localhost:4317`.
+- **Design system:** `ah-bubble-level` (Storybook "Display/Bubble level", with baselines).
+- **Verified:** domain 34 tests; sync and the copy in three languages; the security spec (build log: read and insert only with the permission). A demo build was served with the production headers in Chromium; with the network cut, all ten `/build` screens opened, a palm was saved and shown "Not verified", and the cable calculator ran.
+- **Not verified:** the sensors on a real phone (level, compass, iOS permission prompt); photos from a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 11 safety guides, which stay drafts until the owner approves each one in each language.
+
+## 6. Next step
+
+**Done 2026-12-10:** the hosted Auth site URL is now `https://product-gabes-ops.ahmed-hrichi.workers.dev` (with `http://localhost:4317` as a redirect), and `GABES_APP_ORIGINS` is set to both. The functions read it on each request, so no redeploy was needed.
+
+The hosted project exists. These were done on 2026-11-30:
+
+- the project was created by the owner's CLI (the owner typed the database password; keep it in a password manager);
+- the folder was linked (`--workdir apps/products/gabes`);
+- the six migrations were pushed;
+- `staff-accounts` was deployed;
+- the production build was wired.
+
+Left, in order:
+
+1. **Auth settings: done 2026-11-30**, with the owner's go-ahead. `config push` applied the five settings in `config.toml`:
+   - sign-up off;
+   - email confirmation off;
+   - 15-minute tokens;
+   - the site address;
+   - the API serving `public` only.
+
+   `config diff` now shows nothing to change, and a sign-up with the public key is refused (`signup_disabled`).
+
+2. **The first owner, by hand** (the owner sets the password). See the schema README, "Accounts".
+3. **The park's activities.** The first owner adds them on the **Activities** screen (built 2026-11-30): names in three languages, posts, and wind limits set with the inspector. Until a limit is set, a wind-sensitive activity stays closed. Then they write each activity's checklists on the **Checklists** screen.
+4. **`GABES_APP_ORIGINS`: done 2026-12-10** (workers.dev and localhost:4317). When the venue's domain exists, add it here, in `config.toml`'s site URL, in the assistant Worker's `ALLOWED_ORIGINS`, and as a custom domain on the Worker.
+5. **Backups.** See `gabes-backup.yml`. `GABES_DB_URL` is the project's **session pooler** string, with the database password.
+
+Built since: the equipment register (10), the inspection planner (11), incident reports with photos (9), staff qualifications (3), the emergency plan with the drill log (14), movie nights (18), the system health page (22), the audit log (23), error tracking (24), the weather forecast for planning (the rest of 12) and prices, opening hours and texts (the rest of 6), all live on the hosted project. **Every V1 "Must" feature in `features.md` is now built.**
+
+**Before the park opens with the app**, the owner:
+
+- records everyone's certificates on the **Qualifications** screen. Until then, every post that needs one stays empty and its activity stays closed;
+- writes the emergency plan and its numbers with the inspector (**Emergency**, then **Edit the plan**). The demo's plan is a placeholder, and the app suggests no procedure or number;
+- has each staff phone open the **Emergency** page once with a signal, so it keeps a copy;
+- sets each movie night's capacity from the venue's own safety limit for the screening area, and notes its screening licence. The app suggests no capacity, and without a licence the door counter stays off;
+- enters the prices, the opening hours and the visitor rules on **Park info**, then **Edit prices, hours and texts**. Until then, Park info says none are set.
+
+**The forecast is live** (2026-12-01). MET Norway sees `GabesAdventureOps/1.0 github.com/AHrichi/hrichi-platform` as the contact; once the venue has its website, set the secret again with it: `npx -y supabase@3.1.0 --workdir apps/products/gabes secrets set MET_USER_AGENT="GabesAdventureOps/1.0 <website>"`. Optional: `GABES_PARK_LAT` and `GABES_PARK_LON` for the park's own point (default: Gabès, 33.8815, 10.0982).
+
+**Next**, with the owner (the app's V1 "Must" list is done, builds included):
+
+- the first owner on the hosted project (§6, step 2), and the park's setup there;
+- the venue's own domain on the deployed Worker (step 4);
+- on `/build`: find an arborist or structural engineer for the palms, read and approve each safety guide in each language, and enter the datasheet values (cable MBL, timber grade, weld metal) and the limits for each kind of work;
+- email alerts for errors, if wanted (Sentry's free plan, which needs the owner's own account);
+- the rest of the "Later" features in `features.md` (ride counts, 16, and the dashboard, 20, are built), in the owner's order. Walk-in sales and takings (19) need the owner's answer first: how walk-in tickets are sold and cash recorded today (`features.md`, open question 2);
+- each piece of gear's ride limit, from its maker's manual, on the **Equipment** screen.
+
+Still open with the owner:
+
+- the ground height at the palm;
+- the rope and brake details;
+- whether one person can hold two zipline posts (today it's "no");
+- which certificate each post needs. Today it's fixed in code and in the database: tower and landing operator need a zipline operator one, rescuer a rescue at height one, first-aider a first aid one, and an instructor the one for their activity; a host needs none. If the venue wants it different, it becomes a setting;
+- whether the 30-day "expires soon" warning is the right lead time;
+- accounts made through the Staff screen show in the audit log as made by "the system", because the Edge Function writes with the service key; passing the caller to it would name them;
+- whether the forecast's "near the limit" from 80% is the right lead. MET Norway gives no gusts for Gabès, so the outlook rests on the mean wind, which gusts never fall below: it can say "over" or "near", never "clear";
+- whether error reports are enough on the health page, or should also send an email (that needs an account with an error service);
+- whether refused items on a phone should be clearable from the health page. Today they stay, on purpose: a refused failed check still closes its activity on that phone;
+- the EN 15567 text.

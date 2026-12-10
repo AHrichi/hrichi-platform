@@ -1,0 +1,9 @@
+{
+  "name": "product-gabes-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/gabes/feature/src",
+  "prefix": "ga",
+  "projectType": "library",
+  "tags": ["scope:product-gabes", "type:feature", "runtime:browser"],
+  "targets": {}
+}

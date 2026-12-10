@@ -1,0 +1,235 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  GUIDES,
+  type GuideTopic,
+  isApproved,
+  parkDay,
+  type Permit,
+  PERMIT_CHECKS,
+  type PermitKind,
+  permitReady,
+} from '@ah/products/gabes/domain';
+import { AhBadge, AhButton } from '@ah/ui';
+import { ParkSession } from '../../park/park-session';
+import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
+
+const TOPICS: readonly GuideTopic[] = [
+  'cable',
+  'wood',
+  'steel',
+  'height',
+  'palms',
+];
+
+interface PermitDraft {
+  readonly kind: PermitKind;
+  readonly elementId: string;
+  readonly place: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly checks: readonly string[];
+}
+
+interface TalkDraft {
+  readonly on: string;
+  readonly topic: string;
+  readonly points: string;
+  readonly attendees: string;
+}
+
+/** A datetime-local value for now, in the phone's time. */
+function localNow(plusHours = 0): string {
+  const d = new Date(Date.now() + plusHours * 3_600_000);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
+/**
+ * Safety (ADR-0037): the tool guides, each a draft until the owner approves
+ * it in a language; permits for hot work and work at height; the talks.
+ */
+@Component({
+  selector: 'ga-safety-screen',
+  imports: [AhBadge, AhButton, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './safety-screen.html',
+  styleUrl: '../build.scss',
+})
+export class SafetyScreen {
+  protected readonly i18n = inject(BuildI18n);
+  protected readonly store = inject(BuildStore);
+  private readonly session = inject(ParkSession);
+
+  protected readonly topics = TOPICS;
+  protected readonly kinds: readonly PermitKind[] = ['hot-work', 'height'];
+  protected readonly permit = signal<PermitDraft | null>(null);
+  protected readonly permitBad = signal(false);
+  protected readonly closing = signal<string | null>(null);
+  protected readonly closeNote = signal('');
+  protected readonly talk = signal<TalkDraft | null>(null);
+  protected readonly talkBad = signal(false);
+
+  protected readonly permits = computed(() =>
+    [...this.store.state().permits.values()].sort((a, b) =>
+      b.startsAt.localeCompare(a.startsAt),
+    ),
+  );
+  protected readonly talks = computed(() =>
+    [...this.store.state().talks.values()].sort((a, b) =>
+      b.at.localeCompare(a.at),
+    ),
+  );
+
+  protected guidesOf(topic: GuideTopic) {
+    return GUIDES.filter((g) => g.topic === topic);
+  }
+
+  protected approved(id: string): boolean {
+    return isApproved(this.store.state().approvals, id, this.i18n.lang());
+  }
+
+  protected checksOf(kind: PermitKind) {
+    return PERMIT_CHECKS[kind];
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  protected checked(event: Event): boolean {
+    return (event.target as HTMLInputElement).checked;
+  }
+
+  protected time(iso: string): string {
+    return `${this.i18n.day(parkDay(new Date(iso)))} ${this.i18n.app.time(iso)}`;
+  }
+
+  // ---- permits ----
+
+  protected startPermit(): void {
+    this.permit.set({
+      kind: 'hot-work',
+      elementId: '',
+      place: '',
+      startsAt: localNow(),
+      endsAt: localNow(4),
+      checks: [],
+    });
+    this.permitBad.set(false);
+  }
+
+  protected patchPermit(change: Partial<PermitDraft>): void {
+    this.permit.update((p) => (p ? { ...p, ...change } : p));
+  }
+
+  protected toggleCheck(id: string, on: boolean): void {
+    this.permit.update((p) =>
+      p
+        ? {
+            ...p,
+            checks: on ? [...p.checks, id] : p.checks.filter((c) => c !== id),
+          }
+        : p,
+    );
+  }
+
+  protected ready(): boolean {
+    const p = this.permit();
+    if (!p) return false;
+    const start = new Date(p.startsAt).getTime();
+    const end = new Date(p.endsAt).getTime();
+    return (
+      permitReady(p.kind, p.checks) &&
+      !!p.place.trim() &&
+      Number.isFinite(start) &&
+      Number.isFinite(end) &&
+      end > start
+    );
+  }
+
+  protected async issue(event: Event): Promise<void> {
+    event.preventDefault();
+    const p = this.permit();
+    if (!p || !this.ready()) {
+      this.permitBad.set(true);
+      return;
+    }
+    const permit: Permit = {
+      id: crypto.randomUUID(),
+      kind: p.kind,
+      elementId: p.elementId || null,
+      place: p.place.trim(),
+      startsAt: new Date(p.startsAt).toISOString(),
+      endsAt: new Date(p.endsAt).toISOString(),
+      checks: p.checks.filter((c) =>
+        PERMIT_CHECKS[p.kind].some((x) => x.id === c),
+      ),
+      issuedBy: this.session.me()?.fullName ?? '',
+      closedAt: null,
+      closeNote: '',
+    };
+    await this.store.record('permit.saved', permit);
+    this.permit.set(null);
+  }
+
+  protected async close(p: Permit): Promise<void> {
+    await this.store.record('permit.saved', {
+      ...p,
+      closedAt: new Date().toISOString(),
+      closeNote: this.closeNote().trim(),
+    });
+    this.closing.set(null);
+    this.closeNote.set('');
+  }
+
+  // ---- talks ----
+
+  protected startTalk(): void {
+    this.talk.set({
+      on: parkDay(new Date()),
+      topic: '',
+      points: '',
+      attendees: '',
+    });
+    this.talkBad.set(false);
+  }
+
+  protected patchTalk(change: Partial<TalkDraft>): void {
+    this.talk.update((t) => (t ? { ...t, ...change } : t));
+  }
+
+  protected async saveTalk(event: Event): Promise<void> {
+    event.preventDefault();
+    const t = this.talk();
+    if (!t) return;
+    const points = t.points
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const attendees = t.attendees
+      .split(/[,،]/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!t.topic.trim() || points.length === 0) {
+      this.talkBad.set(true);
+      return;
+    }
+    await this.store.record('talk.saved', {
+      id: crypto.randomUUID(),
+      on: t.on,
+      topic: t.topic.trim(),
+      points,
+      attendees,
+      at: new Date().toISOString(),
+    });
+    this.talk.set(null);
+  }
+}

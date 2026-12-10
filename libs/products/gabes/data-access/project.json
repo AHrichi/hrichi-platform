@@ -1,0 +1,8 @@
+{
+  "name": "product-gabes-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/gabes/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:product-gabes", "type:data-access", "runtime:browser"],
+  "targets": {}
+}

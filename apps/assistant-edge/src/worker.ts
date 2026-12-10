@@ -1,3 +1,4 @@
+import { GABES_BUILD } from '@ah/products/gabes/domain';
 import { BARQ_RECAP } from '@ah/products/lasertag/domain';
 import { SERRA_ASSISTANT } from '@ah/products/serracalc/domain';
 import {
@@ -37,7 +38,7 @@ export interface Deps {
 
 /** Every product this Worker serves, compiled once when it starts. */
 const PROFILES = new Map(
-  [SERRA_ASSISTANT, BARQ_RECAP].map((profile) => [
+  [SERRA_ASSISTANT, BARQ_RECAP, GABES_BUILD].map((profile) => [
     profile.id,
     compileProfile(profile),
   ]),

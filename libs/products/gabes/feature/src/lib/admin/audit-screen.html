@@ -1,0 +1,59 @@
+@let t = i18n.t();
+@let a = t.audit;
+<h1>{{ a.title }}</h1>
+<p class="lead">{{ a.lead }}</p>
+
+<div class="field filter">
+  <label for="audit-table">{{ a.show }}</label>
+  <select id="audit-table" (change)="choose($event)">
+    <option value="" [selected]="table() === null">{{ a.everything }}</option>
+    @for (name of tableChoices(); track name) {
+      <option [value]="name" [selected]="table() === name">
+        {{ tableName(name) }}
+      </option>
+    }
+  </select>
+</div>
+
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else if (entries().length === 0 && !failure()) {
+  <p class="empty">{{ a.none }}</p>
+} @else {
+  <ol class="log">
+    @for (e of entries(); track e.id) {
+      <li [attr.data-action]="e.action">
+        <p class="headline">
+          <strong>{{ headline(e) }}</strong>
+          @if (subject(e); as s) {
+            · <bdi>{{ s }}</bdi>
+          }
+        </p>
+        <p class="meta">{{ byline(e) }}</p>
+        @if (changes(e).length > 0) {
+          <ul class="changes">
+            @for (c of changes(e); track c.field) {
+              <li>{{ changeText(e, c) }}</li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ol>
+  @if (ended()) {
+    <p class="meta">{{ a.end }}</p>
+  } @else {
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="busy()"
+      (click)="more()"
+    >
+      {{ a.more }}
+    </button>
+  }
+}

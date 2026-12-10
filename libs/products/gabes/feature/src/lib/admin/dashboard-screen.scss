@@ -1,0 +1,137 @@
+:host {
+  max-inline-size: 64rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin: 0 0 var(--space-4);
+}
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.period [aria-pressed='true'] {
+  border-color: var(--color-accent-default);
+  background: var(--color-accent-subtle);
+}
+
+.attention {
+  margin-block-end: var(--space-5);
+}
+
+.attention ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention li {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-warning-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-subtle);
+}
+
+.attention li[data-level='danger'] {
+  border-inline-start-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
+.attention a,
+.lines a,
+.more a {
+  display: inline-block;
+  min-block-size: var(--space-6);
+  padding-block: var(--space-1);
+}
+
+.clear {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-success-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.card h2 {
+  margin: 0;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card.later {
+  border-style: dashed;
+}
+
+.big {
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.bars,
+.kinds,
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  margin-block-end: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: flex;
+  block-size: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-default);
+}
+
+.track span {
+  background: var(--color-accent-default);
+}
+
+.more {
+  margin-block-start: auto;
+}

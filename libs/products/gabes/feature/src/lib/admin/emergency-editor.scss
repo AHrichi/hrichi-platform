@@ -1,0 +1,60 @@
+:host {
+  max-inline-size: 64rem;
+}
+
+.back {
+  margin: 0 0 var(--space-3);
+}
+
+.back a {
+  display: inline-block;
+  min-block-size: var(--space-6);
+  padding-block: var(--space-1);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.item legend {
+  padding-inline: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.langs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+
+.langs .field {
+  margin: 0;
+}
+
+.langs input,
+.langs textarea {
+  inline-size: 100%;
+  max-inline-size: none;
+  font-size: var(--font-size-300);
+}
+
+.add {
+  margin: 0 0 var(--space-5);
+}
+
+.save {
+  margin-block-start: var(--space-4);
+}

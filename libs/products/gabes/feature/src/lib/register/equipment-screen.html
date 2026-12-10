@@ -1,0 +1,266 @@
+@let t = i18n.t();
+@let e = t.equipment;
+<h1>{{ e.title }}</h1>
+<p class="lead">{{ e.lead }}</p>
+
+<div class="toolbar">
+  <ah-segmented-control
+    [options]="filters()"
+    [value]="filter()"
+    (valueChange)="filter.set($event)"
+    [label]="e.show"
+  />
+  @if (session.can('equipment.manage') && !draft()) {
+    <button ahButton type="button" (click)="open(null)">{{ e.add }}</button>
+  }
+</div>
+
+<p class="message" role="status">{{ message() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="activity form" (submit)="save($event)" novalidate>
+    <h2>{{ d.id === null ? e.newTitle : e.editTitle(d.label) }}</h2>
+    <div class="posts">
+      <div class="field">
+        <label for="eq-kind">{{ e.kind }}</label>
+        <select id="eq-kind" (change)="setKind(value($event))">
+          @for (k of kinds; track k) {
+            <option [value]="k" [selected]="k === d.kind">
+              {{ e.kinds[k] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="eq-label">{{ e.label }}</label>
+        <input
+          id="eq-label"
+          type="text"
+          dir="ltr"
+          autocomplete="off"
+          [value]="d.label"
+          (input)="patch({ label: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="eq-activity">{{ e.activity }}</label>
+        <select
+          id="eq-activity"
+          (change)="patch({ activityId: value($event) || null })"
+        >
+          <option value="" [selected]="d.activityId === null">
+            {{ e.several }}
+          </option>
+          @for (a of activities(); track a.id) {
+            <option [value]="a.id" [selected]="a.id === d.activityId">
+              {{ a.name[i18n.lang()] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="eq-every">{{ e.every }}</label>
+        <input
+          id="eq-every"
+          type="text"
+          inputmode="numeric"
+          dir="ltr"
+          [value]="d.checkEveryDays"
+          (input)="patch({ checkEveryDays: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="eq-every-rides">{{ e.everyRides }}</label>
+        <input
+          id="eq-every-rides"
+          type="text"
+          inputmode="numeric"
+          dir="ltr"
+          [value]="d.checkEveryRides"
+          [attr.aria-invalid]="
+            problems().includes('bad-ride-interval') ? 'true' : null
+          "
+          (input)="patch({ checkEveryRides: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="eq-retire">{{ e.retire }}</label>
+        <input
+          id="eq-retire"
+          type="date"
+          dir="ltr"
+          [value]="d.retireOn"
+          (input)="patch({ retireOn: value($event) })"
+        />
+      </div>
+    </div>
+    @if (problems().length > 0) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ problemText(p) }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">{{ e.save }}</button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ e.cancel }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  <ul class="cards">
+    @for (row of rows(); track row.item.id) {
+      <li class="card" [attr.data-state]="row.status.state">
+        <article [attr.aria-labelledby]="'eq-' + row.item.id">
+          <div class="head">
+            <h2 [id]="'eq-' + row.item.id">
+              <span class="tag" dir="ltr">{{ row.item.label }}</span>
+              <!-- The space keeps "T-02 Trolley" two words for screen readers. -->
+              <span class="kind">{{ ' ' + e.kinds[row.item.kind] }}</span>
+            </h2>
+            <ah-badge [variant]="variant(row.status.state)" [dot]="true">
+              {{ e.states[row.status.state] }}
+            </ah-badge>
+          </div>
+          <p class="meta">{{ activityName(row.item.activityId) }}</p>
+          <ul class="facts">
+            @if (row.status.lastCheck; as last) {
+              <li>{{ e.lastCheck(i18n.day(checkDay(last.at))) }}</li>
+              @if (last.note) {
+                <li class="found">{{ last.note }}</li>
+              }
+            } @else {
+              <li>{{ e.neverChecked }}</li>
+            }
+            @if (
+              row.status.nextCheckOn &&
+              (row.status.state === 'ok' || row.status.state === 'check-due')
+            ) {
+              <li>{{ e.nextCheck(i18n.day(row.status.nextCheckOn)) }}</li>
+            }
+            @if (
+              row.item.checkEveryRides !== null &&
+              row.status.ridesSinceCheck !== null
+            ) {
+              <li>
+                {{
+                  e.ridesSince(
+                    i18n.num(row.status.ridesSinceCheck),
+                    i18n.num(row.item.checkEveryRides)
+                  )
+                }}
+              </li>
+            }
+            @if (row.item.retireOn) {
+              <li>{{ e.retireOn(i18n.day(row.item.retireOn)) }}</li>
+            }
+          </ul>
+
+          @if (checking()?.itemId === row.item.id) {
+            @let c = checking();
+            <form
+              class="check"
+              (submit)="saveCheck($event, row.item)"
+              novalidate
+            >
+              <fieldset>
+                <legend>{{ e.check(row.item.label) }}</legend>
+                <div class="choices">
+                  <label class="choice ok">
+                    <input
+                      type="radio"
+                      [name]="'eq-check-' + row.item.id"
+                      [checked]="c?.ok === true"
+                      (change)="setCheck({ ok: true })"
+                    />
+                    {{ e.ok }}
+                  </label>
+                  <label class="choice not-ok">
+                    <input
+                      type="radio"
+                      [name]="'eq-check-' + row.item.id"
+                      [checked]="c?.ok === false"
+                      (change)="setCheck({ ok: false })"
+                    />
+                    {{ e.notOk }}
+                  </label>
+                </div>
+                @if (c?.ok === false) {
+                  <label [for]="'eq-note-' + row.item.id">{{ e.note }}</label>
+                  <textarea
+                    [id]="'eq-note-' + row.item.id"
+                    rows="2"
+                    [value]="c?.note ?? ''"
+                    (input)="setCheck({ note: value($event) })"
+                  ></textarea>
+                }
+              </fieldset>
+              @if (checkProblem()) {
+                <p class="problem" role="alert">{{ checkProblem() }}</p>
+              }
+              <div class="actions">
+                <button ahButton type="submit" size="sm" [disabled]="busy()">
+                  {{ e.saveCheck }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="checking.set(null)"
+                >
+                  {{ e.cancel }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="actions">
+              @if (session.can('checks.record') && !row.item.retired) {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="startCheck(row.item)"
+                >
+                  {{ e.check(row.item.label) }}
+                </button>
+              }
+              @if (session.can('equipment.manage')) {
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="open(row.item)"
+                >
+                  {{ e.edit(row.item.label) }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="setRetired(row.item, !row.item.retired)"
+                >
+                  {{
+                    row.item.retired
+                      ? e.restoreItem(row.item.label)
+                      : e.retireItem(row.item.label)
+                  }}
+                </button>
+              }
+            </div>
+          }
+        </article>
+      </li>
+    } @empty {
+      <li class="empty">{{ e.empty }}</li>
+    }
+  </ul>
+}

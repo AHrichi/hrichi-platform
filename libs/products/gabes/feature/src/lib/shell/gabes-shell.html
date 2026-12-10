@@ -1,0 +1,194 @@
+@let t = i18n.t();
+<a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
+<header class="header">
+  <a class="brand" routerLink="/">
+    <ga-mark />
+    <span>{{ t.app.name }}</span>
+  </a>
+  @if (session.ready()) {
+    <nav class="nav" [attr.aria-label]="t.app.nav">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.board }}
+      </a>
+      <a
+        class="urgent"
+        routerLink="/emergency"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.emergency }}
+      </a>
+      <a
+        routerLink="/park"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.park }}
+      </a>
+      <a
+        routerLink="/forecast"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.forecast }}
+      </a>
+      <a
+        routerLink="/rides"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.rides }}
+      </a>
+      <a
+        routerLink="/equipment"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.equipment }}
+      </a>
+      <a
+        routerLink="/inspections"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.inspections }}
+      </a>
+      <a
+        routerLink="/qualifications"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.qualifications }}
+      </a>
+      <a
+        routerLink="/incidents"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.incidents }}
+      </a>
+      <a
+        routerLink="/screenings"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ t.app.screenings }}
+      </a>
+      @if (session.can('build.manage')) {
+        <a
+          routerLink="/build"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.build }}
+        </a>
+      }
+      @if (session.can('rota.manage')) {
+        <a
+          routerLink="/rota"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.rota }}
+        </a>
+      }
+      @if (session.can('activities.manage')) {
+        <a
+          routerLink="/admin/activities"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.activities }}
+        </a>
+        <a
+          routerLink="/admin/checklists"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.checklists }}
+        </a>
+      }
+      @if (session.can('staff.manage')) {
+        <a
+          routerLink="/admin/dashboard"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.dashboard }}
+        </a>
+        <a
+          routerLink="/admin/staff"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.staff }}
+        </a>
+        <a
+          routerLink="/admin/health"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.health }}
+        </a>
+        <a
+          routerLink="/admin/audit"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ t.app.audit }}
+        </a>
+      }
+    </nav>
+  } @else {
+    <span class="nav"></span>
+  }
+  @if (session.enabled && session.me(); as me) {
+    <div class="who">
+      <span>{{ t.app.signedInAs(me.fullName) }}</span>
+      <button ahButton="ghost" size="sm" type="button" (click)="signOut()">
+        {{ t.app.signOut }}
+      </button>
+    </div>
+  }
+  <ah-segmented-control
+    class="langs"
+    [options]="languages"
+    [value]="i18n.lang()"
+    (valueChange)="setLanguage($event)"
+    [label]="t.app.language"
+  />
+</header>
+@if (isDemo) {
+  <div class="demo">
+    <p>{{ t.app.demo }}</p>
+    @if (demoRemote) {
+      <label class="signal">
+        <input
+          type="checkbox"
+          [checked]="noSignal()"
+          (change)="toggleSignal($event)"
+        />
+        {{ t.app.noSignal }}
+      </label>
+    }
+  </div>
+}
+@if (signOutRefused()) {
+  <p class="waiting" role="alert">{{ t.app.sendFirst }}</p>
+}
+@if (pending() > 0) {
+  <div class="waiting" role="status">
+    <p>{{ t.app.waiting(i18n.num(pending())) }}</p>
+    <button ahButton="secondary" size="sm" type="button" (click)="sync.flush()">
+      {{ t.app.sendNow }}
+    </button>
+  </div>
+}
+<main id="gabes-main" class="main" tabindex="-1">
+  <router-outlet />
+</main>

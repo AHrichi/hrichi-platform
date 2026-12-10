@@ -26,6 +26,8 @@ const STRICT = [
   'apps/products/serracalc/**/*.scss',
   'libs/products/lasertag/**/*.scss',
   'apps/products/lasertag/**/*.scss',
+  'libs/products/gabes/**/*.scss',
+  'apps/products/gabes/**/*.scss',
   'libs/products/studytrack/**/*.scss',
   'apps/products/studytrack/**/*.scss',
 ];

@@ -1,0 +1,62 @@
+# Supabase CLI settings for local development of Gabes Adventure. Run the
+# CLI with `--workdir apps/products/gabes` (it reads this folder as its
+# `supabase/`); see README.md. Ports differ from Greenhouse's, so both
+# local stacks can run at once.
+
+project_id = "gabes-adventure"
+
+[api]
+enabled = true
+port = 54331
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54332
+shadow_port = 54340
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54333
+
+# The local mail catcher. Nothing is ever sent (ADR-0035), but the stack
+# starts it; this port keeps clear of Greenhouse's.
+[local_smtp]
+enabled = true
+port = 54334
+
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = true
+inspector_port = 8093
+
+# Staff accounts (see README): the gateway checks the caller's JWT first.
+[functions.staff-accounts]
+verify_jwt = true
+
+# The weather forecast (see README): staff only, MET Norway behind a cache.
+[functions.weather-forecast]
+verify_jwt = true
+
+[auth]
+enabled = true
+# The team app on workers.dev (ADR-0037), and its dev server.
+site_url = "https://product-gabes-ops.ahmed-hrichi.workers.dev"
+additional_redirect_urls = ["http://localhost:4317"]
+# Access tokens live 15 minutes (review §3.1). Rights are read from the
+# database on every request anyway; this bounds what a stolen token can do.
+jwt_expiry = 900
+# Nobody signs themselves up: the admin creates staff accounts (ADR-0035).
+enable_signup = false
+
+[auth.email]
+enabled = true
+enable_confirmations = false

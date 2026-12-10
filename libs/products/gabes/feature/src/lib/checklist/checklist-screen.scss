@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  max-inline-size: 44rem;
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-600);
+  font-weight: var(--font-weight-bold);
+}
+
+.lead,
+.empty {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.errors {
+  margin-block-end: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-subtle);
+}
+
+.errors p {
+  margin: 0;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+fieldset.invalid {
+  border-color: var(--color-danger-default);
+}
+
+legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Large targets for gloves and sun (WCAG 2.5.8). */
+.choice {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--space-8);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.choice:has(input:checked) {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ok:has(input:checked) {
+  border-color: var(--color-success-default);
+  background: var(--color-success-subtle);
+}
+
+.not-ok:has(input:checked) {
+  border-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
+.choice input {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  margin: 0;
+}
+
+.note-label {
+  font-weight: var(--font-weight-medium);
+}
+
+textarea {
+  inline-size: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font: inherit;
+}
+
+textarea[aria-invalid='true'] {
+  border-color: var(--color-danger-default);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

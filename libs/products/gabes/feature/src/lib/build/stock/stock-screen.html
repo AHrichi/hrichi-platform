@@ -1,0 +1,322 @@
+@let t = i18n.t();
+@let s = t.stock;
+@let l = t.library;
+<h1>{{ s.title }}</h1>
+<p class="lead">{{ s.lead }}</p>
+
+@if (store.stores().length === 0) {
+  <p class="rule">{{ s.noStores }}</p>
+}
+
+<div class="toolbar">
+  <form class="actions" (submit)="addStore($event)">
+    <div class="field">
+      <label for="st-new">{{ s.newStore }}</label>
+      <input
+        id="st-new"
+        type="text"
+        [placeholder]="s.storeName"
+        [value]="storeName()"
+        (input)="storeName.set(value($event))"
+      />
+    </div>
+    <button ahButton="secondary" type="submit">{{ t.common.add }}</button>
+  </form>
+  @if (!move() && store.stores().length > 0) {
+    <button ahButton type="button" (click)="startMove()">{{ s.record }}</button>
+  }
+</div>
+
+<p class="message" role="status">{{ message() }}</p>
+
+@if (move(); as m) {
+  <form class="panel" (submit)="saveMove($event)" novalidate>
+    <h2>{{ s.record }}</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="mv-item">{{ s.item }}</label>
+        <select
+          id="mv-item"
+          (change)="patch({ itemId: value($event), batchId: '' })"
+        >
+          <option value="" [selected]="!m.itemId">—</option>
+          @for (it of liveItems(); track it.id) {
+            <option [value]="it.id" [selected]="it.id === m.itemId">
+              {{ i18n.local(it.name) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="mv-kind">{{ s.kind }}</label>
+        <select id="mv-kind" (change)="patch({ kind: $any(value($event)) })">
+          @for (k of kinds; track k) {
+            <option [value]="k" [selected]="k === m.kind">
+              {{ s.kinds[k] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="mv-qty">
+          {{ s.quantity }}
+          @if (item(); as it) {
+            ({{ l.units[it.unit] }})
+          }
+        </label>
+        <input
+          id="mv-qty"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          [value]="m.quantity"
+          [attr.aria-invalid]="problems().includes('bad-quantity') || null"
+          (input)="patch({ quantity: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="mv-store">{{ s.store }}</label>
+        <select id="mv-store" (change)="patch({ storeId: value($event) })">
+          @for (st of store.stores(); track st.id) {
+            <option [value]="st.id" [selected]="st.id === m.storeId">
+              {{ st.name }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (m.kind === 'moved') {
+        <div class="field">
+          <label for="mv-to">{{ s.toStore }}</label>
+          <select id="mv-to" (change)="patch({ toStoreId: value($event) })">
+            <option value="" [selected]="!m.toStoreId">—</option>
+            @for (st of store.stores(); track st.id) {
+              <option [value]="st.id" [selected]="st.id === m.toStoreId">
+                {{ st.name }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      @if (m.kind === 'issued' || m.kind === 'returned') {
+        <div class="field">
+          <label for="mv-el">{{ s.element }}</label>
+          <select id="mv-el" (change)="patch({ elementId: value($event) })">
+            <option value="" [selected]="!m.elementId">—</option>
+            @for (e of store.elements(); track e.id) {
+              <option [value]="e.id" [selected]="e.id === m.elementId">
+                {{ e.code }} {{ e.name }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      @if (item()?.tracksBatches || item()?.isReel) {
+        <div class="field">
+          <label for="mv-batch">{{ s.batch }}</label>
+          <select id="mv-batch" (change)="patch({ batchId: value($event) })">
+            <option value="" [selected]="!m.batchId">—</option>
+            @for (b of batches(); track b.id) {
+              <option [value]="b.id" [selected]="b.id === m.batchId">
+                {{ b.code }} · {{ i18n.day(b.receivedOn) }}
+                @if (left(b); as rest) {
+                  · {{ s.reelLeft(i18n.n(rest, 1)) }}
+                }
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="mv-note">{{ s.note }}</label>
+        <input
+          id="mv-note"
+          type="text"
+          [value]="m.note"
+          (input)="patch({ note: value($event) })"
+        />
+      </div>
+    </div>
+
+    @if ((item()?.tracksBatches || item()?.isReel) && m.kind === 'received') {
+      @if (batch(); as b) {
+        <fieldset class="panel">
+          <legend>{{ s.newBatch }}</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="bt-code">{{ s.batchCode }}</label>
+              <input
+                id="bt-code"
+                type="text"
+                dir="ltr"
+                [value]="b.code"
+                (input)="patchBatch({ code: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="bt-sup">{{ s.supplier }}</label>
+              <input
+                id="bt-sup"
+                type="text"
+                [value]="b.supplier"
+                (input)="patchBatch({ supplier: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="bt-on">{{ s.receivedOn }}</label>
+              <input
+                id="bt-on"
+                type="date"
+                dir="ltr"
+                [value]="b.receivedOn"
+                (input)="patchBatch({ receivedOn: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="bt-cert">{{ s.certificate }}</label>
+              <input
+                id="bt-cert"
+                type="text"
+                dir="ltr"
+                [value]="b.certificate"
+                (input)="patchBatch({ certificate: value($event) })"
+              />
+            </div>
+            @if (item()?.isReel) {
+              <div class="field">
+                <label for="bt-len">{{ s.startLength }}</label>
+                <input
+                  id="bt-len"
+                  type="text"
+                  inputmode="decimal"
+                  dir="ltr"
+                  [value]="b.startLengthM"
+                  (input)="patchBatch({ startLengthM: value($event) })"
+                />
+              </div>
+            }
+          </div>
+          @if (batchProblem()) {
+            <p class="problem" role="alert">{{ t.common.failed }}</p>
+          }
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="saveBatch($event)"
+            >
+              {{ t.common.save }}
+            </button>
+            <button ahButton="ghost" type="button" (click)="batch.set(null)">
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        </fieldset>
+      } @else {
+        <button ahButton="secondary" type="button" (click)="startBatch()">
+          {{ s.newBatch }}
+        </button>
+      }
+    }
+
+    @if (warnOverdraw()) {
+      <p class="rule" role="status">{{ s.overdraw }}</p>
+    }
+    @if (problems().length > 0) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ s.problems[p] }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button ahButton type="submit">{{ t.common.save }}</button>
+      <button ahButton="ghost" type="button" (click)="move.set(null)">
+        {{ t.common.cancel }}
+      </button>
+    </div>
+  </form>
+}
+
+<h2>{{ s.shopping }}</h2>
+@if (store.shopping().length === 0) {
+  <p class="muted">{{ s.shoppingNone }}</p>
+} @else {
+  <ul class="facts">
+    @for (line of store.shopping(); track line.item.id) {
+      <li>
+        <a [routerLink]="['/build/library', line.item.id]">{{
+          i18n.local(line.item.name)
+        }}</a>
+        — {{ s.short(i18n.n(line.short, 2) + ' ' + l.units[line.item.unit]) }}
+      </li>
+    }
+  </ul>
+}
+
+<h2>{{ s.levels }}</h2>
+@if (stocked().length > 0) {
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ s.item }}</th>
+          @for (st of store.stores(); track st.id) {
+            <th scope="col" class="num">{{ st.name }}</th>
+          }
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of stocked(); track r.item.id) {
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/build/library', r.item.id]">{{
+                i18n.local(r.item.name)
+              }}</a>
+            </th>
+            @for (st of store.stores(); track st.id) {
+              <td class="num" [class.negative]="at(st.id, r.item.id) < 0">
+                {{ i18n.n(at(st.id, r.item.id), 2) }}
+              </td>
+            }
+            <td>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="startMove(r.item.id)"
+              >
+                {{ s.record }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<h2>{{ s.history }}</h2>
+@if (history().length === 0) {
+  <p class="muted">{{ s.noHistory }}</p>
+} @else {
+  <ul class="facts">
+    @for (m of history(); track m.id) {
+      <li>
+        {{ i18n.day(m.at.slice(0, 10)) }} {{ i18n.app.time(m.at) }} ·
+        {{ s.kinds[m.kind] }} · {{ name(m.itemId) }} ·
+        {{ i18n.n(m.quantity, 2) }} ·
+        {{ storeLabel(m.storeId) }}
+        @if (m.toStoreId) {
+          → {{ storeLabel(m.toStoreId) }}
+        }
+        @if (m.elementId) {
+          · {{ elementLabel(m.elementId) }}
+        }
+        @if (m.note) {
+          · {{ m.note }}
+        }
+      </li>
+    }
+  </ul>
+}

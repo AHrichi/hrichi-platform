@@ -1,0 +1,156 @@
+@let t = i18n.t();
+@let h = t.health;
+<h1>{{ h.title }}</h1>
+<p class="lead">{{ h.lead }}</p>
+
+<p class="summary" [attr.data-level]="overall()" role="status">
+  {{ h.summary[overall()] }}
+</p>
+
+<p class="toolbar">
+  <button
+    ahButton="secondary"
+    size="sm"
+    type="button"
+    [disabled]="loading()"
+    (click)="again()"
+  >
+    {{ h.refresh }}
+  </button>
+</p>
+
+<section aria-labelledby="health-server">
+  <h2 id="health-server">{{ h.server }}</h2>
+  @if (!session.can('staff.manage')) {
+    <p class="meta">{{ h.ownerOnly }}</p>
+  } @else {
+    @if (failure()) {
+      <p class="problem" role="alert">{{ failure() }}</p>
+    }
+    @if (server(); as s) {
+      <ul class="rows">
+        <li [attr.data-level]="backup()">
+          <div class="head">
+            <h3>{{ h.backup }}</h3>
+            @if (backup(); as level) {
+              <ah-badge [variant]="variant(level)" [dot]="true">{{
+                h.levels[level]
+              }}</ah-badge>
+            }
+          </div>
+          @if (s.lastBackup; as last) {
+            <p>
+              {{ h.backupAt(moment(last.finishedAt), size(last.sizeBytes)) }}
+            </p>
+            @if (backup() === 'warning') {
+              <p class="meta">{{ h.backupLate }}</p>
+            } @else if (backup() === 'danger') {
+              <p class="meta">{{ h.backupOld }}</p>
+            }
+          } @else {
+            <p>{{ h.noBackup }}</p>
+          }
+        </li>
+        @for (m of meters(); track m.key) {
+          <li [attr.data-level]="m.level">
+            <div class="head">
+              <h3>{{ h[m.key] }}</h3>
+              <ah-badge [variant]="variant(m.level)" [dot]="true">{{
+                h.levels[m.level]
+              }}</ah-badge>
+            </div>
+            <p>{{ usedText(m) }}</p>
+            <div class="meter" aria-hidden="true">
+              <span [style.inline-size.%]="percent(m)"></span>
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="meta">{{ h.freePlans }}</p>
+    } @else if (loading()) {
+      <p>{{ t.board.loading }}</p>
+    }
+  }
+</section>
+
+@if (session.can('staff.manage') && errors(); as groups) {
+  <section aria-labelledby="health-errors">
+    <h2 id="health-errors">{{ h.errors }}</h2>
+    @if (groups.length === 0) {
+      <p class="meta">{{ h.noErrors }}</p>
+    } @else {
+      <ul class="errors">
+        @for (g of groups; track g.fingerprint) {
+          <li>
+            <p>
+              <strong
+                ><bdi>{{ g.name }}: {{ g.message }}</bdi></strong
+              >
+            </p>
+            <p class="meta">
+              {{ h.errorCount(i18n.num(g.count), moment(g.lastAt)) }}
+            </p>
+            <p class="meta">
+              {{ h.errorWhere(g.route, i18n.list(g.devices)) }}
+            </p>
+            @if (g.builds.length > 0) {
+              <p class="meta">
+                {{ h.errorBuilds(isolated(g.builds)) }}
+              </p>
+            }
+            @if (g.stack) {
+              <details>
+                <summary>{{ h.errorDetails }}</summary>
+                <pre dir="ltr">{{ g.stack }}</pre>
+              </details>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <p class="meta">{{ h.errorsPrivate }}</p>
+  </section>
+}
+
+<section aria-labelledby="health-phone">
+  <h2 id="health-phone">{{ h.phone }}</h2>
+  @let q = sync.queue();
+  <ul class="rows">
+    <li [attr.data-level]="phone()">
+      <div class="head">
+        <ah-badge [variant]="variant(phone())" [dot]="true">{{
+          h.levels[phone()]
+        }}</ah-badge>
+      </div>
+      @if (q.pending === 0 && q.refused === 0) {
+        <p>{{ h.nothingWaiting }}</p>
+      }
+      <p class="meta">{{ h.thisBuild(isolated([build])) }}</p>
+      @if (q.pending > 0 && q.oldestPendingAt) {
+        <p>{{ h.waiting(i18n.num(q.pending), moment(q.oldestPendingAt)) }}</p>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="sync.flush()"
+        >
+          {{ h.sendNow }}
+        </button>
+      }
+      @if (q.refused > 0) {
+        <p>{{ h.refused(i18n.num(q.refused)) }}</p>
+        <ul class="refused">
+          @for (r of refused(); track r.id) {
+            <li>
+              <strong>{{ h.kinds[r.kind] }}</strong> ·
+              {{ h.savedAt(moment(r.savedAt)) }}
+              @if (r.error) {
+                <br /><bdi class="why">{{ r.error }}</bdi>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </li>
+  </ul>
+</section>

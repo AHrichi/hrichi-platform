@@ -1,0 +1,156 @@
+{
+  "name": "product-gabes-ops",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "ah",
+  "sourceRoot": "apps/products/gabes/ops/src",
+  "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
+  "// targets": "Deployed to workers.dev until the venue's domain exists (ADR-0035, ADR-0037); the deploy allows the Supabase origin in the CSP.",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["esbuild"],
+      "outputs": ["{workspaceRoot}/dist/apps/products/gabes/ops"],
+      "defaultConfiguration": "production",
+      "options": {
+        "command": "node tools/scripts/stamp-build.mjs dist/apps/products/gabes/ops/browser && ngsw-config dist/apps/products/gabes/ops/browser apps/products/gabes/ops/ngsw-config.json /"
+      },
+      "configurations": {
+        "production": {},
+        "development": {
+          "command": "echo Service worker is disabled in development builds"
+        },
+        "local": {},
+        "demo": {}
+      }
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "configurations": {
+        "production": {
+          "buildTarget": "product-gabes-ops:esbuild:production"
+        },
+        "development": {
+          "buildTarget": "product-gabes-ops:esbuild:development"
+        },
+        "local": {
+          "buildTarget": "product-gabes-ops:esbuild:local"
+        }
+      },
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4317
+      }
+    },
+    "esbuild": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/products/gabes/ops",
+        "browser": "apps/products/gabes/ops/src/main.ts",
+        "tsConfig": "apps/products/gabes/ops/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/products/gabes/ops/public"
+          }
+        ],
+        "styles": [
+          "node_modules/@fontsource-variable/inter/index.css",
+          "libs/design-system/tokens/src/generated/tokens.css",
+          "libs/design-system/ui/src/styles/index.scss",
+          "apps/products/gabes/ops/src/styles.scss"
+        ],
+        "index": {
+          "input": "apps/products/gabes/ops/src/index.html",
+          "preloadInitial": true
+        }
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/ops/src/environments/environment.ts",
+              "with": "apps/products/gabes/ops/src/environments/environment.production.ts"
+            }
+          ]
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        },
+        "local": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/ops/src/environments/environment.ts",
+              "with": "apps/products/gabes/ops/src/environments/environment.local.ts"
+            }
+          ]
+        },
+        "demo": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "2mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "35kb",
+              "maximumError": "50kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/products/gabes/ops/ngsw-config.json"
+        }
+      }
+    },
+    "deploy": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --connect https://jhnvdtigogfztcxkbldj.supabase.co",
+          "wrangler deploy --config apps/products/gabes/ops/wrangler.jsonc"
+        ],
+        "parallel": false
+      },
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs"
+      ]
+    }
+  }
+}

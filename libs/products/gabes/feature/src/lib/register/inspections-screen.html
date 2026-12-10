@@ -1,0 +1,264 @@
+@let t = i18n.t();
+@let n = t.inspections;
+@let lang = i18n.lang();
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+@if (session.can('inspections.manage') && !draft()) {
+  <div class="toolbar">
+    <button ahButton type="button" (click)="open(null)">{{ n.add }}</button>
+  </div>
+}
+
+<p class="message" role="status">{{ message() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="activity form" (submit)="save($event)" novalidate>
+    <h2>
+      {{
+        d.id === null ? n.newTitle : n.editTitle(d.title[lang] || d.title.en)
+      }}
+    </h2>
+    <div class="posts">
+      <div class="field">
+        <label for="plan-kind">{{ n.kind }}</label>
+        <select id="plan-kind" (change)="setKind(value($event))">
+          @for (k of kinds; track k) {
+            <option [value]="k" [selected]="k === d.kind">
+              {{ n.kinds[k] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="plan-covers">{{ n.covers }}</label>
+        <select
+          id="plan-covers"
+          (change)="patch({ activityId: value($event) || null })"
+        >
+          <option value="" [selected]="d.activityId === null">
+            {{ n.wholePark }}
+          </option>
+          @for (a of activities(); track a.id) {
+            <option [value]="a.id" [selected]="a.id === d.activityId">
+              {{ a.name[lang] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="plan-every">{{ n.everyDays }}</label>
+        <input
+          id="plan-every"
+          type="text"
+          inputmode="numeric"
+          dir="ltr"
+          [value]="d.everyDays"
+          (input)="patch({ everyDays: value($event) })"
+        />
+      </div>
+    </div>
+    <fieldset class="names">
+      <legend>{{ n.name }}</legend>
+      <div class="posts">
+        @for (f of titleFields; track f.lang) {
+          <div class="field">
+            <label [for]="'plan-title-' + f.lang">{{
+              fieldLabel(f.lang)
+            }}</label>
+            <input
+              type="text"
+              [id]="'plan-title-' + f.lang"
+              [attr.lang]="f.lang"
+              [attr.dir]="f.dir"
+              [value]="d.title[f.lang]"
+              (input)="setTitle(f.lang, value($event))"
+            />
+          </div>
+        }
+      </div>
+    </fieldset>
+    <label class="check-row">
+      <input
+        type="checkbox"
+        [checked]="d.external"
+        (change)="patch({ external: checked($event) })"
+      />
+      {{ n.externalLabel }}
+    </label>
+    <label class="check-row">
+      <input
+        type="checkbox"
+        [checked]="d.blocksOpening"
+        (change)="patch({ blocksOpening: checked($event) })"
+      />
+      {{ n.blocksLabel }}
+    </label>
+    @if (problems().length > 0) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ problemText(p) }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ n.cancel }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  <ul class="cards">
+    @for (row of rows(); track row.plan.id) {
+      <li class="card" [attr.data-state]="row.status.state">
+        <article [attr.aria-labelledby]="'plan-' + row.plan.id">
+          <div class="head">
+            <h2 [id]="'plan-' + row.plan.id">{{ title(row.plan) }}</h2>
+            <ah-badge [variant]="variant(row.status.state)" [dot]="true">
+              {{ n.states[row.status.state] }}
+            </ah-badge>
+          </div>
+          <p class="meta">
+            {{ n.kinds[row.plan.kind] }} · {{ covers(row.plan.activityId) }}
+          </p>
+          <ul class="facts">
+            <li>
+              {{ n.every(i18n.num(row.plan.everyDays)) }} ·
+              {{ row.plan.external ? n.external : n.internal }}
+            </li>
+            @if (row.plan.blocksOpening) {
+              <li>{{ n.blocks }}</li>
+            }
+            @if (row.status.last; as last) {
+              <li>
+                {{ n.lastDone(i18n.day(last.doneOn)) }}
+                @if (last.inspector) {
+                  {{ n.by(last.inspector) }}
+                }
+                @if (last.reportRef) {
+                  · <span dir="ltr">{{ last.reportRef }}</span>
+                }
+              </li>
+            }
+            @if (row.status.nextDueOn) {
+              <li>{{ n.nextDue(i18n.day(row.status.nextDueOn)) }}</li>
+            }
+          </ul>
+
+          @if (recording()?.planId === row.plan.id) {
+            @let r = recording();
+            <form
+              class="check"
+              (submit)="saveRecord($event, row.plan)"
+              novalidate
+            >
+              <fieldset>
+                <legend>{{ n.record(title(row.plan)) }}</legend>
+                <label [for]="'rec-date-' + row.plan.id">{{ n.doneOn }}</label>
+                <input
+                  type="date"
+                  dir="ltr"
+                  [id]="'rec-date-' + row.plan.id"
+                  [value]="r?.doneOn ?? ''"
+                  (input)="setRecord({ doneOn: value($event) })"
+                />
+                @if (row.plan.external) {
+                  <label [for]="'rec-who-' + row.plan.id">{{
+                    n.inspector
+                  }}</label>
+                  <input
+                    type="text"
+                    [id]="'rec-who-' + row.plan.id"
+                    [value]="r?.inspector ?? ''"
+                    (input)="setRecord({ inspector: value($event) })"
+                  />
+                }
+                <span class="legend-like">{{ n.result }}</span>
+                <div class="choices">
+                  <label class="choice ok">
+                    <input
+                      type="radio"
+                      [name]="'rec-result-' + row.plan.id"
+                      [checked]="r?.passed === true"
+                      (change)="setRecord({ passed: true })"
+                    />
+                    {{ n.passed }}
+                  </label>
+                  <label class="choice not-ok">
+                    <input
+                      type="radio"
+                      [name]="'rec-result-' + row.plan.id"
+                      [checked]="r?.passed === false"
+                      (change)="setRecord({ passed: false })"
+                    />
+                    {{ n.failedResult }}
+                  </label>
+                </div>
+                <label [for]="'rec-note-' + row.plan.id">{{ n.note }}</label>
+                <textarea
+                  rows="2"
+                  [id]="'rec-note-' + row.plan.id"
+                  [value]="r?.note ?? ''"
+                  (input)="setRecord({ note: value($event) })"
+                ></textarea>
+                <label [for]="'rec-ref-' + row.plan.id">{{
+                  n.reportRef
+                }}</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  [id]="'rec-ref-' + row.plan.id"
+                  [value]="r?.reportRef ?? ''"
+                  (input)="setRecord({ reportRef: value($event) })"
+                />
+              </fieldset>
+              @if (recordProblem()) {
+                <p class="problem" role="alert">{{ recordProblem() }}</p>
+              }
+              <div class="actions">
+                <button ahButton type="submit" size="sm" [disabled]="busy()">
+                  {{ n.saveRecord }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="recording.set(null)"
+                >
+                  {{ n.cancel }}
+                </button>
+              </div>
+            </form>
+          } @else if (session.can('inspections.manage')) {
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="startRecord(row.plan)"
+              >
+                {{ n.record(title(row.plan)) }}
+              </button>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="open(row.plan)"
+              >
+                {{ n.edit(title(row.plan)) }}
+              </button>
+            </div>
+          }
+        </article>
+      </li>
+    }
+  </ul>
+}

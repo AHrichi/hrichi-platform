@@ -1,0 +1,175 @@
+:host {
+  max-inline-size: 52rem;
+}
+
+.form .names {
+  border-radius: var(--radius-md);
+}
+
+.form .names[aria-invalid='true'] {
+  border-color: var(--color-danger-default);
+}
+
+.form .names legend {
+  font-weight: var(--font-weight-medium);
+}
+
+.form .field {
+  margin: 0;
+}
+
+.wide input:not([type='checkbox']),
+.wide textarea {
+  inline-size: 100%;
+  max-inline-size: none;
+  font-size: var(--font-size-300);
+}
+
+input[type='datetime-local'] {
+  max-inline-size: 16rem;
+  font-size: var(--font-size-300);
+}
+
+.wide .file {
+  padding-block: var(--space-2);
+  border-style: dashed;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.choice[data-kind='injury']:has(input:checked) {
+  border-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
+.choice[data-kind='near-miss']:has(input:checked),
+.choice[data-kind='equipment']:has(input:checked) {
+  border-color: var(--color-warning-default);
+  background: var(--color-warning-subtle);
+}
+
+.choice[data-kind='other']:has(input:checked) {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-raised);
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.photos img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  text-align: center;
+}
+
+.said {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.card[data-state='injury'] article {
+  border-inline-start-color: var(--color-danger-default);
+}
+
+.card[data-state='near-miss'] article,
+.card[data-state='equipment'] article {
+  border-inline-start-color: var(--color-warning-default);
+}
+
+.card[data-state='waiting'] article {
+  border-inline-start-color: var(--color-info-default);
+  border-style: dashed;
+}
+
+.card[data-state='closed'] article {
+  color: var(--color-text-muted);
+}
+
+.card h2 a {
+  color: inherit;
+}
+
+.back {
+  margin: 0 0 var(--space-3);
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.report h1 {
+  margin: 0;
+}
+
+.follow-ups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.follow-ups h2 {
+  margin: 0;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  padding: var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

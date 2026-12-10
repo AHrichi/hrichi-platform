@@ -1,0 +1,98 @@
+@let t = i18n.t();
+@let r = t.rides;
+@let lang = i18n.lang();
+<h1>{{ r.title }}</h1>
+<p class="lead">{{ r.lead }}</p>
+
+<p class="toolbar">
+  <button
+    ahButton="secondary"
+    size="sm"
+    type="button"
+    [disabled]="loading()"
+    (click)="load()"
+  >
+    {{ r.refresh }}
+  </button>
+</p>
+
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (month(); as m) {
+  <section aria-labelledby="rides-month">
+    <h2 id="rides-month">{{ r.last30 }}</h2>
+    @if (m.total === 0) {
+      <p class="meta">{{ r.none }}</p>
+    } @else {
+      <ul class="shares">
+        @for (a of m.activities; track a.id) {
+          @let total = m.activityTotal(a.id);
+          <li>
+            <div class="head">
+              <strong>{{ a.name[lang] }}</strong>
+              <span>{{ share(total, m.total) }}</span>
+            </div>
+            <div class="track" aria-hidden="true">
+              <span [style.inline-size.%]="bar(total)"></span>
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="meta">{{ r.total }}: {{ i18n.num(m.total) }}</p>
+    }
+  </section>
+}
+
+@if (fortnight(); as f) {
+  <section aria-labelledby="rides-days">
+    <h2 id="rides-days">{{ r.last14 }}</h2>
+    @if (f.total === 0) {
+      <p class="meta">{{ r.none }}</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">
+            {{
+              r.caption
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ r.day }}</th>
+              @for (a of f.activities; track a.id) {
+                <th scope="col">{{ a.name[lang] }}</th>
+              }
+              <th scope="col">{{ r.total }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of f.days; track day) {
+              <tr>
+                <th scope="row">
+                  <abbr [title]="dayName(day)">{{ dayLabel(day) }}</abbr>
+                </th>
+                @for (a of f.activities; track a.id) {
+                  <td>{{ i18n.num(f.rides(day, a.id)) }}</td>
+                }
+                <td class="sum">{{ i18n.num(f.dayTotal(day)) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">{{ r.total }}</th>
+              @for (a of f.activities; track a.id) {
+                <td>{{ i18n.num(f.activityTotal(a.id)) }}</td>
+              }
+              <td class="sum">{{ i18n.num(f.total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (loading()) {
+  <p class="meta">{{ r.loading }}</p>
+}

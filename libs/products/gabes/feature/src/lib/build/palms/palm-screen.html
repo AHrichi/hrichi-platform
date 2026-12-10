@@ -1,0 +1,319 @@
+@let t = i18n.t();
+@let p = t.palms;
+<p>
+  <a routerLink="/build/palms">← {{ t.nav.palms }}</a>
+</p>
+@if (palm(); as palm) {
+  @if (editing()) {
+    <ga-palm-editor [palm]="palm" (done)="editing.set(false)" />
+  } @else {
+    <div class="head">
+      <h1 class="code">{{ palm.code }}</h1>
+      @if (view(); as v) {
+        <ah-badge [variant]="tone[v.status.state]" [dot]="true">
+          {{ p.states[v.status.state] }}
+        </ah-badge>
+      }
+    </div>
+    <p class="rule">{{ p.rule }}</p>
+
+    <section class="panel">
+      <ul class="facts">
+        @if (palm.species) {
+          <li dir="ltr">
+            <em>{{ palm.species }}</em>
+          </li>
+        }
+        <li>
+          {{ p.height }}:
+          {{
+            palm.heightM === null ? t.common.notSet : i18n.n(palm.heightM, 1)
+          }}
+        </li>
+        <li>
+          {{ p.circBase }}:
+          @if (palm.circumferenceBaseCm !== null) {
+            {{ i18n.n(palm.circumferenceBaseCm, 0) }}
+            ({{ p.diameter(diameter(palm.circumferenceBaseCm)) }})
+          } @else {
+            {{ t.common.notSet }}
+          }
+        </li>
+        <li>
+          {{ p.circAttach }}:
+          @if (palm.circumferenceAttachCm !== null) {
+            {{ i18n.n(palm.circumferenceAttachCm, 0) }}
+            ({{ p.diameter(diameter(palm.circumferenceAttachCm)) }})
+          } @else {
+            {{ t.common.notSet }}
+          }
+        </li>
+        <li>
+          {{ p.attachHeight }}:
+          {{
+            palm.attachHeightM === null
+              ? t.common.notSet
+              : i18n.n(palm.attachHeightM, 1)
+          }}
+        </li>
+        <li>
+          {{ p.lean }}:
+          {{
+            palm.leanDeg === null ? t.common.notSet : i18n.n(palm.leanDeg, 1)
+          }}
+          @if (palm.leanTowardDeg !== null) {
+            · {{ p.leanToward }} {{ toward(palm.leanTowardDeg) }}
+          }
+        </li>
+        <li>{{ p.crown }}: {{ p.crowns[palm.crown] }}</li>
+        @if (palm.defects.length > 0) {
+          <li>
+            {{ p.defects }}:
+            {{ defectList(palm.defects) }}
+          </li>
+        }
+        @if (palm.note) {
+          <li>{{ palm.note }}</li>
+        }
+      </ul>
+      <ga-build-photos [ids]="palm.photoIds" [editable]="false" />
+      <div class="actions">
+        <button ahButton="ghost" type="button" (click)="editing.set(true)">
+          {{ t.common.edit }}
+        </button>
+      </div>
+    </section>
+
+    @if (view(); as v) {
+      <section class="panel">
+        <h2>{{ p.pull }}</h2>
+        @if (v.pull.loads.length === 0) {
+          <p class="muted">{{ p.noLoads }}</p>
+        } @else {
+          <ul class="result">
+            <li>
+              {{
+                p.horizontal(
+                  i18n.n(v.pull.horizontalKn, 1),
+                  toward(v.pull.towardDeg)
+                )
+              }}
+            </li>
+            <li>{{ p.down(i18n.n(v.pull.downKn, 1)) }}</li>
+            <li>{{ p.moment(i18n.n(v.pull.baseMomentKnm, 1)) }}</li>
+            <li>{{ p.largest(i18n.n(v.pull.largestKn, 1)) }}</li>
+          </ul>
+          <ul class="facts">
+            @for (l of loads(); track l.id) {
+              <li>
+                {{ p.loadFrom(elementCode(l.elementId), i18n.n(l.forceKn, 1)) }}
+              </li>
+            }
+          </ul>
+        }
+        @if (elementsOn().length > 0) {
+          <p>
+            {{ t.nav.elements }}:
+            {{ elementCodes() }}
+          </p>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>{{ p.flagsTitle }}</h2>
+        @if (v.flags.length === 0) {
+          <p class="muted">{{ p.noFlags }}</p>
+        } @else {
+          <ul class="facts">
+            @for (f of v.flags; track f) {
+              <li>{{ p.flags[f] }}</li>
+            }
+          </ul>
+        }
+        @if (advice(); as ctx) {
+          <ga-advice-panel [context]="ctx" [tryable]="tryable" />
+        }
+      </section>
+    }
+
+    <section class="panel">
+      <h2>{{ p.pullTests }}</h2>
+      @for (row of tests(); track row.test.id) {
+        <p>
+          {{ i18n.day(row.test.on) }} · {{ row.test.tester }}
+          @if (row.fit; as fit) {
+            · {{ p.fit(i18n.n(fit.slope, 3), i18n.n(fit.r2, 2)) }}
+          }
+        </p>
+      }
+      @if (test(); as d) {
+        <form (submit)="saveTest($event)" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="pt-on">{{ p.testOn }}</label>
+              <input
+                id="pt-on"
+                type="date"
+                dir="ltr"
+                [value]="d.on"
+                (input)="patchTest({ on: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="pt-by">{{ p.testBy }}</label>
+              <input
+                id="pt-by"
+                type="text"
+                [value]="d.by"
+                (input)="patchTest({ by: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="pt-h">{{ p.ropeHeight }}</label>
+              <input
+                id="pt-h"
+                type="text"
+                inputmode="decimal"
+                dir="ltr"
+                [value]="d.ropeHeight"
+                (input)="patchTest({ ropeHeight: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="pt-to">{{ p.testToward }}</label>
+              <input
+                id="pt-to"
+                type="text"
+                inputmode="decimal"
+                dir="ltr"
+                [value]="d.toward"
+                (input)="patchTest({ toward: value($event) })"
+              />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pt-steps">{{ p.steps }}</label>
+            <textarea
+              id="pt-steps"
+              dir="ltr"
+              [value]="d.steps"
+              (input)="patchTest({ steps: value($event) })"
+            ></textarea>
+          </div>
+          @if (testBad()) {
+            <p class="problem" role="alert">{{ p.stepsBad }}</p>
+          }
+          <div class="actions">
+            <button ahButton type="submit">{{ t.common.save }}</button>
+            <button ahButton="ghost" type="button" (click)="test.set(null)">
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button ahButton="secondary" type="button" (click)="startTest()">
+          {{ p.newPullTest }}
+        </button>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>{{ p.signOff }}</h2>
+      @if (signOff(); as s) {
+        <p>{{ p.signedBy(s.name, s.qualification, i18n.day(s.on)) }}</p>
+        <p>
+          {{
+            p.acceptedUpTo(
+              i18n.n(s.acceptedLoadKn, 1),
+              i18n.day(s.nextAssessmentOn)
+            )
+          }}
+        </p>
+        @if (s.note) {
+          <p class="muted">{{ s.note }}</p>
+        }
+        <button ahButton="ghost" type="button" (click)="withdraw()">
+          {{ p.withdraw }}
+        </button>
+      }
+      @if (sign(); as d) {
+        <form (submit)="saveSign($event)" novalidate>
+          <div class="grid">
+            <div class="field">
+              <label for="so-name">{{ p.signName }}</label>
+              <input
+                id="so-name"
+                type="text"
+                [value]="d.name"
+                (input)="patchSign({ name: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="so-q">{{ p.signQualification }}</label>
+              <input
+                id="so-q"
+                type="text"
+                [value]="d.qualification"
+                (input)="patchSign({ qualification: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="so-on">{{ p.signOn }}</label>
+              <input
+                id="so-on"
+                type="date"
+                dir="ltr"
+                [value]="d.on"
+                (input)="patchSign({ on: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="so-kn">{{ p.accepted }}</label>
+              <input
+                id="so-kn"
+                type="text"
+                inputmode="decimal"
+                dir="ltr"
+                [value]="d.accepted"
+                (input)="patchSign({ accepted: value($event) })"
+              />
+            </div>
+            <div class="field">
+              <label for="so-next">{{ p.nextAssessment }}</label>
+              <input
+                id="so-next"
+                type="date"
+                dir="ltr"
+                [value]="d.next"
+                (input)="patchSign({ next: value($event) })"
+              />
+            </div>
+          </div>
+          <div class="field">
+            <label for="so-note">{{ p.note }}</label>
+            <textarea
+              id="so-note"
+              [value]="d.note"
+              (input)="patchSign({ note: value($event) })"
+            ></textarea>
+          </div>
+          @if (signBad()) {
+            <p class="problem" role="alert">{{ p.signProblem }}</p>
+          }
+          <div class="actions">
+            <button ahButton type="submit">{{ t.common.save }}</button>
+            <button ahButton="ghost" type="button" (click)="sign.set(null)">
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button ahButton="secondary" type="button" (click)="startSign()">
+          {{ p.newSignOff }}
+        </button>
+      }
+    </section>
+  }
+} @else if (store.loaded()) {
+  <p>{{ p.none }}</p>
+}

@@ -1,0 +1,110 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+<h1>{{ t.admin.title }}</h1>
+<p class="lead">{{ t.admin.lead }}</p>
+@if (board.isDemo) {
+  <p class="placeholder">{{ t.admin.placeholder }}</p>
+}
+
+@if (!board.loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  <div class="pickers">
+    <div class="field">
+      <label for="checklist-activity">{{ t.admin.activity }}</label>
+      <select
+        id="checklist-activity"
+        [value]="activityId()"
+        (change)="pick($event)"
+      >
+        @for (activity of board.activities(); track activity.id) {
+          <option
+            [value]="activity.id"
+            [selected]="activity.id === activityId()"
+          >
+            {{ activity.name[lang] }}
+          </option>
+        }
+      </select>
+    </div>
+    <ah-segmented-control
+      [options]="kinds()"
+      [value]="kind()"
+      (valueChange)="pickKind($event)"
+      [label]="t.admin.kind"
+    />
+  </div>
+
+  <ol class="lines">
+    @for (
+      line of lines();
+      track $index;
+      let i = $index, first = $first, last = $last
+    ) {
+      <li>
+        <fieldset>
+          <legend>{{ lineLabel(i) }}</legend>
+          @for (field of fields; track field.lang) {
+            <div class="field">
+              <label [for]="'line-' + i + '-' + field.lang">
+                {{ fieldLabel(field.lang) }}
+              </label>
+              <input
+                type="text"
+                [id]="'line-' + i + '-' + field.lang"
+                [attr.lang]="field.lang"
+                [attr.dir]="field.dir"
+                [value]="line[field.lang]"
+                (input)="edit(i, field.lang, $event)"
+              />
+            </div>
+          }
+          <div class="line-actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="first"
+              [attr.aria-label]="t.admin.moveUp(i18n.num(i + 1))"
+              (click)="move(i, -1)"
+            >
+              ↑
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="last"
+              [attr.aria-label]="t.admin.moveDown(i18n.num(i + 1))"
+              (click)="move(i, 1)"
+            >
+              ↓
+            </button>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="remove(i)"
+            >
+              {{ t.admin.remove(i18n.num(i + 1)) }}
+            </button>
+          </div>
+        </fieldset>
+      </li>
+    }
+  </ol>
+
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="add()">
+      {{ t.admin.add }}
+    </button>
+    <button ahButton type="button" [disabled]="saving()" (click)="save()">
+      {{ t.admin.save }}
+    </button>
+  </div>
+
+  <p class="message" role="status">{{ message() }}</p>
+  @if (problem()) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+  }
+}

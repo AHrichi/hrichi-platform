@@ -1,0 +1,167 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+<header class="intro">
+  <h1>{{ t.board.title }}</h1>
+  <p class="lead">{{ t.board.lead }}</p>
+  <div class="gust-row">
+    <p class="gust">
+      <span class="label">{{ t.board.lastGust }}</span>
+      @if (board.lastGust(); as gust) {
+        {{ t.board.gustAt(i18n.num(gust.gustKmh), i18n.time(gust.at)) }}
+      } @else {
+        {{ t.board.noGust }}
+      }
+    </p>
+    @if (session.can('wind.record')) {
+      <a ahButton="secondary" size="sm" routerLink="/wind">{{
+        t.board.recordGust
+      }}</a>
+    }
+  </div>
+  @if (hoursToday(); as hours) {
+    <p class="hours">
+      <a routerLink="/park">{{ hours }}</a>
+    </p>
+  }
+  @if (notice(); as n) {
+    <p class="notice">
+      <span class="label">{{ t.park.texts.notice }}</span>
+      {{ n[lang] }}
+    </p>
+  }
+</header>
+
+<p class="sr-only announce" role="status">{{ board.announcement() }}</p>
+
+@if (board.failed()) {
+  <div class="problem" role="alert">
+    <p>{{ t.board.error }}</p>
+    <button ahButton="secondary" type="button" (click)="board.load()">
+      {{ t.board.retry }}
+    </button>
+  </div>
+} @else if (!board.loaded()) {
+  <p class="loading">{{ t.board.loading }}</p>
+} @else {
+  <ul class="activities">
+    @for (row of board.rows(); track row.activity.id) {
+      <li class="activity" [attr.data-state]="row.status.state">
+        <article [attr.aria-labelledby]="'activity-' + row.activity.id">
+          <div class="head">
+            <div class="title">
+              <ga-activity-icon [kind]="row.activity.kind" />
+              <h2 [id]="'activity-' + row.activity.id">
+                {{ row.activity.name[lang] }}
+              </h2>
+            </div>
+            <ah-badge [variant]="variant(row.status.state)" [dot]="true">
+              {{ stateLabel(row.status.state) }}
+            </ah-badge>
+          </div>
+
+          @if (row.status.reasons.length > 0) {
+            <ul class="reasons">
+              @for (reason of row.status.reasons; track $index) {
+                <li>{{ reasonText(reason) }}</li>
+              }
+            </ul>
+          }
+
+          @if (row.savedOnPhone) {
+            <p class="note">{{ t.board.savedOnPhone }}</p>
+          }
+          @for (reason of row.refused; track $index) {
+            <p class="note refused">{{ t.board.refused(reason) }}</p>
+          }
+
+          <dl class="crew">
+            <dt>{{ t.board.onDuty }}</dt>
+            @for (member of row.crew; track $index) {
+              <dd>
+                <span class="role">{{ t.roles[member.role] }}</span>
+                {{ member.name }}
+              </dd>
+            } @empty {
+              <dd>{{ t.board.nobody }}</dd>
+            }
+          </dl>
+
+          @if (row.activity.kind !== 'cinema') {
+            @let rides = board.ridesToday(row.activity.id);
+            @let name = row.activity.name[lang];
+            <div class="rides">
+              <p>{{ t.board.ridesToday(i18n.num(rides)) }}</p>
+              @if (
+                session.can('checks.record') && row.status.state === 'open'
+              ) {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  class="ride"
+                  [attr.aria-label]="t.board.addRideLabel(name)"
+                  (click)="ride(row, 1)"
+                >
+                  {{ t.board.plusRide }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  class="undo-ride"
+                  [attr.aria-label]="t.board.undoRideLabel(name)"
+                  [disabled]="rides === 0"
+                  (click)="ride(row, -1)"
+                >
+                  {{ t.board.undoRide }}
+                </button>
+              }
+            </div>
+          }
+
+          <div class="actions">
+            @if (clearDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="clear"
+                [routerLink]="['/clear', row.activity.id]"
+              >
+                {{ t.board.clearFault }}
+              </a>
+            } @else if (openingDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="checklist"
+                [routerLink]="['/checklist', row.activity.id, 'opening']"
+              >
+                {{ t.board.openingChecklist }}
+              </a>
+            } @else if (closingDue(row)) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                class="checklist"
+                [routerLink]="['/checklist', row.activity.id, 'closing']"
+              >
+                {{ t.board.closingChecklist }}
+              </a>
+            }
+            @if (session.can('checks.record')) {
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                class="fault"
+                (click)="report(row)"
+              >
+                {{ t.board.reportFault }}
+              </button>
+            }
+          </div>
+        </article>
+      </li>
+    }
+  </ul>
+}

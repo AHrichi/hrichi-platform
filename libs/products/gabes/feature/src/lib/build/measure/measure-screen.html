@@ -1,0 +1,187 @@
+@let t = i18n.t();
+@let m = t.measure;
+<h1>{{ m.title }}</h1>
+<p class="lead">{{ m.lead }}</p>
+
+<ah-segmented-control
+  [options]="tabs()"
+  [value]="tab()"
+  (valueChange)="tab.set($event)"
+  [label]="m.title"
+/>
+
+@if (tab() !== 'gps') {
+  @switch (sensors()) {
+    @case ('off') {
+      <div class="actions">
+        <button ahButton type="button" (click)="start()">{{ m.start }}</button>
+      </div>
+    }
+    @case ('denied') {
+      <p class="problem" role="alert">{{ m.denied }}</p>
+    }
+    @case ('none') {
+      <p class="problem" role="alert">{{ m.noSensor }}</p>
+    }
+  }
+}
+
+@if (tab() === 'lean' || tab() === 'height') {
+  <div class="field target">
+    <label for="ms-palm">{{ m.saveTo }}</label>
+    <select id="ms-palm" (change)="palmId.set(value($event))">
+      <option value="" [selected]="!palmId()">—</option>
+      @for (p of store.palms(); track p.id) {
+        <option [value]="p.id" [selected]="p.id === palmId()">
+          {{ p.code }}
+        </option>
+      }
+    </select>
+  </div>
+}
+<p class="message" role="status">{{ message() }}</p>
+
+@switch (tab()) {
+  @case ('level') {
+    <section class="panel measure" [attr.aria-label]="m.tabs.level">
+      @if (level(); as l) {
+        <ah-bubble-level
+          [label]="m.tabs.level"
+          [along]="l.along"
+          [across]="l.across"
+          [valueText]="
+            m.along(i18n.n(l.along, 1)) + ', ' + m.across(i18n.n(l.across, 1))
+          "
+        />
+        <ul class="result" dir="auto">
+          <li>{{ m.along(i18n.n(l.along, 1)) }}</li>
+          <li>{{ m.across(i18n.n(l.across, 1)) }}</li>
+          <li class="muted">{{ steady() ? m.steady : m.moving }}</li>
+        </ul>
+        <h2>{{ m.calibrate }}</h2>
+        <p class="muted">{{ m.flipFirst }}</p>
+        <div class="actions">
+          <button ahButton="secondary" type="button" (click)="readFirst()">
+            {{ m.readFirst }}
+          </button>
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="first() === null"
+            (click)="readTurned()"
+          >
+            {{ m.readTurned }}
+          </button>
+        </div>
+        @if (offset() !== 0) {
+          <p>{{ m.offset(i18n.n(offset(), 2)) }}</p>
+        }
+      }
+    </section>
+  }
+  @case ('lean') {
+    <section class="panel" [attr.aria-label]="m.tabs.lean">
+      <p class="muted">{{ m.leanHow }}</p>
+      @let ln = lean();
+      @if (ln !== null) {
+        @let l = ln;
+        <p class="result big">{{ m.lean(i18n.n(l, 1)) }}</p>
+        <p class="muted">{{ steady() ? m.steady : m.moving }}</p>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="!palmId()"
+            (click)="save('lean')"
+          >
+            {{ m.saveTo }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  @case ('height') {
+    <section class="panel" [attr.aria-label]="m.tabs.height">
+      <p class="muted">{{ m.heightHow }}</p>
+      <div class="field target">
+        <label for="ms-dist">{{ m.distance }}</label>
+        <input
+          id="ms-dist"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          [value]="distance()"
+          (input)="distance.set(value($event))"
+        />
+      </div>
+      @if (elevation() !== null) {
+        <div class="actions">
+          <button ahButton="secondary" type="button" (click)="aim('top')">
+            {{ m.aimTop }}
+          </button>
+          <button ahButton="secondary" type="button" (click)="aim('foot')">
+            {{ m.aimFoot }}
+          </button>
+        </div>
+      }
+      @let tp = top();
+      @let ft = foot();
+      <ul class="facts">
+        @if (tp !== null) {
+          <li>{{ m.topAngle(i18n.n(tp, 1)) }}</li>
+        }
+        @if (ft !== null) {
+          <li>{{ m.footAngle(i18n.n(ft, 1)) }}</li>
+        }
+      </ul>
+      @if (height(); as h) {
+        <p class="result big">
+          {{ m.heightResult(i18n.n(h.heightM, 1), i18n.n(h.errorM, 1)) }}
+        </p>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="!palmId()"
+            (click)="save('height')"
+          >
+            {{ m.saveTo }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  @case ('compass') {
+    <section class="panel" [attr.aria-label]="m.tabs.compass">
+      @let hd = heading();
+      @if (hd !== null) {
+        <p class="result big">{{ m.heading(i18n.n(hd, 0), point(hd)) }}</p>
+      } @else if (sensors() === 'on') {
+        <p class="muted">{{ m.noCompass }}</p>
+      }
+      <p class="muted">{{ m.compassNote }}</p>
+    </section>
+  }
+  @case ('gps') {
+    <section class="panel" [attr.aria-label]="m.tabs.gps">
+      <div class="actions">
+        <button ahButton="secondary" type="button" (click)="pin('a')">
+          {{ m.pinA }}
+        </button>
+        <button ahButton="secondary" type="button" (click)="pin('b')">
+          {{ m.pinB }}
+        </button>
+      </div>
+      @if (noGps()) {
+        <p class="problem" role="alert">{{ m.noGps }}</p>
+      }
+      @if (gps(); as g) {
+        <p class="result big">
+          {{ m.gpsDistance(i18n.n(g.distance, 1), i18n.n(g.accuracy, 0)) }}
+        </p>
+        <p>{{ m.gpsBearing(i18n.n(g.bearing, 0)) }} {{ point(g.bearing) }}</p>
+      }
+      <p class="muted">{{ m.gpsNote }}</p>
+    </section>
+  }
+}

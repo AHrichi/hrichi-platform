@@ -1,0 +1,92 @@
+@let t = i18n.t();
+@let h = t.home;
+<h1>{{ h.title }}</h1>
+<p class="lead">{{ h.lead }}</p>
+
+<section class="panel offline" aria-labelledby="offline-title">
+  <h2 id="offline-title">{{ h.offlineTitle }}</h2>
+  <ul class="facts">
+    <li>{{ installed() ? h.installed : h.notInstalled }}</li>
+    @if (persisted() !== null) {
+      <li>{{ persisted() ? h.kept : h.notKept }}</li>
+    }
+    <li>
+      {{
+        store.pending() > 0 ? h.pending(i18n.n(store.pending(), 0)) : h.allSent
+      }}
+    </li>
+    @if (store.demo) {
+      <li>{{ h.demo }}</li>
+    }
+    @if (store.rejected() > 0) {
+      <li class="negative">{{ h.rejected(i18n.n(store.rejected(), 0)) }}</li>
+    }
+  </ul>
+  <div class="actions">
+    @if (persisted() === false) {
+      <button ahButton="secondary" type="button" (click)="keep()">
+        {{ h.keep }}
+      </button>
+    }
+    <button
+      ahButton
+      type="button"
+      [disabled]="store.syncing()"
+      (click)="syncNow()"
+    >
+      {{ store.syncing() ? h.syncing : h.syncNow }}
+    </button>
+  </div>
+  <p class="message" role="status">{{ syncText() }}</p>
+</section>
+
+<section class="panel" aria-labelledby="attention-title">
+  <h2 id="attention-title">{{ h.attention }}</h2>
+  @if (palmsClosed() === 0 && store.shopping().length === 0) {
+    <p class="muted">{{ h.nothing }}</p>
+  } @else {
+    <ul class="facts">
+      @if (palmsClosed() > 0) {
+        <li>
+          <a routerLink="/build/palms">{{
+            h.palmsClosed(i18n.n(palmsClosed(), 0))
+          }}</a>
+        </li>
+      }
+      @if (store.shopping().length > 0) {
+        <li>
+          <a routerLink="/build/stock">{{
+            h.shortItems(i18n.n(store.shopping().length, 0))
+          }}</a>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (total() > 0) {
+  <section class="panel" aria-labelledby="progress-title">
+    <h2 id="progress-title">{{ h.progressTitle }}</h2>
+    <div class="stages" role="list">
+      @for (s of stages; track s) {
+        <div
+          class="stage"
+          role="listitem"
+          [attr.data-stage]="s"
+          [style.flex-grow]="share(s) || 0.0001"
+        >
+          <span class="count">{{ i18n.n(progress()[s], 0) }}</span>
+          <span class="name">{{ t.elements.stages[s] }}</span>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<ul class="sections">
+  @for (s of sections; track s) {
+    <li>
+      <a class="card" [routerLink]="'/build/' + s">{{ t.nav[s] }}</a>
+    </li>
+  }
+</ul>

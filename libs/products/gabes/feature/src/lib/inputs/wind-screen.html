@@ -1,0 +1,28 @@
+@let t = i18n.t();
+<h1>{{ t.wind.title }}</h1>
+<p class="lead">{{ t.wind.lead }}</p>
+<form (submit)="save($event)" novalidate>
+  <div class="field">
+    <label for="gust">{{ t.wind.label }}</label>
+    <input
+      id="gust"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      dir="ltr"
+      [value]="value()"
+      [attr.aria-invalid]="invalid() || null"
+      [attr.aria-describedby]="invalid() ? 'gust-error' : null"
+      (input)="input($event)"
+    />
+    @if (invalid()) {
+      <p id="gust-error" class="error" role="alert">{{ t.wind.invalid }}</p>
+    }
+  </div>
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="saving()">
+      {{ t.wind.save }}
+    </button>
+    <a ahButton="ghost" routerLink="/">{{ t.wind.back }}</a>
+  </div>
+</form>

@@ -1,0 +1,102 @@
+@let t = i18n.t();
+@let l = t.library;
+<p>
+  <a routerLink="/build/library">← {{ t.nav.library }}</a>
+</p>
+@if (item(); as it) {
+  @if (editing()) {
+    <ga-item-editor [item]="it" (done)="editing.set(false)" />
+  } @else {
+    <div class="head">
+      <h1>{{ i18n.local(it.name) }}</h1>
+      <span>
+        @if (it.starter) {
+          <ah-badge variant="neutral">{{ l.starter }}</ah-badge>
+        }
+        @if (it.archived) {
+          <ah-badge variant="warning">{{ l.archived }}</ah-badge>
+        }
+      </span>
+    </div>
+    <p class="lead">
+      {{ l.categories[it.category] }} · {{ l.shapes[it.shape] }}
+      @if (it.aliases.length > 0) {
+        · {{ it.aliases.join(', ') }}
+      }
+    </p>
+    <p>{{ i18n.local(it.description) }}</p>
+
+    <ga-build-photos [ids]="it.photoIds" [editable]="false" />
+
+    <section class="panel">
+      <h2>{{ l.recognise }}</h2>
+      <p>{{ i18n.local(it.recognise) }}</p>
+      <h2>{{ l.use }}</h2>
+      <p>{{ i18n.local(it.use) }}</p>
+      <h2>{{ l.discard }}</h2>
+      <p>{{ i18n.local(it.discard) }}</p>
+    </section>
+
+    @if (specs().length > 0) {
+      <section class="panel">
+        <h2>{{ l.specs }}</h2>
+        <table>
+          <tbody>
+            @for (k of specs(); track k) {
+              <tr>
+                <th scope="row">{{ l.specNames[k] }}</th>
+                <td dir="ltr">{{ it.specs[k] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <section class="panel">
+      <h2>{{ l.inStock(i18n.n(total(), 2) + ' ' + l.units[it.unit]) }}</h2>
+      @if (byStore().length > 0) {
+        <ul class="facts">
+          @for (r of byStore(); track r.store.id) {
+            <li [class.negative]="r.quantity < 0">
+              {{ r.store.name }}: {{ i18n.n(r.quantity, 2) }}
+            </li>
+          }
+        </ul>
+      }
+      @if (it.minStock !== null) {
+        <p class="muted">{{ l.minStock }}: {{ i18n.n(it.minStock, 2) }}</p>
+      }
+    </section>
+
+    @if (guides().length > 0) {
+      <section class="panel">
+        <h2>{{ l.guides }}</h2>
+        <ul class="facts">
+          @for (g of guides(); track g.id) {
+            <li>
+              <a [routerLink]="['/build/safety', g.id]">{{
+                i18n.local(g.title)
+              }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="actions">
+      <button ahButton type="button" (click)="editing.set(true)">
+        {{ t.common.edit }}
+      </button>
+      <button
+        ahButton="ghost"
+        type="button"
+        (click)="setArchived(!it.archived)"
+      >
+        {{ it.archived ? l.restore : l.archive }}
+      </button>
+    </div>
+  }
+} @else if (store.loaded()) {
+  <p>{{ l.noResults }}</p>
+}

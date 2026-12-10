@@ -1,0 +1,65 @@
+@let t = i18n.t();
+@let lang = i18n.lang();
+<h1>{{ t.rota.title }}</h1>
+<p class="lead">{{ t.rota.lead }}</p>
+
+@if (!board.loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  @for (group of groups(); track group.activity.id) {
+    <section
+      class="activity"
+      [attr.aria-labelledby]="'rota-' + group.activity.id"
+    >
+      <h2 [id]="'rota-' + group.activity.id">
+        {{ group.activity.name[lang] }}
+      </h2>
+      @if (group.posts.length === 0) {
+        <p>{{ t.rota.noPosts }}</p>
+      } @else {
+        <div class="posts">
+          @for (post of group.posts; track post.key) {
+            <div class="field">
+              <label [for]="'post-' + post.key">{{ label(post) }}</label>
+              <select
+                [id]="'post-' + post.key"
+                [attr.aria-describedby]="
+                  needs(post) ? 'needs-' + post.key : null
+                "
+                (change)="pick(post, $event)"
+              >
+                <option value="" [selected]="staffOn(post) === ''">
+                  {{ t.rota.nobody }}
+                </option>
+                @for (person of board.staff(); track person.id) {
+                  <option
+                    [value]="person.id"
+                    [selected]="staffOn(post) === person.id"
+                    [disabled]="
+                      !qualified(post, person) && staffOn(post) !== person.id
+                    "
+                  >
+                    {{ optionLabel(post, person) }}
+                  </option>
+                }
+              </select>
+              @if (needs(post); as needed) {
+                <p class="needs" [id]="'needs-' + post.key">{{ needed }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <div class="actions">
+    <button ahButton type="button" [disabled]="saving()" (click)="save()">
+      {{ t.rota.save }}
+    </button>
+  </div>
+  <p class="message" role="status">{{ message() }}</p>
+  @if (problem()) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+  }
+}

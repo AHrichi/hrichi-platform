@@ -1,0 +1,408 @@
+@let t = i18n.t();
+@let c = t.calc;
+<h1>{{ c.title }}</h1>
+<p class="lead">{{ c.lead }}</p>
+
+<ah-segmented-control
+  [options]="tabs()"
+  [value]="tab()"
+  (valueChange)="tab.set($event)"
+  [label]="c.title"
+/>
+
+<div class="field target">
+  <label for="calc-el">{{ c.cable.element }}</label>
+  <select id="calc-el" (change)="elementId.set(value($event))">
+    <option value="" [selected]="!elementId()">—</option>
+    @for (e of store.elements(); track e.id) {
+      <option [value]="e.id" [selected]="e.id === elementId()">
+        {{ e.code }} {{ e.name }}
+      </option>
+    }
+  </select>
+</div>
+<p class="message" role="status">{{ message() }}</p>
+
+@switch (tab()) {
+  @case ('cable') {
+    <section class="panel" [attr.aria-label]="c.tabs.cable">
+      <div class="grid">
+        @for (k of cableKeys; track k) {
+          <div class="field">
+            <label [for]="'cb-' + k">{{ c.cable[k] }}</label>
+            <input
+              [id]="'cb-' + k"
+              type="text"
+              inputmode="decimal"
+              dir="ltr"
+              [value]="cableV()[k] ?? ''"
+              (input)="set('cable', k, value($event))"
+            />
+          </div>
+        }
+      </div>
+      <p class="formula">{{ c.cable.formula }}</p>
+      @if (cableBad()) {
+        <p class="problem" role="alert">{{ c.cable.inputProblems }}</p>
+      }
+      @if (cable(); as r) {
+        <ul class="result" aria-live="polite">
+          <li>{{ c.cable.length(i18n.n(r.lengthM, 2)) }}</li>
+          <li>{{ c.cable.pretension(i18n.n(r.preTensionKn, 2)) }}</li>
+          <li>
+            {{ c.cable.atHigh(i18n.n(r.high.forceKn, 2)) }}
+            {{ kgf(r.high.forceKn) }}
+          </li>
+          <li>
+            {{ c.cable.atLow(i18n.n(r.low.forceKn, 2)) }}
+            {{ kgf(r.low.forceKn) }}
+          </li>
+          @if (r.factorAchieved !== null) {
+            <li>{{ c.cable.factor(i18n.n(r.factorAchieved, 2)) }}</li>
+          }
+          <li>
+            {{
+              c.cable.clearance(
+                i18n.n(r.minClearanceM, 2),
+                i18n.n(r.minClearanceAtM, 1)
+              )
+            }}
+          </li>
+        </ul>
+        @if (r.problems.length > 0) {
+          <ul class="problem" role="alert">
+            @for (p of r.problems; track p) {
+              <li>{{ c.cable.problems[p] }}</li>
+            }
+          </ul>
+        }
+        @if (cableAdvice(); as ctx) {
+          <ga-advice-panel
+            [context]="ctx"
+            [tryable]="cableTryable"
+            (tried)="tryOption($event)"
+          />
+        }
+
+        <h2>{{ c.cable.savePull }}</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="cb-hp">{{ c.cable.highPalm }}</label>
+            <select id="cb-hp" (change)="highPalm.set(value($event))">
+              <option value="" [selected]="!highPalm()">—</option>
+              @for (p of store.palms(); track p.id) {
+                <option [value]="p.id" [selected]="p.id === highPalm()">
+                  {{ p.code }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="cb-lp">{{ c.cable.lowPalm }}</label>
+            <select id="cb-lp" (change)="lowPalm.set(value($event))">
+              <option value="" [selected]="!lowPalm()">—</option>
+              @for (p of store.palms(); track p.id) {
+                <option [value]="p.id" [selected]="p.id === lowPalm()">
+                  {{ p.code }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="!elementId() || (!highPalm() && !lowPalm())"
+            (click)="savePulls()"
+          >
+            {{ c.cable.savePull }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  @case ('clips') {
+    <section class="panel" [attr.aria-label]="c.tabs.clips">
+      <div class="grid">
+        @for (k of clipKeys; track k) {
+          <div class="field">
+            <label [for]="'cl-' + k">{{ c.clips[k] }}</label>
+            <input
+              [id]="'cl-' + k"
+              type="text"
+              inputmode="decimal"
+              dir="ltr"
+              [value]="clipV()[k] ?? ''"
+              (input)="set('clip', k, value($event))"
+            />
+          </div>
+        }
+      </div>
+      <p class="formula">{{ c.clips.formula }}</p>
+      @if (clips() === null) {
+        <p class="problem" role="alert">{{ c.clips.bad }}</p>
+      } @else if (clips(); as list) {
+        <p class="result">
+          {{ c.clips.positions }}:
+          <span dir="ltr">
+            @for (x of list; track $index) {
+              {{ i18n.n(x, 0) }}{{ $last ? '' : ' · ' }}
+            }
+          </span>
+        </p>
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'clips' }"
+        />
+      }
+    </section>
+  }
+  @case ('timber') {
+    <section class="panel" [attr.aria-label]="c.tabs.timber">
+      <div class="grid">
+        @for (k of timberKeys; track k) {
+          <div class="field">
+            <label [for]="'tb-' + k">{{ c.timber[k] }}</label>
+            <input
+              [id]="'tb-' + k"
+              type="text"
+              inputmode="decimal"
+              dir="ltr"
+              [value]="timberV()[k] ?? ''"
+              (input)="set('timber', k, value($event))"
+            />
+          </div>
+        }
+      </div>
+      <p class="formula">{{ c.timber.formula }}</p>
+      @if (timber() === null) {
+        <p class="problem" role="alert">{{ c.timber.bad }}</p>
+      } @else if (timber(); as r) {
+        <ul class="result">
+          <li>{{ c.timber.moment(i18n.n(r.momentKnm, 2)) }}</li>
+          <li>
+            {{
+              c.timber.stress(
+                i18n.n(r.stressMpa, 1),
+                i18n.n(r.stressShare * 100, 0) + '%'
+              )
+            }}
+          </li>
+          <li>
+            {{
+              c.timber.deflection(
+                i18n.n(r.deflectionMm, 1),
+                i18n.n(r.deflectionLimitMm, 1)
+              )
+            }}
+          </li>
+        </ul>
+        <p [class]="r.ok ? 'message' : 'problem'">
+          {{ r.ok ? c.timber.ok : c.timber.notOk }}
+        </p>
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'timber' }"
+        />
+      }
+    </section>
+  }
+  @case ('weld') {
+    <section class="panel" [attr.aria-label]="c.tabs.weld">
+      <div class="grid">
+        @for (k of weldKeys; track k) {
+          <div class="field">
+            <label [for]="'wd-' + k">{{ c.weld[k] }}</label>
+            <input
+              [id]="'wd-' + k"
+              type="text"
+              inputmode="decimal"
+              dir="ltr"
+              [value]="weldV()[k] ?? ''"
+              (input)="set('weld', k, value($event))"
+            />
+          </div>
+        }
+      </div>
+      <p class="formula">{{ c.weld.formula }}</p>
+      @if (weld() === null) {
+        <p class="problem" role="alert">{{ c.weld.bad }}</p>
+      } @else if (weld(); as r) {
+        <ul class="result">
+          <li>{{ c.weld.throat(i18n.n(r.throatMm, 2)) }}</li>
+          <li>{{ c.weld.strength(i18n.n(r.strengthMpa, 0)) }}</li>
+          <li>{{ c.weld.resistance(i18n.n(r.resistanceKn, 1)) }}</li>
+        </ul>
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'weld' }"
+        />
+      }
+    </section>
+  }
+  @case ('concrete') {
+    <section class="panel" [attr.aria-label]="c.tabs.concrete">
+      <ah-segmented-control
+        [options]="shapes()"
+        [value]="shape()"
+        (valueChange)="shape.set($event)"
+        [label]="c.concrete.shape"
+      />
+      <div class="grid">
+        @for (k of concreteKeys; track k) {
+          <div class="field">
+            <label [for]="'cc-' + k">{{ c.concrete[k] }}</label>
+            <input
+              [id]="'cc-' + k"
+              type="text"
+              [attr.inputmode]="k === 'mix' ? null : 'decimal'"
+              dir="ltr"
+              [value]="concreteV()[k] ?? ''"
+              (input)="set('concrete', k, value($event))"
+            />
+          </div>
+        }
+      </div>
+      <p class="formula">{{ c.concrete.formula }}</p>
+      @if (concrete() === null) {
+        <p class="problem" role="alert">{{ c.concrete.bad }}</p>
+      } @else if (concrete(); as r) {
+        <ul class="result">
+          <li>{{ c.concrete.volume(i18n.n(r.wetM3, 3)) }}</li>
+          <li>
+            {{ c.concrete.cement(i18n.n(r.cementKg, 0), i18n.n(r.bags, 0)) }}
+          </li>
+          <li>{{ c.concrete.sand(i18n.n(r.sandM3, 3)) }}</li>
+          <li>{{ c.concrete.gravel(i18n.n(r.gravelM3, 3)) }}</li>
+          <li>{{ c.concrete.water2(i18n.n(r.waterL, 0)) }}</li>
+        </ul>
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'concrete' }"
+        />
+      }
+    </section>
+  }
+  @case ('cuts') {
+    <section class="panel" [attr.aria-label]="c.tabs.cuts">
+      <div class="grid">
+        <div class="field">
+          <label for="ct-stock">{{ c.cuts.stock }}</label>
+          <input
+            id="ct-stock"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            [value]="cutV()['stock'] ?? ''"
+            (input)="set('cut', 'stock', value($event))"
+          />
+        </div>
+        <div class="field">
+          <label for="ct-kerf">{{ c.cuts.kerf }}</label>
+          <input
+            id="ct-kerf"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            [value]="cutV()['kerf'] ?? ''"
+            (input)="set('cut', 'kerf', value($event))"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ct-pieces">{{ c.cuts.pieces }}</label>
+        <textarea
+          id="ct-pieces"
+          dir="ltr"
+          [value]="cutV()['pieces'] ?? ''"
+          (input)="set('cut', 'pieces', value($event))"
+        ></textarea>
+      </div>
+      <p class="formula">{{ c.cuts.formula }}</p>
+      @if (cuts() === null) {
+        <p class="problem" role="alert">{{ c.cuts.bad }}</p>
+      } @else if (cuts(); as plan) {
+        <p class="result">{{ c.cuts.bars(i18n.n(plan.bars.length, 0)) }}</p>
+        <ol class="facts">
+          @for (bar of plan.bars; track $index) {
+            <li>
+              {{ c.cuts.bar(i18n.n($index + 1, 0), i18n.n(bar.offcutMm, 0)) }}:
+              <span dir="ltr">
+                @for (cut of bar.cuts; track $index) {
+                  {{ cut.label }} ({{ i18n.n(cut.lengthMm, 0) }}){{
+                    $last ? '' : ' · '
+                  }}
+                }
+              </span>
+            </li>
+          }
+        </ol>
+        <p>{{ c.cuts.waste(i18n.n(plan.wasteMm, 0)) }}</p>
+        @if (plan.tooLong.length > 0) {
+          <p class="problem" role="alert">
+            {{ c.cuts.tooLong(tooLong(plan.tooLong)) }}
+          </p>
+        }
+        <ng-container
+          *ngTemplateOutlet="saveButton; context: { $implicit: 'cut-list' }"
+        />
+      }
+    </section>
+  }
+  @case ('units') {
+    <section class="panel" [attr.aria-label]="c.tabs.units">
+      <div class="grid">
+        <div class="field">
+          <label for="un-v">{{ c.units.value }}</label>
+          <input
+            id="un-v"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            [value]="unitV()['value'] ?? ''"
+            (input)="set('unit', 'value', value($event))"
+          />
+        </div>
+        <div class="field">
+          <label for="un-from">{{ c.units.from }}</label>
+          <select id="un-from" dir="ltr" (change)="setFrom(value($event))">
+            @for (u of units; track u.id) {
+              <option [value]="u.id" [selected]="u.id === unitV()['from']">
+                {{ u.id }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="un-to">{{ c.units.to }}</label>
+          <select
+            id="un-to"
+            dir="ltr"
+            (change)="set('unit', 'to', value($event))"
+          >
+            @for (u of unitTargets(); track u.id) {
+              <option [value]="u.id" [selected]="u.id === unitV()['to']">
+                {{ u.id }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (converted(); as v) {
+        <p class="result big" dir="ltr">
+          {{ c.units.result(i18n.n(v, 4) + ' ' + unitV()['to']) }}
+        </p>
+      }
+    </section>
+  }
+}
+
+<ng-template #saveButton let-which>
+  <div class="actions">
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="!elementId()"
+      (click)="saveCalc(which)"
+    >
+      {{ c.saveCalc }}
+    </button>
+  </div>
+</ng-template>

@@ -194,6 +194,16 @@ export default [
                 'scope:design-system',
               ],
             },
+            // Gabes Adventure, the park ops app (ADR-0035).
+            {
+              sourceTag: 'scope:product-gabes',
+              onlyDependOnLibsWithTags: [
+                'scope:product-gabes',
+                'scope:shared',
+                'scope:platform',
+                'scope:design-system',
+              ],
+            },
             // Study Track, the study plan tracker (ADR-0034).
             {
               sourceTag: 'scope:product-studytrack',
@@ -251,6 +261,8 @@ export default [
                 'scope:shared',
                 'scope:product-serracalc',
                 'scope:product-lasertag',
+                // The construction assistant's profile (ADR-0037).
+                'scope:product-gabes',
                 'scope:product-studytrack',
               ],
             },

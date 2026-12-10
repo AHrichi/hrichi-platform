@@ -1,0 +1,57 @@
+-- A made-up park for local development, with no staff (accounts come from
+-- the admin, ADR-0035). Every wind limit here is a placeholder, not advice:
+-- the venue sets the real ones with its inspector.
+
+insert into public.activity (id, kind, name, required_crew, wind_sensitive, wind_limit_kmh) values
+  ('d0000000-0000-4000-8000-000000000001', 'zipline',
+   '{"ar": "زيبلاين", "fr": "Tyrolienne", "en": "Zipline"}',
+   '{tower-operator,landing-operator,rescuer,first-aider}', true, 30),
+  ('d0000000-0000-4000-8000-000000000002', 'climbing',
+   '{"ar": "جدار التسلّق", "fr": "Mur d’escalade", "en": "Climbing wall"}',
+   '{instructor}', false, null),
+  ('d0000000-0000-4000-8000-000000000003', 'archery',
+   '{"ar": "الرماية بالقوس", "fr": "Tir à l’arc", "en": "Archery"}',
+   '{instructor}', true, 25),
+  ('d0000000-0000-4000-8000-000000000004', 'mini-golf',
+   '{"ar": "الغولف المصغّر", "fr": "Mini-golf", "en": "Mini golf"}',
+   '{host}', false, null),
+  ('d0000000-0000-4000-8000-000000000005', 'cinema',
+   '{"ar": "سهرة سينما", "fr": "Soirée cinéma", "en": "Movie night"}',
+   '{host}', false, null);
+
+-- The demo park's checklists: DEMO PLACEHOLDERS, not a safety checklist.
+insert into public.checklist_item (activity_id, kind, position, text) values
+  ('d0000000-0000-4000-8000-000000000001', 'opening', 0,
+   '{"ar":"الكابل والمشابك والمثبّتات: لا ضرر ولا حركة ظاهرة","fr":"Câble, serre-câbles et ancrages : aucun dommage ni jeu visible","en":"Cable, clamps and anchors: no visible damage or movement"}'),
+  ('d0000000-0000-4000-8000-000000000001', 'opening', 1,
+   '{"ar":"تمّ فحص البكرات والحبال الواصلة وأحزمة الأمان","fr":"Poulies, longes et baudriers contrôlés","en":"Trolleys, lanyards and harnesses inspected"}'),
+  ('d0000000-0000-4000-8000-000000000001', 'opening', 2,
+   '{"ar":"تمّ اختبار المكبح بحمولة تجريبية","fr":"Frein testé avec une charge d’essai","en":"Brake tested with a test load"}'),
+  ('d0000000-0000-4000-8000-000000000001', 'opening', 3,
+   '{"ar":"المنصّة ومنطقة الوصول خالية","fr":"Plateforme et zone d’arrivée dégagées","en":"Platform and landing area clear"}'),
+  ('d0000000-0000-4000-8000-000000000001', 'closing', 0,
+   '{"ar":"أُعيدت البكرات وأحزمة الأمان إلى المخزن","fr":"Poulies et baudriers rangés","en":"Trolleys and harnesses back in the store"}'),
+  ('d0000000-0000-4000-8000-000000000001', 'closing', 1,
+   '{"ar":"سُجّلت أعطال اليوم في السجلّ","fr":"Pannes du jour notées au registre","en":"Faults seen today written in the log"}'),
+  ('d0000000-0000-4000-8000-000000000002', 'opening', 0,
+   '{"ar":"المقابض مشدودة ولا شقوق فيها","fr":"Prises serrées, aucune fissurée","en":"Holds tight, none cracked"}'),
+  ('d0000000-0000-4000-8000-000000000002', 'opening', 1,
+   '{"ar":"تمّ فحص الحبال وأجهزة التأمين","fr":"Cordes et systèmes d’assurage contrôlés","en":"Ropes and belay devices inspected"}'),
+  ('d0000000-0000-4000-8000-000000000002', 'closing', 0,
+   '{"ar":"لُفّت الحبال وخُزّنت","fr":"Cordes lovées et rangées","en":"Ropes coiled and stored"}'),
+  ('d0000000-0000-4000-8000-000000000003', 'opening', 0,
+   '{"ar":"ساحة الرماية والمنطقة خلف الأهداف خالية","fr":"Pas de tir et zone derrière les cibles dégagés","en":"Range and the zone behind the targets clear"}'),
+  ('d0000000-0000-4000-8000-000000000003', 'opening', 1,
+   '{"ar":"تمّ فحص الأقواس والسهام","fr":"Arcs et flèches contrôlés","en":"Bows and arrows inspected"}'),
+  ('d0000000-0000-4000-8000-000000000003', 'closing', 0,
+   '{"ar":"عُدّت السهام وخُزّنت","fr":"Flèches comptées et rangées","en":"Arrows counted and stored"}'),
+  ('d0000000-0000-4000-8000-000000000004', 'opening', 0,
+   '{"ar":"المسار خالٍ والحفر سليمة","fr":"Parcours dégagé, trous en bon état","en":"Course clear and holes undamaged"}'),
+  ('d0000000-0000-4000-8000-000000000004', 'closing', 0,
+   '{"ar":"عُدّت المضارب والكرات","fr":"Clubs et balles comptés","en":"Clubs and balls counted"}'),
+  ('d0000000-0000-4000-8000-000000000005', 'opening', 0,
+   '{"ar":"المقاعد مرتّبة والمخارج خالية ومضاءة","fr":"Sièges installés, sorties dégagées et éclairées","en":"Seating set out, exits clear and lit"}'),
+  ('d0000000-0000-4000-8000-000000000005', 'opening', 1,
+   '{"ar":"رخصة عرض فيلم الليلة محفوظة","fr":"Licence de projection du film du soir enregistrée","en":"Screening licence on file for tonight’s film"}'),
+  ('d0000000-0000-4000-8000-000000000005', 'closing', 0,
+   '{"ar":"الموقع خالٍ والمعدّات مطفأة","fr":"Site vide, matériel éteint","en":"Site empty, equipment switched off"}');

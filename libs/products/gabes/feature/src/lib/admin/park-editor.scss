@@ -1,0 +1,112 @@
+:host {
+  max-inline-size: 64rem;
+}
+
+.back {
+  margin: 0 0 var(--space-3);
+}
+
+.back a {
+  display: inline-block;
+  min-block-size: var(--space-6);
+  padding-block: var(--space-1);
+}
+
+form {
+  margin-block-end: var(--space-6);
+}
+
+.hint,
+.meta {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.items,
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.days > li[data-invalid='true'] .item {
+  border-color: var(--color-danger-default);
+}
+
+.item legend {
+  padding-inline: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.row,
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin-block-end: var(--space-3);
+}
+
+.row .field,
+.period .field {
+  margin: 0;
+}
+
+.period input,
+.amount input {
+  inline-size: 7rem;
+}
+
+.check {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: var(--space-6);
+}
+
+.check input {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  margin: 0;
+}
+
+.langs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+
+.langs .field {
+  margin: 0;
+}
+
+.langs input,
+.langs textarea {
+  inline-size: 100%;
+  max-inline-size: none;
+  font-size: var(--font-size-300);
+}
+
+h3 {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.add {
+  margin: 0 0 var(--space-4);
+}
+
+.save {
+  margin-block-start: var(--space-3);
+}

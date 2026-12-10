@@ -1,0 +1,254 @@
+@let t = i18n.t();
+@let n = t.screenings;
+@let manage = session.can('screenings.manage');
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+@if (manage && !draft()) {
+  <div class="toolbar">
+    <button ahButton type="button" (click)="open(null)">{{ n.add }}</button>
+  </div>
+}
+
+<p class="message" role="status">{{ message() }}</p>
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="activity form" (submit)="save($event)" novalidate>
+    <h2>{{ d.id === null ? n.add : n.edit(d.title) }}</h2>
+    <div class="field">
+      <label for="show-title">{{ n.film }}</label>
+      <input
+        id="show-title"
+        class="wide"
+        type="text"
+        maxlength="200"
+        [value]="d.title"
+        [attr.aria-invalid]="has('missing-title') ? 'true' : null"
+        (input)="patch({ title: value($event) })"
+      />
+    </div>
+    <div class="posts">
+      <div class="field">
+        <label for="show-start">{{ n.startsAt }}</label>
+        <input
+          id="show-start"
+          type="datetime-local"
+          dir="ltr"
+          [value]="d.startsAt"
+          [attr.aria-invalid]="has('bad-time') ? 'true' : null"
+          (input)="patch({ startsAt: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="show-capacity">{{ n.capacityLabel }}</label>
+        <input
+          id="show-capacity"
+          type="text"
+          inputmode="numeric"
+          dir="ltr"
+          aria-describedby="show-capacity-hint"
+          [value]="d.capacity"
+          [attr.aria-invalid]="has('bad-capacity') ? 'true' : null"
+          (input)="patch({ capacity: value($event) })"
+        />
+        <p id="show-capacity-hint" class="hint">{{ n.capacityHint }}</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="show-licence">{{ n.licenceRef }}</label>
+      <input
+        id="show-licence"
+        class="wide"
+        type="text"
+        dir="ltr"
+        maxlength="120"
+        aria-describedby="show-licence-hint"
+        [value]="d.licenceRef"
+        (input)="patch({ licenceRef: value($event) })"
+      />
+      <p id="show-licence-hint" class="hint">{{ n.licenceRefHint }}</p>
+    </div>
+    <div class="field">
+      <label for="show-note">{{ n.licenceNote }}</label>
+      <textarea
+        id="show-note"
+        rows="2"
+        maxlength="500"
+        [value]="d.licenceNote"
+        (input)="patch({ licenceNote: value($event) })"
+      ></textarea>
+    </div>
+    @if (problems().length > 0) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ problemText(p) }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ n.cancelEdit }}
+      </button>
+    </div>
+  </form>
+}
+
+<ng-template #card let-row>
+  <li class="card" [attr.data-state]="row.state">
+    <article [attr.aria-labelledby]="'show-' + row.s.id">
+      <div class="head">
+        <h2 [id]="'show-' + row.s.id">{{ row.s.title }}</h2>
+        <ah-badge [variant]="variant(row.state)">{{ stateText(row) }}</ah-badge>
+      </div>
+      <p class="meta">
+        {{ when(row.s) }} · {{ n.capacity(i18n.num(row.s.capacity)) }}
+      </p>
+      @if (row.s.licenceRef) {
+        <p class="meta">
+          <bdi>{{ n.licence(row.s.licenceRef) }}</bdi>
+          @if (row.s.licenceNote) {
+            · {{ row.s.licenceNote }}
+          }
+        </p>
+      } @else if (row.state !== 'cancelled') {
+        <p class="no-licence">{{ n.noLicence }}</p>
+      }
+
+      @if (row.state === 'today' || row.inside > 0) {
+        <p class="inside">
+          {{ n.inside(i18n.num(row.inside), i18n.num(row.s.capacity)) }}
+        </p>
+        <div class="meter" aria-hidden="true">
+          <span
+            [style.inline-size.%]="(100 * row.inside) / row.s.capacity"
+          ></span>
+        </div>
+      }
+      @if (canCount(row)) {
+        <div class="door">
+          <button
+            ahButton
+            type="button"
+            class="count"
+            [disabled]="problemAt(row, 1) !== null"
+            (click)="count(row, 1)"
+          >
+            {{ n.countIn }}
+          </button>
+          <button
+            ahButton="secondary"
+            type="button"
+            class="count"
+            [disabled]="problemAt(row, -1) !== null"
+            (click)="count(row, -1)"
+          >
+            {{ n.countOut }}
+          </button>
+        </div>
+        @if (problemAt(row, 1) === 'full') {
+          <p class="full">{{ n.full }}</p>
+        }
+      }
+      @if (row.waiting > 0) {
+        <p class="meta">{{ n.waiting(i18n.num(row.waiting)) }}</p>
+      }
+      @for (why of row.refused; track $index) {
+        <p class="problem">{{ why }}</p>
+      }
+
+      @if (manage) {
+        @if (confirming() === row.s.id) {
+          <div
+            class="confirm"
+            role="group"
+            [attr.aria-label]="n.cancelShow(row.s.title)"
+          >
+            <p>{{ n.confirmCancel }}</p>
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                [disabled]="busy()"
+                (click)="setCancelled(row.s, true)"
+              >
+                {{ n.yesCancel }}
+              </button>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="confirming.set(null)"
+              >
+                {{ n.keep }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="actions">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="open(row.s)"
+            >
+              {{ n.edit(row.s.title) }}
+            </button>
+            @if (row.s.cancelled) {
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [disabled]="busy()"
+                (click)="setCancelled(row.s, false)"
+              >
+                {{ n.restore(row.s.title) }}
+              </button>
+            } @else if (row.state !== 'past') {
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="confirming.set(row.s.id)"
+              >
+                {{ n.cancelShow(row.s.title) }}
+              </button>
+            }
+          </div>
+        }
+      }
+    </article>
+  </li>
+</ng-template>
+
+@if (!loaded()) {
+  <p>{{ t.board.loading }}</p>
+} @else {
+  @if (coming().length === 0) {
+    <p class="empty">{{ n.none }}</p>
+  }
+  <ul class="cards">
+    @for (row of coming(); track row.s.id) {
+      <ng-container
+        [ngTemplateOutlet]="card"
+        [ngTemplateOutletContext]="{ $implicit: row }"
+      />
+    }
+  </ul>
+  @if (earlier().length > 0) {
+    <h2 class="earlier">{{ n.earlier }}</h2>
+    <ul class="cards">
+      @for (row of earlier(); track row.s.id) {
+        <ng-container
+          [ngTemplateOutlet]="card"
+          [ngTemplateOutletContext]="{ $implicit: row }"
+        />
+      }
+    </ul>
+  }
+}
