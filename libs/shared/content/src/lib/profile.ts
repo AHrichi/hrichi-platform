@@ -23,10 +23,12 @@ export const skills: readonly SkillGroup[] = [
       'Standalone APIs & zoneless',
       'RxJS',
       'TypeScript',
+      'JavaScript',
       'Nx monorepos',
       'Micro-frontends (Native Federation)',
       'PrimeNG & Angular Material',
       'PWA',
+      'HTML, CSS & SCSS',
     ],
   },
   {
@@ -43,6 +45,7 @@ export const skills: readonly SkillGroup[] = [
     items: [
       'NestJS',
       'MongoDB',
+      'REST APIs',
       'BullMQ',
       'n8n workflow automation',
       'Stripe',
@@ -50,16 +53,21 @@ export const skills: readonly SkillGroup[] = [
     ],
   },
   {
-    name: 'Desktop, mobile & JVM',
-    items: ['Electron', 'Ionic & Capacitor', 'Java & Spring Boot'],
+    name: 'Desktop & mobile',
+    items: ['Electron', 'Ionic & Capacitor'],
   },
   {
     name: 'Quality & delivery',
     items: [
-      'Vitest, Jest, Jasmine & Karma',
+      'Vitest',
+      'Jest',
+      'Jasmine & Karma',
       'Playwright',
       'GitHub Actions',
       'Agile / Scrum',
+      'Git',
+      'Code reviews',
+      'Claude Code (AI coding assistant, daily use)',
     ],
   },
 ];

@@ -29,10 +29,12 @@ export const CONTENT_IT: ContentBundle = {
         'API standalone & zoneless',
         'RxJS',
         'TypeScript',
+        'JavaScript',
         'Monorepo Nx',
         'Micro-frontend (Native Federation)',
         'PrimeNG & Angular Material',
         'PWA',
+        'HTML, CSS & SCSS',
       ],
     },
     {
@@ -49,6 +51,7 @@ export const CONTENT_IT: ContentBundle = {
       items: [
         'NestJS',
         'MongoDB',
+        'API REST',
         'BullMQ',
         'Automazione flussi n8n',
         'Stripe',
@@ -56,16 +59,21 @@ export const CONTENT_IT: ContentBundle = {
       ],
     },
     {
-      name: 'Desktop, mobile & JVM',
-      items: ['Electron', 'Ionic & Capacitor', 'Java & Spring Boot'],
+      name: 'Desktop & mobile',
+      items: ['Electron', 'Ionic & Capacitor'],
     },
     {
       name: 'Qualità & rilascio software',
       items: [
-        'Vitest, Jest, Jasmine & Karma',
+        'Vitest',
+        'Jest',
+        'Jasmine & Karma',
         'Playwright',
         'GitHub Actions',
         'Agile / Scrum',
+        'Git',
+        'Revisione del codice',
+        'Claude Code (assistente di programmazione IA, uso quotidiano)',
       ],
     },
   ],
@@ -219,15 +227,16 @@ export const CONTENT_IT: ContentBundle = {
         },
         {
           title: 'Piattaforma di composizione grafica web (MyEasyContent)',
-          text: 'Realizzazione di un editor grafico multi-formato con gestione dinamica dei livelli, palette cromatiche ed esportazione vettoriale ad alta fedeltà.',
+          text: 'Sviluppo di uno spazio di lavoro interattivo per la progettazione grafica con Angular, Fabric.js e RxJS (sincronizzazione dello stato tramite BehaviorSubject), con autenticazione sicura OAuth 2.0 / JWT e controllo degli accessi basato sui ruoli.',
         },
         {
-          title: 'Modernizzazione CRM finanziario',
-          text: 'Rifattorizzazione di un portale di gestione portafogli di investimento, conversione a componenti Angular modulari e ottimizzazione dei cicli di rilevamento delle modifiche.',
+          title:
+            'CRM finanziario e pianificazione dei flussi (IXIA, France Finance Conseil)',
+          text: 'Progettazione di un sistema interattivo di pianificazione delle ispezioni e del trattamento documentale, guida di un’iniziativa di refactoring del rilevamento delle modifiche Angular e creazione del framework di base per i test unitari.',
         },
         {
-          title: 'PWA per reti di concessionari automotive',
-          text: 'Sviluppo di applicazioni web progressive installabili e funzionanti offline per diagnosi e gestione di officine con sincronizzazione in background.',
+          title: 'PWA per ispezioni veicoli (GEFCO)',
+          text: 'Sviluppo di una progressive web app mobile-first per le ispezioni dei veicoli sul campo, con scansione hardware dei codici a barre in tempo reale e flussi sicuri autenticati tramite JWT.',
         },
       ],
       stack: [

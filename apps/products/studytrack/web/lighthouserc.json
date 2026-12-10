@@ -1,0 +1,76 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "pnpm exec nx run product-studytrack:serve-static --output-style=stream",
+      "startServerReadyPattern": "Serving .*4316",
+      "startServerReadyTimeout": 600000,
+      "url": [
+        "http://localhost:4316/today",
+        "http://localhost:4316/week",
+        "http://localhost:4316/learn",
+        "http://localhost:4316/plan",
+        "http://localhost:4316/progress",
+        "http://localhost:4316/jobs"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "throttlingMethod": "devtools"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": [
+          "error",
+          {
+            "minScore": 0.75,
+            "aggregationMethod": "median-run"
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 1
+          }
+        ],
+        "categories:best-practices": [
+          "error",
+          {
+            "minScore": 0.95
+          }
+        ],
+        "categories:seo": [
+          "error",
+          {
+            "minScore": 1
+          }
+        ],
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 4500,
+            "aggregationMethod": "median"
+          }
+        ],
+        "total-blocking-time": [
+          "warn",
+          {
+            "maxNumericValue": 300,
+            "aggregationMethod": "median"
+          }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.05,
+            "aggregationMethod": "pessimistic"
+          }
+        ]
+      },
+      "$comment": "Measured 2026-12-08 under devtools throttling, 3 runs a view: performance 84-88 (Learn 78-80), LCP 3.1-3.8 s, TBT 0-270 ms (Learn's long material list is the most), CLS 0; accessibility, best practices and SEO 100 on all six views. The budget is BARQ's; Learn has the least room."
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": "dist/.lighthouse/studytrack"
+    }
+  }
+}

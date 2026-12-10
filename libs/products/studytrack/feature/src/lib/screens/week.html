@@ -1,0 +1,154 @@
+@let v = view();
+<section class="st-view" aria-labelledby="week-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="week-title">{{ v.title }}</h2>
+      <p class="st-sub">{{ v.sub }}</p>
+    </div>
+    <div class="st-row">
+      <button ahButton="secondary" type="button" (click)="go(-1)">
+        Previous
+      </button>
+      <button
+        ahButton="secondary"
+        type="button"
+        [disabled]="week() === thisWeek()"
+        (click)="go(0)"
+      >
+        This week
+      </button>
+      <button ahButton="secondary" type="button" (click)="go(1)">Next</button>
+      <st-fold-all [cards]="cards" />
+    </div>
+  </div>
+
+  <div class="st-stack">
+    <div class="st-card">
+      <div class="st-small">
+        <b class="st-num">{{ f.h(v.logged) }} h</b> logged ·
+        <span class="st-num">{{ f.h(v.planned) }} h</span> still planned ·
+        <span class="st-num">{{ f.h(v.capacity) }} h</span> capacity this week
+      </div>
+      <div class="st-bar st-ok" aria-hidden="true">
+        <i [style.inline-size.%]="v.pct"></i>
+      </div>
+      <div class="days">
+        @for (day of v.days; track day.day) {
+          <div class="day" [class.now]="day.today">
+            <span class="when">
+              {{ f.weekday(day.day) }}
+              @if (day.today) {
+                <br /><span class="st-small st-muted">today</span>
+              }
+            </span>
+            <div class="pills">
+              @for (p of day.pills; track $index) {
+                <span
+                  class="pill"
+                  [class]="f.phase(p.skill)"
+                  [class.done]="!p.planned"
+                  [class.planned]="p.planned"
+                >
+                  #{{ p.skill }} · {{ f.h(p.hours) }} h
+                  {{ p.planned ? 'planned' : 'done' }}
+                </span>
+              } @empty {
+                <span class="st-small st-muted">{{ day.empty }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="st-grid">
+      <st-fold-card
+        heading="Materials this week"
+        key="week:materials"
+        [summary]="summaries().materials"
+      >
+        <p class="st-small st-muted">
+          For every skill planned or logged this week.
+        </p>
+        @for (m of v.materials; track m.block.skill) {
+          <st-skill-materials [block]="m.block" [meta]="m.meta" />
+        } @empty {
+          <p class="st-empty">No skills planned or logged this week.</p>
+        }
+      </st-fold-card>
+
+      <div class="st-stack">
+        <st-fold-card
+          heading="Study hours this week"
+          key="week:study-hours-this-week"
+          [foldedByDefault]="true"
+          [summary]="summaries().hours"
+        >
+          <p class="st-small st-muted">
+            Lower it for a holiday, Ramadan or a busy week, raise it to catch
+            up. Every later date moves with it.
+          </p>
+          <div class="hours">
+            <label class="st-field">
+              Hours this week
+              <input
+                type="number"
+                min="0"
+                max="80"
+                step="1"
+                inputmode="numeric"
+                [value]="v.override ?? ''"
+                [placeholder]="store.state().set.wh"
+                (change)="setHours($event)"
+              />
+            </label>
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="v.override === null"
+              (click)="actions.setWeekHours(week(), null)"
+            >
+              Use default
+            </button>
+          </div>
+        </st-fold-card>
+
+        <st-fold-card
+          heading="Weekly habits"
+          key="week:weekly-habits"
+          [summary]="summaries().habits"
+        >
+          @for (h of habits; track h[0]) {
+            <st-check
+              [checked]="!!v.habits[h[0]]"
+              (toggled)="actions.setHabit(week(), h[0], $event)"
+              >{{ h[1] }}</st-check
+            >
+          }
+          <p class="apps st-small">
+            <b class="st-num">{{ f.plural(v.applications, 'application') }}</b>
+            sent this week
+            <span class="st-muted">· target {{ v.target }}</span>
+          </p>
+        </st-fold-card>
+
+        <st-fold-card
+          heading="Milestones this week"
+          key="week:milestones"
+          [summary]="summaries().ms"
+        >
+          @for (m of v.milestones; track m.i) {
+            <st-check
+              [checked]="!!store.state().ms[m.i]"
+              (toggled)="actions.setMilestone(m.i, $event)"
+            >
+              <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
+            </st-check>
+          } @empty {
+            <p class="st-empty">No skills planned or logged this week.</p>
+          }
+        </st-fold-card>
+      </div>
+    </div>
+  </div>
+</section>

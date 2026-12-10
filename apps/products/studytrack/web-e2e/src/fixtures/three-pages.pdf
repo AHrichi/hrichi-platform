@@ -1,0 +1,83 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Outlines 12 0 R /PageMode /UseOutlines >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 4 0 R /Annots [10 0 R 11 0 R] >>
+endobj
+4 0 obj
+<< /Length 223 >>
+stream
+BT /F1 28 Tf 72 700 Td (Study Track test page 1) Tj ET
+BT /F1 14 Tf 72 660 Td (Chapter 1: a sentence you can select.) Tj ET
+BT /F1 14 Tf 72 600 Td (Python docs, on the web) Tj ET
+BT /F1 14 Tf 72 570 Td (Go to page 3) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 124 >>
+stream
+BT /F1 28 Tf 72 700 Td (Study Track test page 2) Tj ET
+BT /F1 14 Tf 72 660 Td (Chapter 2: a sentence you can select.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 124 >>
+stream
+BT /F1 28 Tf 72 700 Td (Study Track test page 3) Tj ET
+BT /F1 14 Tf 72 660 Td (Chapter 3: a sentence you can select.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Link /Rect [70 595 250 615] /Border [0 0 0] /A << /S /URI /URI (https://docs.python.org/3/) >> >>
+endobj
+11 0 obj
+<< /Type /Annot /Subtype /Link /Rect [70 565 190 585] /Border [0 0 0] /Dest [7 0 R /Fit] >>
+endobj
+12 0 obj
+<< /Type /Outlines /First 13 0 R /Last 15 0 R /Count 3 >>
+endobj
+13 0 obj
+<< /Title (Chapter 1) /Parent 12 0 R /Next 14 0 R /Dest [3 0 R /Fit] >>
+endobj
+14 0 obj
+<< /Title (Chapter 2) /Parent 12 0 R /Prev 13 0 R /Next 15 0 R /Dest [5 0 R /Fit] >>
+endobj
+15 0 obj
+<< /Title (Chapter 3) /Parent 12 0 R /Prev 14 0 R /Dest [7 0 R /Fit] >>
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000009 00000 n 
+0000000098 00000 n 
+0000000167 00000 n 
+0000000317 00000 n 
+0000000590 00000 n 
+0000000716 00000 n 
+0000000890 00000 n 
+0000001016 00000 n 
+0000001190 00000 n 
+0000001260 00000 n 
+0000001400 00000 n 
+0000001508 00000 n 
+0000001582 00000 n 
+0000001670 00000 n 
+0000001771 00000 n 
+trailer
+<< /Size 16 /Root 1 0 R >>
+startxref
+1859
+%%EOF

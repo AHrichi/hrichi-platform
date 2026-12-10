@@ -24,7 +24,8 @@ interface AppItem {
   };
   eyebrow: string;
   summary: string;
-  route: string;
+  /** The app's page in the portfolio; none for a standalone-only app. */
+  route?: string;
   stack: string[];
   features: string[];
   architectureNotes: string;
@@ -274,6 +275,10 @@ const STANDALONE_APP_ORIGINS: Readonly<
   serracalc: {
     dev: 'http://localhost:4314',
     prod: 'https://product-serracalc.ahmed-hrichi.workers.dev',
+  },
+  studytrack: {
+    dev: 'http://localhost:4316',
+    prod: 'https://product-studytrack.ahmed-hrichi.workers.dev',
   },
   sky: {
     dev: 'http://localhost:4302',
@@ -890,6 +895,37 @@ export class AppsPage {
             'الهندسة في مكتبة TypeScript خالصة مختبرة مقابل حسابات يدوية. النتائج رموز لا جمل، فتتكلم الحسابات نفسها ثلاث لغات، والمشاريع تحفظ المعطيات لا النتائج، فيُعاد حساب النتيجة عند فتحها بالقواعد الحالية.',
         },
         {
+          id: 'studytrack',
+          title: 'Study Track · خطة دراسة من 37 أسبوعًا، متزامنة بين أجهزتك',
+          category: 'production',
+          badge: {
+            label: 'خطة دراسة · مزامنة بين الأجهزة',
+            variant: 'success',
+          },
+          eyebrow: 'ساعات اليوم، المصادر، المراحل، التقدّم وفرص التوظيف',
+          summary:
+            'خطة دراسة من 37 أسبوعًا، من الواجهة الخلفية بلغة Python إلى تطبيقات النماذج اللغوية والوكلاء وSAP، في تطبيق يعمل دون اتصال: سجّل جلسة بلمسة واحدة، واعرف ممّا تدرس اليوم، وأشّر على المعالم وشروط اجتياز كل مرحلة، وراقب تاريخ الانتهاء المتوقع وهو يتحرك مع تراكم الساعات. يُظهر خط مترو موقعك مقارنة بما تتوقعه الخطة. يتزامن بين الهاتف والحاسوب دون حساب. واجهة التطبيق بالإنجليزية.',
+          // No route: it is a standalone PWA, so Launch opens it in a new tab.
+          icon: '🚆',
+          ctaLabel: 'Study Track',
+          stack: [
+            'Zoneless Angular 22',
+            'Standalone PWA (service worker, offline)',
+            'Signals store with a sync outbox',
+            'Sync spaces: Cloudflare Worker and D1, no accounts',
+            'Pure TypeScript schedule model',
+            'English',
+          ],
+          features: [
+            'اليوم: ساعات الخطة مع تسجيل بلمسة، وما تدرس منه، والمهام المرحّلة، والمعالم القريبة',
+            'الأسبوع والتعلّم والخطة: ساعات كل يوم، و72 مصدرًا حسب المرحلة، وخطة فصول كتاب Fluent Python، والتقديرات وشروط الاجتياز',
+            'التقدّم: منحنى الإنجاز، والمراحل، وتاريخ الانتهاء المتوقع حسب الساعات المخطّطة أو وتيرة آخر 14 يومًا',
+            'الوظائف: الطلبات، ونسبة المقابلات، وفرص الحصول على عرض عند آخر مرحلة',
+          ],
+          architectureNotes:
+            'محلي أولًا في localStorage: كل حفظ يكتب دفعة واحدة المتتبِّع وأوقات تعديله وصندوق المزامنة الصادر. يُقسَّم المتتبِّع إلى سجلات، فتبقى التعديلات التي تتم على جهازين في الوقت نفسه كلها، ويلتحق الجهاز بمساحة مزامنة برمز يُستعمل مرة واحدة بدل الحساب.',
+        },
+        {
           id: 'learning',
           title: 'Learning Engine · التقط أي فكرة وراجعها في 3 دقائق',
           category: 'production',
@@ -1291,6 +1327,38 @@ export class AppsPage {
           ],
           architectureNotes:
             'L’ingénierie vit dans une bibliothèque TypeScript pure, testée contre des calculs faits à la main. Les résultats portent des codes, pas des phrases : les mêmes calculs parlent trois langues, et les projets gardent les données, jamais les résultats, pour qu’un calcul rouvert soit refait avec les règles actuelles.',
+        },
+        {
+          id: 'studytrack',
+          title: 'Study Track · Un plan d’études de 37 semaines, synchronisé',
+          category: 'production',
+          badge: {
+            label: 'Plan d’études · synchro entre appareils',
+            variant: 'success',
+          },
+          eyebrow:
+            'Heures du jour, ressources, étapes, progression et chances d’embauche',
+          summary:
+            'Un plan d’études de 37 semaines, du backend Python aux applications LLM, aux agents et à SAP, en application hors ligne : enregistrez une séance d’un geste, voyez avec quoi étudier aujourd’hui, cochez jalons et critères de passage, et regardez la date de fin projetée bouger à mesure que les heures s’accumulent. Une ligne de métro montre où vous en êtes par rapport au plan. Il se synchronise entre téléphone et ordinateur, sans compte. L’application est en anglais.',
+          // No route: it is a standalone PWA, so Launch opens it in a new tab.
+          icon: '🚆',
+          ctaLabel: 'Study Track',
+          stack: [
+            'Zoneless Angular 22',
+            'Standalone PWA (service worker, offline)',
+            'Signals store with a sync outbox',
+            'Sync spaces: Cloudflare Worker and D1, no accounts',
+            'Pure TypeScript schedule model',
+            'English',
+          ],
+          features: [
+            'Aujourd’hui : les heures prévues avec saisie d’un geste, avec quoi étudier, les tâches reportées et les jalons à portée',
+            'Semaine, Apprendre et Plan : les heures de chaque jour, 72 ressources par phase, un plan de lecture de Fluent Python, les estimations et les critères de passage',
+            'Progression : courbe d’avancement, étapes, et date de fin projetée selon les heures prévues ou le rythme des 14 derniers jours',
+            'Emploi : candidatures, taux d’entretiens et chances d’une offre à la dernière étape',
+          ],
+          architectureNotes:
+            'Local d’abord, dans localStorage : chaque enregistrement écrit en une fois le suivi, l’heure de ses modifications et la file de synchronisation. Le suivi est découpé en enregistrements, si bien que des modifications faites en même temps sur deux appareils sont toutes conservées, et un appareil rejoint un espace de synchronisation avec un code à usage unique plutôt qu’un compte.',
         },
         {
           id: 'learning',
@@ -1704,6 +1772,39 @@ export class AppsPage {
             'L’ingegneria vive in una libreria TypeScript pura, testata contro calcoli fatti a mano. I risultati portano codici, non frasi, così gli stessi calcoli parlano tre lingue; i progetti salvano i dati, mai i risultati, quindi un calcolo riaperto si ricalcola con le regole attuali.',
         },
         {
+          id: 'studytrack',
+          title:
+            'Study Track · Un piano di studio di 37 settimane, sincronizzato',
+          category: 'production',
+          badge: {
+            label: 'Piano di studio · sincronizzato tra dispositivi',
+            variant: 'success',
+          },
+          eyebrow:
+            'Ore del giorno, materiali, tappe, progressi e probabilità di assunzione',
+          summary:
+            'Un piano di studio di 37 settimane, dal backend Python alle app LLM, agli agenti e a SAP, come app offline: registra una sessione con un tocco, vedi su cosa studiare oggi, spunta traguardi e verifiche di tappa, e guarda la data di fine prevista muoversi man mano che le ore crescono. Una linea della metropolitana mostra dove sei rispetto al piano. Si sincronizza tra telefono e computer senza account. L’app è in inglese.',
+          // No route: it is a standalone PWA, so Launch opens it in a new tab.
+          icon: '🚆',
+          ctaLabel: 'Study Track',
+          stack: [
+            'Zoneless Angular 22',
+            'Standalone PWA (service worker, offline)',
+            'Signals store with a sync outbox',
+            'Sync spaces: Cloudflare Worker and D1, no accounts',
+            'Pure TypeScript schedule model',
+            'English',
+          ],
+          features: [
+            'Oggi: le ore del piano con registrazione in un tocco, su cosa studiare, i compiti riportati e i traguardi a portata',
+            'Settimana, Studio e Piano: le ore di ogni giorno, 72 materiali per fase, un piano dei capitoli di Fluent Python, stime e verifiche di tappa',
+            'Progressi: grafico di avanzamento, tappe e data di fine prevista dalle ore pianificate o dal ritmo degli ultimi 14 giorni',
+            'Lavoro: candidature, tasso di colloqui e probabilità di un’offerta all’ultima tappa',
+          ],
+          architectureNotes:
+            'Prima in locale, in localStorage: ogni salvataggio scrive in un colpo il tracker, l’ora delle sue modifiche e la coda di sincronizzazione. Il tracker è diviso in record, così le modifiche fatte nello stesso momento su due dispositivi restano tutte, e un dispositivo entra in uno spazio di sincronizzazione con un codice monouso invece che con un account.',
+        },
+        {
           id: 'learning',
           title: 'Learning Engine · Cattura tutto, ripassa in 3 minuti',
           category: 'production',
@@ -2114,6 +2215,38 @@ export class AppsPage {
             'Die Ingenieurrechnung steckt in einer reinen TypeScript-Bibliothek, getestet gegen Handrechnungen. Ergebnisse tragen Codes statt Sätze, damit dieselbe Mathematik drei Sprachen spricht; Projekte speichern Eingaben, nie Ergebnisse, sodass eine wieder geöffnete Rechnung mit den aktuellen Regeln neu rechnet.',
         },
         {
+          id: 'studytrack',
+          title: 'Study Track · Ein 37-Wochen-Lernplan, synchronisiert',
+          category: 'production',
+          badge: {
+            label: 'Lernplan · geräteübergreifend synchronisiert',
+            variant: 'success',
+          },
+          eyebrow:
+            'Tagesstunden, Materialien, Etappen, Fortschritt und Jobchancen',
+          summary:
+            'Ein 37-wöchiger Lernplan vom Python-Backend über LLM-Apps und Agenten bis SAP, als Offline-App: eine Lerneinheit mit einem Tippen erfassen, sehen, womit heute gelernt wird, Meilensteine und Etappenprüfungen abhaken und zusehen, wie sich das voraussichtliche Enddatum mit jeder Stunde verschiebt. Eine U-Bahn-Linie zeigt, wo man im Vergleich zum Plan steht. Synchronisiert zwischen Handy und Laptop, ohne Konto. Die App ist auf Englisch.',
+          // No route: it is a standalone PWA, so Launch opens it in a new tab.
+          icon: '🚆',
+          ctaLabel: 'Study Track',
+          stack: [
+            'Zoneless Angular 22',
+            'Standalone PWA (service worker, offline)',
+            'Signals store with a sync outbox',
+            'Sync spaces: Cloudflare Worker and D1, no accounts',
+            'Pure TypeScript schedule model',
+            'English',
+          ],
+          features: [
+            'Heute: die Stunden des Plans mit Erfassen per Tippen, die Lernquellen, übertragene Aufgaben und erreichbare Meilensteine',
+            'Woche, Lernen und Plan: die Stunden jedes Tages, 72 Materialien nach Phase, ein Kapitelplan für Fluent Python, Schätzungen und Etappenprüfungen',
+            'Fortschritt: Verlaufsdiagramm, Etappen und das Enddatum, hochgerechnet aus den geplanten Stunden oder dem Tempo der letzten 14 Tage',
+            'Jobs: Bewerbungen, Interviewquote und die Chance auf ein Angebot bis zur letzten Etappe',
+          ],
+          architectureNotes:
+            'Local-first in localStorage: Jedes Speichern schreibt den Tracker, die Zeiten seiner Änderungen und die Sync-Warteschlange in einem Schritt. Der Tracker ist in Datensätze aufgeteilt, sodass gleichzeitige Änderungen auf zwei Geräten erhalten bleiben, und ein Gerät tritt einem Sync-Bereich mit einem Einmalcode statt mit einem Konto bei.',
+        },
+        {
           id: 'learning',
           title: 'Learning Engine · Alles erfassen, in 3 Minuten wiederholen',
           category: 'production',
@@ -2510,6 +2643,37 @@ export class AppsPage {
         ],
         architectureNotes:
           'The engineering lives in a pure TypeScript library tested against hand-worked numbers. Results carry codes, not sentences, so the same maths speaks three languages, and projects store inputs, never results, so a reopened calculation recomputes with the current rules.',
+      },
+      {
+        id: 'studytrack',
+        title: 'Study Track · A 37-Week Study Plan, Synced',
+        category: 'production',
+        badge: {
+          label: 'Study plan · syncs across devices',
+          variant: 'success',
+        },
+        eyebrow: 'Daily hours, materials, gates, progress and job odds',
+        summary:
+          'A 37-week study plan from Python backend to LLM apps, agents and SAP, as an offline app: log a session in one tap, see what to study from today, tick milestones and gate checks, and watch the projected end date move as the hours come in. A metro line shows where you are against where the plan expects you. It syncs between phone and laptop without an account.',
+        // No route: it is a standalone PWA, so Launch opens it in a new tab.
+        icon: '🚆',
+        ctaLabel: 'Study Track',
+        stack: [
+          'Zoneless Angular 22',
+          'Standalone PWA (service worker, offline)',
+          'Signals store with a sync outbox',
+          'Sync spaces: Cloudflare Worker and D1, no accounts',
+          'Pure TypeScript schedule model',
+          'English',
+        ],
+        features: [
+          'Today: the plan’s hours with one-tap logging, what to study from, to-dos carried over, and the milestones in reach',
+          'Week, Learn and Plan: each day’s hours, 72 materials by phase, a Fluent Python chapter plan, estimates and gate checks',
+          'Progress: a burn chart, the gates, and the end date projected from the planned hours or the last 14 days’ pace',
+          'Jobs: applications, the interview rate and the odds of an offer by the last gate',
+        ],
+        architectureNotes:
+          'Local-first in localStorage: each save writes the tracker, its edit times and the sync outbox in one go. The tracker splits into records, so edits made on two devices at once both survive, and a device joins a sync space with a one-use code instead of an account.',
       },
       {
         id: 'learning',

@@ -33,6 +33,7 @@ function cancelRequest(store: object, kind: 'roadmap' | 'elaboration'): void {
 }
 
 /** What a hint or deep dive is about. */
+import type { SubjectDraft } from '../shell/studytrack-handoff';
 export type ElaborationContext = Omit<
   ConceptElaborationRequest,
   'action' | 'mode'
@@ -1026,6 +1027,16 @@ export function withStudyLmMethods() {
 
           setShowCreateSubjectModal(showCreateSubjectModal: boolean) {
             patchState(state, { showCreateSubjectModal });
+          },
+
+          /** Opens New Subject filled in; nothing is created until Create. */
+          openSubjectDraft(subjectDraft: SubjectDraft) {
+            patchState(state, { subjectDraft, showCreateSubjectModal: true });
+          },
+
+          /** The modal took the draft into its form. */
+          clearSubjectDraft() {
+            patchState(state, { subjectDraft: null });
           },
 
           setShowAddFlashcardModal(showAddFlashcardModal: boolean) {

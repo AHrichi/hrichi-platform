@@ -1,0 +1,143 @@
+@if (!sync.on()) {
+  <p class="lead">{{ t.lead }}</p>
+  @if (sync.status() === 'removed') {
+    <p class="note" role="status">{{ t.removed }}</p>
+  }
+  <label class="st-field text">
+    <span>{{ t.deviceName }}</span>
+    <input
+      #nameInput
+      type="text"
+      maxlength="60"
+      autocomplete="off"
+      dir="auto"
+      [value]="name()"
+      (input)="name.set(nameInput.value)"
+    />
+  </label>
+  @if (joining()) {
+    <form class="join" (submit)="$event.preventDefault(); join()">
+      <label class="st-field text">
+        <span>{{ t.code }}</span>
+        <input
+          #codeInput
+          type="text"
+          class="code-field"
+          dir="ltr"
+          maxlength="12"
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="XXXX-XXXX"
+          aria-describedby="st-sync-code-hint"
+          [value]="code()"
+          (input)="code.set(codeInput.value)"
+        />
+      </label>
+      <p class="hint" id="st-sync-code-hint">{{ t.codeHint }}</p>
+      <div class="actions">
+        <button
+          ahButton
+          type="submit"
+          [disabled]="busy() || code().replace('-', '').trim().length < 8"
+        >
+          {{ t.join }}
+        </button>
+        <button ahButton="ghost" type="button" (click)="joining.set(false)">
+          {{ t.cancel }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="actions">
+      <button ahButton type="button" [disabled]="busy()" (click)="turnOn()">
+        {{ t.turnOn }}
+      </button>
+      <button ahButton="secondary" type="button" (click)="startJoin()">
+        {{ t.haveCode }}
+      </button>
+    </div>
+  }
+} @else {
+  <p class="state" role="status" [attr.data-status]="sync.status()">
+    <span class="dot" aria-hidden="true"></span>
+    {{ statusText() }}
+  </p>
+  @if (usageText(); as usage) {
+    <p class="hint">{{ usage }}</p>
+  }
+  <div class="actions">
+    <button
+      ahButton
+      type="button"
+      [disabled]="sync.status() === 'syncing'"
+      (click)="syncNow()"
+    >
+      {{ t.syncNow }}
+    </button>
+    <button ahButton="secondary" type="button" (click)="link()">
+      {{ t.link }}
+    </button>
+  </div>
+
+  @if (pairing(); as pairing) {
+    <div class="pairing">
+      <p>{{ t.linkLead }}</p>
+      @if (remaining() > 0) {
+        <p class="code" dir="ltr" [attr.aria-label]="spelled(pairing.code)">
+          {{ pairing.code }}
+        </p>
+        <p class="hint">{{ t.validFor(remainingText()) }}</p>
+        <button ahButton="ghost" type="button" (click)="copyLink()">
+          {{ copied() ? t.copied : t.copyLink }}
+        </button>
+      } @else {
+        <p class="hint">{{ t.expired }}</p>
+      }
+    </div>
+  }
+
+  @if (devices(); as devices) {
+    <h4 class="devices-title">{{ t.devices }}</h4>
+    <ul class="devices">
+      @for (device of devices; track device.id) {
+        <li>
+          <span class="device-name">
+            <span dir="auto">{{ device.name }}</span>
+            @if (device.current) {
+              <span class="badge">{{ t.thisDevice }}</span>
+            }
+          </span>
+          <small class="hint">{{ t.lastSeen(when(device.lastSeenAt)) }}</small>
+          @if (!device.current) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="remove(device)"
+            >
+              {{ t.remove }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="actions leave">
+    <button ahButton="ghost" type="button" (click)="turnOff()">
+      {{ t.turnOff }}
+    </button>
+    <button
+      ahButton="ghost"
+      type="button"
+      class="delete"
+      (click)="deleteCloud()"
+    >
+      {{ t.deleteCloud }}
+    </button>
+  </div>
+}
+@if (error(); as error) {
+  <p class="error" role="alert">{{ error }}</p>
+}

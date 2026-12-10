@@ -1,0 +1,868 @@
+// Not encapsulated: pdf.js builds the text layer's spans itself, so they
+// carry no component attribute. Everything is scoped under st-read instead.
+st-read {
+  display: block;
+
+  // Like a reading app: the book fills the screen, and a tap brings bars
+  // over it (ADR-0036).
+  .reader {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-default);
+
+    &.open {
+      display: block;
+      background: var(--color-bg-raised);
+    }
+  }
+
+  // Round icon buttons, at least 44 pixels, on the bars and the sheets.
+  .icon-btn {
+    display: inline-flex;
+    flex: none;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--control-height-md);
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-bg-raised);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.4;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
+
+    &:is([aria-expanded='true'], [aria-pressed='true']) {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .topbar,
+  .bottombar {
+    z-index: 2;
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-overlay);
+    transition: translate var(--motion-duration-base)
+      var(--motion-easing-standard);
+  }
+
+  .topbar {
+    display: grid;
+    grid-template-areas: 'back titles actions';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    padding-block-start: max(var(--space-1), env(safe-area-inset-top));
+
+    > a {
+      grid-area: back;
+    }
+
+    // On a phone the icons take the first row and the title the second.
+    @media (width <= 700px) {
+      grid-template-areas:
+        'back . actions'
+        'titles titles titles';
+    }
+  }
+
+  .titles {
+    grid-area: titles;
+    min-inline-size: 0;
+    padding-inline: var(--space-2);
+    padding-block-end: var(--space-1);
+  }
+
+  .book-title,
+  .where-line {
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .book-title {
+    font-size: var(--font-size-300);
+  }
+
+  .where-line {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-200);
+  }
+
+  .actions {
+    grid-area: actions;
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+  }
+
+  .bottombar {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    padding-block-end: max(var(--space-1), env(safe-area-inset-bottom));
+  }
+
+  .bar-row {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .where {
+    display: inline-flex;
+    flex: 1;
+    gap: var(--space-2);
+    align-items: baseline;
+    justify-content: center;
+    font-size: var(--font-size-400);
+
+    input {
+      inline-size: 5ch;
+      min-block-size: var(--control-height-md);
+      padding-inline: var(--space-1);
+      border: var(--border-width-hairline) solid var(--color-border-control);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-canvas);
+      color: var(--color-text-default);
+      font: inherit;
+      font-weight: var(--font-weight-semibold);
+      text-align: center;
+    }
+  }
+
+  .scrubber {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--control-height-md);
+    margin: 0;
+    accent-color: var(--color-accent-default);
+    cursor: pointer;
+  }
+
+  // Open, the bars float over the pages; put away, they slide off the
+  // screen and come back when one of their buttons takes the focus.
+  .open {
+    .topbar,
+    .bottombar {
+      position: absolute;
+      inset-inline: 0;
+    }
+
+    .topbar {
+      inset-block-start: 0;
+    }
+
+    .bottombar {
+      inset-block-end: 0;
+    }
+
+    &:not(.chrome) {
+      .topbar {
+        translate: 0 -110%;
+      }
+
+      .bottombar {
+        translate: 0 110%;
+      }
+    }
+  }
+
+  .menu {
+    position: relative;
+
+    &[open] > summary {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .menu-body {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-inline-end: 0;
+    z-index: 3;
+    display: grid;
+    inline-size: max-content;
+    max-inline-size: min(20rem, 90vw);
+    padding: var(--space-1);
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-overlay);
+
+    > :is(a, button) {
+      display: flex;
+      gap: var(--space-3);
+      align-items: center;
+      min-block-size: var(--control-height-md);
+      padding-inline: var(--space-3);
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: var(--color-text-default);
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-bg-raised);
+      }
+
+      &:focus-visible {
+        outline: var(--focus-ring-width) solid var(--color-focus-ring);
+        outline-offset: calc(var(--focus-ring-width) * -1);
+      }
+    }
+  }
+
+  .menu-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .zoom-text {
+    min-inline-size: 4.5ch;
+    text-align: center;
+  }
+
+  .count {
+    display: inline-block;
+    min-inline-size: 2.5ch;
+    margin-inline-start: auto;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-default);
+    color: var(--color-text-inverse);
+    font-size: var(--font-size-100);
+    text-align: center;
+  }
+
+  // The small buttons on the selected-text toolbar.
+  .tool {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-block-size: var(--control-height-sm);
+    padding-inline: var(--space-2);
+    border: var(--border-width-hairline) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-200);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--color-bg-raised);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+
+  // Before the book opens: a card under the title.
+  .state {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    justify-items: center;
+    padding: var(--space-5) var(--space-4);
+    overflow: auto;
+
+    > * {
+      inline-size: min(40rem, 100%);
+    }
+  }
+
+  .none {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+
+    p {
+      max-inline-size: 60ch;
+      margin: 0;
+    }
+  }
+
+  // A panel: a sheet from the bottom on a phone, a drawer on a wide screen.
+  .sheet {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    align-content: start;
+    max-block-size: 75%;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+    overflow: auto;
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-modal);
+    overscroll-behavior: contain;
+
+    p {
+      margin: 0;
+    }
+
+    @media (width > 700px) {
+      inset-block-start: 0;
+      inset-inline: auto 0;
+      z-index: 1;
+      inline-size: min(24rem, 90vw);
+      max-block-size: none;
+      border-radius: 0;
+    }
+  }
+
+  // With the bars showing, a drawer fits between them.
+  @media (width > 700px) {
+    .chrome .sheet {
+      inset-block: var(--bar-top, 0) var(--bar-bottom, 0);
+    }
+  }
+
+  .sheet-head {
+    position: sticky;
+    inset-block-start: calc(var(--space-2) * -1);
+    z-index: 1;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+    margin-block: calc(var(--space-2) * -1) 0;
+    padding-block: var(--space-1);
+    background: var(--color-bg-surface);
+  }
+
+  .side-title {
+    margin: 0;
+    font-size: var(--font-size-200);
+  }
+
+  .outline,
+  .hits,
+  .bookmarks,
+  .highlights {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .outline li {
+    padding-inline-start: calc(var(--space-3) * var(--depth, 0));
+  }
+
+  .entry {
+    display: grid;
+    gap: var(--space-1);
+    inline-size: 100%;
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  button.entry {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg-raised);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
+
+    &:is([aria-current='page'], [aria-current='true']) {
+      background: var(--color-accent-subtle);
+    }
+  }
+
+  .snippet mark {
+    border-radius: var(--radius-sm);
+    background: var(--color-warning-subtle);
+    color: inherit;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .side-sub {
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-200);
+  }
+
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: var(--space-2);
+  }
+
+  .options,
+  .stepper,
+  .notes-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+  }
+
+  .notes-head {
+    justify-content: space-between;
+  }
+
+  .side :is(input[type='text'], select, textarea) {
+    min-block-size: var(--control-height-sm);
+    padding-inline: var(--space-2);
+    border: var(--border-width-hairline) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-default);
+    font: inherit;
+  }
+
+  .bookmarks li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+
+    input {
+      flex: 1;
+      min-inline-size: 0;
+    }
+  }
+
+  .note {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-inline-start: var(--space-1) solid var(--note);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-canvas);
+
+    textarea {
+      padding-block: var(--space-1);
+      resize: vertical;
+    }
+  }
+
+  .note-yellow {
+    --note: var(--color-amber-300);
+  }
+
+  .note-green {
+    --note: var(--color-green-300);
+  }
+
+  .note-blue {
+    --note: var(--color-blue-300);
+  }
+
+  .note-pink {
+    --note: var(--color-rose-300);
+  }
+
+  .note-top {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+
+    .st-x {
+      margin-inline-start: auto;
+    }
+  }
+
+  .quote {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--font-size-200);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+  }
+
+  .swatches {
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+
+  .swatch {
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    padding: 0;
+    border: var(--border-width-hairline) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      outline: var(--focus-ring-width) solid var(--color-text-default);
+      outline-offset: var(--border-width-hairline);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+
+  .swatches .swatch {
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+
+  .swatch-yellow {
+    background: var(--color-amber-200);
+  }
+
+  .swatch-green {
+    background: var(--color-green-200);
+  }
+
+  .swatch-blue {
+    background: var(--color-blue-200);
+  }
+
+  .swatch-pink {
+    background: var(--color-rose-200);
+  }
+
+  // The tools for selected text, beside it. --x is from the inline start.
+  .select-tools {
+    position: fixed;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    z-index: 5;
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    padding: var(--space-1);
+    box-shadow: var(--shadow-overlay);
+    translate: -50% calc(-100% - var(--space-2));
+
+    &.below {
+      translate: -50% var(--space-2);
+    }
+
+    &:dir(rtl) {
+      translate: 50% calc(-100% - var(--space-2));
+
+      &.below {
+        translate: 50% var(--space-2);
+      }
+    }
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  kbd {
+    padding-inline: var(--space-1);
+    border: var(--border-width-hairline) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-100);
+  }
+
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+
+    input {
+      flex: 1 1 8rem;
+      min-inline-size: 0;
+      min-block-size: var(--control-height-sm);
+      padding-inline: var(--space-2);
+      border: var(--border-width-hairline) solid var(--color-border-control);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-canvas);
+      color: var(--color-text-default);
+      font: inherit;
+    }
+  }
+
+  // The pages sit on a neutral desk, edge to edge on a phone; each page is
+  // paper whatever the theme.
+  .stage {
+    // The pages' offsets are measured from here.
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    background: var(--color-bg-raised);
+    overscroll-behavior: contain;
+    // Two fingers zoom the book, not the whole app.
+    touch-action: pan-x pan-y;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
+  }
+
+  .pages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap, var(--space-4));
+    align-items: safe center;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    padding: var(--gutter, var(--space-4));
+  }
+
+  // Two across: the pages pair up, row by row.
+  .two .pages {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: safe center;
+  }
+
+  .pdf-page {
+    position: relative;
+    // A PDF page is laid out in its own coordinates, whatever the language.
+    direction: ltr;
+    flex: none;
+    inline-size: var(--page-inline, 100%);
+    block-size: var(--page-block, auto);
+    background: var(--color-neutral-0);
+    box-shadow: var(--shadow-raised);
+
+    --scale-round-x: 1px;
+    --scale-round-y: 1px;
+
+    > canvas {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+  }
+
+  .pdf-page-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--font-size-500);
+  }
+
+  // Reading themes tint the drawn page; highlights keep their colours.
+  .theme-sepia .pdf-page {
+    background: var(--color-amber-50);
+
+    > canvas {
+      filter: sepia(0.45) brightness(0.97);
+    }
+  }
+
+  .theme-night .pdf-page {
+    background: var(--color-neutral-900);
+
+    > canvas {
+      filter: invert(0.88) hue-rotate(180deg);
+    }
+
+    .mark {
+      mix-blend-mode: normal;
+      opacity: 0.4;
+    }
+  }
+
+  // The learner's highlights and the search's matches, under the text.
+  .mark-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .mark,
+  .hit-box {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--w);
+    block-size: var(--h);
+    border-radius: var(--radius-sm);
+  }
+
+  .mark {
+    mix-blend-mode: multiply;
+  }
+
+  .mark-yellow {
+    background: var(--color-amber-200);
+  }
+
+  .mark-green {
+    background: var(--color-green-200);
+  }
+
+  .mark-blue {
+    background: var(--color-blue-200);
+  }
+
+  .mark-pink {
+    background: var(--color-rose-200);
+  }
+
+  // A highlight with a note shows a dot at its start.
+  .mark-note {
+    position: absolute;
+    inset-block-start: calc(var(--space-1) * -1);
+    inset-inline-start: calc(var(--space-1) * -1);
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-default);
+  }
+
+  .hit-box {
+    background: var(--color-amber-300);
+    opacity: 0.45;
+
+    &.current {
+      background: var(--color-rose-300);
+      opacity: 0.6;
+      outline: var(--border-width-hairline) solid var(--color-rose-600);
+    }
+  }
+
+  // pdf.js's text layer, from its pdf_viewer.css: transparent text laid over
+  // the canvas, so it can be selected and read by a screen reader.
+  .text-layer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+
+    :is(span, br) {
+      position: absolute;
+      color: transparent;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+      user-select: text;
+    }
+
+    > :not(.markedContent),
+    .markedContent span:not(.markedContent) {
+      --font-height: 0;
+      --scale-x: 1;
+      --rotate: 0deg;
+
+      z-index: 1;
+      font-size: calc(var(--text-scale-factor) * var(--font-height));
+      transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+        scale(var(--min-font-size-inv));
+    }
+
+    .markedContent {
+      display: contents;
+    }
+
+    ::selection {
+      background: var(--color-blue-300);
+    }
+  }
+
+  // The page's own links, over the text.
+  .link-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .pdf-link {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--w);
+    block-size: var(--h);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:hover {
+      background: var(--color-accent-subtle);
+      opacity: 0.5;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    }
+  }
+
+  // Full screen: the reader is already the whole window.
+  &:fullscreen {
+    background: var(--color-bg-raised);
+  }
+}

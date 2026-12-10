@@ -63,6 +63,8 @@
   font-size: var(--font-size-200, 0.875rem);
   line-height: 1.5;
   max-width: 65ch;
+  // Notes handed over from Study Track come in lines (ADR-0036).
+  white-space: pre-line;
 }
 
 .portal-link-row {

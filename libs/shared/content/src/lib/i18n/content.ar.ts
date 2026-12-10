@@ -28,10 +28,12 @@ export const CONTENT_AR: ContentBundle = {
         'المكونات المستقلة بدون Zone.js (Zoneless)',
         'RxJS',
         'تايب سكريبت (TypeScript)',
+        'جافا سكريبت (JavaScript)',
         'مستودعات Nx الأحادية (Nx monorepos)',
         'الواجهات المصغرة (Native Federation)',
         'PrimeNG وAngular Material',
         'تطبيقات الويب التقدمية (PWA)',
+        'HTML وCSS وSCSS',
       ],
     },
     {
@@ -48,6 +50,7 @@ export const CONTENT_AR: ContentBundle = {
       items: [
         'NestJS',
         'قواعد بيانات MongoDB',
+        'واجهات REST API',
         'إدارة الطوابير عبر BullMQ',
         'أتمتة المسارات عبر n8n',
         'بوابات الدفع Stripe',
@@ -55,16 +58,21 @@ export const CONTENT_AR: ContentBundle = {
       ],
     },
     {
-      name: 'تطبيقات سطح المكتب والجوال وJVM',
-      items: ['Electron', 'Ionic وCapacitor', 'Java وSpring Boot'],
+      name: 'تطبيقات سطح المكتب والجوال',
+      items: ['Electron', 'Ionic وCapacitor'],
     },
     {
       name: 'الجودة وتسليم البرمجيات',
       items: [
-        'Vitest وJest وJasmine وKarma',
+        'Vitest',
+        'Jest',
+        'Jasmine وKarma',
         'Playwright',
         'إجراءات GitHub Actions',
         'منهجيات Agile وScrum',
+        'Git',
+        'مراجعة الشيفرة البرمجية',
+        'Claude Code (مساعد برمجة بالذكاء الاصطناعي، استخدام يومي)',
       ],
     },
   ],
@@ -217,15 +225,15 @@ export const CONTENT_AR: ContentBundle = {
         },
         {
           title: 'منصة تصميم مرئي على الويب (MyEasyContent)',
-          text: 'بناء ستوديو لتحرير المنشورات التسويقية مع دعم الطبقات المرنة، وإدارة الألوان، والتصدير عالي الدقة للطباعة والويب.',
+          text: 'تطوير مساحة عمل تفاعلية للتصميم الرسومي باستخدام Angular وFabric.js وRxJS (مزامنة الحالة عبر BehaviorSubject)، مع مصادقة آمنة عبر OAuth 2.0 / JWT والتحكم في الوصول حسب الأدوار.',
         },
         {
-          title: 'تحديث CRM لإدارة الاستثمار المالي',
-          text: 'إعادة هيكلة نظام إدارة المحافظ الاستثمارية، وتحويل واجهاته إلى مكونات Angular منفصلة وسريعة الاستجابة مع ترشيد دورات التحقق من التغييرات.',
+          title: 'CRM مالي وجدولة سير العمل (IXIA، France Finance Conseil)',
+          text: 'تصميم نظام تفاعلي لجدولة عمليات التفتيش ومعالجة المستندات، وقيادة مبادرة لإعادة هيكلة آلية اكتشاف التغييرات في Angular، وإرساء إطار الاختبارات الوحدوية الأساسي.',
         },
         {
-          title: 'تطبيقات تقدمية PWA لشبكات وكلاء السيارات',
-          text: 'تطوير تطبيقات ويب تقدمية قابلة للتثبيت وتعمل دون اتصال لإجراء الفحوصات التقنية ومتابعة ورش الصيانة مع مزامنة خلفية.',
+          title: 'تطبيق PWA لفحص السيارات (GEFCO)',
+          text: 'بناء تطبيق ويب تقدمي يعطي الأولوية للجوال لفحص المركبات ميدانياً، مع مسح فوري للرموز الشريطية عبر الأجهزة ومسارات عمل آمنة موثقة بـJWT.',
         },
       ],
       stack: [

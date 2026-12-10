@@ -57,6 +57,17 @@ const APPS = {
     theme: '#0b1020',
     glyph: `<path d="M36 6 L14 36 H29 L24 58 L50 26 H34 Z" fill="currentColor" stroke-linejoin="round"/>`,
   },
+  studytrack: {
+    dir: 'apps/products/studytrack/web',
+    name: 'Study Track · Plan, log and sync your study',
+    shortName: 'Study Track',
+    description:
+      'A 37-week study plan with daily hours, materials and job odds, synced across your devices.',
+    bg: '#121518',
+    fg: '#ffffff',
+    theme: '#121518',
+    glyph: `<path d="M7 32 H57"/><circle cx="13" cy="32" r="4.5" fill="#121518"/><circle cx="29" cy="32" r="4.5" fill="#121518"/><circle cx="51" cy="32" r="4.5" fill="#121518"/><circle cx="40" cy="32" r="7.5" fill="currentColor" stroke="none"/>`,
+  },
   serracalc: {
     dir: 'apps/products/serracalc/web',
     name: 'SerraCalc · Greenhouse heat, water & climate',
