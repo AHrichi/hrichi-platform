@@ -423,6 +423,7 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
       label: `H-${run}`.slice(0, 24),
       activityId: ZIPLINE,
       checkEveryDays: 30,
+      checkEveryRides: null,
       retireOn: '2030-01-01',
     });
     expect(item.retired).toBe(false);
