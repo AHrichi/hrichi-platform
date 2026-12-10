@@ -6,6 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import {
   type AdviceContext,
   type AdviceOption,
@@ -205,6 +206,18 @@ export class CalcScreen {
     >;
     return form.missing().map((f) => ({ key: f.key, label: labels[f.key] }));
   });
+
+  constructor() {
+    // A span measured on the site plan or with the camera comes in the link.
+    const span = Number(
+      inject(ActivatedRoute).snapshot.queryParamMap.get('span') ?? Number.NaN,
+    );
+    const { min, max } = this.limits.span;
+    if (Number.isFinite(span) && span >= min && span <= max) {
+      this.cableForm.patch({ span });
+      this.tab.set('cable');
+    }
+  }
 
   protected selectTab(tab: Tab): void {
     this.tab.set(tab);

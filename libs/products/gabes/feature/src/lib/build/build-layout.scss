@@ -80,7 +80,7 @@
   inset-block-end: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   min-block-size: var(--build-bar);
   padding-block-end: env(safe-area-inset-bottom);
   border-block-start: 1px solid var(--color-border-default);

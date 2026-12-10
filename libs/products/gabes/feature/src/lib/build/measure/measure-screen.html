@@ -214,7 +214,65 @@
     </section>
   }
   @case ('gps') {
-    <section class="panel" [attr.aria-label]="m.tabs.gps">
+    <section class="panel" [attr.aria-label]="m.camTitle">
+      <h2>{{ m.camTitle }}</h2>
+      <p class="muted">{{ m.camLead }}</p>
+      <ga-sighting (sighted)="addSighting($event)" />
+      @if (sightings().length > 0) {
+        <ol class="sightings" dir="auto">
+          @for (s of sightings(); track $index) {
+            <li>
+              {{
+                m.sighted(
+                  $index + 1,
+                  i18n.n(s.distanceM, 1),
+                  i18n.n(s.errorM, 1)
+                )
+              }}
+              @if (s.headingDeg !== null) {
+                <span class="muted">
+                  {{
+                    m.sightedToward(
+                      i18n.n(s.headingDeg, 0),
+                      point(s.headingDeg)
+                    )
+                  }}
+                </span>
+              }
+            </li>
+          }
+        </ol>
+        @if (span(); as sp) {
+          <p class="result big">
+            {{ m.span(i18n.n(sp.spanM, 1), i18n.n(sp.errorM, 1)) }}
+          </p>
+        } @else if (sightings().length === 2) {
+          <p class="muted">{{ m.spanNeedsCompass }}</p>
+        }
+        <div class="actions">
+          @if (span(); as sp) {
+            <button ahButton type="button" (click)="toCable(sp.spanM)">
+              {{ m.toCable }}
+            </button>
+          }
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="sightings.set([])"
+          >
+            {{ m.clearSightings }}
+          </button>
+        </div>
+      }
+    </section>
+
+    <section class="panel" [attr.aria-label]="m.arTitle">
+      <h2>{{ m.arTitle }}</h2>
+      <ga-ar-tape (distance)="useTape($event)" />
+    </section>
+
+    <section class="panel" [attr.aria-label]="m.gpsTitle">
+      <h2>{{ m.gpsTitle }}</h2>
       <div class="actions">
         <button ahButton="secondary" type="button" (click)="pin('a')">
           {{ m.pinA }}

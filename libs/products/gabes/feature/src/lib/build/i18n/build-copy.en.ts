@@ -65,12 +65,15 @@ export const BUILD_EN = {
     library: 'Library',
     stock: 'Stock',
     elements: 'Elements',
+    plan: 'Plan',
     palms: 'Palms',
     calc: 'Calculators',
     measure: 'Measure',
     weather: 'Weather',
     safety: 'Safety',
     more: 'More',
+    /** Shorter names for the phone's bottom bar. */
+    short: { calc: 'Calc' },
   },
   home: {
     title: 'Building the course',
@@ -276,6 +279,7 @@ export const BUILD_EN = {
     openRegister: 'Open the equipment register',
     none: 'No elements yet.',
     kinds: {
+      tower: 'Tower',
       platform: 'Platform',
       'cable-span': 'Cable span',
       zipline: 'Zip line',
@@ -698,6 +702,90 @@ export const BUILD_EN = {
       'move-element': 'Move the element to another palm',
     } satisfies Record<AdviceOption, string>,
   },
+  sighting: {
+    start: 'Aim through the camera',
+    stop: 'Close the camera',
+    how: 'Hold the phone upright and put the cross on the foot, where the trunk meets the ground.',
+    eye: 'Your eye height',
+    eyeHint:
+      'From the ground to your eyes, standing. Measure it once: it works on level ground.',
+    take: 'Take this distance',
+    tooFlat: 'Aim lower: the foot is too near the horizon.',
+    noEye: 'Type your eye height first.',
+    noCompass: 'No compass on this phone: only the distance is read.',
+    denied:
+      'The phone refused the motion sensors. Allow them in the browser settings.',
+    noSensor: 'This device has no motion sensor.',
+  },
+  ar: {
+    lead: 'Measure on the ground with the camera, like a tape: put the ring on a point, tap, walk, tap.',
+    start: 'Start the AR tape',
+    close: 'Close',
+    addPoint: 'Add point',
+    undo: 'Undo',
+    clear: 'Clear',
+    checking: 'Checking AR support…',
+    scanning: 'Move the phone slowly over the ground until the ring appears.',
+    aim: 'Put the ring on the first point and tap “Add point”.',
+    next: 'Put the ring on the next point and tap “Add point”.',
+    total: 'Total',
+    last: 'Last segment',
+    use: 'Use this distance',
+    unsupported:
+      'The AR tape needs Chrome on an Android phone with Google Play Services for AR. Elsewhere, use the camera sighting above.',
+    failed: 'AR could not start. Allow the camera and try again.',
+    accuracy:
+      'Usually within 1–2 % on textured ground in daylight; less sure on plain or shiny ground and past 10 m.',
+  },
+  plan: {
+    title: 'Site plan',
+    lead: 'Where the palms stand and where each game goes, seen from above. Drag to move; drop a game from the tray onto the map.',
+    tray: 'Drag onto the map',
+    trayHint: 'Or tap one, then tap the map.',
+    placeTap: (what: string) => `Tap the map to place: ${what}`,
+    cancel: 'Cancel',
+    unplaced: 'Palms not on the map yet',
+    allPlaced: 'Every palm is on the map.',
+    noPalms: 'No palms yet: add them under Palms.',
+    fromGps: (n: number) => `Place ${n} from GPS`,
+    gpsNote: 'GPS is good to a few metres: drag them where they really stand.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    fit: 'Show everything',
+    north: 'N',
+    metres: (m: string) => `${m} m`,
+    mapLabel: 'Site plan: palms and games seen from above, north up',
+    selected: 'Selected',
+    nothingSelected:
+      'Tap a palm or a game on the map to see it, connect it or move it.',
+    length: (m: string) => `Length on the plan: ${m} m`,
+    incomplete: 'A palm on this line isn’t on the map yet.',
+    hangsOn: 'Goes through',
+    startsAt: (what: string) => `Starts at ${what}`,
+    addPalm: 'Add a palm: tap it on the map',
+    pickPalm: 'Tap the palm on the map…',
+    removeLast: 'Remove the last palm',
+    unplace: 'Take off the map',
+    openPalm: 'Open the palm',
+    openElements: 'Open in Elements',
+    toCable: 'Open in the cable calculator',
+    sightFrom: 'Place by sighting',
+    sightLead: (from: string) =>
+      `Stand at ${from}. Aim at the foot of the palm to place: its distance and direction put it on the map.`,
+    sightPick: 'Palm to place',
+    sightNeedsPlaced:
+      'Place one palm or tower first, by dragging it: sightings are taken from it.',
+    sightPlaced: (code: string) => `${code} placed from the sighting.`,
+    created: (code: string) =>
+      `${code} added to the plan. Name it under Elements.`,
+    moved: 'Moved.',
+    scale:
+      'Distances are a sketch from GPS, sightings and drags: tape anything that matters.',
+    status: {
+      signed: 'Signed off',
+      other: 'Not signed off',
+    },
+  },
   measure: {
     title: 'Measure',
     lead: 'The phone as a level, an inclinometer, a compass and a range finder. Calibrate it, and keep the readings as notes, not survey results.',
@@ -750,6 +838,21 @@ export const BUILD_EN = {
     noCompass: 'This phone gives no compass heading.',
     compassNote:
       'Phones are thrown off by steel nearby: step away from cables and vehicles.',
+    camTitle: 'With the camera',
+    camLead:
+      'Sight the foot of a trunk to get how far it is. Sight two trunks from the same spot to get the distance between them.',
+    sighted: (n: number, m: string, error: string) =>
+      `${n}. ${m} m (± ${error} m)`,
+    sightedToward: (deg: string, point: string) => `toward ${deg}° ${point}`,
+    span: (m: string, error: string) =>
+      `Between the two: ${m} m (± ${error} m)`,
+    spanNeedsCompass:
+      'The distance between them needs the compass: this phone gave no direction.',
+    clearSightings: 'Start again',
+    toCable: 'Use as the cable span',
+    tapeUsed: 'Kept as the taped distance, under Height.',
+    arTitle: 'AR tape',
+    gpsTitle: 'With GPS',
     pinA: 'Set point A',
     pinB: 'Set point B',
     gpsDistance: (m: string, accuracy: string) =>

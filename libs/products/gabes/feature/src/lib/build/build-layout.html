@@ -31,7 +31,9 @@
       (click)="closeMore()"
     >
       <ga-icon [name]="link.icon" />
-      <span class="label">{{ n[link.key] }}</span>
+      <span class="label">{{
+        link.key === 'calc' ? n.short.calc : n[link.key]
+      }}</span>
     </a>
   }
   <button

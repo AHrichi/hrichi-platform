@@ -30,6 +30,7 @@ export * from './lib/build/palms';
 export * from './lib/build/cable';
 export * from './lib/build/calculators';
 export * from './lib/build/measure';
+export * from './lib/build/site-plan';
 export * from './lib/build/build-weather';
 export * from './lib/build/advice';
 export * from './lib/build/guides';

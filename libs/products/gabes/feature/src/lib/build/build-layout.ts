@@ -26,6 +26,7 @@ type NavKey =
   | 'home'
   | 'library'
   | 'stock'
+  | 'plan'
   | 'elements'
   | 'palms'
   | 'calc'
@@ -45,9 +46,10 @@ const item = (key: NavKey, icon: BuildIconName = key as BuildIconName) => ({
   path: key === 'home' ? '/build' : `/build/${key}`,
 });
 
-/** On a phone: these four in the bottom bar, the rest under "More". */
+/** On a phone: these five in the bottom bar, the rest under "More". */
 const PRIMARY: readonly NavItem[] = [
   item('home'),
+  item('plan'),
   item('palms'),
   item('calc'),
   item('measure'),
@@ -87,6 +89,7 @@ export class BuildLayout {
   /** The side menu, in the order of the work. */
   protected readonly all: readonly NavItem[] = [
     item('home'),
+    item('plan'),
     item('elements'),
     item('palms'),
     item('calc'),

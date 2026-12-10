@@ -21,6 +21,7 @@ import {
   leanFromVertical,
   levelAngles,
   smooth,
+  spanFromSightings,
   spread,
   type Up,
   upVector,
@@ -33,8 +34,11 @@ import {
 } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { Router } from '@angular/router';
+import { ArTape } from '../shared/ar-tape';
 import { BuildIcon } from '../shared/build-icon';
 import { CameraView } from '../shared/camera-view';
+import { type Sighting, SightingTool } from '../shared/sighting';
 
 type Tab = 'level' | 'lean' | 'height' | 'compass' | 'gps';
 type Sensors = 'off' | 'on' | 'denied' | 'none';
@@ -50,6 +54,8 @@ const STEADY_DEG = 0.2;
 /** What a phone sensor and a hand are good to, for the height's ± only. */
 const ANGLE_ERROR_DEG = 1;
 const TAPE_ERROR_M = 0.05;
+/** A phone compass, steadied, is good to a few degrees. */
+const COMPASS_ERROR_DEG = 3;
 const EYE_KEY = 'gabes.build.eye';
 
 function storedEye(): number | null {
@@ -76,8 +82,10 @@ interface OrientationPermission {
     AhButton,
     AhNumberField,
     AhSegmentedControl,
+    ArTape,
     BuildIcon,
     CameraView,
+    SightingTool,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './measure-screen.html',
@@ -86,6 +94,7 @@ interface OrientationPermission {
 export class MeasureScreen {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
+  private readonly router = inject(Router);
 
   protected readonly tab = signal<Tab>('level');
   protected readonly sensors = signal<Sensors>('off');
@@ -102,6 +111,20 @@ export class MeasureScreen {
   protected readonly sighting = signal(false);
   protected readonly top = signal<number | null>(null);
   protected readonly foot = signal<number | null>(null);
+
+  /** The last two camera sightings, taken from the same spot. */
+  protected readonly sightings = signal<readonly Sighting[]>([]);
+  protected readonly span = computed(() => {
+    const [a, b] = this.sightings();
+    if (!a || !b || a.headingDeg === null || b.headingDeg === null) {
+      return null;
+    }
+    return spanFromSightings(
+      { ...a, headingDeg: a.headingDeg },
+      { ...b, headingDeg: b.headingDeg },
+      COMPASS_ERROR_DEG,
+    );
+  });
 
   protected readonly a = signal<Fix | null>(null);
   protected readonly b = signal<Fix | null>(null);
@@ -285,6 +308,24 @@ export class MeasureScreen {
     const e = this.elevation();
     if (e === null) return;
     (which === 'top' ? this.top : this.foot).set(e);
+  }
+
+  // ---- distance ----
+
+  protected addSighting(s: Sighting): void {
+    this.sightings.update((list) => [...list, s].slice(-2));
+  }
+
+  /** The AR tape's distance becomes the taped distance for the height. */
+  protected useTape(meters: number): void {
+    this.distance.set(meters);
+    this.message.set(this.i18n.t().measure.tapeUsed);
+  }
+
+  protected toCable(spanM: number): void {
+    void this.router.navigate(['/build/calc'], {
+      queryParams: { span: Math.round(spanM * 10) / 10 },
+    });
   }
 
   // ---- GPS ----

@@ -155,9 +155,13 @@ export class ElementsScreen {
     const problems = elementProblems(d, this.store.elements());
     this.problems.set(problems);
     if (problems.length > 0) return;
+    // The form has no map: keep where the plan put it.
+    const at = d.id
+      ? (this.store.state().elements.get(d.id)?.at ?? null)
+      : null;
     await this.store.record(
       'element.saved',
-      elementFromDraft(d, d.id ?? crypto.randomUUID(), this.photoIds()),
+      elementFromDraft(d, d.id ?? crypto.randomUUID(), this.photoIds(), at),
     );
     this.draft.set(null);
     this.message.set(this.i18n.t().common.saved);

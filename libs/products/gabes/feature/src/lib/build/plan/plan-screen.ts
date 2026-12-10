@@ -1,0 +1,759 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  type CourseElement,
+  distanceBetween,
+  nextCode,
+  ELEMENT_KINDS,
+  type ElementKind,
+  elementPath,
+  fromSighting,
+  gpsLayout,
+  nearest,
+  type Palm,
+  pathLength,
+  planBounds,
+  type PlanPoint,
+  roundPoint,
+} from '@ah/products/gabes/domain';
+import { AhButton } from '@ah/ui';
+import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
+import { type Sighting, SightingTool } from '../shared/sighting';
+
+/** An SVG box, in metres, y down (so north is up on screen). */
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+type Ref =
+  | { readonly type: 'palm'; readonly id: string }
+  | { readonly type: 'element'; readonly id: string };
+
+/** What a tray chip puts on the map. */
+type Drop =
+  | { readonly type: 'kind'; readonly kind: ElementKind }
+  | { readonly type: 'palm'; readonly id: string };
+
+/** A chip being dragged from the tray. */
+interface Ghost {
+  readonly drop: Drop;
+  readonly label: string;
+  readonly x: number;
+  readonly y: number;
+  readonly startX: number;
+  readonly startY: number;
+}
+
+/** Something on the map being moved. */
+interface Move {
+  readonly ref: Ref;
+  readonly from: PlanPoint;
+  readonly at: PlanPoint;
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly moved: boolean;
+}
+
+/** Games that run from one point to another. */
+const LINE_KINDS: ReadonlySet<ElementKind> = new Set([
+  'zipline',
+  'cable-span',
+  'bridge',
+  'net',
+]);
+
+/** Within this, a drop lands on the palm or tower under it, m. */
+const SNAP_M = 2.5;
+/** A press that moves less than this is a tap, px. */
+const TAP_PX = 6;
+/** The smallest area shown, m. */
+const MIN_SPAN_M = 30;
+const MARGIN_M = 6;
+
+/**
+ * The site plan (ADR-0037): the palms and the games seen from above, north
+ * up, in metres. Palms are dragged into place (or placed from GPS, or by a
+ * camera sighting from one already placed); games are dropped from the
+ * tray and joined to the palms they hang on. A line's length goes to the
+ * cable calculator. It is a sketch to build by, not a survey.
+ */
+@Component({
+  selector: 'ga-plan-screen',
+  imports: [AhButton, RouterLink, SightingTool],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './plan-screen.html',
+  styleUrls: ['../build.scss', './plan-screen.scss'],
+})
+export class PlanScreen {
+  protected readonly i18n = inject(BuildI18n);
+  protected readonly store = inject(BuildStore);
+  private readonly router = inject(Router);
+  private readonly svg = viewChild<ElementRef<SVGSVGElement>>('map');
+
+  protected readonly kinds = ELEMENT_KINDS;
+  protected readonly selected = signal<Ref | null>(null);
+  /** Tap mode: the next tap on the map places this. */
+  protected readonly placing = signal<Drop | null>(null);
+  /** Tap mode: the next palm tapped joins the selected line. */
+  protected readonly connecting = signal(false);
+  protected readonly ghost = signal<Ghost | null>(null);
+  protected readonly move = signal<Move | null>(null);
+  protected readonly message = signal('');
+  /** The area shown; null fits everything. */
+  private readonly view = signal<Box | null>(null);
+  /** Pointers down on the map's background, for panning and pinching. */
+  private readonly pointers = new Map<number, { x: number; y: number }>();
+  private gesture: { box: Box; points: Map<number, PlanPoint> } | null = null;
+
+  protected readonly sightTarget = signal('');
+
+  /** Where each thing is now, a drag in progress included. */
+  private readonly palmAt = computed(() => {
+    const m = this.move();
+    const out = new Map<string, PlanPoint>();
+    for (const p of this.store.palms()) {
+      if (m?.ref.type === 'palm' && m.ref.id === p.id) out.set(p.id, m.at);
+      else if (p.at) out.set(p.id, p.at);
+    }
+    return out;
+  });
+  private readonly elementAt = computed(() => {
+    const m = this.move();
+    const out = new Map<string, PlanPoint>();
+    for (const e of this.store.elements()) {
+      if (m?.ref.type === 'element' && m.ref.id === e.id) out.set(e.id, m.at);
+      else if (e.at) {
+        // A line that starts at a tower moves with it.
+        const dragged =
+          m?.ref.type === 'element' &&
+          m.ref.id !== e.id &&
+          distanceBetween(m.from, e.at) < 0.3;
+        out.set(e.id, dragged ? m.at : e.at);
+      }
+    }
+    return out;
+  });
+
+  protected readonly palms = computed(() => {
+    const at = this.palmAt();
+    const states = this.store.palmStates();
+    return this.store
+      .palms()
+      .filter((p) => at.has(p.id))
+      .map((p) => ({
+        palm: p,
+        at: at.get(p.id) as PlanPoint,
+        signed: states.get(p.id) === 'signed',
+      }));
+  });
+  protected readonly unplaced = computed(() =>
+    this.store.palms().filter((p) => !this.palmAt().has(p.id)),
+  );
+  protected readonly gps = computed(() => gpsLayout(this.store.palms()));
+
+  /** Each game: its line on the plan, or its spot. */
+  protected readonly games = computed(() => {
+    const palmAt = this.palmAt();
+    const elementAt = this.elementAt();
+    const palms = new Map<string, Palm>(
+      this.store
+        .palms()
+        .map((p) => [p.id, { ...p, at: palmAt.get(p.id) ?? null }]),
+    );
+    return this.store.elements().flatMap((e) => {
+      const at = elementAt.get(e.id) ?? null;
+      const path = elementPath({ ...e, at }, palms);
+      if (path.points.length === 0) return [];
+      const line = LINE_KINDS.has(e.kind) && path.points.length > 1;
+      return [
+        {
+          element: e,
+          at,
+          points: path.points,
+          complete: path.complete,
+          line,
+          length: line ? pathLength(path.points) : null,
+          spot: path.points[0],
+        },
+      ];
+    });
+  });
+
+  private readonly fit = computed<Box>(() => {
+    const b = planBounds([
+      ...this.palmAt().values(),
+      ...this.elementAt().values(),
+    ]) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    let w = b.maxX - b.minX + 2 * MARGIN_M;
+    let h = b.maxY - b.minY + 2 * MARGIN_M;
+    const cx = (b.minX + b.maxX) / 2;
+    const cy = -(b.minY + b.maxY) / 2;
+    w = Math.max(w, MIN_SPAN_M);
+    h = Math.max(h, MIN_SPAN_M * 0.75);
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  });
+  protected readonly box = computed(() => this.view() ?? this.fit());
+  protected readonly viewBox = computed(() => {
+    const b = this.box();
+    return `${b.x} ${b.y} ${b.w} ${b.h}`;
+  });
+  /** Sizes that stay the same on screen whatever the zoom. */
+  protected readonly unit = computed(
+    () => Math.max(this.box().w, this.box().h) / 100,
+  );
+  /** Grid lines every 5 or 10 m, by zoom. */
+  protected readonly grid = computed(() => {
+    const b = this.box();
+    const step = Math.max(b.w, b.h) > 120 ? 10 : 5;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    const span = Math.max(b.w, b.h) * 2;
+    for (
+      let x = Math.floor((b.x - span) / step) * step;
+      x <= b.x + b.w + span;
+      x += step
+    ) {
+      xs.push(x);
+    }
+    for (
+      let y = Math.floor((b.y - span) / step) * step;
+      y <= b.y + b.h + span;
+      y += step
+    ) {
+      ys.push(y);
+    }
+    return { xs, ys, step, span };
+  });
+
+  protected readonly selectedPalm = computed(() => {
+    const s = this.selected();
+    return s?.type === 'palm'
+      ? (this.store.state().palms.get(s.id) ?? null)
+      : null;
+  });
+  protected readonly selectedGame = computed(() => {
+    const s = this.selected();
+    if (s?.type !== 'element') return null;
+    const element = this.store.state().elements.get(s.id);
+    if (!element) return null;
+    const drawn = this.games().find((g) => g.element.id === s.id);
+    return {
+      element,
+      drawn: drawn ?? null,
+      line: LINE_KINDS.has(element.kind),
+    };
+  });
+  /** Where a sighting is taken from: the selected thing, if it's placed. */
+  protected readonly sightFrom = computed(() => {
+    const s = this.selected();
+    if (!s) return null;
+    const at =
+      s.type === 'palm' ? this.palmAt().get(s.id) : this.elementAt().get(s.id);
+    return at ?? null;
+  });
+
+  // ------------------------------------------------------- labels --
+
+  protected palmRef(id: string): Ref {
+    return { type: 'palm', id };
+  }
+
+  protected elementRef(id: string): Ref {
+    return { type: 'element', id };
+  }
+
+  protected kindDrop(kind: ElementKind): Drop {
+    return { type: 'kind', kind };
+  }
+
+  protected palmDrop(id: string): Drop {
+    return { type: 'palm', id };
+  }
+
+  /** What a line starts at: the tower on its spot, or the spot itself. */
+  protected startName(e: CourseElement): string {
+    const at = e.at;
+    if (!at) return '';
+    const host = this.store
+      .elements()
+      .find(
+        (o) =>
+          o.id !== e.id &&
+          !LINE_KINDS.has(o.kind) &&
+          o.at &&
+          distanceBetween(o.at, at) < 0.3,
+      );
+    return host
+      ? `${host.code} · ${this.kindName(host.kind)}`
+      : `${this.i18n.n(at.x, 1)}, ${this.i18n.n(at.y, 1)} m`;
+  }
+
+  protected kindName(kind: ElementKind): string {
+    return this.i18n.t().elements.kinds[kind];
+  }
+
+  protected palmCode(id: string): string {
+    return this.store.state().palms.get(id)?.code ?? '?';
+  }
+
+  protected dropLabel(drop: Drop): string {
+    return drop.type === 'kind'
+      ? this.kindName(drop.kind)
+      : this.palmCode(drop.id);
+  }
+
+  protected points(list: readonly PlanPoint[]): string {
+    return list.map((p) => `${p.x},${-p.y}`).join(' ');
+  }
+
+  protected mid(list: readonly PlanPoint[]): PlanPoint {
+    if (list.length === 2) {
+      return { x: (list[0].x + list[1].x) / 2, y: (list[0].y + list[1].y) / 2 };
+    }
+    return list[Math.floor(list.length / 2)];
+  }
+
+  /** An arrowhead at a line's end, pointing along its last leg. */
+  protected arrow(list: readonly PlanPoint[]): string {
+    const a = list[list.length - 2];
+    const b = list[list.length - 1];
+    const u = this.unit();
+    const angle = Math.atan2(-(b.y - a.y), b.x - a.x);
+    const size = 2.2 * u;
+    // Stop at the trunk's edge, not its centre.
+    const tip = {
+      x: b.x - Math.cos(angle) * 1.6 * u,
+      y: -b.y - Math.sin(angle) * 1.6 * u,
+    };
+    const left = {
+      x: tip.x - size * Math.cos(angle - 0.45),
+      y: tip.y - size * Math.sin(angle - 0.45),
+    };
+    const right = {
+      x: tip.x - size * Math.cos(angle + 0.45),
+      y: tip.y - size * Math.sin(angle + 0.45),
+    };
+    return `${left.x},${left.y} ${tip.x},${tip.y} ${right.x},${right.y}`;
+  }
+
+  // ------------------------------------------------- coordinates --
+
+  /** A screen point on the plan, in metres (y north). */
+  private toPlan(clientX: number, clientY: number): PlanPoint | null {
+    const svg = this.svg()?.nativeElement;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return null;
+    const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+    return { x: p.x, y: -p.y };
+  }
+
+  private overMap(clientX: number, clientY: number): boolean {
+    const r = this.svg()?.nativeElement.getBoundingClientRect();
+    return (
+      !!r &&
+      clientX >= r.left &&
+      clientX <= r.right &&
+      clientY >= r.top &&
+      clientY <= r.bottom
+    );
+  }
+
+  // ---------------------------------------------------- the tray --
+
+  protected trayDown(event: PointerEvent, drop: Drop): void {
+    if (event.button !== 0) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.ghost.set({
+      drop,
+      label: this.dropLabel(drop),
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY,
+    });
+  }
+
+  protected trayMove(event: PointerEvent): void {
+    const g = this.ghost();
+    if (g) this.ghost.set({ ...g, x: event.clientX, y: event.clientY });
+  }
+
+  protected async trayUp(event: PointerEvent): Promise<void> {
+    const g = this.ghost();
+    this.ghost.set(null);
+    if (!g) return;
+    const moved = Math.hypot(
+      event.clientX - g.startX,
+      event.clientY - g.startY,
+    );
+    if (moved < TAP_PX) {
+      // A tap arms it: the next tap on the map places it.
+      this.placing.set(this.sameDrop(this.placing(), g.drop) ? null : g.drop);
+      this.connecting.set(false);
+      return;
+    }
+    if (!this.overMap(event.clientX, event.clientY)) return;
+    const at = this.toPlan(event.clientX, event.clientY);
+    if (at) await this.place(g.drop, at);
+  }
+
+  protected trayCancel(): void {
+    this.ghost.set(null);
+  }
+
+  private sameDrop(a: Drop | null, b: Drop): boolean {
+    if (!a || a.type !== b.type) return false;
+    return a.type === 'kind'
+      ? a.kind === (b as { kind: ElementKind }).kind
+      : a.id === (b as { id: string }).id;
+  }
+
+  protected isArmed(drop: Drop): boolean {
+    return this.sameDrop(this.placing(), drop);
+  }
+
+  /** Puts a palm or a new game on the plan where it was dropped. */
+  private async place(drop: Drop, point: PlanPoint): Promise<void> {
+    this.placing.set(null);
+    const at = roundPoint(point);
+    if (drop.type === 'palm') {
+      const palm = this.store.state().palms.get(drop.id);
+      if (!palm) return;
+      await this.store.record('palm.saved', { ...palm, at });
+      this.selected.set({ type: 'palm', id: palm.id });
+      this.message.set(this.i18n.t().plan.moved);
+      return;
+    }
+    const kind = drop.kind;
+    const palm = nearest(at, this.palms(), SNAP_M)?.palm ?? null;
+    const tower = nearest(
+      at,
+      [...this.elementAt()].map(([id, p]) => ({ id, at: p })),
+      SNAP_M,
+    );
+    const line = LINE_KINDS.has(kind);
+    // A line starts at the palm or tower it's dropped on; a platform goes
+    // round the palm it's dropped on.
+    const onPalm = palm && (line || kind === 'platform');
+    const element: CourseElement = {
+      id: crypto.randomUUID(),
+      code: nextCode(kind, this.store.elements()),
+      name: '',
+      kind,
+      stage: 'planned',
+      palmIds: onPalm ? [palm.id] : [],
+      at: onPalm ? null : line && tower ? tower.at : at,
+      plan: [],
+      note: '',
+      photoIds: [],
+    };
+    await this.store.record('element.saved', element);
+    this.selected.set({ type: 'element', id: element.id });
+    // A new line goes on to its end palm: the next palm tapped.
+    this.connecting.set(line);
+    this.message.set(this.i18n.t().plan.created(element.code));
+  }
+
+  protected async placeFromGps(): Promise<void> {
+    for (const [id, at] of this.gps()) {
+      const palm = this.store.state().palms.get(id);
+      if (palm) {
+        await this.store.record('palm.saved', { ...palm, at: roundPoint(at) });
+      }
+    }
+    this.view.set(null);
+  }
+
+  // ------------------------------------------------- on the map --
+
+  protected itemDown(event: PointerEvent, ref: Ref, draggable = true): void {
+    if (event.button !== 0 || this.pointers.size > 0) return;
+    event.stopPropagation();
+    // A line, or a game drawn at its palm, is tapped, not dragged.
+    const from = !draggable
+      ? undefined
+      : ref.type === 'palm'
+        ? this.palmAt().get(ref.id)
+        : this.elementAt().get(ref.id);
+    const svg = this.svg()?.nativeElement;
+    svg?.setPointerCapture(event.pointerId);
+    this.freeze();
+    this.move.set({
+      ref,
+      from: from ?? { x: Number.NaN, y: Number.NaN },
+      at: from ?? { x: Number.NaN, y: Number.NaN },
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    });
+  }
+
+  protected mapDown(event: PointerEvent): void {
+    if (this.move()) return;
+    this.svg()?.nativeElement.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    this.startGesture();
+  }
+
+  protected mapMove(event: PointerEvent): void {
+    const m = this.move();
+    if (m && m.pointerId === event.pointerId) {
+      const far =
+        m.moved ||
+        Math.hypot(event.clientX - m.startX, event.clientY - m.startY) >=
+          TAP_PX;
+      if (!far || Number.isNaN(m.from.x)) return;
+      const at = this.toPlan(event.clientX, event.clientY);
+      if (at) this.move.set({ ...m, at, moved: true });
+      return;
+    }
+    if (!this.pointers.has(event.pointerId) || !this.gesture) return;
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    this.applyGesture();
+  }
+
+  protected async mapUp(event: PointerEvent): Promise<void> {
+    const m = this.move();
+    if (m && m.pointerId === event.pointerId) {
+      this.move.set(null);
+      if (m.moved) await this.commitMove(m);
+      else await this.tap(m.ref);
+      return;
+    }
+    if (!this.pointers.has(event.pointerId)) return;
+    const start = this.gesture?.points.get(event.pointerId);
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size > 0) {
+      this.startGesture();
+      return;
+    }
+    this.gesture = null;
+    // A tap on the empty map places what's armed, or clears the selection.
+    const here = this.toPlan(event.clientX, event.clientY);
+    const still =
+      start && here && distanceBetween(start, here) < this.unit() * 1.5;
+    if (!still || !here) return;
+    const armed = this.placing();
+    if (armed) await this.place(armed, here);
+    else if (!this.connecting()) this.selected.set(null);
+  }
+
+  protected mapCancel(event: PointerEvent): void {
+    if (this.move()?.pointerId === event.pointerId) this.move.set(null);
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size === 0) this.gesture = null;
+  }
+
+  protected wheel(event: WheelEvent): void {
+    event.preventDefault();
+    const at = this.toPlan(event.clientX, event.clientY);
+    if (at) this.zoomAt(event.deltaY > 0 ? 1.2 : 1 / 1.2, at);
+  }
+
+  /** Keeps the view still while something moves, so nothing jumps. */
+  private freeze(): void {
+    if (!this.view()) this.view.set(this.fit());
+  }
+
+  private startGesture(): void {
+    this.freeze();
+    const points = new Map<number, PlanPoint>();
+    for (const [id, p] of this.pointers) {
+      const at = this.toPlan(p.x, p.y);
+      if (at) points.set(id, at);
+    }
+    this.gesture = { box: this.box(), points };
+  }
+
+  /**
+   * Pan with one finger, pinch with two: the plan points first touched
+   * stay under the fingers.
+   */
+  private applyGesture(): void {
+    const g = this.gesture;
+    const svg = this.svg()?.nativeElement;
+    if (!g || !svg) return;
+    const ids = [...this.pointers.keys()].filter((id) => g.points.has(id));
+    if (ids.length === 0) return;
+    // Screen pixels per metre in the box the gesture started with.
+    const r = svg.getBoundingClientRect();
+    const scale = Math.min(r.width / g.box.w, r.height / g.box.h);
+    const ox = r.left + (r.width - g.box.w * scale) / 2;
+    const oy = r.top + (r.height - g.box.h * scale) / 2;
+    const screen = (id: number) =>
+      this.pointers.get(id) as { x: number; y: number };
+    let zoom = 1;
+    if (ids.length >= 2) {
+      const [a, b] = ids;
+      const was = distanceBetween(
+        g.points.get(a) as PlanPoint,
+        g.points.get(b) as PlanPoint,
+      );
+      const now =
+        Math.hypot(screen(a).x - screen(b).x, screen(a).y - screen(b).y) /
+        scale;
+      if (was > 0 && now > 0) zoom = was / now;
+    }
+    const w = this.clampSpan(g.box.w * zoom);
+    zoom = w / g.box.w;
+    const h = g.box.h * zoom;
+    // Keep the first finger's plan point under it.
+    const id = ids[0];
+    const p = g.points.get(id) as PlanPoint;
+    const fx = (screen(id).x - ox) / (g.box.w * scale);
+    const fy = (screen(id).y - oy) / (g.box.h * scale);
+    this.view.set({ x: p.x - fx * w, y: -p.y - fy * h, w, h });
+  }
+
+  private clampSpan(w: number): number {
+    return Math.min(1000, Math.max(8, w));
+  }
+
+  protected zoom(factor: number): void {
+    const b = this.box();
+    this.zoomAt(factor, { x: b.x + b.w / 2, y: -(b.y + b.h / 2) });
+  }
+
+  private zoomAt(factor: number, at: PlanPoint): void {
+    const b = this.box();
+    const w = this.clampSpan(b.w * factor);
+    const k = w / b.w;
+    const h = b.h * k;
+    const cy = -at.y;
+    this.view.set({
+      x: at.x - (at.x - b.x) * k,
+      y: cy - (cy - b.y) * k,
+      w,
+      h,
+    });
+  }
+
+  protected showAll(): void {
+    this.view.set(null);
+  }
+
+  private async commitMove(m: Move): Promise<void> {
+    const at = roundPoint(m.at);
+    if (m.ref.type === 'palm') {
+      const palm = this.store.state().palms.get(m.ref.id);
+      if (palm) await this.store.record('palm.saved', { ...palm, at });
+    } else {
+      const element = this.store.state().elements.get(m.ref.id);
+      if (!element) return;
+      // The lines that start at it come along.
+      for (const other of this.store.elements()) {
+        if (
+          other.id !== element.id &&
+          other.at &&
+          distanceBetween(other.at, m.from) < 0.3
+        ) {
+          await this.store.record('element.saved', { ...other, at });
+        }
+      }
+      await this.store.record('element.saved', { ...element, at });
+    }
+    this.selected.set(m.ref);
+    this.message.set(this.i18n.t().plan.moved);
+  }
+
+  /** A tap on a palm or game: select it, or join it to the line. */
+  protected async select(ref: Ref): Promise<void> {
+    await this.tap(ref);
+  }
+
+  private async tap(ref: Ref): Promise<void> {
+    // Something armed goes where it's tapped, on the palm or the tower.
+    const armed = this.placing();
+    const spot =
+      ref.type === 'palm'
+        ? this.palmAt().get(ref.id)
+        : this.elementAt().get(ref.id);
+    if (armed && spot) {
+      await this.place(armed, spot);
+      return;
+    }
+    const game = this.selectedGame();
+    if (this.connecting() && game && ref.type === 'palm') {
+      const e = game.element;
+      if (e.palmIds.at(-1) !== ref.id) {
+        await this.store.record('element.saved', {
+          ...e,
+          palmIds: [...e.palmIds.filter((id) => id !== ref.id), ref.id],
+        });
+      }
+      this.connecting.set(false);
+      return;
+    }
+    this.connecting.set(false);
+    this.placing.set(null);
+    this.selected.set(ref);
+    this.message.set('');
+  }
+
+  protected isSelected(ref: Ref): boolean {
+    const s = this.selected();
+    return !!s && s.type === ref.type && s.id === ref.id;
+  }
+
+  // --------------------------------------------- the side panel --
+
+  protected async removeLastPalm(e: CourseElement): Promise<void> {
+    await this.store.record('element.saved', {
+      ...e,
+      palmIds: e.palmIds.slice(0, -1),
+    });
+  }
+
+  protected async unplace(): Promise<void> {
+    const palm = this.selectedPalm();
+    const game = this.selectedGame();
+    if (palm) await this.store.record('palm.saved', { ...palm, at: null });
+    else if (game) {
+      await this.store.record('element.saved', {
+        ...game.element,
+        at: null,
+        palmIds: game.line ? [] : game.element.palmIds,
+      });
+    }
+    this.selected.set(null);
+  }
+
+  protected toCable(lengthM: number): void {
+    void this.router.navigate(['/build/calc'], {
+      queryParams: { span: Math.round(lengthM * 10) / 10 },
+    });
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLSelectElement).value;
+  }
+
+  /** Puts the chosen palm where the camera saw it, from the selection. */
+  protected async sighted(s: Sighting): Promise<void> {
+    const from = this.sightFrom();
+    const palm = this.store.state().palms.get(this.sightTarget());
+    if (!from || !palm) return;
+    if (s.headingDeg === null) {
+      this.message.set(this.i18n.t().sighting.noCompass);
+      return;
+    }
+    const at = roundPoint(fromSighting(from, s.distanceM, s.headingDeg));
+    await this.store.record('palm.saved', { ...palm, at });
+    this.message.set(this.i18n.t().plan.sightPlaced(palm.code));
+    this.sightTarget.set('');
+  }
+}
