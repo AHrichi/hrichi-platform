@@ -32,9 +32,8 @@ import { BuildStore } from './build-store';
       gap: var(--space-1);
       margin: 0 0 var(--space-4);
       padding-block-end: var(--space-2);
-      overflow-x: auto;
+      flex-wrap: wrap;
       border-block-end: 1px solid var(--color-border-default);
-      scrollbar-width: thin;
     }
     .subnav a {
       flex: none;

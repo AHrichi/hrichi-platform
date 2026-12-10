@@ -28,6 +28,9 @@ export class BuildAdvisor {
     context: AdviceContext,
     locale: 'ar' | 'fr' | 'en',
   ): Promise<AdviceResult> {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, reason: 'offline' };
+    }
     let base: string | null = null;
     try {
       base = (await this.config.load()).assistantUrl;
@@ -35,9 +38,6 @@ export class BuildAdvisor {
       base = null;
     }
     if (!base) return { ok: false, reason: 'off' };
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return { ok: false, reason: 'offline' };
-    }
     const request: ChatRequest = {
       v: 1,
       app: GABES_BUILD.id,

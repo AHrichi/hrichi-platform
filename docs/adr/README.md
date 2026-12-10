@@ -40,6 +40,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0032](0032-sync-spaces.md)                    | Sync spaces: opt-in cloud sync without accounts, a one-use code to link a device, on a Worker and D1                     |
 | [0033](0033-barq-laser-tag.md)                 | BARQ: a laser tag player app and venue system; passkeys, rotating QR badges, guests, a D1 Worker, the match log as truth |
 | [0035](0035-gabes-adventure.md)                | Gabes Adventure: a park ops app in this monorepo on Greenhouse's shape; RLS from the DB, offline events, demo first      |
+| [0037](0037-gabes-build.md)                    | Building the courses: an offline event log, palms closed until a person signs them off, AI that only picks from a list   |
 
 ## Proposed (written when the area is built)
 
