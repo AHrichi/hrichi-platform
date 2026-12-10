@@ -32,6 +32,7 @@ export const BUILD_FR: BuildCopy = {
     measure: 'Mesurer',
     weather: 'Météo',
     safety: 'Sécurité',
+    more: 'Plus',
   },
   home: {
     title: 'Construire le parcours',
@@ -63,6 +64,19 @@ export const BUILD_FR: BuildCopy = {
       `${count} palmiers non vérifiés : les éléments qui y sont fixés restent fermés.`,
     shortItems: (count: string) => `${count} articles sous leur stock minimum.`,
     nothing: 'Rien ne vous attend.',
+    drafts: (count: string) =>
+      `${count} guides de sécurité à lire et approuver.`,
+    facts: {
+      elements: (count: string) => `${count} sur le parcours`,
+      palms: (count: string, closed: string) =>
+        `${count} palmiers, ${closed} non vérifiés`,
+      calc: 'Câble, serre-câbles, bois, soudure, béton',
+      measure: 'Niveau, inclinaison, hauteur, caméra, GPS',
+      stock: (short: string) => `${short} sous le minimum`,
+      library: (count: string) => `${count} articles`,
+      weather: 'Prévisions face à vos limites',
+      safety: (drafts: string) => `Guides, permis ; ${drafts} à approuver`,
+    },
   },
   library: {
     title: 'Bibliothèque',

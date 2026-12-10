@@ -57,6 +57,7 @@ export const BUILD_EN = {
     measure: 'Measure',
     weather: 'Weather',
     safety: 'Safety',
+    more: 'More',
   },
   home: {
     title: 'Building the course',
@@ -85,6 +86,18 @@ export const BUILD_EN = {
       `${count} palms not verified: elements on them stay closed.`,
     shortItems: (count: string) => `${count} items below their minimum stock.`,
     nothing: 'Nothing waiting on you.',
+    drafts: (count: string) => `${count} safety guides to read and approve.`,
+    facts: {
+      elements: (count: string) => `${count} on the course`,
+      palms: (count: string, closed: string) =>
+        `${count} palms, ${closed} not verified`,
+      calc: 'Cable, clips, timber, weld, concrete',
+      measure: 'Level, lean, height, camera, GPS',
+      stock: (short: string) => `${short} below minimum`,
+      library: (count: string) => `${count} items`,
+      weather: 'Forecast against your limits',
+      safety: (drafts: string) => `Guides, permits; ${drafts} to approve`,
+    },
   },
   library: {
     title: 'Library',

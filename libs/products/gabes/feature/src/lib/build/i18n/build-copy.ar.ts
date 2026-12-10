@@ -32,6 +32,7 @@ export const BUILD_AR: BuildCopy = {
     measure: 'القياس',
     weather: 'الطقس',
     safety: 'السلامة',
+    more: 'المزيد',
   },
   home: {
     title: 'بناء المسار',
@@ -59,6 +60,18 @@ export const BUILD_AR: BuildCopy = {
       `${count} نخلات غير معتمدة: العناصر المثبتة عليها تبقى مغلقة.`,
     shortItems: (count: string) => `${count} مواد تحت الحد الأدنى للمخزون.`,
     nothing: 'لا شيء ينتظرك.',
+    drafts: (count: string) => `${count} دليل سلامة للقراءة والموافقة.`,
+    facts: {
+      elements: (count: string) => `${count} على المسار`,
+      palms: (count: string, closed: string) =>
+        `${count} نخلة، ${closed} غير مُتحقَّق منها`,
+      calc: 'الكابل، المشابك، الخشب، اللحام، الخرسانة',
+      measure: 'الميزان، الميلان، الارتفاع، الكاميرا، GPS',
+      stock: (short: string) => `${short} تحت الحد الأدنى`,
+      library: (count: string) => `${count} عنصر`,
+      weather: 'التوقعات مقابل حدودك',
+      safety: (drafts: string) => `أدلة وتصاريح؛ ${drafts} للموافقة`,
+    },
   },
   library: {
     title: 'المكتبة',

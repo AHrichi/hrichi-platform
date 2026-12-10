@@ -6,4 +6,5 @@ import type { OpsEnvironment } from './environment.model';
  */
 export const environment: OpsEnvironment = {
   supabase: null,
+  focus: 'build',
 };

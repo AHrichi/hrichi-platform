@@ -1,0 +1,54 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+/** Line icons for the construction module, drawn on a 24-unit grid. */
+const PATHS = {
+  home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
+  library: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
+  stock: 'M3 8l9-5 9 5-9 5zM3 8v8l9 5 9-5V8M12 13v8',
+  elements: 'M2 8h20M5 8v12M19 8v12M5 14c4 3 10 3 14 0M9 8V4h6v4',
+  palms:
+    'M12 21c0-5 0-9 1-12M13 9c-2-3-6-3-8-1 3-1 5 0 6 2M13 9c2-3 6-3 8-1-3-1-5 0-6 2M13 9c-1-3 0-5 2-6-1 2-1 4-1 6M13 9c-3-1-5 1-6 3',
+  calc: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 7h8v3H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01',
+  measure: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  weather:
+    'M8 4V2M3.5 6.5 2 5M14 5l-1.5 1.5M8 13a4 4 0 1 1 3.5-6M10 20h8a3 3 0 0 0 0-6 5 5 0 0 0-9.6 1A2.5 2.5 0 0 0 10 20z',
+  safety: 'M4 15a8 8 0 0 1 16 0zM12 7v4M3 15h18v3H3z',
+  more: 'M4 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M10.5 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M17 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+  camera:
+    'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  out: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10',
+  sync: 'M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4',
+  flip: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
+  close: 'M6 6l12 12M18 6 6 18',
+} as const;
+
+export type BuildIconName = keyof typeof PATHS;
+
+@Component({
+  selector: 'ga-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path [attr.d]="paths[name()]" />
+  </svg>`,
+  styles: `
+    :host {
+      display: inline-flex;
+      inline-size: 1.5em;
+      block-size: 1.5em;
+      flex: none;
+    }
+    svg {
+      inline-size: 100%;
+      block-size: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  `,
+})
+export class BuildIcon {
+  readonly name = input.required<BuildIconName>();
+  protected readonly paths = PATHS;
+}

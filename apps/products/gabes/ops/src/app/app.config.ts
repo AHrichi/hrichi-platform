@@ -8,7 +8,11 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideAppMode } from '@ah/platform/app-mode';
-import { GABES_SUPABASE, GabesErrorHandler } from '@ah/products/gabes/feature';
+import {
+  GABES_FOCUS,
+  GABES_SUPABASE,
+  GabesErrorHandler,
+} from '@ah/products/gabes/feature';
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
 
@@ -26,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes),
     provideAppMode('standalone'),
     { provide: GABES_SUPABASE, useValue: environment.supabase },
+    { provide: GABES_FOCUS, useValue: environment.focus },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

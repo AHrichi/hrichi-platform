@@ -1,0 +1,91 @@
+@let n = i18n.t().nav;
+@let a = i18n.app.t().app;
+<div class="frame">
+  <nav class="rail" [attr.aria-label]="n.label">
+    @for (link of all; track link.key) {
+      <a
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: exact(link.path) }"
+        ariaCurrentWhenActive="page"
+      >
+        <ga-icon [name]="link.icon" />
+        <span>{{ n[link.key] }}</span>
+      </a>
+    }
+    <ng-container *ngTemplateOutlet="account" />
+  </nav>
+
+  <div class="page">
+    <router-outlet />
+  </div>
+</div>
+
+<nav class="bottom" [attr.aria-label]="n.label">
+  @for (link of primary; track link.key) {
+    <a
+      [routerLink]="link.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: exact(link.path) }"
+      ariaCurrentWhenActive="page"
+      (click)="closeMore()"
+    >
+      <ga-icon [name]="link.icon" />
+      <span class="label">{{ n[link.key] }}</span>
+    </a>
+  }
+  <button
+    #moreButton
+    type="button"
+    [class.active]="inSecondary()"
+    [attr.aria-expanded]="moreOpen()"
+    aria-controls="build-more"
+    (click)="toggleMore(moreButton)"
+  >
+    <ga-icon name="more" />
+    <span class="label">{{ n.more }}</span>
+  </button>
+</nav>
+
+@if (moreOpen()) {
+  <div class="scrim" aria-hidden="true" (click)="closeMore()"></div>
+  <div
+    #sheet
+    id="build-more"
+    class="sheet"
+    tabindex="-1"
+    role="dialog"
+    [attr.aria-label]="n.more"
+    (keydown.escape)="closeMore()"
+  >
+    <div class="sheet-grid">
+      @for (link of secondary; track link.key) {
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMore()"
+        >
+          <ga-icon [name]="link.icon" />
+          <span>{{ n[link.key] }}</span>
+        </a>
+      }
+    </div>
+    <ng-container *ngTemplateOutlet="account" />
+  </div>
+}
+
+<ng-template #account>
+  @if (session.enabled && session.me(); as me) {
+    <div class="account">
+      <span class="who">{{ a.signedInAs(me.fullName) }}</span>
+      <button type="button" class="out" (click)="signOut()">
+        <ga-icon name="out" />
+        {{ a.signOut }}
+      </button>
+      @if (signOutRefused()) {
+        <p class="refused" role="alert">{{ a.sendFirst }}</p>
+      }
+    </div>
+  }
+</ng-template>

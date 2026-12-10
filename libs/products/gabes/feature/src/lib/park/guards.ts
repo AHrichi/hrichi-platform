@@ -1,6 +1,11 @@
 import { inject } from '@angular/core';
-import { type CanActivateFn, Router } from '@angular/router';
+import {
+  type CanActivateChildFn,
+  type CanActivateFn,
+  Router,
+} from '@angular/router';
 import type { AppPermission } from '@ah/products/gabes/domain';
+import { GABES_FOCUS } from './focus';
 import { ParkSession } from './park-session';
 
 // Each guard injects what it needs before its first `await`: `inject()`
@@ -48,4 +53,17 @@ export const choosingPassword: CanActivateFn = async () => {
   const router = inject(Router);
   await session.start();
   return session.status() === 'needs-password' ? true : router.parseUrl('/');
+};
+
+/**
+ * While the app is for building (`GABES_FOCUS`), whoever may build sees only
+ * `/build`: every other screen sends them there. Others keep the park's.
+ */
+export const buildFocus: CanActivateChildFn = async (_route, state) => {
+  const focus = inject(GABES_FOCUS);
+  const session = inject(ParkSession);
+  const router = inject(Router);
+  if (focus !== 'build' || state.url.startsWith('/build')) return true;
+  await session.start();
+  return session.can('build.manage') ? router.parseUrl('/build') : true;
 };

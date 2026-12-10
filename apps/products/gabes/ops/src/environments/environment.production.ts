@@ -11,4 +11,5 @@ export const environment: OpsEnvironment = {
     url: 'https://jhnvdtigogfztcxkbldj.supabase.co',
     anonKey: 'sb_publishable_P5heyWyZbHixMYGi6NExsA_nNUX0SPL',
   },
+  focus: 'build',
 };

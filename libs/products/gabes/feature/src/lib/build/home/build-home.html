@@ -1,68 +1,84 @@
 @let t = i18n.t();
 @let h = t.home;
-<h1>{{ h.title }}</h1>
-<p class="lead">{{ h.lead }}</p>
-
-<section class="panel offline" aria-labelledby="offline-title">
-  <h2 id="offline-title">{{ h.offlineTitle }}</h2>
-  <ul class="facts">
-    <li>{{ installed() ? h.installed : h.notInstalled }}</li>
-    @if (persisted() !== null) {
-      <li>{{ persisted() ? h.kept : h.notKept }}</li>
-    }
-    <li>
-      {{
-        store.pending() > 0 ? h.pending(i18n.n(store.pending(), 0)) : h.allSent
-      }}
-    </li>
-    @if (store.demo) {
-      <li>{{ h.demo }}</li>
-    }
-    @if (store.rejected() > 0) {
-      <li class="negative">{{ h.rejected(i18n.n(store.rejected(), 0)) }}</li>
-    }
-  </ul>
-  <div class="actions">
-    @if (persisted() === false) {
-      <button ahButton="secondary" type="button" (click)="keep()">
-        {{ h.keep }}
-      </button>
+<header class="top">
+  <h1>{{ h.title }}</h1>
+  <div class="sync" role="status">
+    @if (store.pending() > 0) {
+      <span class="dot waiting" aria-hidden="true"></span>
+      <span>{{ h.pending(i18n.n(store.pending(), 0)) }}</span>
+    } @else {
+      <span class="dot sent" aria-hidden="true"></span>
+      <span>{{ store.demo ? h.demo : h.allSent }}</span>
     }
     <button
-      ahButton
       type="button"
+      class="sync-now"
       [disabled]="store.syncing()"
       (click)="syncNow()"
     >
+      <ga-icon name="sync" />
       {{ store.syncing() ? h.syncing : h.syncNow }}
     </button>
   </div>
-  <p class="message" role="status">{{ syncText() }}</p>
-</section>
+  @if (syncText()) {
+    <p class="message">{{ syncText() }}</p>
+  }
+</header>
 
-<section class="panel" aria-labelledby="attention-title">
-  <h2 id="attention-title">{{ h.attention }}</h2>
-  @if (palmsClosed() === 0 && store.shopping().length === 0) {
-    <p class="muted">{{ h.nothing }}</p>
-  } @else {
-    <ul class="facts">
+@if (
+  palmsClosed() > 0 ||
+  store.shopping().length > 0 ||
+  drafts() > 0 ||
+  store.rejected() > 0
+) {
+  <section aria-labelledby="attention-title">
+    <h2 id="attention-title">{{ h.attention }}</h2>
+    <ul class="todo">
       @if (palmsClosed() > 0) {
         <li>
-          <a routerLink="/build/palms">{{
-            h.palmsClosed(i18n.n(palmsClosed(), 0))
-          }}</a>
+          <a routerLink="/build/palms" data-tone="danger">
+            <ga-icon name="palms" />
+            <span>{{ h.palmsClosed(i18n.n(palmsClosed(), 0)) }}</span>
+          </a>
         </li>
       }
       @if (store.shopping().length > 0) {
         <li>
-          <a routerLink="/build/stock">{{
-            h.shortItems(i18n.n(store.shopping().length, 0))
-          }}</a>
+          <a routerLink="/build/stock" data-tone="warning">
+            <ga-icon name="stock" />
+            <span>{{ h.shortItems(i18n.n(store.shopping().length, 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (drafts() > 0) {
+        <li>
+          <a routerLink="/build/safety" data-tone="warning">
+            <ga-icon name="safety" />
+            <span>{{ h.drafts(i18n.n(drafts(), 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (store.rejected() > 0) {
+        <li>
+          <span class="item" data-tone="danger">
+            <ga-icon name="sync" />
+            <span>{{ h.rejected(i18n.n(store.rejected(), 0)) }}</span>
+          </span>
         </li>
       }
     </ul>
+  </section>
+}
+
+<nav class="tiles" [attr.aria-label]="t.nav.label">
+  @for (tile of tiles(); track tile.key) {
+    <a class="tile" [routerLink]="'/build/' + tile.key">
+      <ga-icon [name]="tile.key" />
+      <strong>{{ t.nav[tile.key] }}</strong>
+      <span>{{ tile.fact }}</span>
+    </a>
   }
-</section>
+</nav>
 
 @if (total() > 0) {
   <section class="panel" aria-labelledby="progress-title">
@@ -83,10 +99,19 @@
   </section>
 }
 
-<ul class="sections">
-  @for (s of sections; track s) {
-    <li>
-      <a class="card" [routerLink]="'/build/' + s">{{ t.nav[s] }}</a>
-    </li>
+<details class="panel offline">
+  <summary>{{ h.offlineTitle }}</summary>
+  <ul class="facts">
+    <li>{{ installed() ? h.installed : h.notInstalled }}</li>
+    @if (persisted() !== null) {
+      <li>{{ persisted() ? h.kept : h.notKept }}</li>
+    }
+  </ul>
+  @if (persisted() === false) {
+    <div class="actions">
+      <button ahButton="secondary" type="button" (click)="keep()">
+        {{ h.keep }}
+      </button>
+    </div>
   }
-</ul>
+</details>
