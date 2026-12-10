@@ -41,7 +41,11 @@ export const GUIDES: readonly Guide[] = [
   {
     id: 'guide-cable-cutting',
     topic: 'cable',
-    title: L('Cutting wire rope', 'Couper un câble acier', 'قص الكابل الفولاذي'),
+    title: L(
+      'Cutting wire rope',
+      'Couper un câble acier',
+      'قص الكابل الفولاذي',
+    ),
     use: L(
       'Cut a steel cable cleanly without it unravelling.',
       'Couper un câble acier proprement sans qu’il se détoronne.',
@@ -50,7 +54,11 @@ export const GUIDES: readonly Guide[] = [
     wear: [GLOVES, GLASSES],
     before: [
       MAKER,
-      L('Measure twice and mark the cut.', 'Mesurez deux fois et marquez la coupe.', 'قِس مرتين وعلّم مكان القص.'),
+      L(
+        'Measure twice and mark the cut.',
+        'Mesurez deux fois et marquez la coupe.',
+        'قِس مرتين وعلّم مكان القص.',
+      ),
     ],
     steps: [
       L(
@@ -133,7 +141,11 @@ export const GUIDES: readonly Guide[] = [
   {
     id: 'guide-wire-rope-clips',
     topic: 'cable',
-    title: L('Fitting wire rope clips', 'Poser des serre-câbles', 'تركيب مشابك الكابل'),
+    title: L(
+      'Fitting wire rope clips',
+      'Poser des serre-câbles',
+      'تركيب مشابك الكابل',
+    ),
     use: L(
       'Make an eye at the end of a cable with clips and a thimble.',
       'Faire une boucle en bout de câble avec serre-câbles et cosse.',
@@ -253,10 +265,18 @@ export const GUIDES: readonly Guide[] = [
         'Vérifiez que le carter revient et que la lame est affûtée et dans le bon sens.',
         'تأكد أن الواقي يعود لمكانه وأن الشفرة حادة ومركّبة بالاتجاه الصحيح.',
       ),
-      L('Clamp the work; support both sides of the cut.', 'Bridez la pièce ; soutenez les deux côtés.', 'ثبّت القطعة وادعم جانبي القص.'),
+      L(
+        'Clamp the work; support both sides of the cut.',
+        'Bridez la pièce ; soutenez les deux côtés.',
+        'ثبّت القطعة وادعم جانبي القص.',
+      ),
     ],
     steps: [
-      L('Set the blade depth just below the wood.', 'Réglez la profondeur juste sous le bois.', 'اضبط عمق الشفرة أسفل الخشب بقليل.'),
+      L(
+        'Set the blade depth just below the wood.',
+        'Réglez la profondeur juste sous le bois.',
+        'اضبط عمق الشفرة أسفل الخشب بقليل.',
+      ),
       L(
         'Let the saw reach full speed before touching the wood.',
         'Laissez la scie prendre sa vitesse avant de toucher le bois.',
@@ -274,7 +294,11 @@ export const GUIDES: readonly Guide[] = [
       ),
     ],
     never: [
-      L('Never pin the guard open.', 'Ne bloquez jamais le carter ouvert.', 'لا تثبّت الواقي مفتوحًا أبدًا.'),
+      L(
+        'Never pin the guard open.',
+        'Ne bloquez jamais le carter ouvert.',
+        'لا تثبّت الواقي مفتوحًا أبدًا.',
+      ),
       L(
         'Never cut with the wood resting on your leg or hand.',
         'Ne coupez jamais une pièce posée sur votre jambe ou main.',
@@ -285,7 +309,11 @@ export const GUIDES: readonly Guide[] = [
   {
     id: 'guide-timber-treatment',
     topic: 'wood',
-    title: L('Treating cut timber', 'Traiter le bois coupé', 'معالجة الخشب المقطوع'),
+    title: L(
+      'Treating cut timber',
+      'Traiter le bois coupé',
+      'معالجة الخشب المقطوع',
+    ),
     use: L(
       'Protect cut ends and holes of treated timber.',
       'Protéger les coupes et perçages du bois traité.',
@@ -301,22 +329,38 @@ export const GUIDES: readonly Guide[] = [
       ),
     ],
     steps: [
-      L('Brush off dust from the cut.', 'Brossez la sciure de la coupe.', 'أزل نشارة الخشب عن القص.'),
+      L(
+        'Brush off dust from the cut.',
+        'Brossez la sciure de la coupe.',
+        'أزل نشارة الخشب عن القص.',
+      ),
       L(
         'Apply the end-grain treatment generously, coats as the maker says.',
         'Appliquez le traitement de bout généreusement, en couches selon le fabricant.',
         'ضع مادة المعالجة بسخاء على المقطع بعدد الطبقات الذي يحدده الصانع.',
       ),
-      L('Let it dry before fitting.', 'Laissez sécher avant la pose.', 'اتركه يجف قبل التركيب.'),
+      L(
+        'Let it dry before fitting.',
+        'Laissez sécher avant la pose.',
+        'اتركه يجف قبل التركيب.',
+      ),
     ],
     never: [
-      L('Never burn treated offcuts.', 'Ne brûlez jamais les chutes traitées.', 'لا تحرق بقايا الخشب المعالج أبدًا.'),
+      L(
+        'Never burn treated offcuts.',
+        'Ne brûlez jamais les chutes traitées.',
+        'لا تحرق بقايا الخشب المعالج أبدًا.',
+      ),
     ],
   },
   {
     id: 'guide-palm-wrap',
     topic: 'palms',
-    title: L('Protecting a palm trunk', 'Protéger un tronc de palmier', 'حماية جذع النخلة'),
+    title: L(
+      'Protecting a palm trunk',
+      'Protéger un tronc de palmier',
+      'حماية جذع النخلة',
+    ),
     use: L(
       'Fit attachments on a palm without cutting into the trunk.',
       'Fixer sur un palmier sans entailler le tronc.',
@@ -375,8 +419,16 @@ export const GUIDES: readonly Guide[] = [
       'لحام الصفائح والمقاطع الفولاذية بالأقطاب المغلفة.',
     ),
     wear: [
-      L('Welding helmet with the right shade', 'Masque de soudure à la bonne teinte', 'قناع لحام بدرجة التعتيم المناسبة'),
-      L('Leather gloves and apron, no synthetics', 'Gants et tablier en cuir, pas de synthétique', 'قفازات ومريلة جلدية، لا ملابس صناعية'),
+      L(
+        'Welding helmet with the right shade',
+        'Masque de soudure à la bonne teinte',
+        'قناع لحام بدرجة التعتيم المناسبة',
+      ),
+      L(
+        'Leather gloves and apron, no synthetics',
+        'Gants et tablier en cuir, pas de synthétique',
+        'قفازات ومريلة جلدية، لا ملابس صناعية',
+      ),
       BOOTS,
     ],
     before: [
@@ -398,7 +450,11 @@ export const GUIDES: readonly Guide[] = [
         'Réglez l’intensité selon la boîte d’électrodes pour ce diamètre.',
         'اضبط التيار حسب علبة الأقطاب لهذا القطر.',
       ),
-      L('Clean the joint to bare metal.', 'Nettoyez le joint jusqu’au métal nu.', 'نظّف الوصلة حتى يظهر المعدن.'),
+      L(
+        'Clean the joint to bare metal.',
+        'Nettoyez le joint jusqu’au métal nu.',
+        'نظّف الوصلة حتى يظهر المعدن.',
+      ),
       L(
         'Tack both ends, check alignment, then run the weld.',
         'Pointez les deux bouts, vérifiez l’alignement, puis soudez.',
@@ -421,15 +477,28 @@ export const GUIDES: readonly Guide[] = [
         'Ne soudez jamais près de palmes sèches, carburant ou gaz.',
         'لا تلحم أبدًا قرب سعف يابس أو وقود أو غاز.',
       ),
-      L('Never look at the arc without a helmet.', 'Ne regardez jamais l’arc sans masque.', 'لا تنظر إلى القوس دون قناع أبدًا.'),
+      L(
+        'Never look at the arc without a helmet.',
+        'Ne regardez jamais l’arc sans masque.',
+        'لا تنظر إلى القوس دون قناع أبدًا.',
+      ),
     ],
   },
   {
     id: 'guide-angle-grinder',
     topic: 'steel',
     title: L('Angle grinder', 'Meuleuse d’angle', 'الجلاخة الزاوية'),
-    use: L('Cut and grind steel.', 'Couper et meuler l’acier.', 'قص وجلخ الفولاذ.'),
-    wear: [GLASSES, L('Face shield', 'Écran facial', 'واقي الوجه'), EARS, GLOVES],
+    use: L(
+      'Cut and grind steel.',
+      'Couper et meuler l’acier.',
+      'قص وجلخ الفولاذ.',
+    ),
+    wear: [
+      GLASSES,
+      L('Face shield', 'Écran facial', 'واقي الوجه'),
+      EARS,
+      GLOVES,
+    ],
     before: [
       MAKER,
       L(
@@ -437,11 +506,23 @@ export const GUIDES: readonly Guide[] = [
         'La vitesse du disque dépasse celle de la meuleuse ; disque intact ; carter monté.',
         'سرعة القرص أعلى من سرعة الجلاخة، والقرص سليم، والواقي مركّب.',
       ),
-      L('Sparks fall on nothing that burns.', 'Les étincelles ne tombent sur rien d’inflammable.', 'الشرر لا يسقط على شيء قابل للاشتعال.'),
+      L(
+        'Sparks fall on nothing that burns.',
+        'Les étincelles ne tombent sur rien d’inflammable.',
+        'الشرر لا يسقط على شيء قابل للاشتعال.',
+      ),
     ],
     steps: [
-      L('Hold with both hands, side handle fitted.', 'Tenez à deux mains, poignée latérale montée.', 'أمسكها باليدين مع تركيب المقبض الجانبي.'),
-      L('Start it away from the work; let it reach speed.', 'Démarrez hors de la pièce ; laissez monter la vitesse.', 'شغّلها بعيدًا عن القطعة ودعها تصل لسرعتها.'),
+      L(
+        'Hold with both hands, side handle fitted.',
+        'Tenez à deux mains, poignée latérale montée.',
+        'أمسكها باليدين مع تركيب المقبض الجانبي.',
+      ),
+      L(
+        'Start it away from the work; let it reach speed.',
+        'Démarrez hors de la pièce ; laissez monter la vitesse.',
+        'شغّلها بعيدًا عن القطعة ودعها تصل لسرعتها.',
+      ),
       L(
         'Cut with the disc turning away from you; don’t force it.',
         'Coupez avec le disque tournant vers l’extérieur ; ne forcez pas.',
@@ -449,8 +530,16 @@ export const GUIDES: readonly Guide[] = [
       ),
     ],
     never: [
-      L('Never remove the guard.', 'Ne retirez jamais le carter.', 'لا تنزع الواقي أبدًا.'),
-      L('Never grind with a cutting disc’s side.', 'Ne meulez jamais avec le flanc d’un disque à tronçonner.', 'لا تجلخ أبدًا بجانب قرص القص.'),
+      L(
+        'Never remove the guard.',
+        'Ne retirez jamais le carter.',
+        'لا تنزع الواقي أبدًا.',
+      ),
+      L(
+        'Never grind with a cutting disc’s side.',
+        'Ne meulez jamais avec le flanc d’un disque à tronçonner.',
+        'لا تجلخ أبدًا بجانب قرص القص.',
+      ),
     ],
   },
   {
@@ -465,7 +554,11 @@ export const GUIDES: readonly Guide[] = [
     wear: [HELMET, GLOVES, BOOTS],
     before: [
       MAKER,
-      L('A height permit is open.', 'Un permis de travail en hauteur est ouvert.', 'تصريح العمل على ارتفاع مفتوح.'),
+      L(
+        'A height permit is open.',
+        'Un permis de travail en hauteur est ouvert.',
+        'تصريح العمل على ارتفاع مفتوح.',
+      ),
       L(
         'Check the harness, lanyard and connectors: stitching, webbing, gates. Nothing past its date.',
         'Contrôlez harnais, longe et connecteurs : coutures, sangles, doigts. Rien de périmé.',
@@ -505,13 +598,21 @@ export const GUIDES: readonly Guide[] = [
         'Ne vous attachez jamais à un palmier ou câble non validé.',
         'لا ترتبط أبدًا بنخلة أو كابل غير معتمد.',
       ),
-      L('Never work at height alone.', 'Ne travaillez jamais seul en hauteur.', 'لا تعمل على ارتفاع وحدك أبدًا.'),
+      L(
+        'Never work at height alone.',
+        'Ne travaillez jamais seul en hauteur.',
+        'لا تعمل على ارتفاع وحدك أبدًا.',
+      ),
     ],
   },
   {
     id: 'guide-pull-test',
     topic: 'palms',
-    title: L('Pull test on a palm', 'Essai de traction sur un palmier', 'اختبار السحب على النخلة'),
+    title: L(
+      'Pull test on a palm',
+      'Essai de traction sur un palmier',
+      'اختبار السحب على النخلة',
+    ),
     use: L(
       'Record how a palm tilts under a measured pull, as evidence for its assessment.',
       'Enregistrer comment un palmier s’incline sous une traction mesurée, comme élément de son évaluation.',
@@ -587,25 +688,107 @@ export interface PermitCheck {
   readonly text: Localized;
 }
 
-export const PERMIT_CHECKS: Readonly<Record<PermitKind, readonly PermitCheck[]>> = {
+export const PERMIT_CHECKS: Readonly<
+  Record<PermitKind, readonly PermitCheck[]>
+> = {
   'hot-work': [
-    { id: 'area-clear', text: L('No dry fronds, fuel or gas nearby', 'Pas de palmes sèches, carburant ni gaz à proximité', 'لا سعف يابس ولا وقود ولا غاز في المكان') },
-    { id: 'extinguisher', text: L('Extinguisher at hand, checked', 'Extincteur à portée, vérifié', 'طفاية حريق في المتناول ومفحوصة') },
-    { id: 'gear', text: L('Welding gear and PPE checked', 'Poste et EPI vérifiés', 'معدات اللحام ومعدات الوقاية مفحوصة') },
-    { id: 'weather', text: L('Wind within the welding limit', 'Vent dans la limite de soudure', 'الرياح ضمن حد اللحام') },
-    { id: 'fire-watch', text: L('Fire watch named for after the work', 'Surveillance incendie désignée après les travaux', 'تعيين مراقب للحريق بعد العمل') },
+    {
+      id: 'area-clear',
+      text: L(
+        'No dry fronds, fuel or gas nearby',
+        'Pas de palmes sèches, carburant ni gaz à proximité',
+        'لا سعف يابس ولا وقود ولا غاز في المكان',
+      ),
+    },
+    {
+      id: 'extinguisher',
+      text: L(
+        'Extinguisher at hand, checked',
+        'Extincteur à portée, vérifié',
+        'طفاية حريق في المتناول ومفحوصة',
+      ),
+    },
+    {
+      id: 'gear',
+      text: L(
+        'Welding gear and PPE checked',
+        'Poste et EPI vérifiés',
+        'معدات اللحام ومعدات الوقاية مفحوصة',
+      ),
+    },
+    {
+      id: 'weather',
+      text: L(
+        'Wind within the welding limit',
+        'Vent dans la limite de soudure',
+        'الرياح ضمن حد اللحام',
+      ),
+    },
+    {
+      id: 'fire-watch',
+      text: L(
+        'Fire watch named for after the work',
+        'Surveillance incendie désignée après les travaux',
+        'تعيين مراقب للحريق بعد العمل',
+      ),
+    },
   ],
   height: [
-    { id: 'anchors', text: L('Anchors used are signed off', 'Les ancrages utilisés sont validés', 'المرساة المستعملة معتمدة') },
-    { id: 'ppe', text: L('Harness, lanyard, helmet checked', 'Harnais, longe, casque vérifiés', 'الحزام والحبل والخوذة مفحوصة') },
-    { id: 'ground', text: L('Someone on the ground who can help', 'Quelqu’un au sol pour aider', 'شخص على الأرض للمساعدة') },
-    { id: 'rescue', text: L('Rescue plan known by both', 'Plan de secours connu des deux', 'خطة الإنقاذ معروفة للطرفين') },
-    { id: 'weather', text: L('Wind within the height limit', 'Vent dans la limite pour la hauteur', 'الرياح ضمن حد العمل على ارتفاع') },
-    { id: 'zone', text: L('Area under the work closed off', 'Zone sous les travaux fermée', 'المنطقة تحت العمل مغلقة') },
+    {
+      id: 'anchors',
+      text: L(
+        'Anchors used are signed off',
+        'Les ancrages utilisés sont validés',
+        'المرساة المستعملة معتمدة',
+      ),
+    },
+    {
+      id: 'ppe',
+      text: L(
+        'Harness, lanyard, helmet checked',
+        'Harnais, longe, casque vérifiés',
+        'الحزام والحبل والخوذة مفحوصة',
+      ),
+    },
+    {
+      id: 'ground',
+      text: L(
+        'Someone on the ground who can help',
+        'Quelqu’un au sol pour aider',
+        'شخص على الأرض للمساعدة',
+      ),
+    },
+    {
+      id: 'rescue',
+      text: L(
+        'Rescue plan known by both',
+        'Plan de secours connu des deux',
+        'خطة الإنقاذ معروفة للطرفين',
+      ),
+    },
+    {
+      id: 'weather',
+      text: L(
+        'Wind within the height limit',
+        'Vent dans la limite pour la hauteur',
+        'الرياح ضمن حد العمل على ارتفاع',
+      ),
+    },
+    {
+      id: 'zone',
+      text: L(
+        'Area under the work closed off',
+        'Zone sous les travaux fermée',
+        'المنطقة تحت العمل مغلقة',
+      ),
+    },
   ],
 };
 
 /** A permit can be issued only with every check ticked. */
-export function permitReady(kind: PermitKind, checks: readonly string[]): boolean {
+export function permitReady(
+  kind: PermitKind,
+  checks: readonly string[],
+): boolean {
   return PERMIT_CHECKS[kind].every((c) => checks.includes(c.id));
 }

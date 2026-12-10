@@ -2227,8 +2227,12 @@ describe('the build log (ADR-0037)', () => {
         await s.error(add, [EVENT, 'store.saved', '{"id":"s1"}', SUPERVISOR]),
       ).toMatch(/row-level security/);
       await s.as(OWNER);
-      expect(await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER])).toBe(1);
-      expect(await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER])).toBe(0);
+      expect(
+        await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER]),
+      ).toBe(1);
+      expect(
+        await s.count(add, [EVENT, 'store.saved', '{"id":"s1"}', OWNER]),
+      ).toBe(0);
       expect(await s.rows('select kind from public.build_event')).toEqual([
         { kind: 'store.saved' },
       ]);
@@ -2254,7 +2258,12 @@ describe('the build log (ADR-0037)', () => {
         await s.error(add, [crypto.randomUUID(), 'palm.saved', '[]', OWNER]),
       ).toMatch(/check constraint/);
       expect(
-        await s.error(add, [crypto.randomUUID(), 'palm.saved', '{}', SUPERVISOR]),
+        await s.error(add, [
+          crypto.randomUUID(),
+          'palm.saved',
+          '{}',
+          SUPERVISOR,
+        ]),
       ).toMatch(/row-level security/);
     });
   });

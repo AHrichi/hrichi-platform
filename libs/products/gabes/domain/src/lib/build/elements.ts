@@ -31,7 +31,10 @@ export function elementDraftOf(e: CourseElement | null): ElementDraft {
         kind: e.kind,
         stage: e.stage,
         palmIds: e.palmIds,
-        plan: e.plan.map((p) => ({ itemId: p.itemId, quantity: String(p.quantity) })),
+        plan: e.plan.map((p) => ({
+          itemId: p.itemId,
+          quantity: String(p.quantity),
+        })),
         note: e.note,
       }
     : {
@@ -76,7 +79,11 @@ export function elementProblems(
   return problems;
 }
 
-export function elementFromDraft(d: ElementDraft, id: string, photoIds: readonly string[] = []): CourseElement {
+export function elementFromDraft(
+  d: ElementDraft,
+  id: string,
+  photoIds: readonly string[] = [],
+): CourseElement {
   const plan: PlanLine[] = d.plan.map((p) => ({
     itemId: p.itemId,
     quantity: Number(p.quantity.trim().replace(',', '.')),
@@ -109,7 +116,8 @@ export function handoverBlockers(
   if (element.stage === 'handed-over') return ['already-handed-over'];
   const out: HandoverBlocker[] = [];
   if (element.stage !== 'checked') out.push('not-checked');
-  if (blockingPalms(element, palmStates).length > 0) out.push('palms-not-signed');
+  if (blockingPalms(element, palmStates).length > 0)
+    out.push('palms-not-signed');
   if (bill.some((l) => l.toGo > 0)) out.push('materials-missing');
   return out;
 }
@@ -127,7 +135,9 @@ export function nextStage(stage: ElementStage): ElementStage | null {
  * tag, and the check interval left for the owner to fill in from the
  * course designer's maintenance plan (never guessed here).
  */
-export function equipmentDraftForHandover(element: CourseElement): EquipmentDraft {
+export function equipmentDraftForHandover(
+  element: CourseElement,
+): EquipmentDraft {
   return {
     id: null,
     kind: 'other',

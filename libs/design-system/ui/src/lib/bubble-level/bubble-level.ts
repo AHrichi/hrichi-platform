@@ -30,7 +30,12 @@ const VIAL = { size: 120, c: 60, r: 54, bubble: 11 } as const;
       aria-hidden="true"
       focusable="false"
     >
-      <circle class="glass" [attr.cx]="vial.c" [attr.cy]="vial.c" [attr.r]="vial.r" />
+      <circle
+        class="glass"
+        [attr.cx]="vial.c"
+        [attr.cy]="vial.c"
+        [attr.r]="vial.r"
+      />
       <circle
         class="ring"
         [attr.cx]="vial.c"
@@ -56,7 +61,9 @@ const VIAL = { size: 120, c: 60, r: 54, bubble: 11 } as const;
         [attr.r]="vial.bubble"
         [attr.cx]="vial.c"
         [attr.cy]="vial.c"
-        [style.transform]="'translate(' + offset().x + 'px, ' + offset().y + 'px)'"
+        [style.transform]="
+          'translate(' + offset().x + 'px, ' + offset().y + 'px)'
+        "
       />
     </svg>
   `,

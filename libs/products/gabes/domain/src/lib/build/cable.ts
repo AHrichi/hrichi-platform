@@ -74,10 +74,7 @@ export interface CableResult {
 }
 
 export type CableProblem =
-  | 'below-required-factor'
-  | 'no-clearance'
-  | 'deep-sag'
-  | 'no-breaking-load';
+  'below-required-factor' | 'no-clearance' | 'deep-sag' | 'no-breaking-load';
 
 export type CableInputProblem =
   | 'bad-span'

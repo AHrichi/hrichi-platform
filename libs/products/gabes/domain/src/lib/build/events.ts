@@ -211,7 +211,9 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
         break;
     }
   }
-  movements.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  movements.sort(
+    (a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id),
+  );
   return {
     items,
     stores,

@@ -65,7 +65,11 @@ export function flipCalibration(
 }
 
 /** Steadies a shaky reading: each new value moves the average a little. */
-export function smooth(previous: number | null, next: number, weight = 0.2): number {
+export function smooth(
+  previous: number | null,
+  next: number,
+  weight = 0.2,
+): number {
   return previous === null ? next : previous + weight * (next - previous);
 }
 
@@ -172,7 +176,9 @@ export function bearingDeg(a: LatLon, b: LatLon): number {
   const y = Math.sin((b.lon - a.lon) * RAD) * Math.cos(b.lat * RAD);
   const x =
     Math.cos(a.lat * RAD) * Math.sin(b.lat * RAD) -
-    Math.sin(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((b.lon - a.lon) * RAD);
+    Math.sin(a.lat * RAD) *
+      Math.cos(b.lat * RAD) *
+      Math.cos((b.lon - a.lon) * RAD);
   return (Math.atan2(y, x) * DEG + 360) % 360;
 }
 

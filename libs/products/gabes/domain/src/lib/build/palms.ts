@@ -220,7 +220,11 @@ export function currentSignOff(
   let latest: SignOff | null = null;
   for (const s of signOffs) {
     if (s.palmId !== palmId) continue;
-    if (!latest || s.on > latest.on || (s.on === latest.on && s.id > latest.id)) {
+    if (
+      !latest ||
+      s.on > latest.on ||
+      (s.on === latest.on && s.id > latest.id)
+    ) {
       latest = s;
     }
   }
@@ -253,7 +257,9 @@ export function blockingPalms(
   element: CourseElement,
   states: ReadonlyMap<string, PalmState>,
 ): string[] {
-  return element.palmIds.filter((id) => !palmUsable(states.get(id) ?? 'not-verified'));
+  return element.palmIds.filter(
+    (id) => !palmUsable(states.get(id) ?? 'not-verified'),
+  );
 }
 
 /** Trunk circumference to diameter, cm, for people used to either. */

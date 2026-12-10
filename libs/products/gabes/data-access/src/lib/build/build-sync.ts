@@ -18,7 +18,13 @@ export interface BuildSyncResult {
 const LAST_PULL = 'lastPull';
 
 function strip(row: BuildOutboxRow): BuildEvent {
-  return { id: row.id, kind: row.kind, at: row.at, by: row.by, data: row.data } as BuildEvent;
+  return {
+    id: row.id,
+    kind: row.kind,
+    at: row.at,
+    by: row.by,
+    data: row.data,
+  } as BuildEvent;
 }
 
 /**
@@ -48,10 +54,15 @@ export class BuildSync {
   }
 
   async record(event: BuildEvent): Promise<void> {
-    await this.db.transaction('rw', this.db.events, this.db.outbox, async () => {
-      await this.db.events.put(event);
-      await this.outbox.save(event);
-    });
+    await this.db.transaction(
+      'rw',
+      this.db.events,
+      this.db.outbox,
+      async () => {
+        await this.db.events.put(event);
+        await this.outbox.save(event);
+      },
+    );
   }
 
   async keepPhoto(id: string, bytes: ArrayBuffer): Promise<void> {
@@ -85,7 +96,10 @@ export class BuildSync {
     let photosSent = 0;
     let stoppedBy = flushed.stoppedBy;
     if (!stoppedBy) {
-      const photos = await this.db.photos.where('status').equals('pending').toArray();
+      const photos = await this.db.photos
+        .where('status')
+        .equals('pending')
+        .toArray();
       for (const p of photos) {
         try {
           await this.remote.uploadPhoto(p.id, p.bytes);

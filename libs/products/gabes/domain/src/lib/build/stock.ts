@@ -61,7 +61,11 @@ export function totalOf(levels: Levels, itemId: string): number {
   return round(sum);
 }
 
-export function levelAt(levels: Levels, itemId: string, storeId: string): number {
+export function levelAt(
+  levels: Levels,
+  itemId: string,
+  storeId: string,
+): number {
   return levels.get(itemId)?.get(storeId) ?? 0;
 }
 
@@ -88,7 +92,10 @@ export function shoppingList(
 }
 
 /** What is left on a reel: its length, less what was cut, plus returns. */
-export function reelLeft(batch: Batch, movements: readonly Movement[]): number | null {
+export function reelLeft(
+  batch: Batch,
+  movements: readonly Movement[],
+): number | null {
   if (batch.startLengthM === null) return null;
   let left = batch.startLengthM;
   for (const m of movements) {
@@ -134,15 +141,17 @@ export function billOfMaterials(
       .filter((p) => p.itemId === itemId)
       .reduce((s, p) => s + p.quantity, 0);
     const u = used.get(itemId) ?? 0;
-    return { itemId, planned: round(planned), used: u, toGo: round(planned - u) };
+    return {
+      itemId,
+      planned: round(planned),
+      used: u,
+      toGo: round(planned - u),
+    };
   });
 }
 
 /** Batches of an item, newest delivery first. */
-export function batchesOf(
-  batches: Iterable<Batch>,
-  itemId: string,
-): Batch[] {
+export function batchesOf(batches: Iterable<Batch>, itemId: string): Batch[] {
   return [...batches]
     .filter((b) => b.itemId === itemId)
     .sort((a, b) => b.receivedOn.localeCompare(a.receivedOn));
@@ -230,10 +239,7 @@ export function movementFromDraft(
  * Issuing more than the store holds is allowed (the shelf may be ahead of
  * the records) but worth a warning before saving.
  */
-export function overdraws(
-  d: MovementDraft,
-  levels: Levels,
-): boolean {
+export function overdraws(d: MovementDraft, levels: Levels): boolean {
   if (d.kind !== 'issued' && d.kind !== 'scrapped' && d.kind !== 'moved') {
     return false;
   }

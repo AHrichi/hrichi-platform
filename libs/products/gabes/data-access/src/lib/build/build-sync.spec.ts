@@ -6,7 +6,11 @@ import type { BuildPull, BuildRemote } from './build-remote';
 import { BuildSync } from './build-sync';
 
 const store = (id: string, at: string): BuildEvent =>
-  buildEvent(id, 'store.saved', at, null, { id: 's1', name: id, archived: false });
+  buildEvent(id, 'store.saved', at, null, {
+    id: 's1',
+    name: id,
+    archived: false,
+  });
 
 class FakeRemote implements BuildRemote {
   sent: BuildEvent[] = [];
@@ -21,8 +25,14 @@ class FakeRemote implements BuildRemote {
 
   async pull(since: string | null): Promise<BuildPull> {
     if (this.offline) throw new RemoteError('offline', 'no signal');
-    const rows = this.server.filter((r) => since === null || r.received >= since).slice(0, 2);
-    return { events: rows.map((r) => r.event), latest: rows.at(-1)?.received ?? null, more: rows.length === 2 };
+    const rows = this.server
+      .filter((r) => since === null || r.received >= since)
+      .slice(0, 2);
+    return {
+      events: rows.map((r) => r.event),
+      latest: rows.at(-1)?.received ?? null,
+      more: rows.length === 2,
+    };
   }
 
   async uploadPhoto(id: string): Promise<void> {
@@ -47,7 +57,12 @@ describe('the build sync', () => {
     expect(offline.pending).toBe(2);
     remote.offline = false;
     const online = await sync.sync();
-    expect(online).toMatchObject({ sent: 1, photosSent: 1, pending: 0, stoppedBy: null });
+    expect(online).toMatchObject({
+      sent: 1,
+      photosSent: 1,
+      pending: 0,
+      stoppedBy: null,
+    });
     expect(remote.photos).toEqual(['ph1']);
   });
 
@@ -60,6 +75,10 @@ describe('the build sync', () => {
     const sync = new BuildSync(fresh(), remote);
     expect((await sync.sync()).received).toBe(3);
     expect((await sync.sync()).received).toBe(0);
-    expect((await sync.events()).map((e) => e.id).sort()).toEqual(['a', 'b', 'c']);
+    expect((await sync.events()).map((e) => e.id).sort()).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
   });
 });

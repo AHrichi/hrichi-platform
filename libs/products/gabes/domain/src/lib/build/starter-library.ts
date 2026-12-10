@@ -247,11 +247,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     shape: 'tube',
     unit: 'piece',
     tracksBatches: true,
-    name: L(
-      'Pressed ferrule',
-      'Manchon à sertir',
-      'جلبة ضغط (فيريل)',
-    ),
+    name: L('Pressed ferrule', 'Manchon à sertir', 'جلبة ضغط (فيريل)'),
     aliases: ['EN 13411-3', 'manchon alu', 'sertissage'],
     specs: { standard: 'EN 13411-3', material: 'aluminium or steel' },
     description: L(
@@ -452,11 +448,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     unit: 'piece',
     tracksBatches: true,
     guideIds: ['guide-circular-saw', 'guide-timber-treatment'],
-    name: L(
-      'Treated pine plank',
-      'Planche de pin traitée',
-      'لوح صنوبر معالج',
-    ),
+    name: L('Treated pine plank', 'Planche de pin traitée', 'لوح صنوبر معالج'),
     aliases: ['planche', 'lame', 'deck board', 'لوح'],
     specs: { material: 'pine', grade: 'C24' },
     description: L(
@@ -487,11 +479,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     unit: 'piece',
     tracksBatches: true,
     guideIds: ['guide-timber-treatment'],
-    name: L(
-      'Treated timber beam',
-      'Poutre bois traitée',
-      'عارضة خشبية معالجة',
-    ),
+    name: L('Treated timber beam', 'Poutre bois traitée', 'عارضة خشبية معالجة'),
     aliases: ['bastaing', 'madrier', 'joist', 'solive'],
     specs: { material: 'pine', grade: 'C24' },
     description: L(
@@ -654,11 +642,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     shape: 'rod',
     threaded: true,
     unit: 'piece',
-    name: L(
-      'Coach screw (lag screw)',
-      'Tire-fond',
-      'برغي خشب كبير (تيرفون)',
-    ),
+    name: L('Coach screw (lag screw)', 'Tire-fond', 'برغي خشب كبير (تيرفون)'),
     aliases: ['tire-fond', 'lag bolt', 'vis à bois'],
     description: L(
       'A big wood screw with a hex head, for fixing timber to timber.',
@@ -810,11 +794,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     unit: 'piece',
     tracksBatches: true,
     guideIds: ['guide-stick-welding'],
-    name: L(
-      'Square hollow section',
-      'Tube carré acier',
-      'أنبوب فولاذي مربع',
-    ),
+    name: L('Square hollow section', 'Tube carré acier', 'أنبوب فولاذي مربع'),
     aliases: ['tube carré', 'SHS', 'RHS', 'profilé'],
     description: L(
       'Steel tube for frames, posts and railings.',
@@ -839,11 +819,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     shape: 'rod',
     unit: 'piece',
     tracksBatches: true,
-    name: L(
-      'Ribbed reinforcing bar',
-      'Fer à béton HA',
-      'حديد تسليح مضلع',
-    ),
+    name: L('Ribbed reinforcing bar', 'Fer à béton HA', 'حديد تسليح مضلع'),
     aliases: ['fer à béton', 'rond à béton', 'B500', 'حديد'],
     specs: { grade: 'B500' },
     description: L(
@@ -1147,11 +1123,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     category: 'ppe',
     shape: 'strap',
     unit: 'pair',
-    name: L(
-      'Work gloves',
-      'Gants de travail',
-      'قفازات عمل',
-    ),
+    name: L('Work gloves', 'Gants de travail', 'قفازات عمل'),
     aliases: ['gants', 'EN 388', 'قفازات'],
     specs: { standard: 'EN 388' },
     description: L(
@@ -1183,11 +1155,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     shape: 'tool',
     unit: 'piece',
     guideIds: ['guide-cable-cutting'],
-    name: L(
-      'Wire rope cutter',
-      'Coupe-câble',
-      'مقص كابلات',
-    ),
+    name: L('Wire rope cutter', 'Coupe-câble', 'مقص كابلات'),
     aliases: ['cisaille', 'coupe-câble', 'مقص'],
     description: L(
       'Long-handled cutter that shears steel rope cleanly without fraying it.',
@@ -1245,11 +1213,7 @@ export const STARTER_LIBRARY: readonly LibraryItem[] = [
     shape: 'tool',
     unit: 'piece',
     guideIds: ['guide-tensioning', 'guide-pull-test'],
-    name: L(
-      'Dynamometer (load cell)',
-      'Dynamomètre',
-      'دينامومتر (خلية حمل)',
-    ),
+    name: L('Dynamometer (load cell)', 'Dynamomètre', 'دينامومتر (خلية حمل)'),
     aliases: ['peson', 'load cell', 'crane scale'],
     description: L(
       'Reads the pull in a cable: for pre-tension, ground anchor tests and pull tests.',

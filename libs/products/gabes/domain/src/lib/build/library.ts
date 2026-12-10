@@ -14,7 +14,10 @@ const char = (code: number): string => String.fromCharCode(code);
 /** Latin accents (combining marks). */
 const ACCENTS = new RegExp(`[${char(0x300)}-${char(0x36f)}]`, 'g');
 /** Arabic short vowels and the dagger alif. */
-const HARAKAT = new RegExp(`[${char(0x64b)}-${char(0x65f)}${char(0x670)}]`, 'g');
+const HARAKAT = new RegExp(
+  `[${char(0x64b)}-${char(0x65f)}${char(0x670)}]`,
+  'g',
+);
 /** Alif with hamza or madda, read as a plain alif. */
 const ALIFS = new RegExp(`[${char(0x623)}${char(0x625)}${char(0x622)}]`, 'g');
 

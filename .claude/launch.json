@@ -150,7 +150,6 @@
       "port": 8789
     },
     {
-<<<<<<< HEAD
       "name": "gabes-ops (static build)",
       "runtimeExecutable": "node",
       "runtimeArgs": [
@@ -159,7 +158,8 @@
         "4317"
       ],
       "port": 4317
-=======
+    },
+    {
       "name": "studytrack (static build)",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "run", "product-studytrack:serve-static"],
@@ -170,7 +170,6 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "run", "product-studytrack:serve"],
       "port": 4316
->>>>>>> origin/main
     }
   ]
 }

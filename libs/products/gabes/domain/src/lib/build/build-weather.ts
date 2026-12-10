@@ -60,11 +60,13 @@ export function stepVerdict(
   if (p.temperatureC !== null) {
     if (limits.minTempC !== null) {
       if (p.temperatureC < limits.minTempC) off.push('cold');
-      else if (p.temperatureC < limits.minTempC + NEAR_DEGREES) near.push('cold');
+      else if (p.temperatureC < limits.minTempC + NEAR_DEGREES)
+        near.push('cold');
     }
     if (limits.maxTempC !== null) {
       if (p.temperatureC > limits.maxTempC) off.push('heat');
-      else if (p.temperatureC > limits.maxTempC - NEAR_DEGREES) near.push('heat');
+      else if (p.temperatureC > limits.maxTempC - NEAR_DEGREES)
+        near.push('heat');
     }
   }
   if (off.length > 0) return { state: 'off', reasons: off };
@@ -137,8 +139,12 @@ export interface LimitsDraft {
   readonly source: string;
 }
 
-export function limitsDraftOf(task: BuildTask, l: TaskLimits | undefined): LimitsDraft {
-  const s = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n));
+export function limitsDraftOf(
+  task: BuildTask,
+  l: TaskLimits | undefined,
+): LimitsDraft {
+  const s = (n: number | null | undefined) =>
+    n === null || n === undefined ? '' : String(n);
   return {
     task,
     maxWindKmh: s(l?.maxWindKmh),
@@ -160,7 +166,9 @@ function parse(text: string): number | null | 'bad' {
 
 export function limitsFromDraft(
   d: LimitsDraft,
-): { limits: TaskLimits; problems: [] } | { limits: null; problems: LimitsProblem[] } {
+):
+  | { limits: TaskLimits; problems: [] }
+  | { limits: null; problems: LimitsProblem[] } {
   const wind = parse(d.maxWindKmh);
   const rain = parse(d.maxRainMm);
   const min = parse(d.minTempC);

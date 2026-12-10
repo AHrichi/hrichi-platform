@@ -35,9 +35,7 @@ export function clipPositions(i: ClipLayoutInputs): number[] | null {
   const last = i.turnBackMm - i.saddleMm;
   if (last <= first) return null;
   const gap = (last - first) / (i.clips - 1);
-  return Array.from({ length: i.clips }, (_, k) =>
-    Math.round(first + k * gap),
-  );
+  return Array.from({ length: i.clips }, (_, k) => Math.round(first + k * gap));
 }
 
 // -------------------------------------------------------------- timber --
@@ -141,7 +139,9 @@ export interface WeldResult {
  * values come from the screen, with their source.
  */
 export function filletWeld(i: WeldInputs): WeldResult | null {
-  if ([i.legMm, i.lengthMm, i.fuMpa, i.betaW, i.gammaM2].some((v) => !(v > 0))) {
+  if (
+    [i.legMm, i.lengthMm, i.fuMpa, i.betaW, i.gammaM2].some((v) => !(v > 0))
+  ) {
     return null;
   }
   const throatMm = i.legMm * Math.SQRT1_2;
@@ -312,7 +312,11 @@ export const UNITS: readonly UnitDef[] = [
   { id: 'lb', kind: 'mass', toBase: 0.45359237 },
 ];
 
-export function convert(value: number, from: string, to: string): number | null {
+export function convert(
+  value: number,
+  from: string,
+  to: string,
+): number | null {
   const a = UNITS.find((u) => u.id === from);
   const b = UNITS.find((u) => u.id === to);
   if (!a || !b || a.kind !== b.kind) return null;

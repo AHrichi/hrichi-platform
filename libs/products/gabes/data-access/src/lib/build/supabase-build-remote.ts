@@ -50,7 +50,13 @@ export class SupabaseBuildRemote implements BuildRemote {
     const rows = (await callPostgrest(query)) as BuildEventRow[];
     const events: BuildEvent[] = [];
     for (const r of rows) {
-      const e = { id: r.id, kind: r.kind, at: r.at, by: r.recorded_by, data: r.data };
+      const e = {
+        id: r.id,
+        kind: r.kind,
+        at: r.at,
+        by: r.recorded_by,
+        data: r.data,
+      };
       if (isBuildEvent(e)) events.push(e);
     }
     return {
@@ -74,7 +80,9 @@ export class SupabaseBuildRemote implements BuildRemote {
     const error = reply.error;
     if (error && !/already exists|duplicate/i.test(error.message)) {
       throw new RemoteError(
-        /fetch|network|load failed/i.test(error.message) ? 'offline' : 'rejected',
+        /fetch|network|load failed/i.test(error.message)
+          ? 'offline'
+          : 'rejected',
         error.message,
       );
     }
