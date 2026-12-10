@@ -1,0 +1,484 @@
+import type { Localized } from '../models';
+
+/**
+ * The construction module's vocabulary (ADR-0037): building the
+ * acrobranche course before it opens. Pure data, like the rest of the
+ * domain. Every safety limit is entered by the owner with its source; the
+ * app never invents one, and it never marks a palm as safe.
+ */
+
+// ------------------------------------------------------------ library --
+
+export type MaterialCategory =
+  | 'cable'
+  | 'connector'
+  | 'timber'
+  | 'fixing'
+  | 'steel'
+  | 'concrete'
+  | 'ppe'
+  | 'tool'
+  | 'other';
+
+export const MATERIAL_CATEGORIES: readonly MaterialCategory[] = [
+  'cable',
+  'connector',
+  'timber',
+  'fixing',
+  'steel',
+  'concrete',
+  'ppe',
+  'tool',
+  'other',
+];
+
+/** How an item is counted in stock. */
+export type StockUnit =
+  'piece' | 'm' | 'kg' | 'l' | 'bag' | 'box' | 'roll' | 'sheet' | 'pair';
+
+export const STOCK_UNITS: readonly StockUnit[] = [
+  'piece',
+  'm',
+  'kg',
+  'l',
+  'bag',
+  'box',
+  'roll',
+  'sheet',
+  'pair',
+];
+
+/**
+ * The outline the visual finder asks about, and the drawing an item shows
+ * until it has a photo of its own.
+ */
+export type ItemShape =
+  | 'wire'
+  | 'loop'
+  | 'u-bolt'
+  | 'shackle'
+  | 'hook'
+  | 'ring'
+  | 'wheel'
+  | 'rod'
+  | 'plate'
+  | 'plank'
+  | 'post'
+  | 'tube'
+  | 'bag'
+  | 'strap'
+  | 'helmet'
+  | 'tool';
+
+export const ITEM_SHAPES: readonly ItemShape[] = [
+  'wire',
+  'loop',
+  'u-bolt',
+  'shackle',
+  'hook',
+  'ring',
+  'wheel',
+  'rod',
+  'plate',
+  'plank',
+  'post',
+  'tube',
+  'bag',
+  'strap',
+  'helmet',
+  'tool',
+];
+
+/** Specs kept as fields, so they can be searched and compared. */
+export type SpecKey =
+  | 'diameterMm'
+  | 'lengthMm'
+  | 'widthMm'
+  | 'thicknessMm'
+  | 'construction'
+  | 'grade'
+  | 'material'
+  | 'finish'
+  | 'wllKg'
+  | 'mblKn'
+  | 'standard'
+  | 'thread'
+  | 'weightKgPerM';
+
+export const SPEC_KEYS: readonly SpecKey[] = [
+  'diameterMm',
+  'lengthMm',
+  'widthMm',
+  'thicknessMm',
+  'construction',
+  'grade',
+  'material',
+  'finish',
+  'wllKg',
+  'mblKn',
+  'standard',
+  'thread',
+  'weightKgPerM',
+];
+
+/** Specs that hold a number; the others hold text. */
+export const NUMERIC_SPECS: ReadonlySet<SpecKey> = new Set<SpecKey>([
+  'diameterMm',
+  'lengthMm',
+  'widthMm',
+  'thicknessMm',
+  'wllKg',
+  'mblKn',
+  'weightKgPerM',
+]);
+
+export type Specs = Readonly<Partial<Record<SpecKey, string>>>;
+
+/** A material or part, as the library describes it. */
+export interface LibraryItem {
+  readonly id: string;
+  readonly category: MaterialCategory;
+  readonly shape: ItemShape;
+  readonly threaded: boolean;
+  readonly name: Localized;
+  /** Trade and site names, in any language: they're searched too. */
+  readonly aliases: readonly string[];
+  readonly unit: StockUnit;
+  readonly specs: Specs;
+  readonly description: Localized;
+  /** How to recognise it, and how to tell it from look-alikes. */
+  readonly recognise: Localized;
+  /** Correct use and common mistakes. */
+  readonly use: Localized;
+  /** When it leaves service. */
+  readonly discard: Localized;
+  readonly photoIds: readonly string[];
+  /** Below this, it goes on the shopping list; null: not watched. */
+  readonly minStock: number | null;
+  /** Tracked by batch, with the supplier's certificate. */
+  readonly tracksBatches: boolean;
+  /** Bought on reels and cut to length (cable, rope). */
+  readonly isReel: boolean;
+  readonly guideIds: readonly string[];
+  /** Shipped with the app; the owner's edits replace it. */
+  readonly starter: boolean;
+  readonly archived: boolean;
+}
+
+// -------------------------------------------------------------- stock --
+
+/** Where things are kept. */
+export interface Store {
+  readonly id: string;
+  readonly name: string;
+  readonly archived: boolean;
+}
+
+/** A delivery of one item, with its paperwork. */
+export interface Batch {
+  readonly id: string;
+  readonly itemId: string;
+  /** The supplier's batch, heat or lot number. */
+  readonly code: string;
+  readonly supplier: string;
+  readonly receivedOn: string;
+  /** Certificate or declaration of conformity on file. */
+  readonly certificate: string;
+  readonly certificatePhotoIds: readonly string[];
+  /** For a reel: its length when it arrived, m. */
+  readonly startLengthM: number | null;
+  readonly note: string;
+}
+
+export type MovementKind =
+  'received' | 'issued' | 'returned' | 'moved' | 'scrapped' | 'counted';
+
+export const MOVEMENT_KINDS: readonly MovementKind[] = [
+  'received',
+  'issued',
+  'returned',
+  'moved',
+  'scrapped',
+  'counted',
+];
+
+/**
+ * One thing that happened to stock. Levels are the sum of movements, so two
+ * phones offline never overwrite each other. `counted` sets the level at its
+ * store (a stock-take); the others add or take away.
+ */
+export interface Movement {
+  readonly id: string;
+  readonly itemId: string;
+  readonly kind: MovementKind;
+  /** Always positive; for `counted`, the level that was counted. */
+  readonly quantity: number;
+  readonly storeId: string;
+  /** For `moved`: where it went. */
+  readonly toStoreId: string | null;
+  /** For `issued` and `returned`: the course element. */
+  readonly elementId: string | null;
+  readonly batchId: string | null;
+  readonly at: string;
+  readonly note: string;
+  readonly photoIds: readonly string[];
+}
+
+// ----------------------------------------------------------- elements --
+
+export type ElementKind =
+  | 'platform'
+  | 'cable-span'
+  | 'zipline'
+  | 'bridge'
+  | 'net'
+  | 'ladder'
+  | 'pole'
+  | 'ground-anchor'
+  | 'other';
+
+export const ELEMENT_KINDS: readonly ElementKind[] = [
+  'platform',
+  'cable-span',
+  'zipline',
+  'bridge',
+  'net',
+  'ladder',
+  'pole',
+  'ground-anchor',
+  'other',
+];
+
+export type ElementStage =
+  'planned' | 'building' | 'built' | 'checked' | 'handed-over';
+
+export const ELEMENT_STAGES: readonly ElementStage[] = [
+  'planned',
+  'building',
+  'built',
+  'checked',
+  'handed-over',
+];
+
+export interface PlanLine {
+  readonly itemId: string;
+  readonly quantity: number;
+}
+
+/** A platform, cable, bridge or anchor of the course. */
+export interface CourseElement {
+  readonly id: string;
+  /** The code painted on site, e.g. "A-03". */
+  readonly code: string;
+  readonly name: string;
+  readonly kind: ElementKind;
+  readonly stage: ElementStage;
+  /** The palms it hangs on. */
+  readonly palmIds: readonly string[];
+  readonly plan: readonly PlanLine[];
+  readonly note: string;
+  readonly photoIds: readonly string[];
+}
+
+// -------------------------------------------------------------- palms --
+
+export type CrownState = 'healthy' | 'thin' | 'dead' | 'unknown';
+
+export const CROWN_STATES: readonly CrownState[] = [
+  'healthy',
+  'thin',
+  'dead',
+  'unknown',
+];
+
+export type PalmDefect =
+  | 'cavity'
+  | 'rot'
+  | 'insect-holes'
+  | 'cracks'
+  | 'wounds'
+  | 'fire-damage'
+  | 'leaning-more';
+
+export const PALM_DEFECTS: readonly PalmDefect[] = [
+  'cavity',
+  'rot',
+  'insect-holes',
+  'cracks',
+  'wounds',
+  'fire-damage',
+  'leaning-more',
+];
+
+/** A palm used as an anchor, and what was recorded about it. */
+export interface Palm {
+  readonly id: string;
+  /** The code on its tag, e.g. "P-07". */
+  readonly code: string;
+  readonly species: string;
+  readonly heightM: number | null;
+  /** Measured with a tape, at about 1 m above the ground. */
+  readonly circumferenceBaseCm: number | null;
+  readonly circumferenceAttachCm: number | null;
+  readonly attachHeightM: number | null;
+  readonly leanDeg: number | null;
+  /** Compass direction the trunk leans towards, degrees. */
+  readonly leanTowardDeg: number | null;
+  readonly crown: CrownState;
+  readonly defects: readonly PalmDefect[];
+  readonly irrigationNear: boolean;
+  readonly diggingNear: boolean;
+  readonly soil: string;
+  readonly lat: number | null;
+  readonly lon: number | null;
+  readonly note: string;
+  readonly photoIds: readonly string[];
+}
+
+/** A cable's pull on a palm, saved from the cable calculator. */
+export interface PalmLoad {
+  readonly id: string;
+  readonly palmId: string;
+  readonly elementId: string;
+  /** Largest tension at this end, kN. */
+  readonly forceKn: number;
+  /** Compass direction the cable pulls the palm towards, degrees. */
+  readonly towardDeg: number;
+  /** Angle of the cable below the horizontal at the palm, degrees. */
+  readonly belowHorizontalDeg: number;
+  readonly heightM: number;
+  readonly calcId: string | null;
+  readonly at: string;
+}
+
+/** One step of a pull test: a load and the tilt it made at the base. */
+export interface PullStep {
+  readonly loadKn: number;
+  readonly tiltDeg: number;
+}
+
+export interface PullTest {
+  readonly id: string;
+  readonly palmId: string;
+  readonly on: string;
+  readonly tester: string;
+  readonly ropeHeightM: number;
+  readonly towardDeg: number | null;
+  readonly steps: readonly PullStep[];
+  readonly note: string;
+}
+
+/** The only record that makes a palm usable: written by a qualified person. */
+export interface SignOff {
+  readonly id: string;
+  readonly palmId: string;
+  readonly name: string;
+  readonly qualification: string;
+  readonly on: string;
+  /** The largest pull they accepted, kN. */
+  readonly acceptedLoadKn: number;
+  readonly nextAssessmentOn: string;
+  readonly note: string;
+  readonly withdrawn: boolean;
+}
+
+// ---------------------------------------------------------- readings --
+
+export type ReadingKind =
+  'tilt' | 'level' | 'height' | 'bearing' | 'position' | 'length';
+
+/** A measurement saved from a tool, to a palm or an element. */
+export interface Reading {
+  readonly id: string;
+  readonly kind: ReadingKind;
+  readonly value: number;
+  /** Second value: the level's other axis, or the position's longitude. */
+  readonly value2: number | null;
+  /** How far off it may be, in the value's unit. */
+  readonly accuracy: number | null;
+  readonly palmId: string | null;
+  readonly elementId: string | null;
+  readonly label: string;
+  readonly at: string;
+}
+
+// ------------------------------------------------------- calculations --
+
+export type CalculatorId =
+  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cut-list';
+
+/** A calculator's inputs and results, saved to an element. */
+export interface SavedCalc {
+  readonly id: string;
+  readonly calculator: CalculatorId;
+  readonly elementId: string | null;
+  readonly title: string;
+  readonly inputs: Readonly<Record<string, number | string | boolean>>;
+  readonly results: Readonly<Record<string, number | string>>;
+  readonly at: string;
+}
+
+// ------------------------------------------------------------ weather --
+
+export type BuildTask =
+  'welding' | 'height' | 'lifting' | 'concrete' | 'painting';
+
+export const BUILD_TASKS: readonly BuildTask[] = [
+  'welding',
+  'height',
+  'lifting',
+  'concrete',
+  'painting',
+];
+
+/** The owner's limits for a task, each with where it came from. */
+export interface TaskLimits {
+  readonly task: BuildTask;
+  readonly maxWindKmh: number | null;
+  readonly maxRainMm: number | null;
+  readonly minTempC: number | null;
+  readonly maxTempC: number | null;
+  readonly source: string;
+}
+
+// ------------------------------------------------------------- safety --
+
+/** A daily safety talk, read and ticked before work. */
+export interface SafetyTalk {
+  readonly id: string;
+  readonly on: string;
+  readonly topic: string;
+  readonly points: readonly string[];
+  readonly attendees: readonly string[];
+  readonly at: string;
+}
+
+export type PermitKind = 'hot-work' | 'height';
+
+export interface Permit {
+  readonly id: string;
+  readonly kind: PermitKind;
+  readonly elementId: string | null;
+  readonly place: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  /** Ids of the checks ticked from the permit's list. */
+  readonly checks: readonly string[];
+  readonly issuedBy: string;
+  readonly closedAt: string | null;
+  readonly closeNote: string;
+}
+
+/** The owner has read and approved a guide in a language. */
+export interface GuideApproval {
+  readonly guideId: string;
+  readonly lang: 'ar' | 'fr' | 'en';
+  readonly at: string;
+}
+
+/** An element handed over to the park's register. */
+export interface Handover {
+  readonly elementId: string;
+  readonly equipmentId: string | null;
+  readonly at: string;
+}

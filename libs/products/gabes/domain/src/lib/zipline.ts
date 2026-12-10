@@ -45,6 +45,8 @@ export interface CableState {
   readonly riderHeightM: number;
   /** Cable slope at the tower (negative going down). */
   readonly towerSlope: number;
+  /** Cable slope arriving at the palm (positive: it rises into the palm). */
+  readonly palmSlope: number;
 }
 
 /**
@@ -158,6 +160,7 @@ export function cableState(
     atPalmN: s.h * Math.sqrt(1 + palmSlope ** 2),
     riderHeightM: s.yr,
     towerSlope,
+    palmSlope,
   };
 }
 
