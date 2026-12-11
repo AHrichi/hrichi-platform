@@ -7,6 +7,7 @@ import type {
   ElementKind,
   ElementStage,
   GuideTopic,
+  InputIssueId,
   HandoverBlocker,
   ItemShape,
   MaterialCategory,
@@ -447,6 +448,414 @@ export const BUILD_EN = {
       design: 'From the course design, with its source.',
     },
     notANumber: 'Enter a number',
+    info: {
+      about: (title: string) => `What is “${title}”?`,
+      close: 'Close',
+      less: 'One less',
+      more: 'One more',
+      picks: (label: string) => `Usual values for ${label}`,
+      compass: { n: 'N', e: 'E', s: 'S', w: 'W' },
+      terms: 'Words used here:',
+    },
+    rope: {
+      label: 'Rope type',
+      unknown: 'Not known',
+      what: 'How the wire rope is made: 6 strands of 19 or 36 wires around a fibre core (FC) or a steel core (IWRC). With the diameter, it gives the weight per metre.',
+      how: 'Printed on the reel’s label and the certificate, for example “6×36 IWRC”. A steel core is heavier and stronger than a fibre one.',
+      estimated: (type: string, mm: string, kg: string) =>
+        `Estimated for ${type} Ø${mm} mm: ${kg} kg/m (EN 12385-4). The datasheet wins.`,
+    },
+    notes: {
+      sagShare: (pct: string) => `${pct}% of the span.`,
+      across: (cm: string) => `≈ ${cm} cm across.`,
+      throat: (mm: string) => `Throat a ≈ ${mm} mm.`,
+      eachHole: (one: string, all: string) =>
+        `${one} m³ a hole, ${all} m³ in all.`,
+    },
+    issues: {
+      'below-own-ground': (max: string) =>
+        `Must be less than ${max} m (the high anchor’s height plus how much lower the ground is), or the low anchor is under its own ground.`,
+      'sag-too-deep': (max: string) =>
+        `Must be less than ${max} m, half the span.`,
+      'at-least-one': () => 'At least 1.',
+      'weight-unlike-rope': (kg: string) =>
+        `This rope type and diameter weigh about ${kg} kg/m: is the value per metre, not per 100 m?`,
+      'feet-on-ground': (max: string) =>
+        `Must be less than ${max} m, the anchor’s height, or the rider stands on the ground.`,
+      'laid-flat': () =>
+        'Less deep than wide: is the beam laid flat on purpose? On edge it is much stronger.',
+      'ratio-low': (min: string) =>
+        `Type 300 for span/300, not 0.003. Under ${min} lets a beam bend a lot.`,
+      'high-for-timber': (max: string) =>
+        `Over ${max} N/mm² is unusual for timber: check the grade table.`,
+      'e-unusual': (lo: string, hi: string) =>
+        `Timber is usually ${lo} to ${hi} N/mm²: check the unit (not GPa or kN/mm²).`,
+      'thin-throat': (leg: string) =>
+        `A throat under 3 mm isn’t counted as carrying load (EN 1993-1-8): a leg of at least ${leg} mm.`,
+      'too-short': (min: string) =>
+        `Shorter than ${min} mm isn’t counted as carrying load: the larger of 30 mm and 6 throats.`,
+      'beta-range': (lo: string, hi: string) =>
+        `βw is between ${lo} and ${hi} (EN 1993-1-8, table 4.1).`,
+      'fu-unusual': (lo: string, hi: string) =>
+        `Structural steel is usually ${lo} to ${hi} N/mm²: check the unit.`,
+      'wc-unusual': (lo: string, hi: string) =>
+        `Usually ${lo} to ${hi}: more water makes weaker concrete.`,
+      'whole-number': (min: string) => `A whole number, at least ${min}.`,
+      'turn-back-short': (min: string) =>
+        `Must be more than ${min} mm, two saddle widths, to fit any clips.`,
+      'hollow-too-big': (max: string) =>
+        `Must be less than ${max} cm, the trunk’s own diameter.`,
+      'wider-higher': () =>
+        'Thicker up there than at 1 m: is it measured at the right place?',
+      'attach-above-palm': (max: string) =>
+        `At most ${max} m, the palm’s height.`,
+      'lean-too-big': (max: string) =>
+        `Over ${max}°: the estimate doesn’t cover such a lean. Ask an arborist.`,
+      'deep-footing': (max: string) =>
+        `Deeper than ${max} m (6 times its width) is unusual: check the unit.`,
+    } satisfies Record<InputIssueId, (...args: string[]) => string>,
+    explain: {
+      cable: {
+        span: {
+          what: 'The horizontal distance between the two anchors, in a straight line.',
+          how: 'Tape or laser from trunk to trunk at the anchors, plus half of each trunk’s width. The site plan can measure it on the map.',
+        },
+        high: {
+          what: 'How high the high anchor is above the ground right under it.',
+          how: 'Tape it if you can reach. If not, Measure → Height: aim the phone at the foot of the palm, then at the anchor.',
+        },
+        drop: {
+          what: 'How much lower the low anchor is than the high one. This slope is what makes the rider roll.',
+          how: 'Measure both anchor heights and take one from the other, adding the ground difference below.',
+        },
+        groundDrop: {
+          what: 'How much lower the ground under the low anchor is than under the high one. Negative when it is higher.',
+          how: 'With a level line (a water level, a laser, or the phone on a straight board) from one foot to the other.',
+        },
+        sag: {
+          what: 'How far the cable dips below the straight line between the anchors, with the rider at mid-span. More sag: less pull on the palms, but a lower, slower ride.',
+          how: 'On a line already up: hang a test load at mid-span and measure down from a string between the anchors. On a new line it is a choice: 2 to 5% of the span is common.',
+        },
+        hang: {
+          what: 'From the cable down to the rider’s feet: trolley, lanyard and rider together.',
+          how: 'Hang a person in harness from the trolley and measure from the top of the cable to the soles of their shoes.',
+        },
+        bearing: {
+          what: 'The compass direction from the high anchor to the low one. It tells which way each palm is pulled.',
+          how: 'At the high anchor, point the phone’s compass at the low one and read the degrees: 0 north, 90 east.',
+        },
+        diameter: {
+          what: 'The rope’s nominal diameter, as on the reel. With the rope type above it gives the weight.',
+          how: 'From the label, or with a caliper across the widest points (crown to crown), never across the flat sides.',
+        },
+        weight: {
+          what: 'How much one metre of cable weighs. The cable’s own weight adds to the pull.',
+          how: 'From the datasheet in kg/m (some give kg/100 m: divide by 100). Choose the rope type and diameter and the app estimates it.',
+        },
+        mbl: {
+          what: 'Minimum breaking load: the load at which this cable is certified to break, at the least. Not a working load.',
+          how: 'From the cable’s certificate or datasheet, in kN (1 tonne ≈ 9.81 kN). The app never fills it in.',
+        },
+        ea: {
+          what: 'How hard the cable is to stretch. A stretchier cable sags more under the rider.',
+          how: 'From the datasheet, if it gives it. Empty: the cable is taken as not stretching, which overestimates the pull a little.',
+        },
+        rider: {
+          what: 'The heaviest rider allowed, with harness, helmet and trolley.',
+          how: 'From the course rules (the maximum user weight), plus about 5 kg of gear.',
+        },
+        dynamic: {
+          what: 'How much harder a moving rider pulls than one hanging still: bumps, braking, bouncing. 1 means no extra.',
+          how: 'From the design or the standard the course follows. The app has no value of its own.',
+        },
+        required: {
+          what: 'The lowest safety factor the design accepts: the breaking load divided by the largest pull.',
+          how: 'From the design or the standard. Leave empty if none is given.',
+        },
+      },
+      palm: {
+        circBase: {
+          what: 'The distance around the trunk about 1 m above the ground. The app turns it into a diameter.',
+          how: 'Wrap a soft tape level around the trunk at 1 m, snug, over the old leaf bases.',
+        },
+        circAttach: {
+          what: 'The distance around the trunk where the cable or platform is fixed. Palms can be thinner up there.',
+          how: 'With a tape from a ladder or the platform. Leave empty if the trunk is as thick there.',
+        },
+        attach: {
+          what: 'How high the cable or platform is fixed on the trunk.',
+          how: 'Tape from the ground, or Measure → Height with the phone.',
+        },
+        hollow: {
+          what: 'The width of any hollow or rot inside the trunk. A hollow takes strength away fast.',
+          how: 'Tap with a mallet and listen for a dull sound; a small drilled check shows its size. 0 if sound.',
+        },
+        lean: {
+          what: 'How far the trunk leans from upright. A leaning palm is pulled harder by its own crown.',
+          how: 'Measure → Level: hold the phone against the trunk, along the lean, and read the angle.',
+        },
+        height: {
+          what: 'The palm’s height, up to the base of the crown.',
+          how: 'Measure → Height: aim at the foot, then at the base of the crown.',
+        },
+        strength: {
+          what: 'How strong the living stem of this species is in bending.',
+          how: 'From a test or a published study, with its source. The app never supplies one.',
+        },
+        gamma: {
+          what: 'How far below the strength to stay: the strength is divided by it.',
+          how: 'From the design or the engineer.',
+        },
+        pull: {
+          what: 'The sideways pull of all the cables on this palm, at the attachment.',
+          how: 'Saved from the cable calculator, or typed. Leave empty to see the capacity alone.',
+        },
+        down: {
+          what: 'The downward pull of the cables: they pull down as well as sideways.',
+          how: 'Saved from the cable calculator.',
+        },
+        crown: {
+          what: 'The weight of the crown of leaves at the top.',
+          how: 'From a study of this species, with its source. Empty if not counted.',
+        },
+        wind: {
+          what: 'The sideways push of the wind on the crown.',
+          how: 'From the design’s wind case. It adds to the cables’ pull.',
+        },
+      },
+      clips: {
+        turnBack: {
+          what: 'How much rope is folded back around the thimble and held by the clips.',
+          how: 'From the clip maker’s table for this rope diameter.',
+        },
+        count: {
+          what: 'How many clips the end needs.',
+          how: 'From the maker’s table for this rope diameter: never fewer.',
+        },
+        saddle: {
+          what: 'The width of the clip’s saddle, the forged part that sits on the loaded rope.',
+          how: 'Measure the clip along the rope, or read it on the maker’s sheet.',
+        },
+      },
+      timber: {
+        span: {
+          what: 'The clear distance the beam spans between its supports.',
+          how: 'Tape from the face of one support to the face of the other.',
+        },
+        width: {
+          what: 'The beam’s thickness, across.',
+          how: 'Measure the real board: planed sizes are smaller than their name (a “50” is often 45 mm).',
+        },
+        depth: {
+          what: 'The beam’s height, on edge. Depth counts most: twice as deep is 4 times as strong and 8 times as stiff.',
+          how: 'Measure the real board, upright as it will be laid.',
+        },
+        spacing: {
+          what: 'The width of deck each beam carries: usually the distance between beams.',
+          how: 'From the centre of one beam to the centre of the next.',
+        },
+        allowable: {
+          what: 'The bending stress this timber may take, from its strength grade.',
+          how: 'From the grade table (for example C24, EN 338) with the design’s factors.',
+        },
+        shear: {
+          what: 'The shear stress this timber may take. Short, heavily loaded beams fail in shear near the supports.',
+          how: 'From the same grade table. Leave empty to skip this check.',
+        },
+        e: {
+          what: 'How stiff the timber is. It sets how much the beam bends.',
+          how: 'From the grade table, in N/mm² (C24 is about 11 000).',
+        },
+        areaLoad: {
+          what: 'The load on each square metre of deck: people and anything on it.',
+          how: 'From the design or the standard, in kN/m².',
+        },
+        point: {
+          what: 'One load at mid-span, like a person standing still.',
+          how: 'From the design. Leave empty if none.',
+        },
+        ratio: {
+          what: 'How much the beam may bend: the span divided by this number. 300 lets a 3 m beam bend 10 mm.',
+          how: 'From the design: 200 to 400 is common.',
+        },
+      },
+      weld: {
+        leg: {
+          what: 'The size of the fillet weld: the length of its side on each plate.',
+          how: 'With a fillet weld gauge, on the finished weld.',
+        },
+        length: {
+          what: 'The length of weld that carries the load.',
+          how: 'Tape along the weld, without the start and end craters.',
+        },
+        fu: {
+          what: 'The tensile strength of the weaker steel being joined.',
+          how: 'From the steel’s certificate or grade (S235: 360, S355: 470 N/mm²).',
+        },
+        betaW: {
+          what: 'A factor for the steel grade that adjusts the weld’s strength.',
+          how: 'EN 1993-1-8, table 4.1: tap your steel’s grade below.',
+        },
+        gamma: {
+          what: 'A safety factor for welds: the strength is divided by it.',
+          how: 'EN 1993-1-8 recommends 1.25; the national annex may differ.',
+        },
+        load: {
+          what: 'The force this weld must carry.',
+          how: 'From what it holds, for example the pull of a cable’s anchor.',
+        },
+      },
+      concrete: {
+        count: {
+          what: 'How many footings of this size.',
+          how: 'From the plan.',
+        },
+        size: {
+          what: 'The diameter of a round hole, or the side of a square one.',
+          how: 'Tape across the hole at the top.',
+        },
+        depth: {
+          what: 'How deep each footing is.',
+          how: 'Tape from the ground to the bottom of the hole.',
+        },
+        extra: {
+          what: 'Extra concrete for spills, uneven holes and waste.',
+          how: '5 to 15% is usual.',
+        },
+        bag: {
+          what: 'The weight of one cement bag.',
+          how: 'Printed on the bag.',
+        },
+        cement: {
+          what: 'The mix by volume, in parts: 1 : 2 : 3 is one part cement, two sand, three gravel.',
+          how: 'From the mix design or the cement maker.',
+        },
+        sand: {
+          what: 'The parts of sand in the mix, by volume.',
+          how: 'From the mix design.',
+        },
+        gravel: {
+          what: 'The parts of gravel in the mix, by volume.',
+          how: 'From the mix design.',
+        },
+        water: {
+          what: 'The weight of water over the weight of cement. Less water: stronger concrete, but harder to work.',
+          how: 'From the mix design; 0.45 to 0.55 is usual.',
+        },
+      },
+      cuts: {
+        stock: {
+          what: 'The length of the bars or boards you buy.',
+          how: 'From the supplier: 3 m, 4.8 m and 6 m are common.',
+        },
+        kerf: {
+          what: 'The width the saw blade turns to dust at each cut.',
+          how: 'Measure a cut slot, or take the blade’s thickness (2 to 4 mm).',
+        },
+      },
+    },
+    terms: {
+      mbl: {
+        word: 'MBL',
+        title: 'Minimum breaking load',
+        what: 'The load at which a new cable of this type is certified to break, at the least. You never load near it: the safety factor keeps the pull far below.',
+      },
+      ea: {
+        word: 'EA',
+        title: 'Axial stiffness',
+        what: 'The steel’s area (A) times its elastic modulus (E). The higher it is, the less the cable stretches under a rider.',
+      },
+      dynamic: {
+        word: 'k',
+        title: 'Dynamic factor',
+        what: 'A multiplier on the rider’s weight for the extra pull of moving. 1.5 means a moving rider pulls 50% more than one hanging still.',
+      },
+      safety: {
+        word: 'FS',
+        title: 'Safety factor',
+        what: 'The strength divided by the largest load. A factor of 5 means it would break at five times the worst pull found.',
+      },
+      pretension: {
+        word: 'T₀',
+        title: 'Pre-tension',
+        what: 'The pull to set in the empty cable when tensioning it, so that it sags as designed once the rider is on.',
+      },
+      sagRatio: {
+        word: 's/L',
+        title: 'Sag over span',
+        what: 'The sag divided by the span. Deeper than 1/8, the simple cable model used here is less accurate.',
+      },
+      thimble: {
+        word: 'Thimble',
+        title: 'Thimble',
+        what: 'The grooved metal eye the rope is bent around at a loop, so it isn’t bent too sharply or worn.',
+      },
+      sectionModulus: {
+        word: 'W',
+        title: 'Section modulus',
+        what: 'How well a shape resists bending. For a rectangle: width × depth² ÷ 6. The stress is the moment divided by W.',
+      },
+      allowable: {
+        word: 'σ',
+        title: 'Allowable stress',
+        what: 'The largest stress the material may take in the design, with its safety factors already in.',
+      },
+      modulusE: {
+        word: 'E',
+        title: 'Modulus of elasticity',
+        what: 'How stiff a material is: how little it stretches or bends under stress. Timber is about 20 times less stiff than steel.',
+      },
+      deflection: {
+        word: 'L/300',
+        title: 'Deflection limit',
+        what: 'How far a beam may bend under load: the span divided by a number. L/300 on a 3 m beam is 10 mm.',
+      },
+      shearStress: {
+        word: 'τ',
+        title: 'Shear stress',
+        what: 'The sliding stress across the beam, largest at the supports. In a rectangle it peaks at 1.5 × the force ÷ the area.',
+      },
+      throat: {
+        word: 'a',
+        title: 'Throat',
+        what: 'The thinnest part of a fillet weld, from its root to its face: about 0.7 × the leg. The weld’s strength is worked out on it.',
+      },
+      fu: {
+        word: 'fu',
+        title: 'Ultimate tensile strength',
+        what: 'The stress at which the steel breaks when pulled. A weld is checked against the weaker of the parts it joins.',
+      },
+      betaW: {
+        word: 'βw',
+        title: 'Correlation factor βw',
+        what: 'A factor from EN 1993-1-8 matching the weld’s strength to the steel: 0.8 for S235 up to 1.0 for S420 and stronger.',
+      },
+      gammaM2: {
+        word: 'γM2',
+        title: 'Partial factor γM2',
+        what: 'A safety factor the weld’s strength is divided by. EN 1993-1-8 recommends 1.25.',
+      },
+      mix: {
+        word: '1:2:3',
+        title: 'Mix ratio',
+        what: 'Parts of cement, sand and gravel by volume. A dry mix shrinks once wet, so the app takes 1.54 m³ of dry mix for each m³ of concrete.',
+      },
+      wc: {
+        word: 'w/c',
+        title: 'Water/cement ratio',
+        what: 'The weight of water over the weight of cement. 0.5 is 25 litres of water for a 50 kg bag.',
+      },
+      kerf: {
+        word: 'Kerf',
+        title: 'Kerf',
+        what: 'The width the saw blade removes with each cut. Every cut eats a little of the bar.',
+      },
+      offcut: {
+        word: 'Offcut',
+        title: 'Offcut',
+        what: 'What is left of a bar after its last cut. Long ones can go back to stock.',
+      },
+    },
     values: 'Values',
     how: 'How it’s worked out',
     results: 'Results',
@@ -499,6 +908,7 @@ export const BUILD_EN = {
         sag: 'Sag with the rider at mid-span',
         hang: 'Cable to the rider’s feet',
         bearing: 'Direction, high to low anchor',
+        diameter: 'Rope diameter',
         weight: 'Cable weight',
         mbl: 'Minimum breaking load',
         ea: 'Axial stiffness EA',
@@ -517,6 +927,7 @@ export const BUILD_EN = {
         depth: 'Depth',
         spacing: 'Deck width per beam',
         allowable: 'Allowable bending stress',
+        shear: 'Allowable shear stress',
         e: 'Modulus of elasticity',
         areaLoad: 'Floor load',
         point: 'Point load at mid-span',
@@ -578,6 +989,7 @@ export const BUILD_EN = {
         allowable: 'From the timber’s grade.',
         e: 'From the timber’s grade.',
         point: 'Leave empty if none.',
+        shear: 'Leave empty to skip the shear check.',
         ratio: 'For example 300 for span/300, if the design says so.',
       },
       weld: {
@@ -610,10 +1022,12 @@ export const BUILD_EN = {
         factor: 'Safety factor',
         clearance: 'Lowest clearance',
         length: 'Cable length',
+        total: 'Cable weight in all',
         pretension: 'Pre-tension to set',
         sagRatio: 'Sag / span',
       },
       kgf: (kgf: string) => `≈ ${kgf} kgf`,
+      totalHint: (kgm: string, m: string) => `${kgm} kg/m × ${m} m`,
       at: (m: string) => `at ${m} m from the high palm`,
       required: (factor: string) => `the design asks ${factor}`,
       verdictOk: 'The feet clear the ground and the safety factor is met.',
@@ -705,8 +1119,10 @@ export const BUILD_EN = {
         deflection: 'Deflection',
         moment: 'Bending moment',
         shear: 'Shear at a support',
+        shearStress: 'Shear stress',
       },
       ofAllowable: (pct: string) => `${pct}% of allowable`,
+      shearNotChecked: 'Not checked: no allowable shear given.',
       limit: (mm: string) => `limit ${mm} mm`,
       ok: 'Within both limits.',
       notOk: 'Past a limit: a bigger section or a shorter span.',
@@ -717,6 +1133,7 @@ export const BUILD_EN = {
         modulus: 'Section modulus',
         stress: 'Bending stress',
         deflection: 'Deflection against its limit',
+        shear: 'Shear stress at the supports',
       },
     },
     weld: {
@@ -729,6 +1146,8 @@ export const BUILD_EN = {
       notOk: (kn: string) =>
         `Less than the ${kn} kN load: a longer or larger weld.`,
       noLoad: 'Enter the load to compare it with the resistance.',
+      notCounted:
+        'EN 1993-1-8 doesn’t count a weld this thin or this short as carrying load: see the values marked.',
       bad: 'Every value must be above 0.',
       steps: {
         throat: 'Throat, the thinnest part',

@@ -195,6 +195,14 @@
             </li>
           }
         </ol>
+        @if (terms().length > 0) {
+          <div class="terms">
+            <span class="terms-title">{{ c.info.terms }}</span>
+            @for (t of terms(); track t.id) {
+              <ga-info-tip [word]="t.word" [title]="t.title" [what]="t.what" />
+            }
+          </div>
+        }
       </section>
     </div>
 
@@ -217,6 +225,26 @@
           @if (libraryNote()) {
             <p class="message" role="status">{{ libraryNote() }}</p>
           }
+          <div class="rope-type">
+            <label class="select library">
+              <span>{{ c.rope.label }}</span>
+              <select (change)="rope.set($any($event.target).value || null)">
+                <option value="" [selected]="!rope()">
+                  {{ c.rope.unknown }}
+                </option>
+                @for (t of ropeTypes; track t.id) {
+                  <option [value]="t.id" [selected]="t.id === rope()" dir="ltr">
+                    {{ t.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <ga-info-tip
+              [title]="c.rope.label"
+              [what]="c.rope.what"
+              [how]="c.rope.how"
+            />
+          </div>
         }
         @if (tab() === 'palm') {
           <label class="select library">
@@ -247,6 +275,9 @@
             [form]="f"
             [labels]="$any(labels())[tab()]"
             [hints]="$any(hints())[tab()] ?? {}"
+            [explain]="explain()"
+            [issues]="issues()"
+            [notes]="notes()"
           />
         }
         @if (tab() === 'cuts') {

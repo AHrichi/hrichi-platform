@@ -15,12 +15,18 @@ import { AhNumberField } from './number-field';
     [slider]="slider()"
     [min]="5"
     [max]="100"
+    [problem]="problem()"
+    [problemTone]="tone()"
     [(value)]="value"
-  />`,
+  >
+    <button ahFieldAside type="button">i</button>
+  </ah-number-field>`,
 })
 class Host {
   readonly value = signal<number | null>(null);
   readonly slider = signal(true);
+  readonly problem = signal<string | null>(null);
+  readonly tone = signal<'error' | 'warn'>('error');
 }
 
 async function setup(start: number | null = null) {
@@ -93,5 +99,27 @@ describe('AhNumberField', () => {
     fixture.componentInstance.slider.set(false);
     await fixture.whenStable();
     expect(host.querySelector('input.slider')).toBeNull();
+  });
+
+  it('shows a rule’s problem: an error marks it invalid, a warning does not', async () => {
+    const { fixture, host, field } = await setup(16);
+    fixture.componentInstance.problem.set('At most 15 m.');
+    await fixture.whenStable();
+    expect(host.querySelector('.problem')?.textContent?.trim()).toBe(
+      'At most 15 m.',
+    );
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toContain('-problem');
+    fixture.componentInstance.tone.set('warn');
+    await fixture.whenStable();
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+    expect(host.classList).toContain('is-warned');
+  });
+
+  it('puts an aside beside the label, outside it', async () => {
+    const { host } = await setup();
+    const aside = host.querySelector('[ahFieldAside]');
+    expect(aside).not.toBeNull();
+    expect(aside?.closest('label')).toBeNull();
   });
 });

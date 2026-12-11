@@ -25,7 +25,8 @@ let nextId = 0;
   styleUrl: './number-field.scss',
   host: {
     '[class.is-needed]': 'needed()',
-    '[class.is-invalid]': 'invalid()',
+    '[class.is-invalid]': 'invalid() || problemIsError()',
+    '[class.is-warned]': '!invalid() && !!problem() && !problemIsError()',
   },
 })
 export class AhNumberField {
@@ -43,6 +44,13 @@ export class AhNumberField {
   readonly max = input(100);
   readonly step = input(1);
   readonly value = model<number | null>(null);
+  /**
+   * What is wrong with the value given the others (a sag past half the
+   * span), from the form's own rules. An `error` marks the field invalid;
+   * a `warn` asks for a second look.
+   */
+  readonly problem = input<string | null>(null);
+  readonly problemTone = input<'error' | 'warn'>('error');
 
   protected readonly id = `ah-number-${nextId++}`;
   /** What the person typed, while it differs from the value's own text. */
@@ -60,6 +68,9 @@ export class AhNumberField {
     const draft = this.draft();
     return draft !== null && parse(draft) === undefined;
   });
+  protected readonly problemIsError = computed(
+    () => !!this.problem() && this.problemTone() === 'error',
+  );
   protected readonly needed = computed(
     () => this.required() && this.value() === null && !this.invalid(),
   );
@@ -73,6 +84,7 @@ export class AhNumberField {
     const ids = [
       this.hint() ? `${this.id}-hint` : '',
       this.invalid() ? `${this.id}-error` : '',
+      !this.invalid() && this.problem() ? `${this.id}-problem` : '',
     ].filter(Boolean);
     return ids.length > 0 ? ids.join(' ') : null;
   });
