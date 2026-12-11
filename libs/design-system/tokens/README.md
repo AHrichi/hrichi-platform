@@ -45,6 +45,8 @@ A look is an opt-in restyling of a subtree, applied with `data-look="<name>"` on
 | `greenhouse`                                | `tokens/look.greenhouse.{light,dark}.json` | The Greenhouse Labor Planner: green accent, blue focus ring ([design system](../../../docs/greenhouse/design-system.md)) |
 | `desert`                                    | `tokens/look.desert.{light,dark}.json`     | SerraCalc: sand by day, a blue-black `night` ramp after dark, teal accent, amber focus ring                              |
 | `halloween`, `festive`, `summer`, `ramadan` | `tokens/look.<name>.{light,dark}.json`     | BARQ's themes by date (ADR-0033): accent and focus ring only, so a theme recolours the app without moving anything       |
+| `sun`                                       | `tokens/look.sun.{light,dark}.json`        | Gabes Adventure: high contrast for a phone in bright sunlight (black on white, white on black)                           |
+| `oasis`                                     | `tokens/look.oasis.{light,dark}.json`      | Gabes Adventure: palm-green accent, amber focus ring                                                                     |
 
 A look file may:
 

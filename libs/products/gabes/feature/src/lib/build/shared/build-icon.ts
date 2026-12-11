@@ -5,6 +5,7 @@ const PATHS = {
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
   library: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
   stock: 'M3 8l9-5 9 5-9 5zM3 8v8l9 5 9-5V8M12 13v8',
+  guide: 'M5 21V4M5 4h11l-2 4 2 4H5M9 21h-4',
   plan: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
   elements: 'M2 8h20M5 8v12M19 8v12M5 14c4 3 10 3 14 0M9 8V4h6v4',
   palms:

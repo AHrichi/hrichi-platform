@@ -99,23 +99,144 @@ export function spanFromSightings(
 }
 
 /**
- * An element's line on the plan: its own point first (a tower, or where a
- * zip line starts), then each palm it hangs on, in order. `complete` is
- * false while any of them isn't placed yet.
+ * An element's line on the plan: where it starts (the tower or platform
+ * it starts at, or its own point), each palm it hangs on in order, then
+ * the tower or platform it ends at. `complete` is false while any of them
+ * isn't placed yet. `spots` gives where towers and platforms stand
+ * (`spotPlaces`); without it, a line drawn to one is incomplete.
  */
 export function elementPath(
   element: CourseElement,
   palms: ReadonlyMap<string, Palm>,
+  spots: ReadonlyMap<string, PlanPoint> = new Map(),
 ): { points: PlanPoint[]; complete: boolean } {
   const points: PlanPoint[] = [];
   let complete = true;
-  if (element.at) points.push(element.at);
+  const start = element.fromId ? spots.get(element.fromId) : element.at;
+  if (start) points.push(start);
+  else if (element.fromId) complete = false;
   for (const id of element.palmIds) {
     const at = palms.get(id)?.at;
     if (at) points.push(at);
     else complete = false;
   }
+  if (element.toId) {
+    const end = spots.get(element.toId);
+    if (end) points.push(end);
+    else complete = false;
+  }
   return { points, complete: complete && points.length > 0 };
+}
+
+/** Games that run from one point to another. */
+export const LINE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
+  'zipline',
+  'cable-span',
+  'bridge',
+  'net',
+]);
+
+/**
+ * Where each tower, platform and other spot stands: its own point, or the
+ * palm it is built round.
+ */
+export function spotPlaces(
+  elements: Iterable<CourseElement>,
+  palms: ReadonlyMap<string, Palm>,
+): Map<string, PlanPoint> {
+  const out = new Map<string, PlanPoint>();
+  for (const e of elements) {
+    if (LINE_KINDS.has(e.kind)) continue;
+    const at = e.at ?? (e.palmIds[0] ? palms.get(e.palmIds[0])?.at : null);
+    if (at) out.set(e.id, at);
+  }
+  return out;
+}
+
+/** Something a line can run to: a palm, or a tower or platform. */
+export interface LineEnd {
+  readonly type: 'palm' | 'element';
+  readonly id: string;
+  readonly at: PlanPoint;
+  readonly distanceM: number;
+  readonly bearingDeg: number;
+}
+
+/**
+ * Where a line could go next, nearest first: palms it doesn't already
+ * hang on, and towers and platforms other than its start, measured from
+ * its last point. A platform built round a palm stands for that palm.
+ */
+export function lineEnds(
+  line: CourseElement,
+  palms: ReadonlyMap<string, Palm>,
+  spots: ReadonlyMap<string, PlanPoint>,
+  elements: ReadonlyMap<string, CourseElement>,
+  limit = 4,
+): LineEnd[] {
+  const path = elementPath(line, palms, spots);
+  const from = path.points.at(-1);
+  if (!from || line.toId) return [];
+  const used = new Set(line.palmIds);
+  const out: LineEnd[] = [];
+  for (const p of palms.values()) {
+    if (!p.at || used.has(p.id)) continue;
+    out.push(end('palm', p.id, from, p.at));
+  }
+  for (const [id, at] of spots) {
+    const e = elements.get(id);
+    if (!e || id === line.fromId || id === line.id) continue;
+    // A platform round a palm: the palm is the end.
+    if (!e.at && e.palmIds.length > 0) continue;
+    out.push(end('element', id, from, at));
+  }
+  return out
+    .filter((x) => x.distanceM > 0.5)
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, limit);
+}
+
+function end(
+  type: 'palm' | 'element',
+  id: string,
+  from: PlanPoint,
+  at: PlanPoint,
+): LineEnd {
+  return {
+    type,
+    id,
+    at,
+    distanceM: distanceBetween(from, at),
+    bearingDeg: bearingBetween(from, at),
+  };
+}
+
+/**
+ * A line run on to an end: a palm is added after its palms (a line that
+ * ended at a tower then goes on from it, so the tower end is dropped); a
+ * tower or platform becomes its end. Its own start is refused (null).
+ */
+export function connectLine(
+  line: CourseElement,
+  to: { readonly type: 'palm' | 'element'; readonly id: string },
+): CourseElement | null {
+  if (to.type === 'element') {
+    if (to.id === line.fromId || to.id === line.id) return null;
+    return { ...line, toId: to.id };
+  }
+  if (line.palmIds.at(-1) === to.id) return null;
+  return {
+    ...line,
+    palmIds: [...line.palmIds.filter((id) => id !== to.id), to.id],
+    toId: null,
+  };
+}
+
+/** The line without its last end: the tower it ends at, or its last palm. */
+export function dropLastEnd(line: CourseElement): CourseElement {
+  return line.toId
+    ? { ...line, toId: null }
+    : { ...line, palmIds: line.palmIds.slice(0, -1) };
 }
 
 /** The length along a line of points, m. */
@@ -225,4 +346,198 @@ export function nextCode(
     if (n) top = Math.max(top, Number(n));
   }
   return `${prefix}-${String(top + 1).padStart(2, '0')}`;
+}
+
+/** The next free palm code, e.g. "P-04". */
+export function nextPalmCode(palms: readonly Palm[]): string {
+  let top = 0;
+  for (const p of palms) {
+    const n = /^P-?(\d+)$/i.exec(p.code.trim())?.[1];
+    if (n) top = Math.max(top, Number(n));
+  }
+  return `P-${String(top + 1).padStart(2, '0')}`;
+}
+
+/** A palm with nothing measured yet: what the plan and the guide add. */
+export function blankPalm(
+  id: string,
+  code: string,
+  place: {
+    readonly at?: PlanPoint | null;
+    readonly lat?: number | null;
+    readonly lon?: number | null;
+  } = {},
+): Palm {
+  return {
+    id,
+    code,
+    species: '',
+    heightM: null,
+    circumferenceBaseCm: null,
+    circumferenceAttachCm: null,
+    attachHeightM: null,
+    leanDeg: null,
+    leanTowardDeg: null,
+    crown: 'unknown',
+    defects: [],
+    irrigationNear: false,
+    diggingNear: false,
+    soil: '',
+    lat: place.lat ?? null,
+    lon: place.lon ?? null,
+    at: place.at ?? null,
+    note: '',
+    photoIds: [],
+  };
+}
+
+// ------------------------------------------------------------ the map --
+
+const EARTH_M = 6_371_000;
+
+interface LatLonPoint {
+  readonly lat: number;
+  readonly lon: number;
+}
+
+/**
+ * How the plan sits on the earth, from the palms that have both a place on
+ * the plan and a GPS fix: the plan is shifted to sit best on all of them,
+ * so one palm's GPS error counts less the more palms there are. With none,
+ * the plan has no map under it. The plan is never turned: north is up on
+ * both.
+ */
+export interface PlanGeo {
+  /** A reference point on the earth... */
+  readonly anchor: LatLonPoint;
+  /** ...and where it is on the plan. */
+  readonly at: PlanPoint;
+  /** How many palms tie the plan to the map. */
+  readonly palms: number;
+}
+
+export function planGeo(palms: readonly Palm[]): PlanGeo | null {
+  const tied = palms.filter((x) => x.at && x.lat !== null && x.lon !== null);
+  const first = tied[0];
+  if (!first) return null;
+  const anchor = { lat: first.lat as number, lon: first.lon as number };
+  let x = 0;
+  let y = 0;
+  for (const p of tied) {
+    const xy = localXY(anchor, { lat: p.lat as number, lon: p.lon as number });
+    x += (p.at as PlanPoint).x - xy.x;
+    y += (p.at as PlanPoint).y - xy.y;
+  }
+  return {
+    anchor,
+    at: { x: x / tied.length, y: y / tied.length },
+    palms: tied.length,
+  };
+}
+
+/** A GPS position on the plan. */
+export function toPlan(geo: PlanGeo, p: LatLonPoint): PlanPoint {
+  const xy = localXY(geo.anchor, p);
+  return { x: geo.at.x + xy.x, y: geo.at.y + xy.y };
+}
+
+/** A plan point as latitude and longitude. */
+export function toLatLon(geo: PlanGeo, p: PlanPoint): LatLonPoint {
+  const dx = p.x - geo.at.x;
+  const dy = p.y - geo.at.y;
+  return {
+    lat: geo.anchor.lat + (dy / EARTH_M) * DEG,
+    lon:
+      geo.anchor.lon + (dx / (EARTH_M * Math.cos(geo.anchor.lat * RAD))) * DEG,
+  };
+}
+
+/** One map tile (Web Mercator, as OpenStreetMap serves them) on the plan. */
+export interface MapTile {
+  readonly z: number;
+  readonly x: number;
+  readonly y: number;
+  /** Its north-west corner on the plan. */
+  readonly nw: PlanPoint;
+  /** Its south-east corner on the plan. */
+  readonly se: PlanPoint;
+}
+
+/** OpenStreetMap's standard tiles go up to this zoom. */
+export const MAX_TILE_ZOOM = 19;
+
+function lonToTile(lon: number, z: number): number {
+  return ((lon + 180) / 360) * 2 ** z;
+}
+
+function latToTile(lat: number, z: number): number {
+  const r = lat * RAD;
+  return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z;
+}
+
+function tileToLon(x: number, z: number): number {
+  return (x / 2 ** z) * 360 - 180;
+}
+
+function tileToLat(y: number, z: number): number {
+  return Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * DEG;
+}
+
+/** The tile zoom whose pixels are about `metresPerPixel` at this latitude. */
+export function tileZoom(metresPerPixel: number, lat: number): number {
+  const equator = 156_543.034 * Math.cos(lat * RAD);
+  const z = Math.round(Math.log2(equator / Math.max(metresPerPixel, 0.01)));
+  return Math.min(Math.max(z, 2), MAX_TILE_ZOOM);
+}
+
+/**
+ * The tiles that cover a part of the plan, at zoom `z`; at most `max`
+ * (none when more would be needed, so a zoomed-out view never floods the
+ * tile server).
+ */
+export function mapTiles(
+  geo: PlanGeo,
+  box: {
+    readonly minX: number;
+    readonly minY: number;
+    readonly maxX: number;
+    readonly maxY: number;
+  },
+  z: number,
+  max = 64,
+): MapTile[] {
+  const sw = toLatLon(geo, { x: box.minX, y: box.minY });
+  const ne = toLatLon(geo, { x: box.maxX, y: box.maxY });
+  const x0 = Math.floor(lonToTile(sw.lon, z));
+  const x1 = Math.floor(lonToTile(ne.lon, z));
+  const y0 = Math.floor(latToTile(ne.lat, z));
+  const y1 = Math.floor(latToTile(sw.lat, z));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > max) return [];
+  const out: MapTile[] = [];
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      out.push({
+        z,
+        x,
+        y,
+        nw: toPlan(geo, { lat: tileToLat(y, z), lon: tileToLon(x, z) }),
+        se: toPlan(geo, { lat: tileToLat(y + 1, z), lon: tileToLon(x + 1, z) }),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where a palm found by GPS goes on the plan: through the map when the
+ * plan has one; at the origin when nothing is placed yet (it then ties the
+ * plan to the map); otherwise nowhere until the plan is tied.
+ */
+export function placeFromFix(
+  palms: readonly Palm[],
+  fix: { readonly lat: number; readonly lon: number },
+): PlanPoint | null {
+  const geo = planGeo(palms);
+  if (geo) return roundPoint(toPlan(geo, fix));
+  return palms.some((p) => p.at) ? null : { x: 0, y: 0 };
 }

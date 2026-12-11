@@ -206,3 +206,37 @@ export const CUT_FIELDS: readonly FieldDef<CutKey>[] = [
   { key: 'stock', unit: 'mm', required: true, ...site(500, 6000, 100, 4800) },
   { key: 'kerf', unit: 'mm', required: true, ...site(0, 10, 0.5, 3) },
 ];
+
+export type PalmKey =
+  | 'circBase'
+  | 'circAttach'
+  | 'attach'
+  | 'hollow'
+  | 'lean'
+  | 'height'
+  | 'strength'
+  | 'gamma'
+  | 'pull'
+  | 'down'
+  | 'crown'
+  | 'wind';
+
+/**
+ * The trunk estimate (ADR-0037, second addendum). The trunk's sizes come
+ * from the tape and the palm's page; the stem's strength from a test or a
+ * study of the species, never from the app.
+ */
+export const PALM_FIELDS: readonly FieldDef<PalmKey>[] = [
+  { key: 'circBase', unit: 'cm', required: true, ...site(40, 300, 1, 150) },
+  { key: 'attach', unit: 'm', required: true, ...site(1, 20, 0.1, 6) },
+  { key: 'lean', unit: '°', required: true, ...site(0, 30, 0.5, 0) },
+  { key: 'hollow', unit: 'cm', required: true, ...site(0, 80, 1, 0) },
+  { key: 'circAttach', unit: 'cm', source: 'site' },
+  { key: 'height', unit: 'm', source: 'site' },
+  { key: 'strength', unit: 'N/mm²', source: 'datasheet', required: true },
+  { key: 'gamma', unit: '×', source: 'design', required: true },
+  { key: 'pull', unit: 'kN', source: 'design' },
+  { key: 'down', unit: 'kN', source: 'design' },
+  { key: 'crown', unit: 'kN', source: 'design' },
+  { key: 'wind', unit: 'kN', source: 'design' },
+];

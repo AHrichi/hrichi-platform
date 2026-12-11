@@ -489,6 +489,28 @@ export const looks = {
       "color-focus-ring": "#fcd34d"
     }
   },
+  "oasis": {
+    "light": {
+      "color-accent-default": "#14532d",
+      "color-accent-hover": "#0f3d22",
+      "color-accent-subtle": "#ecfdf5",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#14532d",
+      "color-accent-solid-hover": "#0f3d22",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-accent-default": "#4ade80",
+      "color-accent-hover": "#86efac",
+      "color-accent-subtle": "#052e16",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#14532d",
+      "color-accent-solid-hover": "#166534",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fcd34d"
+    }
+  },
   "paper": {
     "light": {
       "color-bg-canvas": "#f2eadd",
@@ -691,6 +713,64 @@ export const looks = {
       "color-accent-solid-hover": "#0f766e",
       "color-accent-on-solid": "#ffffff",
       "color-focus-ring": "#fcd34d"
+    }
+  },
+  "sun": {
+    "light": {
+      "color-bg-canvas": "#ffffff",
+      "color-bg-surface": "#ffffff",
+      "color-bg-raised": "#ffffff",
+      "color-bg-inverse": "#0f0f12",
+      "color-text-default": "#0f0f12",
+      "color-text-muted": "#26262b",
+      "color-text-inverse": "#ffffff",
+      "color-border-default": "#56565e",
+      "color-border-strong": "#26262b",
+      "color-border-control": "#18181b",
+      "color-accent-default": "#075985",
+      "color-accent-hover": "#0a5079",
+      "color-accent-subtle": "#f0f9ff",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#075985",
+      "color-accent-solid-hover": "#0a5079",
+      "color-accent-on-solid": "#ffffff",
+      "color-success-default": "#14532d",
+      "color-success-subtle": "#ecfdf5",
+      "color-warning-default": "#78350f",
+      "color-warning-subtle": "#fffbeb",
+      "color-info-default": "#075985",
+      "color-info-subtle": "#f0f9ff",
+      "color-danger-default": "#991b1b",
+      "color-danger-subtle": "#fef2f2",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-bg-canvas": "#0f0f12",
+      "color-bg-surface": "#0f0f12",
+      "color-bg-raised": "#18181b",
+      "color-bg-inverse": "#ffffff",
+      "color-text-default": "#ffffff",
+      "color-text-muted": "#dcdce0",
+      "color-text-inverse": "#0f0f12",
+      "color-border-default": "#74747d",
+      "color-border-strong": "#c2c2c8",
+      "color-border-control": "#dcdce0",
+      "color-accent-default": "#fcd34d",
+      "color-accent-hover": "#fde68a",
+      "color-accent-subtle": "#451a03",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#fcd34d",
+      "color-accent-solid-hover": "#fde68a",
+      "color-accent-on-solid": "#0f0f12",
+      "color-success-default": "#86efac",
+      "color-success-subtle": "#052e16",
+      "color-warning-default": "#fcd34d",
+      "color-warning-subtle": "#451a03",
+      "color-info-default": "#93c5fd",
+      "color-info-subtle": "#0c4a6e",
+      "color-danger-default": "#fca5a5",
+      "color-danger-subtle": "#450a0a",
+      "color-focus-ring": "#ffffff"
     }
   }
 } as const;

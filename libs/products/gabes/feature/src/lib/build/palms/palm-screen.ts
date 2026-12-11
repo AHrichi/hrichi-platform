@@ -121,6 +121,36 @@ export class PalmScreen {
   });
   protected readonly tryable: readonly AdviceOption[] = [];
 
+  /** The latest trunk estimate saved from the calculator for this palm. */
+  protected readonly estimate = computed(() => {
+    const id = this.id();
+    const saved = [...this.store.state().calcs.values()]
+      .filter((c) => c.calculator === 'palm' && c.inputs['palmId'] === id)
+      .sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (!saved) return null;
+    const cap = Number(saved.results['capacityKn']);
+    if (!Number.isFinite(cap)) return null;
+    const num = (k: string) => Number(saved.inputs[k] ?? Number.NaN);
+    const pull = this.view()?.pull.horizontalKn ?? 0;
+    return {
+      on: saved.at,
+      capacityKn: cap,
+      attachM: num('attach'),
+      strengthMpa: num('strength'),
+      gamma: num('gamma'),
+      pullKn: pull,
+      share: cap > 0 ? pull / cap : null,
+    };
+  });
+
+  /** The latest pull test's largest load: the roots' evidence. */
+  protected readonly lastTest = computed(() => {
+    const t = [...this.tests()].sort((a, b) =>
+      b.test.on.localeCompare(a.test.on),
+    )[0];
+    return t?.fit ? { on: t.test.on, fit: t.fit } : null;
+  });
+
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }

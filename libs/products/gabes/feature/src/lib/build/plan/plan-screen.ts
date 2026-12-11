@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   type ElementRef,
   inject,
   signal,
@@ -9,8 +11,20 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  blankPalm,
+  connectLine,
   type CourseElement,
+  dropLastEnd,
+  type LineEnd,
+  lineEnds,
+  spotPlaces,
   distanceBetween,
+  mapTiles,
+  nextPalmCode,
+  placeFromFix,
+  planGeo,
+  tileZoom,
+  toLatLon,
   nextCode,
   ELEMENT_KINDS,
   type ElementKind,
@@ -27,6 +41,7 @@ import {
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
 import { type Sighting, SightingTool } from '../shared/sighting';
 
 /** An SVG box, in metres, y down (so north is up on screen). */
@@ -44,7 +59,11 @@ type Ref =
 /** What a tray chip puts on the map. */
 type Drop =
   | { readonly type: 'kind'; readonly kind: ElementKind }
-  | { readonly type: 'palm'; readonly id: string };
+  | { readonly type: 'palm'; readonly id: string }
+  | { readonly type: 'new-palm' };
+
+const MAP_KEY = 'gabes.build.map';
+const TILE_URL = 'https://tile.openstreetmap.org';
 
 /** A chip being dragged from the tray. */
 interface Ghost {
@@ -119,6 +138,28 @@ export class PlanScreen {
   private gesture: { box: Box; points: Map<number, PlanPoint> } | null = null;
 
   protected readonly sightTarget = signal('');
+  /** Where the pointer is while a line is being run on, on the plan. */
+  protected readonly cursor = signal<PlanPoint | null>(null);
+  /** The pointer dragging the selected line's end handle. */
+  private endDrag: number | null = null;
+  /** Waiting for the GPS. */
+  protected readonly locating = signal(false);
+  /** OpenStreetMap under the plan, once the plan is tied to it. */
+  protected readonly mapOn = signal(readMapOn());
+  /** The map's width on screen, px: for the tiles' zoom. */
+  private readonly pxWidth = signal(0);
+
+  constructor() {
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.svg()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const watch = new ResizeObserver(() => this.pxWidth.set(el.clientWidth));
+      watch.observe(el);
+      this.pxWidth.set(el.clientWidth);
+      destroy.onDestroy(() => watch.disconnect());
+    });
+  }
 
   /** Where each thing is now, a drag in progress included. */
   private readonly palmAt = computed(() => {
@@ -163,19 +204,61 @@ export class PlanScreen {
     this.store.palms().filter((p) => !this.palmAt().has(p.id)),
   );
   protected readonly gps = computed(() => gpsLayout(this.store.palms()));
+  /** How the plan sits on the map: from the saved places, not a drag. */
+  protected readonly geo = computed(() => planGeo(this.store.palms()));
 
-  /** Each game: its line on the plan, or its spot. */
-  protected readonly games = computed(() => {
+  /** OpenStreetMap's tiles under the part of the plan on screen. */
+  protected readonly tiles = computed(() => {
+    const geo = this.geo();
+    const px = this.pxWidth();
+    if (!geo || !this.mapOn() || px <= 0) return [];
+    const b = this.box();
+    const ratio = Math.min(globalThis.devicePixelRatio || 1, 2);
+    const z = tileZoom(b.w / px / ratio, geo.anchor.lat);
+    return mapTiles(
+      geo,
+      { minX: b.x, maxX: b.x + b.w, minY: -(b.y + b.h), maxY: -b.y },
+      z,
+      80,
+    ).map((t) => ({
+      key: `${t.z}/${t.x}/${t.y}`,
+      href: `${TILE_URL}/${t.z}/${t.x}/${t.y}.png`,
+      x: t.nw.x,
+      y: -t.nw.y,
+      w: t.se.x - t.nw.x,
+      h: t.nw.y - t.se.y,
+    }));
+  });
+
+  /** The palms where they are now, a drag included. */
+  private readonly palmMap = computed(() => {
     const palmAt = this.palmAt();
-    const elementAt = this.elementAt();
-    const palms = new Map<string, Palm>(
+    return new Map<string, Palm>(
       this.store
         .palms()
         .map((p) => [p.id, { ...p, at: palmAt.get(p.id) ?? null }]),
     );
+  });
+
+  /** Where each tower and platform stands now: lines start and end there. */
+  private readonly spots = computed(() => {
+    const elementAt = this.elementAt();
+    return spotPlaces(
+      this.store
+        .elements()
+        .map((e) => ({ ...e, at: elementAt.get(e.id) ?? null })),
+      this.palmMap(),
+    );
+  });
+
+  /** Each game: its line on the plan, or its spot. */
+  protected readonly games = computed(() => {
+    const elementAt = this.elementAt();
+    const palms = this.palmMap();
+    const spots = this.spots();
     return this.store.elements().flatMap((e) => {
       const at = elementAt.get(e.id) ?? null;
-      const path = elementPath({ ...e, at }, palms);
+      const path = elementPath({ ...e, at }, palms, spots);
       if (path.points.length === 0) return [];
       const line = LINE_KINDS.has(e.kind) && path.points.length > 1;
       return [
@@ -256,6 +339,101 @@ export class PlanScreen {
       line: LINE_KINDS.has(element.kind),
     };
   });
+  /** Where the selected line could go next, nearest first. */
+  protected readonly ends = computed<readonly LineEnd[]>(() => {
+    const g = this.selectedGame();
+    if (!g?.line) return [];
+    return lineEnds(
+      g.element,
+      this.palmMap(),
+      this.spots(),
+      this.store.state().elements,
+    );
+  });
+
+  /** The selected line's last point: where the end handle sits. */
+  protected readonly lineTip = computed(() => {
+    const g = this.selectedGame();
+    return g?.line ? (g.drawn?.points.at(-1) ?? null) : null;
+  });
+
+  /**
+   * While a line is run on: from its tip to the end under the pointer
+   * (snapped), or to the pointer, with the length.
+   */
+  protected readonly preview = computed(() => {
+    const from = this.lineTip();
+    const cursor = this.cursor();
+    if (!this.connecting() || !from || !cursor) return null;
+    const target = this.endNear(cursor);
+    const to = target?.at ?? cursor;
+    return {
+      from,
+      to,
+      target,
+      lengthM: distanceBetween(from, to),
+    };
+  });
+
+  /** A suggested end within snapping distance of a point. */
+  private endNear(p: PlanPoint): LineEnd | null {
+    const g = this.selectedGame();
+    if (!g?.line) return null;
+    const all = lineEnds(
+      g.element,
+      this.palmMap(),
+      this.spots(),
+      this.store.state().elements,
+      Number.POSITIVE_INFINITY,
+    );
+    let best: LineEnd | null = null;
+    let bestD = Math.max(SNAP_M, this.unit() * 4);
+    for (const e of all) {
+      const d = distanceBetween(e.at, p);
+      if (d <= bestD) {
+        best = e;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  protected endCode(e: LineEnd): string {
+    return e.type === 'palm'
+      ? this.palmCode(e.id)
+      : (this.store.state().elements.get(e.id)?.code ?? '?');
+  }
+
+  /** Runs the selected line on to an end. */
+  protected async connectTo(to: {
+    readonly type: 'palm' | 'element';
+    readonly id: string;
+  }): Promise<void> {
+    const g = this.selectedGame();
+    this.connecting.set(false);
+    this.cursor.set(null);
+    if (!g?.line) return;
+    const next = connectLine(g.element, to);
+    if (!next) return;
+    await this.store.record('element.saved', next);
+    const code =
+      to.type === 'palm'
+        ? this.palmCode(to.id)
+        : (this.store.state().elements.get(to.id)?.code ?? '');
+    this.message.set(this.i18n.t().plan.connected(g.element.code, code));
+  }
+
+  /** Starts dragging the selected line's end to where it goes. */
+  protected tipDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    this.svg()?.nativeElement.setPointerCapture(event.pointerId);
+    this.freeze();
+    this.endDrag = event.pointerId;
+    this.connecting.set(true);
+    this.cursor.set(this.toPlan(event.clientX, event.clientY));
+  }
+
   /** Where a sighting is taken from: the selected thing, if it's placed. */
   protected readonly sightFrom = computed(() => {
     const s = this.selected();
@@ -283,8 +461,15 @@ export class PlanScreen {
     return { type: 'palm', id };
   }
 
+  /** A tower or platform by its code and kind. */
+  protected endName(id: string): string {
+    const o = this.store.state().elements.get(id);
+    return o ? `${o.code} · ${this.kindName(o.kind)}` : '?';
+  }
+
   /** What a line starts at: the tower on its spot, or the spot itself. */
   protected startName(e: CourseElement): string {
+    if (e.fromId) return this.endName(e.fromId);
     const at = e.at;
     if (!at) return '';
     const host = this.store
@@ -309,10 +494,17 @@ export class PlanScreen {
     return this.store.state().palms.get(id)?.code ?? '?';
   }
 
+  protected readonly newPalmDrop: Drop = { type: 'new-palm' };
+
   protected dropLabel(drop: Drop): string {
-    return drop.type === 'kind'
-      ? this.kindName(drop.kind)
-      : this.palmCode(drop.id);
+    switch (drop.type) {
+      case 'kind':
+        return this.kindName(drop.kind);
+      case 'palm':
+        return this.palmCode(drop.id);
+      default:
+        return this.i18n.t().plan.newPalm;
+    }
   }
 
   protected points(list: readonly PlanPoint[]): string {
@@ -416,9 +608,9 @@ export class PlanScreen {
 
   private sameDrop(a: Drop | null, b: Drop): boolean {
     if (!a || a.type !== b.type) return false;
-    return a.type === 'kind'
-      ? a.kind === (b as { kind: ElementKind }).kind
-      : a.id === (b as { id: string }).id;
+    if (a.type === 'kind') return a.kind === (b as { kind: ElementKind }).kind;
+    if (a.type === 'palm') return a.id === (b as { id: string }).id;
+    return true;
   }
 
   protected isArmed(drop: Drop): boolean {
@@ -429,6 +621,17 @@ export class PlanScreen {
   private async place(drop: Drop, point: PlanPoint): Promise<void> {
     this.placing.set(null);
     const at = roundPoint(point);
+    if (drop.type === 'new-palm') {
+      const palm = blankPalm(
+        crypto.randomUUID(),
+        nextPalmCode(this.store.palms()),
+        { at },
+      );
+      await this.store.record('palm.saved', palm);
+      this.selected.set({ type: 'palm', id: palm.id });
+      this.message.set(this.i18n.t().plan.palmAdded(palm.code));
+      return;
+    }
     if (drop.type === 'palm') {
       const palm = this.store.state().palms.get(drop.id);
       if (!palm) return;
@@ -441,7 +644,7 @@ export class PlanScreen {
     const palm = nearest(at, this.palms(), SNAP_M)?.palm ?? null;
     const tower = nearest(
       at,
-      [...this.elementAt()].map(([id, p]) => ({ id, at: p })),
+      [...this.spots()].map(([id, p]) => ({ id, at: p })),
       SNAP_M,
     );
     const line = LINE_KINDS.has(kind);
@@ -455,7 +658,10 @@ export class PlanScreen {
       kind,
       stage: 'planned',
       palmIds: onPalm ? [palm.id] : [],
-      at: onPalm ? null : line && tower ? tower.at : at,
+      // A line from a tower starts at it, and moves with it.
+      at: onPalm || (line && tower) ? null : at,
+      fromId: !onPalm && line && tower ? tower.id : null,
+      toId: null,
       plan: [],
       note: '',
       photoIds: [],
@@ -510,6 +716,13 @@ export class PlanScreen {
   }
 
   protected mapMove(event: PointerEvent): void {
+    if (
+      this.connecting() &&
+      (this.endDrag === null || this.endDrag === event.pointerId)
+    ) {
+      this.cursor.set(this.toPlan(event.clientX, event.clientY));
+      if (this.endDrag !== null) return;
+    }
     const m = this.move();
     if (m && m.pointerId === event.pointerId) {
       const far =
@@ -527,6 +740,18 @@ export class PlanScreen {
   }
 
   protected async mapUp(event: PointerEvent): Promise<void> {
+    if (this.endDrag === event.pointerId) {
+      this.endDrag = null;
+      const here = this.toPlan(event.clientX, event.clientY);
+      const target = here ? this.endNear(here) : null;
+      if (target) await this.connectTo(target);
+      else {
+        // Let go away from any end: stay in "tap where it goes".
+        this.cursor.set(null);
+        this.message.set(this.i18n.t().plan.pickPalm);
+      }
+      return;
+    }
     const m = this.move();
     if (m && m.pointerId === event.pointerId) {
       this.move.set(null);
@@ -553,6 +778,11 @@ export class PlanScreen {
   }
 
   protected mapCancel(event: PointerEvent): void {
+    if (this.endDrag === event.pointerId) {
+      this.endDrag = null;
+      this.connecting.set(false);
+      this.cursor.set(null);
+    }
     if (this.move()?.pointerId === event.pointerId) this.move.set(null);
     this.pointers.delete(event.pointerId);
     if (this.pointers.size === 0) this.gesture = null;
@@ -650,7 +880,13 @@ export class PlanScreen {
     const at = roundPoint(m.at);
     if (m.ref.type === 'palm') {
       const palm = this.store.state().palms.get(m.ref.id);
-      if (palm) await this.store.record('palm.saved', { ...palm, at });
+      // A palm with a GPS fix moved on a plan with a map under it: where
+      // it was dropped is where it is, so its position follows (the map
+      // stays put).
+      const geo = this.geo();
+      const fix =
+        palm && palm.lat !== null && geo ? toLatLon(geo, at) : undefined;
+      if (palm) await this.store.record('palm.saved', { ...palm, at, ...fix });
     } else {
       const element = this.store.state().elements.get(m.ref.id);
       if (!element) return;
@@ -687,15 +923,16 @@ export class PlanScreen {
       return;
     }
     const game = this.selectedGame();
-    if (this.connecting() && game && ref.type === 'palm') {
-      const e = game.element;
-      if (e.palmIds.at(-1) !== ref.id) {
-        await this.store.record('element.saved', {
-          ...e,
-          palmIds: [...e.palmIds.filter((id) => id !== ref.id), ref.id],
-        });
-      }
-      this.connecting.set(false);
+    const target = this.store.state().elements.get(ref.id);
+    const endsThere =
+      ref.type === 'palm' || (!!target && !LINE_KINDS.has(target.kind));
+    if (this.connecting() && game?.line && endsThere) {
+      // A platform round a palm: the line goes to that palm.
+      const to =
+        ref.type === 'element' && target && !target.at && target.palmIds[0]
+          ? { type: 'palm' as const, id: target.palmIds[0] }
+          : { type: ref.type, id: ref.id };
+      await this.connectTo(to);
       return;
     }
     this.connecting.set(false);
@@ -712,10 +949,7 @@ export class PlanScreen {
   // --------------------------------------------- the side panel --
 
   protected async removeLastPalm(e: CourseElement): Promise<void> {
-    await this.store.record('element.saved', {
-      ...e,
-      palmIds: e.palmIds.slice(0, -1),
-    });
+    await this.store.record('element.saved', dropLastEnd(e));
   }
 
   protected async unplace(): Promise<void> {
@@ -727,9 +961,78 @@ export class PlanScreen {
         ...game.element,
         at: null,
         palmIds: game.line ? [] : game.element.palmIds,
+        fromId: null,
+        toId: null,
       });
     }
     this.selected.set(null);
+  }
+
+  /** A new palm where the phone stands, from the GPS. */
+  protected async palmHere(): Promise<void> {
+    const fix = await this.fix();
+    if (!fix) return;
+    const at = placeFromFix(this.store.palms(), fix);
+    const palm = blankPalm(
+      crypto.randomUUID(),
+      nextPalmCode(this.store.palms()),
+      { at, lat: fix.lat, lon: fix.lon },
+    );
+    await this.store.record('palm.saved', palm);
+    this.selected.set({ type: 'palm', id: palm.id });
+    this.view.set(null);
+    const t = this.i18n.t().plan;
+    this.message.set(
+      at
+        ? t.palmHere(palm.code, this.i18n.n(fix.accuracyM, 0))
+        : t.palmHereUnplaced(palm.code),
+    );
+  }
+
+  /** The selected palm's GPS position, standing at it. */
+  protected async pinHere(): Promise<void> {
+    const palm = this.selectedPalm();
+    if (!palm) return;
+    const fix = await this.fix();
+    if (!fix) return;
+    const at = palm.at ?? placeFromFix(this.store.palms(), fix);
+    await this.store.record('palm.saved', {
+      ...palm,
+      lat: fix.lat,
+      lon: fix.lon,
+      at,
+    });
+    this.message.set(
+      this.i18n.t().plan.pinned(palm.code, this.i18n.n(fix.accuracyM, 0)),
+    );
+  }
+
+  private async fix(): Promise<{
+    lat: number;
+    lon: number;
+    accuracyM: number;
+  } | null> {
+    const t = this.i18n.t().plan;
+    this.locating.set(true);
+    this.message.set(t.locating);
+    try {
+      return await takeGpsFix();
+    } catch (e) {
+      this.message.set(t.gpsFailed[e as GpsFailure] ?? t.gpsFailed.unavailable);
+      return null;
+    } finally {
+      this.locating.set(false);
+    }
+  }
+
+  protected toggleMap(): void {
+    const on = !this.mapOn();
+    this.mapOn.set(on);
+    try {
+      globalThis.localStorage?.setItem(MAP_KEY, on ? '1' : '0');
+    } catch {
+      // Not remembered: fine.
+    }
   }
 
   protected toCable(lengthM: number): void {
@@ -755,5 +1058,13 @@ export class PlanScreen {
     await this.store.record('palm.saved', { ...palm, at });
     this.message.set(this.i18n.t().plan.sightPlaced(palm.code));
     this.sightTarget.set('');
+  }
+}
+
+function readMapOn(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(MAP_KEY) !== '0';
+  } catch {
+    return true;
   }
 }

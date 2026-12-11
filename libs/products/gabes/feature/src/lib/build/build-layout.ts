@@ -24,6 +24,7 @@ import { BuildIcon, type BuildIconName } from './shared/build-icon';
 
 type NavKey =
   | 'home'
+  | 'guide'
   | 'library'
   | 'stock'
   | 'plan'
@@ -55,6 +56,7 @@ const PRIMARY: readonly NavItem[] = [
   item('measure'),
 ];
 const SECONDARY: readonly NavItem[] = [
+  item('guide'),
   item('elements'),
   item('stock'),
   item('library'),
@@ -89,6 +91,7 @@ export class BuildLayout {
   /** The side menu, in the order of the work. */
   protected readonly all: readonly NavItem[] = [
     item('home'),
+    item('guide'),
     item('plan'),
     item('elements'),
     item('palms'),

@@ -37,6 +37,7 @@ export const BUILD_FR: BuildCopy = {
   nav: {
     label: 'Chantier',
     home: 'Vue d’ensemble',
+    guide: 'Guide',
     library: 'Bibliothèque',
     stock: 'Stock',
     elements: 'Éléments',
@@ -292,7 +293,29 @@ export const BUILD_FR: BuildCopy = {
   palms: {
     title: 'Palmiers',
     lead: 'Chaque palmier utilisé comme ancrage : ses mesures, la traction de chaque câble, et sa validation.',
-    rule: 'Aucune formule ne dit ce qu’un palmier peut porter. Un palmier reste « non vérifié », et chaque élément qui y est fixé reste fermé, jusqu’à ce qu’une personne qualifiée (arboriste ou ingénieur structure) l’ait évalué et que vous enregistriez sa validation.',
+    rule: 'La solidité d’un palmier se vérifie de trois façons : l’estimation du tronc (une formule à partir de sa taille et de la résistance de son stipe), un essai de traction pour les racines, et la validation de la personne qui pèse les deux. Tant qu’aucune validation n’est enregistrée, le palmier reste « non vérifié » et chaque élément qui y est fixé reste fermé.',
+    estimateTitle: 'Ce que le tronc peut porter (estimation)',
+    estimate: (
+      on: string,
+      cap: string,
+      at: string,
+      strength: string,
+      gamma: string,
+    ) =>
+      `Calculé le ${on} : le stipe supporte jusqu’à ${cap} kN de traction horizontale à ${at} m (résistance ${strength} N/mm², coefficient de sécurité ${gamma}).`,
+    estimateNow: (kn: string, pct: string) =>
+      `Les câbles enregistrés sur lui tirent maintenant ${kn} kN : ${pct} % de cette valeur.`,
+    noEstimate: 'Pas encore d’estimation du tronc.',
+    estimateLimits:
+      'La formule ne couvre que le stipe. Les racines demandent un essai de traction ; la fixation et l’intérieur du tronc demandent un examen.',
+    workOut: 'Calculer l’estimation du tronc',
+    evidenceTitle: 'Ce dont dispose la personne qui valide :',
+    evidenceEstimate: (cap: string, on: string) =>
+      `Estimation du tronc : jusqu’à ${cap} kN (${on}).`,
+    evidenceTest: (on: string, kn: string, tilt: string) =>
+      `Essai de traction du ${on} : a tenu ${kn} kN, ${tilt}° d’inclinaison au pied.`,
+    evidenceNoTest:
+      'Pas encore d’essai de traction : rien ne dit comment tiennent les racines.',
     newPalm: 'Nouveau palmier',
     code: 'Code',
     species: 'Espèce',
@@ -386,6 +409,7 @@ export const BUILD_FR: BuildCopy = {
     lead: 'Faites glisser le dessin ou tapez les valeurs : les résultats suivent. Chaque résistance, limite et coefficient est à vous de saisir, depuis une fiche technique ou le projet.',
     tabs: {
       cable: 'Câble',
+      palm: 'Tronc du palmier',
       clips: 'Serre-câbles',
       timber: 'Poutre bois',
       weld: 'Soudure d’angle',
@@ -444,6 +468,10 @@ export const BUILD_FR: BuildCopy = {
       tail: 'brin mort',
       cuts: (count: string) =>
         `${count} barres, avec leurs pièces et leurs chutes.`,
+      palm: (attach: string, circ: string) =>
+        `Un palmier au tronc de ${circ} cm, tiré à ${attach} m ; le trait pointillé montre où il casserait d’abord.`,
+      weakest: (m: string) => `point faible à ${m} m`,
+      dragAttach: 'Hauteur de fixation : faites glisser la fixation',
     },
     labels: {
       cable: {
@@ -500,6 +528,20 @@ export const BUILD_FR: BuildCopy = {
         stock: 'Longueur de barre',
         kerf: 'Trait de scie',
       },
+      palm: {
+        circBase: 'Circonférence à 1 m',
+        circAttach: 'Circonférence à la fixation',
+        attach: 'Hauteur de fixation',
+        hollow: 'Creux ou pourriture à l’intérieur, diamètre',
+        lean: 'Inclinaison par rapport à la verticale',
+        height: 'Hauteur du palmier',
+        strength: 'Résistance en flexion du stipe',
+        gamma: 'Coefficient de sécurité',
+        pull: 'Traction horizontale des câbles',
+        down: 'Traction vers le bas des câbles',
+        crown: 'Poids de la couronne',
+        wind: 'Vent sur la couronne',
+      },
     },
     hints: {
       cable: {
@@ -529,6 +571,20 @@ export const BUILD_FR: BuildCopy = {
       concrete: {
         bag: 'Le poids imprimé sur le sac.',
         water: 'Depuis la formule du béton.',
+      },
+      palm: {
+        circBase: 'Au mètre ruban, à environ 1 m du sol.',
+        circAttach: 'Laissez vide si le tronc est aussi épais à cet endroit.',
+        hollow:
+          '0 si le tronc est sain. Un sondage au marteau ou à la mèche vous le dit.',
+        height: 'Nécessaire pour le poids de la couronne et le vent.',
+        strength:
+          'Du stipe vert (vivant) de cette espèce, d’après un essai ou une étude publiée, avec sa source. L’application n’a aucune valeur à elle.',
+        gamma: 'D’après la conception : de combien rester sous la résistance.',
+        pull: 'Rempli à partir des câbles enregistrés sur le palmier. Laissez vide pour voir la capacité seule.',
+        down: 'Rempli à partir des câbles enregistrés sur le palmier.',
+        crown: 'Laissez vide si non compté.',
+        wind: 'Laissez vide si non compté : il s’ajoute à la traction des câbles.',
       },
     },
     cable: {
@@ -572,6 +628,58 @@ export const BUILD_FR: BuildCopy = {
       lowPalm: 'Palmier au bout bas',
       element: 'Élément',
       pullSaved: 'Tractions enregistrées sur les palmiers.',
+    },
+    palm: {
+      fromPalm: 'Palmier',
+      filled: (code: string, fields: string) => `D’après ${code} : ${fields}.`,
+      nothingMeasured: (code: string) =>
+        `${code} n’a encore aucune mesure : mesurez-le ou saisissez les valeurs.`,
+      rootsNoPalm:
+        'Racines : choisissez le palmier pour voir son essai de traction. Aucune formule ne dit comment tiennent les racines.',
+      rootsNone:
+        'Racines : pas encore d’essai de traction sur ce palmier. Aucune formule ne dit comment tiennent les racines : un essai de traction, si.',
+      rootsTested: (date: string, kn: string, tilt: string) =>
+        `Racines : l’essai de traction du ${date} a tenu ${kn} kN avec ${tilt}° d’inclinaison au pied.`,
+      notSignOff:
+        'Une estimation du stipe seulement, pas une validation : le palmier reste fermé tant qu’une personne ne l’a pas validé.',
+      inputProblems: 'Vérifiez les valeurs :',
+      problems: {
+        'hollow-too-big': 'Le creux est aussi large que le tronc.',
+        'attach-above-palm':
+          'La fixation est au-dessus de la hauteur du palmier.',
+        'lean-too-big':
+          'Une inclinaison de plus de 30° demande un arboriste, pas une formule.',
+      },
+      bad: 'Chaque dimension, la résistance et le coefficient doivent être supérieurs à 0.',
+      capacityOnly: (cap: string, at: string) =>
+        `Le stipe supporte jusqu’à ${cap} kN de traction horizontale à ${at} m, selon cette estimation.`,
+      over: (pull: string, cap: string) =>
+        `Les câbles tirent ${pull} kN : plus que les ${cap} kN que le stipe supporte selon cette estimation.`,
+      within: (pull: string, cap: string, pct: string) =>
+        `Les câbles tirent ${pull} kN sur les ${cap} kN que le stipe supporte selon cette estimation (${pct} %).`,
+      metrics: {
+        capacity: 'Traction maximale, stipe',
+        used: 'Utilisé par les câbles',
+        weakest: 'Section la plus faible',
+        diameter: 'Diamètre à 1 m',
+        modulus: 'Module de flexion à cet endroit',
+        allowed: 'Contrainte admissible',
+      },
+      aboveGround: 'au-dessus du sol',
+      steps: {
+        diameter: 'Diamètre à partir de la circonférence',
+        modulus: 'Module de flexion à la hauteur la plus faible (d : le creux)',
+        allowed:
+          'Contrainte admissible : résistance divisée par le coefficient de sécurité',
+        moment: 'Moment de flexion à la hauteur z',
+        capacity:
+          'Traction horizontale maximale qui garde chaque section en dessous',
+        used: 'La traction des câbles à la section la plus faible',
+      },
+      saveLead:
+        'Enregistré sur la page du palmier, pour la personne qui le valide.',
+      savePalm: 'Enregistrer sur le palmier',
+      saved: 'Enregistré sur le palmier.',
     },
     clips: {
       clip: (n: string) => `Serre-câble ${n}`,
@@ -724,6 +832,122 @@ export const BUILD_FR: BuildCopy = {
     accuracy:
       'En général à 1–2 % près sur un sol texturé en plein jour ; moins sûr sur un sol uni ou brillant et au-delà de 10 m.',
   },
+  guide: {
+    title: 'Guide',
+    lead: 'La construction en huit étapes, d’un téléphone prêt pour le terrain à un parcours remis au parc. Chaque étape se coche d’elle-même d’après ce que vous enregistrez.',
+    progress: (done: string, total: string) =>
+      `${done} étapes faites sur ${total}`,
+    done: 'Fait',
+    nothingYet: 'Rien pour l’instant',
+    count: (done: string, total: string) => `${done} sur ${total}`,
+    cardTitle: 'Guide',
+    cardNext: (i: string, total: string, title: string) =>
+      `Étape ${i} sur ${total} : ${title}`,
+    cardDone: 'Toutes les étapes sont faites.',
+    gpsOk: (acc: string) => `Le GPS fonctionne ici (± ${acc} m).`,
+    walkAdded: (code: string, acc: string) =>
+      `${code} ajouté là où vous êtes (± ${acc} m). Mesurez maintenant sa circonférence.`,
+    girth: (code: string) => `${code} : circonférence à 1 m`,
+    saveGirth: 'Enregistrer, puis aller au palmier suivant',
+    girthSaved: (code: string) =>
+      `${code} enregistré. Allez au palmier suivant et ajoutez-le.`,
+    morePalm: 'Plus sur ce palmier',
+    stillNeeds: 'Palmiers que le relevé n’a pas terminés :',
+    gaps: { place: 'pas de position', girth: 'pas de circonférence' },
+    lineNotDrawn: 'n’atteint pas sa fin sur le plan',
+    lineNoPull: 'aucune traction enregistrée depuis le calcul du câble',
+    palmCol: 'Palmier',
+    estimateCol: 'Tronc',
+    pullCol: 'Essai de traction',
+    signCol: 'Validé',
+    phone: {
+      offline: 'L’application est sur le téléphone et s’ouvre sans réseau',
+      eye: 'La hauteur de vos yeux est saisie, pour les distances à la caméra',
+      gps: 'Le GPS a donné une position ici',
+      testGps: 'Tester le GPS',
+      setEye: 'Saisir la hauteur de mes yeux',
+    },
+    steps: {
+      phone: {
+        title: 'Préparer le téléphone',
+        why: 'Sur le terrain, il peut ne pas y avoir de réseau, et la caméra, la boussole et le GPS font les mesures.',
+        todo: [
+          'Ouvrez l’application une fois avec du réseau, puis ajoutez-la à l’écran d’accueil.',
+          'Autorisez la caméra, les capteurs de mouvement et la localisation quand c’est demandé.',
+          'Dans Mesurer, saisissez une fois la hauteur de vos yeux.',
+        ],
+        go: 'Mesurer',
+      },
+      walk: {
+        title: 'Relever les palmiers',
+        why: 'Chaque palmier qui peut porter quelque chose a besoin d’une étiquette, d’une position et de ses mesures.',
+        todo: [
+          'Tenez-vous contre le tronc et ajoutez le palmier là où vous êtes.',
+          'Mesurez sa circonférence à 1 m du sol ; étiquetez le tronc avec son code.',
+          'Plus tard, sur sa page : hauteur et hauteur de fixation (caméra), inclinaison (niveau), photos, défauts.',
+        ],
+        go: 'Palmiers',
+      },
+      plan: {
+        title: 'Dessiner le parcours sur le plan',
+        why: 'L’emplacement des tours, plateformes et lignes décide de chaque traction sur chaque palmier.',
+        todo: [
+          'Déposez les tours et plateformes du plateau sur la carte.',
+          'Déposez chaque ligne sur son départ, puis touchez le palmier ou la tour où elle arrive.',
+          'La longueur de chaque ligne s’affiche sur le plan.',
+        ],
+        go: 'Ouvrir le plan',
+      },
+      cables: {
+        title: 'Dimensionner chaque ligne',
+        why: 'Le calcul du câble donne la traction de chaque ligne sur ses palmiers, dont toutes les vérifications suivantes ont besoin.',
+        todo: [
+          'Depuis le plan, ouvrez chaque ligne dans le calcul du câble.',
+          'Saisissez les valeurs de la fiche technique du câble et l’usager.',
+          'Enregistrez les tractions sur les palmiers aux deux bouts.',
+        ],
+        go: 'Calculs',
+      },
+      palms: {
+        title: 'Vérifier chaque palmier qui porte quelque chose',
+        why: 'Un palmier n’ouvre que lorsqu’une personne le valide. Donnez-lui l’estimation du tronc et un essai de traction.',
+        todo: [
+          'Sur la page du palmier, calculez l’estimation du tronc.',
+          'Faites un essai de traction et enregistrez ses paliers.',
+          'Enregistrez la validation de la personne qui pèse les deux.',
+        ],
+        go: 'Palmiers',
+      },
+      stock: {
+        title: 'Réunir le matériel',
+        why: 'Ce dont les éléments ont besoin, face à ce qui est en stock.',
+        todo: [
+          'Donnez à chaque élément sa liste de pièces.',
+          'Achetez ce que le stock montre manquant ; enregistrez-le à l’arrivée.',
+        ],
+        go: 'Stock',
+      },
+      safety: {
+        title: 'La sécurité avant le travail',
+        why: 'Le travail en hauteur, le travail à chaud et le levage demandent des guides approuvés et une causerie avec l’équipe.',
+        todo: [
+          'Lisez et approuvez chaque guide de sécurité dans votre langue.',
+          'Tenez une causerie sécurité et enregistrez qui était là.',
+          'Délivrez un permis avant tout travail à chaud ou en hauteur.',
+        ],
+        go: 'Sécurité',
+      },
+      build: {
+        title: 'Construire et remettre',
+        why: 'Chaque élément passe de prévu à construit, vérifié, puis remis au parc.',
+        todo: [
+          'Faites avancer chaque élément à mesure qu’il est construit et vérifié.',
+          'Remettez-le quand ses palmiers sont validés.',
+        ],
+        go: 'Éléments',
+      },
+    },
+  },
   plan: {
     title: 'Plan du site',
     lead: 'Où sont les palmiers et où va chaque jeu, vu d’en haut. Glissez pour déplacer ; déposez un jeu du bac sur la carte.',
@@ -733,7 +957,35 @@ export const BUILD_FR: BuildCopy = {
     cancel: 'Annuler',
     unplaced: 'Palmiers pas encore sur la carte',
     allPlaced: 'Tous les palmiers sont sur la carte.',
-    noPalms: 'Pas encore de palmiers : ajoutez-les sous Palmiers.',
+    noPalms:
+      'Pas encore de palmier : déposez un nouveau palmier sur le plan, ou ajoutez-en un là où vous êtes.',
+    palms: 'Palmiers',
+    newPalm: 'Nouveau palmier',
+    palmAdded: (code: string) => `${code} ajouté. Ouvrez-le pour le mesurer.`,
+    palmHereButton: 'Ajouter un palmier là où je suis',
+    palmHereHint:
+      'Tenez-vous contre le tronc : le téléphone écoute le GPS quelques secondes. Précis à quelques mètres.',
+    palmHere: (code: string, acc: string) =>
+      `${code} ajouté là où vous êtes (± ${acc} m).`,
+    palmHereUnplaced: (code: string) =>
+      `${code} ajouté avec sa position GPS. Pour le mettre sur ce plan, placez-vous d’abord à un palmier déjà sur le plan et enregistrez sa position.`,
+    pinHere: 'Je suis à ce palmier : enregistrer sa position GPS',
+    pinHint:
+      'Pas encore de position GPS. En enregistrer une, au pied du palmier, relie le plan à la carte.',
+    hasFix: (lat: string, lon: string) => `GPS : ${lat}, ${lon}`,
+    pinned: (code: string, acc: string) =>
+      `Position GPS de ${code} enregistrée (± ${acc} m).`,
+    locating: 'Écoute du GPS…',
+    gpsFailed: {
+      unsupported: 'Ce téléphone ne donne pas de position GPS à l’application.',
+      denied:
+        'La localisation est bloquée pour cette application : autorisez-la dans les réglages du site du navigateur.',
+      unavailable: 'Aucune position GPS reçue : réessayez à découvert.',
+    },
+    mapToggle: 'Carte sous le plan',
+    contributors: 'contributeurs',
+    mapHint:
+      'Pour avoir la carte sous le plan, placez-vous à un palmier du plan et enregistrez sa position GPS (ou ajoutez un palmier là où vous êtes).',
     fromGps: (n: number) => `En placer ${n} par GPS`,
     gpsNote:
       'Le GPS est précis à quelques mètres : glissez-les là où ils sont vraiment.',
@@ -752,6 +1004,11 @@ export const BUILD_FR: BuildCopy = {
     startsAt: (what: string) => `Part de ${what}`,
     addPalm: 'Ajouter un palmier : touchez-le sur la carte',
     pickPalm: 'Touchez le palmier sur la carte…',
+    endsAt: (what: string) => `Arrive à ${what}`,
+    nearbyEnds: 'Arrivées les plus proches, depuis son dernier point :',
+    connected: (line: string, to: string) =>
+      `${line} va maintenant jusqu’à ${to}.`,
+    dragEnd: 'Glissez le bout de la ligne là où elle arrive',
     removeLast: 'Retirer le dernier palmier',
     unplace: 'Retirer de la carte',
     openPalm: 'Ouvrir le palmier',

@@ -23,6 +23,8 @@ import { CheckSync } from '../park/check-sync';
 import { GABES_FOCUS } from '../park/focus';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
+import { GabesLookService } from './gabes-look';
+import { ThemePicker } from './theme-picker';
 
 /** The app's frame: the name, the places to go, the language, the page. */
 @Component({
@@ -34,6 +36,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    ThemePicker,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gabes-shell.html',
@@ -66,6 +69,8 @@ export class GabesShell {
   }));
 
   constructor() {
+    // Applies the colour style kept on this phone from the start.
+    inject(GabesLookService);
     const title = inject(Title);
     effect(() => title.setTitle(this.i18n.t().app.name));
     void this.sync.start();

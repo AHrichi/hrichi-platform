@@ -292,6 +292,10 @@ export interface CourseElement {
    * records saved before the plan existed.
    */
   readonly at?: PlanPoint | null;
+  /** The tower or platform a line starts at: it moves with it. */
+  readonly fromId?: string | null;
+  /** The tower or platform a line ends at, after its palms. */
+  readonly toId?: string | null;
   readonly plan: readonly PlanLine[];
   readonly note: string;
   readonly photoIds: readonly string[];
@@ -424,7 +428,7 @@ export interface Reading {
 // ------------------------------------------------------- calculations --
 
 export type CalculatorId =
-  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cut-list';
+  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cut-list' | 'palm';
 
 /** A calculator's inputs and results, saved to an element. */
 export interface SavedCalc {

@@ -1,0 +1,206 @@
+@let t = i18n.t();
+@let g = t.guide;
+<header class="head">
+  <h1>{{ g.title }}</h1>
+  <p class="lead">{{ g.lead }}</p>
+  <div
+    class="progress"
+    role="progressbar"
+    [attr.aria-valuenow]="doneCount()"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="steps().length"
+    [attr.aria-label]="
+      g.progress(i18n.n(doneCount(), 0), i18n.n(steps().length, 0))
+    "
+  >
+    <span [style.width.%]="(doneCount() / steps().length) * 100"></span>
+  </div>
+  <p class="muted small">
+    {{ g.progress(i18n.n(doneCount(), 0), i18n.n(steps().length, 0)) }}
+  </p>
+</header>
+
+<p class="message" role="status">{{ message() }}</p>
+
+<ol class="steps">
+  @for (s of steps(); track s.id; let i = $index) {
+    @let copy = g.steps[s.id];
+    <li
+      class="step"
+      [class.done]="s.complete"
+      [class.next]="s.id === next()"
+      [class.open]="open() === s.id"
+    >
+      <button
+        type="button"
+        class="step-head"
+        [attr.aria-expanded]="open() === s.id"
+        [attr.aria-controls]="'guide-' + s.id"
+        (click)="toggle(s.id)"
+      >
+        <span class="num" aria-hidden="true">{{
+          s.complete ? '✓' : i18n.n(i + 1, 0)
+        }}</span>
+        <span class="title">{{ copy.title }}</span>
+        <span class="state">
+          @if (s.complete) {
+            {{ g.done }}
+          } @else if (s.total === 0) {
+            {{ g.nothingYet }}
+          } @else {
+            {{ g.count(i18n.n(s.done, 0), i18n.n(s.total, 0)) }}
+          }
+        </span>
+      </button>
+      @if (open() === s.id) {
+        <div class="step-body" [id]="'guide-' + s.id">
+          <p>{{ copy.why }}</p>
+          <ul class="todo-list">
+            @for (line of copy.todo; track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+
+          @switch (s.id) {
+            @case ('phone') {
+              <ul class="checks">
+                <li [class.ok]="phone().offline">
+                  {{ phone().offline ? '✓' : '○' }} {{ g.phone.offline }}
+                </li>
+                <li [class.ok]="phone().eyeSet">
+                  {{ phone().eyeSet ? '✓' : '○' }} {{ g.phone.eye }}
+                </li>
+                <li [class.ok]="phone().located">
+                  {{ phone().located ? '✓' : '○' }} {{ g.phone.gps }}
+                </li>
+              </ul>
+              <div class="actions">
+                <button
+                  ahButton
+                  type="button"
+                  [disabled]="locating()"
+                  (click)="testGps()"
+                >
+                  {{ locating() ? t.plan.locating : g.phone.testGps }}
+                </button>
+                <a ahButton="secondary" routerLink="/build/measure">
+                  {{ g.phone.setEye }}
+                </a>
+              </div>
+            }
+            @case ('walk') {
+              <div class="walk">
+                <button
+                  ahButton
+                  class="big"
+                  type="button"
+                  [disabled]="locating()"
+                  (click)="palmHere()"
+                >
+                  {{ locating() ? t.plan.locating : t.plan.palmHereButton }}
+                </button>
+                @if (walkingPalm(); as wp) {
+                  <div class="walking">
+                    <ah-number-field
+                      [label]="g.girth(wp.code)"
+                      unit="cm"
+                      [hint]="t.calc.hints.palm.circBase"
+                      [errorText]="t.calc.notANumber"
+                      [value]="girth()"
+                      (valueChange)="girth.set($event)"
+                    />
+                    <div class="actions">
+                      <button
+                        ahButton
+                        type="button"
+                        [disabled]="!girth()"
+                        (click)="saveGirth()"
+                      >
+                        {{ g.saveGirth }}
+                      </button>
+                      <a
+                        ahButton="secondary"
+                        [routerLink]="['/build/palms', wp.id]"
+                      >
+                        {{ g.morePalm }}
+                      </a>
+                    </div>
+                  </div>
+                }
+                @if (walkList().length > 0) {
+                  <p class="small">{{ g.stillNeeds }}</p>
+                  <ul class="rows">
+                    @for (w of walkList(); track w.palm.id) {
+                      <li>
+                        <a [routerLink]="['/build/palms', w.palm.id]">{{
+                          w.palm.code
+                        }}</a>
+                        <span class="muted">{{ walkGaps(w.gaps) }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+            @case ('cables') {
+              @if (openLines().length > 0) {
+                <ul class="rows">
+                  @for (l of openLines(); track l.element.id) {
+                    <li>
+                      <span>{{ l.element.code }}</span>
+                      <span class="muted">{{
+                        !l.drawn ? g.lineNotDrawn : g.lineNoPull
+                      }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('palms') {
+              @if (palmRows().length > 0) {
+                <table class="checks-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ g.palmCol }}</th>
+                      <th scope="col">{{ g.estimateCol }}</th>
+                      <th scope="col">{{ g.pullCol }}</th>
+                      <th scope="col">{{ g.signCol }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of palmRows(); track r.palm.id) {
+                      <tr>
+                        <th scope="row">
+                          <a [routerLink]="['/build/palms', r.palm.id]">{{
+                            r.palm.code
+                          }}</a>
+                        </th>
+                        <td [class.ok]="r.checks.estimate">
+                          {{ r.checks.estimate ? '✓' : '—' }}
+                        </td>
+                        <td [class.ok]="r.checks.pullTest">
+                          {{ r.checks.pullTest ? '✓' : '—' }}
+                        </td>
+                        <td [class.ok]="r.checks.signed">
+                          {{ r.checks.signed ? '✓' : '—' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            }
+          }
+
+          @if (s.id !== 'phone') {
+            <div class="actions">
+              <a ahButton="secondary" [routerLink]="links[s.id]">
+                {{ copy.go }}
+              </a>
+            </div>
+          }
+        </div>
+      }
+    </li>
+  }
+</ol>

@@ -62,6 +62,7 @@ export const BUILD_EN = {
   nav: {
     label: 'Construction',
     home: 'Overview',
+    guide: 'Guide',
     library: 'Library',
     stock: 'Stock',
     elements: 'Elements',
@@ -312,7 +313,28 @@ export const BUILD_EN = {
   palms: {
     title: 'Palms',
     lead: 'Each palm used as an anchor: its measurements, the pull of every cable on it, and its sign-off.',
-    rule: 'No one can tell from a formula what a palm can carry. A palm stays “not verified”, and every element on it stays closed, until a qualified person (an arborist or a structural engineer) has assessed it and you record their sign-off.',
+    rule: 'A palm’s strength is checked three ways: the trunk estimate (a formula from its size and the strength of its stem), a pull test for the roots, and the sign-off of the person who weighs both. Until a sign-off is recorded, the palm stays “not verified” and every element on it stays closed.',
+    estimateTitle: 'What the trunk can carry (estimate)',
+    estimate: (
+      on: string,
+      cap: string,
+      at: string,
+      strength: string,
+      gamma: string,
+    ) =>
+      `Worked out on ${on}: the stem takes up to ${cap} kN of horizontal pull at ${at} m (strength ${strength} N/mm², safety factor ${gamma}).`,
+    estimateNow: (kn: string, pct: string) =>
+      `The cables saved on it now pull ${kn} kN: ${pct}% of it.`,
+    noEstimate: 'No trunk estimate yet.',
+    estimateLimits:
+      'The formula covers the stem only. The roots need a pull test; the fixing and the inside of the trunk need a look.',
+    workOut: 'Work out the trunk estimate',
+    evidenceTitle: 'What the person signing has:',
+    evidenceEstimate: (cap: string, on: string) =>
+      `Trunk estimate: up to ${cap} kN (${on}).`,
+    evidenceTest: (on: string, kn: string, tilt: string) =>
+      `Pull test on ${on}: held ${kn} kN, ${tilt}° of tilt at the foot.`,
+    evidenceNoTest: 'No pull test yet: nothing says how the roots hold.',
     newPalm: 'New palm',
     code: 'Code',
     species: 'Species',
@@ -404,6 +426,7 @@ export const BUILD_EN = {
     lead: 'Drag the drawing or type the values; the results follow. Every strength, limit and factor is yours to enter, from a datasheet or the design.',
     tabs: {
       cable: 'Cable',
+      palm: 'Palm trunk',
       clips: 'Rope clips',
       timber: 'Timber beam',
       weld: 'Fillet weld',
@@ -462,6 +485,10 @@ export const BUILD_EN = {
       tail: 'tail',
       cuts: (count: string) =>
         `${count} lengths, with their pieces and offcuts.`,
+      palm: (attach: string, circ: string) =>
+        `A palm with a ${circ} cm trunk, pulled at ${attach} m; the dashed line is where it would break first.`,
+      weakest: (m: string) => `weakest at ${m} m`,
+      dragAttach: 'Attachment height: drag the fixing',
     },
     labels: {
       cable: {
@@ -518,6 +545,20 @@ export const BUILD_EN = {
         stock: 'Stock length',
         kerf: 'Saw cut',
       },
+      palm: {
+        circBase: 'Circumference at 1 m',
+        circAttach: 'Circumference at the attachment',
+        attach: 'Attachment height',
+        hollow: 'Hollow or rot inside, across',
+        lean: 'Lean from vertical',
+        height: 'Palm height',
+        strength: 'Bending strength of the stem',
+        gamma: 'Safety factor',
+        pull: 'Horizontal pull of the cables',
+        down: 'Downward pull of the cables',
+        crown: 'Weight of the crown',
+        wind: 'Wind on the crown',
+      },
     },
     hints: {
       cable: {
@@ -547,6 +588,19 @@ export const BUILD_EN = {
       concrete: {
         bag: 'The weight printed on the bag.',
         water: 'From the mix design.',
+      },
+      palm: {
+        circBase: 'With a tape, about 1 m above the ground.',
+        circAttach: 'Leave empty if the trunk is as thick there.',
+        hollow: '0 if sound. Tapping or a drilled check tells you.',
+        height: 'Needed for the crown’s weight and the wind.',
+        strength:
+          'Of the green (living) stem of this species, from a test or a published study, with its source. The app has no value of its own.',
+        gamma: 'From the design: how far below the strength to stay.',
+        pull: 'Filled from the cables saved on the palm. Leave empty to see the capacity alone.',
+        down: 'Filled from the cables saved on the palm.',
+        crown: 'Leave empty if not counted.',
+        wind: 'Leave empty if not counted: it adds to the cables’ pull.',
       },
     },
     cable: {
@@ -587,6 +641,54 @@ export const BUILD_EN = {
       lowPalm: 'Palm at the low end',
       element: 'Element',
       pullSaved: 'Pulls saved on the palms.',
+    },
+    palm: {
+      fromPalm: 'Palm',
+      filled: (code: string, fields: string) => `From ${code}: ${fields}.`,
+      nothingMeasured: (code: string) =>
+        `${code} has nothing measured yet: tape it, or type the values.`,
+      rootsNoPalm:
+        'Roots: pick the palm to see its pull test. No formula can tell how the roots hold.',
+      rootsNone:
+        'Roots: no pull test on this palm yet. No formula can tell how the roots hold: a pull test does.',
+      rootsTested: (date: string, kn: string, tilt: string) =>
+        `Roots: the pull test on ${date} held ${kn} kN with ${tilt}° of tilt at the foot.`,
+      notSignOff:
+        'An estimate for the stem only, not a sign-off: the palm stays closed until a person signs it off.',
+      inputProblems: 'Check the values:',
+      problems: {
+        'hollow-too-big': 'The hollow is as wide as the trunk.',
+        'attach-above-palm': 'The attachment is above the palm’s height.',
+        'lean-too-big':
+          'A lean of more than 30° needs an arborist, not a formula.',
+      },
+      bad: 'Every size, the strength and the factor must be above 0.',
+      capacityOnly: (cap: string, at: string) =>
+        `The stem takes up to ${cap} kN of horizontal pull at ${at} m, by this estimate.`,
+      over: (pull: string, cap: string) =>
+        `The cables pull ${pull} kN: more than the ${cap} kN the stem takes by this estimate.`,
+      within: (pull: string, cap: string, pct: string) =>
+        `The cables pull ${pull} kN of the ${cap} kN the stem takes by this estimate (${pct}%).`,
+      metrics: {
+        capacity: 'Largest pull, stem',
+        used: 'Used by the cables',
+        weakest: 'Weakest section',
+        diameter: 'Diameter at 1 m',
+        modulus: 'Section modulus there',
+        allowed: 'Allowed stress',
+      },
+      aboveGround: 'above the ground',
+      steps: {
+        diameter: 'Diameter from the circumference',
+        modulus: 'Section modulus at the weakest height (d: the hollow)',
+        allowed: 'Allowed stress: strength over the safety factor',
+        moment: 'Bending moment at height z',
+        capacity: 'Largest horizontal pull that keeps every section under it',
+        used: 'The cables’ pull at the weakest section',
+      },
+      saveLead: 'Saved on the palm’s page, for whoever signs it off.',
+      savePalm: 'Save on the palm',
+      saved: 'Saved on the palm.',
     },
     clips: {
       clip: (n: string) => `Clip ${n}`,
@@ -737,6 +839,121 @@ export const BUILD_EN = {
     accuracy:
       'Usually within 1–2 % on textured ground in daylight; less sure on plain or shiny ground and past 10 m.',
   },
+  guide: {
+    title: 'Guide',
+    lead: 'The build in eight steps, from a phone ready for the field to a course handed over. Each step ticks itself from what you record.',
+    progress: (done: string, total: string) => `${done} of ${total} steps done`,
+    done: 'Done',
+    nothingYet: 'Nothing yet',
+    count: (done: string, total: string) => `${done} of ${total}`,
+    cardTitle: 'Guide',
+    cardNext: (i: string, total: string, title: string) =>
+      `Step ${i} of ${total}: ${title}`,
+    cardDone: 'Every step is done.',
+    gpsOk: (acc: string) => `The GPS works here (± ${acc} m).`,
+    walkAdded: (code: string, acc: string) =>
+      `${code} added where you stand (± ${acc} m). Now tape its girth.`,
+    girth: (code: string) => `${code}: circumference at 1 m`,
+    saveGirth: 'Save, then walk to the next palm',
+    girthSaved: (code: string) =>
+      `${code} saved. Walk to the next palm and add it.`,
+    morePalm: 'More about this palm',
+    stillNeeds: 'Palms the walk hasn’t finished:',
+    gaps: { place: 'no place', girth: 'no girth' },
+    lineNotDrawn: 'doesn’t reach its end on the plan',
+    lineNoPull: 'no pull saved from the cable calculator',
+    palmCol: 'Palm',
+    estimateCol: 'Trunk',
+    pullCol: 'Pull test',
+    signCol: 'Signed',
+    phone: {
+      offline: 'The app is on the phone and opens with no signal',
+      eye: 'Your eye height is set, for camera distances',
+      gps: 'The GPS has given a position here',
+      testGps: 'Test the GPS',
+      setEye: 'Set my eye height',
+    },
+    steps: {
+      phone: {
+        title: 'Get the phone ready',
+        why: 'On site there may be no signal, and the camera, compass and GPS do the measuring.',
+        todo: [
+          'Open the app once with a signal, then add it to the home screen.',
+          'Allow the camera, motion sensors and location when asked.',
+          'In Measure, type your eye height once.',
+        ],
+        go: 'Measure',
+      },
+      walk: {
+        title: 'Walk the palms',
+        why: 'Every palm that may carry something needs a tag, a place and its size.',
+        todo: [
+          'Stand against the trunk and add the palm where you stand.',
+          'Tape its circumference 1 m above the ground; tag the trunk with its code.',
+          'Later, on its page: height and attachment height (camera), lean (level), photos, defects.',
+        ],
+        go: 'Palms',
+      },
+      plan: {
+        title: 'Lay out the course on the plan',
+        why: 'Where the towers, platforms and lines go decides every pull on every palm.',
+        todo: [
+          'Drop towers and platforms from the tray onto the map.',
+          'Drop each line on its start, then tap the palm or tower it ends at.',
+          'Each line’s length shows on the plan.',
+        ],
+        go: 'Open the plan',
+      },
+      cables: {
+        title: 'Size every line',
+        why: 'The cable calculator gives each line’s pull on its palms, which every check after this needs.',
+        todo: [
+          'From the plan, open each line in the cable calculator.',
+          'Enter the cable’s datasheet values and the rider.',
+          'Save the pulls on the palms at both ends.',
+        ],
+        go: 'Calculators',
+      },
+      palms: {
+        title: 'Check every palm that carries something',
+        why: 'A palm opens only once a person signs it off. Give them the trunk estimate and a pull test.',
+        todo: [
+          'On the palm’s page, work out the trunk estimate.',
+          'Do a pull test and record its steps.',
+          'Record the sign-off of the person who weighs both.',
+        ],
+        go: 'Palms',
+      },
+      stock: {
+        title: 'Get the material',
+        why: 'What the elements need, against what is in stock.',
+        todo: [
+          'Give each element its list of parts.',
+          'Buy what the stock shows short; record it as it arrives.',
+        ],
+        go: 'Stock',
+      },
+      safety: {
+        title: 'Safety before work',
+        why: 'Work at height, hot work and lifting need their guides approved and a talk with the team.',
+        todo: [
+          'Read and approve each safety guide in your language.',
+          'Hold a safety talk and record who was there.',
+          'Issue a permit before hot work or work at height.',
+        ],
+        go: 'Safety',
+      },
+      build: {
+        title: 'Build and hand over',
+        why: 'Each element goes from planned to built, checked and handed over to the park.',
+        todo: [
+          'Move each element on as it is built and checked.',
+          'Hand it over when its palms are signed off.',
+        ],
+        go: 'Elements',
+      },
+    },
+  },
   plan: {
     title: 'Site plan',
     lead: 'Where the palms stand and where each game goes, seen from above. Drag to move; drop a game from the tray onto the map.',
@@ -746,7 +963,35 @@ export const BUILD_EN = {
     cancel: 'Cancel',
     unplaced: 'Palms not on the map yet',
     allPlaced: 'Every palm is on the map.',
-    noPalms: 'No palms yet: add them under Palms.',
+    noPalms:
+      'No palms yet: drop a new palm on the map, or add one where you stand.',
+    palms: 'Palms',
+    newPalm: 'New palm',
+    palmAdded: (code: string) => `${code} added. Open it to measure it.`,
+    palmHereButton: 'Add a palm where I stand',
+    palmHereHint:
+      'Stand against the trunk: the phone listens to the GPS for a few seconds. Good to a few metres.',
+    palmHere: (code: string, acc: string) =>
+      `${code} added where you stand (± ${acc} m).`,
+    palmHereUnplaced: (code: string) =>
+      `${code} added with its GPS position. To put it on this plan, stand at a palm already on it and save that palm’s position first.`,
+    pinHere: 'I’m at this palm: save its GPS position',
+    pinHint:
+      'No GPS position yet. Saving one, standing at the palm, ties the plan to the map.',
+    hasFix: (lat: string, lon: string) => `GPS: ${lat}, ${lon}`,
+    pinned: (code: string, acc: string) =>
+      `${code}’s GPS position saved (± ${acc} m).`,
+    locating: 'Listening to the GPS…',
+    gpsFailed: {
+      unsupported: 'This phone gives no GPS position to the app.',
+      denied:
+        'Location is blocked for this app: allow it in the browser’s site settings.',
+      unavailable: 'No GPS position came: try again in the open.',
+    },
+    mapToggle: 'Map under the plan',
+    contributors: 'contributors',
+    mapHint:
+      'For the map under the plan, stand at a palm on the plan and save its GPS position (or add a palm where you stand).',
     fromGps: (n: number) => `Place ${n} from GPS`,
     gpsNote: 'GPS is good to a few metres: drag them where they really stand.',
     zoomIn: 'Zoom in',
@@ -764,6 +1009,10 @@ export const BUILD_EN = {
     startsAt: (what: string) => `Starts at ${what}`,
     addPalm: 'Add a palm: tap it on the map',
     pickPalm: 'Tap the palm on the map…',
+    endsAt: (what: string) => `Ends at ${what}`,
+    nearbyEnds: 'Nearest ends, from its last point:',
+    connected: (line: string, to: string) => `${line} now runs to ${to}.`,
+    dragEnd: 'Drag the line’s end to where it goes',
     removeLast: 'Remove the last palm',
     unplace: 'Take off the map',
     openPalm: 'Open the palm',

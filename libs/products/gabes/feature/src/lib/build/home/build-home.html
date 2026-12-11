@@ -25,6 +25,27 @@
   }
 </header>
 
+@let gd = guide();
+<a class="guide-card" routerLink="/build/guide">
+  <ga-icon name="guide" />
+  <span>
+    <strong>{{ t.guide.cardTitle }}</strong>
+    <span>
+      @if (gd.next; as next) {
+        {{
+          t.guide.cardNext(
+            i18n.n(gd.index, 0),
+            i18n.n(gd.total, 0),
+            t.guide.steps[next].title
+          )
+        }}
+      } @else {
+        {{ t.guide.cardDone }}
+      }
+    </span>
+  </span>
+</a>
+
 @if (
   palmsClosed() > 0 ||
   store.shopping().length > 0 ||

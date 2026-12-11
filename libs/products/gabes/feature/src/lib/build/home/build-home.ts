@@ -8,6 +8,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   ELEMENT_STAGES,
+  nextGuideStep,
   GUIDES,
   isApproved,
   palmUsable,
@@ -17,6 +18,12 @@ import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { BuildIcon } from '../shared/build-icon';
+import {
+  guideSteps,
+  LOCATED_KEY,
+  phoneReadiness,
+  stored,
+} from '../guide/guide-state';
 
 /**
  * The build's overview: is this phone ready to work with no signal, what
@@ -39,6 +46,21 @@ export class BuildHome {
   );
   protected readonly persisted = signal<boolean | null>(null);
   protected readonly syncText = signal('');
+
+  /** The guide's next step, for the card at the top. */
+  protected readonly guide = computed(() => {
+    const steps = guideSteps(
+      this.store,
+      this.i18n.lang(),
+      phoneReadiness(stored(LOCATED_KEY)),
+    );
+    const next = nextGuideStep(steps);
+    return {
+      next,
+      index: next ? steps.findIndex((s) => s.id === next) + 1 : steps.length,
+      total: steps.length,
+    };
+  });
 
   protected readonly progress = computed(() => progress(this.store.elements()));
   protected readonly total = computed(() => this.store.elements().length);

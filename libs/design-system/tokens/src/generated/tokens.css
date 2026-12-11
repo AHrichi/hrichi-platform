@@ -633,6 +633,43 @@
     --color-focus-ring: var(--color-amber-300);
   }
 
+  [data-look='oasis'] {
+    --color-accent-default: var(--color-green-800);
+    --color-accent-hover: var(--color-green-900);
+    --color-accent-subtle: var(--color-green-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-green-800);
+    --color-accent-solid-hover: var(--color-green-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='oasis'],
+    :root:not([data-theme='light']) [data-look='oasis'] {
+      --color-accent-default: var(--color-green-400);
+      --color-accent-hover: var(--color-green-300);
+      --color-accent-subtle: var(--color-green-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-green-800);
+      --color-accent-solid-hover: var(--color-green-700);
+      --color-accent-on-solid: var(--color-neutral-0);
+      --color-focus-ring: var(--color-amber-300);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='oasis'],
+  :root[data-theme='dark'] [data-look='oasis'] {
+    --color-accent-default: var(--color-green-400);
+    --color-accent-hover: var(--color-green-300);
+    --color-accent-subtle: var(--color-green-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-green-800);
+    --color-accent-solid-hover: var(--color-green-700);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-focus-ring: var(--color-amber-300);
+  }
+
   [data-look='paper'] {
     --color-bg-canvas: var(--color-paper-200);
     --color-bg-surface: var(--color-paper-100);
@@ -949,5 +986,96 @@
     --color-accent-solid-hover: var(--color-teal-700);
     --color-accent-on-solid: var(--color-neutral-0);
     --color-focus-ring: var(--color-amber-300);
+  }
+
+  [data-look='sun'] {
+    --color-bg-canvas: var(--color-neutral-0);
+    --color-bg-surface: var(--color-neutral-0);
+    --color-bg-raised: var(--color-neutral-0);
+    --color-bg-inverse: var(--color-neutral-950);
+    --color-text-default: var(--color-neutral-950);
+    --color-text-muted: var(--color-neutral-800);
+    --color-text-inverse: var(--color-neutral-0);
+    --color-border-default: var(--color-neutral-600);
+    --color-border-strong: var(--color-neutral-800);
+    --color-border-control: var(--color-neutral-900);
+    --color-accent-default: var(--color-blue-800);
+    --color-accent-hover: var(--color-blue-900);
+    --color-accent-subtle: var(--color-blue-50);
+    --color-accent-on: var(--color-neutral-0);
+    --color-accent-solid: var(--color-blue-800);
+    --color-accent-solid-hover: var(--color-blue-900);
+    --color-accent-on-solid: var(--color-neutral-0);
+    --color-success-default: var(--color-green-800);
+    --color-success-subtle: var(--color-green-50);
+    --color-warning-default: var(--color-amber-900);
+    --color-warning-subtle: var(--color-amber-50);
+    --color-info-default: var(--color-blue-800);
+    --color-info-subtle: var(--color-blue-50);
+    --color-danger-default: var(--color-red-800);
+    --color-danger-subtle: var(--color-red-50);
+    --color-focus-ring: var(--color-amber-700);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light'])[data-look='sun'],
+    :root:not([data-theme='light']) [data-look='sun'] {
+      --color-bg-canvas: var(--color-neutral-950);
+      --color-bg-surface: var(--color-neutral-950);
+      --color-bg-raised: var(--color-neutral-900);
+      --color-bg-inverse: var(--color-neutral-0);
+      --color-text-default: var(--color-neutral-0);
+      --color-text-muted: var(--color-neutral-200);
+      --color-text-inverse: var(--color-neutral-950);
+      --color-border-default: var(--color-neutral-500);
+      --color-border-strong: var(--color-neutral-300);
+      --color-border-control: var(--color-neutral-200);
+      --color-accent-default: var(--color-amber-300);
+      --color-accent-hover: var(--color-amber-200);
+      --color-accent-subtle: var(--color-amber-950);
+      --color-accent-on: var(--color-neutral-950);
+      --color-accent-solid: var(--color-amber-300);
+      --color-accent-solid-hover: var(--color-amber-200);
+      --color-accent-on-solid: var(--color-neutral-950);
+      --color-success-default: var(--color-green-300);
+      --color-success-subtle: var(--color-green-950);
+      --color-warning-default: var(--color-amber-300);
+      --color-warning-subtle: var(--color-amber-950);
+      --color-info-default: var(--color-blue-300);
+      --color-info-subtle: var(--color-blue-950);
+      --color-danger-default: var(--color-red-300);
+      --color-danger-subtle: var(--color-red-950);
+      --color-focus-ring: var(--color-neutral-0);
+    }
+  }
+
+  :root[data-theme='dark'][data-look='sun'],
+  :root[data-theme='dark'] [data-look='sun'] {
+    --color-bg-canvas: var(--color-neutral-950);
+    --color-bg-surface: var(--color-neutral-950);
+    --color-bg-raised: var(--color-neutral-900);
+    --color-bg-inverse: var(--color-neutral-0);
+    --color-text-default: var(--color-neutral-0);
+    --color-text-muted: var(--color-neutral-200);
+    --color-text-inverse: var(--color-neutral-950);
+    --color-border-default: var(--color-neutral-500);
+    --color-border-strong: var(--color-neutral-300);
+    --color-border-control: var(--color-neutral-200);
+    --color-accent-default: var(--color-amber-300);
+    --color-accent-hover: var(--color-amber-200);
+    --color-accent-subtle: var(--color-amber-950);
+    --color-accent-on: var(--color-neutral-950);
+    --color-accent-solid: var(--color-amber-300);
+    --color-accent-solid-hover: var(--color-amber-200);
+    --color-accent-on-solid: var(--color-neutral-950);
+    --color-success-default: var(--color-green-300);
+    --color-success-subtle: var(--color-green-950);
+    --color-warning-default: var(--color-amber-300);
+    --color-warning-subtle: var(--color-amber-950);
+    --color-info-default: var(--color-blue-300);
+    --color-info-subtle: var(--color-blue-950);
+    --color-danger-default: var(--color-red-300);
+    --color-danger-subtle: var(--color-red-950);
+    --color-focus-ring: var(--color-neutral-0);
   }
 }
