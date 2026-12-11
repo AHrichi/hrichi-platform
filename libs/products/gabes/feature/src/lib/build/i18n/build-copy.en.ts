@@ -351,6 +351,10 @@ export const BUILD_EN = {
     digging: 'Digging near the roots',
     soil: 'Soil',
     position: 'Position',
+    coords: 'Position (type or paste)',
+    coordsHint:
+      'For example 33.881234, 10.098765, or 33,881234 10,098765, or a map link. Every decimal is kept.',
+    coordsBad: 'Not a position: two numbers, latitude then longitude.',
     usePosition: 'Use this phone’s position',
     note: 'Note',
     diameter: (cm: string) => `≈ ${cm} cm across`,
@@ -865,6 +869,8 @@ export const BUILD_EN = {
     saveCalc: 'Save to an element',
     calcSaved: 'Saved on the element.',
     advice: 'Suggest fixes',
+    bearingFromPhone: 'Direction from the phone’s calibrated compass.',
+    bearingWithPhone: 'Take the direction with the phone’s compass →',
     fromLibrary: 'Cable from the Library',
     filled: (fields: string) => `Filled from the Library: ${fields}.`,
     notInLibrary:
@@ -1504,6 +1510,52 @@ export const BUILD_EN = {
       `Height ≈ ${m} m (± ${error} m)`,
     heading: (deg: string, point: string) => `${deg}° ${point}`,
     noCompass: 'This phone gives no compass heading.',
+    cal: {
+      title: 'Calibrate the compass',
+      lead: 'A phone’s compass is often off by 5 to 15°, and differently on each phone. Calibrate it once against a direction known without it; the correction is saved on this phone and used by every tool that reads a direction, the camera and the calculators included.',
+      figureEight:
+        'Away from cars, rebar and metal posts, turn the phone in a slow figure 8 three times: this wakes its own compass.',
+      chooseReference: 'Choose what to aim along:',
+      references: { sun: 'A shadow', palms: 'Two palms on the plan' },
+      sunHow:
+        'Hang a string with a weight (or stand a pole made upright with Level) in the sun. Lay the phone flat on the ground along its shadow, the top edge pointing away from the string.',
+      sunNow: (alt: string, az: string) =>
+        `The sun is ${alt}° high, toward ${az}°: the shadow points the opposite way.`,
+      palmsHow:
+        'Stand at the first palm, hold the phone flat, and point its top edge at the second palm’s trunk.',
+      palmsNone:
+        'Fewer than two palms have a GPS position: use a shadow, or place palms on the plan first.',
+      from: 'Stand at',
+      to: 'Aim at',
+      palmLine: (m: string, deg: string, err: string) =>
+        `${m} m apart, toward ${deg}°; their GPS positions leave up to ±${err}°.`,
+      hold: 'Hold still for two seconds, then tap Calibrate.',
+      calibrate: 'Calibrate',
+      forget: 'Forget the calibration',
+      sunLow: 'The sun is too low for a sharp shadow: wait, or use two palms.',
+      sunHigh:
+        'The sun is too high: the shadow is too short to aim along. Use two palms, or come back later in the day.',
+      pickPalms: 'Choose the palm you stand at and the palm you aim at.',
+      palmsClose: (err: string) =>
+        `These palms are too close for their GPS positions: the line could be ±${err}° off. Choose two palms farther apart, or use a shadow.`,
+      noReadings:
+        'The compass hasn’t given enough readings yet: hold the phone flat a moment longer.',
+      shaky: (deg: string) =>
+        `The reading moved by ${deg}°: lay the phone down or hold it steadier, then try again.`,
+      compassSaved: (deg: string, err: string) =>
+        `Saved on this phone: every direction is corrected by ${deg}° (±${err}°).`,
+      corrected: (raw: string, deg: string) =>
+        `The phone reads ${raw}°; corrected by ${deg}°.`,
+      notCalibrated:
+        'Not calibrated: directions may be 10° or more off. Calibrate below.',
+      stale: (days: string) =>
+        `Calibrated ${days} days ago: check it again, the phone may have changed.`,
+      savedOn: (date: string, ref: string, err: string) =>
+        `Calibrated on ${date} (${ref}), ±${err}°.`,
+      toCable: 'Use this direction in the cable calculator',
+      levelSaved: 'Level calibration saved on this phone.',
+      levelOn: (date: string) => `Saved on ${date}.`,
+    },
     compassNote:
       'Phones are thrown off by steel nearby: step away from cables and vehicles.',
     camTitle: 'With the camera',

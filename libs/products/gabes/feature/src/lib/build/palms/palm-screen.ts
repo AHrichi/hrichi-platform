@@ -8,6 +8,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  decimalText,
   type AdviceContext,
   type AdviceOption,
   compassPoint,
@@ -200,7 +201,7 @@ export class PalmScreen {
     event.preventDefault();
     const s = this.sign();
     if (!s) return;
-    const accepted = Number(s.accepted.trim().replace(',', '.'));
+    const accepted = Number(decimalText(s.accepted));
     if (
       !s.name.trim() ||
       !s.qualification.trim() ||
@@ -262,10 +263,8 @@ export class PalmScreen {
     const t = this.test();
     if (!t) return;
     const steps = parsePullSteps(t.steps);
-    const height = Number(t.ropeHeight.trim().replace(',', '.'));
-    const toward = t.toward.trim()
-      ? Number(t.toward.trim().replace(',', '.'))
-      : null;
+    const height = Number(decimalText(t.ropeHeight));
+    const toward = t.toward.trim() ? Number(decimalText(t.toward)) : null;
     if (
       !steps ||
       steps.length < 2 ||

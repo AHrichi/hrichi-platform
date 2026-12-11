@@ -245,6 +245,12 @@
               [how]="c.rope.how"
             />
           </div>
+          <a
+            class="phone-link"
+            routerLink="/build/measure"
+            [queryParams]="{ tab: 'compass' }"
+            >{{ c.bearingWithPhone }}</a
+          >
         }
         @if (tab() === 'palm') {
           <label class="select library">

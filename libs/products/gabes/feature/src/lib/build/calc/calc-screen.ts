@@ -8,8 +8,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  parseCutLine,
   type AdviceContext,
   type AdviceOption,
   beam,
@@ -192,6 +193,7 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
     FootingDiagram,
     InfoTip,
     PalmDiagram,
+    RouterLink,
     WeldDiagram,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -440,6 +442,14 @@ export class CalcScreen {
       this.cableForm.patch({ span });
       this.tab.set('cable');
     }
+    // The calibrated compass's direction, from Measure: never typed.
+    const raw = query.get('bearing');
+    const bearing = raw === null ? Number.NaN : Number(raw);
+    if (Number.isFinite(bearing) && bearing >= 0 && bearing < 360) {
+      this.cableForm.patch({ bearing: Math.round(bearing) });
+      this.tab.set('cable');
+      this.libraryNote.set(this.i18n.t().calc.bearingFromPhone);
+    }
   }
 
   protected selectTab(tab: Tab): void {
@@ -640,11 +650,13 @@ export class CalcScreen {
     for (const line of this.pieces().split('\n')) {
       const t = line.trim();
       if (!t) continue;
-      const [len, count, ...label] = t.split(/[,;\s]+/);
-      const lengthMm = Number((len ?? '').replace(',', '.'));
-      const n = Number(count ?? '');
-      if (!(lengthMm > 0) || !Number.isInteger(n) || n < 1) return null;
-      pieces.push({ lengthMm, count: n, label: label.join(' ') || len || '' });
+      const piece = parseCutLine(t);
+      if (!piece) return null;
+      pieces.push({
+        lengthMm: piece.lengthMm,
+        count: piece.count,
+        label: piece.label || String(piece.lengthMm),
+      });
     }
     return cutList(f.get('stock'), f.get('kerf', 0), pieces);
   });

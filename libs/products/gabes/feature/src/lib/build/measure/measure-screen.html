@@ -73,8 +73,20 @@
             {{ m.readTurned }}
           </button>
         </div>
-        @if (offset() !== 0) {
-          <p>{{ m.offset(i18n.n(offset(), 2)) }}</p>
+        @if (cal.level(); as lv) {
+          <p>
+            {{ m.offset(i18n.n(lv.offsetDeg, 2)) }}
+            {{ m.cal.levelOn(i18n.app.day(lv.at.slice(0, 10))) }}
+          </p>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="cal.forgetLevel()"
+            >
+              {{ m.cal.forget }}
+            </button>
+          </div>
         }
       }
     </section>
@@ -203,14 +215,161 @@
     </section>
   }
   @case ('compass') {
+    @let k = m.cal;
+    @let saved = cal.compass();
     <section class="panel" [attr.aria-label]="m.tabs.compass">
       @let hd = heading();
       @if (hd !== null) {
         <p class="result big">{{ m.heading(i18n.n(hd, 0), point(hd)) }}</p>
+        @if (saved) {
+          <p class="muted">
+            {{
+              k.corrected(
+                i18n.n(rawHeading() ?? 0, 0),
+                signed(saved.correctionDeg)
+              )
+            }}
+          </p>
+        }
+        <div class="actions">
+          <button ahButton type="button" (click)="toCableBearing()">
+            {{ k.toCable }}
+          </button>
+        </div>
       } @else if (sensors() === 'on') {
         <p class="muted">{{ m.noCompass }}</p>
       }
+      @if (!saved) {
+        <p class="problem">{{ k.notCalibrated }}</p>
+      } @else if (cal.compassStale()) {
+        <p class="problem">
+          {{ k.stale(i18n.n(cal.compassAgeDays() ?? 0, 0)) }}
+        </p>
+      } @else {
+        <p class="muted">
+          {{
+            k.savedOn(
+              i18n.app.day(saved.at.slice(0, 10)),
+              k.references[saved.reference],
+              i18n.n(saved.errorDeg, 0)
+            )
+          }}
+        </p>
+      }
       <p class="muted">{{ m.compassNote }}</p>
+    </section>
+
+    <section class="panel calibrate" [attr.aria-label]="k.title">
+      <h2>{{ k.title }}</h2>
+      <p class="muted">{{ k.lead }}</p>
+      <ol class="cal-steps">
+        <li>{{ k.figureEight }}</li>
+        <li>
+          {{ k.chooseReference }}
+          <ah-segmented-control
+            [options]="referenceOptions()"
+            [value]="reference()"
+            (valueChange)="reference.set($event)"
+            [label]="k.chooseReference"
+          />
+          @if (reference() === 'sun') {
+            <p>{{ k.sunHow }}</p>
+            <p class="muted">
+              {{
+                k.sunNow(
+                  i18n.n(sun().altitudeDeg, 0),
+                  i18n.n(sun().azimuthDeg, 0)
+                )
+              }}
+            </p>
+          } @else {
+            <p>{{ k.palmsHow }}</p>
+            @if (placedPalms().length < 2) {
+              <p class="problem">{{ k.palmsNone }}</p>
+            } @else {
+              <div class="pair">
+                <div class="field">
+                  <label for="ms-from">{{ k.from }}</label>
+                  <select id="ms-from" (change)="fromPalm.set(value($event))">
+                    <option value="" [selected]="!fromPalm()">—</option>
+                    @for (p of placedPalms(); track p.id) {
+                      <option [value]="p.id" [selected]="p.id === fromPalm()">
+                        {{ p.code }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ms-to">{{ k.to }}</label>
+                  <select id="ms-to" (change)="toPalm.set(value($event))">
+                    <option value="" [selected]="!toPalm()">—</option>
+                    @for (p of placedPalms(); track p.id) {
+                      <option [value]="p.id" [selected]="p.id === toPalm()">
+                        {{ p.code }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              </div>
+              @if (palmLine(); as line) {
+                <p class="muted">
+                  {{
+                    k.palmLine(
+                      i18n.n(line.distance, 0),
+                      i18n.n(line.bearing, 0),
+                      i18n.n(line.errorDeg, 0)
+                    )
+                  }}
+                </p>
+              }
+            }
+          }
+        </li>
+        <li>{{ k.hold }}</li>
+      </ol>
+      @let r = ref();
+      @if (!r.ok) {
+        <p class="problem">
+          @switch (r.why) {
+            @case ('sun-low') {
+              {{ k.sunLow }}
+            }
+            @case ('sun-high') {
+              {{ k.sunHigh }}
+            }
+            @case ('pick-palms') {
+              {{ k.pickPalms }}
+            }
+            @case ('palms-close') {
+              {{ k.palmsClose(i18n.n(r.errorDeg ?? 0, 0)) }}
+            }
+          }
+        </p>
+      }
+      <div class="actions">
+        @if (sensors() !== 'on') {
+          <button ahButton="secondary" type="button" (click)="start()">
+            {{ m.start }}
+          </button>
+        }
+        <button
+          ahButton
+          type="button"
+          [disabled]="!r.ok || rawHeading() === null"
+          (click)="calibrateCompass()"
+        >
+          {{ k.calibrate }}
+        </button>
+        @if (saved) {
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="cal.forgetCompass()"
+          >
+            {{ k.forget }}
+          </button>
+        }
+      </div>
     </section>
   }
   @case ('gps') {

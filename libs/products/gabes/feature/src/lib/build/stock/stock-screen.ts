@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  decimalText,
   type Batch,
   batchesOf,
   isDate,
@@ -175,7 +176,7 @@ export class StockScreen {
     const m = this.move();
     if (!b || !m) return;
     const length = b.startLengthM.trim()
-      ? Number(b.startLengthM.trim().replace(',', '.'))
+      ? Number(decimalText(b.startLengthM))
       : null;
     if (
       !m.itemId ||

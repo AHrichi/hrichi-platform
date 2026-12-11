@@ -204,3 +204,10 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-100);
 }
+
+.phone-link {
+  display: inline-block;
+  margin-block-end: var(--space-3);
+  color: var(--color-accent-default);
+  font-size: var(--font-size-200);
+}

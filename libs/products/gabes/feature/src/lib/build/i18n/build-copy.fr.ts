@@ -331,6 +331,11 @@ export const BUILD_FR: BuildCopy = {
     digging: 'Creusement près des racines',
     soil: 'Sol',
     position: 'Position',
+    coords: 'Position (à taper ou coller)',
+    coordsHint:
+      'Par exemple 33.881234, 10.098765, ou 33,881234 10,098765, ou un lien de carte. Toutes les décimales sont gardées.',
+    coordsBad:
+      'Ce n’est pas une position : deux nombres, latitude puis longitude.',
     usePosition: 'Utiliser la position du téléphone',
     note: 'Note',
     diameter: (cm: string) => `≈ ${cm} cm de diamètre`,
@@ -847,6 +852,8 @@ export const BUILD_FR: BuildCopy = {
     saveCalc: 'Enregistrer sur un élément',
     calcSaved: 'Enregistré sur l’élément.',
     advice: 'Proposer des solutions',
+    bearingFromPhone: 'Direction prise à la boussole étalonnée du téléphone.',
+    bearingWithPhone: 'Prendre la direction à la boussole du téléphone →',
     fromLibrary: 'Câble de la bibliothèque',
     filled: (fields: string) => `Rempli depuis la bibliothèque : ${fields}.`,
     notInLibrary:
@@ -1499,6 +1506,53 @@ export const BUILD_FR: BuildCopy = {
       `Hauteur ≈ ${m} m (± ${error} m)`,
     heading: (deg: string, point: string) => `${deg}° ${point}`,
     noCompass: 'Ce téléphone ne donne pas de cap.',
+    cal: {
+      title: 'Étalonner la boussole',
+      lead: 'La boussole d’un téléphone se trompe souvent de 5 à 15°, et autrement sur chaque téléphone. Étalonnez-la une fois sur une direction connue sans elle ; la correction est enregistrée sur ce téléphone et utilisée par tous les outils qui lisent une direction, la caméra et les calculateurs compris.',
+      figureEight:
+        'Loin des voitures, des fers à béton et des poteaux métalliques, faites trois lents « 8 » avec le téléphone : cela réveille sa boussole.',
+      chooseReference: 'Choisissez le long de quoi viser :',
+      references: { sun: 'Une ombre', palms: 'Deux palmiers du plan' },
+      sunHow:
+        'Suspendez une ficelle lestée (ou dressez un piquet mis d’aplomb avec Niveau) au soleil. Posez le téléphone à plat au sol le long de son ombre, le bord du haut pointé à l’opposé de la ficelle.',
+      sunNow: (alt: string, az: string) =>
+        `Le soleil est à ${alt}° de haut, vers ${az}° : l’ombre pointe à l’opposé.`,
+      palmsHow:
+        'Placez-vous au premier palmier, tenez le téléphone à plat, et pointez son bord du haut vers le tronc du second.',
+      palmsNone:
+        'Moins de deux palmiers ont une position GPS : utilisez une ombre, ou placez d’abord des palmiers sur le plan.',
+      from: 'Debout au',
+      to: 'Visez le',
+      palmLine: (m: string, deg: string, err: string) =>
+        `À ${m} m l’un de l’autre, vers ${deg}° ; leurs positions GPS laissent jusqu’à ±${err}°.`,
+      hold: 'Restez immobile deux secondes, puis touchez Étalonner.',
+      calibrate: 'Étalonner',
+      forget: 'Oublier l’étalonnage',
+      sunLow:
+        'Le soleil est trop bas pour une ombre nette : attendez, ou utilisez deux palmiers.',
+      sunHigh:
+        'Le soleil est trop haut : l’ombre est trop courte pour viser. Utilisez deux palmiers, ou revenez plus tard dans la journée.',
+      pickPalms: 'Choisissez le palmier où vous êtes et celui que vous visez.',
+      palmsClose: (err: string) =>
+        `Ces palmiers sont trop proches pour leurs positions GPS : la ligne peut être fausse de ±${err}°. Choisissez-en deux plus éloignés, ou utilisez une ombre.`,
+      noReadings:
+        'La boussole n’a pas encore donné assez de mesures : tenez le téléphone à plat un instant de plus.',
+      shaky: (deg: string) =>
+        `La mesure a bougé de ${deg}° : posez le téléphone ou tenez-le plus stable, puis recommencez.`,
+      compassSaved: (deg: string, err: string) =>
+        `Enregistré sur ce téléphone : chaque direction est corrigée de ${deg}° (±${err}°).`,
+      corrected: (raw: string, deg: string) =>
+        `Le téléphone lit ${raw}° ; corrigé de ${deg}°.`,
+      notCalibrated:
+        'Non étalonnée : les directions peuvent être fausses de 10° ou plus. Étalonnez ci-dessous.',
+      stale: (days: string) =>
+        `Étalonnée il y a ${days} jours : vérifiez-la, le téléphone a pu changer.`,
+      savedOn: (date: string, ref: string, err: string) =>
+        `Étalonnée le ${date} (${ref}), ±${err}°.`,
+      toCable: 'Utiliser cette direction dans le calcul de câble',
+      levelSaved: 'Étalonnage du niveau enregistré sur ce téléphone.',
+      levelOn: (date: string) => `Enregistré le ${date}.`,
+    },
     compassNote:
       'L’acier proche fausse la boussole : éloignez-vous des câbles et des véhicules.',
     camTitle: 'Avec la caméra',

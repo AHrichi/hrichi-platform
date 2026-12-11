@@ -122,4 +122,12 @@ describe('AhNumberField', () => {
     expect(aside).not.toBeNull();
     expect(aside?.closest('label')).toBeNull();
   });
+
+  it('reads Arabic digits, the Arabic decimal mark and a typeset minus', async () => {
+    const { fixture, type } = await setup();
+    await type('١٢٫٥');
+    expect(fixture.componentInstance.value()).toBe(12.5);
+    await type('−3,25');
+    expect(fixture.componentInstance.value()).toBe(-3.25);
+  });
 });

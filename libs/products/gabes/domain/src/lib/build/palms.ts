@@ -1,3 +1,4 @@
+import { decimalText } from './numbers';
 import type {
   CourseElement,
   Palm,
@@ -273,7 +274,7 @@ export function parsePullSteps(text: string): PullStep[] | null {
   for (const line of text.split('\n')) {
     const t = line.trim();
     if (!t) continue;
-    const parts = t.split(/[\s;]+/).map((p) => Number(p.replace(',', '.')));
+    const parts = t.split(/[\s;]+/).map((p) => Number(decimalText(p)));
     if (parts.length !== 2 || parts.some((n) => !Number.isFinite(n))) {
       return null;
     }

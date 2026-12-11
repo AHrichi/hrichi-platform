@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  decimalText,
   type FinderAnswers,
   finderMatches,
   ITEM_SHAPES,
@@ -72,7 +73,7 @@ export class LibraryScreen {
 
   protected setDiameter(text: string): void {
     this.diameterText.set(text);
-    const n = Number(text.trim().replace(',', '.'));
+    const n = Number(decimalText(text));
     this.answer({
       diameterMm: text.trim() && Number.isFinite(n) && n > 0 ? n : null,
     });

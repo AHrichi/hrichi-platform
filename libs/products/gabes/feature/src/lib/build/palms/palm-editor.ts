@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import {
+  parseCoordinates,
+  readNumber,
   CROWN_STATES,
   type CrownState,
   PALM_DEFECTS,
@@ -64,12 +66,7 @@ function draftOf(p: Palm | null): PalmDraft {
 }
 
 /** A typed measurement: null when empty, NaN when not a number. */
-function num(t: string): number | null {
-  const s = t.trim().replace(',', '.');
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : Number.NaN;
-}
+const num = readNumber;
 
 /** Adds a palm or changes its measurements; saved as an event. */
 @Component({
@@ -91,6 +88,9 @@ export class PalmEditor {
   protected readonly draft = signal<PalmDraft>(draftOf(null));
   protected readonly bad = signal(false);
   protected readonly locating = signal(false);
+  /** A position typed or pasted, as it was typed. */
+  protected readonly coordsText = signal('');
+  protected readonly coordsBad = signal(false);
 
   protected readonly numbers = [
     ['heightM', 'height'],
@@ -126,6 +126,18 @@ export class PalmEditor {
       ...x,
       defects: on ? [...x.defects, d] : x.defects.filter((y) => y !== d),
     }));
+  }
+
+  /** Any way a position is written; every decimal is kept. */
+  protected typeCoords(text: string): void {
+    this.coordsText.set(text);
+    if (!text.trim()) {
+      this.coordsBad.set(false);
+      return;
+    }
+    const at = parseCoordinates(text);
+    this.coordsBad.set(at === null);
+    if (at) this.patch({ lat: at.lat, lon: at.lon });
   }
 
   protected locate(): void {

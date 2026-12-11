@@ -13,7 +13,7 @@
     #field
     class="exact"
     type="text"
-    inputmode="decimal"
+    [attr.inputmode]="signed() ? 'text' : 'decimal'"
     autocomplete="off"
     dir="ltr"
     [id]="id"

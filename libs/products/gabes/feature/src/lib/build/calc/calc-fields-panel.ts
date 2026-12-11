@@ -98,6 +98,7 @@ let nextId = 0;
                   [min]="f.slider?.min ?? 0"
                   [max]="f.slider?.max ?? 100"
                   [step]="f.slider?.step ?? 1"
+                  [signed]="(f.slider?.min ?? 0) < 0"
                   [errorText]="c.notANumber"
                   [problem]="issue?.text ?? null"
                   [problemTone]="issue?.tone ?? 'error'"

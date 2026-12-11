@@ -43,6 +43,11 @@ export class AhNumberField {
   readonly min = input(0);
   readonly max = input(100);
   readonly step = input(1);
+  /**
+   * The value can be below zero. A phone's decimal keypad has no minus
+   * key, so the field then asks for the full keyboard.
+   */
+  readonly signed = input(false);
   readonly value = model<number | null>(null);
   /**
    * What is wrong with the value given the others (a sag past half the
@@ -113,7 +118,14 @@ export class AhNumberField {
 
 /** A number, null for empty, undefined for text that isn't one. */
 function parse(raw: string): number | null | undefined {
-  const text = raw.trim().replace(',', '.');
+  const text = raw
+    .trim()
+    // Arabic-Indic and Persian digits, the Arabic decimal mark, a typeset minus.
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) =>
+      String(d.charCodeAt(0) & 0xf),
+    )
+    .replace(/[\u066b,]/, '.')
+    .replace(/[\u2212\u2013]/, '-');
   if (text === '') return null;
   if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(text)) return undefined;
   const value = Number(text);
