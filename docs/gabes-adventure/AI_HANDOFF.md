@@ -2,9 +2,7 @@
 
 ## 0. Working branch
 
-`feat/gabes-palm-guide` (2026-12-10), from main after PR #69. It adds the palm trunk estimate, the map under the plan, palms on the plan, the guide, themes and smarter line connections: see section 4, "Palm, map, guide". Merging and deploying wait for the owner's go-ahead.
-
-PR #69 (the site plan) was merged on 2026-12-10 and deployed by main's CI run. Earlier, CI's deploy was skipped while the portfolio shell's Lighthouse check failed; if it is skipped again, deploy Gabes with `pnpm exec nx run product-gabes-ops:deploy` from main.
+No working branch. PR #70 (palm trunk estimate, map, guide, themes, smarter lines: see section 4, "Palm, map, guide") was merged on 2026-12-11 with the owner's go-ahead, past a failing Lighthouse check on the shell, laser tag and Study Track (not Gabes), and deployed by hand from main (Cloudflare version 3ef3c194). CI's deploy job runs only when CI passes: while those Lighthouse budgets fail on GitHub's runners whenever shared libraries change, deploy Gabes with `pnpm exec nx run product-gabes-ops:deploy` from a clean checkout of main.
 
 ## 1. What this is
 
