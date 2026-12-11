@@ -331,6 +331,11 @@ export const BUILD_FR: BuildCopy = {
     digging: 'Creusement près des racines',
     soil: 'Sol',
     position: 'Position',
+    coords: 'Position (à taper ou coller)',
+    coordsHint:
+      'Par exemple 33.881234, 10.098765, ou 33,881234 10,098765, ou un lien de carte. Toutes les décimales sont gardées.',
+    coordsBad:
+      'Ce n’est pas une position : deux nombres, latitude puis longitude.',
     usePosition: 'Utiliser la position du téléphone',
     note: 'Note',
     diameter: (cm: string) => `≈ ${cm} cm de diamètre`,
@@ -430,6 +435,414 @@ export const BUILD_FR: BuildCopy = {
       design: 'Depuis le projet du parcours, avec sa source.',
     },
     notANumber: 'Saisissez un nombre',
+    info: {
+      about: (title: string) => `Qu’est-ce que « ${title} » ?`,
+      close: 'Fermer',
+      less: 'Un de moins',
+      more: 'Un de plus',
+      picks: (label: string) => `Valeurs courantes pour ${label}`,
+      compass: { n: 'N', e: 'E', s: 'S', w: 'O' },
+      terms: 'Mots utilisés ici :',
+    },
+    rope: {
+      label: 'Type de câble',
+      unknown: 'Inconnu',
+      what: 'La composition du câble : 6 torons de 19 ou 36 fils autour d’une âme textile (FC) ou métallique (IWRC). Avec le diamètre, elle donne le poids au mètre.',
+      how: 'Sur l’étiquette du touret et le certificat, par exemple « 6×36 IWRC ». Une âme métallique est plus lourde et plus résistante qu’une âme textile.',
+      estimated: (type: string, mm: string, kg: string) =>
+        `Estimé pour ${type} Ø${mm} mm : ${kg} kg/m (EN 12385-4). La fiche technique prime.`,
+    },
+    notes: {
+      sagShare: (pct: string) => `${pct} % de la portée.`,
+      across: (cm: string) => `≈ ${cm} cm de diamètre.`,
+      throat: (mm: string) => `Gorge a ≈ ${mm} mm.`,
+      eachHole: (one: string, all: string) =>
+        `${one} m³ par trou, ${all} m³ en tout.`,
+    },
+    issues: {
+      'below-own-ground': (max: string) =>
+        `Doit être inférieur à ${max} m (hauteur de l’ancrage haut plus la dénivelée du sol), sinon l’ancrage bas est sous son propre sol.`,
+      'sag-too-deep': (max: string) =>
+        `Doit être inférieure à ${max} m, la moitié de la portée.`,
+      'at-least-one': () => 'Au moins 1.',
+      'weight-unlike-rope': (kg: string) =>
+        `Ce type et ce diamètre pèsent environ ${kg} kg/m : la valeur est-elle au mètre, et non aux 100 m ?`,
+      'feet-on-ground': (max: string) =>
+        `Doit être inférieure à ${max} m, la hauteur de l’ancrage, sinon le pratiquant touche le sol.`,
+      'laid-flat': () =>
+        'Moins haute que large : la poutre est-elle posée à plat exprès ? Sur chant, elle est bien plus résistante.',
+      'ratio-low': (min: string) =>
+        `Tapez 300 pour portée/300, pas 0,003. Sous ${min}, la poutre fléchit beaucoup.`,
+      'high-for-timber': (max: string) =>
+        `Plus de ${max} N/mm² est inhabituel pour du bois : vérifiez la table de classe.`,
+      'e-unusual': (lo: string, hi: string) =>
+        `Le bois fait d’habitude ${lo} à ${hi} N/mm² : vérifiez l’unité (pas des GPa ni des kN/mm²).`,
+      'thin-throat': (leg: string) =>
+        `Une gorge de moins de 3 mm ne compte pas comme porteuse (EN 1993-1-8) : un côté d’au moins ${leg} mm.`,
+      'too-short': (min: string) =>
+        `Plus court que ${min} mm, il ne compte pas comme porteur : le plus grand de 30 mm et 6 gorges.`,
+      'beta-range': (lo: string, hi: string) =>
+        `βw est compris entre ${lo} et ${hi} (EN 1993-1-8, tableau 4.1).`,
+      'fu-unusual': (lo: string, hi: string) =>
+        `L’acier de construction fait d’habitude ${lo} à ${hi} N/mm² : vérifiez l’unité.`,
+      'wc-unusual': (lo: string, hi: string) =>
+        `D’habitude ${lo} à ${hi} : plus d’eau donne un béton plus faible.`,
+      'whole-number': (min: string) => `Un nombre entier, au moins ${min}.`,
+      'turn-back-short': (min: string) =>
+        `Doit dépasser ${min} mm, deux largeurs de semelle, pour placer des serre-câbles.`,
+      'hollow-too-big': (max: string) =>
+        `Doit être inférieur à ${max} cm, le diamètre du tronc lui-même.`,
+      'wider-higher': () =>
+        'Plus épais là-haut qu’à 1 m : est-ce mesuré au bon endroit ?',
+      'attach-above-palm': (max: string) =>
+        `Au plus ${max} m, la hauteur du palmier.`,
+      'lean-too-big': (max: string) =>
+        `Plus de ${max}° : l’estimation ne couvre pas une telle inclinaison. Demandez à un arboriste.`,
+      'deep-footing': (max: string) =>
+        `Plus profond que ${max} m (6 fois sa largeur), c’est inhabituel : vérifiez l’unité.`,
+    },
+    explain: {
+      cable: {
+        span: {
+          what: 'La distance horizontale entre les deux ancrages, en ligne droite.',
+          how: 'Au mètre ou au laser, de tronc à tronc au niveau des ancrages, plus la moitié de la largeur de chaque tronc. Le plan du site peut la mesurer sur la carte.',
+        },
+        high: {
+          what: 'La hauteur de l’ancrage haut au-dessus du sol juste en dessous.',
+          how: 'Au mètre si vous l’atteignez. Sinon, Mesurer → Hauteur : visez le pied du palmier, puis l’ancrage.',
+        },
+        drop: {
+          what: 'De combien l’ancrage bas est plus bas que le haut. C’est cette pente qui fait rouler le pratiquant.',
+          how: 'Mesurez les deux hauteurs d’ancrage et soustrayez-les, en ajoutant la dénivelée du sol ci-dessous.',
+        },
+        groundDrop: {
+          what: 'De combien le sol sous l’ancrage bas est plus bas que sous l’ancrage haut. Négatif s’il est plus haut.',
+          how: 'Avec une ligne de niveau (niveau à eau, laser, ou le téléphone sur une planche droite) d’un pied à l’autre.',
+        },
+        sag: {
+          what: 'De combien le câble descend sous la droite entre les ancrages, le pratiquant à mi-portée. Plus de flèche : moins de traction sur les palmiers, mais un trajet plus bas et plus lent.',
+          how: 'Sur une ligne posée : suspendez une charge d’essai à mi-portée et mesurez depuis une ficelle tendue entre les ancrages. Sur une ligne neuve, c’est un choix : 2 à 5 % de la portée est courant.',
+        },
+        hang: {
+          what: 'Du câble jusqu’aux pieds du pratiquant : poulie, longe et pratiquant ensemble.',
+          how: 'Suspendez une personne en harnais à la poulie et mesurez du haut du câble aux semelles.',
+        },
+        bearing: {
+          what: 'La direction à la boussole de l’ancrage haut vers le bas. Elle dit dans quel sens chaque palmier est tiré.',
+          how: 'À l’ancrage haut, pointez la boussole du téléphone vers le bas et lisez les degrés : 0 nord, 90 est.',
+        },
+        diameter: {
+          what: 'Le diamètre nominal du câble, comme sur le touret. Avec le type de câble ci-dessus, il donne le poids.',
+          how: 'Sur l’étiquette, ou au pied à coulisse sur les points les plus larges (sommet à sommet), jamais sur les plats.',
+        },
+        weight: {
+          what: 'Le poids d’un mètre de câble. Le poids propre du câble s’ajoute à la traction.',
+          how: 'Sur la fiche technique en kg/m (certaines donnent des kg/100 m : divisez par 100). Choisissez le type et le diamètre, et l’app l’estime.',
+        },
+        mbl: {
+          what: 'Charge de rupture minimale : la charge à laquelle ce câble est certifié rompre, au minimum. Pas une charge de travail.',
+          how: 'Sur le certificat ou la fiche technique, en kN (1 tonne ≈ 9,81 kN). L’app ne la remplit jamais.',
+        },
+        ea: {
+          what: 'La difficulté à allonger le câble. Un câble plus souple fléchit plus sous le pratiquant.',
+          how: 'Sur la fiche technique, si elle la donne. Vide : le câble est pris comme inextensible, ce qui surestime un peu la traction.',
+        },
+        rider: {
+          what: 'Le pratiquant le plus lourd admis, avec harnais, casque et poulie.',
+          how: 'D’après le règlement du parcours (poids maximal), plus environ 5 kg d’équipement.',
+        },
+        dynamic: {
+          what: 'De combien un pratiquant en mouvement tire plus qu’immobile : chocs, freinage, rebonds. 1 : rien de plus.',
+          how: 'D’après la conception ou la norme suivie. L’app n’a pas de valeur à elle.',
+        },
+        required: {
+          what: 'Le plus petit coefficient de sécurité accepté : charge de rupture divisée par la plus grande traction.',
+          how: 'D’après la conception ou la norme. Laissez vide s’il n’y en a pas.',
+        },
+      },
+      palm: {
+        circBase: {
+          what: 'Le tour du tronc à environ 1 m du sol. L’app en déduit le diamètre.',
+          how: 'Passez un mètre ruban souple, à plat, autour du tronc à 1 m, bien serré, sur les anciennes bases de palmes.',
+        },
+        circAttach: {
+          what: 'Le tour du tronc là où le câble ou la plateforme est fixé. Les palmiers peuvent y être plus minces.',
+          how: 'Au mètre ruban depuis une échelle ou la plateforme. Laissez vide si le tronc est aussi épais.',
+        },
+        attach: {
+          what: 'La hauteur de fixation du câble ou de la plateforme sur le tronc.',
+          how: 'Au mètre depuis le sol, ou Mesurer → Hauteur avec le téléphone.',
+        },
+        hollow: {
+          what: 'La largeur d’une cavité ou d’une pourriture dans le tronc. Une cavité fait vite perdre de la résistance.',
+          how: 'Frappez au maillet et écoutez un son sourd ; un petit perçage de contrôle montre sa taille. 0 si sain.',
+        },
+        lean: {
+          what: 'L’inclinaison du tronc par rapport à la verticale. Un palmier penché est tiré plus fort par sa propre couronne.',
+          how: 'Mesurer → Niveau : tenez le téléphone contre le tronc, dans le sens de l’inclinaison, et lisez l’angle.',
+        },
+        height: {
+          what: 'La hauteur du palmier jusqu’à la base de la couronne.',
+          how: 'Mesurer → Hauteur : visez le pied, puis la base de la couronne.',
+        },
+        strength: {
+          what: 'La résistance en flexion du stipe vivant de cette espèce.',
+          how: 'D’un essai ou d’une étude publiée, avec sa source. L’app n’en fournit jamais.',
+        },
+        gamma: {
+          what: 'De combien rester sous la résistance : elle est divisée par ce coefficient.',
+          how: 'D’après la conception ou l’ingénieur.',
+        },
+        pull: {
+          what: 'La traction latérale de tous les câbles sur ce palmier, à la fixation.',
+          how: 'Enregistrée depuis le calcul de câble, ou tapée. Laissez vide pour voir la capacité seule.',
+        },
+        down: {
+          what: 'La traction vers le bas des câbles : ils tirent vers le bas autant que de côté.',
+          how: 'Enregistrée depuis le calcul de câble.',
+        },
+        crown: {
+          what: 'Le poids de la couronne de palmes au sommet.',
+          how: 'D’une étude de l’espèce, avec sa source. Vide s’il n’est pas compté.',
+        },
+        wind: {
+          what: 'La poussée latérale du vent sur la couronne.',
+          how: 'D’après le cas de vent de la conception. Elle s’ajoute à la traction des câbles.',
+        },
+      },
+      clips: {
+        turnBack: {
+          what: 'La longueur de câble repliée autour de la cosse et tenue par les serre-câbles.',
+          how: 'Dans le tableau du fabricant pour ce diamètre de câble.',
+        },
+        count: {
+          what: 'Le nombre de serre-câbles nécessaires à la terminaison.',
+          how: 'Dans le tableau du fabricant pour ce diamètre : jamais moins.',
+        },
+        saddle: {
+          what: 'La largeur de la semelle du serre-câble, la pièce forgée posée sur le brin porteur.',
+          how: 'Mesurez le serre-câble le long du câble, ou lisez-la sur la notice.',
+        },
+      },
+      timber: {
+        span: {
+          what: 'La distance libre franchie par la poutre entre ses appuis.',
+          how: 'Au mètre, de la face d’un appui à la face de l’autre.',
+        },
+        width: {
+          what: 'L’épaisseur de la poutre, en travers.',
+          how: 'Mesurez la vraie pièce : les sections rabotées sont plus petites que leur nom (un « 50 » fait souvent 45 mm).',
+        },
+        depth: {
+          what: 'La hauteur de la poutre, sur chant. C’est elle qui compte le plus : deux fois plus haute, 4 fois plus résistante et 8 fois plus raide.',
+          how: 'Mesurez la vraie pièce, debout comme elle sera posée.',
+        },
+        spacing: {
+          what: 'La largeur de plancher portée par chaque poutre : d’habitude l’entraxe.',
+          how: 'Du milieu d’une poutre au milieu de la suivante.',
+        },
+        allowable: {
+          what: 'La contrainte de flexion admise pour ce bois, selon sa classe de résistance.',
+          how: 'Dans la table de classe (par exemple C24, EN 338) avec les coefficients de la conception.',
+        },
+        shear: {
+          what: 'La contrainte de cisaillement admise pour ce bois. Les poutres courtes et très chargées cèdent en cisaillement près des appuis.',
+          how: 'Dans la même table de classe. Laissez vide pour ne pas faire cette vérification.',
+        },
+        e: {
+          what: 'La raideur du bois. Elle fixe la flèche de la poutre.',
+          how: 'Dans la table de classe, en N/mm² (C24 : environ 11 000).',
+        },
+        areaLoad: {
+          what: 'La charge sur chaque mètre carré de plancher : personnes et tout ce qui s’y trouve.',
+          how: 'D’après la conception ou la norme, en kN/m².',
+        },
+        point: {
+          what: 'Une charge unique à mi-portée, comme une personne immobile.',
+          how: 'D’après la conception. Laissez vide s’il n’y en a pas.',
+        },
+        ratio: {
+          what: 'De combien la poutre peut fléchir : la portée divisée par ce nombre. 300 laisse une poutre de 3 m fléchir de 10 mm.',
+          how: 'D’après la conception : 200 à 400 est courant.',
+        },
+      },
+      weld: {
+        leg: {
+          what: 'La taille du cordon d’angle : la longueur de son côté sur chaque tôle.',
+          how: 'Avec une jauge de soudure d’angle, sur le cordon fini.',
+        },
+        length: {
+          what: 'La longueur de cordon qui porte la charge.',
+          how: 'Au mètre le long du cordon, sans les cratères de début et de fin.',
+        },
+        fu: {
+          what: 'La résistance à la traction de l’acier le plus faible assemblé.',
+          how: 'Sur le certificat ou selon la nuance (S235 : 360, S355 : 470 N/mm²).',
+        },
+        betaW: {
+          what: 'Un coefficient selon la nuance d’acier, qui ajuste la résistance du cordon.',
+          how: 'EN 1993-1-8, tableau 4.1 : touchez la nuance de votre acier ci-dessous.',
+        },
+        gamma: {
+          what: 'Un coefficient de sécurité pour les soudures : la résistance est divisée par lui.',
+          how: 'L’EN 1993-1-8 recommande 1,25 ; l’annexe nationale peut différer.',
+        },
+        load: {
+          what: 'La force que ce cordon doit porter.',
+          how: 'D’après ce qu’il tient, par exemple la traction d’un ancrage de câble.',
+        },
+      },
+      concrete: {
+        count: {
+          what: 'Le nombre de massifs de cette taille.',
+          how: 'D’après le plan.',
+        },
+        size: {
+          what: 'Le diamètre d’un trou rond, ou le côté d’un trou carré.',
+          how: 'Au mètre, en travers du trou, en haut.',
+        },
+        depth: {
+          what: 'La profondeur de chaque massif.',
+          how: 'Au mètre, du sol au fond du trou.',
+        },
+        extra: {
+          what: 'Un supplément de béton pour les pertes, les trous irréguliers et les chutes.',
+          how: '5 à 15 % est habituel.',
+        },
+        bag: {
+          what: 'Le poids d’un sac de ciment.',
+          how: 'Imprimé sur le sac.',
+        },
+        cement: {
+          what: 'Le dosage en volume, en parts : 1 : 2 : 3, c’est une part de ciment, deux de sable, trois de gravier.',
+          how: 'D’après la formule du béton ou le fabricant du ciment.',
+        },
+        sand: {
+          what: 'Les parts de sable du mélange, en volume.',
+          how: 'D’après la formule du béton.',
+        },
+        gravel: {
+          what: 'Les parts de gravier du mélange, en volume.',
+          how: 'D’après la formule du béton.',
+        },
+        water: {
+          what: 'Le poids d’eau sur le poids de ciment. Moins d’eau : béton plus résistant, mais plus dur à mettre en œuvre.',
+          how: 'D’après la formule du béton ; 0,45 à 0,55 est habituel.',
+        },
+      },
+      cuts: {
+        stock: {
+          what: 'La longueur des barres ou planches achetées.',
+          how: 'Chez le fournisseur : 3 m, 4,8 m et 6 m sont courants.',
+        },
+        kerf: {
+          what: 'La largeur que la lame transforme en sciure à chaque coupe.',
+          how: 'Mesurez une fente de coupe, ou prenez l’épaisseur de la lame (2 à 4 mm).',
+        },
+      },
+    },
+    terms: {
+      mbl: {
+        word: 'CRM',
+        title: 'Charge de rupture minimale',
+        what: 'La charge à laquelle un câble neuf de ce type est certifié rompre, au minimum. On n’en approche jamais : le coefficient de sécurité garde la traction bien en dessous.',
+      },
+      ea: {
+        word: 'EA',
+        title: 'Rigidité axiale',
+        what: 'La section d’acier (A) fois son module d’élasticité (E). Plus elle est grande, moins le câble s’allonge sous un pratiquant.',
+      },
+      dynamic: {
+        word: 'k',
+        title: 'Coefficient dynamique',
+        what: 'Un multiplicateur du poids du pratiquant pour la traction en plus due au mouvement. 1,5 : un pratiquant en mouvement tire 50 % de plus qu’immobile.',
+      },
+      safety: {
+        word: 'CS',
+        title: 'Coefficient de sécurité',
+        what: 'La résistance divisée par la plus grande charge. Un coefficient de 5 : la rupture viendrait à cinq fois la pire traction trouvée.',
+      },
+      pretension: {
+        word: 'T₀',
+        title: 'Prétension',
+        what: 'La traction à mettre dans le câble vide au réglage, pour qu’il ait la flèche prévue une fois le pratiquant dessus.',
+      },
+      sagRatio: {
+        word: 'f/L',
+        title: 'Flèche sur portée',
+        what: 'La flèche divisée par la portée. Au-delà de 1/8, le modèle de câble simple utilisé ici est moins précis.',
+      },
+      thimble: {
+        word: 'Cosse',
+        title: 'Cosse',
+        what: 'L’œil métallique à gorge autour duquel le câble est plié dans une boucle, pour ne pas le plier trop serré ni l’user.',
+      },
+      sectionModulus: {
+        word: 'W',
+        title: 'Module de section',
+        what: 'La capacité d’une forme à résister à la flexion. Pour un rectangle : largeur × hauteur² ÷ 6. La contrainte est le moment divisé par W.',
+      },
+      allowable: {
+        word: 'σ',
+        title: 'Contrainte admissible',
+        what: 'La plus grande contrainte que le matériau peut prendre dans la conception, coefficients de sécurité compris.',
+      },
+      modulusE: {
+        word: 'E',
+        title: 'Module d’élasticité',
+        what: 'La raideur d’un matériau : combien peu il s’allonge ou fléchit sous contrainte. Le bois est environ 20 fois moins raide que l’acier.',
+      },
+      deflection: {
+        word: 'L/300',
+        title: 'Limite de flèche',
+        what: 'De combien une poutre peut fléchir sous charge : la portée divisée par un nombre. L/300 sur une poutre de 3 m, c’est 10 mm.',
+      },
+      shearStress: {
+        word: 'τ',
+        title: 'Contrainte de cisaillement',
+        what: 'La contrainte de glissement en travers de la poutre, maximale aux appuis. Dans un rectangle, elle culmine à 1,5 × l’effort ÷ la section.',
+      },
+      throat: {
+        word: 'a',
+        title: 'Gorge',
+        what: 'La partie la plus mince d’un cordon d’angle, de la racine à la surface : environ 0,7 × le côté. La résistance du cordon se calcule sur elle.',
+      },
+      fu: {
+        word: 'fu',
+        title: 'Résistance à la traction',
+        what: 'La contrainte à laquelle l’acier rompt en traction. Un cordon se vérifie avec la plus faible des pièces assemblées.',
+      },
+      betaW: {
+        word: 'βw',
+        title: 'Facteur de corrélation βw',
+        what: 'Un facteur de l’EN 1993-1-8 qui accorde la résistance du cordon à l’acier : 0,8 pour S235 jusqu’à 1,0 pour S420 et plus.',
+      },
+      gammaM2: {
+        word: 'γM2',
+        title: 'Coefficient partiel γM2',
+        what: 'Un coefficient de sécurité qui divise la résistance du cordon. L’EN 1993-1-8 recommande 1,25.',
+      },
+      mix: {
+        word: '1:2:3',
+        title: 'Dosage',
+        what: 'Les parts de ciment, sable et gravier en volume. Un mélange sec se tasse une fois mouillé : l’app compte 1,54 m³ de mélange sec par m³ de béton.',
+      },
+      wc: {
+        word: 'E/C',
+        title: 'Rapport eau/ciment',
+        what: 'Le poids d’eau sur le poids de ciment. 0,5, c’est 25 litres d’eau pour un sac de 50 kg.',
+      },
+      kerf: {
+        word: 'Trait de scie',
+        title: 'Trait de scie',
+        what: 'La largeur que la lame enlève à chaque coupe. Chaque coupe mange un peu de la barre.',
+      },
+      offcut: {
+        word: 'Chute',
+        title: 'Chute',
+        what: 'Ce qui reste d’une barre après sa dernière coupe. Les longues peuvent retourner au stock.',
+      },
+    },
     values: 'Valeurs',
     how: 'Comment c’est calculé',
     results: 'Résultats',
@@ -439,6 +852,8 @@ export const BUILD_FR: BuildCopy = {
     saveCalc: 'Enregistrer sur un élément',
     calcSaved: 'Enregistré sur l’élément.',
     advice: 'Proposer des solutions',
+    bearingFromPhone: 'Direction prise à la boussole étalonnée du téléphone.',
+    bearingWithPhone: 'Prendre la direction à la boussole du téléphone →',
     fromLibrary: 'Câble de la bibliothèque',
     filled: (fields: string) => `Rempli depuis la bibliothèque : ${fields}.`,
     notInLibrary:
@@ -482,6 +897,7 @@ export const BUILD_FR: BuildCopy = {
         sag: 'Flèche, pratiquant au milieu',
         hang: 'Du câble aux pieds du pratiquant',
         bearing: 'Direction, ancrage haut vers bas',
+        diameter: 'Diamètre du câble',
         weight: 'Poids du câble',
         mbl: 'Charge de rupture minimale',
         ea: 'Rigidité axiale EA',
@@ -500,6 +916,7 @@ export const BUILD_FR: BuildCopy = {
         depth: 'Hauteur',
         spacing: 'Largeur de plancher par poutre',
         allowable: 'Contrainte de flexion admissible',
+        shear: 'Contrainte de cisaillement admissible',
         e: 'Module d’élasticité',
         areaLoad: 'Charge au sol',
         point: 'Charge ponctuelle au milieu',
@@ -561,6 +978,7 @@ export const BUILD_FR: BuildCopy = {
         allowable: 'Selon la classe du bois.',
         e: 'Selon la classe du bois.',
         point: 'Laissez vide s’il n’y en a pas.',
+        shear: 'Laissez vide pour ne pas vérifier le cisaillement.',
         ratio: 'Par exemple 300 pour portée/300, si le projet le dit.',
       },
       weld: {
@@ -594,10 +1012,12 @@ export const BUILD_FR: BuildCopy = {
         factor: 'Coefficient de sécurité',
         clearance: 'Garde au sol minimale',
         length: 'Longueur de câble',
+        total: 'Poids total du câble',
         pretension: 'Prétension à régler',
         sagRatio: 'Flèche / portée',
       },
       kgf: (kgf: string) => `≈ ${kgf} kgf`,
+      totalHint: (kgm: string, m: string) => `${kgm} kg/m × ${m} m`,
       at: (m: string) => `à ${m} m du palmier haut`,
       required: (factor: string) => `le projet demande ${factor}`,
       verdictOk:
@@ -696,8 +1116,10 @@ export const BUILD_FR: BuildCopy = {
         deflection: 'Flèche',
         moment: 'Moment fléchissant',
         shear: 'Effort tranchant à l’appui',
+        shearStress: 'Contrainte de cisaillement',
       },
       ofAllowable: (pct: string) => `${pct} % de l’admissible`,
+      shearNotChecked: 'Non vérifié : pas de cisaillement admissible saisi.',
       limit: (mm: string) => `limite ${mm} mm`,
       ok: 'Dans les deux limites.',
       notOk:
@@ -709,6 +1131,7 @@ export const BUILD_FR: BuildCopy = {
         modulus: 'Module de section',
         stress: 'Contrainte de flexion',
         deflection: 'Flèche face à sa limite',
+        shear: 'Contrainte de cisaillement aux appuis',
       },
     },
     weld: {
@@ -721,6 +1144,8 @@ export const BUILD_FR: BuildCopy = {
       notOk: (kn: string) =>
         `Moins que la charge de ${kn} kN : une soudure plus longue ou plus forte.`,
       noLoad: 'Saisissez la charge pour la comparer à la résistance.',
+      notCounted:
+        'L’EN 1993-1-8 ne compte pas un cordon aussi mince ou aussi court comme porteur : voyez les valeurs signalées.',
       bad: 'Chaque valeur doit être supérieure à 0.',
       steps: {
         throat: 'Gorge, la partie la plus mince',
@@ -1081,6 +1506,53 @@ export const BUILD_FR: BuildCopy = {
       `Hauteur ≈ ${m} m (± ${error} m)`,
     heading: (deg: string, point: string) => `${deg}° ${point}`,
     noCompass: 'Ce téléphone ne donne pas de cap.',
+    cal: {
+      title: 'Étalonner la boussole',
+      lead: 'La boussole d’un téléphone se trompe souvent de 5 à 15°, et autrement sur chaque téléphone. Étalonnez-la une fois sur une direction connue sans elle ; la correction est enregistrée sur ce téléphone et utilisée par tous les outils qui lisent une direction, la caméra et les calculateurs compris.',
+      figureEight:
+        'Loin des voitures, des fers à béton et des poteaux métalliques, faites trois lents « 8 » avec le téléphone : cela réveille sa boussole.',
+      chooseReference: 'Choisissez le long de quoi viser :',
+      references: { sun: 'Une ombre', palms: 'Deux palmiers du plan' },
+      sunHow:
+        'Suspendez une ficelle lestée (ou dressez un piquet mis d’aplomb avec Niveau) au soleil. Posez le téléphone à plat au sol le long de son ombre, le bord du haut pointé à l’opposé de la ficelle.',
+      sunNow: (alt: string, az: string) =>
+        `Le soleil est à ${alt}° de haut, vers ${az}° : l’ombre pointe à l’opposé.`,
+      palmsHow:
+        'Placez-vous au premier palmier, tenez le téléphone à plat, et pointez son bord du haut vers le tronc du second.',
+      palmsNone:
+        'Moins de deux palmiers ont une position GPS : utilisez une ombre, ou placez d’abord des palmiers sur le plan.',
+      from: 'Debout au',
+      to: 'Visez le',
+      palmLine: (m: string, deg: string, err: string) =>
+        `À ${m} m l’un de l’autre, vers ${deg}° ; leurs positions GPS laissent jusqu’à ±${err}°.`,
+      hold: 'Restez immobile deux secondes, puis touchez Étalonner.',
+      calibrate: 'Étalonner',
+      forget: 'Oublier l’étalonnage',
+      sunLow:
+        'Le soleil est trop bas pour une ombre nette : attendez, ou utilisez deux palmiers.',
+      sunHigh:
+        'Le soleil est trop haut : l’ombre est trop courte pour viser. Utilisez deux palmiers, ou revenez plus tard dans la journée.',
+      pickPalms: 'Choisissez le palmier où vous êtes et celui que vous visez.',
+      palmsClose: (err: string) =>
+        `Ces palmiers sont trop proches pour leurs positions GPS : la ligne peut être fausse de ±${err}°. Choisissez-en deux plus éloignés, ou utilisez une ombre.`,
+      noReadings:
+        'La boussole n’a pas encore donné assez de mesures : tenez le téléphone à plat un instant de plus.',
+      shaky: (deg: string) =>
+        `La mesure a bougé de ${deg}° : posez le téléphone ou tenez-le plus stable, puis recommencez.`,
+      compassSaved: (deg: string, err: string) =>
+        `Enregistré sur ce téléphone : chaque direction est corrigée de ${deg}° (±${err}°).`,
+      corrected: (raw: string, deg: string) =>
+        `Le téléphone lit ${raw}° ; corrigé de ${deg}°.`,
+      notCalibrated:
+        'Non étalonnée : les directions peuvent être fausses de 10° ou plus. Étalonnez ci-dessous.',
+      stale: (days: string) =>
+        `Étalonnée il y a ${days} jours : vérifiez-la, le téléphone a pu changer.`,
+      savedOn: (date: string, ref: string, err: string) =>
+        `Étalonnée le ${date} (${ref}), ±${err}°.`,
+      toCable: 'Utiliser cette direction dans le calcul de câble',
+      levelSaved: 'Étalonnage du niveau enregistré sur ce téléphone.',
+      levelOn: (date: string) => `Enregistré le ${date}.`,
+    },
     compassNote:
       'L’acier proche fausse la boussole : éloignez-vous des câbles et des véhicules.',
     camTitle: 'Avec la caméra',

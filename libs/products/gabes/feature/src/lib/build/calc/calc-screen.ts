@@ -2,18 +2,32 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  parseCutLine,
   type AdviceContext,
   type AdviceOption,
   beam,
   type CableInputs,
   cableInputProblems,
+  cableIssues,
   calculateCable,
+  clipIssues,
+  concreteIssues,
+  type InputIssues,
+  palmIssues,
+  ROPE_TYPES,
+  type RopeConstruction,
+  ropeConstructionOf,
+  ropeWeightKgPerM,
+  timberIssues,
+  weldIssues,
   type CalculatorId,
   clipPositions,
   concrete,
@@ -64,7 +78,12 @@ import {
   WELD_FIELDS,
   type WeldKey,
 } from './calc-fields';
-import { CalcFieldsPanel } from './calc-fields-panel';
+import {
+  CalcFieldsPanel,
+  type FieldExplain,
+  type FieldIssue,
+} from './calc-fields-panel';
+import { InfoTip } from './info/info-tip';
 import { BeamDiagram } from './diagrams/beam-diagram';
 import { CableDiagram } from './diagrams/cable-diagram';
 import { ClipDiagram } from './diagrams/clip-diagram';
@@ -114,6 +133,37 @@ export interface Verdict {
   readonly details?: readonly string[];
 }
 
+/** The words each calculator explains, in its "How it's worked out". */
+const TERMS = {
+  cable: ['mbl', 'ea', 'dynamic', 'safety', 'pretension', 'sagRatio'],
+  palm: ['sectionModulus', 'safety'],
+  clips: ['thimble'],
+  timber: [
+    'sectionModulus',
+    'allowable',
+    'modulusE',
+    'deflection',
+    'shearStress',
+  ],
+  weld: ['throat', 'fu', 'betaW', 'gammaM2'],
+  concrete: ['mix', 'wc'],
+  cuts: ['kerf', 'offcut'],
+  units: [],
+} as const;
+
+const ROPE_STORE = 'gabes.build.calc.rope';
+
+function loadRope(): RopeConstruction | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(ROPE_STORE);
+    return ROPE_TYPES.some((t) => t.id === raw)
+      ? (raw as RopeConstruction)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 const limits = (fields: readonly FieldDef<string>[], key: string) => {
   const s = fields.find((f) => f.key === key)?.slider;
   return { min: s?.min ?? 0, max: s?.max ?? 100 };
@@ -141,7 +191,9 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
     ClipDiagram,
     CutDiagram,
     FootingDiagram,
+    InfoTip,
     PalmDiagram,
+    RouterLink,
     WeldDiagram,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -220,6 +272,128 @@ export class CalcScreen {
 
   protected readonly labels = computed(() => this.i18n.t().calc.labels);
   protected readonly hints = computed(() => this.i18n.t().calc.hints);
+  /** Each value's ⓘ: what it is and how to get it. */
+  protected readonly explain = computed(
+    () =>
+      (
+        this.i18n.t().calc.explain as Record<
+          string,
+          Record<string, FieldExplain>
+        >
+      )[this.tab()] ?? {},
+  );
+  /** The words the open calculator uses, each with its ⓘ. */
+  protected readonly terms = computed(() => {
+    const all = this.i18n.t().calc.terms;
+    return TERMS[this.tab()].map((id) => ({ id, ...all[id] }));
+  });
+
+  /** The construction of the cable, for the weight estimate ('' unknown). */
+  protected readonly rope = signal<RopeConstruction | null>(loadRope());
+  protected readonly ropeTypes = ROPE_TYPES;
+  /** The weight the app last estimated, so a typed one is never replaced. */
+  private readonly autoWeight = signal<number | null>(null);
+  protected readonly ropeEstimate = computed(() => {
+    const rope = this.rope();
+    const d = this.cableForm.values().diameter;
+    return rope && d !== null ? ropeWeightKgPerM(rope, d) : null;
+  });
+
+  /** Checks between the open calculator's values (input-rules.ts). */
+  protected readonly issues = computed<Readonly<Record<string, FieldIssue>>>(
+    () => {
+      const raw = this.rawIssues();
+      const copy = this.i18n.t().calc.issues as Record<
+        string,
+        (...args: string[]) => string
+      >;
+      const fmt = (v: number) => this.n(v, Number.isInteger(v) ? 0 : 2);
+      return Object.fromEntries(
+        Object.entries(raw).map(([key, issue]) => [
+          key,
+          {
+            text: copy[issue.id](...issue.args.map(fmt)),
+            tone: issue.severity,
+          },
+        ]),
+      );
+    },
+  );
+  private readonly rawIssues = computed<InputIssues>(() => {
+    switch (this.tab()) {
+      case 'cable':
+        return cableIssues(this.cableForm.values(), {
+          construction: this.rope(),
+          diameterMm: this.cableForm.values().diameter,
+        });
+      case 'clips':
+        return clipIssues(this.clipForm.values());
+      case 'timber':
+        return timberIssues(this.timberForm.values());
+      case 'weld':
+        return weldIssues(this.weldForm.values());
+      case 'concrete':
+        return concreteIssues(this.concreteForm.values());
+      case 'palm':
+        return palmIssues(this.palmForm.values());
+      default:
+        return {};
+    }
+  });
+
+  /** Worked out from what's given, under the value it explains. */
+  protected readonly notes = computed<Readonly<Record<string, string>>>(() => {
+    const c = this.i18n.t().calc;
+    const out: Record<string, string> = {};
+    switch (this.tab()) {
+      case 'cable': {
+        const { span, sag, weight } = this.cableForm.values();
+        if (span && sag !== null) {
+          out['sag'] = c.notes.sagShare(this.n((sag / span) * 100, 1));
+        }
+        const est = this.ropeEstimate();
+        const rope = ROPE_TYPES.find((t) => t.id === this.rope());
+        const d = this.cableForm.values().diameter;
+        if (est !== null && rope && d !== null) {
+          const text = c.rope.estimated(
+            rope.name,
+            this.n(d, Number.isInteger(d) ? 0 : 1),
+            this.n(est, 3),
+          );
+          out[weight === this.autoWeight() ? 'weight' : 'diameter'] = text;
+        }
+        break;
+      }
+      case 'palm': {
+        const { circBase, circAttach } = this.palmForm.values();
+        if (circBase)
+          out['circBase'] = c.notes.across(this.n(circBase / Math.PI, 1));
+        if (circAttach)
+          out['circAttach'] = c.notes.across(this.n(circAttach / Math.PI, 1));
+        break;
+      }
+      case 'weld': {
+        const { leg } = this.weldForm.values();
+        if (leg) out['leg'] = c.notes.throat(this.n(leg * Math.SQRT1_2, 1));
+        break;
+      }
+      case 'concrete': {
+        const { size, depth, count } = this.concreteForm.values();
+        if (size && depth) {
+          const one =
+            this.shape() === 'round'
+              ? (Math.PI * size * size * depth) / 4
+              : size * size * depth;
+          out['depth'] = c.notes.eachHole(
+            this.n(one, 3),
+            this.n(one * (count ?? 1), 3),
+          );
+        }
+        break;
+      }
+    }
+    return out;
+  });
 
   protected readonly missing = computed(() => {
     const form = this.form();
@@ -232,6 +406,28 @@ export class CalcScreen {
   });
 
   constructor() {
+    // The rope type and diameter give the weight, until one is typed.
+    effect(() => {
+      const est = this.ropeEstimate();
+      if (est === null) return;
+      const value = Math.round(est * 1000) / 1000;
+      untracked(() => {
+        const typed = this.cableForm.values().weight;
+        if (typed === null || typed === this.autoWeight()) {
+          this.autoWeight.set(value);
+          this.cableForm.set('weight', value);
+        }
+      });
+    });
+    effect(() => {
+      const rope = this.rope();
+      try {
+        if (rope) globalThis.localStorage?.setItem(ROPE_STORE, rope);
+        else globalThis.localStorage?.removeItem(ROPE_STORE);
+      } catch {
+        // Private mode: the choice lasts this visit.
+      }
+    });
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     // A palm's page opens its trunk estimate.
     const palm = query.get('palm');
@@ -245,6 +441,14 @@ export class CalcScreen {
     if (Number.isFinite(span) && span >= min && span <= max) {
       this.cableForm.patch({ span });
       this.tab.set('cable');
+    }
+    // The calibrated compass's direction, from Measure: never typed.
+    const raw = query.get('bearing');
+    const bearing = raw === null ? Number.NaN : Number(raw);
+    if (Number.isFinite(bearing) && bearing >= 0 && bearing < 360) {
+      this.cableForm.patch({ bearing: Math.round(bearing) });
+      this.tab.set('cable');
+      this.libraryNote.set(this.i18n.t().calc.bearingFromPhone);
     }
   }
 
@@ -279,10 +483,15 @@ export class CalcScreen {
     }
     const weight = specNumber(item.specs, 'weightKgPerM');
     const mbl = specNumber(item.specs, 'mblKn');
+    const diameter = specNumber(item.specs, 'diameterMm');
+    const rope = ropeConstructionOf(item.specs.construction ?? '');
+    if (weight !== null) this.autoWeight.set(null);
     this.cableForm.patch({
       ...(weight === null ? {} : { weight }),
       ...(mbl === null ? {} : { mbl }),
+      ...(diameter === null ? {} : { diameter }),
     });
+    if (rope) this.rope.set(rope);
     const filled = [
       weight === null ? '' : c.labels.cable.weight,
       mbl === null ? '' : c.labels.cable.mbl,
@@ -401,6 +610,7 @@ export class CalcScreen {
       allowableMpa: f.get('allowable'),
       eMpa: f.get('e'),
       deflectionRatio: f.get('ratio'),
+      allowableShearMpa: f.get('shear', 0),
     });
   });
 
@@ -440,11 +650,13 @@ export class CalcScreen {
     for (const line of this.pieces().split('\n')) {
       const t = line.trim();
       if (!t) continue;
-      const [len, count, ...label] = t.split(/[,;\s]+/);
-      const lengthMm = Number((len ?? '').replace(',', '.'));
-      const n = Number(count ?? '');
-      if (!(lengthMm > 0) || !Number.isInteger(n) || n < 1) return null;
-      pieces.push({ lengthMm, count: n, label: label.join(' ') || len || '' });
+      const piece = parseCutLine(t);
+      if (!piece) return null;
+      pieces.push({
+        lengthMm: piece.lengthMm,
+        count: piece.count,
+        label: piece.label || String(piece.lengthMm),
+      });
     }
     return cutList(f.get('stock'), f.get('kerf', 0), pieces);
   });
@@ -632,6 +844,9 @@ export class CalcScreen {
         if (r === null) return { tone: 'bad', text: c.weld.bad };
         if (!r) return null;
         const load = this.weldForm.values().load;
+        // EN 1993-1-8 doesn't count a weld this thin or short at all.
+        if (r.problems.length > 0)
+          return { tone: 'bad', text: c.weld.notCounted };
         if (load === null) return { tone: 'warn', text: c.weld.noLoad };
         return r.resistanceKn >= load
           ? { tone: 'ok', text: c.weld.ok(this.n(load, 1)) }
@@ -703,6 +918,15 @@ export class CalcScreen {
               : 'default') as MetricCardVariant,
           },
           { label: m.length, value: this.n(r.lengthM), unit: 'm' },
+          {
+            label: m.total,
+            value: this.n(r.lengthM * (this.cableForm.values().weight ?? 0), 1),
+            unit: 'kg',
+            hint: c.cable.totalHint(
+              this.n(this.cableForm.values().weight ?? 0, 3),
+              this.n(r.lengthM),
+            ),
+          },
           { label: m.pretension, value: this.n(r.preTensionKn), unit: 'kN' },
           {
             label: m.sagRatio,
@@ -784,6 +1008,18 @@ export class CalcScreen {
             variant: (r.deflectionMm > r.deflectionLimitMm
               ? 'danger'
               : 'success') as MetricCardVariant,
+          },
+          {
+            label: m.shearStress,
+            value: this.n(r.shearMpa, 2),
+            unit: 'N/mm²',
+            hint:
+              r.shearShare === null
+                ? c.timber.shearNotChecked
+                : c.timber.ofAllowable(this.n(r.shearShare * 100, 0)),
+            variant: (r.shearShare !== null && r.shearShare > 1
+              ? 'danger'
+              : 'default') as MetricCardVariant,
           },
           { label: m.moment, value: this.n(r.momentKnm), unit: 'kN·m' },
           { label: m.shear, value: this.n(r.shearKn), unit: 'kN' },
@@ -927,7 +1163,9 @@ export class CalcScreen {
         const f = this.clipForm.values();
         const ok = f.turnBack !== null && f.saddle !== null && f.count !== null;
         const first = ok ? (f.saddle as number) / 2 : null;
-        const last = ok ? (f.turnBack as number) - (f.saddle as number) : null;
+        const last = ok
+          ? (f.turnBack as number) - 1.5 * (f.saddle as number)
+          : null;
         return [
           {
             label: s.first,
@@ -940,8 +1178,8 @@ export class CalcScreen {
             label: s.last,
             math:
               last === null
-                ? 'xₙ = turn-back − saddle'
-                : `xₙ = ${n(f.turnBack as number, 0)} − ${n(f.saddle as number, 0)} = ${n(last, 0)} mm`,
+                ? 'xₙ = turn-back − 1.5 × saddle'
+                : `xₙ = ${n(f.turnBack as number, 0)} − 1.5 × ${n(f.saddle as number, 0)} = ${n(last, 0)} mm`,
           },
           {
             label: s.gap,
@@ -992,6 +1230,12 @@ export class CalcScreen {
             math: r
               ? `δ = 5qL⁴/384EI + PL³/48EI = ${n(r.deflectionMm, 1)} mm ≤ ${n(r.deflectionLimitMm, 1)} mm`
               : 'δ = 5qL⁴/384EI + PL³/48EI ≤ L / ratio',
+          },
+          {
+            label: s.shear,
+            math: r
+              ? `τ = 1.5 V / (b d) = 1.5 × ${n(r.shearKn)} kN / (${n(b ?? 0, 0)} × ${n(h ?? 0, 0)}) = ${n(r.shearMpa)} N/mm²`
+              : 'τ = 1.5 V / (b d)',
           },
         ];
       }

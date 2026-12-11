@@ -7,6 +7,13 @@
   font-family: var(--font-family-sans);
 }
 
+.top {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -75,6 +82,10 @@
   border-color: var(--color-danger-default);
 }
 
+:host(.is-warned) .box {
+  border-color: var(--color-warning-default);
+}
+
 .slider {
   inline-size: 100%;
   min-block-size: 1.75rem;
@@ -95,4 +106,13 @@
 .error {
   color: var(--color-danger-default);
   font-size: var(--font-size-100);
+}
+
+.problem {
+  color: var(--color-danger-default);
+  font-size: var(--font-size-100);
+
+  &.warn {
+    color: var(--color-warning-default);
+  }
 }

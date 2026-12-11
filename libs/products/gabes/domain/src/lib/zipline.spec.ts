@@ -69,3 +69,12 @@ describe('the two-segment model', () => {
     expect(kN(near.atTowerN)).toBeCloseTo(15.37, 1);
   });
 });
+
+describe('a deep sag on a long span', () => {
+  it('finds the rider below 10 m of sag (the search used to stop there)', () => {
+    const long: ZiplineLine = { ...STIFF, spanM: 150, highM: 30, dropM: 10 };
+    const length = fitLength(long, MASS, 12);
+    const mid = cableState(long, length, { xM: 75, massKg: MASS });
+    expect(mid.depthM).toBeCloseTo(12, 3);
+  });
+});

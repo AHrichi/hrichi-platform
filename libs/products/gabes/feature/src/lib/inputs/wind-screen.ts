@@ -5,7 +5,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { isGustReading } from '@ah/products/gabes/domain';
+import { decimalText, isGustReading } from '@ah/products/gabes/domain';
 import { AhButton } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
@@ -41,7 +41,7 @@ export class WindScreen {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     // A decimal comma is fine: "27,5" is how many people here type it.
-    const gust = Number(this.value().trim().replace(',', '.'));
+    const gust = Number(decimalText(this.value()));
     if (this.value().trim() === '' || !isGustReading(gust)) {
       this.invalid.set(true);
       return;

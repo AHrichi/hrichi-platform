@@ -142,7 +142,8 @@ export function cableState(
   rider: RiderAt,
 ): CableState {
   let lo = 1e-4;
-  let hi = 10;
+  // A deep sag on a long span can pass 10 m: search down to the span itself.
+  let hi = Math.max(10, line.spanM);
   for (let i = 0; i < 100; i++) {
     const mid = (lo + hi) / 2;
     if (unstretchedLength(line, rider, mid) > lengthM) hi = mid;

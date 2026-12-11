@@ -177,3 +177,37 @@
   margin-block: var(--space-4) 0;
   font-size: var(--font-size-500);
 }
+
+.rope-type {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  margin-block-end: var(--space-3);
+
+  .library {
+    flex: 1;
+    min-inline-size: 0;
+    margin-block-end: 0;
+  }
+}
+
+/* The words the calculator uses, each with its explanation. */
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-start: var(--space-3);
+}
+
+.terms-title {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+}
+
+.phone-link {
+  display: inline-block;
+  margin-block-end: var(--space-3);
+  color: var(--color-accent-default);
+  font-size: var(--font-size-200);
+}
