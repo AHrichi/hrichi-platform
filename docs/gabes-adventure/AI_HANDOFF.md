@@ -2,9 +2,7 @@
 
 ## 0. Working branch
 
-`feat/gabes-calc-ux` (2026-12-13), from main after PR #74 and #71. The calculators page: all eight calculators as an icon grid (the tab strip hid some off the edge on phones), a result bar that stays at the foot of the screen on phones (what's left to fill with a "Next" that jumps to the field, or the verdict or main result with "See the results"), the drawing and results column staying in view on wide screens, and "How it's worked out" folded. See section 4, "Calculators layout". Merging and deploying wait for the owner's go-ahead.
-
-PR #74 (how-to videos, library pictures, safety, plan, elements, stock) was merged on 2026-12-13 and deployed by main's CI run 49076080095; the live CSP allows `https://www.youtube-nocookie.com`.
+No working branch. PR #75 (the calculators page: icon grid, a result bar on phones, results kept in view on wide screens; see section 4, "Calculators layout") was merged on 2026-12-13 with the owner's go-ahead and deployed by main's CI run 49078189982 (all jobs passed). Earlier the same day: PR #74 (how-to videos, library pictures, safety, plan, elements, stock; deployed by run 49076080095, the live CSP allows `https://www.youtube-nocookie.com`), PR #73 (plan on one screen) and the docs PR #71. PR #72 (smart inputs) went out on 2026-12-11. No Gabes pull request is open.
 
 CI's deploy job runs only when CI passes. If a Lighthouse budget on another app blocks it again, deploy Gabes with `pnpm exec nx run product-gabes-ops:deploy` from a clean checkout of main.
 
