@@ -12,15 +12,18 @@ import {
   finderMatches,
   ITEM_SHAPES,
   MATERIAL_CATEGORIES,
+  type MaterialCategory,
   NO_ANSWERS,
   searchLibrary,
   shapesAmong,
   totalOf,
+  tutorialsForItem,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { ItemEditor } from './item-editor';
+import { MaterialPic } from './material-pic';
 
 /**
  * The library (ADR-0037): search any language, or answer a few questions
@@ -29,10 +32,10 @@ import { ItemEditor } from './item-editor';
  */
 @Component({
   selector: 'ga-library-screen',
-  imports: [AhBadge, AhButton, ItemEditor, RouterLink],
+  imports: [AhButton, ItemEditor, MaterialPic, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library-screen.html',
-  styleUrl: '../build.scss',
+  styleUrls: ['../build.scss', './library-screen.scss'],
 })
 export class LibraryScreen {
   protected readonly i18n = inject(BuildI18n);
@@ -89,6 +92,18 @@ export class LibraryScreen {
     this.answers.set(NO_ANSWERS);
     this.diameterText.set('');
     this.query.set('');
+  }
+
+  /** Items in a category, given the search and the other answers. */
+  protected countIn(category: MaterialCategory): number {
+    return finderMatches(searchLibrary(this.store.items(), this.query()), {
+      ...this.answers(),
+      category,
+    }).length;
+  }
+
+  protected videoCount(id: string): number {
+    return tutorialsForItem(id).length;
   }
 
   protected stock(id: string): number {

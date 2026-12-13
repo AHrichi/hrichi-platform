@@ -33,7 +33,8 @@ type NavKey =
   | 'calc'
   | 'measure'
   | 'weather'
-  | 'safety';
+  | 'safety'
+  | 'howto';
 
 interface NavItem {
   readonly key: NavKey;
@@ -62,6 +63,7 @@ const SECONDARY: readonly NavItem[] = [
   item('library'),
   item('weather'),
   item('safety'),
+  item('howto'),
 ];
 
 /**

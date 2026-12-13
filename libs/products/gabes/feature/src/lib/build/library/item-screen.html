@@ -24,7 +24,15 @@
         · {{ it.aliases.join(', ') }}
       }
     </p>
-    <p>{{ i18n.local(it.description) }}</p>
+    <div class="hero">
+      <ga-material-pic
+        [itemId]="it.id"
+        [shape]="it.shape"
+        [category]="it.category"
+        [label]="i18n.local(it.name)"
+      />
+      <p>{{ i18n.local(it.description) }}</p>
+    </div>
 
     <ga-build-photos [ids]="it.photoIds" [editable]="false" />
 
@@ -79,6 +87,17 @@
                 i18n.local(g.title)
               }}</a>
             </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (videos().length > 0) {
+      <section class="panel">
+        <h2>{{ t.howto.related }}</h2>
+        <ul class="video-list">
+          @for (v of videos(); track v.youtubeId) {
+            <li><ga-video [video]="v" /></li>
           }
         </ul>
       </section>

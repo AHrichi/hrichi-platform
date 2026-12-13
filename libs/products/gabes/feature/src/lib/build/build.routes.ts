@@ -73,6 +73,11 @@ export const BUILD_ROUTES: Routes = [
           ),
       },
       {
+        path: 'howto',
+        loadComponent: () =>
+          import('./howto/howto-screen').then((m) => m.HowtoScreen),
+      },
+      {
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),

@@ -11,10 +11,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   blankPalm,
   connectLine,
+  deleteElement,
+  freeSpot,
+  nudge,
   type CourseElement,
   dropLastEnd,
   type LineEnd,
@@ -40,6 +43,7 @@ import {
   type PlanPoint,
   roundPoint,
 } from '@ah/products/gabes/domain';
+import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -75,6 +79,8 @@ interface Ghost {
   readonly y: number;
   readonly startX: number;
   readonly startY: number;
+  /** False until the finger has gone towards the map, not along the row. */
+  readonly dragging: boolean;
 }
 
 /** Something on the map being moved. */
@@ -118,7 +124,7 @@ const MARGIN_M = 6;
  */
 @Component({
   selector: 'ga-plan-screen',
-  imports: [AhButton, RouterLink, SightingTool],
+  imports: [AhButton, KindIcon, RouterLink, SightingTool],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-screen.html',
   styleUrls: ['../build.scss', './plan-screen.scss'],
@@ -149,6 +155,26 @@ export class PlanScreen {
   protected readonly ghost = signal<Ghost | null>(null);
   protected readonly move = signal<Move | null>(null);
   protected readonly message = signal('');
+  /** A game or palm to open, from a "Show on plan" link. */
+  private linked: string | null =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('select');
+  private readonly openLinked = effect(() => {
+    const id = this.linked;
+    if (!id || !this.store.loaded()) return;
+    untracked(() => {
+      this.linked = null;
+      const state = this.store.state();
+      if (state.elements.has(id)) this.selected.set({ type: 'element', id });
+      else if (state.palms.has(id)) this.selected.set({ type: 'palm', id });
+    });
+  });
+  /** What a delete took away, while its toast still offers to undo it. */
+  protected readonly undo = signal<{
+    readonly text: string;
+    readonly before: readonly CourseElement[];
+  } | null>(null);
+  protected readonly kindIcons = KIND_ICONS;
+  protected readonly palmIcon = PALM_ICON;
   /** The area shown; null fits everything. */
   private readonly view = signal<Box | null>(null);
   /** Pointers down on the map's background, for panning and pinching. */
@@ -652,12 +678,33 @@ export class PlanScreen {
       y: event.clientY,
       startX: event.clientX,
       startY: event.clientY,
+      dragging: false,
     });
   }
 
+  /**
+   * A drag starts only when the finger goes mostly up or down, towards
+   * the map: a sideways swipe scrolls the row (the browser takes it, as
+   * the chips allow panning sideways) and never picks anything up.
+   */
   protected trayMove(event: PointerEvent): void {
     const g = this.ghost();
-    if (g) this.ghost.set({ ...g, x: event.clientX, y: event.clientY });
+    if (!g) return;
+    if (!g.dragging) {
+      const dx = event.clientX - g.startX;
+      const dy = event.clientY - g.startY;
+      if (Math.hypot(dx, dy) < TAP_PX * 2) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        this.ghost.set(null);
+        return;
+      }
+    }
+    this.ghost.set({
+      ...g,
+      x: event.clientX,
+      y: event.clientY,
+      dragging: true,
+    });
   }
 
   protected async trayUp(event: PointerEvent): Promise<void> {
@@ -668,13 +715,13 @@ export class PlanScreen {
       event.clientX - g.startX,
       event.clientY - g.startY,
     );
-    if (moved < TAP_PX) {
+    if (!g.dragging && moved < TAP_PX * 2) {
       // A tap arms it: the next tap on the map places it.
       this.placing.set(this.sameDrop(this.placing(), g.drop) ? null : g.drop);
       this.connecting.set(false);
       return;
     }
-    if (!this.overMap(event.clientX, event.clientY)) return;
+    if (!g.dragging || !this.overMap(event.clientX, event.clientY)) return;
     const at = this.toPlan(event.clientX, event.clientY);
     if (at) await this.place(g.drop, at);
   }
@@ -699,22 +746,26 @@ export class PlanScreen {
     this.placing.set(null);
     const at = roundPoint(point);
     if (drop.type === 'new-palm') {
+      const clear = this.clearOf(at, null);
       const palm = blankPalm(
         crypto.randomUUID(),
         nextPalmCode(this.store.palms()),
-        { at },
+        { at: clear },
       );
       await this.store.record('palm.saved', palm);
       this.selected.set({ type: 'palm', id: palm.id });
-      this.message.set(this.i18n.t().plan.palmAdded(palm.code));
+      this.message.set(
+        this.i18n.t().plan.palmAdded(palm.code) + this.shifted(at, clear),
+      );
       return;
     }
     if (drop.type === 'palm') {
       const palm = this.store.state().palms.get(drop.id);
       if (!palm) return;
-      await this.store.record('palm.saved', { ...palm, at });
+      const clear = this.clearOf(at, palm.id);
+      await this.store.record('palm.saved', { ...palm, at: clear });
       this.selected.set({ type: 'palm', id: palm.id });
-      this.message.set(this.i18n.t().plan.moved);
+      this.message.set(this.i18n.t().plan.moved + this.shifted(at, clear));
       return;
     }
     const kind = drop.kind;
@@ -728,6 +779,9 @@ export class PlanScreen {
     // A line starts at the palm or tower it's dropped on; a platform goes
     // round the palm it's dropped on.
     const onPalm = palm && (line || kind === 'platform');
+    const free = !onPalm && !(line && tower);
+    // Anything standing on its own keeps clear of what's already there.
+    const spot = free ? this.clearOf(at, null) : at;
     const element: CourseElement = {
       id: crypto.randomUUID(),
       code: nextCode(kind, this.store.elements()),
@@ -736,7 +790,7 @@ export class PlanScreen {
       stage: 'planned',
       palmIds: onPalm ? [palm.id] : [],
       // A line from a tower starts at it, and moves with it.
-      at: onPalm || (line && tower) ? null : at,
+      at: free ? spot : null,
       fromId: !onPalm && line && tower ? tower.id : null,
       toId: null,
       plan: [],
@@ -747,7 +801,25 @@ export class PlanScreen {
     this.selected.set({ type: 'element', id: element.id });
     // A new line goes on to its end palm: the next palm tapped.
     this.connecting.set(line);
-    this.message.set(this.i18n.t().plan.created(element.code));
+    this.message.set(
+      this.i18n.t().plan.created(element.code) +
+        (free ? this.shifted(at, spot) : ''),
+    );
+  }
+
+  /** Where something can go near `want` without covering anything else. */
+  private clearOf(want: PlanPoint, self: string | null): PlanPoint {
+    const taken: PlanPoint[] = [];
+    for (const [id, p] of this.palmAt()) if (id !== self) taken.push(p);
+    for (const [id, p] of this.elementAt()) if (id !== self) taken.push(p);
+    return roundPoint(freeSpot(want, taken, this.unit() * 5.6));
+  }
+
+  /** Says so when something was set beside where it was dropped. */
+  private shifted(want: PlanPoint, got: PlanPoint): string {
+    return distanceBetween(want, got) > 0.01
+      ? ' ' + this.i18n.t().plan.shifted
+      : '';
   }
 
   protected async placeFromGps(): Promise<void> {
@@ -956,8 +1028,9 @@ export class PlanScreen {
     this.view.set(null);
   }
 
-  private async commitMove(m: Move): Promise<void> {
-    const at = roundPoint(m.at);
+  private async commitMove(m: Move, avoid = true): Promise<void> {
+    const want = roundPoint(m.at);
+    const at = avoid ? this.clearOf(want, m.ref.id) : want;
     if (m.ref.type === 'palm') {
       const palm = this.store.state().palms.get(m.ref.id);
       // A palm with a GPS fix moved on a plan with a map under it: where
@@ -983,7 +1056,68 @@ export class PlanScreen {
       await this.store.record('element.saved', { ...element, at });
     }
     this.selected.set(m.ref);
-    this.message.set(this.i18n.t().plan.moved);
+    this.message.set(this.i18n.t().plan.moved + this.shifted(want, at));
+  }
+
+  /** Moves the selected palm or game a little, exactly, without dragging. */
+  protected async nudgeSelected(dx: number, dy: number): Promise<void> {
+    const palm = this.selectedPalm();
+    const game = this.selectedGame();
+    const ref: Ref | null = palm
+      ? { type: 'palm', id: palm.id }
+      : game
+        ? { type: 'element', id: game.element.id }
+        : null;
+    const from = palm?.at ?? game?.element.at ?? null;
+    if (!ref || !from) return;
+    this.freeze();
+    await this.commitMove(
+      {
+        ref,
+        from,
+        at: nudge(from, dx, dy),
+        pointerId: -1,
+        startX: 0,
+        startY: 0,
+        moved: true,
+      },
+      false,
+    );
+  }
+
+  /** A game can go until it's handed over: then it's part of the park. */
+  protected canDelete(e: CourseElement): boolean {
+    return e.stage !== 'handed-over';
+  }
+
+  /** Takes the selected game off the plan and the list, with an undo. */
+  protected async deleteSelected(): Promise<void> {
+    const game = this.selectedGame();
+    if (!game || !this.canDelete(game.element)) return;
+    const all = this.store.elements();
+    const changed = deleteElement(game.element, all, new Date().toISOString());
+    const before = changed
+      .map((c) => all.find((e) => e.id === c.id))
+      .filter((e): e is CourseElement => !!e);
+    for (const c of changed) await this.store.record('element.saved', c);
+    this.selected.set(null);
+    this.more.set(false);
+    this.connecting.set(false);
+    const text = this.i18n.t().plan.deleted(game.element.code);
+    this.undo.set({ text, before });
+    this.message.set(text);
+  }
+
+  protected async undoDelete(): Promise<void> {
+    const u = this.undo();
+    if (!u) return;
+    this.undo.set(null);
+    for (const e of u.before) {
+      await this.store.record('element.saved', { ...e, deletedAt: null });
+    }
+    const first = u.before[0];
+    if (first) this.selected.set({ type: 'element', id: first.id });
+    this.message.set(this.i18n.t().plan.restored);
   }
 
   /** A tap on a palm or game: select it, or join it to the line. */

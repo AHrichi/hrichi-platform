@@ -2,13 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  type ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   billOfMaterials,
   type CourseElement,
+  deleteElement,
   ELEMENT_KINDS,
   ELEMENT_STAGES,
   type ElementDraft,
@@ -25,6 +29,7 @@ import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { BuildPhotos } from '../shared/build-photos';
+import { KindIcon } from '../shared/kind-icon';
 
 const TONE: Record<ElementStage, BadgeVariant> = {
   planned: 'neutral',
@@ -41,10 +46,10 @@ const TONE: Record<ElementStage, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-elements-screen',
-  imports: [AhBadge, AhButton, BuildPhotos, RouterLink],
+  imports: [AhBadge, AhButton, BuildPhotos, KindIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './elements-screen.html',
-  styleUrl: '../build.scss',
+  styleUrls: ['../build.scss', './elements-screen.scss'],
 })
 export class ElementsScreen {
   protected readonly i18n = inject(BuildI18n);
@@ -56,6 +61,81 @@ export class ElementsScreen {
   protected readonly photoIds = signal<readonly string[]>([]);
   protected readonly problems = signal<readonly ElementProblem[]>([]);
   protected readonly message = signal('');
+  protected readonly query = signal('');
+  protected readonly stage = signal<ElementStage | null>(null);
+  protected readonly confirming = signal<string | null>(null);
+  protected readonly undo = signal<{
+    readonly text: string;
+    readonly before: readonly CourseElement[];
+  } | null>(null);
+
+  private readonly editor = viewChild<ElementRef<HTMLDialogElement>>('editor');
+
+  /** The search and the stage chip, applied to the list. */
+  protected readonly shown = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const stage = this.stage();
+    const kinds = this.i18n.t().elements.kinds;
+    return this.store
+      .elements()
+      .filter(
+        (e) =>
+          (!stage || e.stage === stage) &&
+          (!q ||
+            e.code.toLowerCase().includes(q) ||
+            e.name.toLowerCase().includes(q) ||
+            kinds[e.kind].toLowerCase().includes(q) ||
+            e.palmIds.some((p) => this.palmCode(p).toLowerCase().includes(q))),
+      );
+  });
+
+  constructor() {
+    // The edit form is a dialog over the list: no jump to the top.
+    effect(() => {
+      const open = this.draft() !== null;
+      const dialog = this.editor()?.nativeElement;
+      if (!dialog) return;
+      if (open && !dialog.open) dialog.showModal?.();
+      if (!open && dialog.open) dialog.close();
+    });
+  }
+
+  protected stageCount(stage: ElementStage): number {
+    return this.store.elements().filter((e) => e.stage === stage).length;
+  }
+
+  protected stageIndex(stage: ElementStage): number {
+    return ELEMENT_STAGES.indexOf(stage);
+  }
+
+  protected onPlan(e: CourseElement): boolean {
+    return !!e.at || !!e.fromId || e.palmIds.length > 0;
+  }
+
+  /** Deletes a game and frees the lines tied to it, with an undo. */
+  protected async remove(e: CourseElement): Promise<void> {
+    this.confirming.set(null);
+    if (e.stage === 'handed-over') return;
+    const all = this.store.elements();
+    const changed = deleteElement(e, all, new Date().toISOString());
+    const before = changed
+      .map((c) => all.find((x) => x.id === c.id))
+      .filter((x): x is CourseElement => !!x);
+    for (const c of changed) await this.store.record('element.saved', c);
+    const text = this.i18n.t().elements.deleted(e.code);
+    this.undo.set({ text, before });
+    this.message.set(text);
+  }
+
+  protected async undoDelete(): Promise<void> {
+    const u = this.undo();
+    if (!u) return;
+    this.undo.set(null);
+    for (const e of u.before) {
+      await this.store.record('element.saved', { ...e, deletedAt: null });
+    }
+    this.message.set(this.i18n.t().elements.restored);
+  }
 
   protected readonly liveItems = computed(() =>
     this.store.items().filter((i) => !i.archived),

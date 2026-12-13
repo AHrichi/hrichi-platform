@@ -4,59 +4,114 @@
 <h1>{{ s.title }}</h1>
 <p class="lead">{{ s.lead }}</p>
 
+<ul class="tiles">
+  <li>
+    <strong>{{ i18n.n(stocked().length, 0) }}</strong>
+    <span>{{ s.tiles.items }}</span>
+  </li>
+  <li [class.warn]="store.shopping().length > 0">
+    <strong>{{ i18n.n(store.shopping().length, 0) }}</strong>
+    <span>{{ s.tiles.toBuy }}</span>
+  </li>
+  <li>
+    <strong>{{ i18n.n(todayCount(), 0) }}</strong>
+    <span>{{ s.tiles.today }}</span>
+  </li>
+  <li>
+    <strong>{{ i18n.n(store.stores().length, 0) }}</strong>
+    <span>{{ s.stores }}</span>
+  </li>
+</ul>
+
 @if (store.stores().length === 0) {
   <p class="rule">{{ s.noStores }}</p>
+} @else if (!move()) {
+  <button ahButton type="button" class="record" (click)="startMove()">
+    + {{ s.record }}
+  </button>
 }
 
-<div class="toolbar">
-  <form class="actions" (submit)="addStore($event)">
-    <div class="field">
-      <label for="st-new">{{ s.newStore }}</label>
-      <input
-        id="st-new"
-        type="text"
-        [placeholder]="s.storeName"
-        [value]="storeName()"
-        (input)="storeName.set(value($event))"
-      />
-    </div>
-    <button ahButton="secondary" type="submit">{{ t.common.add }}</button>
-  </form>
-  @if (!move() && store.stores().length > 0) {
-    <button ahButton type="button" (click)="startMove()">{{ s.record }}</button>
-  }
-</div>
-
-<p class="message" role="status">{{ message() }}</p>
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
 
 @if (move(); as m) {
   <form class="panel" (submit)="saveMove($event)" novalidate>
     <h2>{{ s.record }}</h2>
-    <div class="grid">
-      <div class="field">
-        <label for="mv-item">{{ s.item }}</label>
-        <select
-          id="mv-item"
-          (change)="patch({ itemId: value($event), batchId: '' })"
+    <fieldset class="segments">
+      <legend>{{ s.kind }}</legend>
+      @for (k of kinds; track k) {
+        <button
+          type="button"
+          [attr.data-kind]="k"
+          [attr.aria-pressed]="k === m.kind"
+          (click)="patch({ kind: k })"
         >
-          <option value="" [selected]="!m.itemId">—</option>
-          @for (it of liveItems(); track it.id) {
-            <option [value]="it.id" [selected]="it.id === m.itemId">
-              {{ i18n.local(it.name) }}
-            </option>
+          <span aria-hidden="true">{{ kindMark[k] }}</span>
+          {{ s.kinds[k] }}
+        </button>
+      }
+    </fieldset>
+
+    <fieldset class="picker">
+      <legend>{{ s.item }}</legend>
+      @if (item(); as it) {
+        <div class="chosen">
+          <ga-material-pic
+            [itemId]="it.id"
+            [shape]="it.shape"
+            [category]="it.category"
+          />
+          <div>
+            <strong>{{ i18n.local(it.name) }}</strong>
+            <span class="muted small">
+              {{ l.inStock(i18n.n(total(it.id), 2) + ' ' + l.units[it.unit]) }}
+            </span>
+          </div>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="patch({ itemId: '', batchId: '' })"
+          >
+            {{ s.change }}
+          </button>
+        </div>
+      } @else {
+        <input
+          type="search"
+          class="search"
+          [placeholder]="s.findItem"
+          [attr.aria-label]="s.findItem"
+          [value]="itemQuery()"
+          (input)="itemQuery.set(value($event))"
+        />
+        <ul class="pick-grid">
+          @for (it of pickable(); track it.id) {
+            <li>
+              <button
+                type="button"
+                (click)="patch({ itemId: it.id, batchId: '' })"
+              >
+                <ga-material-pic
+                  [itemId]="it.id"
+                  [shape]="it.shape"
+                  [category]="it.category"
+                />
+                <span>{{ i18n.local(it.name) }}</span>
+              </button>
+            </li>
           }
-        </select>
-      </div>
-      <div class="field">
-        <label for="mv-kind">{{ s.kind }}</label>
-        <select id="mv-kind" (change)="patch({ kind: $any(value($event)) })">
-          @for (k of kinds; track k) {
-            <option [value]="k" [selected]="k === m.kind">
-              {{ s.kinds[k] }}
-            </option>
-          }
-        </select>
-      </div>
+        </ul>
+        @if (problems().includes('missing-item')) {
+          <p class="problem small" role="alert">
+            {{ s.problems['missing-item'] }}
+          </p>
+        }
+      }
+    </fieldset>
+
+    <div class="grid">
       <div class="field">
         <label for="mv-qty">
           {{ s.quantity }}
@@ -237,86 +292,142 @@
   </form>
 }
 
+<div class="section-head">
+  <h2>{{ s.levels }}</h2>
+  @if (stocked().length > 4) {
+    <input
+      type="search"
+      class="search"
+      [placeholder]="s.findItem"
+      [attr.aria-label]="s.findItem"
+      [value]="levelQuery()"
+      (input)="levelQuery.set(value($event))"
+    />
+  }
+</div>
+@if (stocked().length === 0) {
+  <p class="muted">{{ s.noLevels }}</p>
+}
+<ul class="levels">
+  @for (r of shownLevels(); track r.item.id) {
+    <li [class.low]="r.low" [class.below]="r.total < 0">
+      <a class="pic" [routerLink]="['/build/library', r.item.id]">
+        <ga-material-pic
+          [itemId]="r.item.id"
+          [shape]="r.item.shape"
+          [category]="r.item.category"
+          [label]="i18n.local(r.item.name)"
+        />
+      </a>
+      <div class="info">
+        <a [routerLink]="['/build/library', r.item.id]">{{
+          i18n.local(r.item.name)
+        }}</a>
+        <strong class="qty">
+          {{ i18n.n(r.total, 2) }} {{ l.units[r.item.unit] }}
+        </strong>
+        @if (r.low) {
+          <span class="small warn-text">{{ s.lowStock }}</span>
+        }
+        @if (store.stores().length > 1) {
+          <span class="muted small">
+            @for (st of store.stores(); track st.id; let last = $last) {
+              {{ st.name }}: {{ i18n.n(at(st.id, r.item.id), 2)
+              }}{{ last ? '' : ' · ' }}
+            }
+          </span>
+        }
+      </div>
+      <button
+        type="button"
+        class="add"
+        [attr.aria-label]="s.record + ': ' + i18n.local(r.item.name)"
+        [title]="s.record"
+        (click)="startMove(r.item.id)"
+      >
+        ±
+      </button>
+    </li>
+  }
+</ul>
+
 <h2>{{ s.shopping }}</h2>
 @if (store.shopping().length === 0) {
   <p class="muted">{{ s.shoppingNone }}</p>
 } @else {
-  <ul class="facts">
+  <ul class="levels">
     @for (line of store.shopping(); track line.item.id) {
-      <li>
-        <a [routerLink]="['/build/library', line.item.id]">{{
-          i18n.local(line.item.name)
-        }}</a>
-        — {{ s.short(i18n.n(line.short, 2) + ' ' + l.units[line.item.unit]) }}
+      <li class="low">
+        <a class="pic" [routerLink]="['/build/library', line.item.id]">
+          <ga-material-pic
+            [itemId]="line.item.id"
+            [shape]="line.item.shape"
+            [category]="line.item.category"
+          />
+        </a>
+        <div class="info">
+          <a [routerLink]="['/build/library', line.item.id]">{{
+            i18n.local(line.item.name)
+          }}</a>
+          <span class="small warn-text">
+            {{ s.short(i18n.n(line.short, 2) + ' ' + l.units[line.item.unit]) }}
+          </span>
+        </div>
       </li>
     }
   </ul>
-}
-
-<h2>{{ s.levels }}</h2>
-@if (stocked().length > 0) {
-  <div class="scroll">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{{ s.item }}</th>
-          @for (st of store.stores(); track st.id) {
-            <th scope="col" class="num">{{ st.name }}</th>
-          }
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of stocked(); track r.item.id) {
-          <tr>
-            <th scope="row">
-              <a [routerLink]="['/build/library', r.item.id]">{{
-                i18n.local(r.item.name)
-              }}</a>
-            </th>
-            @for (st of store.stores(); track st.id) {
-              <td class="num" [class.negative]="at(st.id, r.item.id) < 0">
-                {{ i18n.n(at(st.id, r.item.id), 2) }}
-              </td>
-            }
-            <td>
-              <button
-                ahButton="ghost"
-                size="sm"
-                type="button"
-                (click)="startMove(r.item.id)"
-              >
-                {{ s.record }}
-              </button>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
 }
 
 <h2>{{ s.history }}</h2>
 @if (history().length === 0) {
   <p class="muted">{{ s.noHistory }}</p>
-} @else {
-  <ul class="facts">
-    @for (m of history(); track m.id) {
-      <li>
-        {{ i18n.day(m.at.slice(0, 10)) }} {{ i18n.app.time(m.at) }} ·
-        {{ s.kinds[m.kind] }} · {{ name(m.itemId) }} ·
-        {{ i18n.n(m.quantity, 2) }} ·
-        {{ storeLabel(m.storeId) }}
-        @if (m.toStoreId) {
-          → {{ storeLabel(m.toStoreId) }}
-        }
-        @if (m.elementId) {
-          · {{ elementLabel(m.elementId) }}
-        }
-        @if (m.note) {
-          · {{ m.note }}
-        }
+}
+@for (g of historyByDay(); track g.day) {
+  <h3 class="day">{{ i18n.day(g.day) }}</h3>
+  <ul class="moves">
+    @for (m of g.moves; track m.id) {
+      <li [attr.data-kind]="m.kind">
+        <span class="mark" aria-hidden="true">{{ kindMark[m.kind] }}</span>
+        <span class="what">
+          <strong>{{ name(m.itemId) }}</strong>
+          <span class="muted small">
+            {{ i18n.app.time(m.at) }} · {{ s.kinds[m.kind] }} ·
+            {{ storeLabel(m.storeId) }}
+            @if (m.toStoreId) {
+              → {{ storeLabel(m.toStoreId) }}
+            }
+            @if (m.elementId) {
+              · {{ elementLabel(m.elementId) }}
+            }
+            @if (m.note) {
+              · {{ m.note }}
+            }
+          </span>
+        </span>
+        <strong class="qty">{{ i18n.n(m.quantity, 2) }}</strong>
       </li>
     }
   </ul>
 }
+
+<details class="stores" [open]="store.stores().length === 0">
+  <summary>{{ s.stores }} ({{ store.stores().length }})</summary>
+  <ul class="facts">
+    @for (st of store.stores(); track st.id) {
+      <li>{{ st.name }}</li>
+    }
+  </ul>
+  <form class="actions" (submit)="addStore($event)">
+    <div class="field">
+      <label for="st-new">{{ s.newStore }}</label>
+      <input
+        id="st-new"
+        type="text"
+        [placeholder]="s.storeName"
+        [value]="storeName()"
+        (input)="storeName.set(value($event))"
+      />
+    </div>
+    <button ahButton="secondary" type="submit">{{ t.common.add }}</button>
+  </form>
+</details>

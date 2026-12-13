@@ -106,26 +106,55 @@
   </section>
 }
 
+<div class="cat-chips" role="group" [attr.aria-label]="l.category">
+  <button
+    type="button"
+    class="chip"
+    [attr.aria-pressed]="answers().category === null"
+    (click)="answer({ category: null })"
+  >
+    {{ l.allCategories }}
+  </button>
+  @for (c of categories; track c) {
+    @if (countIn(c) > 0) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="answers().category === c"
+        (click)="answer({ category: answers().category === c ? null : c })"
+      >
+        {{ l.categories[c] }} <span class="count">{{ countIn(c) }}</span>
+      </button>
+    }
+  }
+</div>
+
 <p class="muted" role="status">{{ l.results(i18n.n(results().length, 0)) }}</p>
 @if (results().length === 0) {
   <p>{{ l.noResults }}</p>
 }
-<ul class="cards">
+<ul class="items">
   @for (item of results(); track item.id) {
+    @let qty = stock(item.id);
     <li>
-      <a class="card" [routerLink]="['/build/library', item.id]">
-        <span class="head">
-          <strong>{{ i18n.local(item.name) }}</strong>
-          @if (item.starter) {
-            <ah-badge variant="neutral">{{ l.starter }}</ah-badge>
-          }
+      <a
+        class="item"
+        [class.low]="item.minStock !== null && qty < item.minStock"
+        [routerLink]="['/build/library', item.id]"
+      >
+        <ga-material-pic
+          [itemId]="item.id"
+          [shape]="item.shape"
+          [category]="item.category"
+        />
+        <span class="name">{{ i18n.local(item.name) }}</span>
+        <span class="muted small">{{ l.categories[item.category] }}</span>
+        <span class="small stock" [class.none]="qty <= 0">
+          {{ l.inStock(i18n.n(qty, 2) + ' ' + l.units[item.unit]) }}
         </span>
-        <span class="muted"
-          >{{ l.categories[item.category] }} ·
-          {{
-            l.inStock(i18n.n(stock(item.id), 2) + ' ' + l.units[item.unit])
-          }}</span
-        >
+        @if (videoCount(item.id); as n) {
+          <span class="small videos">▶ {{ i18n.t().safety.videos(n) }}</span>
+        }
       </a>
     </li>
   }
