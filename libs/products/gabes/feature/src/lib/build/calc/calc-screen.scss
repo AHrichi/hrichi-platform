@@ -2,9 +2,124 @@
   margin-block-end: var(--space-1);
 }
 
-.calc-tabs {
-  display: block;
+.picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
   margin-block: var(--space-3) var(--space-4);
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  button {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-block-size: 4.25rem;
+    padding: var(--space-2) var(--space-1);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-100);
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--color-accent-default);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-accent-default);
+      background: var(--color-accent-subtle);
+      box-shadow: 0 0 0 1px var(--color-accent-default);
+      font-weight: var(--font-weight-semibold);
+
+      svg {
+        color: var(--color-accent-default);
+      }
+    }
+  }
+
+  svg {
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* On phones the result follows you down the values. */
+.result-bar {
+  position: sticky;
+  inset-block-end: calc(var(--build-bar, 4rem) + var(--space-2));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-overlay);
+
+  @media (min-width: 64rem) {
+    display: none;
+  }
+
+  .bar-text {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: var(--font-size-200);
+  }
+
+  .verdict-text {
+    font-weight: var(--font-weight-semibold);
+
+    &[data-tone='ok'] {
+      color: var(--color-success-default);
+    }
+
+    &[data-tone='warn'] {
+      color: var(--color-warning-default);
+    }
+
+    &[data-tone='bad'] {
+      color: var(--color-danger-default);
+    }
+  }
+
+  button {
+    flex: none;
+    max-inline-size: 55%;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-solid);
+    color: var(--color-accent-on-solid);
+    font: inherit;
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+}
+
+.how summary {
+  cursor: pointer;
+  list-style-position: inside;
+
+  h2 {
+    display: inline;
+  }
 }
 
 .workbench {
@@ -24,6 +139,12 @@
     display: grid;
     gap: var(--space-4);
     min-inline-size: 0;
+
+    /* The drawing and results stay in view while the values scroll. */
+    &:first-child {
+      position: sticky;
+      inset-block-start: calc(4rem + var(--space-3));
+    }
   }
 }
 

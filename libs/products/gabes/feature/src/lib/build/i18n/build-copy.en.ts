@@ -447,6 +447,13 @@ export const BUILD_EN = {
   calc: {
     title: 'Calculators',
     lead: 'Drag the drawing or type the values; the results follow. Every strength, limit and factor is yours to enter, from a datasheet or the design.',
+    pick: 'Choose a calculator',
+    bar: {
+      toFill: (n: number) =>
+        n === 1 ? '1 value to fill in' : `${n} values to fill in`,
+      next: (label: string) => `Next: ${label}`,
+      see: 'See the results',
+    },
     tabs: {
       cable: 'Cable',
       palm: 'Palm trunk',
