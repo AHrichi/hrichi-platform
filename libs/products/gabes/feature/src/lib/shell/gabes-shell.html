@@ -194,6 +194,26 @@
     }
   </div>
 }
+@if (updates.visible()) {
+  <div class="update" role="status">
+    <p>
+      {{
+        updates.state() === 'broken' ? t.app.update.broken : t.app.update.ready
+      }}
+    </p>
+    <button ahButton size="sm" type="button" (click)="updates.reload()">
+      {{ t.app.update.reload }}
+    </button>
+    <button
+      ahButton="ghost"
+      size="sm"
+      type="button"
+      (click)="updates.dismiss()"
+    >
+      {{ t.app.update.later }}
+    </button>
+  </div>
+}
 @if (signOutRefused()) {
   <p class="waiting" role="alert">{{ t.app.sendFirst }}</p>
 }

@@ -3,6 +3,13 @@ import type { GabesCopy } from './copy.en';
 export const FR: GabesCopy = {
   app: {
     name: 'Gabes Adventure',
+    update: {
+      ready: 'Une nouvelle version de l’application est prête.',
+      broken:
+        'Cette copie enregistrée de l’application ne peut pas se mettre à jour. Rechargez pour la récupérer à neuf ; vos données restent sur ce téléphone.',
+      reload: 'Recharger',
+      later: 'Plus tard',
+    },
     skip: 'Aller au contenu',
     nav: 'Menu principal',
     board: 'Tableau d’état',

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -24,6 +25,7 @@ import { GABES_FOCUS } from '../park/focus';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
 import { GabesLookService } from './gabes-look';
+import { GabesUpdates } from './gabes-updates';
 import { ThemePicker } from './theme-picker';
 
 /** The app's frame: the name, the places to go, the language, the page. */
@@ -54,6 +56,7 @@ export class GabesShell {
   protected readonly demoRemote =
     this.remote instanceof DemoParkRemote ? this.remote : null;
   protected readonly noSignal = signal(false);
+  protected readonly updates = inject(GabesUpdates);
   private readonly focus = inject(GABES_FOCUS);
   /**
    * Building (`GABES_FOCUS`), for whoever may build: no park menu. The
@@ -74,6 +77,7 @@ export class GabesShell {
     const title = inject(Title);
     effect(() => title.setTitle(this.i18n.t().app.name));
     void this.sync.start();
+    afterNextRender(() => this.updates.start());
   }
 
   protected setLanguage(lang: Lang): void {
