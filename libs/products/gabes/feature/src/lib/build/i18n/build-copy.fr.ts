@@ -1376,8 +1376,16 @@ export const BUILD_FR: BuildCopy = {
   plan: {
     title: 'Plan du site',
     lead: 'Où sont les palmiers et où va chaque jeu, vu d’en haut. Glissez pour déplacer ; déposez un jeu du bac sur la carte.',
+    addTitle: 'Ajouter au plan',
+    close: 'Fermer',
+    more: 'Plus',
+    unplacedCount: (n: number) =>
+      n === 1
+        ? '1 palmier n’est pas encore sur la carte.'
+        : `${n} palmiers ne sont pas encore sur la carte.`,
     tray: 'Glisser sur la carte',
-    trayHint: 'Ou touchez-en un, puis touchez la carte.',
+    trayHint:
+      'Glissez-en un sur la carte, ou touchez-le puis touchez la carte.',
     placeTap: (what: string) => `Touchez la carte pour placer : ${what}`,
     cancel: 'Annuler',
     unplaced: 'Palmiers pas encore sur la carte',

@@ -4,9 +4,11 @@ import {
   Component,
   computed,
   DestroyRef,
-  type ElementRef,
+  effect,
+  ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -98,6 +100,11 @@ const LINE_KINDS: ReadonlySet<ElementKind> = new Set([
 const SNAP_M = 2.5;
 /** A press that moves less than this is a tap, px. */
 const TAP_PX = 6;
+
+/** Below this the panel is a sheet over the map, not a side column. */
+function isPhoneWidth(): boolean {
+  return !globalThis.matchMedia?.('(min-width: 64rem)').matches;
+}
 /** The smallest area shown, m. */
 const MIN_SPAN_M = 30;
 const MARGIN_M = 6;
@@ -121,6 +128,17 @@ export class PlanScreen {
   protected readonly store = inject(BuildStore);
   private readonly router = inject(Router);
   private readonly svg = viewChild<ElementRef<SVGSVGElement>>('map');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly wrap = viewChild<ElementRef<HTMLElement>>('wrap');
+
+  /**
+   * The panel over the map (a sheet on phones, the side column on wide
+   * screens): it opens on what is selected, or on "Add" when nothing is,
+   * so nothing below the map has to be scrolled to.
+   */
+  protected readonly sheetOpen = signal(!isPhoneWidth());
+  /** The selected thing's less used actions. */
+  protected readonly more = signal(false);
 
   protected readonly kinds = ELEMENT_KINDS;
   protected readonly selected = signal<Ref | null>(null);
@@ -152,13 +170,68 @@ export class PlanScreen {
   constructor() {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
+      this.measureTop();
+      const onResize = () => this.measureTop();
+      window.addEventListener('resize', onResize);
+      destroy.onDestroy(() => window.removeEventListener('resize', onResize));
       const el = this.svg()?.nativeElement;
       if (!el || typeof ResizeObserver === 'undefined') return;
+      // What sits above the map (a banner, a title in another language)
+      // changes where it starts.
+      const above = new ResizeObserver(() =>
+        requestAnimationFrame(() => this.measureTop()),
+      );
+      above.observe(globalThis.document.body);
+      destroy.onDestroy(() => above.disconnect());
       const watch = new ResizeObserver(() => this.pxWidth.set(el.clientWidth));
       watch.observe(el);
       this.pxWidth.set(el.clientWidth);
       destroy.onDestroy(() => watch.disconnect());
     });
+    // Something selected opens the panel on it, its extras folded away.
+    effect(() => {
+      const ref = this.selected();
+      untracked(() => {
+        this.more.set(false);
+        this.sightTarget.set('');
+        if (ref) this.sheetOpen.set(true);
+      });
+    });
+    // While placing or joining, the map is cleared to tap on.
+    effect(() => {
+      if (this.placing() || this.connecting()) {
+        untracked(() => {
+          if (this.isPhone()) this.sheetOpen.set(false);
+        });
+      }
+    });
+    // A message shows over the map for a few seconds, then goes.
+    effect((onCleanup) => {
+      if (!this.message()) return;
+      const timer = setTimeout(() => this.message.set(''), 6000);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  private isPhone(): boolean {
+    return isPhoneWidth();
+  }
+
+  /** The map fills the screen below where it starts on the page. */
+  private measureTop(): void {
+    const el = this.wrap()?.nativeElement;
+    if (!el) return;
+    const top = `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`;
+    const style = this.host.nativeElement.style;
+    if (style.getPropertyValue('--map-top') !== top) {
+      style.setProperty('--map-top', top);
+    }
+  }
+
+  protected closeSheet(): void {
+    this.sheetOpen.set(!this.isPhone());
+    this.selected.set(null);
+    this.connecting.set(false);
   }
 
   /** Where each thing is now, a drag in progress included. */
@@ -553,7 +626,11 @@ export class PlanScreen {
   }
 
   private overMap(clientX: number, clientY: number): boolean {
-    const r = this.svg()?.nativeElement.getBoundingClientRect();
+    const svg = this.svg()?.nativeElement;
+    const r = svg?.getBoundingClientRect();
+    // The panel lies over part of the map: dropping on it isn't on the map.
+    const under = globalThis.document?.elementFromPoint?.(clientX, clientY);
+    if (under && svg && !svg.contains(under)) return false;
     return (
       !!r &&
       clientX >= r.left &&
@@ -774,7 +851,10 @@ export class PlanScreen {
     if (!still || !here) return;
     const armed = this.placing();
     if (armed) await this.place(armed, here);
-    else if (!this.connecting()) this.selected.set(null);
+    else if (!this.connecting()) {
+      this.selected.set(null);
+      if (this.isPhone()) this.sheetOpen.set(false);
+    }
   }
 
   protected mapCancel(event: PointerEvent): void {

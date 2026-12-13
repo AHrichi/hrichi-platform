@@ -3,8 +3,22 @@
   gap: var(--space-1);
   margin-block-end: var(--space-3);
 
+  h1,
   p {
     margin: 0;
+  }
+
+  // On a phone the map gets the screen: the title stays, the lead goes.
+  @media (max-width: 63.99rem) {
+    margin-block-end: var(--space-2);
+
+    h1 {
+      font-size: var(--font-size-500);
+    }
+
+    p {
+      display: none;
+    }
   }
 }
 
@@ -12,9 +26,29 @@
   font-size: var(--font-size-200);
 }
 
+/*
+ * The map fills the screen from where it starts (--map-top, measured)
+ * to the bottom bar, so the page never scrolls. On a phone the panel is a
+ * sheet over the map's foot; on a wide screen it is a column beside it.
+ */
 .workspace {
+  --map-h: max(
+    20rem,
+    calc(
+      100dvh - var(--map-top, 10rem) - var(--build-bar, 4rem) - var(--space-6)
+    )
+  );
+  position: relative;
   display: grid;
   gap: var(--space-4);
+
+  @media (min-width: 48rem) {
+    // The page keeps 3rem under it here (build-layout).
+    --map-h: max(
+      24rem,
+      calc(100dvh - var(--map-top, 10rem) - var(--space-8, 3rem))
+    );
+  }
 
   @media (min-width: 64rem) {
     grid-template-columns: minmax(0, 1fr) 22rem;
@@ -35,7 +69,7 @@
 .map {
   display: block;
   inline-size: 100%;
-  block-size: min(62dvh, 40rem);
+  block-size: var(--map-h);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
@@ -285,6 +319,13 @@
   gap: var(--space-1);
   inset-inline-end: var(--space-2);
 
+  // Fingers pinch to zoom: only a mouse needs + and −.
+  @media (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+  }
+
   button {
     inline-size: 2.75rem;
     block-size: 2.75rem;
@@ -325,21 +366,180 @@
   }
 }
 
-.side {
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
+.toast {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline: 4.5rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  text-align: center;
+  pointer-events: none;
 }
 
-.tray,
-.detail {
+.add-fab {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 3rem;
+  padding-inline: var(--space-5, 1.25rem);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-solid);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-accent-on-solid);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.sheet {
   display: grid;
   gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg, var(--radius-md));
+  background: var(--color-bg-raised);
 
   h2,
-  h3,
   p {
     margin: 0;
+  }
+
+  h2 {
+    font-size: var(--font-size-400);
+  }
+
+  // Over the map's foot on a phone, at most half of it, scrolling inside.
+  @media (max-width: 63.99rem) {
+    position: absolute;
+    z-index: 5;
+    inset-block-end: var(--space-2);
+    inset-inline: var(--space-2);
+    max-block-size: calc(var(--map-h) * 0.55);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: var(--shadow-overlay);
+  }
+
+  @media (min-width: 64rem) {
+    max-block-size: var(--map-h);
+    overflow-y: auto;
+
+    .phone-only {
+      display: none;
+    }
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+
+  .muted {
+    font-weight: var(--font-weight-regular, 400);
+  }
+}
+
+.close {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: var(--font-size-500);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-subtle);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-regular, 400);
+  vertical-align: middle;
+
+  &.ok {
+    background: var(--color-success-subtle);
+  }
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// The less used actions: a plain list, not more buttons in a row.
+.menu {
+  display: grid;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+
+  button,
+  a {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:not(:last-child) {
+      border-block-end: 1px solid var(--color-border-default);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-bg-surface);
+    }
+
+    &:disabled {
+      color: var(--color-text-muted);
+    }
+  }
+}
+
+.sight {
+  summary {
+    min-block-size: 2.75rem;
+    align-content: center;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+
+  > :not(summary) {
+    margin-block-start: var(--space-2);
   }
 }
 
@@ -347,6 +547,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+
+  // On a phone one row that scrolls sideways, not a wall of chips.
+  &.row {
+    @media (max-width: 63.99rem) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-block-end: var(--space-1);
+      scrollbar-width: thin;
+
+      .chip {
+        flex: none;
+      }
+    }
+  }
 }
 
 .chip {
@@ -455,9 +669,13 @@
 
 .ends {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block-end: var(--space-3);
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+
+  .chip {
+    flex: none;
+  }
 
   .dir {
     display: inline-block;

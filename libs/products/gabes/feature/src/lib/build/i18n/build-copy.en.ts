@@ -1382,8 +1382,15 @@ export const BUILD_EN = {
   plan: {
     title: 'Site plan',
     lead: 'Where the palms stand and where each game goes, seen from above. Drag to move; drop a game from the tray onto the map.',
+    addTitle: 'Add to the plan',
+    close: 'Close',
+    more: 'More',
+    unplacedCount: (n: number) =>
+      n === 1
+        ? '1 palm isn’t on the map yet.'
+        : `${n} palms aren’t on the map yet.`,
     tray: 'Drag onto the map',
-    trayHint: 'Or tap one, then tap the map.',
+    trayHint: 'Drag one onto the map, or tap it and then tap the map.',
     placeTap: (what: string) => `Tap the map to place: ${what}`,
     cancel: 'Cancel',
     unplaced: 'Palms not on the map yet',
