@@ -5,10 +5,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  GUIDE_TOPICS,
   GUIDES,
   type GuideTopic,
+  tutorialsForGuide,
   isApproved,
   parkDay,
   type Permit,
@@ -17,17 +20,61 @@ import {
   permitReady,
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton } from '@ah/ui';
+import { map } from 'rxjs';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 
-const TOPICS: readonly GuideTopic[] = [
-  'cable',
-  'wood',
-  'steel',
-  'height',
-  'palms',
-];
+type SafetyTab = 'guides' | 'emergency' | 'permits' | 'talks';
+const TABS: readonly SafetyTab[] = ['guides', 'emergency', 'permits', 'talks'];
+
+/** Tunisia's emergency numbers (to check against the local authorities). */
+const NUMBERS = [
+  { tel: '190', key: 'samu' },
+  { tel: '198', key: 'civil' },
+  { tel: '197', key: 'police' },
+] as const;
+
+/** The site's details for the ambulance: kept on this phone. */
+interface SiteInfo {
+  readonly address: string;
+  readonly hospital: string;
+  readonly firstAider: string;
+}
+const SITE_KEY = 'gabes.build.emergency-site';
+const TICKS_KEY = 'gabes.build.before-up';
+
+function readSite(): SiteInfo {
+  const empty: SiteInfo = { address: '', hospital: '', firstAider: '' };
+  try {
+    const raw = JSON.parse(
+      globalThis.localStorage?.getItem(SITE_KEY) ?? 'null',
+    );
+    if (!raw || typeof raw !== 'object') return empty;
+    const text = (k: keyof SiteInfo) =>
+      typeof raw[k] === 'string' ? (raw[k] as string).slice(0, 500) : '';
+    return {
+      address: text('address'),
+      hospital: text('hospital'),
+      firstAider: text('firstAider'),
+    };
+  } catch {
+    return empty;
+  }
+}
+
+/** Today's ticks: they start fresh each day. */
+function readTicks(day: string): number[] {
+  try {
+    const raw = JSON.parse(
+      globalThis.localStorage?.getItem(TICKS_KEY) ?? 'null',
+    );
+    if (raw?.day !== day || !Array.isArray(raw.ticks)) return [];
+    return raw.ticks.filter((n: unknown) => Number.isInteger(n));
+  } catch {
+    return [];
+  }
+}
 
 interface PermitDraft {
   readonly kind: PermitKind;
@@ -61,14 +108,39 @@ function localNow(plusHours = 0): string {
   imports: [AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './safety-screen.html',
-  styleUrl: '../build.scss',
+  styleUrls: ['../build.scss', './safety-screen.scss'],
 })
 export class SafetyScreen {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
   private readonly session = inject(ParkSession);
 
-  protected readonly topics = TOPICS;
+  protected readonly topics = GUIDE_TOPICS;
+  protected readonly tabs = TABS;
+  protected readonly numbers = NUMBERS;
+  protected readonly guideCount = GUIDES.length;
+  protected readonly tab = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map((q) => {
+        const t = q.get('tab') as SafetyTab | null;
+        return t && TABS.includes(t) ? t : 'guides';
+      }),
+    ),
+    { initialValue: 'guides' as SafetyTab },
+  );
+  protected readonly topic = signal<GuideTopic | null>(null);
+  protected readonly shownTopics = computed(() => {
+    const k = this.topic();
+    return k ? [k] : GUIDE_TOPICS;
+  });
+  protected readonly approvedCount = computed(
+    () => GUIDES.filter((g) => this.approved(g.id)).length,
+  );
+
+  protected readonly site = signal<SiteInfo>(readSite());
+  protected readonly siteSaved = signal(false);
+  private readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly ticked = signal<readonly number[]>(readTicks(this.today));
   protected readonly kinds: readonly PermitKind[] = ['hot-work', 'height'];
   protected readonly permit = signal<PermitDraft | null>(null);
   protected readonly permitBad = signal(false);
@@ -90,6 +162,28 @@ export class SafetyScreen {
 
   protected guidesOf(topic: GuideTopic) {
     return GUIDES.filter((g) => g.topic === topic);
+  }
+
+  protected videoCount(id: string): number {
+    return tutorialsForGuide(id).length;
+  }
+
+  protected saveSite(change: Partial<SiteInfo>): void {
+    const next = { ...this.site(), ...change };
+    this.site.set(next);
+    globalThis.localStorage?.setItem(SITE_KEY, JSON.stringify(next));
+    this.siteSaved.set(true);
+  }
+
+  protected tick(i: number, on: boolean): void {
+    const next = on
+      ? [...new Set([...this.ticked(), i])]
+      : this.ticked().filter((x) => x !== i);
+    this.ticked.set(next);
+    globalThis.localStorage?.setItem(
+      TICKS_KEY,
+      JSON.stringify({ day: this.today, ticks: next }),
+    );
   }
 
   protected approved(id: string): boolean {

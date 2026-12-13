@@ -576,7 +576,8 @@
   font: inherit;
   font-size: var(--font-size-200);
   cursor: grab;
-  touch-action: none;
+  // Sideways swipes scroll the row; only a move towards the map drags.
+  touch-action: pan-x;
   user-select: none;
 
   &.armed {
@@ -682,4 +683,65 @@
     color: var(--color-accent-default);
     font-weight: var(--font-weight-bold);
   }
+}
+
+.glyph {
+  fill: none;
+  stroke: var(--color-text-default);
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.spot[data-kind='tower'] .glyph {
+  stroke: var(--color-accent-on-solid);
+}
+
+.palm-glyph {
+  stroke: var(--color-success-default);
+  stroke-width: 2px;
+}
+
+.toast .undo {
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent-default);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.menu .nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+
+  padding: var(--space-2) var(--space-3);
+
+  span {
+    flex: 1 0 100%;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    text-align: center;
+  }
+}
+
+.menu .danger {
+  color: var(--color-danger-default);
 }

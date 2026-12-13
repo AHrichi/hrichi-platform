@@ -124,7 +124,20 @@
                 [attr.y]="-s.y - u * 2.2"
                 [attr.width]="u * 4.4"
                 [attr.height]="u * 4.4"
-                [attr.rx]="u * 0.6"
+                [attr.rx]="u * 0.9"
+              />
+              <path
+                class="glyph"
+                [attr.d]="kindIcons[game.element.kind]"
+                [attr.transform]="
+                  'translate(' +
+                  (s.x - u * 1.65) +
+                  ' ' +
+                  (-s.y - u * 1.65) +
+                  ') scale(' +
+                  (u * 3.3) / 24 +
+                  ')'
+                "
               />
               <text
                 class="tag"
@@ -157,11 +170,18 @@
               [attr.cy]="-item.at.y"
               [attr.r]="u * 2.4"
             />
-            <circle
-              class="trunk"
-              [attr.cx]="item.at.x"
-              [attr.cy]="-item.at.y"
-              [attr.r]="u * 1.1"
+            <path
+              class="glyph palm-glyph"
+              [attr.d]="palmIcon"
+              [attr.transform]="
+                'translate(' +
+                (item.at.x - u * 1.7) +
+                ' ' +
+                (-item.at.y - u * 1.9) +
+                ') scale(' +
+                (u * 3.4) / 24 +
+                ')'
+              "
             />
             <text
               class="code"
@@ -275,7 +295,14 @@
         }
       </div>
       @if (message()) {
-        <p class="toast" role="status">{{ message() }}</p>
+        <p class="toast" role="status">
+          {{ message() }}
+          @if (undo()?.text === message()) {
+            <button type="button" class="undo" (click)="undoDelete()">
+              {{ p.undo }}
+            </button>
+          }
+        </p>
       }
       @if (tiles().length > 0) {
         <p class="attribution">
@@ -366,6 +393,37 @@
               <button type="button" (click)="unplace()">
                 {{ p.unplace }}
               </button>
+              <div class="nudge" role="group" [attr.aria-label]="p.nudge">
+                <span class="muted small">{{ p.nudge }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.n"
+                  (click)="nudgeSelected(0, 0.5)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.s"
+                  (click)="nudgeSelected(0, -0.5)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.w"
+                  (click)="nudgeSelected(-0.5, 0)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.e"
+                  (click)="nudgeSelected(0.5, 0)"
+                >
+                  →
+                </button>
+              </div>
             }
           </div>
         }
@@ -475,6 +533,46 @@
               <a routerLink="/build/elements">{{ p.openElements }}</a>
             }
             <button type="button" (click)="unplace()">{{ p.unplace }}</button>
+            @if (e.at) {
+              <div class="nudge" role="group" [attr.aria-label]="p.nudge">
+                <span class="muted small">{{ p.nudge }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.n"
+                  (click)="nudgeSelected(0, 0.5)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.s"
+                  (click)="nudgeSelected(0, -0.5)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.w"
+                  (click)="nudgeSelected(-0.5, 0)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.e"
+                  (click)="nudgeSelected(0.5, 0)"
+                >
+                  →
+                </button>
+              </div>
+            }
+            @if (canDelete(e)) {
+              <button type="button" class="danger" (click)="deleteSelected()">
+                {{ p.delete }}
+              </button>
+            } @else {
+              <span class="muted small">{{ p.cannotDelete }}</span>
+            }
           </div>
         }
       } @else {
@@ -506,7 +604,7 @@
               (pointercancel)="trayCancel()"
               (keydown.enter)="placing.set(drop)"
             >
-              <span class="swatch" aria-hidden="true"></span>
+              <ga-kind-icon [kind]="k" />
               {{ kindName(k) }}
             </button>
           }
@@ -523,7 +621,7 @@
             (pointercancel)="trayCancel()"
             (keydown.enter)="placing.set(newPalmDrop)"
           >
-            <span class="swatch" aria-hidden="true"></span>
+            <ga-kind-icon kind="palm" />
             + {{ p.newPalm }}
           </button>
           @for (palm of unplaced(); track palm.id) {
@@ -540,7 +638,7 @@
               (pointercancel)="trayCancel()"
               (keydown.enter)="placing.set(drop)"
             >
-              <span class="swatch" aria-hidden="true"></span>
+              <ga-kind-icon kind="palm" />
               {{ palm.code }}
             </button>
           }
@@ -610,12 +708,14 @@
 </div>
 
 @if (ghost(); as gh) {
-  <div
-    class="ghost"
-    aria-hidden="true"
-    [style.left.px]="gh.x"
-    [style.top.px]="gh.y"
-  >
-    {{ gh.label }}
-  </div>
+  @if (gh.dragging) {
+    <div
+      class="ghost"
+      aria-hidden="true"
+      [style.left.px]="gh.x"
+      [style.top.px]="gh.y"
+    >
+      {{ gh.label }}
+    </div>
+  }
 }

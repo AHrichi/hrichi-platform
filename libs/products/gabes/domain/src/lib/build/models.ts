@@ -299,6 +299,12 @@ export interface CourseElement {
   readonly plan: readonly PlanLine[];
   readonly note: string;
   readonly photoIds: readonly string[];
+  /**
+   * Set when it was deleted. The log is never edited: a deletion is one
+   * more "saved" event carrying this, and the element drops out of the
+   * state. Saving it again without it brings it back (undo).
+   */
+  readonly deletedAt?: string | null;
 }
 
 // -------------------------------------------------------------- palms --

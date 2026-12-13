@@ -12,20 +12,55 @@ import {
   levelAt,
   SPEC_KEYS,
   totalOf,
+  tutorialsForItem,
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { BuildPhotos } from '../shared/build-photos';
+import { VideoCard } from '../shared/video-card';
 import { ItemEditor } from './item-editor';
+import { MaterialPic } from './material-pic';
 
 /** One library item: how to recognise it, its specs, guides and stock. */
 @Component({
   selector: 'ga-item-screen',
-  imports: [AhBadge, AhButton, BuildPhotos, ItemEditor, RouterLink],
+  imports: [
+    AhBadge,
+    AhButton,
+    BuildPhotos,
+    ItemEditor,
+    MaterialPic,
+    RouterLink,
+    VideoCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-screen.html',
+  styles: `
+    .hero {
+      display: grid;
+      gap: var(--space-3);
+      align-items: center;
+      margin-block: var(--space-3);
+    }
+    .hero ga-material-pic {
+      max-inline-size: 22rem;
+    }
+    @media (min-width: 40rem) {
+      .hero {
+        grid-template-columns: 16rem minmax(0, 1fr);
+      }
+    }
+    .video-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      gap: var(--space-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  `,
   styleUrl: '../build.scss',
 })
 export class ItemScreen {
@@ -37,6 +72,7 @@ export class ItemScreen {
   );
 
   protected readonly editing = signal(false);
+  protected readonly videos = computed(() => tutorialsForItem(this.id()));
   protected readonly item = computed(
     () => this.store.state().items.get(this.id()) ?? null,
   );
