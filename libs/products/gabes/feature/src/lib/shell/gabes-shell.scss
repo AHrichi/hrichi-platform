@@ -82,6 +82,7 @@
 }
 
 .demo,
+.update,
 .waiting {
   display: flex;
   flex-wrap: wrap;
@@ -94,6 +95,7 @@
 }
 
 .demo p,
+.update p,
 .waiting p {
   margin: 0;
 }
@@ -147,4 +149,10 @@
 
 .main:focus {
   outline: none;
+}
+
+.update {
+  border-block-start: 1px solid var(--color-border-default);
+  background: var(--color-accent-subtle);
+  font-weight: var(--font-weight-semibold);
 }

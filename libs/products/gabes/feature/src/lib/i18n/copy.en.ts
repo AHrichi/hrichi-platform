@@ -8,6 +8,13 @@ import type { DutyRole } from '@ah/products/gabes/domain';
 export const EN = {
   app: {
     name: 'Gabes Adventure',
+    update: {
+      ready: 'A new version of the app is ready.',
+      broken:
+        'This saved copy of the app can’t update itself. Reload to fetch it fresh; your records stay on this phone.',
+      reload: 'Reload',
+      later: 'Later',
+    },
     skip: 'Skip to content',
     nav: 'Main',
     board: 'Status board',
