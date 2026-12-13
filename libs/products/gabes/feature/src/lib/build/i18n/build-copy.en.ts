@@ -155,6 +155,9 @@ export const BUILD_EN = {
     missingName: 'Give it a name.',
     badMin: 'Minimum stock is a number, 0 or more.',
     badSpec: (spec: string) => `${spec} must be a number.`,
+    photoCredits: 'Photo credits',
+    photoCreditsLead:
+      'Real photos from Wikimedia Commons, under free licences. Each item’s own page names its author and licence; your own photos come first.',
     allCategories: 'All',
     categories: {
       cable: 'Cable and rope',

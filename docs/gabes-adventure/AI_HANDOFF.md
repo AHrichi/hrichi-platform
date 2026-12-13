@@ -1,12 +1,26 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Working branch
+## 0. Where things stand (2026-12-13)
 
-`feat/gabes-update-notice` (2026-12-13), from main after PR #76. The owner reported that no new-version notice reached them: the Gabes app never had one (SerraCalc, Study Track and the shell do). `shell/gabes-updates.ts` (from SerraCalc's `serra-updates.ts`) watches the service worker: a first look 35 s after start, again when the app comes back into view and every 30 minutes; on `VERSION_READY` the shell shows a banner with Reload and Later, and the next move to another screen loads the new version anyway; an unrecoverable worker gets a reload that clears the cache (IndexedDB stays). Copy `app.update` in en/fr/ar. Checked with a production build served locally in Chromium: the page served by the worker, a new manifest published, the banner appeared from the app's own check, Reload loaded the new version and the banner went. A phone still on the old version gets the notice only once it runs this version (one full restart). Merging and deploying wait for the owner's go-ahead.
+Working branch: `feat/gabes-real-photos`. Real photos for 30 of the 38
+starter library items, from Wikimedia Commons under free licences (CC0,
+public domain, CC BY, CC BY-SA), checked by eye against each item.
 
-Before this branch: No working branch. PR #75 (the calculators page: icon grid, a result bar on phones, results kept in view on wide screens; see section 4, "Calculators layout") was merged on 2026-12-13 with the owner's go-ahead and deployed by main's CI run 49078189982 (all jobs passed). Earlier the same day: PR #74 (how-to videos, library pictures, safety, plan, elements, stock; deployed by run 49076080095, the live CSP allows `https://www.youtube-nocookie.com`), PR #73 (plan on one screen) and the docs PR #71. PR #72 (smart inputs) went out on 2026-12-11. No Gabes pull request is open.
+- Files: `apps/products/gabes/ops/public/library-photos/*.jpg` (28 files,
+  ~780 KB, max 480 px; the thimble/ferrule and E6013/E7018 share one).
+- Credits: `library/material-photos.ts` (author, licence, Commons page).
+  The item page shows the credit under the photo; the library foot has a
+  "Photo credits" list. Keep both if photos change: the licences ask for it.
+- `ga-material-pic` shows the photo, else the drawing (also if it fails
+  to load). Owner's own photos still come first.
+- No photo (drawing kept): zipline trolley, round pole, trunk protection
+  batten, square hollow section, steel plate, timber beam, 6x36 rope,
+  wire rope clip (candidates rejected by eye).
+- Offline: ngsw asset group `library-photos` (prefetch).
 
-CI's deploy job runs only when CI passes. If a Lighthouse budget on another app blocks it again, deploy Gabes with `pnpm exec nx run product-gabes-ops:deploy` from a clean checkout of main.
+Before this branch: PR #77 (new-version banner, `shell/gabes-updates.ts`)
+merged and deployed by main's CI run 49080229397. Gabes had no update
+notice before it.
 
 ## 1. What this is
 

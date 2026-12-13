@@ -131,6 +131,9 @@ export const BUILD_FR: BuildCopy = {
     missingName: 'Donnez-lui un nom.',
     badMin: 'Le stock minimum est un nombre, 0 ou plus.',
     badSpec: (spec: string) => `${spec} doit être un nombre.`,
+    photoCredits: 'Crédits photo',
+    photoCreditsLead:
+      'Vraies photos de Wikimedia Commons, sous licences libres. La page de chaque article indique l’auteur et la licence ; vos propres photos passent en premier.',
     allCategories: 'Toutes',
     categories: {
       cable: 'Câbles et cordes',
