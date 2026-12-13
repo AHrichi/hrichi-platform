@@ -6,11 +6,16 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { guideById, isApproved } from '@ah/products/gabes/domain';
+import {
+  guideById,
+  isApproved,
+  tutorialsForGuide,
+} from '@ah/products/gabes/domain';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { VideoCard } from '../shared/video-card';
 
 /**
  * One tool guide. It stays a draft in each language until the owner has
@@ -18,7 +23,7 @@ import { BuildStore } from '../build-store';
  */
 @Component({
   selector: 'ga-guide-screen',
-  imports: [AhBadge, AhButton, RouterLink],
+  imports: [AhBadge, AhButton, RouterLink, VideoCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -71,6 +76,17 @@ import { BuildStore } from '../build-store';
           }
         </ul>
       </section>
+      @if (videos().length > 0) {
+        <section class="panel">
+          <h2>{{ t.howto.related }}</h2>
+          <p class="muted">{{ t.howto.note }}</p>
+          <ul class="video-list">
+            @for (v of videos(); track v.youtubeId) {
+              <li><ga-video [video]="v" /></li>
+            }
+          </ul>
+        </section>
+      }
       @if (!approved()) {
         <div class="actions">
           <button ahButton type="button" (click)="approve()">
@@ -78,6 +94,16 @@ import { BuildStore } from '../build-store';
           </button>
         </div>
       }
+    }
+  `,
+  styles: `
+    .video-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      gap: var(--space-3);
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
   `,
   styleUrl: '../build.scss',
@@ -91,6 +117,14 @@ export class GuideScreen {
   );
 
   protected readonly guide = computed(() => guideById(this.id()) ?? null);
+  protected readonly videos = computed(() => {
+    const lang = this.i18n.lang();
+    const list = tutorialsForGuide(this.id());
+    return [
+      ...list.filter((v) => v.lang === lang),
+      ...list.filter((v) => v.lang !== lang),
+    ];
+  });
   protected readonly approved = computed(() =>
     isApproved(this.store.state().approvals, this.id(), this.i18n.lang()),
   );

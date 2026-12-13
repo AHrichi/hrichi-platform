@@ -1,21 +1,25 @@
-<label class="head" [for]="id">
-  <span class="label">{{ label() }}</span>
-  @if (badge()) {
-    <span class="badge">{{ badge() }}</span>
-  }
-</label>
+<div class="top">
+  <label class="head" [for]="id">
+    <span class="label">{{ label() }}</span>
+    @if (badge()) {
+      <span class="badge">{{ badge() }}</span>
+    }
+  </label>
+  <!-- Beside the label: an explanation button, say. Outside the label, so a tap on it doesn't focus the field. -->
+  <ng-content select="[ahFieldAside]" />
+</div>
 <div class="box">
   <input
     #field
     class="exact"
     type="text"
-    inputmode="decimal"
+    [attr.inputmode]="signed() ? 'text' : 'decimal'"
     autocomplete="off"
     dir="ltr"
     [id]="id"
     [value]="text()"
     [attr.aria-required]="required() || null"
-    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-invalid]="invalid() || problemIsError() || null"
     [attr.aria-describedby]="described()"
     (input)="onType($any($event.target).value)"
     (blur)="onBlur()"
@@ -40,6 +44,13 @@
 }
 @if (invalid()) {
   <small class="error" [id]="id + '-error'">{{ errorText() }}</small>
+} @else if (problem(); as p) {
+  <small
+    class="problem"
+    [class.warn]="problemTone() === 'warn'"
+    [id]="id + '-problem'"
+    >{{ p }}</small
+  >
 }
 @if (hint()) {
   <small class="hint" [id]="id + '-hint'">{{ hint() }}</small>

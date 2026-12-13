@@ -58,3 +58,25 @@ export const NotANumber: Story = {
     await expect(field).toHaveAttribute('aria-invalid', 'true');
   },
 };
+
+/** The form's own rules found the value can't be right with the others. */
+export const WithProblem: Story = {
+  args: {
+    label: 'Sag at mid-span',
+    value: 16,
+    problem: 'At most 15 m: half the span.',
+    problemTone: 'error',
+  },
+};
+
+/** Unusual, not impossible: worth a second look. */
+export const WithWarning: Story = {
+  args: {
+    label: 'Cable weight',
+    unit: 'kg/m',
+    slider: false,
+    value: 4.04,
+    problem: 'A 10 mm 6×36 IWRC weighs about 0.4 kg/m: is this kg per 100 m?',
+    problemTone: 'warn',
+  },
+};

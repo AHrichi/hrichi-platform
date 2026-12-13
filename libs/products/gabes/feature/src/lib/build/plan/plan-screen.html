@@ -7,7 +7,7 @@
 
 <div class="workspace">
   <section class="board" [attr.aria-label]="p.mapLabel">
-    <div class="map-wrap">
+    <div class="map-wrap" #wrap>
       <svg
         #map
         class="map"
@@ -124,7 +124,20 @@
                 [attr.y]="-s.y - u * 2.2"
                 [attr.width]="u * 4.4"
                 [attr.height]="u * 4.4"
-                [attr.rx]="u * 0.6"
+                [attr.rx]="u * 0.9"
+              />
+              <path
+                class="glyph"
+                [attr.d]="kindIcons[game.element.kind]"
+                [attr.transform]="
+                  'translate(' +
+                  (s.x - u * 1.65) +
+                  ' ' +
+                  (-s.y - u * 1.65) +
+                  ') scale(' +
+                  (u * 3.3) / 24 +
+                  ')'
+                "
               />
               <text
                 class="tag"
@@ -157,11 +170,18 @@
               [attr.cy]="-item.at.y"
               [attr.r]="u * 2.4"
             />
-            <circle
-              class="trunk"
-              [attr.cx]="item.at.x"
-              [attr.cy]="-item.at.y"
-              [attr.r]="u * 1.1"
+            <path
+              class="glyph palm-glyph"
+              [attr.d]="palmIcon"
+              [attr.transform]="
+                'translate(' +
+                (item.at.x - u * 1.7) +
+                ' ' +
+                (-item.at.y - u * 1.9) +
+                ') scale(' +
+                (u * 3.4) / 24 +
+                ')'
+              "
             />
             <text
               class="code"
@@ -238,6 +258,7 @@
       <div class="zoom">
         <button
           type="button"
+          class="fine"
           [attr.aria-label]="p.zoomIn"
           [title]="p.zoomIn"
           (click)="zoom(1 / 1.4)"
@@ -246,6 +267,7 @@
         </button>
         <button
           type="button"
+          class="fine"
           [attr.aria-label]="p.zoomOut"
           [title]="p.zoomOut"
           (click)="zoom(1.4)"
@@ -272,6 +294,16 @@
           </button>
         }
       </div>
+      @if (message()) {
+        <p class="toast" role="status">
+          {{ message() }}
+          @if (undo()?.text === message()) {
+            <button type="button" class="undo" (click)="undoDelete()">
+              {{ p.undo }}
+            </button>
+          }
+        </p>
+      }
       @if (tiles().length > 0) {
         <p class="attribution">
           ©
@@ -298,162 +330,145 @@
             {{ p.cancel }}
           </button>
         </p>
+      } @else if (!sheetOpen()) {
+        <button
+          type="button"
+          class="add-fab"
+          [attr.aria-expanded]="false"
+          (click)="sheetOpen.set(true)"
+        >
+          <span aria-hidden="true">＋</span> {{ p.addTitle }}
+        </button>
       }
     </div>
-    <p class="message" role="status">{{ message() }}</p>
-    @if (!geo()) {
-      <p class="muted small">{{ p.mapHint }}</p>
-    }
-    <p class="muted small">{{ p.scale }}</p>
   </section>
 
-  <aside class="side">
-    <section class="panel tray" [attr.aria-label]="p.tray">
-      <h2>{{ p.tray }}</h2>
-      <p class="muted small">{{ p.trayHint }}</p>
-      <div class="chips">
-        @for (k of kinds; track k) {
-          @let drop = kindDrop(k);
+  @if (sheetOpen() && !placing() && !connecting()) {
+    <aside class="sheet" [attr.aria-label]="p.selected">
+      @if (selectedPalm(); as palm) {
+        @let signed = store.palmStates().get(palm.id) === 'signed';
+        <div class="sheet-head">
+          <h2>
+            {{ palm.code }}
+            <span class="badge" [class.ok]="signed">{{
+              signed ? p.status.signed : p.status.other
+            }}</span>
+          </h2>
           <button
             type="button"
-            class="chip"
-            [attr.data-kind]="k"
-            [class.armed]="isArmed(drop)"
-            [attr.aria-pressed]="isArmed(drop)"
-            (pointerdown)="trayDown($event, drop)"
-            (pointermove)="trayMove($event)"
-            (pointerup)="trayUp($event)"
-            (pointercancel)="trayCancel()"
-            (keydown.enter)="placing.set(drop)"
+            class="close"
+            [attr.aria-label]="p.close"
+            [title]="p.close"
+            (click)="closeSheet()"
           >
-            <span class="swatch" aria-hidden="true"></span>
-            {{ kindName(k) }}
+            ×
           </button>
-        }
-      </div>
-
-      <h3>{{ p.palms }}</h3>
-      <div class="chips">
-        <button
-          type="button"
-          class="chip palm-chip new"
-          [class.armed]="isArmed(newPalmDrop)"
-          [attr.aria-pressed]="isArmed(newPalmDrop)"
-          (pointerdown)="trayDown($event, newPalmDrop)"
-          (pointermove)="trayMove($event)"
-          (pointerup)="trayUp($event)"
-          (pointercancel)="trayCancel()"
-          (keydown.enter)="placing.set(newPalmDrop)"
-        >
-          <span class="swatch" aria-hidden="true"></span>
-          + {{ p.newPalm }}
-        </button>
-      </div>
-      <button
-        ahButton="secondary"
-        type="button"
-        [disabled]="locating()"
-        (click)="palmHere()"
-      >
-        {{ locating() ? p.locating : p.palmHereButton }}
-      </button>
-      <p class="muted small">{{ p.palmHereHint }}</p>
-
-      <h3>{{ p.unplaced }}</h3>
-      @if (store.palms().length === 0) {
-        <p class="muted small">{{ p.noPalms }}</p>
-      } @else if (unplaced().length === 0) {
-        <p class="muted small">{{ p.allPlaced }}</p>
-      } @else {
-        <div class="chips">
-          @for (palm of unplaced(); track palm.id) {
-            @let drop = palmDrop(palm.id);
-            <button
-              type="button"
-              class="chip palm-chip"
-              [class.armed]="isArmed(drop)"
-              [attr.aria-pressed]="isArmed(drop)"
-              (pointerdown)="trayDown($event, drop)"
-              (pointermove)="trayMove($event)"
-              (pointerup)="trayUp($event)"
-              (pointercancel)="trayCancel()"
-              (keydown.enter)="placing.set(drop)"
-            >
-              <span class="swatch" aria-hidden="true"></span>
-              {{ palm.code }}
-            </button>
-          }
         </div>
-        @if (gps().size > 0) {
-          <button ahButton="secondary" type="button" (click)="placeFromGps()">
-            {{ p.fromGps(gps().size) }}
-          </button>
-          <p class="muted small">{{ p.gpsNote }}</p>
-        }
-      }
-    </section>
-
-    <section class="panel detail" [attr.aria-label]="p.selected">
-      @if (selectedPalm(); as palm) {
-        <h2>{{ palm.code }}</h2>
-        <p class="muted small">
-          {{
-            store.palmStates().get(palm.id) === 'signed'
-              ? p.status.signed
-              : p.status.other
-          }}
-        </p>
-        <div class="actions">
-          <a ahButton="secondary" [routerLink]="['/build/palms', palm.id]">
-            {{ p.openPalm }}
-          </a>
-          @if (palm.at) {
-            <button ahButton="secondary" type="button" (click)="unplace()">
-              {{ p.unplace }}
-            </button>
-          }
-        </div>
-        <button
-          ahButton="secondary"
-          type="button"
-          [disabled]="locating()"
-          (click)="pinHere()"
-        >
-          {{ locating() ? p.locating : p.pinHere }}
-        </button>
-        <p class="muted small">
+        <p class="muted small" dir="auto">
           {{
             palm.lat !== null
               ? p.hasFix(i18n.n(palm.lat, 6), i18n.n(palm.lon ?? 0, 6))
               : p.pinHint
           }}
         </p>
+        <div class="actions">
+          <a ahButton [routerLink]="['/build/palms', palm.id]">
+            {{ p.openPalm }}
+          </a>
+          <button
+            ahButton="secondary"
+            type="button"
+            [attr.aria-expanded]="more()"
+            (click)="more.set(!more())"
+          >
+            {{ p.more }} {{ more() ? '▴' : '▾' }}
+          </button>
+        </div>
+        @if (more()) {
+          <div class="menu">
+            <button type="button" [disabled]="locating()" (click)="pinHere()">
+              {{ locating() ? p.locating : p.pinHere }}
+            </button>
+            @if (palm.at) {
+              <button type="button" (click)="unplace()">
+                {{ p.unplace }}
+              </button>
+              <div class="nudge" role="group" [attr.aria-label]="p.nudge">
+                <span class="muted small">{{ p.nudge }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.n"
+                  (click)="nudgeSelected(0, 0.5)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.s"
+                  (click)="nudgeSelected(0, -0.5)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.w"
+                  (click)="nudgeSelected(-0.5, 0)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.e"
+                  (click)="nudgeSelected(0.5, 0)"
+                >
+                  →
+                </button>
+              </div>
+            }
+          </div>
+        }
       } @else if (selectedGame(); as sg) {
         @let e = sg.element;
-        <h2>{{ e.code }} · {{ kindName(e.kind) }}</h2>
+        <div class="sheet-head">
+          <h2>
+            {{ e.code }} <span class="muted">· {{ kindName(e.kind) }}</span>
+          </h2>
+          <button
+            type="button"
+            class="close"
+            [attr.aria-label]="p.close"
+            [title]="p.close"
+            (click)="closeSheet()"
+          >
+            ×
+          </button>
+        </div>
         @if (e.name) {
-          <p>{{ e.name }}</p>
+          <p class="small">{{ e.name }}</p>
         }
         @if (sg.line) {
-          @if (e.at || e.fromId) {
-            <p class="small">
-              {{ p.startsAt(startName(e)) }}
-            </p>
-          }
-          @if (e.palmIds.length > 0) {
-            <p class="small">
-              {{ p.hangsOn }}:
-              @for (id of e.palmIds; track id; let last = $last) {
-                <bdi>{{ palmCode(id) }}</bdi
-                >{{ last ? '' : ' → ' }}
-              }
-            </p>
-          }
-          @if (e.toId) {
-            <p class="small">{{ p.endsAt(endName(e.toId)) }}</p>
-          }
+          <p class="small route">
+            @if (e.at || e.fromId) {
+              <span>{{ p.startsAt(startName(e)) }}</span>
+            }
+            @if (e.palmIds.length > 0) {
+              <span
+                >{{ p.hangsOn }}:
+                @for (id of e.palmIds; track id; let last = $last) {
+                  <bdi>{{ palmCode(id) }}</bdi
+                  >{{ last ? '' : ' → ' }}
+                }
+              </span>
+            }
+            @if (e.toId) {
+              <span>{{ p.endsAt(endName(e.toId)) }}</span>
+            }
+          </p>
           @if (sg.drawn?.length; as len) {
             <p class="result">{{ p.length(i18n.n(len, 1)) }}</p>
+          }
+          @if (sg.drawn && !sg.drawn.complete) {
+            <p class="muted small">{{ p.incomplete }}</p>
           }
           @if (ends().length > 0) {
             <p class="small">{{ p.nearbyEnds }}</p>
@@ -474,86 +489,233 @@
               }
             </div>
           }
-          @if (sg.drawn && !sg.drawn.complete) {
-            <p class="muted small">{{ p.incomplete }}</p>
-          }
           <div class="actions">
-            <button
-              ahButton
-              type="button"
-              [attr.aria-pressed]="connecting()"
-              (click)="connecting.set(!connecting())"
-            >
-              {{ connecting() ? p.pickPalm : p.addPalm }}
+            <button ahButton type="button" (click)="connecting.set(true)">
+              {{ p.addPalm }}
             </button>
-            @if (e.palmIds.length > 0 || e.toId) {
-              <button
-                ahButton="secondary"
-                type="button"
-                (click)="removeLastPalm(e)"
-              >
-                {{ p.removeLast }}
-              </button>
+            <button
+              ahButton="secondary"
+              type="button"
+              [attr.aria-expanded]="more()"
+              (click)="more.set(!more())"
+            >
+              {{ p.more }} {{ more() ? '▴' : '▾' }}
+            </button>
+          </div>
+        } @else {
+          <div class="actions">
+            <a ahButton="secondary" routerLink="/build/elements">
+              {{ p.openElements }}
+            </a>
+            <button
+              ahButton="secondary"
+              type="button"
+              [attr.aria-expanded]="more()"
+              (click)="more.set(!more())"
+            >
+              {{ p.more }} {{ more() ? '▴' : '▾' }}
+            </button>
+          </div>
+        }
+        @if (more()) {
+          <div class="menu">
+            @if (sg.line) {
+              @if (sg.drawn?.length; as len) {
+                <button type="button" (click)="toCable(len)">
+                  {{ p.toCable }}
+                </button>
+              }
+              @if (e.palmIds.length > 0 || e.toId) {
+                <button type="button" (click)="removeLastPalm(e)">
+                  {{ p.removeLast }}
+                </button>
+              }
+              <a routerLink="/build/elements">{{ p.openElements }}</a>
             }
-            @if (sg.drawn?.length; as len) {
-              <button ahButton="secondary" type="button" (click)="toCable(len)">
-                {{ p.toCable }}
+            <button type="button" (click)="unplace()">{{ p.unplace }}</button>
+            @if (e.at) {
+              <div class="nudge" role="group" [attr.aria-label]="p.nudge">
+                <span class="muted small">{{ p.nudge }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.n"
+                  (click)="nudgeSelected(0, 0.5)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.s"
+                  (click)="nudgeSelected(0, -0.5)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.w"
+                  (click)="nudgeSelected(-0.5, 0)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.nudgeDir.e"
+                  (click)="nudgeSelected(0.5, 0)"
+                >
+                  →
+                </button>
+              </div>
+            }
+            @if (canDelete(e)) {
+              <button type="button" class="danger" (click)="deleteSelected()">
+                {{ p.delete }}
               </button>
+            } @else {
+              <span class="muted small">{{ p.cannotDelete }}</span>
             }
           </div>
         }
-        <div class="actions">
-          <a ahButton="secondary" routerLink="/build/elements">
-            {{ p.openElements }}
-          </a>
-          <button ahButton="secondary" type="button" (click)="unplace()">
-            {{ p.unplace }}
+      } @else {
+        <div class="sheet-head">
+          <h2>{{ p.addTitle }}</h2>
+          <button
+            type="button"
+            class="close phone-only"
+            [attr.aria-label]="p.close"
+            [title]="p.close"
+            (click)="sheetOpen.set(false)"
+          >
+            ×
           </button>
         </div>
-      } @else {
-        <p class="muted small">{{ p.nothingSelected }}</p>
+        <p class="muted small">{{ p.trayHint }}</p>
+        <div class="chips row">
+          @for (k of kinds; track k) {
+            @let drop = kindDrop(k);
+            <button
+              type="button"
+              class="chip"
+              [attr.data-kind]="k"
+              [class.armed]="isArmed(drop)"
+              [attr.aria-pressed]="isArmed(drop)"
+              (pointerdown)="trayDown($event, drop)"
+              (pointermove)="trayMove($event)"
+              (pointerup)="trayUp($event)"
+              (pointercancel)="trayCancel()"
+              (keydown.enter)="placing.set(drop)"
+            >
+              <ga-kind-icon [kind]="k" />
+              {{ kindName(k) }}
+            </button>
+          }
+        </div>
+        <div class="chips row">
+          <button
+            type="button"
+            class="chip palm-chip new"
+            [class.armed]="isArmed(newPalmDrop)"
+            [attr.aria-pressed]="isArmed(newPalmDrop)"
+            (pointerdown)="trayDown($event, newPalmDrop)"
+            (pointermove)="trayMove($event)"
+            (pointerup)="trayUp($event)"
+            (pointercancel)="trayCancel()"
+            (keydown.enter)="placing.set(newPalmDrop)"
+          >
+            <ga-kind-icon kind="palm" />
+            + {{ p.newPalm }}
+          </button>
+          @for (palm of unplaced(); track palm.id) {
+            @let drop = palmDrop(palm.id);
+            <button
+              type="button"
+              class="chip palm-chip"
+              [class.armed]="isArmed(drop)"
+              [attr.aria-pressed]="isArmed(drop)"
+              [title]="p.unplaced"
+              (pointerdown)="trayDown($event, drop)"
+              (pointermove)="trayMove($event)"
+              (pointerup)="trayUp($event)"
+              (pointercancel)="trayCancel()"
+              (keydown.enter)="placing.set(drop)"
+            >
+              <ga-kind-icon kind="palm" />
+              {{ palm.code }}
+            </button>
+          }
+        </div>
+        @if (unplaced().length > 0) {
+          <p class="muted small">{{ p.unplacedCount(unplaced().length) }}</p>
+        }
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="locating()"
+            [title]="p.palmHereHint"
+            (click)="palmHere()"
+          >
+            {{ locating() ? p.locating : p.palmHereButton }}
+          </button>
+          @if (unplaced().length > 0 && gps().size > 0) {
+            <button
+              ahButton="secondary"
+              type="button"
+              [title]="p.gpsNote"
+              (click)="placeFromGps()"
+            >
+              {{ p.fromGps(gps().size) }}
+            </button>
+          }
+        </div>
+        <p class="muted small">
+          {{ geo() ? p.scale : p.mapHint }}
+        </p>
       }
 
       @if (selectedPalm() || (selectedGame() && !selectedGame()?.line)) {
-        <h3>{{ p.sightFrom }}</h3>
-        @if (sightFrom()) {
-          @let from =
-            selectedPalm()?.code ?? selectedGame()?.element?.code ?? '';
-          <p class="muted small">{{ p.sightLead(from) }}</p>
-          <div class="field">
-            <label for="plan-sight">{{ p.sightPick }}</label>
-            <select id="plan-sight" (change)="sightTarget.set(value($event))">
-              <option value="" [selected]="!sightTarget()">—</option>
-              @for (palm of store.palms(); track palm.id) {
-                @if (palm.id !== selected()?.id) {
-                  <option
-                    [value]="palm.id"
-                    [selected]="palm.id === sightTarget()"
-                  >
-                    {{ palm.code }}
-                  </option>
+        <details class="sight">
+          <summary>{{ p.sightFrom }}</summary>
+          @if (sightFrom()) {
+            @let from =
+              selectedPalm()?.code ?? selectedGame()?.element?.code ?? '';
+            <p class="muted small">{{ p.sightLead(from) }}</p>
+            <div class="field">
+              <label for="plan-sight">{{ p.sightPick }}</label>
+              <select id="plan-sight" (change)="sightTarget.set(value($event))">
+                <option value="" [selected]="!sightTarget()">—</option>
+                @for (palm of store.palms(); track palm.id) {
+                  @if (palm.id !== selected()?.id) {
+                    <option
+                      [value]="palm.id"
+                      [selected]="palm.id === sightTarget()"
+                    >
+                      {{ palm.code }}
+                    </option>
+                  }
                 }
-              }
-            </select>
-          </div>
-          @if (sightTarget()) {
-            <ga-sighting (sighted)="sighted($event)" />
+              </select>
+            </div>
+            @if (sightTarget()) {
+              <ga-sighting (sighted)="sighted($event)" />
+            }
+          } @else {
+            <p class="muted small">{{ p.sightNeedsPlaced }}</p>
           }
-        } @else {
-          <p class="muted small">{{ p.sightNeedsPlaced }}</p>
-        }
+        </details>
       }
-    </section>
-  </aside>
+    </aside>
+  }
 </div>
 
 @if (ghost(); as gh) {
-  <div
-    class="ghost"
-    aria-hidden="true"
-    [style.left.px]="gh.x"
-    [style.top.px]="gh.y"
-  >
-    {{ gh.label }}
-  </div>
+  @if (gh.dragging) {
+    <div
+      class="ghost"
+      aria-hidden="true"
+      [style.left.px]="gh.x"
+      [style.top.px]="gh.y"
+    >
+      {{ gh.label }}
+    </div>
+  }
 }

@@ -174,7 +174,8 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
         movements.push(e.data);
         break;
       case 'element.saved':
-        elements.set(e.data.id, e.data);
+        if (e.data.deletedAt) elements.delete(e.data.id);
+        else elements.set(e.data.id, e.data);
         break;
       case 'palm.saved':
         palms.set(e.data.id, e.data);

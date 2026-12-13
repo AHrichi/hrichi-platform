@@ -100,8 +100,28 @@
       {{ p.usePosition }}
     </button>
     @if (d.lat !== null && d.lon !== null) {
-      <span dir="ltr">{{ i18n.n(d.lat, 6) }}, {{ i18n.n(d.lon, 6) }}</span>
+      <span dir="ltr">{{ d.lat }}, {{ d.lon }}</span>
     }
+  </div>
+  <div class="field">
+    <label for="pm-coords">{{ p.coords }}</label>
+    <!-- Text, not a number field: a position has two numbers, and the
+         decimal comma, the minus sign and every decimal must get through. -->
+    <input
+      id="pm-coords"
+      type="text"
+      dir="ltr"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      [value]="coordsText()"
+      [attr.aria-invalid]="coordsBad() || null"
+      aria-describedby="pm-coords-hint"
+      (input)="typeCoords(value($event))"
+    />
+    <small id="pm-coords-hint" [class.problem]="coordsBad()">
+      {{ coordsBad() ? p.coordsBad : p.coordsHint }}
+    </small>
   </div>
 
   <div class="field">

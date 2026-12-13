@@ -17,10 +17,11 @@ export interface ClipLayoutInputs {
 }
 
 /**
- * Where each clip goes, in mm from the thimble's end, along the turn-back:
- * one as close to the thimble as it fits, one a saddle's width from the
- * tail, the others evenly between them. This is the usual layout; the
- * maker's instructions win if they differ.
+ * Where each clip's centre goes, in mm from the thimble's end, along the
+ * turn-back: one as close to the thimble as it fits (half a saddle in),
+ * one with a saddle's width of rope left beyond it at the tail (its centre
+ * 1.5 saddles from the end), the others evenly between them. This is the
+ * usual layout; the maker's instructions win if they differ.
  */
 export function clipPositions(i: ClipLayoutInputs): number[] | null {
   if (
@@ -32,7 +33,7 @@ export function clipPositions(i: ClipLayoutInputs): number[] | null {
     return null;
   }
   const first = i.saddleMm / 2;
-  const last = i.turnBackMm - i.saddleMm;
+  const last = i.turnBackMm - 1.5 * i.saddleMm;
   if (last <= first) return null;
   const gap = (last - first) / (i.clips - 1);
   return Array.from({ length: i.clips }, (_, k) => Math.round(first + k * gap));
@@ -58,6 +59,8 @@ export interface BeamInputs {
   readonly eMpa: number;
   /** Deflection limit as span over this number, e.g. 300. */
   readonly deflectionRatio: number;
+  /** The owner's allowable shear stress, N/mm²; 0 or empty: not checked. */
+  readonly allowableShearMpa?: number;
 }
 
 export interface BeamResult {
@@ -65,6 +68,10 @@ export interface BeamResult {
   readonly shearKn: number;
   readonly stressMpa: number;
   readonly stressShare: number;
+  /** Largest shear stress, at the supports: 1.5 · V / (b · d), N/mm². */
+  readonly shearMpa: number;
+  /** Over the allowable shear; null when none was given. */
+  readonly shearShare: number | null;
   readonly deflectionMm: number;
   readonly deflectionLimitMm: number;
   readonly ok: boolean;
@@ -98,14 +105,23 @@ export function beam(i: BeamInputs): BeamResult | null {
     (5 * q * Lmm ** 4) / (384 * i.eMpa * inertia) +
     (P * 1000 * Lmm ** 3) / (48 * i.eMpa * inertia);
   const deflectionLimitMm = Lmm / i.deflectionRatio;
+  // A rectangle's shear peaks at mid-depth, 1.5 times the average.
+  const shearMpa = (1.5 * shearKn * 1000) / (i.widthMm * i.depthMm);
+  const vAllow = i.allowableShearMpa ?? 0;
+  const shearShare = vAllow > 0 ? shearMpa / vAllow : null;
   return {
     momentKnm,
     shearKn,
     stressMpa,
     stressShare: stressMpa / i.allowableMpa,
+    shearMpa,
+    shearShare,
     deflectionMm,
     deflectionLimitMm,
-    ok: stressMpa <= i.allowableMpa && deflectionMm <= deflectionLimitMm,
+    ok:
+      stressMpa <= i.allowableMpa &&
+      deflectionMm <= deflectionLimitMm &&
+      (shearShare === null || shearShare <= 1),
   };
 }
 
@@ -131,7 +147,16 @@ export interface WeldResult {
   readonly strengthMpa: number;
   /** Design resistance of this length of weld, kN. */
   readonly resistanceKn: number;
+  /** Shortest weld that may carry load: the larger of 30 mm and 6 throats. */
+  readonly minLengthMm: number;
+  readonly problems: readonly WeldProblem[];
 }
+
+/**
+ * EN 1993-1-8 §4.5: a throat under 3 mm, or a weld shorter than 30 mm or
+ * six throats, must not be counted as carrying load.
+ */
+export type WeldProblem = 'thin-throat' | 'too-short';
 
 /**
  * EN 1993-1-8's simplified method for a fillet weld: throat a = 0.707 ×
@@ -146,10 +171,16 @@ export function filletWeld(i: WeldInputs): WeldResult | null {
   }
   const throatMm = i.legMm * Math.SQRT1_2;
   const strengthMpa = i.fuMpa / (Math.sqrt(3) * i.betaW * i.gammaM2);
+  const minLengthMm = Math.max(30, 6 * throatMm);
+  const problems: WeldProblem[] = [];
+  if (throatMm < 3) problems.push('thin-throat');
+  if (i.lengthMm < minLengthMm) problems.push('too-short');
   return {
     throatMm,
     strengthMpa,
     resistanceKn: (throatMm * i.lengthMm * strengthMpa) / 1000,
+    minLengthMm,
+    problems,
   };
 }
 
@@ -269,10 +300,15 @@ export function cutList(
     }
   }
   return {
-    bars: bars.map((b) => ({ cuts: b.cuts, offcutMm: b.left })),
+    // Freeing the last piece from the offcut takes one more saw cut.
+    bars: bars.map((b) => ({ cuts: b.cuts, offcutMm: offcut(b.left, kerfMm) })),
     wasteMm: bars.reduce((s, b) => s + b.left, 0),
     tooLong,
   };
+}
+
+function offcut(left: number, kerfMm: number): number {
+  return left > kerfMm ? left - kerfMm : 0;
 }
 
 // ---------------------------------------------------------------- units --

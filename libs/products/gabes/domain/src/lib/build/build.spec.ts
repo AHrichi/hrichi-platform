@@ -337,8 +337,9 @@ describe('the cable calculator', () => {
 
 describe('calculators', () => {
   it('lays out clips evenly', () => {
+    // Centres: half a saddle in at the thimble; 1.5 saddles from the tail.
     expect(clipPositions({ turnBackMm: 400, clips: 3, saddleMm: 40 })).toEqual([
-      20, 190, 360,
+      20, 180, 340,
     ]);
     expect(
       clipPositions({ turnBackMm: 400, clips: 1, saddleMm: 40 }),
@@ -360,6 +361,28 @@ describe('calculators', () => {
     // M = qL²/8 = 2·4/8 = 1 kN·m; W = 50·150²/6 = 187 500 mm³.
     expect(r?.momentKnm).toBeCloseTo(1, 9);
     expect(r?.stressMpa).toBeCloseTo(5.333, 3);
+    // V = qL/2 = 2 kN; τ = 1.5·2000/(50·150) = 0.4 N/mm².
+    expect(r?.shearMpa).toBeCloseTo(0.4, 9);
+    expect(r?.shearShare).toBeNull();
+  });
+
+  it('fails a beam on shear when an allowable shear is given', () => {
+    const r = beam({
+      spanM: 0.5,
+      widthMm: 45,
+      depthMm: 95,
+      spacingM: 1,
+      areaLoadKnM2: 0,
+      pointKn: 12,
+      allowableMpa: 100,
+      eMpa: 11000,
+      deflectionRatio: 300,
+      allowableShearMpa: 1.5,
+    });
+    // V = 6 kN; τ = 1.5·6000/(45·95) = 2.105 N/mm².
+    expect(r?.shearMpa).toBeCloseTo(2.105, 3);
+    expect(r?.shearShare).toBeGreaterThan(1);
+    expect(r?.ok).toBe(false);
   });
 
   it('gives a fillet weld’s resistance', () => {
@@ -372,6 +395,18 @@ describe('calculators', () => {
     });
     expect(r?.throatMm).toBeCloseTo(4.243, 3);
     expect(r?.resistanceKn).toBeCloseTo((4.2426 * 100 * 207.85) / 1000, 1);
+    expect(r?.problems).toEqual([]);
+  });
+
+  it('flags a weld too thin or too short to count (EN 1993-1-8 §4.5)', () => {
+    const base = { fuMpa: 360, betaW: 0.8, gammaM2: 1.25 };
+    expect(filletWeld({ ...base, legMm: 4, lengthMm: 100 })?.problems).toEqual([
+      'thin-throat',
+    ]);
+    // a = 7.07 mm: at least 6a = 42.4 mm.
+    const short = filletWeld({ ...base, legMm: 10, lengthMm: 40 });
+    expect(short?.minLengthMm).toBeCloseTo(42.43, 2);
+    expect(short?.problems).toEqual(['too-short']);
   });
 
   it('sizes concrete', () => {
@@ -398,6 +433,8 @@ describe('calculators', () => {
     ]);
     expect(plan?.bars).toHaveLength(2);
     expect(plan?.tooLong).toHaveLength(1);
+    // 4000 − 1900 − 3 − 1900 = 197 left; freeing it takes one more cut.
+    expect(plan?.bars[0]?.offcutMm).toBe(194);
   });
 
   it('converts units of one kind only', () => {

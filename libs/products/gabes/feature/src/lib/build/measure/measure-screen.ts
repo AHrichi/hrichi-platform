@@ -10,19 +10,27 @@ import {
 import {
   bearingDeg,
   cameraElevation,
+  compassCorrection,
   compassPoint,
   distanceFromEyeHeight,
   distanceM,
   edgeElevation,
   flipCalibration,
+  gpsLineErrorDeg,
+  headingMean,
   headingOf,
   heightFromAngles,
   type LatLon,
   leanFromVertical,
   levelAngles,
+  MAX_REFERENCE_ERROR_DEG,
+  MAX_SPREAD_DEG,
+  shadowBearing,
+  SHADOW_SUN,
   smooth,
   spanFromSightings,
   spread,
+  sunPosition,
   type Up,
   upVector,
 } from '@ah/products/gabes/domain';
@@ -34,10 +42,14 @@ import {
 } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ArTape } from '../shared/ar-tape';
 import { BuildIcon } from '../shared/build-icon';
 import { CameraView } from '../shared/camera-view';
+import {
+  type CompassReference,
+  PhoneCalibration,
+} from '../shared/phone-calibration';
 import { type Sighting, SightingTool } from '../shared/sighting';
 
 type Tab = 'level' | 'lean' | 'height' | 'compass' | 'gps';
@@ -57,6 +69,23 @@ const TAPE_ERROR_M = 0.05;
 /** A phone compass, steadied, is good to a few degrees. */
 const COMPASS_ERROR_DEG = 3;
 const EYE_KEY = 'gabes.build.eye';
+/** Readings averaged for a calibration: about two seconds of them. */
+const HEADINGS = 40;
+/** A GPS position on the plan is good to about this, metres. */
+const PALM_GPS_ERROR_M = 5;
+/** Aiming the phone's edge by eye along a line, degrees. */
+const AIM_ERROR_DEG = 1;
+/** Where the sun is worked out from when no palm has a position yet. */
+const GABES: LatLon = { lat: 33.88, lon: 10.1 };
+
+/** What the compass is calibrated against, or why it can't be yet. */
+type Reference =
+  | { readonly ok: true; readonly trueDeg: number; readonly errorDeg: number }
+  | {
+      readonly ok: false;
+      readonly why: 'sun-low' | 'sun-high' | 'pick-palms' | 'palms-close';
+      readonly errorDeg?: number;
+    };
 
 function storedEye(): number | null {
   try {
@@ -101,8 +130,62 @@ export class MeasureScreen {
   private readonly beta = signal<number | null>(null);
   private readonly gamma = signal<number | null>(null);
   private readonly recent = signal<readonly number[]>([]);
-  protected readonly heading = signal<number | null>(null);
-  protected readonly offset = signal(0);
+  /** The compass as the phone reads it, before the correction. */
+  protected readonly rawHeading = signal<number | null>(null);
+  private readonly rawHeadings = signal<readonly number[]>([]);
+  protected readonly cal = inject(PhoneCalibration);
+  /** The heading, corrected by this phone's saved calibration. */
+  protected readonly heading = computed(() => {
+    const raw = this.rawHeading();
+    return raw === null ? null : this.cal.heading(raw);
+  });
+  protected readonly offset = computed(() => this.cal.levelOffset());
+
+  protected readonly reference = signal<CompassReference>('sun');
+  protected readonly fromPalm = signal('');
+  protected readonly toPalm = signal('');
+  protected readonly now = signal(Date.now());
+  protected readonly placedPalms = computed(() =>
+    this.store.palms().filter((p) => p.lat !== null && p.lon !== null),
+  );
+  /** Where the sun is now, from the park's position. */
+  protected readonly sun = computed(() => {
+    const p = this.placedPalms()[0];
+    const at = p ? { lat: p.lat as number, lon: p.lon as number } : GABES;
+    return sunPosition(new Date(this.now()), at.lat, at.lon);
+  });
+  protected readonly palmLine = computed(() => {
+    const a = this.placedPalms().find((p) => p.id === this.fromPalm());
+    const b = this.placedPalms().find((p) => p.id === this.toPalm());
+    if (!a || !b || a.id === b.id) return null;
+    const pa = { lat: a.lat as number, lon: a.lon as number };
+    const pb = { lat: b.lat as number, lon: b.lon as number };
+    const d = distanceM(pa, pb);
+    return {
+      bearing: bearingDeg(pa, pb),
+      distance: d,
+      errorDeg: gpsLineErrorDeg(d, PALM_GPS_ERROR_M, PALM_GPS_ERROR_M),
+    };
+  });
+  protected readonly ref = computed<Reference>(() => {
+    if (this.reference() === 'sun') {
+      const { azimuthDeg, altitudeDeg } = this.sun();
+      if (altitudeDeg < SHADOW_SUN.minDeg) return { ok: false, why: 'sun-low' };
+      if (altitudeDeg > SHADOW_SUN.maxDeg)
+        return { ok: false, why: 'sun-high' };
+      // Half a degree for the sun's place, one for laying the phone along.
+      return { ok: true, trueDeg: shadowBearing(azimuthDeg), errorDeg: 1.5 };
+    }
+    const line = this.palmLine();
+    if (!line) return { ok: false, why: 'pick-palms' };
+    if (line.errorDeg > MAX_REFERENCE_ERROR_DEG)
+      return { ok: false, why: 'palms-close', errorDeg: line.errorDeg };
+    return {
+      ok: true,
+      trueDeg: line.bearing,
+      errorDeg: line.errorDeg + AIM_ERROR_DEG,
+    };
+  });
   protected readonly first = signal<number | null>(null);
 
   protected readonly distance = signal<number | null>(null);
@@ -207,11 +290,22 @@ export class MeasureScreen {
       alpha: e.alpha,
       absolute: e.absolute,
     });
-    if (h !== null) this.heading.set(h);
+    if (h !== null) {
+      this.rawHeading.set(h);
+      this.rawHeadings.update((r) => [...r, h].slice(-HEADINGS));
+    }
   };
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stop());
+    const clock = setInterval(() => this.now.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(clock);
+      this.stop();
+    });
+    const tab = inject(ActivatedRoute).snapshot.queryParamMap.get('tab');
+    if (tab === 'compass' || tab === 'level' || tab === 'lean') {
+      this.tab.set(tab);
+    }
     effect(() => {
       const eye = this.eye();
       try {
@@ -238,6 +332,14 @@ export class MeasureScreen {
     return (['level', 'lean', 'height', 'compass', 'gps'] as const).map(
       (value) => ({ value, label: t[value] }),
     );
+  }
+
+  protected referenceOptions() {
+    const r = this.i18n.t().measure.cal.references;
+    return (['sun', 'palms'] as const).map((value) => ({
+      value,
+      label: r[value],
+    }));
   }
 
   protected value(event: Event): string {
@@ -298,8 +400,53 @@ export class MeasureScreen {
     const up = this.up();
     const first = this.first();
     if (!up || first === null) return;
-    this.offset.set(flipCalibration(first, levelAngles(up).along).offset);
+    // Measured from the raw tilt, then saved: every tool reads it.
+    const turned = levelAngles(up).along;
+    this.cal.saveLevel(flipCalibration(first, turned).offset);
     this.first.set(null);
+    this.message.set(this.i18n.t().measure.cal.levelSaved);
+  }
+
+  // ---- compass calibration: hold the phone along a known direction ----
+
+  protected calibrateCompass(): void {
+    const ref = this.ref();
+    const c = this.i18n.t().measure.cal;
+    this.now.set(Date.now());
+    if (!ref.ok) return;
+    const mean = headingMean(this.rawHeadings());
+    if (!mean || this.rawHeadings().length < HEADINGS / 2) {
+      this.message.set(c.noReadings);
+      return;
+    }
+    if (mean.spreadDeg > MAX_SPREAD_DEG) {
+      this.message.set(c.shaky(this.i18n.n(mean.spreadDeg, 0)));
+      return;
+    }
+    const correctionDeg = compassCorrection(ref.trueDeg, mean.meanDeg);
+    const errorDeg = ref.errorDeg + mean.spreadDeg / 2;
+    this.cal.saveCompass({
+      correctionDeg,
+      errorDeg,
+      reference: this.reference(),
+    });
+    this.message.set(
+      c.compassSaved(this.signed(correctionDeg), this.i18n.n(errorDeg, 0)),
+    );
+  }
+
+  protected signed(deg: number): string {
+    const n = this.i18n.n(Math.abs(deg), 0);
+    return deg < 0 ? `−${n}` : `+${n}`;
+  }
+
+  /** The corrected direction goes to the cable calculator, not typed. */
+  protected toCableBearing(): void {
+    const h = this.heading();
+    if (h === null) return;
+    void this.router.navigate(['/build/calc'], {
+      queryParams: { bearing: Math.round(h) % 360 },
+    });
   }
 
   // ---- height ----

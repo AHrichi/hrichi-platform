@@ -1,0 +1,63 @@
+@let h = i18n.t().howto;
+<h1>{{ h.title }}</h1>
+<p class="lead">{{ h.lead }}</p>
+<p class="rule small">
+  {{ h.note }} <a routerLink="/build/safety">{{ h.toGuides }}</a>
+</p>
+
+<div class="filters">
+  <div class="chips" role="group" [attr.aria-label]="h.topic">
+    <button
+      type="button"
+      class="chip"
+      [attr.aria-pressed]="topic() === null"
+      (click)="topic.set(null)"
+    >
+      {{ h.all }} <span class="count">{{ count(null) }}</span>
+    </button>
+    @for (k of topics; track k) {
+      @if (count(k) > 0) {
+        <button
+          type="button"
+          class="chip"
+          [attr.data-topic]="k"
+          [attr.aria-pressed]="topic() === k"
+          (click)="topic.set(topic() === k ? null : k)"
+        >
+          {{ h.topics[k] }} <span class="count">{{ count(k) }}</span>
+        </button>
+      }
+    }
+  </div>
+  <div class="chips small-chips" role="group" [attr.aria-label]="h.language">
+    <button
+      type="button"
+      class="chip"
+      [attr.aria-pressed]="only() === null"
+      (click)="only.set(null)"
+    >
+      {{ h.anyLanguage }}
+    </button>
+    @for (l of langs; track l) {
+      <button
+        type="button"
+        class="chip"
+        [attr.lang]="l"
+        [attr.aria-pressed]="only() === l"
+        (click)="only.set(only() === l ? null : l)"
+      >
+        {{ langNames[l] }}
+      </button>
+    }
+  </div>
+</div>
+
+<p class="muted" role="status">{{ h.count(videos().length) }}</p>
+@if (videos().length === 0) {
+  <p>{{ h.none }}</p>
+}
+<ul class="videos">
+  @for (v of videos(); track v.youtubeId) {
+    <li><ga-video [video]="v" /></li>
+  }
+</ul>

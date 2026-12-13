@@ -4,163 +4,227 @@
 <p class="lead">{{ e.lead }}</p>
 
 <div class="toolbar">
-  <span></span>
-  @if (!draft()) {
-    <button ahButton type="button" (click)="open(null)">
-      {{ e.newElement }}
-    </button>
+  <input
+    type="search"
+    class="search"
+    [placeholder]="e.search"
+    [attr.aria-label]="e.search"
+    [value]="query()"
+    (input)="query.set(value($event))"
+  />
+  <button ahButton type="button" (click)="open(null)">
+    + {{ e.newElement }}
+  </button>
+</div>
+
+<div class="chips" role="group" [attr.aria-label]="e.stage">
+  <button
+    type="button"
+    class="chip"
+    [attr.aria-pressed]="stage() === null"
+    (click)="stage.set(null)"
+  >
+    {{ e.all }} <span class="count">{{ store.elements().length }}</span>
+  </button>
+  @for (s of stages; track s) {
+    @if (stageCount(s) > 0) {
+      <button
+        type="button"
+        class="chip"
+        [attr.data-stage]="s"
+        [attr.aria-pressed]="stage() === s"
+        (click)="stage.set(stage() === s ? null : s)"
+      >
+        {{ e.stages[s] }} <span class="count">{{ stageCount(s) }}</span>
+      </button>
+    }
   }
 </div>
-<p class="message" role="status">
-  {{ message() }}
-  @if (message() === e.handedOver) {
-    <a routerLink="/equipment">{{ e.openRegister }}</a>
-  }
-</p>
 
-@if (draft(); as d) {
-  <form class="panel" (submit)="save($event)" novalidate>
-    <h2>{{ d.id ? d.code : e.newElement }}</h2>
-    <div class="grid">
-      <div class="field">
-        <label for="el-code">{{ e.code }}</label>
-        <input
-          id="el-code"
-          type="text"
-          dir="ltr"
-          [value]="d.code"
-          [attr.aria-invalid]="
-            problems().includes('missing-code') ||
-            problems().includes('duplicate-code') ||
-            null
-          "
-          (input)="patch({ code: value($event) })"
-        />
-      </div>
-      <div class="field">
-        <label for="el-name">{{ e.name }}</label>
-        <input
-          id="el-name"
-          type="text"
-          [value]="d.name"
-          (input)="patch({ name: value($event) })"
-        />
-      </div>
-      <div class="field">
-        <label for="el-kind">{{ e.kind }}</label>
-        <select id="el-kind" (change)="patch({ kind: $any(value($event)) })">
-          @for (k of kinds; track k) {
-            <option [value]="k" [selected]="k === d.kind">
-              {{ e.kinds[k] }}
-            </option>
-          }
-        </select>
-      </div>
-      <div class="field">
-        <label for="el-stage">{{ e.stage }}</label>
-        <select id="el-stage" (change)="patch({ stage: $any(value($event)) })">
-          @for (s of stages; track s) {
-            @if (s !== 'handed-over' || d.stage === 'handed-over') {
-              <option [value]="s" [selected]="s === d.stage">
-                {{ e.stages[s] }}
-              </option>
-            }
-          }
-        </select>
-      </div>
-    </div>
+@if (message()) {
+  <p class="message" role="status">
+    {{ message() }}
+    @if (message() === e.handedOver) {
+      <a routerLink="/equipment">{{ e.openRegister }}</a>
+    }
+    @if (undo()?.text === message()) {
+      <button type="button" class="link" (click)="undoDelete()">
+        {{ e.undo }}
+      </button>
+    }
+  </p>
+}
 
-    @if (store.palms().length > 0) {
-      <fieldset class="checks">
-        <legend>{{ e.palms }}</legend>
-        @for (p of store.palms(); track p.id) {
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="d.palmIds.includes(p.id)"
-              (change)="togglePalm(p.id, checked($event))"
-            />
-            <span class="code">{{ p.code }}</span>
-          </label>
+<dialog
+  #editor
+  class="editor"
+  [attr.aria-labelledby]="'el-dialog-title'"
+  (close)="draft.set(null)"
+>
+  @if (draft(); as d) {
+    <form (submit)="save($event)" novalidate>
+      <div class="dialog-head">
+        <h2 id="el-dialog-title">{{ d.id ? d.code : e.newElement }}</h2>
+        <button
+          type="button"
+          class="close"
+          [attr.aria-label]="t.common.cancel"
+          (click)="draft.set(null)"
+        >
+          ×
+        </button>
+      </div>
+      <fieldset class="kinds">
+        <legend>{{ e.kind }}</legend>
+        @for (k of kinds; track k) {
+          <button
+            type="button"
+            class="kind-chip"
+            [attr.aria-pressed]="k === d.kind"
+            (click)="patch({ kind: k })"
+          >
+            <ga-kind-icon [kind]="k" />
+            {{ e.kinds[k] }}
+          </button>
         }
       </fieldset>
-    }
-
-    <h3>{{ e.plan }}</h3>
-    @for (line of d.plan; track $index; let i = $index) {
       <div class="grid">
         <div class="field">
-          <label [for]="'el-it-' + i">{{ t.stock.item }}</label>
-          <select
-            [id]="'el-it-' + i"
-            (change)="setLine(i, { itemId: value($event) })"
-          >
-            <option value="" [selected]="!line.itemId">—</option>
-            @for (it of liveItems(); track it.id) {
-              <option [value]="it.id" [selected]="it.id === line.itemId">
-                {{ i18n.local(it.name) }}
-              </option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label [for]="'el-q-' + i">{{ t.stock.quantity }}</label>
+          <label for="el-code">{{ e.code }}</label>
           <input
-            [id]="'el-q-' + i"
+            id="el-code"
             type="text"
-            inputmode="decimal"
             dir="ltr"
-            [value]="line.quantity"
-            (input)="setLine(i, { quantity: value($event) })"
+            [value]="d.code"
+            [attr.aria-invalid]="
+              problems().includes('missing-code') ||
+              problems().includes('duplicate-code') ||
+              null
+            "
+            (input)="patch({ code: value($event) })"
           />
         </div>
         <div class="field">
-          <span aria-hidden="true">&nbsp;</span>
-          <button ahButton="ghost" type="button" (click)="removeLine(i)">
-            × {{ itemName(line.itemId) || '—' }}
-          </button>
+          <label for="el-name">{{ e.name }}</label>
+          <input
+            id="el-name"
+            type="text"
+            [value]="d.name"
+            (input)="patch({ name: value($event) })"
+          />
+        </div>
+        <div class="field">
+          <label for="el-stage">{{ e.stage }}</label>
+          <select
+            id="el-stage"
+            (change)="patch({ stage: $any(value($event)) })"
+          >
+            @for (s of stages; track s) {
+              @if (s !== 'handed-over' || d.stage === 'handed-over') {
+                <option [value]="s" [selected]="s === d.stage">
+                  {{ e.stages[s] }}
+                </option>
+              }
+            }
+          </select>
         </div>
       </div>
-    }
-    <button ahButton="secondary" type="button" (click)="addLine()">
-      {{ e.addLine }}
-    </button>
 
-    <div class="field">
-      <label for="el-note">{{ e.note }}</label>
-      <textarea
-        id="el-note"
-        [value]="d.note"
-        (input)="patch({ note: value($event) })"
-      ></textarea>
-    </div>
-    <h3>{{ t.common.photos }}</h3>
-    <ga-build-photos
-      [ids]="photoIds()"
-      (added)="photoIds.set([...photoIds(), $event])"
-    />
+      @if (store.palms().length > 0) {
+        <fieldset class="palm-chips">
+          <legend>{{ e.palms }}</legend>
+          @for (p of store.palms(); track p.id) {
+            <button
+              type="button"
+              class="kind-chip"
+              [attr.aria-pressed]="d.palmIds.includes(p.id)"
+              (click)="togglePalm(p.id, !d.palmIds.includes(p.id))"
+            >
+              <ga-kind-icon kind="palm" />
+              <span dir="ltr">{{ p.code }}</span>
+            </button>
+          }
+        </fieldset>
+      }
 
-    @if (problems().length > 0) {
-      <ul class="problem" role="alert">
-        @for (p of problems(); track p) {
-          <li>{{ e.problems[p] }}</li>
-        }
-      </ul>
-    }
-    <div class="actions">
-      <button ahButton type="submit">{{ t.common.save }}</button>
-      <button ahButton="ghost" type="button" (click)="draft.set(null)">
-        {{ t.common.cancel }}
+      <h3>{{ e.plan }}</h3>
+      @for (line of d.plan; track $index; let i = $index) {
+        <div class="grid">
+          <div class="field">
+            <label [for]="'el-it-' + i">{{ t.stock.item }}</label>
+            <select
+              [id]="'el-it-' + i"
+              (change)="setLine(i, { itemId: value($event) })"
+            >
+              <option value="" [selected]="!line.itemId">—</option>
+              @for (it of liveItems(); track it.id) {
+                <option [value]="it.id" [selected]="it.id === line.itemId">
+                  {{ i18n.local(it.name) }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label [for]="'el-q-' + i">{{ t.stock.quantity }}</label>
+            <input
+              [id]="'el-q-' + i"
+              type="text"
+              inputmode="decimal"
+              dir="ltr"
+              [value]="line.quantity"
+              (input)="setLine(i, { quantity: value($event) })"
+            />
+          </div>
+          <div class="field">
+            <span aria-hidden="true">&nbsp;</span>
+            <button ahButton="ghost" type="button" (click)="removeLine(i)">
+              × {{ itemName(line.itemId) || '—' }}
+            </button>
+          </div>
+        </div>
+      }
+      <button ahButton="secondary" type="button" (click)="addLine()">
+        {{ e.addLine }}
       </button>
-    </div>
-  </form>
-}
+
+      <div class="field">
+        <label for="el-note">{{ e.note }}</label>
+        <textarea
+          id="el-note"
+          [value]="d.note"
+          (input)="patch({ note: value($event) })"
+        ></textarea>
+      </div>
+      <h3>{{ t.common.photos }}</h3>
+      <ga-build-photos
+        [ids]="photoIds()"
+        (added)="photoIds.set([...photoIds(), $event])"
+      />
+
+      @if (problems().length > 0) {
+        <ul class="problem" role="alert">
+          @for (p of problems(); track p) {
+            <li>{{ e.problems[p] }}</li>
+          }
+        </ul>
+      }
+      <div class="actions sticky">
+        <button ahButton type="submit">{{ t.common.save }}</button>
+        <button ahButton="ghost" type="button" (click)="draft.set(null)">
+          {{ t.common.cancel }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>
 
 @if (store.elements().length === 0) {
   <p class="muted">{{ e.none }}</p>
+} @else if (shown().length === 0) {
+  <p class="muted">{{ e.noMatch }}</p>
 }
 <ul class="cards">
-  @for (el of store.elements(); track el.id) {
+  @for (el of shown(); track el.id) {
     <li
       class="card"
       [attr.data-tone]="
@@ -172,15 +236,26 @@
       "
     >
       <div class="head">
+        <span class="kind" [attr.title]="e.kinds[el.kind]">
+          <ga-kind-icon [kind]="el.kind" />
+        </span>
         <h2 class="code">
-          {{ el.code }} <span class="muted">{{ el.name }}</span>
+          <span dir="ltr">{{ el.code }}</span>
+          <span class="muted">{{ el.name || e.kinds[el.kind] }}</span>
         </h2>
         <ah-badge [variant]="tone(el.stage)">{{ e.stages[el.stage] }}</ah-badge>
       </div>
-      <p class="muted">{{ e.kinds[el.kind] }}</p>
+      <ol class="progress" [attr.aria-label]="e.stage">
+        @for (s of stages; track s; let i = $index) {
+          <li
+            [class.done]="i <= stageIndex(el.stage)"
+            [attr.title]="e.stages[s]"
+          ></li>
+        }
+      </ol>
       @if (el.palmIds.length > 0) {
-        <p>
-          {{ e.palms }}:
+        <p class="palms">
+          <span class="muted small">{{ e.palms }}:</span>
           @for (p of el.palmIds; track p) {
             <a [routerLink]="['/build/palms', p]">
               <ah-badge
@@ -194,64 +269,100 @@
         </p>
       }
       @if (bill(el).length > 0) {
-        <table>
-          <caption class="muted">
-            {{
-              e.bill
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{{ t.stock.item }}</th>
-              <th scope="col" class="num">{{ e.planned }}</th>
-              <th scope="col" class="num">{{ e.used }}</th>
-              <th scope="col" class="num">{{ e.toGo }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (b of bill(el); track b.itemId) {
+        <details class="bill">
+          <summary>{{ e.materials(bill(el).length) }}</summary>
+          <table>
+            <thead>
               <tr>
-                <th scope="row">{{ itemName(b.itemId) }}</th>
-                <td class="num">{{ i18n.n(b.planned, 2) }}</td>
-                <td class="num">{{ i18n.n(b.used, 2) }}</td>
-                <td class="num" [class.negative]="b.toGo < 0">
-                  {{ i18n.n(b.toGo, 2) }}
-                </td>
+                <th scope="col">{{ t.stock.item }}</th>
+                <th scope="col" class="num">{{ e.planned }}</th>
+                <th scope="col" class="num">{{ e.used }}</th>
+                <th scope="col" class="num">{{ e.toGo }}</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (b of bill(el); track b.itemId) {
+                <tr>
+                  <th scope="row">{{ itemName(b.itemId) }}</th>
+                  <td class="num">{{ i18n.n(b.planned, 2) }}</td>
+                  <td class="num">{{ i18n.n(b.used, 2) }}</td>
+                  <td class="num" [class.negative]="b.toGo < 0">
+                    {{ i18n.n(b.toGo, 2) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
       }
-      @if (el.stage !== 'handed-over') {
-        <div class="actions">
-          <button ahButton="ghost" size="sm" type="button" (click)="open(el)">
-            {{ t.common.edit }}
+      @if (el.stage === 'checked' && blockers(el).length > 0) {
+        <div class="problem small">
+          {{ e.blocked }}
+          <ul>
+            @for (b of blockers(el); track b) {
+              <li>{{ e.blockers[b] }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (confirming() === el.id) {
+        <div class="confirm" role="alert">
+          <span>{{ e.deleteQ(el.code) }}</span>
+          <button ahButton size="sm" type="button" (click)="remove(el)">
+            {{ e.delete }}
           </button>
-          @if (next(el); as n) {
-            <button
-              ahButton="secondary"
-              size="sm"
-              type="button"
-              (click)="advance(el)"
-            >
-              {{ e.next(e.stages[n]) }}
-            </button>
-          }
-          @if (el.stage === 'checked') {
-            @if (blockers(el).length === 0) {
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="confirming.set(null)"
+          >
+            {{ t.common.cancel }}
+          </button>
+        </div>
+      } @else {
+        <div class="actions">
+          @if (el.stage !== 'handed-over') {
+            @if (next(el); as n) {
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="advance(el)"
+              >
+                {{ e.next(e.stages[n]) }}
+              </button>
+            }
+            @if (el.stage === 'checked' && blockers(el).length === 0) {
               <button ahButton size="sm" type="button" (click)="handOver(el)">
                 {{ e.handover }}
               </button>
-            } @else {
-              <div class="problem">
-                {{ e.blocked }}
-                <ul>
-                  @for (b of blockers(el); track b) {
-                    <li>{{ e.blockers[b] }}</li>
-                  }
-                </ul>
-              </div>
             }
+            <button ahButton="ghost" size="sm" type="button" (click)="open(el)">
+              {{ t.common.edit }}
+            </button>
+          }
+          @if (onPlan(el)) {
+            <a
+              ahButton="ghost"
+              size="sm"
+              routerLink="/build/plan"
+              [queryParams]="{ select: el.id }"
+              >{{ e.showOnPlan }}</a
+            >
+          }
+          @if (el.stage !== 'handed-over') {
+            <button
+              type="button"
+              class="icon-btn"
+              [attr.aria-label]="e.deleteQ(el.code)"
+              [title]="e.delete"
+              (click)="confirming.set(el.id)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+              </svg>
+            </button>
           }
         </div>
       }

@@ -16,6 +16,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhButton, AhNumberField } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
+import { PhoneCalibration } from './phone-calibration';
 import { BuildIcon } from './build-icon';
 import { CameraView } from './camera-view';
 
@@ -204,7 +205,13 @@ export class SightingTool {
   protected readonly eye = signal<number | null>(storedEye());
   private readonly beta = signal<number | null>(null);
   private readonly gamma = signal<number | null>(null);
-  protected readonly heading = signal<number | null>(null);
+  private readonly rawHeading = signal<number | null>(null);
+  private readonly cal = inject(PhoneCalibration);
+  /** Where the camera looks, with this phone's compass correction. */
+  protected readonly heading = computed(() => {
+    const raw = this.rawHeading();
+    return raw === null ? null : this.cal.heading(raw);
+  });
 
   /** The angle the camera looks at, below the horizon negative. */
   private readonly elevation = computed(() => {
@@ -230,7 +237,7 @@ export class SightingTool {
     else if (e.absolute && e.alpha !== null) {
       h = cameraHeading(e.alpha, e.beta, e.gamma);
     }
-    if (h !== null) this.heading.update((p) => smoothHeading(p, h));
+    if (h !== null) this.rawHeading.update((p) => smoothHeading(p, h));
   };
 
   constructor() {

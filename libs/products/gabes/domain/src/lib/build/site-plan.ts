@@ -541,3 +541,58 @@ export function placeFromFix(
   if (geo) return roundPoint(toPlan(geo, fix));
   return palms.some((p) => p.at) ? null : { x: 0, y: 0 };
 }
+
+/**
+ * What deleting an element saves: the element marked deleted, and every
+ * line that started or ended at it let go of it. A line that started at
+ * it keeps starting where it stood, so nothing jumps on the plan.
+ */
+export function deleteElement(
+  target: CourseElement,
+  elements: readonly CourseElement[],
+  at: string,
+): CourseElement[] {
+  const changed: CourseElement[] = [{ ...target, deletedAt: at }];
+  for (const e of elements) {
+    if (e.id === target.id) continue;
+    const from = e.fromId === target.id;
+    const to = e.toId === target.id;
+    if (!from && !to) continue;
+    changed.push({
+      ...e,
+      ...(from ? { fromId: null, at: e.at ?? target.at ?? null } : {}),
+      ...(to ? { toId: null } : {}),
+    });
+  }
+  return changed;
+}
+
+/**
+ * The nearest point to `want` that is at least `gap` metres from every
+ * point in `taken`: so a drop on top of a palm or a tower lands beside it,
+ * not on it. Rings out in steps of half the gap, twelve directions each;
+ * gives `want` itself when it is already clear.
+ */
+export function freeSpot(
+  want: PlanPoint,
+  taken: readonly PlanPoint[],
+  gap: number,
+): PlanPoint {
+  const clear = (p: PlanPoint) =>
+    taken.every((t) => distanceBetween(p, t) >= gap);
+  if (clear(want)) return want;
+  for (let ring = 1; ring <= 20; ring++) {
+    const r = (ring * gap) / 2;
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      const p = { x: want.x + r * Math.cos(a), y: want.y + r * Math.sin(a) };
+      if (clear(p)) return roundPoint(p);
+    }
+  }
+  return want;
+}
+
+/** A point moved by a step east and north, m. */
+export function nudge(p: PlanPoint, dx: number, dy: number): PlanPoint {
+  return roundPoint({ x: p.x + dx, y: p.y + dy });
+}

@@ -22,7 +22,11 @@ import {
   planBounds,
   roundPoint,
   spanFromSightings,
+  deleteElement,
+  freeSpot,
+  nudge,
 } from './site-plan';
+import { buildEvent, foldBuild } from './events';
 
 const palm = (id: string, extra: Partial<Palm> = {}): Palm => ({
   id,
@@ -289,5 +293,95 @@ describe('site plan', () => {
       expect(dropLastEnd(b ?? zip).toId).toBeNull();
       expect(dropLastEnd(a ?? zip).palmIds).toEqual([]);
     });
+  });
+});
+
+describe('deleting an element', () => {
+  const tower = element({
+    id: 't',
+    code: 'T-01',
+    kind: 'tower',
+    at: { x: 5, y: 5 },
+  });
+  const line = element({
+    id: 'z',
+    code: 'Z-01',
+    kind: 'zipline',
+    fromId: 't',
+    at: null,
+    toId: null,
+  });
+  const back = element({
+    id: 'b',
+    code: 'C-01',
+    kind: 'cable-span',
+    toId: 't',
+  });
+
+  it('marks it deleted and lets go of the lines tied to it', () => {
+    const saved = deleteElement(
+      tower,
+      [tower, line, back],
+      '2026-12-13T10:00:00Z',
+    );
+    expect(saved[0]).toMatchObject({
+      id: 't',
+      deletedAt: '2026-12-13T10:00:00Z',
+    });
+    expect(saved.find((e) => e.id === 'z')).toMatchObject({
+      fromId: null,
+      at: { x: 5, y: 5 },
+    });
+    expect(saved.find((e) => e.id === 'b')).toMatchObject({ toId: null });
+    expect(saved).toHaveLength(3);
+  });
+
+  it('drops out of the state, and comes back when saved again', () => {
+    const ev = (id: string, at: string, data: CourseElement) =>
+      buildEvent(id, 'element.saved', at, null, data);
+    const gone = foldBuild([
+      ev('1', '2026-12-13T09:00:00Z', tower),
+      ev('2', '2026-12-13T10:00:00Z', {
+        ...tower,
+        deletedAt: '2026-12-13T10:00:00Z',
+      }),
+    ]);
+    expect(gone.elements.has('t')).toBe(false);
+    const undone = foldBuild([
+      ev('1', '2026-12-13T09:00:00Z', tower),
+      ev('2', '2026-12-13T10:00:00Z', {
+        ...tower,
+        deletedAt: '2026-12-13T10:00:00Z',
+      }),
+      ev('3', '2026-12-13T10:01:00Z', { ...tower, deletedAt: null }),
+    ]);
+    expect(undone.elements.get('t')?.code).toBe('T-01');
+  });
+});
+
+describe('a free spot on the plan', () => {
+  it('keeps a clear drop where it is', () => {
+    expect(freeSpot({ x: 0, y: 0 }, [{ x: 10, y: 0 }], 3)).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it('moves a drop off something already there, just clear of it', () => {
+    const p = freeSpot(
+      { x: 0, y: 0 },
+      [
+        { x: 0, y: 0 },
+        { x: 1.5, y: 0 },
+      ],
+      3,
+    );
+    expect(distanceBetween(p, { x: 0, y: 0 })).toBeGreaterThanOrEqual(3);
+    expect(distanceBetween(p, { x: 1.5, y: 0 })).toBeGreaterThanOrEqual(3);
+    expect(distanceBetween(p, { x: 0, y: 0 })).toBeLessThanOrEqual(4.6);
+  });
+
+  it('nudges by metres', () => {
+    expect(nudge({ x: 1, y: 1 }, 0.5, -0.5)).toEqual({ x: 1.5, y: 0.5 });
   });
 });
