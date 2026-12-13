@@ -3,8 +3,10 @@ import {
   Component,
   computed,
   input,
+  signal,
 } from '@angular/core';
 import type { ItemShape, MaterialCategory } from '@ah/products/gabes/domain';
+import { photoFor, photoUrl } from './material-photos';
 
 /**
  * A drawing of a library item (ADR-0037): what it looks like, for finding
@@ -355,17 +357,39 @@ export function drawingFor(id: string, shape: ItemShape): Drawing {
 @Component({
   selector: 'ga-material-pic',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<svg
-    viewBox="0 0 120 80"
-    role="img"
-    [attr.aria-label]="label()"
-    [attr.data-category]="category()"
-  >
-    <rect class="bg" x="0" y="0" width="120" height="80" rx="8" />
-    @for (p of drawing(); track $index) {
-      <path [attr.class]="p[0]" [attr.d]="p[1]" />
-    }
-  </svg>`,
+  template: `@if (photo(); as ph) {
+      <figure class="photo">
+        <img
+          [src]="src()"
+          [alt]="label()"
+          loading="lazy"
+          decoding="async"
+          width="480"
+          height="320"
+          (error)="failed.set(true)"
+        />
+        @if (credit()) {
+          <figcaption dir="ltr">
+            <a [href]="ph.source" target="_blank" rel="noopener noreferrer">{{
+              ph.author
+            }}</a
+            >, {{ ph.licence }}, Wikimedia Commons
+          </figcaption>
+        }
+      </figure>
+    } @else {
+      <svg
+        viewBox="0 0 120 80"
+        role="img"
+        [attr.aria-label]="label()"
+        [attr.data-category]="category()"
+      >
+        <rect class="bg" x="0" y="0" width="120" height="80" rx="8" />
+        @for (p of drawing(); track $index) {
+          <path [attr.class]="p[0]" [attr.d]="p[1]" />
+        }
+      </svg>
+    }`,
   styles: `
     :host {
       display: block;
@@ -374,6 +398,24 @@ export function drawingFor(id: string, shape: ItemShape): Drawing {
       display: block;
       inline-size: 100%;
       block-size: auto;
+    }
+    .photo {
+      margin: 0;
+    }
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      aspect-ratio: 3 / 2;
+      object-fit: contain;
+      border-radius: 8px;
+      background: var(--color-bg-surface);
+    }
+    figcaption {
+      margin-block-start: var(--space-1);
+      color: var(--color-text-muted);
+      font-size: var(--font-size-100);
+      line-height: 1.3;
     }
     path {
       stroke: var(--color-text-default);
@@ -435,6 +477,18 @@ export class MaterialPic {
   readonly shape = input.required<ItemShape>();
   readonly category = input<MaterialCategory | null>(null);
   readonly label = input('');
+  /** Shows the photo's author and licence under it (the item's page). */
+  readonly credit = input(false);
+
+  protected readonly failed = signal(false);
+  /** The real photo, unless it couldn't be loaded: then the drawing. */
+  protected readonly photo = computed(() =>
+    this.failed() ? null : photoFor(this.itemId()),
+  );
+  protected readonly src = computed(() => {
+    const p = this.photo();
+    return p ? photoUrl(p) : '';
+  });
 
   protected readonly drawing = computed(() =>
     drawingFor(this.itemId(), this.shape()),

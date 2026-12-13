@@ -126,6 +126,9 @@ export const BUILD_AR: BuildCopy = {
     missingName: 'أعطها اسمًا.',
     badMin: 'الحد الأدنى رقم، صفر أو أكثر.',
     badSpec: (spec: string) => `${spec} يجب أن يكون رقمًا.`,
+    photoCredits: 'حقوق الصور',
+    photoCreditsLead:
+      'صور حقيقية من ويكيميديا كومنز، برخص حرة. صفحة كل مادة تذكر المصوّر والرخصة؛ صورك أنت تظهر أولًا.',
     allCategories: 'الكل',
     categories: {
       cable: 'كابلات وحبال',

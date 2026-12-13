@@ -24,6 +24,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { ItemEditor } from './item-editor';
 import { MaterialPic } from './material-pic';
+import { MATERIAL_PHOTOS } from './material-photos';
 
 /**
  * The library (ADR-0037): search any language, or answer a few questions
@@ -43,6 +44,10 @@ export class LibraryScreen {
   private readonly router = inject(Router);
 
   protected readonly categories = MATERIAL_CATEGORIES;
+  /** One line per photo file (some items share one). */
+  protected readonly credits = Object.entries(MATERIAL_PHOTOS)
+    .filter(([id, photo]) => photo.file === id)
+    .map(([id, photo]) => ({ id, photo }));
   protected readonly query = signal('');
   protected readonly finding = signal(false);
   protected readonly answers = signal<FinderAnswers>(NO_ANSWERS);

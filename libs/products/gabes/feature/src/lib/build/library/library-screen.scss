@@ -87,3 +87,19 @@
     color: var(--color-accent-default);
   }
 }
+
+.credits {
+  margin-block-start: var(--space-5);
+  font-size: var(--font-size-200);
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text-muted);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-4);
+  }
+}

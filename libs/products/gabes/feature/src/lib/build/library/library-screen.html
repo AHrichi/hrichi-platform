@@ -159,3 +159,18 @@
     </li>
   }
 </ul>
+
+<details class="credits">
+  <summary>{{ l.photoCredits }}</summary>
+  <p class="muted small">{{ l.photoCreditsLead }}</p>
+  <ul>
+    @for (c of credits; track c.id) {
+      <li dir="ltr">
+        <a [href]="c.photo.source" target="_blank" rel="noopener noreferrer">{{
+          c.photo.title
+        }}</a>
+        · {{ c.photo.author }} · {{ c.photo.licence }}
+      </li>
+    }
+  </ul>
+</details>
