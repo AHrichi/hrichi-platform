@@ -53,7 +53,6 @@ import {
   AhMetricCard,
   AhNumberField,
   AhSegmentedControl,
-  AhTabs,
   type MetricCardVariant,
   type TabItem,
 } from '@ah/ui';
@@ -184,7 +183,6 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
     AhMetricCard,
     AhNumberField,
     AhSegmentedControl,
-    AhTabs,
     BeamDiagram,
     CableDiagram,
     CalcFieldsPanel,
@@ -461,6 +459,25 @@ export class CalcScreen {
   protected focusField(key: string): void {
     this.fieldsPanel()?.focus(key);
   }
+
+  /** Brings the results into view (the bar's button, on phones). */
+  protected showResults(): void {
+    globalThis.document
+      ?.getElementById('calc-results')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** A line drawing per calculator, on a 24-unit grid. */
+  protected readonly tabIcons: Readonly<Record<Tab, string>> = {
+    cable: 'M2 6q10 9 20 0M2 6v14M22 6v14M11 10.5v3',
+    palm: 'M12 9v13M9 22h6M12 9C10 5 5 4 2 6M12 9c2-4 7-5 10-3M12 9C8 8 4 11 3 15M12 9c4-1 8 2 9 6',
+    clips: 'M7 19v-8a5 5 0 0 1 10 0v8M4 15h16M3 6h18',
+    timber: 'M3 10l4-3h14l-4 3zM3 10h14v8H3zM17 10l4-3v8l-4 3z',
+    weld: 'M3 19h18M6 19l6-7 6 7M12 12V4M9.5 6.5 12 4l2.5 2.5',
+    concrete: 'M4 9h16v11H4zM4 9l3-4h10l3 4M9 14h6',
+    cuts: 'M3 15h18M8 11v8M15 11v8M6 4l4 5M13 4l4 5',
+    units: 'M4 8h14l-3-3M20 16H6l3 3',
+  };
 
   private n(value: number, digits = 2): string {
     return this.i18n.n(value, digits);

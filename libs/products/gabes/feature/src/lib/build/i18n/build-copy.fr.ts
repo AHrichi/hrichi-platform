@@ -434,6 +434,13 @@ export const BUILD_FR: BuildCopy = {
   calc: {
     title: 'Calculs',
     lead: 'Faites glisser le dessin ou tapez les valeurs : les résultats suivent. Chaque résistance, limite et coefficient est à vous de saisir, depuis une fiche technique ou le projet.',
+    pick: 'Choisir un calcul',
+    bar: {
+      toFill: (n: number) =>
+        n === 1 ? '1 valeur à saisir' : `${n} valeurs à saisir`,
+      next: (label: string) => `Suivant : ${label}`,
+      see: 'Voir les résultats',
+    },
     tabs: {
       cable: 'Câble',
       palm: 'Tronc du palmier',

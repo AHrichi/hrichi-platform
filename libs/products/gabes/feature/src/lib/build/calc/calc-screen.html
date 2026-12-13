@@ -5,13 +5,21 @@
   <p class="lead">{{ c.lead }}</p>
 </header>
 
-<ah-tabs
-  class="calc-tabs"
-  [tabs]="tabs()"
-  [selectedId]="tab()"
-  (selectedIdChange)="selectTab($event)"
-  [ariaLabel]="c.title"
-/>
+<nav class="picker" [attr.aria-label]="c.pick">
+  @for (x of tabs(); track x.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="tab() === x.id"
+      [attr.aria-current]="tab() === x.id ? 'page' : null"
+      (click)="selectTab(x.id)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="tabIcons[x.id]" />
+      </svg>
+      <span>{{ x.label }}</span>
+    </button>
+  }
+</nav>
 
 @if (tab() === 'units') {
   <section class="panel units" [attr.aria-label]="c.tabs.units">
@@ -185,8 +193,10 @@
         }
       </section>
 
-      <section class="panel how" aria-labelledby="calc-how">
-        <h2 id="calc-how">{{ c.how }}</h2>
+      <details class="panel how">
+        <summary>
+          <h2 id="calc-how">{{ c.how }}</h2>
+        </summary>
         <ol class="steps-math">
           @for (step of steps(); track $index) {
             <li>
@@ -203,7 +213,7 @@
             }
           </div>
         }
-      </section>
+      </details>
     </div>
 
     <!-- The values, the results, saving -->
@@ -373,5 +383,25 @@
         </section>
       }
     </div>
+  </div>
+
+  <div class="result-bar" aria-hidden="false">
+    @if (missing().length > 0) {
+      <span class="bar-text">{{ c.bar.toFill(missing().length) }}</span>
+      <button type="button" (click)="focusField(missing()[0].key)">
+        {{ c.bar.next(missing()[0].label) }}
+      </button>
+    } @else {
+      @if (verdict(); as v) {
+        <span class="bar-text verdict-text" [attr.data-tone]="v.tone">{{
+          v.text
+        }}</span>
+      } @else if (metrics()[0]; as m) {
+        <span class="bar-text"
+          >{{ m.label }}: <strong>{{ m.value }} {{ m.unit }}</strong></span
+        >
+      }
+      <button type="button" (click)="showResults()">{{ c.bar.see }}</button>
+    }
   </div>
 }
