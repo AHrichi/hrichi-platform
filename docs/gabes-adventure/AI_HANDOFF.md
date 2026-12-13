@@ -2,9 +2,9 @@
 
 ## 0. Working branch
 
-`feat/gabes-library-howto` (2026-12-13), from main after PR #73. How-to videos, a material library with pictures, a finished Safety page, plan controls (kind icons, no overlap, delete with undo, nudges, scroll without picking up), and new Elements and Stock pages. See section 4, "Library, how-to, safety, plan, elements, stock". Merging and deploying wait for the owner's go-ahead.
+No working branch. PR #74 (how-to videos, library pictures, safety tabs, plan, elements and stock: see section 4, "Library, how-to, safety, plan, elements, stock") was merged on 2026-12-13 with the owner's go-ahead and deployed by main's CI run 49076080095 (all jobs passed). The live site's CSP allows `https://www.youtube-nocookie.com` in frame-src. Earlier: PR #73 (plan on one screen) and PR #72 (smart inputs) were merged and deployed by CI on 2026-12-13 and 2026-12-11; PR #70 was deployed by hand on 2026-12-11.
 
-PR #73 (plan on one screen) was merged and deployed on 2026-12-13; PR #72 on 2026-12-11. PR #71 (docs only) is still open and conflicts with later edits of this file.
+CI's deploy job runs only when CI passes. If a Lighthouse budget on another app blocks it again, deploy Gabes with `pnpm exec nx run product-gabes-ops:deploy` from a clean checkout of main.
 
 ## 1. What this is
 
