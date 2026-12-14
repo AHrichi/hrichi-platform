@@ -2,9 +2,16 @@
 
 ## 0. Where things stand (2026-12-14)
 
-Working branch: `feat/gabes-site-features`. Owner asked: GPS placement for
-every element (the park is big, drops by eye are off), and a fence, main
-and side gates, toilets, kitchen and conference room on the plan.
+Working branch: `fix/gabes-stage-tiles`. The build home's five stage tiles
+("Prévu … Remis") ran off the right edge on a phone in French. They are
+now a wrapping grid (`repeat(auto-fit, minmax(6rem, 1fr))`): 3 + 2 on a
+phone, one row on wide screens. Checked fr/ar at 390 and 320 px, en at
+1280 px, dark theme.
+
+Before this branch: PR #79 (GPS "I'm here" for every element and palm;
+fence, gates, toilets, kitchen, conference room as `SITE_KINDS`) merged
+and deployed by main's CI run 49214243270. Its notes:
+
 
 - Domain: `SITE_KINDS` (fence, main-gate, side-gate, toilet, kitchen,
   meeting-room) and `GAME_KINDS` in `build/models.ts`. Site kinds aren't
@@ -22,9 +29,6 @@ and side gates, toilets, kitchen and conference room on the plan.
   walking it. Tray has two rows: Games / The site.
 - Tests: `domain/.../site-features.spec.ts`. Checked in a browser with a
   simulated GPS (gate, toilet moved 15 m by GPS, fence by taps and GPS).
-
-Before this branch: PR #78 (real library photos) merged and deployed by
-main's CI run 49084610130.
 
 ## 1. What this is
 
