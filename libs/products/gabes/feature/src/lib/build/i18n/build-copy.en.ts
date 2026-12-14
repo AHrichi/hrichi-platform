@@ -312,6 +312,12 @@ export const BUILD_EN = {
       pole: 'Pole',
       'ground-anchor': 'Ground anchor',
       other: 'Other',
+      fence: 'Fence',
+      'main-gate': 'Main gate',
+      'side-gate': 'Side gate',
+      toilet: 'Toilets',
+      kitchen: 'Kitchen',
+      'meeting-room': 'Conference room',
     } satisfies Record<ElementKind, string>,
     stages: {
       planned: 'Planned',
@@ -1408,6 +1414,26 @@ export const BUILD_EN = {
     },
   },
   plan: {
+    gamesRow: 'Games',
+    siteRow: 'The site',
+    gpsHere: 'I’m here: put it at my GPS position',
+    gpsStart: 'I’m at its start: place the start by GPS',
+    gpsPlaced: (code: string, acc: string) =>
+      `${code} moved to where you stand (± ${acc} m).`,
+    gpsTies: (code: string, acc: string) =>
+      `${code}’s GPS position saved (± ${acc} m): it now ties the plan to the map.`,
+    gpsNeedsTie:
+      'To place it by GPS, first save the GPS position of one palm or element already on the plan, standing at it.',
+    gpsHint:
+      'On a big site the GPS puts it closer than a drop by eye. Stand at it in the open: good to a few metres.',
+    armedGps: 'Where I stand (GPS)',
+    fenceTap: 'Tap each corner of the fence on the map…',
+    addCorners: 'Add corners: tap them on the map',
+    cornerHere: 'Add a corner where I stand (GPS)',
+    cornerAdded: (code: string, n: number) => `${code}: corner ${n} added.`,
+    removeCorner: 'Remove the last corner',
+    fenceLead:
+      'Walk the fence and add a corner by GPS at each turn, or tap them on the map.',
     title: 'Site plan',
     lead: 'Where the palms stand and where each game goes, seen from above. Drag to move; drop a game from the tray onto the map.',
     addTitle: 'Add to the plan',

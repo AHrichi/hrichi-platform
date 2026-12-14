@@ -295,6 +295,12 @@ export const BUILD_FR: BuildCopy = {
       pole: 'Poteau',
       'ground-anchor': 'Ancrage au sol',
       other: 'Autre',
+      fence: 'Clôture',
+      'main-gate': 'Entrée principale',
+      'side-gate': 'Porte secondaire',
+      toilet: 'Toilettes',
+      kitchen: 'Cuisine',
+      'meeting-room': 'Salle de conférence',
     },
     stages: {
       planned: 'Prévu',
@@ -1406,6 +1412,26 @@ export const BUILD_FR: BuildCopy = {
     },
   },
   plan: {
+    gamesRow: 'Jeux',
+    siteRow: 'Le site',
+    gpsHere: 'J’y suis : le placer à ma position GPS',
+    gpsStart: 'Je suis au départ : placer le départ par GPS',
+    gpsPlaced: (code: string, acc: string) =>
+      `${code} déplacé là où vous êtes (± ${acc} m).`,
+    gpsTies: (code: string, acc: string) =>
+      `Position GPS de ${code} enregistrée (± ${acc} m) : elle cale maintenant le plan sur la carte.`,
+    gpsNeedsTie:
+      'Pour le placer par GPS, enregistrez d’abord la position GPS d’un palmier ou d’un élément déjà sur le plan, en vous tenant à côté.',
+    gpsHint:
+      'Sur un grand site, le GPS le place mieux qu’un dépôt à l’œil. Tenez-vous à côté, à découvert : précis à quelques mètres.',
+    armedGps: 'Là où je suis (GPS)',
+    fenceTap: 'Touchez chaque angle de la clôture sur la carte…',
+    addCorners: 'Ajouter des angles : touchez-les sur la carte',
+    cornerHere: 'Ajouter un angle là où je suis (GPS)',
+    cornerAdded: (code: string, n: number) => `${code} : angle ${n} ajouté.`,
+    removeCorner: 'Retirer le dernier angle',
+    fenceLead:
+      'Longez la clôture et ajoutez un angle par GPS à chaque tournant, ou touchez-les sur la carte.',
     title: 'Plan du site',
     lead: 'Où sont les palmiers et où va chaque jeu, vu d’en haut. Glissez pour déplacer ; déposez un jeu du bac sur la carte.',
     addTitle: 'Ajouter au plan',

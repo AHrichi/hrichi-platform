@@ -1,5 +1,11 @@
 import { localXY } from './measure';
-import type { CourseElement, ElementKind, Palm, PlanPoint } from './models';
+import {
+  type CourseElement,
+  type ElementKind,
+  type Palm,
+  type PlanPoint,
+  SITE_KINDS,
+} from './models';
 
 /**
  * The park's site plan (ADR-0037): palms and course elements placed in
@@ -115,6 +121,10 @@ export function elementPath(
   const start = element.fromId ? spots.get(element.fromId) : element.at;
   if (start) points.push(start);
   else if (element.fromId) complete = false;
+  if (element.kind === 'fence') {
+    if (start) points.push(...(element.corners ?? []));
+    return { points, complete: points.length > 1 };
+  }
   for (const id of element.palmIds) {
     const at = palms.get(id)?.at;
     if (at) points.push(at);
@@ -146,7 +156,8 @@ export function spotPlaces(
 ): Map<string, PlanPoint> {
   const out = new Map<string, PlanPoint>();
   for (const e of elements) {
-    if (LINE_KINDS.has(e.kind)) continue;
+    // Lines start and end at towers and platforms, not at the toilets.
+    if (LINE_KINDS.has(e.kind) || SITE_KINDS.has(e.kind)) continue;
     const at = e.at ?? (e.palmIds[0] ? palms.get(e.palmIds[0])?.at : null);
     if (at) out.set(e.id, at);
   }
@@ -331,6 +342,12 @@ const PREFIX: Record<ElementKind, string> = {
   pole: 'PO',
   'ground-anchor': 'GA',
   other: 'X',
+  fence: 'F',
+  'main-gate': 'G',
+  'side-gate': 'D',
+  toilet: 'WC',
+  kitchen: 'K',
+  'meeting-room': 'M',
 };
 
 /** The next free code for a kind, e.g. "Z-03". */
@@ -412,12 +429,21 @@ export interface PlanGeo {
   readonly anchor: LatLonPoint;
   /** ...and where it is on the plan. */
   readonly at: PlanPoint;
-  /** How many palms tie the plan to the map. */
+  /** How many palms and elements tie the plan to the map. */
   readonly palms: number;
 }
 
-export function planGeo(palms: readonly Palm[]): PlanGeo | null {
-  const tied = palms.filter((x) => x.at && x.lat !== null && x.lon !== null);
+export function planGeo(
+  palms: readonly Palm[],
+  elements: readonly CourseElement[] = [],
+): PlanGeo | null {
+  const tied: {
+    at?: PlanPoint | null;
+    lat?: number | null;
+    lon?: number | null;
+  }[] = [...palms, ...elements].filter(
+    (x) => x.at && x.lat != null && x.lon != null,
+  );
   const first = tied[0];
   if (!first) return null;
   const anchor = { lat: first.lat as number, lon: first.lon as number };
@@ -595,4 +621,39 @@ export function freeSpot(
 /** A point moved by a step east and north, m. */
 export function nudge(p: PlanPoint, dx: number, dy: number): PlanPoint {
   return roundPoint({ x: p.x + dx, y: p.y + dy });
+}
+
+/** A fence with one more corner. */
+export function addCorner(fence: CourseElement, p: PlanPoint): CourseElement {
+  return { ...fence, corners: [...(fence.corners ?? []), roundPoint(p)] };
+}
+
+/** A fence without its last corner. */
+export function dropLastCorner(fence: CourseElement): CourseElement {
+  return { ...fence, corners: (fence.corners ?? []).slice(0, -1) };
+}
+
+/**
+ * Where a GPS fix puts something on the plan, standing at it (ADR-0037).
+ * With the plan tied to the map by other palms or elements, it goes where
+ * the fix says: on a big site a GPS fix beats a drop by eye. Without, it
+ * keeps the place it has and its fix ties the plan to the map; with
+ * nothing placed at all it starts the plan at the origin. Null when it
+ * isn't placed and the plan can't place it yet.
+ */
+export function placeByGps(
+  self: string,
+  fix: { readonly lat: number; readonly lon: number },
+  palms: readonly Palm[],
+  elements: readonly CourseElement[],
+  current: PlanPoint | null,
+): { at: PlanPoint | null; moved: boolean } {
+  const geo = planGeo(
+    palms.filter((p) => p.id !== self),
+    elements.filter((e) => e.id !== self),
+  );
+  if (geo) return { at: roundPoint(toPlan(geo, fix)), moved: true };
+  if (current) return { at: current, moved: false };
+  const empty = !palms.some((p) => p.at) && !elements.some((e) => e.at);
+  return { at: empty ? { x: 0, y: 0 } : null, moved: false };
 }

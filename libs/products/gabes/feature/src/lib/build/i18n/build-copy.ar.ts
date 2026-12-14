@@ -283,6 +283,12 @@ export const BUILD_AR: BuildCopy = {
       pole: 'عمود',
       'ground-anchor': 'مرساة أرضية',
       other: 'أخرى',
+      fence: 'سياج',
+      'main-gate': 'البوابة الرئيسية',
+      'side-gate': 'باب ثانوي',
+      toilet: 'دورات المياه',
+      kitchen: 'المطبخ',
+      'meeting-room': 'قاعة الاجتماعات',
     },
     stages: {
       planned: 'مخطط',
@@ -1365,6 +1371,26 @@ export const BUILD_AR: BuildCopy = {
     },
   },
   plan: {
+    gamesRow: 'الألعاب',
+    siteRow: 'الموقع',
+    gpsHere: 'أنا هنا: ضعه في موقعي (GPS)',
+    gpsStart: 'أنا عند بدايته: ضع البداية بالـGPS',
+    gpsPlaced: (code: string, acc: string) =>
+      `نُقل ${code} إلى حيث تقف (± ${acc} م).`,
+    gpsTies: (code: string, acc: string) =>
+      `حُفظ موقع ${code} (± ${acc} م): صار يربط المخطط بالخريطة.`,
+    gpsNeedsTie:
+      'لوضعه بالـGPS، احفظ أولًا موقع نخلة أو عنصر موجود على المخطط وأنت واقف عنده.',
+    gpsHint:
+      'في موقع كبير، الـGPS أدق من الوضع بالعين. قف عنده في مكان مكشوف: دقته بضعة أمتار.',
+    armedGps: 'حيث أقف (GPS)',
+    fenceTap: 'المس كل زاوية من السياج على الخريطة…',
+    addCorners: 'أضف زوايا: المسها على الخريطة',
+    cornerHere: 'أضف زاوية حيث أقف (GPS)',
+    cornerAdded: (code: string, n: number) => `${code}: أضيفت الزاوية ${n}.`,
+    removeCorner: 'احذف آخر زاوية',
+    fenceLead:
+      'امشِ على طول السياج وأضف زاوية بالـGPS عند كل منعطف، أو المسها على الخريطة.',
     title: 'مخطط الموقع',
     lead: 'أين النخيل وأين تذهب كل لعبة، من الأعلى. اسحب للتحريك؛ أفلت لعبة من الصينية على الخريطة.',
     addTitle: 'أضف إلى المخطط',

@@ -6,6 +6,7 @@ import {
   type ElementStage,
   type PlanLine,
   type PlanPoint,
+  SITE_KINDS,
 } from './models';
 import type { PalmState } from './palms';
 import { blockingPalms } from './palms';
@@ -163,6 +164,6 @@ export function progress(
     checked: 0,
     'handed-over': 0,
   };
-  for (const e of elements) counts[e.stage] += 1;
+  for (const e of elements) if (!SITE_KINDS.has(e.kind)) counts[e.stage] += 1;
   return counts;
 }

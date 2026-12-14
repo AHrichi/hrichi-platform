@@ -319,13 +319,30 @@
       @if (placing(); as armed) {
         <p class="banner" role="status">
           {{ p.placeTap(dropLabel(armed)) }}
+          <button
+            type="button"
+            [disabled]="locating()"
+            [title]="p.gpsHint"
+            (click)="placeArmedByGps()"
+          >
+            {{ locating() ? p.locating : p.armedGps }}
+          </button>
           <button type="button" (click)="placing.set(null)">
             {{ p.cancel }}
           </button>
         </p>
       } @else if (connecting()) {
         <p class="banner" role="status">
-          {{ p.pickPalm }}
+          {{ selectedGame()?.fence ? p.fenceTap : p.pickPalm }}
+          @if (selectedGame()?.fence) {
+            <button
+              type="button"
+              [disabled]="locating()"
+              (click)="cornerHere()"
+            >
+              {{ locating() ? p.locating : p.armedGps }}
+            </button>
+          }
           <button type="button" (click)="connecting.set(false)">
             {{ p.cancel }}
           </button>
@@ -372,7 +389,16 @@
           }}
         </p>
         <div class="actions">
-          <a ahButton [routerLink]="['/build/palms', palm.id]">
+          <button
+            ahButton
+            type="button"
+            [disabled]="locating()"
+            [title]="p.gpsHint"
+            (click)="pinHere()"
+          >
+            {{ locating() ? p.locating : p.pinHere }}
+          </button>
+          <a ahButton="secondary" [routerLink]="['/build/palms', palm.id]">
             {{ p.openPalm }}
           </a>
           <button
@@ -386,9 +412,6 @@
         </div>
         @if (more()) {
           <div class="menu">
-            <button type="button" [disabled]="locating()" (click)="pinHere()">
-              {{ locating() ? p.locating : p.pinHere }}
-            </button>
             @if (palm.at) {
               <button type="button" (click)="unplace()">
                 {{ p.unplace }}
@@ -446,7 +469,44 @@
         @if (e.name) {
           <p class="small">{{ e.name }}</p>
         }
-        @if (sg.line) {
+        <p class="muted small" dir="auto">
+          {{
+            (e.lat ?? null) !== null
+              ? p.hasFix(i18n.n(e.lat ?? 0, 6), i18n.n(e.lon ?? 0, 6))
+              : p.gpsHint
+          }}
+        </p>
+        @if (sg.fence) {
+          <p class="small">{{ p.fenceLead }}</p>
+          @if (sg.drawn?.length; as len) {
+            <p class="result">{{ p.length(i18n.n(len, 1)) }}</p>
+          }
+          <div class="actions">
+            <button
+              ahButton
+              type="button"
+              [disabled]="locating()"
+              (click)="e.at ? cornerHere() : elementHere()"
+            >
+              {{ locating() ? p.locating : e.at ? p.cornerHere : p.gpsStart }}
+            </button>
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="connecting.set(true)"
+            >
+              {{ p.addCorners }}
+            </button>
+            <button
+              ahButton="secondary"
+              type="button"
+              [attr.aria-expanded]="more()"
+              (click)="more.set(!more())"
+            >
+              {{ p.more }} {{ more() ? '▴' : '▾' }}
+            </button>
+          </div>
+        } @else if (sg.line) {
           <p class="small route">
             @if (e.at || e.fromId) {
               <span>{{ p.startsAt(startName(e)) }}</span>
@@ -496,6 +556,15 @@
             <button
               ahButton="secondary"
               type="button"
+              [disabled]="locating()"
+              [title]="p.gpsHint"
+              (click)="elementHere()"
+            >
+              {{ locating() ? p.locating : p.gpsStart }}
+            </button>
+            <button
+              ahButton="secondary"
+              type="button"
               [attr.aria-expanded]="more()"
               (click)="more.set(!more())"
             >
@@ -504,6 +573,15 @@
           </div>
         } @else {
           <div class="actions">
+            <button
+              ahButton
+              type="button"
+              [disabled]="locating()"
+              [title]="p.gpsHint"
+              (click)="elementHere()"
+            >
+              {{ locating() ? p.locating : p.gpsHere }}
+            </button>
             <a ahButton="secondary" routerLink="/build/elements">
               {{ p.openElements }}
             </a>
@@ -531,6 +609,22 @@
                 </button>
               }
               <a routerLink="/build/elements">{{ p.openElements }}</a>
+            }
+            @if (sg.fence) {
+              @if (e.corners?.length) {
+                <button type="button" (click)="removeCorner(e)">
+                  {{ p.removeCorner }}
+                </button>
+              }
+              @if (e.at) {
+                <button
+                  type="button"
+                  [disabled]="locating()"
+                  (click)="elementHere()"
+                >
+                  {{ p.gpsStart }}
+                </button>
+              }
             }
             <button type="button" (click)="unplace()">{{ p.unplace }}</button>
             @if (e.at) {
@@ -589,8 +683,30 @@
           </button>
         </div>
         <p class="muted small">{{ p.trayHint }}</p>
+        <p class="row-label">{{ p.gamesRow }}</p>
         <div class="chips row">
-          @for (k of kinds; track k) {
+          @for (k of gameKinds; track k) {
+            @let drop = kindDrop(k);
+            <button
+              type="button"
+              class="chip"
+              [attr.data-kind]="k"
+              [class.armed]="isArmed(drop)"
+              [attr.aria-pressed]="isArmed(drop)"
+              (pointerdown)="trayDown($event, drop)"
+              (pointermove)="trayMove($event)"
+              (pointerup)="trayUp($event)"
+              (pointercancel)="trayCancel()"
+              (keydown.enter)="placing.set(drop)"
+            >
+              <ga-kind-icon [kind]="k" />
+              {{ kindName(k) }}
+            </button>
+          }
+        </div>
+        <p class="row-label">{{ p.siteRow }}</p>
+        <div class="chips row">
+          @for (k of siteKinds; track k) {
             @let drop = kindDrop(k);
             <button
               type="button"

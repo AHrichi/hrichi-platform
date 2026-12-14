@@ -1,26 +1,30 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-13)
+## 0. Where things stand (2026-12-14)
 
-Working branch: `feat/gabes-real-photos`. Real photos for 30 of the 38
-starter library items, from Wikimedia Commons under free licences (CC0,
-public domain, CC BY, CC BY-SA), checked by eye against each item.
+Working branch: `feat/gabes-site-features`. Owner asked: GPS placement for
+every element (the park is big, drops by eye are off), and a fence, main
+and side gates, toilets, kitchen and conference room on the plan.
 
-- Files: `apps/products/gabes/ops/public/library-photos/*.jpg` (28 files,
-  ~780 KB, max 480 px; the thimble/ferrule and E6013/E7018 share one).
-- Credits: `library/material-photos.ts` (author, licence, Commons page).
-  The item page shows the credit under the photo; the library foot has a
-  "Photo credits" list. Keep both if photos change: the licences ask for it.
-- `ga-material-pic` shows the photo, else the drawing (also if it fails
-  to load). Owner's own photos still come first.
-- No photo (drawing kept): zipline trolley, round pole, trunk protection
-  batten, square hollow section, steel plate, timber beam, 6x36 rope,
-  wire rope clip (candidates rejected by eye).
-- Offline: ngsw asset group `library-photos` (prefetch).
+- Domain: `SITE_KINDS` (fence, main-gate, side-gate, toilet, kitchen,
+  meeting-room) and `GAME_KINDS` in `build/models.ts`. Site kinds aren't
+  games: no line starts or ends at them (`spotPlaces`), not counted in
+  `progress`, never handed over (hidden on the Elements page).
+- `CourseElement` gained optional `lat`/`lon` (a GPS fix, which also ties
+  the plan to the map in `planGeo(palms, elements)`) and `corners` (a
+  fence's points after its start; `addCorner`, `dropLastCorner`).
+- `placeByGps(self, fix, palms, elements, current)`: moves it to the fix
+  when other things tie the plan; otherwise keeps its place and its fix
+  ties the plan (first fix), or starts the plan at 0,0.
+- Plan screen: "I'm here" GPS button on every element and palm (main
+  action, not under More); "Where I stand (GPS)" in the armed banner; a
+  fence is drawn by tapping corners or "Add a corner where I stand" while
+  walking it. Tray has two rows: Games / The site.
+- Tests: `domain/.../site-features.spec.ts`. Checked in a browser with a
+  simulated GPS (gate, toilet moved 15 m by GPS, fence by taps and GPS).
 
-Before this branch: PR #77 (new-version banner, `shell/gabes-updates.ts`)
-merged and deployed by main's CI run 49080229397. Gabes had no update
-notice before it.
+Before this branch: PR #78 (real library photos) merged and deployed by
+main's CI run 49084610130.
 
 ## 1. What this is
 
