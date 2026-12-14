@@ -186,6 +186,24 @@ export class SafetyScreen {
     );
   }
 
+  /** Asking before approving every draft at once. */
+  protected readonly confirmAll = signal(false);
+
+  /**
+   * Approves every guide still a draft in this language, after the owner
+   * confirms they have read them: one approval per guide, as if each was
+   * approved on its own page.
+   */
+  protected async approveAll(): Promise<void> {
+    const lang = this.i18n.lang();
+    const at = new Date().toISOString();
+    for (const g of GUIDES) {
+      if (this.approved(g.id)) continue;
+      await this.store.record('guide.approved', { guideId: g.id, lang, at });
+    }
+    this.confirmAll.set(false);
+  }
+
   protected approved(id: string): boolean {
     return isApproved(this.store.state().approvals, id, this.i18n.lang());
   }

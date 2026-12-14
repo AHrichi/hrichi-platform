@@ -326,10 +326,59 @@
   inset-inline-start: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--color-bg-raised);
   color: var(--color-text-default);
+  font: inherit;
   font-weight: var(--font-weight-semibold);
-  pointer-events: none;
+  cursor: pointer;
+
+  .needle {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  // Turned: it shows, and a tap puts north up again.
+  &.turned {
+    border-color: var(--color-accent-default);
+  }
+}
+
+.layers {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--space-2);
+  inset-inline-end: calc(2.75rem + var(--space-4));
+  display: grid;
+  gap: var(--space-1);
+  max-inline-size: 14rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-overlay);
+
+  button {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-default);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &.on {
+      border-color: var(--color-accent-default);
+      background: var(--color-accent-subtle);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .zoom {

@@ -43,6 +43,14 @@
 
 @switch (tab()) {
   @case ('level') {
+    <ga-measure-howto tool="level" />
+    <p class="see-also">
+      <a
+        [routerLink]="['/build/tests']"
+        [queryParams]="{ test: 'test-formwork' }"
+        >{{ t.tests.links.beforePour }}</a
+      >
+    </p>
     <section class="panel measure" [attr.aria-label]="m.tabs.level">
       @if (level(); as l) {
         <ah-bubble-level
@@ -58,6 +66,21 @@
           <li>{{ m.across(i18n.n(l.across, 1)) }}</li>
           <li class="muted">{{ steady() ? m.steady : m.moving }}</li>
         </ul>
+        @if (l.faceDown) {
+          <p class="rule" role="status">{{ m.faceDownNow }}</p>
+        } @else {
+          @if (held(); as h) {
+            <p class="result big" role="status">
+              {{ m.heldReading(i18n.n(h.along, 1), i18n.n(h.across, 1)) }}
+            </p>
+            <div class="actions">
+              <button ahButton="ghost" type="button" (click)="held.set(null)">
+                {{ m.clearHeld }}
+              </button>
+            </div>
+          }
+          <p class="muted">{{ m.bumpHint }}</p>
+        }
         <h2>{{ m.calibrate }}</h2>
         <p class="muted">{{ m.flipFirst }}</p>
         <div class="actions">
@@ -75,7 +98,12 @@
         </div>
         @if (cal.level(); as lv) {
           <p>
-            {{ m.offset(i18n.n(lv.offsetDeg, 2)) }}
+            {{
+              m.offsetBoth(
+                i18n.n(lv.offsetDeg, 2),
+                i18n.n(lv.acrossDeg ?? 0, 2)
+              )
+            }}
             {{ m.cal.levelOn(i18n.app.day(lv.at.slice(0, 10))) }}
           </p>
           <div class="actions">
@@ -92,6 +120,7 @@
     </section>
   }
   @case ('lean') {
+    <ga-measure-howto tool="lean" />
     <section class="panel" [attr.aria-label]="m.tabs.lean">
       <p class="muted">{{ m.leanHow }}</p>
       @let ln = lean();
@@ -113,6 +142,7 @@
     </section>
   }
   @case ('height') {
+    <ga-measure-howto tool="height" />
     <section class="panel" [attr.aria-label]="m.tabs.height">
       <p class="muted">
         {{ sighting() ? m.sightHow : m.heightHow }}
@@ -213,10 +243,21 @@
         </div>
       }
     </section>
+    <section class="panel" [attr.aria-label]="m.phoneHeightTitle">
+      <h2>{{ m.phoneHeightTitle }}</h2>
+      <ga-measure-howto tool="phone-height" />
+      <ga-ar-tape mode="height" (height)="usePhoneHeight($event)" />
+      @if (phoneHeight(); as ph) {
+        <p class="result big" role="status">
+          {{ m.phoneHeightResult(i18n.n(ph, 2)) }}
+        </p>
+      }
+    </section>
   }
   @case ('compass') {
     @let k = m.cal;
     @let saved = cal.compass();
+    <ga-measure-howto tool="compass" />
     <section class="panel" [attr.aria-label]="m.tabs.compass">
       @let hd = heading();
       @if (hd !== null) {
@@ -376,6 +417,7 @@
     <section class="panel" [attr.aria-label]="m.camTitle">
       <h2>{{ m.camTitle }}</h2>
       <p class="muted">{{ m.camLead }}</p>
+      <ga-measure-howto tool="sighting" />
       <ga-sighting (sighted)="addSighting($event)" />
       @if (sightings().length > 0) {
         <ol class="sightings" dir="auto">
@@ -427,11 +469,13 @@
 
     <section class="panel" [attr.aria-label]="m.arTitle">
       <h2>{{ m.arTitle }}</h2>
+      <ga-measure-howto tool="ar" />
       <ga-ar-tape (distance)="useTape($event)" />
     </section>
 
     <section class="panel" [attr.aria-label]="m.gpsTitle">
       <h2>{{ m.gpsTitle }}</h2>
+      <ga-measure-howto tool="gps" />
       <div class="actions">
         <button ahButton="secondary" type="button" (click)="pin('a')">
           {{ m.pinA }}

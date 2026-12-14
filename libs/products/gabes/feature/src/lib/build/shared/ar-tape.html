@@ -1,5 +1,7 @@
 @let t = i18n.t;
-<p class="lead">{{ t().ar.lead }}</p>
+<p class="lead">
+  {{ mode() === 'height' ? t().ar.heightLead : t().ar.lead }}
+</p>
 
 @switch (support()) {
   @case ('checking') {
@@ -21,7 +23,7 @@
   }
 }
 
-@if (!active() && last() !== null) {
+@if (!active() && mode() === 'tape' && last() !== null) {
   <p class="result">
     {{ t().ar.last }}:
     <bdi
@@ -35,7 +37,18 @@
 <div #overlay class="overlay" [attr.dir]="i18n.lang() === 'ar' ? 'rtl' : 'ltr'">
   <div class="top" (beforexrselect)="keepTap($event)">
     <p class="prompt" role="status">{{ prompt() }}</p>
-    @if (last() !== null) {
+    @if (mode() === 'height') {
+      @if (above(); as h) {
+        <p class="reading">
+          <span>{{
+            floorY() === null ? t().ar.aboveAimed : t().ar.aboveFloor
+          }}</span>
+          <bdi
+            ><strong>{{ i18n.n(h, 2) }} m</strong></bdi
+          >
+        </p>
+      }
+    } @else if (last() !== null) {
       <p class="reading">
         <span>{{ t().ar.last }}</span>
         <bdi
@@ -49,23 +62,46 @@
   </div>
   <span class="crosshair" aria-hidden="true"></span>
   <div class="controls" (beforexrselect)="keepTap($event)">
-    <button
-      type="button"
-      class="primary"
-      [disabled]="!tracking()"
-      (click)="add()"
-    >
-      {{ t().ar.addPoint }}
-    </button>
-    <button type="button" [disabled]="points().length === 0" (click)="undo()">
-      {{ t().ar.undo }}
-    </button>
-    <button type="button" [disabled]="points().length === 0" (click)="clear()">
-      {{ t().ar.clear }}
-    </button>
-    <button type="button" [disabled]="last() === null" (click)="useLast()">
-      {{ t().ar.use }}
-    </button>
-    <button type="button" (click)="close()">{{ t().ar.close }}</button>
+    @if (mode() === 'height') {
+      <button
+        type="button"
+        class="primary"
+        [disabled]="!tracking()"
+        (click)="add()"
+      >
+        {{ floorY() === null ? t().ar.setFloor : t().ar.setFloorAgain }}
+      </button>
+      <button
+        type="button"
+        [disabled]="floorY() === null || above() === null"
+        (click)="useHeight()"
+      >
+        {{ t().ar.useHeight }}
+      </button>
+      <button type="button" (click)="close()">{{ t().ar.close }}</button>
+    } @else {
+      <button
+        type="button"
+        class="primary"
+        [disabled]="!tracking()"
+        (click)="add()"
+      >
+        {{ t().ar.addPoint }}
+      </button>
+      <button type="button" [disabled]="points().length === 0" (click)="undo()">
+        {{ t().ar.undo }}
+      </button>
+      <button
+        type="button"
+        [disabled]="points().length === 0"
+        (click)="clear()"
+      >
+        {{ t().ar.clear }}
+      </button>
+      <button type="button" [disabled]="last() === null" (click)="useLast()">
+        {{ t().ar.use }}
+      </button>
+      <button type="button" (click)="close()">{{ t().ar.close }}</button>
+    }
   </div>
 </div>

@@ -36,6 +36,9 @@ import {
   placeByGps,
   SITE_KINDS,
   toPlan,
+  fromScreenAxes,
+  normTurn,
+  toScreenAxes,
   type ElementKind,
   elementPath,
   fromSighting,
@@ -73,7 +76,43 @@ type Drop =
   | { readonly type: 'new-palm' };
 
 const MAP_KEY = 'gabes.build.map';
-const TILE_URL = 'https://tile.openstreetmap.org';
+const TURN_KEY = 'gabes.build.plan-turn';
+
+/**
+ * The maps that can go under the plan: free, keyless and allowed to be
+ * kept for use offline. A satellite view isn't here: the free ones need a
+ * paid account or an API key and forbid keeping tiles.
+ */
+export type MapLayer = 'osm' | 'hot' | 'topo' | 'none';
+export const MAP_LAYERS: readonly MapLayer[] = ['osm', 'hot', 'topo', 'none'];
+const LAYER_TILES: Record<
+  Exclude<MapLayer, 'none'>,
+  {
+    readonly url: string;
+    readonly maxZoom: number;
+    readonly credit: string;
+    readonly link: string;
+  }
+> = {
+  osm: {
+    url: 'https://tile.openstreetmap.org',
+    maxZoom: 19,
+    credit: 'OpenStreetMap',
+    link: 'https://www.openstreetmap.org/copyright',
+  },
+  hot: {
+    url: 'https://a.tile.openstreetmap.fr/hot',
+    maxZoom: 19,
+    credit: 'OpenStreetMap, HOT, OSM France',
+    link: 'https://www.openstreetmap.org/copyright',
+  },
+  topo: {
+    url: 'https://a.tile.opentopomap.org',
+    maxZoom: 17,
+    credit: 'OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)',
+    link: 'https://opentopomap.org/about',
+  },
+};
 
 /** A chip being dragged from the tray. */
 interface Ghost {
@@ -184,7 +223,13 @@ export class PlanScreen {
   private readonly view = signal<Box | null>(null);
   /** Pointers down on the map's background, for panning and pinching. */
   private readonly pointers = new Map<number, { x: number; y: number }>();
-  private gesture: { box: Box; points: Map<number, PlanPoint> } | null = null;
+  private gesture: {
+    box: Box;
+    points: Map<number, PlanPoint>;
+    /** The turn, and the two fingers' angle on screen, at the start. */
+    turn: number;
+    angle: number | null;
+  } | null = null;
 
   protected readonly sightTarget = signal('');
   /** Where the pointer is while a line is being run on, on the plan. */
@@ -194,7 +239,26 @@ export class PlanScreen {
   /** Waiting for the GPS. */
   protected readonly locating = signal(false);
   /** OpenStreetMap under the plan, once the plan is tied to it. */
-  protected readonly mapOn = signal(readMapOn());
+  protected readonly layer = signal<MapLayer>(readLayer());
+  protected readonly mapOn = computed(() => this.layer() !== 'none');
+  protected readonly layers = MAP_LAYERS;
+  protected readonly layerMenu = signal(false);
+  protected readonly layerTiles = computed(() => {
+    const l = this.layer();
+    return l === 'none' ? null : LAYER_TILES[l];
+  });
+  /** How far the plan is turned on screen, degrees clockwise. */
+  protected readonly turn = signal(readTurn());
+  private readonly keepTurn = effect(() => {
+    const t = this.turn();
+    try {
+      globalThis.localStorage?.setItem(TURN_KEY, String(t));
+    } catch {
+      // Not remembered: north up next time.
+    }
+  });
+  /** Two fingers turned far enough to mean it: the plan turns with them. */
+  private turning = false;
   /** The map's width on screen, px: for the tiles' zoom. */
   private readonly pxWidth = signal(0);
 
@@ -320,15 +384,15 @@ export class PlanScreen {
     if (!geo || !this.mapOn() || px <= 0) return [];
     const b = this.box();
     const ratio = Math.min(globalThis.devicePixelRatio || 1, 2);
-    const z = tileZoom(b.w / px / ratio, geo.anchor.lat);
-    return mapTiles(
-      geo,
-      { minX: b.x, maxX: b.x + b.w, minY: -(b.y + b.h), maxY: -b.y },
-      z,
-      80,
-    ).map((t) => ({
-      key: `${t.z}/${t.x}/${t.y}`,
-      href: `${TILE_URL}/${t.z}/${t.x}/${t.y}.png`,
+    const src = this.layerTiles();
+    if (!src) return [];
+    const z = Math.min(tileZoom(b.w / px / ratio, geo.anchor.lat), src.maxZoom);
+    // The part of the plan on screen: the box's corners, turned back.
+    const area = planBounds(this.corners());
+    if (!area) return [];
+    return mapTiles(geo, area, z, 120).map((t) => ({
+      key: `${src.url}/${t.z}/${t.x}/${t.y}`,
+      href: `${src.url}/${t.z}/${t.x}/${t.y}.png`,
       x: t.nw.x,
       y: -t.nw.y,
       w: t.se.x - t.nw.x,
@@ -383,20 +447,36 @@ export class PlanScreen {
     });
   });
 
+  /** Everything, turned as on screen: the box is in screen axes. */
   private readonly fit = computed<Box>(() => {
-    const b = planBounds([
-      ...this.palmAt().values(),
-      ...this.elementAt().values(),
-    ]) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    const turn = this.turn();
+    const b = planBounds(
+      [...this.palmAt().values(), ...this.elementAt().values()].map((p) =>
+        toScreenAxes(p, turn),
+      ),
+    ) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
     let w = b.maxX - b.minX + 2 * MARGIN_M;
     let h = b.maxY - b.minY + 2 * MARGIN_M;
     const cx = (b.minX + b.maxX) / 2;
-    const cy = -(b.minY + b.maxY) / 2;
+    const cy = (b.minY + b.maxY) / 2;
     w = Math.max(w, MIN_SPAN_M);
     h = Math.max(h, MIN_SPAN_M * 0.75);
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   });
   protected readonly box = computed(() => this.view() ?? this.fit());
+  /** The box's corners on the plan (turned back), for the map and grid. */
+  private readonly corners = computed(() => {
+    const b = this.box();
+    const t = this.turn();
+    return [
+      { x: b.x, y: b.y },
+      { x: b.x + b.w, y: b.y },
+      { x: b.x, y: b.y + b.h },
+      { x: b.x + b.w, y: b.y + b.h },
+    ].map((c) => fromScreenAxes(c, t));
+  });
+  /** Turns the plan's content on screen. */
+  protected readonly turnTransform = computed(() => `rotate(${this.turn()})`);
   protected readonly viewBox = computed(() => {
     const b = this.box();
     return `${b.x} ${b.y} ${b.w} ${b.h}`;
@@ -411,22 +491,22 @@ export class PlanScreen {
     const step = Math.max(b.w, b.h) > 120 ? 10 : 5;
     const xs: number[] = [];
     const ys: number[] = [];
-    const span = Math.max(b.w, b.h) * 2;
-    for (
-      let x = Math.floor((b.x - span) / step) * step;
-      x <= b.x + b.w + span;
-      x += step
-    ) {
-      xs.push(x);
-    }
-    for (
-      let y = Math.floor((b.y - span) / step) * step;
-      y <= b.y + b.h + span;
-      y += step
-    ) {
-      ys.push(y);
-    }
-    return { xs, ys, step, span };
+    // The turned box's area on the plan (in drawing axes, y down), with
+    // room to pan before the next redraw.
+    const a = planBounds(this.corners()) ?? {
+      minX: 0,
+      minY: 0,
+      maxX: 0,
+      maxY: 0,
+    };
+    const pad = Math.max(b.w, b.h);
+    const x0 = Math.floor((a.minX - pad) / step) * step;
+    const x1 = a.maxX + pad;
+    const y0 = Math.floor((-a.maxY - pad) / step) * step;
+    const y1 = -a.minY + pad;
+    for (let x = x0; x <= x1; x += step) xs.push(x);
+    for (let y = y0; y <= y1; y += step) ys.push(y);
+    return { xs, ys, step, x0, x1, y0, y1 };
   });
 
   protected readonly selectedPalm = computed(() => {
@@ -654,11 +734,17 @@ export class PlanScreen {
 
   /** A screen point on the plan, in metres (y north). */
   private toPlan(clientX: number, clientY: number): PlanPoint | null {
+    const v = this.toView(clientX, clientY);
+    return v ? fromScreenAxes(v, this.turn()) : null;
+  }
+
+  /** A screen point in the map's own axes (turned, y down), m. */
+  private toView(clientX: number, clientY: number): PlanPoint | null {
     const svg = this.svg()?.nativeElement;
     const ctm = svg?.getScreenCTM();
     if (!svg || !ctm) return null;
     const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
-    return { x: p.x, y: -p.y };
+    return { x: p.x, y: p.y };
   }
 
   private overMap(clientX: number, clientY: number): boolean {
@@ -959,6 +1045,9 @@ export class PlanScreen {
       return;
     }
     this.gesture = null;
+    const wasTurning = this.turning;
+    this.turning = false;
+    if (wasTurning) return;
     // A tap on the empty map places what's armed, or clears the selection.
     const here = this.toPlan(event.clientX, event.clientY);
     const still =
@@ -982,12 +1071,15 @@ export class PlanScreen {
     }
     if (this.move()?.pointerId === event.pointerId) this.move.set(null);
     this.pointers.delete(event.pointerId);
-    if (this.pointers.size === 0) this.gesture = null;
+    if (this.pointers.size === 0) {
+      this.gesture = null;
+      this.turning = false;
+    }
   }
 
   protected wheel(event: WheelEvent): void {
     event.preventDefault();
-    const at = this.toPlan(event.clientX, event.clientY);
+    const at = this.toView(event.clientX, event.clientY);
     if (at) this.zoomAt(event.deltaY > 0 ? 1.2 : 1 / 1.2, at);
   }
 
@@ -1003,12 +1095,20 @@ export class PlanScreen {
       const at = this.toPlan(p.x, p.y);
       if (at) points.set(id, at);
     }
-    this.gesture = { box: this.box(), points };
+    const ids = [...points.keys()];
+    const [a, b] = ids.map((id) => this.pointers.get(id));
+    this.gesture = {
+      box: this.box(),
+      points,
+      turn: this.turn(),
+      angle: a && b ? Math.atan2(b.y - a.y, b.x - a.x) : null,
+    };
   }
 
   /**
-   * Pan with one finger, pinch with two: the plan points first touched
-   * stay under the fingers.
+   * Pan with one finger, pinch and turn with two: the plan points first
+   * touched stay under the fingers. A turn starts only past 12°, so a pinch
+   * doesn't twist the plan.
    */
   private applyGesture(): void {
     const g = this.gesture;
@@ -1034,16 +1134,30 @@ export class PlanScreen {
         Math.hypot(screen(a).x - screen(b).x, screen(a).y - screen(b).y) /
         scale;
       if (was > 0 && now > 0) zoom = was / now;
+      if (g.angle !== null) {
+        const angle = Math.atan2(
+          screen(b).y - screen(a).y,
+          screen(b).x - screen(a).x,
+        );
+        const turned = normTurn(((angle - g.angle) * 180) / Math.PI);
+        if (!this.turning && Math.abs(turned) > 12) {
+          // From here the plan follows the fingers, without a jump.
+          this.turning = true;
+          this.startGesture();
+          return;
+        }
+        if (this.turning) this.turn.set(Math.round(normTurn(g.turn + turned)));
+      }
     }
     const w = this.clampSpan(g.box.w * zoom);
     zoom = w / g.box.w;
     const h = g.box.h * zoom;
     // Keep the first finger's plan point under it.
     const id = ids[0];
-    const p = g.points.get(id) as PlanPoint;
+    const p = toScreenAxes(g.points.get(id) as PlanPoint, this.turn());
     const fx = (screen(id).x - ox) / (g.box.w * scale);
     const fy = (screen(id).y - oy) / (g.box.h * scale);
-    this.view.set({ x: p.x - fx * w, y: -p.y - fy * h, w, h });
+    this.view.set({ x: p.x - fx * w, y: p.y - fy * h, w, h });
   }
 
   private clampSpan(w: number): number {
@@ -1052,21 +1166,50 @@ export class PlanScreen {
 
   protected zoom(factor: number): void {
     const b = this.box();
-    this.zoomAt(factor, { x: b.x + b.w / 2, y: -(b.y + b.h / 2) });
+    this.zoomAt(factor, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
   }
 
+  /** Zooms about a point in the map's own axes. */
   private zoomAt(factor: number, at: PlanPoint): void {
     const b = this.box();
     const w = this.clampSpan(b.w * factor);
     const k = w / b.w;
     const h = b.h * k;
-    const cy = -at.y;
     this.view.set({
       x: at.x - (at.x - b.x) * k,
-      y: cy - (cy - b.y) * k,
+      y: at.y - (at.y - b.y) * k,
       w,
       h,
     });
+  }
+
+  /** Turns the plan by a step, about the middle of what's on screen. */
+  protected turnBy(deg: number): void {
+    this.setTurn(this.turn() + deg);
+  }
+
+  /** North up again. */
+  protected northUp(): void {
+    this.setTurn(0);
+  }
+
+  private setTurn(deg: number): void {
+    const b = this.box();
+    const mid = fromScreenAxes(
+      { x: b.x + b.w / 2, y: b.y + b.h / 2 },
+      this.turn(),
+    );
+    const next = normTurn(deg);
+    this.turn.set(next === -180 ? 180 : next);
+    if (!this.view()) return;
+    const c = toScreenAxes(mid, this.turn());
+    this.view.set({ x: c.x - b.w / 2, y: c.y - b.h / 2, w: b.w, h: b.h });
+  }
+
+  /** A label or icon kept upright while the plan is turned. */
+  protected upright(x: number, y: number): string {
+    const t = this.turn();
+    return t ? `rotate(${-t} ${x} ${y})` : '';
   }
 
   protected showAll(): void {
@@ -1118,11 +1261,13 @@ export class PlanScreen {
     const from = palm?.at ?? game?.element.at ?? null;
     if (!ref || !from) return;
     this.freeze();
+    // The arrows move it on screen: up is up, however the plan is turned.
+    const d = fromScreenAxes({ x: dx, y: -dy }, this.turn());
     await this.commitMove(
       {
         ref,
         from,
-        at: nudge(from, dx, dy),
+        at: nudge(from, d.x, d.y),
         pointerId: -1,
         startX: 0,
         startY: 0,
@@ -1421,11 +1566,11 @@ export class PlanScreen {
     }
   }
 
-  protected toggleMap(): void {
-    const on = !this.mapOn();
-    this.mapOn.set(on);
+  protected pickLayer(l: MapLayer): void {
+    this.layer.set(l);
+    this.layerMenu.set(false);
     try {
-      globalThis.localStorage?.setItem(MAP_KEY, on ? '1' : '0');
+      globalThis.localStorage?.setItem(MAP_KEY, l);
     } catch {
       // Not remembered: fine.
     }
@@ -1457,10 +1602,22 @@ export class PlanScreen {
   }
 }
 
-function readMapOn(): boolean {
+function readLayer(): MapLayer {
   try {
-    return globalThis.localStorage?.getItem(MAP_KEY) !== '0';
+    const v = globalThis.localStorage?.getItem(MAP_KEY);
+    // '0' and '1' were the old on/off switch.
+    if (v === '0') return 'none';
+    return MAP_LAYERS.includes(v as MapLayer) ? (v as MapLayer) : 'osm';
   } catch {
-    return true;
+    return 'osm';
+  }
+}
+
+function readTurn(): number {
+  try {
+    const v = Number(globalThis.localStorage?.getItem(TURN_KEY));
+    return Number.isFinite(v) ? normTurn(v) : 0;
+  } catch {
+    return 0;
   }
 }

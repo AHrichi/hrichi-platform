@@ -279,6 +279,25 @@
           }
         }
         @if (tab() === 'concrete') {
+          <p class="see-also">
+            <a
+              [routerLink]="['/build/tests']"
+              [queryParams]="{ tab: 'moisture', material: 'sand' }"
+              >{{ t.tests.links.measureSand }}</a
+            >
+            ·
+            <a
+              [routerLink]="['/build/tests']"
+              [queryParams]="{ tab: 'slump' }"
+              >{{ t.tests.links.slumpIt }}</a
+            >
+            ·
+            <a
+              [routerLink]="['/build/tests']"
+              [queryParams]="{ test: 'test-cubes' }"
+              >{{ t.tests.links.cubes }}</a
+            >
+          </p>
           <ah-segmented-control
             [options]="shapes()"
             [value]="shape()"

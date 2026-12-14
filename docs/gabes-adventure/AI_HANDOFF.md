@@ -2,32 +2,51 @@
 
 ## 0. Where things stand (2026-12-14)
 
-Working branch: `fix/gabes-stage-tiles`. The build home's five stage tiles
-("Prévu … Remis") ran off the right edge on a phone in French. They are
-now a wrapping grid (`repeat(auto-fit, minmax(6rem, 1fr))`): 3 + 2 on a
-phone, one row on wide screens. Checked fr/ar at 390 and 320 px, en at
-1280 px, dark theme.
+Working branch: `feat/gabes-measure-weather`. Six changes asked for by the
+owner:
 
-Before this branch: PR #79 (GPS "I'm here" for every element and palm;
-fence, gates, toilets, kitchen, conference room as `SITE_KINDS`) merged
-and deployed by main's CI run 49214243270. Its notes:
+- Weather: `NORM_LIMITS` in `domain/.../build-weather.ts` prefills each
+  task's limits from a named norm (EN 280 wind 45 km/h for work at height;
+  AWS D1.1 no welding in rain or below -18 °C; EN 206 / ACI 305.1 concrete
+  5–35 °C; ISO 8502-4 painting not in rain). Lifting stays empty: EN 13000
+  has no single figure, the crane's chart does. `limitsFor(task, saved)`
+  returns them with `fromNorms` until the owner saves their own; the screen
+  says "From the norms". This is the one exception, by the owner's
+  request, to "the app never fills safety values".
+- Safety: "Approve all N drafts" with a confirmation ("only once you have
+  read them"); records `guide.approved` for each.
+- Level: two-axis flip calibration (`LevelCalibration.acrossDeg`), and a
+  face-down mode (`up.z < -0.5`): the camera bump (Pixel 9) doesn't apply
+  on the screen; holds the reading when still and vibrates.
+- AR phone height: `ga-ar-tape mode="height"`: set the floor, then the
+  phone's height above it from `getViewerPose`; kept as eye height too.
+  Panel in the Height tab.
+- `ga-measure-howto` (`shared/measure-howto.ts`): an SVG drawing and steps
+  (en/fr/ar) for level, lean, height, phone height, compass, sighting, AR
+  tape, GPS.
+- Plan: turn it (⟲ ⟳ by 15°, two-finger twist past 12°, kept in
+  localStorage `gabes.build.plan-turn`; the N button puts north up).
+  `toScreenAxes`/`fromScreenAxes` in `site-plan.ts`. Labels stay upright.
+  Map layers: OSM, OSM France humanitarian, OpenTopoMap, none (CSP and the
+  service worker cache list both new tile hosts). No satellite: the free
+  ones need a key or account and forbid keeping tiles.
 
-- Domain: `SITE_KINDS` (fence, main-gate, side-gate, toilet, kitchen,
-  meeting-room) and `GAME_KINDS` in `build/models.ts`. Site kinds aren't
-  games: no line starts or ends at them (`spotPlaces`), not counted in
-  `progress`, never handed over (hidden on the Elements page).
-- `CourseElement` gained optional `lat`/`lon` (a GPS fix, which also ties
-  the plan to the map in `planGeo(palms, elements)`) and `corners` (a
-  fence's points after its start; `addCorner`, `dropLastCorner`).
-- `placeByGps(self, fix, palms, elements, current)`: moves it to the fix
-  when other things tie the plan; otherwise keeps its place and its fix
-  ties the plan (first fix), or starts the plan at 0,0.
-- Plan screen: "I'm here" GPS button on every element and palm (main
-  action, not under More); "Where I stand (GPS)" in the armed banner; a
-  fence is drawn by tapping corners or "Add a corner where I stand" while
-  walking it. Tray has two rows: Games / The site.
-- Tests: `domain/.../site-features.spec.ts`. Checked in a browser with a
-  simulated GPS (gate, toilet moved 15 m by GPS, fence by taps and GPS).
+- Tests (`/build/tests`, nav after Measure): `domain/.../concrete-tests.ts`
+  holds 8 reference cards (slump, temperature, cubes, crushing results,
+  water in sand, water in timber, rebound hammer, before the pour), each
+  with its norm and links (calc, measure level, weather, library, safety
+  guide). Tools: slump → EN 206 class; strength = load / area, read
+  against EN 206 for 3 results (mean ≥ fck + 4, each ≥ fck − 4; the class
+  is the design's, picked, never filled); moisture by drying (dry basis)
+  for sand, gravel, timber, soil. Sand's % goes to the concrete calculator
+  (`?moisture=`), which takes the sand's water off the water to pour
+  (`SAND_KG_PER_M3` 1600, an estimate; slump decides).
+- Links back: library items (concrete, timber) list their tests; the
+  timber-treatment guide lists the timber test; calc concrete, measure
+  level, weather (concrete) and the library page link to Tests (`.see-also`
+  in `build.scss`). Weather takes `?task=`, calc takes `?tab=concrete`.
+
+Before this branch: PR #80 (stage tiles wrap) merged and deployed.
 
 ## 1. What this is
 

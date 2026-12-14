@@ -32,6 +32,7 @@ type NavKey =
   | 'palms'
   | 'calc'
   | 'measure'
+  | 'tests'
   | 'weather'
   | 'safety'
   | 'howto';
@@ -60,6 +61,7 @@ const SECONDARY: readonly NavItem[] = [
   item('guide'),
   item('elements'),
   item('stock'),
+  item('tests'),
   item('library'),
   item('weather'),
   item('safety'),
@@ -99,6 +101,7 @@ export class BuildLayout {
     item('palms'),
     item('calc'),
     item('measure'),
+    item('tests'),
     item('stock'),
     item('library'),
     item('weather'),

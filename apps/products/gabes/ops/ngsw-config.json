@@ -52,7 +52,11 @@
   "dataGroups": [
     {
       "name": "map-tiles",
-      "urls": ["https://tile.openstreetmap.org/**"],
+      "urls": [
+        "https://tile.openstreetmap.org/**",
+        "https://a.tile.openstreetmap.fr/**",
+        "https://a.tile.opentopomap.org/**"
+      ],
       "cacheConfig": {
         "strategy": "performance",
         "maxSize": 400,

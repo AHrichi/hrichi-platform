@@ -91,6 +91,18 @@
       </div>
     </form>
   } @else if (limits(); as l) {
+    @if (task() === 'concrete') {
+      <p class="see-also">
+        <a
+          routerLink="/build/tests"
+          [queryParams]="{ test: 'test-temperature' }"
+          >{{ i18n.t().tests.links.temperature }}</a
+        >
+      </p>
+    }
+    @if (effective().fromNorms) {
+      <p class="rule">{{ w.fromNorms }}</p>
+    }
     <ul class="facts">
       @if (l.maxWindKmh !== null) {
         <li>{{ w.maxWind }}: {{ i18n.n(l.maxWindKmh, 0) }}</li>

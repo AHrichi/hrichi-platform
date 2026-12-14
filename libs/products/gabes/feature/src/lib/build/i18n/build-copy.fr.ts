@@ -45,6 +45,7 @@ export const BUILD_FR: BuildCopy = {
     palms: 'Palmiers',
     calc: 'Calculateurs',
     measure: 'Mesurer',
+    tests: 'Essais',
     weather: 'Météo',
     safety: 'Sécurité',
     howto: 'Vidéos pratiques',
@@ -767,6 +768,10 @@ export const BUILD_FR: BuildCopy = {
           what: 'Le poids d’eau sur le poids de ciment. Moins d’eau : béton plus résistant, mais plus dur à mettre en œuvre.',
           how: 'D’après la formule du béton ; 0,45 à 0,55 est habituel.',
         },
+        moisture: {
+          what: 'Eau déjà dans le sable, en % de son poids sec.',
+          how: 'Mesurez-la dans Essais (Eau dans le sable) ; laissez vide pour un sable sec.',
+        },
       },
       cuts: {
         stock: {
@@ -978,6 +983,7 @@ export const BUILD_FR: BuildCopy = {
         sand: 'Dosage : parts de sable',
         gravel: 'Dosage : parts de gravier',
         water: 'Rapport eau/ciment',
+        moisture: 'Eau dans le sable',
       },
       cuts: {
         stock: 'Longueur de barre',
@@ -1027,6 +1033,7 @@ export const BUILD_FR: BuildCopy = {
       concrete: {
         bag: 'Le poids imprimé sur le sac.',
         water: 'Depuis la formule du béton.',
+        moisture: 'Depuis Essais ; vide pour un sable sec.',
       },
       palm: {
         circBase: 'Au mètre ruban, à environ 1 m du sol.',
@@ -1201,14 +1208,18 @@ export const BUILD_FR: BuildCopy = {
         sand: 'Sable',
         gravel: 'Gravier',
         water: 'Eau',
+        addWater: 'Eau à verser',
       },
       bags: (count: string) => `${count} sacs`,
+      sandWater: (total: string, sand: string) =>
+        `${total} L pour le rapport, moins ${sand} L apportés par le sable`,
       bad: 'Vérifiez les nombres.',
       steps: {
         volume: 'Volume, avec le supplément',
         dry: 'Les matériaux secs prennent plus de place',
         cement: 'Ciment, selon sa part du dosage',
         water: 'Eau',
+        sandWater: 'Moins l’eau du sable humide',
       },
     },
     cuts: {
@@ -1275,7 +1286,104 @@ export const BUILD_FR: BuildCopy = {
       'Le téléphone a refusé les capteurs de mouvement. Autorisez-les dans les réglages du navigateur.',
     noSensor: 'Cet appareil n’a pas de capteur de mouvement.',
   },
+  tests: {
+    title: 'Essais',
+    lead: 'Essais de chantier pour le béton, le sable et le bois : comment les faire, la norme suivie, et les calculs.',
+    libraryLead:
+      'Ouvrez un essai pour voir le matériel, les étapes et la lecture. Chacun renvoie là où ses valeurs servent.',
+    tabs: {
+      library: 'Tous les essais',
+      slump: 'Affaissement',
+      strength: 'Résistance',
+      moisture: 'Eau %',
+    },
+    kit: 'Matériel',
+    how: 'Comment',
+    read: 'Lecture',
+    related: 'Liens',
+    openTool: (tool: string) => `Ouvrir l’outil ${tool}`,
+    howToTest: (name: string) => `Comment faire : ${name}`,
+    fromDesign: 'Selon l’étude…',
+    slumpMm: 'Affaissement mesuré',
+    slumpTarget: 'Classe demandée par l’étude',
+    slumpIs: (cls: string) => `Classe ${cls} (EN 206)`,
+    between: (below: string) =>
+      `Entre ${below} et la classe suivante : recommencez`,
+    tooStiff: 'Moins de 10 mm : trop ferme pour cet essai',
+    asAsked: 'conforme',
+    notAsked: 'pas la classe demandée',
+    slumpWater:
+      'Trop liquide : n’ajoutez ni ciment ni eau sur place, voyez le fournisseur ou refaites. Trop ferme : n’ajoutez jamais simplement de l’eau.',
+    specimen: 'Éprouvette',
+    strengthClass: 'Classe demandée par l’étude',
+    age: 'Âge à l’essai',
+    days: 'jours',
+    loads: 'Charges de rupture du labo, kN',
+    loadsHint: 'Une par ligne ou séparées par des espaces : 690 705 672',
+    specimenN: (n: number) => `Éprouvette ${n}`,
+    mean: (mean: string, fck: string) => `Moyenne ${mean} MPa, fck ${fck} MPa`,
+    meanRule: (min: string) =>
+      `Moyenne d’au moins ${min} MPa (fck + 4, EN 206)`,
+    eachRule: (min: string, lowest: string) =>
+      `Chacune d’au moins ${min} MPa (fck − 4) ; la plus basse ${lowest}`,
+    needThree:
+      'EN 206 lit au moins 3 résultats : faites-en d’autres avant de décider.',
+    early:
+      'Avant 28 jours, ce n’est qu’un premier signe : les résultats à 28 jours décident.',
+    fail: 'Sous la norme : ne chargez pas l’élément. Voyez l’ingénieur (cubes, carottage).',
+    pickClass:
+      'Choisissez la classe de l’étude pour lire les résultats selon EN 206.',
+    material: 'Matériau',
+    pan: 'Plat vide',
+    panHint: 'Laissez vide si vous pesez sans plat.',
+    wet: 'Plat + échantillon humide',
+    dry: 'Plat + échantillon séché',
+    moistureFormula: 'eau % = (humide − sec) / (sec − plat) × 100',
+    moistureIs: (pct: string) => `${pct} % d’eau (du poids sec)`,
+    moistureBad:
+      'Le poids sec doit être inférieur au poids humide, et les deux au-dessus du plat.',
+    useInMix: 'L’utiliser dans le calcul du béton',
+    timberLimit:
+      'La limite vient du classement du bois et de la fiche du traitement.',
+    materials: {
+      sand: 'Sable',
+      gravel: 'Gravier',
+      timber: 'Bois',
+      soil: 'Sol',
+    },
+    specimens: {
+      'cube-150': 'Cube 150',
+      'cube-100': 'Cube 100',
+      'cylinder-150': 'Cylindre 150',
+      'cylinder-100': 'Cylindre 100',
+    },
+    forItem: 'Essais associés',
+    forGuide: 'Essais',
+    links: {
+      calc: 'Calcul du béton',
+      measure: 'Niveau du téléphone',
+      weather: 'Limites météo pour le béton',
+      library: 'Bibliothèque',
+      safety: 'Guide de sécurité',
+      measureSand: 'Mesurer l’eau du sable',
+      slumpIt: 'Essai d’affaissement',
+      cubes: 'Faire des cubes',
+      beforePour: 'Vérifier une fondation avant de couler',
+      fromLibrary: 'Essais de chantier (béton, sable, bois) →',
+      temperature: 'Vérifier la température du béton',
+    },
+  },
   ar: {
+    heightLead:
+      'La hauteur du téléphone au-dessus du sol, avec ARCore : visez le sol et fixez-le, puis tenez le téléphone là où il faut la hauteur. Précis à quelques centimètres.',
+    aimFloor: 'Visez le sol avec l’anneau, puis touchez Fixer le sol.',
+    holdPhone:
+      'Tenez le téléphone là où il faut la hauteur : c’est son bord haut qui compte.',
+    aboveAimed: 'Au-dessus du point visé',
+    aboveFloor: 'Téléphone au-dessus du sol',
+    setFloor: 'Fixer le sol',
+    setFloorAgain: 'Refixer le sol',
+    useHeight: 'Garder cette hauteur',
     lead: 'Mesurez au sol avec la caméra, comme un mètre : posez l’anneau sur un point, touchez, marchez, touchez.',
     start: 'Lancer le mètre RA',
     close: 'Fermer',
@@ -1481,6 +1589,18 @@ export const BUILD_FR: BuildCopy = {
         'La localisation est bloquée pour cette application : autorisez-la dans les réglages du site du navigateur.',
       unavailable: 'Aucune position GPS reçue : réessayez à découvert.',
     },
+    northUp: 'Nord en haut',
+    turnLeft: 'Tourner le plan à gauche',
+    turnRight: 'Tourner le plan à droite',
+    layers: 'Fond de carte',
+    noSatellite:
+      'Pas de satellite : les offres gratuites exigent un compte payant ou une clé. Deux doigts font tourner le plan.',
+    layerNames: {
+      osm: 'Rues (OpenStreetMap)',
+      hot: 'Humanitaire (plus de détails)',
+      topo: 'Relief (OpenTopoMap)',
+      none: 'Sans carte',
+    },
     mapToggle: 'Carte sous le plan',
     contributors: 'contributeurs',
     mapHint:
@@ -1551,6 +1671,82 @@ export const BUILD_FR: BuildCopy = {
     calibrate: 'Calibrer (retournement)',
     flipFirst:
       'Lisez, retournez le téléphone bout pour bout au même endroit, relisez.',
+    faceDownNow:
+      'Face contre la surface : posez-le sur l’écran, immobile. Il vibre quand il a la mesure ; relevez-le pour la lire.',
+    heldReading: (along: string, across: string) =>
+      `Mesuré écran vers le bas : ${along}° en long, ${across}° en travers.`,
+    clearHeld: 'Effacer',
+    bumpHint:
+      'Bosse de caméra (Pixel, la plupart des téléphones) ? Le dos n’est pas plat : posez le téléphone sur l’écran, ou faites une fois le test du retournement ci-dessous.',
+    offsetBoth: (along: string, across: string) =>
+      `Inclinaison propre au téléphone : ${along}° en long, ${across}° en travers (retirée désormais).`,
+    phoneHeightTitle: 'Hauteur du téléphone au-dessus du sol (RA)',
+    phoneHeightResult: (m: string) => `Téléphone au-dessus du sol : ${m} m`,
+    phoneHeightKept:
+      'Gardée : c’est aussi votre hauteur d’œil pour la méthode des angles.',
+    howto: {
+      title: 'Comment mesurer',
+      alt: {
+        level:
+          'Un téléphone posé sur le dos penche à cause de la bosse de caméra ; posé sur l’écran, il est à plat.',
+        lean: 'Le téléphone tenu à plat contre le tronc ; l’angle avec la verticale est l’inclinaison.',
+        height:
+          'À une distance mesurée du palmier, visez son pied, puis son sommet.',
+        'phone-height':
+          'Le téléphone tenu en hauteur, l’anneau au sol, la hauteur entre les deux.',
+        compass:
+          'Le téléphone à plat, bord haut pointé dans la direction voulue.',
+        sighting: 'La croix de la caméra sur le pied du palmier.',
+        ar: 'Deux points posés au sol et la ligne entre eux.',
+        gps: 'Deux repères GPS et la distance entre eux, à quelques mètres près.',
+      },
+      steps: {
+        level: [
+          'Touchez Démarrer et autorisez les capteurs de mouvement.',
+          'Téléphone avec bosse de caméra : posez-le sur l’écran. Il vibre quand il a la mesure ; relevez-le pour la lire.',
+          'Ou posez-le sur le dos et faites une fois le test du retournement : Lire, retournez-le bout pour bout au même endroit, Lire retourné.',
+          '0° dans les deux sens, c’est de niveau.',
+        ],
+        lean: [
+          'Touchez Démarrer.',
+          'Plaquez le long bord du téléphone contre le tronc, écran vers vous, bord haut vers le haut.',
+          'Restez immobile jusqu’à « stable ».',
+          'Choisissez le palmier et enregistrez l’inclinaison.',
+        ],
+        height: [
+          'Mesurez au mètre la distance jusqu’au pied du palmier (ou donnez votre hauteur d’œil).',
+          'Touchez Viser avec la caméra ; mettez la croix sur le pied du tronc et touchez Pied.',
+          'Mettez la croix sur le sommet (ou le point d’ancrage) et touchez Sommet.',
+          'Lisez la hauteur, puis enregistrez-la sur le palmier.',
+        ],
+        'phone-height': [
+          'Touchez Démarrer la RA (Android avec ARCore, comme un Pixel).',
+          'Visez le sol près de vous avec l’anneau et touchez Fixer le sol.',
+          'Levez le téléphone là où il faut la hauteur : c’est son bord haut qui compte.',
+          'Touchez Garder cette hauteur. Elle remplit aussi votre hauteur d’œil.',
+        ],
+        compass: [
+          'Touchez Démarrer et calibrez une fois avec le soleil ou deux palmiers (plus bas).',
+          'Tenez le téléphone à plat, bord haut vers ce que vous visez.',
+          'Lisez le cap ; éloignez-vous de l’acier, des voitures et des câbles.',
+        ],
+        sighting: [
+          'Placez-vous à un palmier déjà sur le plan.',
+          'Mettez la croix de la caméra sur le pied du palmier à placer.',
+          'Sa distance et sa direction le placent sur la carte.',
+        ],
+        ar: [
+          'Touchez Démarrer la RA et bougez lentement jusqu’à ce que l’anneau soit au sol.',
+          'Touchez pour poser le premier point, marchez, touchez le suivant.',
+          'Lisez chaque longueur et le total ; gardez la dernière comme distance.',
+        ],
+        gps: [
+          'Au premier point, à découvert, marquez A.',
+          'Marchez jusqu’au second et marquez B.',
+          'Lisez la distance : précise à quelques mètres, mesurez au mètre ce qui compte.',
+        ],
+      },
+    },
     readFirst: 'Première lecture',
     readTurned: 'Lecture retournée',
     offset: (deg: string) => `Décalage du capteur : ${deg}° (retiré désormais)`,
@@ -1667,6 +1863,8 @@ export const BUILD_FR: BuildCopy = {
     },
   },
   weather: {
+    fromNorms:
+      'Issues des normes, pas encore vérifiées par vous : la prévision s’y réfère jusqu’à ce que vous enregistriez les vôtres. Touchez Modifier pour les changer.',
     title: 'Météo du chantier',
     lead: 'La prévision du parc comparée à vos limites pour chaque type de travail. Pour préparer seulement : le jour même, le vent mesuré sur place décide.',
     task: 'Travail',
@@ -1751,6 +1949,10 @@ export const BUILD_FR: BuildCopy = {
       talks: 'Causeries',
     },
     allTopics: 'Tous',
+    approveAll: (n: number) => `Approuver les ${n} brouillons`,
+    approveAllConfirm: (n: number) =>
+      `Approuver les ${n} guides encore en brouillon, dans cette langue ? Seulement si vous les avez lus : chacun sera marqué approuvé par vous.`,
+    approveAllYes: 'Oui, je les ai lus : approuver',
     approvedCount: (n: number, total: number) =>
       `${n} guides sur ${total} approuvés dans cette langue.`,
     videos: (n: number) => (n === 1 ? '1 vidéo' : `${n} vidéos`),

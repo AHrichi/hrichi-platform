@@ -5,12 +5,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   BUILD_TASKS,
   type BuildTask,
   forecastIsOld,
   type LimitsDraft,
   limitsDraftOf,
+  limitsFor,
   limitsFromDraft,
   type LimitsProblem,
   taskDays,
@@ -39,7 +41,7 @@ const TONE: Record<TaskWeather, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-build-weather-screen',
-  imports: [AhBadge, AhButton, AhSegmentedControl],
+  imports: [AhBadge, AhButton, AhSegmentedControl, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-weather-screen.html',
   styleUrl: '../build.scss',
@@ -54,9 +56,11 @@ export class BuildWeatherScreen {
   protected readonly problems = signal<readonly LimitsProblem[]>([]);
   protected readonly tone = TONE;
 
-  protected readonly limits = computed(() =>
-    this.store.state().limits.get(this.task()),
+  /** The owner's limits, or the norms' until they set their own. */
+  protected readonly effective = computed(() =>
+    limitsFor(this.task(), this.store.state().limits.get(this.task())),
   );
+  protected readonly limits = computed(() => this.effective().limits);
   protected readonly days = computed(() => {
     const f = this.forecast.forecast();
     return f ? taskDays(f.points, this.limits(), new Date()) : [];
@@ -68,6 +72,11 @@ export class BuildWeatherScreen {
 
   constructor() {
     void this.forecast.load();
+    // Opened from a test card: that task's limits.
+    const task = inject(ActivatedRoute).snapshot.queryParamMap.get('task');
+    if (task && (BUILD_TASKS as readonly string[]).includes(task)) {
+      this.task.set(task as BuildTask);
+    }
   }
 
   protected tasks() {

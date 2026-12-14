@@ -200,3 +200,75 @@ export function limitsFromDraft(
     problems: [],
   };
 }
+
+/**
+ * Starting limits from published norms (ADR-0037), asked for by the owner
+ * on 2026-12-14 so the forecast reads against something until they set
+ * their own: used only while a task has no saved limits, shown as "from
+ * the norms" and opened in the form to be changed. Only figures a norm
+ * gives are filled; where none gives one (a crane's wind limit depends on
+ * its load chart) the field stays empty and the source says why. The
+ * machine's plate, the maker's datasheet and the course designer win.
+ */
+export const NORM_LIMITS: Readonly<Record<BuildTask, TaskLimits>> = {
+  height: {
+    task: 'height',
+    // EN 280: work platforms are designed for 12.5 m/s (Beaufort 6).
+    maxWindKmh: 45,
+    maxRainMm: null,
+    minTempC: null,
+    maxTempC: null,
+    source:
+      'EN 280: 12.5 m/s (45 km/h, Beaufort 6) design wind for work platforms; the machine’s plate wins.',
+  },
+  lifting: {
+    task: 'lifting',
+    maxWindKmh: null,
+    maxRainMm: null,
+    minTempC: null,
+    maxTempC: null,
+    source:
+      'EN 13000: no single figure; the crane’s load chart gives the gust limit for each load and wind area.',
+  },
+  welding: {
+    task: 'welding',
+    maxWindKmh: null,
+    // No welding on wet surfaces or in rain.
+    maxRainMm: 0,
+    // Air at the weld above 0 °F.
+    minTempC: -18,
+    maxTempC: null,
+    source:
+      'AWS D1.1: no welding in rain or on wet surfaces, nor below −18 °C (0 °F) at the weld. Gas-shielded (MIG, flux-core with gas): 8 km/h wind at most; stick (MMA) has no figure.',
+  },
+  concrete: {
+    task: 'concrete',
+    maxWindKmh: null,
+    maxRainMm: null,
+    // Fresh concrete at delivery: the air stands in for it here.
+    minTempC: 5,
+    maxTempC: 35,
+    source:
+      'EN 206 / ACI 305.1: fresh concrete between 5 °C and 35 °C at delivery (the air temperature stands in for it).',
+  },
+  painting: {
+    task: 'painting',
+    maxWindKmh: null,
+    // No painting on wet surfaces.
+    maxRainMm: 0,
+    minTempC: null,
+    maxTempC: null,
+    source:
+      'ISO 8502-4: surface dry and at least 3 °C above the dew point; critical above 85 % humidity. Temperatures: the paint’s datasheet.',
+  },
+};
+
+/** The limits to read the forecast against: the owner's, or the norms'. */
+export function limitsFor(
+  task: BuildTask,
+  saved: TaskLimits | undefined,
+): { limits: TaskLimits; fromNorms: boolean } {
+  return saved
+    ? { limits: saved, fromNorms: false }
+    : { limits: NORM_LIMITS[task], fromNorms: true };
+}

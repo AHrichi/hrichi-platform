@@ -7,6 +7,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  CONCRETE_TESTS,
   guideById,
   isApproved,
   tutorialsForGuide,
@@ -76,6 +77,22 @@ import { VideoCard } from '../shared/video-card';
           }
         </ul>
       </section>
+      @if (tests().length > 0) {
+        <section class="panel">
+          <h2>{{ t.tests.forGuide }}</h2>
+          <ul class="facts">
+            @for (x of tests(); track x.id) {
+              <li>
+                <a
+                  [routerLink]="['/build/tests']"
+                  [queryParams]="{ test: x.id }"
+                  >{{ i18n.local(x.title) }}</a
+                >
+              </li>
+            }
+          </ul>
+        </section>
+      }
       @if (videos().length > 0) {
         <section class="panel">
           <h2>{{ t.howto.related }}</h2>
@@ -117,6 +134,12 @@ export class GuideScreen {
   );
 
   protected readonly guide = computed(() => guideById(this.id()) ?? null);
+  /** Site tests that point back at this guide. */
+  protected readonly tests = computed(() =>
+    CONCRETE_TESTS.filter((x) =>
+      x.links.some((l) => l.to === 'safety' && l.id === this.id()),
+    ),
+  );
   protected readonly videos = computed(() => {
     const lang = this.i18n.lang();
     const list = tutorialsForGuide(this.id());

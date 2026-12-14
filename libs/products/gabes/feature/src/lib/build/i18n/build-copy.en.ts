@@ -72,6 +72,7 @@ export const BUILD_EN = {
     palms: 'Palms',
     calc: 'Calculators',
     measure: 'Measure',
+    tests: 'Tests',
     weather: 'Weather',
     safety: 'Safety',
     howto: 'How-to videos',
@@ -780,6 +781,10 @@ export const BUILD_EN = {
           what: 'The weight of water over the weight of cement. Less water: stronger concrete, but harder to work.',
           how: 'From the mix design; 0.45 to 0.55 is usual.',
         },
+        moisture: {
+          what: 'Water already in the sand, % of its dry weight.',
+          how: 'Measure it on Tests (Water in the sand); leave empty for dry sand.',
+        },
       },
       cuts: {
         stock: {
@@ -991,6 +996,7 @@ export const BUILD_EN = {
         sand: 'Mix: sand parts',
         gravel: 'Mix: gravel parts',
         water: 'Water/cement ratio',
+        moisture: 'Water in the sand',
       },
       cuts: {
         stock: 'Stock length',
@@ -1040,6 +1046,7 @@ export const BUILD_EN = {
       concrete: {
         bag: 'The weight printed on the bag.',
         water: 'From the mix design.',
+        moisture: 'From Tests; empty for dry sand.',
       },
       palm: {
         circBase: 'With a tape, about 1 m above the ground.',
@@ -1205,14 +1212,18 @@ export const BUILD_EN = {
         sand: 'Sand',
         gravel: 'Gravel',
         water: 'Water',
+        addWater: 'Water to pour in',
       },
       bags: (count: string) => `${count} bags`,
+      sandWater: (total: string, sand: string) =>
+        `${total} L for the ratio, less ${sand} L the sand brings`,
       bad: 'Check the numbers.',
       steps: {
         volume: 'Volume, with the extra',
         dry: 'Dry materials take more room',
         cement: 'Cement, from its share of the mix',
         water: 'Water',
+        sandWater: 'Less the water in the damp sand',
       },
     },
     cuts: {
@@ -1278,7 +1289,101 @@ export const BUILD_EN = {
       'The phone refused the motion sensors. Allow them in the browser settings.',
     noSensor: 'This device has no motion sensor.',
   },
+  tests: {
+    title: 'Tests',
+    lead: 'Site tests for concrete, sand and timber: how to do each, the norm it follows, and the sums.',
+    libraryLead:
+      'Open a test to see the kit, the steps and how to read it. Each links to where its numbers go.',
+    tabs: {
+      library: 'All tests',
+      slump: 'Slump',
+      strength: 'Strength',
+      moisture: 'Water %',
+    },
+    kit: 'You need',
+    how: 'How',
+    read: 'Reading it',
+    related: 'Related',
+    openTool: (tool: string) => `Open the ${tool} tool`,
+    howToTest: (name: string) => `How to test: ${name}`,
+    fromDesign: 'From the design…',
+    slumpMm: 'Slump measured',
+    slumpTarget: 'Class the design asks for',
+    slumpIs: (cls: string) => `Class ${cls} (EN 206)`,
+    between: (below: string) =>
+      `Between ${below} and the next class: test again`,
+    tooStiff: 'Under 10 mm: too stiff for the slump test',
+    asAsked: 'as asked',
+    notAsked: 'not the class asked',
+    slumpWater:
+      'Too wet: don’t add cement or water on site to fix it, ask the supplier or remix. Too dry: never just add water.',
+    specimen: 'Specimen',
+    strengthClass: 'Class the design asks for',
+    age: 'Age at test',
+    days: 'days',
+    loads: 'Failure loads from the lab, kN',
+    loadsHint: 'One per line or separated by spaces: 690 705 672',
+    specimenN: (n: number) => `Specimen ${n}`,
+    mean: (mean: string, fck: string) => `Mean ${mean} MPa, fck ${fck} MPa`,
+    meanRule: (min: string) => `Mean at least ${min} MPa (fck + 4, EN 206)`,
+    eachRule: (min: string, lowest: string) =>
+      `Each at least ${min} MPa (fck − 4); lowest ${lowest}`,
+    needThree:
+      'EN 206 reads at least 3 results: make and crush more before deciding.',
+    early:
+      'Before 28 days this is only an early sign: the 28-day results decide.',
+    fail: 'Below the norm: don’t load the element. Ask the engineer (more cubes, a core).',
+    pickClass: 'Pick the design’s class to read the results against EN 206.',
+    material: 'Material',
+    pan: 'Empty pan',
+    panHint: 'Leave empty if you weigh without it.',
+    wet: 'Pan + wet sample',
+    dry: 'Pan + dried sample',
+    moistureFormula: 'water % = (wet − dry) / (dry − pan) × 100',
+    moistureIs: (pct: string) => `${pct} % water (of the dry weight)`,
+    moistureBad:
+      'The dry weight must be less than the wet one, and both above the pan.',
+    useInMix: 'Use it in the concrete calculator',
+    timberLimit:
+      'The limit comes from the timber’s grade and the treatment’s sheet.',
+    materials: {
+      sand: 'Sand',
+      gravel: 'Gravel',
+      timber: 'Timber',
+      soil: 'Soil',
+    },
+    specimens: {
+      'cube-150': 'Cube 150',
+      'cube-100': 'Cube 100',
+      'cylinder-150': 'Cylinder 150',
+      'cylinder-100': 'Cylinder 100',
+    },
+    forItem: 'Tests for it',
+    forGuide: 'Tests',
+    links: {
+      calc: 'Concrete calculator',
+      measure: 'Phone level',
+      weather: 'Weather limits for concrete',
+      library: 'Library',
+      safety: 'Safety guide',
+      measureSand: 'Measure the water in the sand',
+      slumpIt: 'Slump test',
+      cubes: 'Make cubes',
+      beforePour: 'Footing check before the pour',
+      fromLibrary: 'Site tests (concrete, sand, timber) →',
+      temperature: 'Check the concrete’s temperature',
+    },
+  },
   ar: {
+    heightLead:
+      'How high the phone is above the floor, with ARCore: aim at the floor and set it, then hold the phone where you need the height. Good to a few centimetres.',
+    aimFloor: 'Aim the ring at the floor, then tap Set floor.',
+    holdPhone: 'Hold the phone where you need the height: its top edge counts.',
+    aboveAimed: 'Above the spot aimed at',
+    aboveFloor: 'Phone above the floor',
+    setFloor: 'Set floor',
+    setFloorAgain: 'Set floor again',
+    useHeight: 'Keep this height',
     lead: 'Measure on the ground with the camera, like a tape: put the ring on a point, tap, walk, tap.',
     start: 'Start the AR tape',
     close: 'Close',
@@ -1482,6 +1587,18 @@ export const BUILD_EN = {
         'Location is blocked for this app: allow it in the browser’s site settings.',
       unavailable: 'No GPS position came: try again in the open.',
     },
+    northUp: 'North up',
+    turnLeft: 'Turn the plan left',
+    turnRight: 'Turn the plan right',
+    layers: 'Map layer',
+    noSatellite:
+      'Satellite isn’t offered: the free ones need a paid account or key. Two fingers turn the plan.',
+    layerNames: {
+      osm: 'Streets (OpenStreetMap)',
+      hot: 'Humanitarian (more detail)',
+      topo: 'Terrain (OpenTopoMap)',
+      none: 'No map',
+    },
     mapToggle: 'Map under the plan',
     contributors: 'contributors',
     mapHint:
@@ -1550,6 +1667,81 @@ export const BUILD_EN = {
     calibrate: 'Calibrate (flip test)',
     flipFirst:
       'Read it, turn the phone end for end on the same spot, read again.',
+    faceDownNow:
+      'Face down: lie it on the screen, still. It buzzes when it has the reading; pick it up to read it.',
+    heldReading: (along: string, across: string) =>
+      `Read face down: ${along}° along, ${across}° across.`,
+    clearHeld: 'Clear',
+    bumpHint:
+      'Camera bump (Pixel, most phones)? The back isn’t flat: lay the phone face down on its screen, or do the flip test below once.',
+    offsetBoth: (along: string, across: string) =>
+      `Phone’s own tilt: ${along}° along, ${across}° across (taken off from now on).`,
+    phoneHeightTitle: 'Phone height above the floor (AR)',
+    phoneHeightResult: (m: string) => `Phone above the floor: ${m} m`,
+    phoneHeightKept: 'Kept: it is also your eye height for the angle method.',
+    howto: {
+      title: 'How to measure',
+      alt: {
+        level:
+          'A phone on its back tilts on its camera bump; face down on its screen it lies flat.',
+        lean: 'The phone held flat against the trunk; the angle from upright is the lean.',
+        height:
+          'Standing a taped distance from the palm, aim at its foot, then at its top.',
+        'phone-height':
+          'The phone held up; the ring on the floor; the height between them.',
+        compass:
+          'The phone flat, top edge pointing where you want the direction.',
+        sighting: 'The camera cross on the foot of the palm.',
+        ar: 'Two points dropped on the ground and the line between them.',
+        gps: 'Two GPS pins and the distance between them, give or take a few metres.',
+      },
+      steps: {
+        level: [
+          'Tap Start and allow the motion sensors.',
+          'Phone with a camera bump: lay it face down on the screen. It buzzes when it has the reading; pick it up to read it.',
+          'Or lay it on its back and do the flip test once: Read first, turn it end for end on the same spot, Read turned.',
+          '0° both ways is level.',
+        ],
+        lean: [
+          'Tap Start.',
+          'Press the phone’s long edge flat against the trunk, screen facing you, top edge up.',
+          'Hold still until it says steady.',
+          'Pick the palm and save the lean.',
+        ],
+        height: [
+          'Tape the distance from you to the foot of the palm (or give your eye height instead).',
+          'Tap Aim with the camera; put the cross on the foot of the trunk and tap Foot.',
+          'Put the cross on the top (or the attachment point) and tap Top.',
+          'Read the height, then save it to the palm.',
+        ],
+        'phone-height': [
+          'Tap Start AR (Android with ARCore, like a Pixel).',
+          'Aim the ring at the floor next to you and tap Set floor.',
+          'Lift the phone to where you need the height: its top edge counts.',
+          'Tap Keep this height. It also fills your eye height.',
+        ],
+        compass: [
+          'Tap Start and calibrate once with the sun or two palms (below).',
+          'Hold the phone flat, top edge pointing at what you want.',
+          'Read the bearing; keep away from steel, cars and cables.',
+        ],
+        sighting: [
+          'Stand at a palm already on the plan.',
+          'Put the camera cross on the foot of the palm to place.',
+          'Its distance and direction put it on the map.',
+        ],
+        ar: [
+          'Tap Start AR and move the phone slowly until the ring sits on the ground.',
+          'Tap to drop the first point, walk, tap the next.',
+          'Read each length and the total; use the last one as the distance.',
+        ],
+        gps: [
+          'Stand at the first spot in the open and pin A.',
+          'Walk to the second and pin B.',
+          'Read the distance: good to a few metres, so tape what matters.',
+        ],
+      },
+    },
     readFirst: 'Read first',
     readTurned: 'Read turned',
     offset: (deg: string) => `Sensor offset: ${deg}° (taken off from now on)`,
@@ -1663,6 +1855,8 @@ export const BUILD_EN = {
     } satisfies Record<CompassPoint, string>,
   },
   weather: {
+    fromNorms:
+      'From the norms, not checked by you yet: the forecast reads against these until you save your own. Tap Edit to change them.',
     title: 'Weather for the work',
     lead: 'The park’s forecast against your own limits for each kind of work. Planning only: on the day, the wind measured on site decides.',
     task: 'Work',
@@ -1746,6 +1940,10 @@ export const BUILD_EN = {
       talks: 'Talks',
     },
     allTopics: 'All',
+    approveAll: (n: number) => `Approve all ${n} drafts`,
+    approveAllConfirm: (n: number) =>
+      `Approve all ${n} guides still in draft, in this language? Do it only once you have read them: each will show as approved by you.`,
+    approveAllYes: 'Yes, I have read them: approve',
     approvedCount: (n: number, total: number) =>
       `${n} of ${total} guides approved in this language.`,
     videos: (n: number) => (n === 1 ? '1 video' : `${n} videos`),

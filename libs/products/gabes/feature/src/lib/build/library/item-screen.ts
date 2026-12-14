@@ -13,6 +13,8 @@ import {
   SPEC_KEYS,
   totalOf,
   tutorialsForItem,
+  CONCRETE_TESTS,
+  testsForItem,
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
@@ -79,6 +81,19 @@ export class ItemScreen {
   protected readonly specs = computed(() => {
     const item = this.item();
     return item ? SPEC_KEYS.filter((k) => item.specs[k]) : [];
+  });
+  /** Site tests for it: the concrete ones, and timber's moisture. */
+  protected readonly tests = computed(() => {
+    const it = this.item();
+    if (!it) return [];
+    const linked = testsForItem(it.id);
+    if (it.category === 'concrete') {
+      return CONCRETE_TESTS.filter((t) => t.id !== 'test-timber-moisture');
+    }
+    if (it.category === 'timber') {
+      return CONCRETE_TESTS.filter((t) => t.id === 'test-timber-moisture');
+    }
+    return linked;
   });
   protected readonly guides = computed(() =>
     (this.item()?.guideIds ?? []).flatMap((id) => {

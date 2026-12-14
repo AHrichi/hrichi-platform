@@ -283,3 +283,18 @@ fieldset.panel {
   border-color: var(--color-danger-default);
   background: var(--color-danger-subtle);
 }
+
+/* A quiet line of links to the related tools, under a heading. */
+.see-also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-block: var(--space-1) var(--space-3);
+  font-size: var(--font-size-200);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+}

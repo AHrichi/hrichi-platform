@@ -1,0 +1,124 @@
+.tests {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.test {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+
+  &[open] {
+    border-color: var(--color-accent-default);
+  }
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: baseline;
+    min-block-size: 2.75rem;
+    padding-block: var(--space-1);
+    cursor: pointer;
+  }
+
+  h3 {
+    margin-block: var(--space-3) var(--space-1);
+    font-size: var(--font-size-200);
+  }
+
+  p {
+    margin-block: var(--space-1);
+  }
+}
+
+.name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.norm {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.howto-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-start: var(--space-3);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-default);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-accent-default);
+  }
+}
+
+.howlink {
+  min-block-size: 2.75rem;
+  margin-block-end: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-default);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.result[data-tone='ok'] {
+  color: var(--color-success-default);
+}
+
+.result[data-tone='bad'] {
+  color: var(--color-danger-default);
+}
+
+.checks-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li::before {
+    content: '✗ ';
+    color: var(--color-danger-default);
+  }
+
+  li[data-ok='true']::before {
+    content: '✓ ';
+    color: var(--color-success-default);
+  }
+}
+
+textarea {
+  inline-size: 100%;
+  font: inherit;
+}
+
+.verdict {
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+}

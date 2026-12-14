@@ -42,8 +42,9 @@ import {
 } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArTape } from '../shared/ar-tape';
+import { MeasureHowto } from '../shared/measure-howto';
 import { BuildIcon } from '../shared/build-icon';
 import { CameraView } from '../shared/camera-view';
 import {
@@ -112,6 +113,8 @@ interface OrientationPermission {
     AhNumberField,
     AhSegmentedControl,
     ArTape,
+    MeasureHowto,
+    RouterLink,
     BuildIcon,
     CameraView,
     SightingTool,
@@ -186,7 +189,18 @@ export class MeasureScreen {
       errorDeg: line.errorDeg + AIM_ERROR_DEG,
     };
   });
-  protected readonly first = signal<number | null>(null);
+  /** The flip test's first reading, both ways. */
+  protected readonly first = signal<{ along: number; across: number } | null>(
+    null,
+  );
+  /**
+   * Read face down: the screen is flat where the back has a camera bump.
+   * Held once the phone lies still, so it can be read after picking it up.
+   */
+  protected readonly held = signal<{ along: number; across: number } | null>(
+    null,
+  );
+  private buzzed = false;
 
   protected readonly distance = signal<number | null>(null);
   protected readonly eye = signal<number | null>(storedEye());
@@ -213,6 +227,9 @@ export class MeasureScreen {
   protected readonly b = signal<Fix | null>(null);
   protected readonly noGps = signal(false);
 
+  /** The phone's height above the floor, from the AR session. */
+  protected readonly phoneHeight = signal<number | null>(null);
+
   protected readonly palmId = signal('');
   protected readonly message = signal('');
 
@@ -225,7 +242,14 @@ export class MeasureScreen {
     const up = this.up();
     if (!up) return null;
     const { along, across } = levelAngles(up);
-    return { along: along - this.offset(), across };
+    // Face down it rests on the flat screen: the bump's offset doesn't
+    // apply, and seen from above the across tilt is mirrored.
+    if (up.z < -0.5) return { along, across: -across, faceDown: true };
+    return {
+      along: along - this.offset(),
+      across: across - this.cal.levelAcross(),
+      faceDown: false,
+    };
   });
   protected readonly lean = computed(() => {
     const up = this.up();
@@ -297,6 +321,20 @@ export class MeasureScreen {
   };
 
   constructor() {
+    // Face down and still: keep the reading, and buzz so it's known.
+    effect(() => {
+      const l = this.level();
+      if (!l?.faceDown) {
+        this.buzzed = false;
+        return;
+      }
+      if (!this.steady()) return;
+      this.held.set({ along: l.along, across: l.across });
+      if (!this.buzzed) {
+        this.buzzed = true;
+        globalThis.navigator?.vibrate?.(200);
+      }
+    });
     const clock = setInterval(() => this.now.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(clock);
@@ -325,6 +363,13 @@ export class MeasureScreen {
     }
     if (this.sensors() !== 'on') await this.start();
     this.sighting.set(true);
+  }
+
+  /** An AR height: shown, and the eye height for the angle method too. */
+  protected usePhoneHeight(m: number): void {
+    this.phoneHeight.set(m);
+    this.eye.set(m);
+    this.message.set(this.i18n.t().measure.phoneHeightKept);
   }
 
   protected tabs() {
@@ -393,16 +438,21 @@ export class MeasureScreen {
 
   protected readFirst(): void {
     const up = this.up();
-    if (up) this.first.set(levelAngles(up).along);
+    if (up) this.first.set(levelAngles(up));
   }
 
   protected readTurned(): void {
     const up = this.up();
     const first = this.first();
     if (!up || first === null) return;
-    // Measured from the raw tilt, then saved: every tool reads it.
-    const turned = levelAngles(up).along;
-    this.cal.saveLevel(flipCalibration(first, turned).offset);
+    // Measured from the raw tilt, then saved: every tool reads it. Both
+    // ways: turned end for end, a true tilt changes sign and the phone's
+    // own (a camera bump, the sensor) doesn't.
+    const turned = levelAngles(up);
+    this.cal.saveLevel(
+      flipCalibration(first.along, turned.along).offset,
+      flipCalibration(first.across, turned.across).offset,
+    );
     this.first.set(null);
     this.message.set(this.i18n.t().measure.cal.levelSaved);
   }

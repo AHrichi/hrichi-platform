@@ -19,6 +19,11 @@ export interface CompassCalibration {
 export interface LevelCalibration {
   /** Subtracted from every tilt along the phone, degrees. */
   readonly offsetDeg: number;
+  /**
+   * Subtracted from every tilt across it, degrees: a camera bump tilts a
+   * phone lying on its back both ways. Absent in older saves (0).
+   */
+  readonly acrossDeg?: number;
   readonly at: string;
 }
 
@@ -43,6 +48,7 @@ export class PhoneCalibration {
   readonly compass = computed(() => this.saved().compass);
   readonly level = computed(() => this.saved().level);
   readonly levelOffset = computed(() => this.saved().level?.offsetDeg ?? 0);
+  readonly levelAcross = computed(() => this.saved().level?.acrossDeg ?? 0);
   /** Days since the compass was calibrated; null if it never was. */
   readonly compassAgeDays = computed(() => {
     const c = this.compass();
@@ -62,8 +68,10 @@ export class PhoneCalibration {
     this.update({ compass: { ...c, at: new Date().toISOString() } });
   }
 
-  saveLevel(offsetDeg: number): void {
-    this.update({ level: { offsetDeg, at: new Date().toISOString() } });
+  saveLevel(offsetDeg: number, acrossDeg = 0): void {
+    this.update({
+      level: { offsetDeg, acrossDeg, at: new Date().toISOString() },
+    });
   }
 
   forgetCompass(): void {

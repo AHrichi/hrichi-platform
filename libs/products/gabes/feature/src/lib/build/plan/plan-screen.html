@@ -24,217 +24,231 @@
       >
         @let g = grid();
         @let b = box();
-        @if (tiles().length > 0) {
-          <g class="tiles" aria-hidden="true">
-            @for (t of tiles(); track t.key) {
-              <image
-                [attr.href]="t.href"
-                [attr.x]="t.x"
-                [attr.y]="t.y"
-                [attr.width]="t.w"
-                [attr.height]="t.h"
-                preserveAspectRatio="none"
+        <!-- The plan turned on screen; the scale bar stays put. -->
+        <g [attr.transform]="turnTransform()">
+          @if (tiles().length > 0) {
+            <g class="tiles" aria-hidden="true">
+              @for (t of tiles(); track t.key) {
+                <image
+                  [attr.href]="t.href"
+                  [attr.x]="t.x"
+                  [attr.y]="t.y"
+                  [attr.width]="t.w"
+                  [attr.height]="t.h"
+                  preserveAspectRatio="none"
+                />
+              }
+            </g>
+          }
+          <g
+            class="gridlines"
+            [class.over-map]="tiles().length > 0"
+            aria-hidden="true"
+          >
+            @for (x of g.xs; track x) {
+              <line
+                [attr.x1]="x"
+                [attr.x2]="x"
+                [attr.y1]="g.y0"
+                [attr.y2]="g.y1"
+              />
+            }
+            @for (y of g.ys; track y) {
+              <line
+                [attr.y1]="y"
+                [attr.y2]="y"
+                [attr.x1]="g.x0"
+                [attr.x2]="g.x1"
               />
             }
           </g>
-        }
-        <g
-          class="gridlines"
-          [class.over-map]="tiles().length > 0"
-          aria-hidden="true"
-        >
-          @for (x of g.xs; track x) {
-            <line
-              [attr.x1]="x"
-              [attr.x2]="x"
-              [attr.y1]="b.y - g.span"
-              [attr.y2]="b.y + b.h + g.span"
-            />
-          }
-          @for (y of g.ys; track y) {
-            <line
-              [attr.y1]="y"
-              [attr.y2]="y"
-              [attr.x1]="b.x - g.span"
-              [attr.x2]="b.x + b.w + g.span"
-            />
-          }
-        </g>
 
-        @for (game of games(); track game.element.id) {
-          @let ref = elementRef(game.element.id);
-          @if (game.line) {
-            <g
-              class="line"
-              [attr.data-kind]="game.element.kind"
-              [class.selected]="isSelected(ref)"
-              [class.incomplete]="!game.complete"
-              role="button"
-              tabindex="0"
-              [attr.aria-label]="
-                game.element.code + ', ' + kindName(game.element.kind)
-              "
-              (pointerdown)="itemDown($event, ref, false)"
-              (keydown.enter)="select(ref)"
-            >
-              <polyline class="hit" [attr.points]="points(game.points)" />
-              <polyline class="cable" [attr.points]="points(game.points)" />
-              @if (game.element.kind === 'zipline') {
-                <polygon class="head" [attr.points]="arrow(game.points)" />
-              }
-              @let m = mid(game.points);
-              <text
-                class="tag"
-                [attr.x]="m.x"
-                [attr.y]="-m.y - u * 1.4"
-                [attr.font-size]="u * 2.6"
-              >
-                {{ game.element.code }} ·
-                {{ p.metres(i18n.n(game.length ?? 0, 1)) }}
-              </text>
-            </g>
-            @if (game.at; as at) {
-              <circle
-                class="start"
+          @for (game of games(); track game.element.id) {
+            @let ref = elementRef(game.element.id);
+            @if (game.line) {
+              <g
+                class="line"
+                [attr.data-kind]="game.element.kind"
                 [class.selected]="isSelected(ref)"
-                [attr.cx]="at.x"
-                [attr.cy]="-at.y"
-                [attr.r]="u * 1.1"
-                (pointerdown)="itemDown($event, ref)"
-              />
+                [class.incomplete]="!game.complete"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="
+                  game.element.code + ', ' + kindName(game.element.kind)
+                "
+                (pointerdown)="itemDown($event, ref, false)"
+                (keydown.enter)="select(ref)"
+              >
+                <polyline class="hit" [attr.points]="points(game.points)" />
+                <polyline class="cable" [attr.points]="points(game.points)" />
+                @if (game.element.kind === 'zipline') {
+                  <polygon class="head" [attr.points]="arrow(game.points)" />
+                }
+                @let m = mid(game.points);
+                <text
+                  class="tag"
+                  [attr.transform]="upright(m.x, -m.y - u * 1.4)"
+                  [attr.x]="m.x"
+                  [attr.y]="-m.y - u * 1.4"
+                  [attr.font-size]="u * 2.6"
+                >
+                  {{ game.element.code }} ·
+                  {{ p.metres(i18n.n(game.length ?? 0, 1)) }}
+                </text>
+              </g>
+              @if (game.at; as at) {
+                <circle
+                  class="start"
+                  [class.selected]="isSelected(ref)"
+                  [attr.cx]="at.x"
+                  [attr.cy]="-at.y"
+                  [attr.r]="u * 1.1"
+                  (pointerdown)="itemDown($event, ref)"
+                />
+              }
+            } @else {
+              @let s = game.spot;
+              <g
+                class="spot"
+                [attr.data-kind]="game.element.kind"
+                [class.selected]="isSelected(ref)"
+                [class.target]="connecting()"
+                [class.on-palm]="!game.at"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="
+                  game.element.code + ', ' + kindName(game.element.kind)
+                "
+                (pointerdown)="itemDown($event, ref, !!game.at)"
+                (keydown.enter)="select(ref)"
+              >
+                <rect
+                  [attr.x]="s.x - u * 2.2"
+                  [attr.y]="-s.y - u * 2.2"
+                  [attr.width]="u * 4.4"
+                  [attr.height]="u * 4.4"
+                  [attr.rx]="u * 0.9"
+                />
+                <path
+                  class="glyph"
+                  [attr.d]="kindIcons[game.element.kind]"
+                  [attr.transform]="
+                    upright(s.x, -s.y) +
+                    ' translate(' +
+                    (s.x - u * 1.65) +
+                    ' ' +
+                    (-s.y - u * 1.65) +
+                    ') scale(' +
+                    (u * 3.3) / 24 +
+                    ')'
+                  "
+                />
+                <text
+                  class="tag"
+                  [attr.transform]="upright(s.x, -s.y - u * 3)"
+                  [attr.x]="s.x"
+                  [attr.y]="-s.y - u * 3"
+                  [attr.font-size]="u * 2.6"
+                >
+                  {{ game.element.code }}
+                </text>
+              </g>
             }
-          } @else {
-            @let s = game.spot;
+          }
+
+          @for (item of palms(); track item.palm.id) {
+            @let ref = palmRef(item.palm.id);
             <g
-              class="spot"
-              [attr.data-kind]="game.element.kind"
+              class="palm"
+              [class.signed]="item.signed"
               [class.selected]="isSelected(ref)"
               [class.target]="connecting()"
-              [class.on-palm]="!game.at"
               role="button"
               tabindex="0"
-              [attr.aria-label]="
-                game.element.code + ', ' + kindName(game.element.kind)
-              "
-              (pointerdown)="itemDown($event, ref, !!game.at)"
+              [attr.aria-label]="item.palm.code"
+              (pointerdown)="itemDown($event, ref)"
               (keydown.enter)="select(ref)"
             >
-              <rect
-                [attr.x]="s.x - u * 2.2"
-                [attr.y]="-s.y - u * 2.2"
-                [attr.width]="u * 4.4"
-                [attr.height]="u * 4.4"
-                [attr.rx]="u * 0.9"
+              <circle
+                class="crown"
+                [attr.cx]="item.at.x"
+                [attr.cy]="-item.at.y"
+                [attr.r]="u * 2.4"
               />
               <path
-                class="glyph"
-                [attr.d]="kindIcons[game.element.kind]"
+                class="glyph palm-glyph"
+                [attr.d]="palmIcon"
                 [attr.transform]="
-                  'translate(' +
-                  (s.x - u * 1.65) +
+                  upright(item.at.x, -item.at.y) +
+                  ' translate(' +
+                  (item.at.x - u * 1.7) +
                   ' ' +
-                  (-s.y - u * 1.65) +
+                  (-item.at.y - u * 1.9) +
                   ') scale(' +
-                  (u * 3.3) / 24 +
+                  (u * 3.4) / 24 +
                   ')'
                 "
               />
               <text
-                class="tag"
-                [attr.x]="s.x"
-                [attr.y]="-s.y - u * 3"
+                class="code"
+                [attr.transform]="upright(item.at.x, -item.at.y + u * 5)"
+                [attr.x]="item.at.x"
+                [attr.y]="-item.at.y + u * 5"
                 [attr.font-size]="u * 2.6"
               >
-                {{ game.element.code }}
+                {{ item.palm.code }}
               </text>
             </g>
           }
-        }
 
-        @for (item of palms(); track item.palm.id) {
-          @let ref = palmRef(item.palm.id);
-          <g
-            class="palm"
-            [class.signed]="item.signed"
-            [class.selected]="isSelected(ref)"
-            [class.target]="connecting()"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="item.palm.code"
-            (pointerdown)="itemDown($event, ref)"
-            (keydown.enter)="select(ref)"
-          >
-            <circle
-              class="crown"
-              [attr.cx]="item.at.x"
-              [attr.cy]="-item.at.y"
-              [attr.r]="u * 2.4"
-            />
-            <path
-              class="glyph palm-glyph"
-              [attr.d]="palmIcon"
-              [attr.transform]="
-                'translate(' +
-                (item.at.x - u * 1.7) +
-                ' ' +
-                (-item.at.y - u * 1.9) +
-                ') scale(' +
-                (u * 3.4) / 24 +
-                ')'
-              "
-            />
-            <text
-              class="code"
-              [attr.x]="item.at.x"
-              [attr.y]="-item.at.y + u * 5"
-              [attr.font-size]="u * 2.6"
-            >
-              {{ item.palm.code }}
-            </text>
-          </g>
-        }
-
-        @if (preview(); as pv) {
-          <g class="preview" aria-hidden="true">
-            <line
-              [attr.x1]="pv.from.x"
-              [attr.y1]="-pv.from.y"
-              [attr.x2]="pv.to.x"
-              [attr.y2]="-pv.to.y"
-            />
-            @if (pv.target) {
+          @if (preview(); as pv) {
+            <g class="preview" aria-hidden="true">
+              <line
+                [attr.x1]="pv.from.x"
+                [attr.y1]="-pv.from.y"
+                [attr.x2]="pv.to.x"
+                [attr.y2]="-pv.to.y"
+              />
+              @if (pv.target) {
+                <circle
+                  class="ring"
+                  [attr.cx]="pv.to.x"
+                  [attr.cy]="-pv.to.y"
+                  [attr.r]="u * 3.4"
+                />
+              }
+              <text
+                class="tag"
+                [attr.transform]="
+                  upright(
+                    (pv.from.x + pv.to.x) / 2,
+                    -(pv.from.y + pv.to.y) / 2 - u * 1.4
+                  )
+                "
+                [attr.x]="(pv.from.x + pv.to.x) / 2"
+                [attr.y]="-(pv.from.y + pv.to.y) / 2 - u * 1.4"
+                [attr.font-size]="u * 2.8"
+              >
+                {{ p.metres(i18n.n(pv.lengthM, 1)) }}
+              </text>
+            </g>
+          }
+          @if (lineTip(); as tip) {
+            @if (!connecting()) {
               <circle
-                class="ring"
-                [attr.cx]="pv.to.x"
-                [attr.cy]="-pv.to.y"
-                [attr.r]="u * 3.4"
+                class="tip"
+                [attr.cx]="tip.x"
+                [attr.cy]="-tip.y"
+                [attr.r]="u * 1.8"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="p.dragEnd"
+                (pointerdown)="tipDown($event)"
+                (keydown.enter)="connecting.set(true)"
               />
             }
-            <text
-              class="tag"
-              [attr.x]="(pv.from.x + pv.to.x) / 2"
-              [attr.y]="-(pv.from.y + pv.to.y) / 2 - u * 1.4"
-              [attr.font-size]="u * 2.8"
-            >
-              {{ p.metres(i18n.n(pv.lengthM, 1)) }}
-            </text>
-          </g>
-        }
-        @if (lineTip(); as tip) {
-          @if (!connecting()) {
-            <circle
-              class="tip"
-              [attr.cx]="tip.x"
-              [attr.cy]="-tip.y"
-              [attr.r]="u * 1.8"
-              role="button"
-              tabindex="0"
-              [attr.aria-label]="p.dragEnd"
-              (pointerdown)="tipDown($event)"
-              (keydown.enter)="connecting.set(true)"
-            />
           }
-        }
+        </g>
 
         @let barM = g.step * 2;
         <g class="scale" aria-hidden="true">
@@ -254,7 +268,22 @@
         </g>
       </svg>
 
-      <div class="north" aria-hidden="true">↑ {{ p.north }}</div>
+      <button
+        type="button"
+        class="north"
+        [class.turned]="turn() !== 0"
+        [attr.aria-label]="p.northUp"
+        [title]="p.northUp"
+        (click)="northUp()"
+      >
+        <span
+          class="needle"
+          aria-hidden="true"
+          [style.transform]="'rotate(' + turn() + 'deg)'"
+          >↑</span
+        >
+        {{ p.north }}
+      </button>
       <div class="zoom">
         <button
           type="button"
@@ -282,18 +311,50 @@
         >
           ⤢
         </button>
+        <button
+          type="button"
+          [attr.aria-label]="p.turnLeft"
+          [title]="p.turnLeft"
+          (click)="turnBy(-15)"
+        >
+          ⟲
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="p.turnRight"
+          [title]="p.turnRight"
+          (click)="turnBy(15)"
+        >
+          ⟳
+        </button>
         @if (geo()) {
           <button
             type="button"
-            [attr.aria-label]="p.mapToggle"
-            [attr.aria-pressed]="mapOn()"
-            [title]="p.mapToggle"
-            (click)="toggleMap()"
+            [attr.aria-label]="p.layers"
+            [attr.aria-expanded]="layerMenu()"
+            [title]="p.layers"
+            (click)="layerMenu.set(!layerMenu())"
           >
             🗺
           </button>
         }
       </div>
+      @if (layerMenu() && geo()) {
+        <div class="layers" role="radiogroup" [attr.aria-label]="p.layers">
+          @for (l of layers; track l) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="layer() === l"
+              [class.on]="layer() === l"
+              (click)="pickLayer(l)"
+            >
+              {{ p.layerNames[l] }}
+            </button>
+          }
+          <p class="muted small">{{ p.noSatellite }}</p>
+        </div>
+      }
       @if (message()) {
         <p class="toast" role="status">
           {{ message() }}
@@ -304,15 +365,12 @@
           }
         </p>
       }
-      @if (tiles().length > 0) {
+      @if (tiles().length > 0 && layerTiles(); as src) {
         <p class="attribution">
           ©
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener"
-            >OpenStreetMap</a
-          >
+          <a [href]="src.link" target="_blank" rel="noopener">{{
+            src.credit
+          }}</a>
           {{ p.contributors }}
         </p>
       }

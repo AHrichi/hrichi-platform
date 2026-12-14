@@ -2,6 +2,9 @@
 @let l = t.library;
 <h1>{{ l.title }}</h1>
 <p class="lead">{{ l.lead }}</p>
+<p class="see-also">
+  <a routerLink="/build/tests">{{ t.tests.links.fromLibrary }}</a>
+</p>
 
 <div class="toolbar">
   <div class="field">
