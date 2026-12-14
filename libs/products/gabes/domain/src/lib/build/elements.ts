@@ -110,12 +110,16 @@ export type HandoverBlocker =
   | 'not-checked'
   | 'palms-not-signed'
   | 'materials-missing'
+  /** A pour into it hasn't passed its 28-day cubes. */
+  | 'concrete-not-passed'
   | 'already-handed-over';
 
 export function handoverBlockers(
   element: CourseElement,
   palmStates: ReadonlyMap<string, PalmState>,
   bill: readonly BillLine[],
+  /** False while a pour into it hasn't passed at 28 days. */
+  concreteOk = true,
 ): HandoverBlocker[] {
   if (element.stage === 'handed-over') return ['already-handed-over'];
   const out: HandoverBlocker[] = [];
@@ -123,6 +127,7 @@ export function handoverBlockers(
   if (blockingPalms(element, palmStates).length > 0)
     out.push('palms-not-signed');
   if (bill.some((l) => l.toGo > 0)) out.push('materials-missing');
+  if (!concreteOk) out.push('concrete-not-passed');
   return out;
 }
 

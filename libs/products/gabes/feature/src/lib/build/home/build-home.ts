@@ -13,6 +13,8 @@ import {
   isApproved,
   palmUsable,
   progress,
+  elementInspectionStatus,
+  poursDue,
 } from '@ah/products/gabes/domain';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
@@ -64,6 +66,22 @@ export class BuildHome {
 
   protected readonly progress = computed(() => progress(this.store.elements()));
   protected readonly total = computed(() => this.store.elements().length);
+  private readonly inspectionViews = computed(() => {
+    const now = new Date();
+    const all = this.store.inspections();
+    return this.store
+      .elements()
+      .map((e) => elementInspectionStatus(e, all, now));
+  });
+  protected readonly closedElements = computed(
+    () => this.inspectionViews().filter((s) => s.closed).length,
+  );
+  protected readonly inspectToday = computed(
+    () => this.inspectionViews().filter((s) => !s.closed && s.dueToday).length,
+  );
+  protected readonly poursDue = computed(
+    () => poursDue(this.store.pours(), new Date()).length,
+  );
   protected readonly palmsClosed = computed(
     () =>
       [...this.store.palmStates().values()].filter((s) => !palmUsable(s))

@@ -16,6 +16,7 @@ import type {
   Store,
   TaskLimits,
 } from './models';
+import type { Inspection, Pour } from './site-records';
 import { STARTER_LIBRARY } from './starter-library';
 
 /**
@@ -42,6 +43,8 @@ export interface BuildEventData {
   readonly 'permit.saved': Permit;
   readonly 'guide.approved': GuideApproval;
   readonly 'handover.done': Handover;
+  readonly 'pour.saved': Pour;
+  readonly 'inspection.saved': Inspection;
 }
 
 export type BuildEventKind = keyof BuildEventData;
@@ -63,6 +66,8 @@ export const BUILD_EVENT_KINDS: readonly BuildEventKind[] = [
   'permit.saved',
   'guide.approved',
   'handover.done',
+  'pour.saved',
+  'inspection.saved',
 ];
 
 interface EventOf<K extends BuildEventKind> {
@@ -126,6 +131,9 @@ export interface BuildState {
   /** Keyed `guideId:lang`. */
   readonly approvals: ReadonlyMap<string, GuideApproval>;
   readonly handovers: ReadonlyMap<string, Handover>;
+  /** Pours still in the log (deleted ones drop out). */
+  readonly pours: ReadonlyMap<string, Pour>;
+  readonly inspections: ReadonlyMap<string, Inspection>;
 }
 
 /** The order events apply in: by time, then by id, the same on every phone. */
@@ -156,6 +164,8 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
   const permits = new Map<string, Permit>();
   const approvals = new Map<string, GuideApproval>();
   const handovers = new Map<string, Handover>();
+  const pours = new Map<string, Pour>();
+  const inspections = new Map<string, Inspection>();
 
   for (const e of [...events].sort(eventOrder)) {
     if (seen.has(e.id)) continue;
@@ -210,6 +220,13 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
       case 'handover.done':
         handovers.set(e.data.elementId, e.data);
         break;
+      case 'pour.saved':
+        if (e.data.deletedAt) pours.delete(e.data.id);
+        else pours.set(e.data.id, e.data);
+        break;
+      case 'inspection.saved':
+        inspections.set(e.data.id, e.data);
+        break;
     }
   }
   movements.sort(
@@ -232,6 +249,8 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
     permits,
     approvals,
     handovers,
+    pours,
+    inspections,
   };
 }
 

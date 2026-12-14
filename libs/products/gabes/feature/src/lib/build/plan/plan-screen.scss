@@ -821,3 +821,10 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+// Closed by a failed inspection: red until an inspection passes.
+.spot.closed rect,
+.line.closed .cable {
+  stroke: var(--color-danger-default);
+  stroke-dasharray: 2 1.5;
+}

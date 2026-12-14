@@ -78,6 +78,12 @@ export const BUILD_FR: BuildCopy = {
       `${count} refusés par le serveur : voir dans Santé.`,
     progressTitle: 'Éléments',
     attention: 'À traiter',
+    elementsClosed: (count: string) =>
+      `${count} fermés par une inspection en défaut`,
+    poursDue: (count: string) =>
+      `${count} coulages : cubes à écraser ou à lire`,
+    inspectToday: (count: string) =>
+      `${count} éléments ouverts à vérifier avant l’ouverture`,
     palmsClosed: (count: string) =>
       `${count} palmiers non vérifiés : les éléments qui y sont fixés restent fermés.`,
     shortItems: (count: string) => `${count} articles sous leur stock minimum.`,
@@ -313,6 +319,8 @@ export const BUILD_FR: BuildCopy = {
     blockers: {
       'not-checked': 'Il n’est pas encore contrôlé.',
       'palms-not-signed': 'Un palmier porteur n’est pas validé.',
+      'concrete-not-passed':
+        'Un coulage n’a pas encore réussi ses cubes à 28 jours.',
       'materials-missing': 'Des matériaux prévus restent à poser.',
       'already-handed-over': 'Il est déjà remis.',
     },
@@ -1293,6 +1301,7 @@ export const BUILD_FR: BuildCopy = {
       'Ouvrez un essai pour voir le matériel, les étapes et la lecture. Chacun renvoie là où ses valeurs servent.',
     tabs: {
       library: 'Tous les essais',
+      pours: 'Coulages',
       slump: 'Affaissement',
       strength: 'Résistance',
       moisture: 'Eau %',
@@ -1371,6 +1380,117 @@ export const BUILD_FR: BuildCopy = {
       beforePour: 'Vérifier une fondation avant de couler',
       fromLibrary: 'Essais de chantier (béton, sable, bois) →',
       temperature: 'Vérifier la température du béton',
+    },
+  },
+  tension: {
+    title: 'Tension du câble',
+    lead: 'Une estimation de la tension d’un câble d’après la vitesse de son oscillation. Comparez-la au dynamomètre avant de vous y fier.',
+    span: 'Portée entre ancrages',
+    spanHint: 'Mètre, plan ou mètre RA.',
+    construction: 'Type de câble',
+    diameter: 'Diamètre',
+    weight: 'Poids selon la fiche',
+    weightHint: 'Laissez vide pour l’estimer d’après le type et le diamètre.',
+    weightEstimate: (w: string) => `Environ ${w} kg/m (estimation EN 12385-4)`,
+    weightTyped: (w: string) => `${w} kg/m, selon la fiche`,
+    method: 'Comment compter l’oscillation',
+    methods: {
+      tap: 'Toucher à chaque oscillation',
+      sensor: 'Téléphone sur le câble',
+    },
+    tapHow:
+      'Pincez le câble au milieu ; touchez le bouton chaque fois qu’il revient en haut. Cinq fois ou plus.',
+    tap: (n: number) => (n === 0 ? 'Toucher en haut' : `Toucher (${n})`),
+    reset: 'Recommencer',
+    moreTaps: 'Encore quelques touches : au moins 4.',
+    sensorHow:
+      'Posez le téléphone à plat sur le câble au milieu, pincez-le et enregistrez pendant qu’il oscille.',
+    record: 'Enregistrer 10 s',
+    recording: (s: number) => `Enregistrement… ${s} s`,
+    sensorFailed:
+      'Pas d’oscillation nette. Pincez plus fort, tenez le téléphone bien contre le câble, ou comptez en touchant.',
+    frequency: (hz: string) => `Oscillation : ${hz} par seconde`,
+    result: (kn: string) => `Environ ${kn} kN`,
+    estimateRule:
+      'Une estimation (corde tendue, T = 4 μ L² f²) : raideur, flèche et accessoires la décalent de plusieurs pour cent ou plus. Le dynamomètre et la tension du concepteur priment.',
+    dyno: 'Lecture du dynamomètre',
+    off: (pct: string) =>
+      `L’oscillation donne ${pct} % d’écart avec le dynamomètre.`,
+    guideLink: 'Guide de mise en tension',
+    dynoLink: 'Dynamomètre',
+    calcLink: 'Calcul du câble',
+  },
+  pours: {
+    lead: 'Chaque coulage, ses cubes et leurs résultats. L’élément attend que les cubes à 28 jours soient conformes.',
+    newPour: 'Nouveau coulage',
+    element: 'Élément',
+    noElement: 'Sans élément',
+    label: 'Repère (écrit sur les cubes)',
+    labelHint: 'Fondation T-01',
+    pouredOn: 'Coulé le',
+    made: 'Cubes faits',
+    temp: 'Température du béton',
+    note: 'Note',
+    needLabel: 'Donnez un repère ou un élément, et la date.',
+    saved: (label: string) => `${label} enregistré.`,
+    remove: 'Supprimer ce coulage',
+    empty: 'Aucun coulage pour l’instant.',
+    status: {
+      curing: 'En cure',
+      'due-7': 'Écraser les cubes à 7 jours',
+      'due-28': 'Écraser les cubes à 28 jours',
+      passed: 'Conforme à 28 jours',
+      failed: 'Sous la norme',
+      'no-class': 'Choisir la classe',
+    },
+    pouredLine: (day: string, cubes: string) =>
+      `Coulé le ${day} · ${cubes} cubes`,
+    slump: (mm: string) => `affaissement ${mm} mm`,
+    days: (d7: string, d28: string) =>
+      `Écraser le ${d7} (7 jours) et le ${d28} (28 jours)`,
+    early: (mpa: string) => `7 jours : ${mpa} MPa (premier signe)`,
+    meets: 'conforme EN 206',
+    below: 'sous EN 206',
+    loadsAt: (age: number) => `Charges de rupture à ${age} jours, kN`,
+    addResults: (age: number) => `Résultats à ${age} jours`,
+    calendar: 'Ajouter au calendrier',
+    crushTitle: (label: string, age: number) =>
+      `Écraser les cubes à ${age} jours : ${label}`,
+  },
+  inspect: {
+    start: 'Inspecter',
+    kind: 'Type',
+    kinds: { daily: 'Quotidienne', periodic: 'Périodique' },
+    ok: 'OK',
+    fault: 'Défaut',
+    note: 'Ce que vous avez vu',
+    closed: 'Fermé : la dernière inspection a trouvé un défaut.',
+    dueToday: 'À vérifier avant l’ouverture aujourd’hui.',
+    never: 'Pas encore inspecté.',
+    lastOk: (kind: string, day: string) =>
+      `Vérification ${kind.toLowerCase()} réussie le ${day}.`,
+    willClose: (n: number) =>
+      `${n} défaut(s) : l’enregistrer le ferme jusqu’à une inspection réussie.`,
+    left: (n: number) => `${n} point(s) restant(s)`,
+    history: (n: number) => `Historique (${n})`,
+    passed: 'réussie',
+    faults: (list: string) => `défaut : ${list}`,
+    points: {
+      cables: 'Câbles : ni fils cassés, ni coques, ni rouille',
+      terminations: 'Extrémités : cosses, manchons, œillets',
+      clips: 'Serre-câbles : complets, bon sens, serrés',
+      trolley: 'Poulies : roues, usure',
+      brake: 'Freinage et arrivée',
+      boards: 'Planches et marches : saines, fixées',
+      fixings: 'Boulons et fixations : serrés, aucun manquant',
+      guardrail: 'Garde-corps et filets en bordure',
+      netting: 'Filets : aucune maille coupée ou usée',
+      anchors: 'Ancrages et fondations',
+      'palm-wrap': 'Protection du palmier en place',
+      'palm-crown': 'Couronne et tronc : aucun nouveau dégât',
+      'safety-line': 'Ligne de vie continue sur tout le parcours',
+      access: 'Accès et échelles',
+      signs: 'Panneaux et consignes',
     },
   },
   ar: {
@@ -1658,6 +1778,7 @@ export const BUILD_FR: BuildCopy = {
       lean: 'Inclinaison du tronc',
       height: 'Hauteur',
       compass: 'Boussole',
+      tension: 'Tension',
       gps: 'Distance',
     },
     start: 'Démarrer les capteurs',
@@ -1698,6 +1819,8 @@ export const BUILD_FR: BuildCopy = {
           'Le téléphone à plat, bord haut pointé dans la direction voulue.',
         sighting: 'La croix de la caméra sur le pied du palmier.',
         ar: 'Deux points posés au sol et la ligne entre eux.',
+        tension:
+          'Le téléphone sur un câble tendu entre deux palmiers ; il compte les oscillations.',
         gps: 'Deux repères GPS et la distance entre eux, à quelques mètres près.',
       },
       steps: {
@@ -1739,6 +1862,13 @@ export const BUILD_FR: BuildCopy = {
           'Touchez Démarrer la RA et bougez lentement jusqu’à ce que l’anneau soit au sol.',
           'Touchez pour poser le premier point, marchez, touchez le suivant.',
           'Lisez chaque longueur et le total ; gardez la dernière comme distance.',
+        ],
+        tension: [
+          'Mesurez la portée entre les deux ancrages.',
+          'Choisissez le type et le diamètre du câble, ou saisissez ses kg/m de la fiche.',
+          'Pincez le câble au milieu pour qu’il oscille lentement.',
+          'Touchez à chaque oscillation (au moins 5), ou posez le téléphone à plat sur le câble et enregistrez 10 s.',
+          'Comparez au dynamomètre : l’oscillation ne donne qu’une estimation.',
         ],
         gps: [
           'Au premier point, à découvert, marquez A.',

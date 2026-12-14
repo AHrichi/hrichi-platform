@@ -15,7 +15,8 @@ export type MeasureTool =
   | 'compass'
   | 'sighting'
   | 'ar'
-  | 'gps';
+  | 'gps'
+  | 'tension';
 
 /**
  * How to hold the phone for each measuring tool (ADR-0037): a drawing and
@@ -133,6 +134,18 @@ export type MeasureTool =
               <path class="tape" d="M60 88 140 80" />
               <rect class="phone" x="88" y="14" width="22" height="36" rx="4" />
               <path class="sight" d="M99 50 140 80" />
+            }
+            @case ('tension') {
+              <path
+                class="trunk"
+                d="M14 110V20M22 110V20M178 110V20M186 110V20"
+              />
+              <path class="tape" d="M22 40q78 14 156 0" />
+              <path class="sight" d="M22 40q78 30 156 0" />
+              <path class="arrow" d="M100 50v14M95 59l5 5 5-5" />
+              <rect class="phone" x="92" y="28" width="16" height="10" rx="2" />
+              <path class="ground" d="M6 110h188" />
+              <text x="100" y="96">f</text>
             }
             @case ('gps') {
               <path class="ground" d="M10 108h180" />

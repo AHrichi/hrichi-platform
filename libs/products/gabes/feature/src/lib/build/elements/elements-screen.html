@@ -295,6 +295,9 @@
           </table>
         </details>
       }
+      @if (!isSite(el) && stageIndex(el.stage) >= 2) {
+        <ga-inspection-panel [element]="el" />
+      }
       @if (el.stage === 'checked' && blockers(el).length > 0) {
         <div class="problem small">
           {{ e.blocked }}

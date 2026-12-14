@@ -2,51 +2,29 @@
 
 ## 0. Where things stand (2026-12-14)
 
-Working branch: `feat/gabes-measure-weather`. Six changes asked for by the
-owner:
+Working branch: `feat/gabes-pours-tension-inspections`. Three features:
 
-- Weather: `NORM_LIMITS` in `domain/.../build-weather.ts` prefills each
-  task's limits from a named norm (EN 280 wind 45 km/h for work at height;
-  AWS D1.1 no welding in rain or below -18 °C; EN 206 / ACI 305.1 concrete
-  5–35 °C; ISO 8502-4 painting not in rain). Lifting stays empty: EN 13000
-  has no single figure, the crane's chart does. `limitsFor(task, saved)`
-  returns them with `fromNorms` until the owner saves their own; the screen
-  says "From the norms". This is the one exception, by the owner's
-  request, to "the app never fills safety values".
-- Safety: "Approve all N drafts" with a confirmation ("only once you have
-  read them"); records `guide.approved` for each.
-- Level: two-axis flip calibration (`LevelCalibration.acrossDeg`), and a
-  face-down mode (`up.z < -0.5`): the camera bump (Pixel 9) doesn't apply
-  on the screen; holds the reading when still and vibrates.
-- AR phone height: `ga-ar-tape mode="height"`: set the floor, then the
-  phone's height above it from `getViewerPose`; kept as eye height too.
-  Panel in the Height tab.
-- `ga-measure-howto` (`shared/measure-howto.ts`): an SVG drawing and steps
-  (en/fr/ar) for level, lean, height, phone height, compass, sighting, AR
-  tape, GPS.
-- Plan: turn it (⟲ ⟳ by 15°, two-finger twist past 12°, kept in
-  localStorage `gabes.build.plan-turn`; the N button puts north up).
-  `toScreenAxes`/`fromScreenAxes` in `site-plan.ts`. Labels stay upright.
-  Map layers: OSM, OSM France humanitarian, OpenTopoMap, none (CSP and the
-  service worker cache list both new tile hosts). No satellite: the free
-  ones need a key or account and forbid keeping tiles.
+- **Pour log** (Tests → Pours): `Pour` records (`pour.saved`, tombstone
+  `deletedAt`) in `domain/.../site-records.ts`: label, element, day, slump,
+  sand %, temperature, specimen, the design's class, cubes made, results
+  at 7 and 28 days. `pourView` gives the crushing days and the status;
+  28-day results are read against EN 206 (`conformity`). A `.ics` file
+  puts both days in the phone's calendar (no push server). Handover is
+  blocked (`concrete-not-passed`) until every pour into an element passed.
+- **Cable tension** (Measure → Tension): `cable-tension.ts`, taut string
+  T = 4 μ L² f²; frequency from taps (`tapFrequency`) or the motion sensor
+  (`dominantFrequency`, autocorrelation); μ from EN 12385-4 estimate or
+  the datasheet. Shown as an estimate beside a dynamometer reading.
+- **Inspections** (Elements card, from stage built): `inspection.saved`,
+  checklist by kind (`elementChecklist`), daily or periodic; a fault
+  closes the element (red dashed on the plan) until one passes; home lists
+  closed elements, pours due and open elements to check today.
+- **Migration** `20261218120000_build_pours_inspections.sql` widens
+  `build_event.kind`. It must be pushed to the hosted project before the
+  server accepts these events (until then they stay on the phone).
 
-- Tests (`/build/tests`, nav after Measure): `domain/.../concrete-tests.ts`
-  holds 8 reference cards (slump, temperature, cubes, crushing results,
-  water in sand, water in timber, rebound hammer, before the pour), each
-  with its norm and links (calc, measure level, weather, library, safety
-  guide). Tools: slump → EN 206 class; strength = load / area, read
-  against EN 206 for 3 results (mean ≥ fck + 4, each ≥ fck − 4; the class
-  is the design's, picked, never filled); moisture by drying (dry basis)
-  for sand, gravel, timber, soil. Sand's % goes to the concrete calculator
-  (`?moisture=`), which takes the sand's water off the water to pour
-  (`SAND_KG_PER_M3` 1600, an estimate; slump decides).
-- Links back: library items (concrete, timber) list their tests; the
-  timber-treatment guide lists the timber test; calc concrete, measure
-  level, weather (concrete) and the library page link to Tests (`.see-also`
-  in `build.scss`). Weather takes `?task=`, calc takes `?tab=concrete`.
-
-Before this branch: PR #80 (stage tiles wrap) merged and deployed.
+Before this branch: PR #81 (weather norms, level, AR height, how-tos, plan
+turn/layers, Tests page) merged and deployed by main's CI.
 
 ## 1. What this is
 

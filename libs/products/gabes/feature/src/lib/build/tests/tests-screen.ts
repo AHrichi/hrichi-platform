@@ -24,9 +24,16 @@ import {
 import { AhButton, AhNumberField, AhSegmentedControl } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { PoursPanel } from './pours-panel';
 
-type Tab = 'library' | TestTool;
-const TABS: readonly Tab[] = ['library', 'slump', 'strength', 'moisture'];
+type Tab = 'library' | 'pours' | TestTool;
+const TABS: readonly Tab[] = [
+  'library',
+  'pours',
+  'slump',
+  'strength',
+  'moisture',
+];
 
 /**
  * Site tests (ADR-0037): a reference card for each test, with the norm it
@@ -35,7 +42,13 @@ const TABS: readonly Tab[] = ['library', 'slump', 'strength', 'moisture'];
  */
 @Component({
   selector: 'ga-tests-screen',
-  imports: [AhButton, AhNumberField, AhSegmentedControl, RouterLink],
+  imports: [
+    AhButton,
+    AhNumberField,
+    AhSegmentedControl,
+    PoursPanel,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tests-screen.html',
   styleUrls: ['../build.scss', './tests-screen.scss'],

@@ -52,6 +52,10 @@
     </div>
   }
 
+  @case ('pours') {
+    <ga-pours-panel />
+  }
+
   @case ('slump') {
     <section class="panel" [attr.aria-label]="x.tabs.slump">
       @if (cardFor('slump'); as c) {

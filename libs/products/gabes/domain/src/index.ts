@@ -43,3 +43,5 @@ export * from './lib/build/build-weather';
 export * from './lib/build/advice';
 export * from './lib/build/guides';
 export * from './lib/build/concrete-tests';
+export * from './lib/build/site-records';
+export * from './lib/build/cable-tension';

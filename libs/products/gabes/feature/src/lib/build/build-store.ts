@@ -92,6 +92,13 @@ export class BuildStore {
       a.code.localeCompare(b.code, undefined, { numeric: true }),
     ),
   );
+  /** Pours, newest first. */
+  readonly pours = computed(() =>
+    [...this.state().pours.values()].sort((a, b) =>
+      b.pouredOn.localeCompare(a.pouredOn),
+    ),
+  );
+  readonly inspections = computed(() => [...this.state().inspections.values()]);
   readonly palms = computed(() =>
     [...this.state().palms.values()].sort((a, b) =>
       a.code.localeCompare(b.code, undefined, { numeric: true }),

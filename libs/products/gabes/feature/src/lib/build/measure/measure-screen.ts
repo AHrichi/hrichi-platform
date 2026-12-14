@@ -45,6 +45,7 @@ import { BuildStore } from '../build-store';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArTape } from '../shared/ar-tape';
 import { MeasureHowto } from '../shared/measure-howto';
+import { TensionPanel } from './tension-panel';
 import { BuildIcon } from '../shared/build-icon';
 import { CameraView } from '../shared/camera-view';
 import {
@@ -53,7 +54,7 @@ import {
 } from '../shared/phone-calibration';
 import { type Sighting, SightingTool } from '../shared/sighting';
 
-type Tab = 'level' | 'lean' | 'height' | 'compass' | 'gps';
+type Tab = 'level' | 'lean' | 'height' | 'compass' | 'tension' | 'gps';
 type Sensors = 'off' | 'on' | 'denied' | 'none';
 
 interface Fix extends LatLon {
@@ -114,6 +115,7 @@ interface OrientationPermission {
     AhSegmentedControl,
     ArTape,
     MeasureHowto,
+    TensionPanel,
     RouterLink,
     BuildIcon,
     CameraView,
@@ -341,7 +343,12 @@ export class MeasureScreen {
       this.stop();
     });
     const tab = inject(ActivatedRoute).snapshot.queryParamMap.get('tab');
-    if (tab === 'compass' || tab === 'level' || tab === 'lean') {
+    if (
+      tab === 'compass' ||
+      tab === 'level' ||
+      tab === 'lean' ||
+      tab === 'tension'
+    ) {
       this.tab.set(tab);
     }
     effect(() => {
@@ -374,9 +381,9 @@ export class MeasureScreen {
 
   protected tabs() {
     const t = this.i18n.t().measure.tabs;
-    return (['level', 'lean', 'height', 'compass', 'gps'] as const).map(
-      (value) => ({ value, label: t[value] }),
-    );
+    return (
+      ['level', 'lean', 'height', 'compass', 'tension', 'gps'] as const
+    ).map((value) => ({ value, label: t[value] }));
   }
 
   protected referenceOptions() {
