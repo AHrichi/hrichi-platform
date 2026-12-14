@@ -233,12 +233,24 @@ export type ElementKind =
   | 'zipline'
   | 'bridge'
   | 'net'
+  /** Planks hanging one by one from two cables, a gap between each. */
+  | 'plank-steps'
+  /** Upright beams hanging from a cable, to cross from one to the next. */
+  | 'hanging-beams'
+  /** Logs hanging on ropes, swinging under the feet. */
+  | 'hanging-logs'
+  /** A slatted barrel on the cable, to crawl or walk through. */
+  | 'barrel'
   | 'ladder'
+  /** Stairs from the ground up to a platform. */
+  | 'stairs'
   | 'pole'
   | 'ground-anchor'
   | 'other'
   // The site around the course: not games, nothing hangs on them.
   | 'fence'
+  /** Slats round the foot of a palm, keeping people and wire off it. */
+  | 'trunk-guard'
   | 'main-gate'
   | 'side-gate'
   | 'toilet'
@@ -252,11 +264,17 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'zipline',
   'bridge',
   'net',
+  'plank-steps',
+  'hanging-beams',
+  'hanging-logs',
+  'barrel',
   'ladder',
+  'stairs',
   'pole',
   'ground-anchor',
   'other',
   'fence',
+  'trunk-guard',
   'main-gate',
   'side-gate',
   'toilet',
@@ -271,6 +289,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
  */
 export const SITE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'fence',
+  'trunk-guard',
   'main-gate',
   'side-gate',
   'toilet',
@@ -282,6 +301,41 @@ export const SITE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
 export const GAME_KINDS: readonly ElementKind[] = ELEMENT_KINDS.filter(
   (k) => !SITE_KINDS.has(k),
 );
+
+/** How an element is fixed to a palm or the ground. */
+export type AttachMethod =
+  | 'cable-wrap'
+  | 'sling'
+  | 'clamp-bolts'
+  | 'knee-braces'
+  | 'ground-footing'
+  | 'other';
+
+export const ATTACH_METHODS: readonly AttachMethod[] = [
+  'cable-wrap',
+  'sling',
+  'clamp-bolts',
+  'knee-braces',
+  'ground-footing',
+  'other',
+];
+
+/**
+ * One fixing of an element, as built: which palm (or none, for the
+ * ground), how, how high, and with what hardware. Descriptive only: the
+ * app holds no strength for any of it.
+ */
+export interface Attachment {
+  readonly id: string;
+  readonly palmId: string | null;
+  readonly method: AttachMethod;
+  readonly heightM: number | null;
+  /** The hardware, as the owner writes it: "2 × M16 rod, 4 clips". */
+  readonly hardware: string;
+  /** Battens under the wrap or sling, all round the trunk. */
+  readonly battens: boolean;
+  readonly note: string;
+}
 
 export type ElementStage =
   'planned' | 'building' | 'built' | 'checked' | 'handed-over';
@@ -336,6 +390,16 @@ export interface CourseElement {
   readonly lon?: number | null;
   /** A fence's corners after its start, in order. */
   readonly corners?: readonly PlanPoint[];
+  /** How it is fixed, palm by palm (as built, typed by the owner). */
+  readonly attachments?: readonly Attachment[];
+  /** A fence that comes back to its start: it encloses an area. */
+  readonly closed?: boolean;
+  /** The element a fence goes with (the landing it closes off, say). */
+  readonly forId?: string | null;
+  /** How sure its GPS fix is, m (about one standard deviation). */
+  readonly accuracyM?: number | null;
+  /** How many fixes were averaged into it. */
+  readonly fixes?: number;
   readonly plan: readonly PlanLine[];
   /** The day it first carried a load (test or riders): upkeep counts from it. */
   readonly firstLoadOn?: string | null;
@@ -400,10 +464,16 @@ export interface Palm {
   readonly soil: string;
   readonly lat: number | null;
   readonly lon: number | null;
+  /** How sure its GPS fix is, m (about one standard deviation). */
+  readonly accuracyM?: number | null;
+  /** How many fixes were averaged into it. */
+  readonly fixes?: number;
   /** Where it stands on the site plan; absent until placed. */
   readonly at?: PlanPoint | null;
   readonly note: string;
   readonly photoIds: readonly string[];
+  /** Set when it was deleted (a palm added by mistake, or cut down). */
+  readonly deletedAt?: string | null;
 }
 
 /** A cable's pull on a palm, saved from the cable calculator. */

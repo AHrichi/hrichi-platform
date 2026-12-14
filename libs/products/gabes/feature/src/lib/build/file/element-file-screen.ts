@@ -11,6 +11,8 @@ import {
   type CalculatorId,
   concreteReady,
   elementFile,
+  fenceCorners,
+  polygonArea,
   handoverBlockers,
   inspectionPassed,
   type Inspection,
@@ -59,6 +61,18 @@ export class ElementFileScreen {
       billOfMaterials(f.element, this.store.state().movements),
       concreteReady(f.element.id, this.store.pours(), new Date()),
     );
+  });
+
+  protected palmCode(id: string): string {
+    return this.store.state().palms.get(id)?.code ?? '?';
+  }
+
+  /** A closed fence's area, m². */
+  protected readonly fenceArea = computed(() => {
+    const e = this.file()?.element;
+    return e?.kind === 'fence' && e.closed
+      ? polygonArea(fenceCorners(e))
+      : null;
   });
 
   protected print(): void {

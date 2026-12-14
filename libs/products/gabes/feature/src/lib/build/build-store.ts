@@ -26,6 +26,10 @@ import {
   upkeepClosed,
   upkeepOf,
   type UpkeepView,
+  type CourseElement,
+  type Palm,
+  palmUsers,
+  withoutPalm,
   currentLoads,
   currentSignOff,
   foldBuild,
@@ -232,6 +236,30 @@ export class BuildStore {
     void this.syncNow();
   }
 
+  /**
+   * Deletes a palm and takes it off the elements hanging on it. Returns
+   * what it changed, for an undo; null when an element on it is handed
+   * over (that record stays as it was handed over).
+   */
+  async deletePalm(palm: Palm): Promise<PalmDeletion | null> {
+    const users = palmUsers(palm, this.state().elements.values());
+    if (users.some((e) => e.stage === 'handed-over')) return null;
+    for (const e of users) {
+      await this.record('element.saved', withoutPalm(e, palm.id));
+    }
+    await this.record('palm.saved', {
+      ...palm,
+      deletedAt: new Date().toISOString(),
+    });
+    return { palm, elements: users };
+  }
+
+  /** Puts back what `deletePalm` took away. */
+  async restorePalm(d: PalmDeletion): Promise<void> {
+    await this.record('palm.saved', { ...d.palm, deletedAt: null });
+    for (const e of d.elements) await this.record('element.saved', e);
+  }
+
   /** Shrinks a photo, keeps it on the phone, and returns its id. */
   async addPhoto(file: Blob): Promise<string> {
     const photo = await preparePhoto(file);
@@ -275,4 +303,11 @@ function toDataUrl(bytes: ArrayBuffer): Promise<string> {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(new Blob([bytes], { type: 'image/jpeg' }));
   });
+}
+
+/** What deleting a palm changed. */
+export interface PalmDeletion {
+  readonly palm: Palm;
+  /** The elements it hung on, as they were. */
+  readonly elements: readonly CourseElement[];
 }

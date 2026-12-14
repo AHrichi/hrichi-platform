@@ -235,8 +235,22 @@
               </text>
             </g>
           }
+          @for (c of cornerHandles(); track $index; let i = $index) {
+            <circle
+              class="corner"
+              [class.picked]="corner() === i"
+              [attr.cx]="c.x"
+              [attr.cy]="-c.y"
+              [attr.r]="u * (corner() === i ? 1.6 : 1.2)"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="p.cornerN(i + 1)"
+              (pointerdown)="cornerDown($event, i)"
+              (keydown.enter)="corner.set(i)"
+            />
+          }
           @if (lineTip(); as tip) {
-            @if (!connecting()) {
+            @if (!connecting() && !selectedGame()?.fence) {
               <circle
                 class="tip"
                 [attr.cx]="tip.x"
@@ -403,8 +417,8 @@
               {{ locating() ? p.locating : p.armedGps }}
             </button>
           }
-          <button type="button" (click)="connecting.set(false)">
-            {{ p.cancel }}
+          <button type="button" (click)="finishDrawing()">
+            {{ selectedGame()?.fence ? p.fenceDone : p.cancel }}
           </button>
         </p>
       } @else if (!sheetOpen()) {
@@ -447,7 +461,13 @@
               ? p.hasFix(i18n.n(palm.lat, 6), i18n.n(palm.lon ?? 0, 6))
               : p.pinHint
           }}
+          @if (palm.accuracyM; as acc) {
+            · {{ p.fixQuality(i18n.n(acc, 0), palm.fixes ?? 1) }}
+          }
         </p>
+        @if (palm.lat !== null) {
+          <p class="muted small">{{ p.fixAgain }}</p>
+        }
         <div class="actions">
           <button
             ahButton
@@ -508,6 +528,31 @@
                 </button>
               </div>
             }
+            @if (store.canManage()) {
+              @if (confirmPalm()) {
+                <div class="confirm" role="alert">
+                  <span>{{
+                    palmUsers().length
+                      ? p.deletePalmUsedQ(palm.code, palmUsers().join(', '))
+                      : p.deletePalmQ(palm.code)
+                  }}</span>
+                  <button type="button" class="danger" (click)="deletePalm()">
+                    {{ p.deletePalm }}
+                  </button>
+                  <button type="button" (click)="confirmPalm.set(false)">
+                    {{ p.cancel }}
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="confirmPalm.set(true)"
+                >
+                  {{ p.deletePalm }}
+                </button>
+              }
+            }
           </div>
         }
       } @else if (selectedGame(); as sg) {
@@ -538,8 +583,92 @@
         </p>
         @if (sg.fence) {
           <p class="small">{{ p.fenceLead }}</p>
-          @if (sg.drawn?.length; as len) {
-            <p class="result">{{ p.length(i18n.n(len, 1)) }}</p>
+          @if (fenceSize(); as fs) {
+            @if (fs.lengthM > 0) {
+              <p class="result">
+                {{ p.length(i18n.n(fs.lengthM, 1)) }}
+                @if (fs.areaM2 !== null) {
+                  · {{ p.area(i18n.n(fs.areaM2, 0)) }}
+                }
+              </p>
+            }
+            @if (fs.wouldEncloseM2) {
+              <p class="muted small">
+                {{ p.wouldEnclose(i18n.n(fs.wouldEncloseM2, 0)) }}
+              </p>
+            }
+            @if (fs.corners > 2) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="!!e.closed"
+                  (change)="setClosed(e, !e.closed)"
+                />
+                {{ p.closeFence }}
+              </label>
+            }
+          }
+          <div class="field">
+            <label for="fence-for">{{ p.fenceFor }}</label>
+            <select
+              id="fence-for"
+              [value]="e.forId ?? ''"
+              (change)="setFor(e, value($event))"
+            >
+              <option value="">{{ p.fenceForNone }}</option>
+              @for (o of fenceTargets(); track o.id) {
+                <option [value]="o.id" [selected]="o.id === e.forId">
+                  {{ o.code }} · {{ kindName(o.kind) }}
+                </option>
+              }
+            </select>
+          </div>
+          @if (corner() !== null) {
+            @let ci = corner() ?? 0;
+            <div
+              class="picked"
+              role="group"
+              [attr.aria-label]="p.cornerN(ci + 1)"
+            >
+              <p class="small">
+                <strong>{{ p.cornerN(ci + 1) }}</strong> · {{ p.cornerHint }}
+              </p>
+              <div class="actions">
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  [disabled]="locating()"
+                  (click)="pickedHere(e)"
+                >
+                  {{ locating() ? p.locating : p.cornerToGps }}
+                </button>
+                @if (e.closed || ci < (fenceSize()?.corners ?? 0) - 1) {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    (click)="splitAfter(e)"
+                  >
+                    {{ p.cornerSplit }}
+                  </button>
+                }
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  (click)="removePicked(e)"
+                >
+                  {{ p.cornerRemove }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  (click)="corner.set(null)"
+                >
+                  {{ p.cancel }}
+                </button>
+              </div>
+            </div>
+          } @else if (e.at) {
+            <p class="muted small">{{ p.cornersHint }}</p>
           }
           <div class="actions">
             <button
@@ -553,9 +682,9 @@
             <button
               ahButton="secondary"
               type="button"
-              (click)="connecting.set(true)"
+              (click)="continueFence()"
             >
-              {{ p.addCorners }}
+              {{ e.at ? p.continueFence : p.addCorners }}
             </button>
             <button
               ahButton="secondary"
@@ -742,6 +871,24 @@
             ×
           </button>
         </div>
+        @if (offGps().length > 0) {
+          <div class="off-gps" role="status">
+            <p class="small">{{ p.offGpsTitle }}</p>
+            <div class="chips">
+              @for (o of offGps(); track o.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  (click)="selected.set({ type: o.type, id: o.id })"
+                >
+                  <bdi>{{ offCode(o) }}</bdi>
+                  <span class="muted">{{ p.metres(i18n.n(o.offM, 0)) }}</span>
+                </button>
+              }
+            </div>
+            <p class="muted small">{{ p.offGpsHint }}</p>
+          </div>
+        }
         <p class="muted small">{{ p.trayHint }}</p>
         <p class="row-label">{{ p.gamesRow }}</p>
         <div class="chips row">

@@ -367,7 +367,55 @@
         </button>
       }
     </section>
+    @if (store.canManage()) {
+      @let pl = t.plan;
+      <section class="panel delete-palm">
+        @if (refusedDelete()) {
+          <p class="problem" role="alert">{{ pl.palmHandedOver(palm.code) }}</p>
+        } @else if (confirmDelete()) {
+          <p role="alert">
+            {{
+              elementsOn().length
+                ? pl.deletePalmUsedQ(palm.code, elementCodes())
+                : pl.deletePalmQ(palm.code)
+            }}
+          </p>
+          <div class="actions">
+            <button
+              ahButton
+              type="button"
+              class="danger"
+              (click)="deletePalm()"
+            >
+              {{ pl.deletePalm }}
+            </button>
+            <button
+              ahButton="ghost"
+              type="button"
+              (click)="confirmDelete.set(false)"
+            >
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        } @else {
+          <button
+            ahButton="ghost"
+            type="button"
+            (click)="confirmDelete.set(true)"
+          >
+            {{ pl.deletePalm }}
+          </button>
+        }
+      </section>
+    }
   }
+} @else if (deleted(); as d) {
+  <p role="status">
+    {{ d.text }}
+    <button ahButton="ghost" type="button" (click)="undoDelete()">
+      {{ t.elements.undo }}
+    </button>
+  </p>
 } @else if (store.loaded()) {
   <p>{{ p.none }}</p>
 }

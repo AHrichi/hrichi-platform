@@ -123,6 +123,8 @@ export function elementPath(
   else if (element.fromId) complete = false;
   if (element.kind === 'fence') {
     if (start) points.push(...(element.corners ?? []));
+    // A closed fence comes back to where it started.
+    if (element.closed && points.length > 2) points.push(points[0]);
     return { points, complete: points.length > 1 };
   }
   for (const id of element.palmIds) {
@@ -144,6 +146,10 @@ export const LINE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'cable-span',
   'bridge',
   'net',
+  'plank-steps',
+  'hanging-beams',
+  'hanging-logs',
+  'barrel',
 ]);
 
 /**
@@ -338,11 +344,17 @@ const PREFIX: Record<ElementKind, string> = {
   zipline: 'Z',
   bridge: 'B',
   net: 'N',
+  'plank-steps': 'PS',
+  'hanging-beams': 'HB',
+  'hanging-logs': 'HL',
+  barrel: 'BA',
   ladder: 'L',
+  stairs: 'ST',
   pole: 'PO',
   'ground-anchor': 'GA',
   other: 'X',
   fence: 'F',
+  'trunk-guard': 'TG',
   'main-gate': 'G',
   'side-gate': 'D',
   toilet: 'WC',
@@ -447,18 +459,54 @@ export function planGeo(
   const first = tied[0];
   if (!first) return null;
   const anchor = { lat: first.lat as number, lon: first.lon as number };
-  let x = 0;
-  let y = 0;
+  const xs: number[] = [];
+  const ys: number[] = [];
   for (const p of tied) {
     const xy = localXY(anchor, { lat: p.lat as number, lon: p.lon as number });
-    x += (p.at as PlanPoint).x - xy.x;
-    y += (p.at as PlanPoint).y - xy.y;
+    xs.push((p.at as PlanPoint).x - xy.x);
+    ys.push((p.at as PlanPoint).y - xy.y);
   }
-  return {
-    anchor,
-    at: { x: x / tied.length, y: y / tied.length },
-    palms: tied.length,
+  // The median, not the mean: one palm with a bad fix, or dragged far by
+  // eye, doesn't drag the map under all the others.
+  return { anchor, at: { x: median(xs), y: median(ys) }, palms: tied.length };
+}
+
+function median(values: readonly number[]): number {
+  const v = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(v.length / 2);
+  return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+}
+
+/**
+ * Palms and elements whose GPS fix and place on the plan disagree by more
+ * than `limitM` once the plan sits on the map: a rough fix to take again,
+ * or a drop by eye to check. Worst first.
+ */
+export function offFromGps(
+  palms: readonly Palm[],
+  elements: readonly CourseElement[],
+  limitM = 8,
+): { id: string; type: 'palm' | 'element'; offM: number }[] {
+  const geo = planGeo(palms, elements);
+  if (!geo || geo.palms < 3) return [];
+  const out: { id: string; type: 'palm' | 'element'; offM: number }[] = [];
+  const check = (
+    type: 'palm' | 'element',
+    x: {
+      id: string;
+      at?: PlanPoint | null;
+      lat?: number | null;
+      lon?: number | null;
+    },
+  ) => {
+    if (!x.at || x.lat == null || x.lon == null) return;
+    const gps = toPlan(geo, { lat: x.lat, lon: x.lon });
+    const offM = Math.hypot(gps.x - x.at.x, gps.y - x.at.y);
+    if (offM > limitM) out.push({ id: x.id, type, offM });
   };
+  for (const p of palms) check('palm', p);
+  for (const e of elements) check('element', e);
+  return out.sort((a, b) => b.offM - a.offM);
 }
 
 /** A GPS position on the plan. */
