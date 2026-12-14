@@ -11,6 +11,7 @@ import {
   forecastIsOld,
   type LimitsDraft,
   limitsDraftOf,
+  limitsFor,
   limitsFromDraft,
   type LimitsProblem,
   taskDays,
@@ -54,9 +55,11 @@ export class BuildWeatherScreen {
   protected readonly problems = signal<readonly LimitsProblem[]>([]);
   protected readonly tone = TONE;
 
-  protected readonly limits = computed(() =>
-    this.store.state().limits.get(this.task()),
+  /** The owner's limits, or the norms' until they set their own. */
+  protected readonly effective = computed(() =>
+    limitsFor(this.task(), this.store.state().limits.get(this.task())),
   );
+  protected readonly limits = computed(() => this.effective().limits);
   protected readonly days = computed(() => {
     const f = this.forecast.forecast();
     return f ? taskDays(f.points, this.limits(), new Date()) : [];

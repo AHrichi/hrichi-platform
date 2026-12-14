@@ -657,3 +657,33 @@ export function placeByGps(
   const empty = !palms.some((p) => p.at) && !elements.some((e) => e.at);
   return { at: empty ? { x: 0, y: 0 } : null, moved: false };
 }
+
+// -------------------------------------------------------- rotation --
+
+/**
+ * The plan turned on screen (ADR-0037): `deg` clockwise, so the site can
+ * be seen the way one faces it, not only north up. Takes a plan point (x
+ * east, y north) to screen axes (x right, y down) and back.
+ */
+export function toScreenAxes(p: PlanPoint, deg: number): PlanPoint {
+  const a = deg * RAD;
+  const sx = p.x;
+  const sy = -p.y;
+  return {
+    x: sx * Math.cos(a) - sy * Math.sin(a),
+    y: sx * Math.sin(a) + sy * Math.cos(a),
+  };
+}
+
+export function fromScreenAxes(p: PlanPoint, deg: number): PlanPoint {
+  const a = -deg * RAD;
+  const sx = p.x * Math.cos(a) - p.y * Math.sin(a);
+  const sy = p.x * Math.sin(a) + p.y * Math.cos(a);
+  return { x: sx, y: -sy };
+}
+
+/** A turn brought into (-180, 180]. */
+export function normTurn(deg: number): number {
+  const d = ((deg % 360) + 360) % 360;
+  return d > 180 ? d - 360 : d;
+}

@@ -280,7 +280,13 @@ const youtube = values.youtube ? 'https://www.youtube-nocookie.com' : '';
 // connect-src because once the service worker controls the page it fetches
 // every request itself, and a worker's fetches are checked against
 // connect-src: without it each tile fails with a 504 for returning visitors.
-const tiles = 'https://tile.openstreetmap.org';
+// Gabes' build plan offers two more free layers (ADR-0037): OSM France's
+// humanitarian style and OpenTopoMap's terrain.
+const tiles = [
+  'https://tile.openstreetmap.org',
+  'https://a.tile.openstreetmap.fr',
+  'https://a.tile.opentopomap.org',
+].join(' ');
 // OpenStreetMap's Nominatim: place search and names for LuxPath's map picker.
 const geocoder = 'https://nominatim.openstreetmap.org';
 // Basecamp's forecast for a campsite (Open-Meteo: free, no key).

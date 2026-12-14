@@ -357,6 +357,35 @@
     <p class="muted small">
       {{ s.approvedCount(approvedCount(), guideCount) }}
     </p>
+    @if (approvedCount() < guideCount) {
+      @if (confirmAll()) {
+        <div class="panel confirm" role="alertdialog" aria-live="polite">
+          <p>{{ s.approveAllConfirm(guideCount - approvedCount()) }}</p>
+          <div class="actions">
+            <button ahButton type="button" (click)="approveAll()">
+              {{ s.approveAllYes }}
+            </button>
+            <button
+              ahButton="ghost"
+              type="button"
+              (click)="confirmAll.set(false)"
+            >
+              {{ t.common.cancel }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="confirmAll.set(true)"
+          >
+            {{ s.approveAll(guideCount - approvedCount()) }}
+          </button>
+        </div>
+      }
+    }
     @for (k of shownTopics(); track k) {
       <h2 class="topic">{{ s.topics[k] }}</h2>
       <ul class="cards">

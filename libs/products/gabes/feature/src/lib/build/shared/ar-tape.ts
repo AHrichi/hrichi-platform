@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -19,6 +20,9 @@ interface XrHitResult {
 }
 interface XrFrame {
   getHitTestResults(source: unknown): XrHitResult[];
+  getViewerPose(
+    space: unknown,
+  ): { transform: { position: { y: number } } } | undefined;
 }
 interface XrSession extends EventTarget {
   requestReferenceSpace(type: 'viewer' | 'local'): Promise<unknown>;
@@ -48,6 +52,15 @@ export function distance(a: Point3, b: Point3): number {
 
 type Support = 'checking' | 'yes' | 'no';
 
+/** Where the phone is above the floor, from the AR session, m. */
+export function heightAboveFloor(
+  phoneY: number | null,
+  floorY: number | null,
+): number | null {
+  if (phoneY === null || floorY === null) return null;
+  return Math.round((phoneY - floorY) * 100) / 100;
+}
+
 /**
  * A tape measure in augmented reality, as in LuxPath (WebXR hit-test, so
  * ARCore on Android Chrome): drop points on the ground, read the distances.
@@ -62,8 +75,25 @@ type Support = 'checking' | 'yes' | 'no';
   styleUrl: './ar-tape.scss',
 })
 export class ArTape {
+  /**
+   * `tape`: points on the ground and the distances between them.
+   * `height`: how high the phone is above the floor (ARCore tracks the
+   * phone's own position): set the floor once, then hold the phone where
+   * it's needed: an attachment point, the top of a platform.
+   */
+  readonly mode = input<'tape' | 'height'>('tape');
   /** The last segment's length, when the user picks it as the distance. */
   readonly distance = output<number>();
+  /** The phone's height above the floor, when the user keeps it. */
+  readonly height = output<number>();
+  /** The floor's level, once set, and the phone's and the aimed spot's. */
+  protected readonly floorY = signal<number | null>(null);
+  private readonly phoneY = signal<number | null>(null);
+  private readonly aimY = signal<number | null>(null);
+  /** Above the floor set, or above the spot aimed at until then. */
+  protected readonly above = computed(() =>
+    heightAboveFloor(this.phoneY(), this.floorY() ?? this.aimY()),
+  );
 
   protected readonly i18n = inject(BuildI18n);
   protected readonly support = signal<Support>('checking');
@@ -79,13 +109,18 @@ export class ArTape {
     this.segments().reduce((sum, d) => sum + d, 0),
   );
   protected readonly last = computed(() => this.segments().at(-1) ?? null);
-  protected readonly prompt = computed(() =>
-    !this.tracking()
-      ? this.i18n.t().ar.scanning
+  protected readonly prompt = computed(() => {
+    const ar = this.i18n.t().ar;
+    if (this.mode() === 'height') {
+      if (this.floorY() !== null) return ar.holdPhone;
+      return this.tracking() ? ar.aimFloor : ar.scanning;
+    }
+    return !this.tracking()
+      ? ar.scanning
       : this.points().length === 0
-        ? this.i18n.t().ar.aim
-        : this.i18n.t().ar.next,
-  );
+        ? ar.aim
+        : ar.next;
+  });
 
   private readonly overlay =
     viewChild.required<ElementRef<HTMLElement>>('overlay');
@@ -174,6 +209,11 @@ export class ArTape {
         reticle.visible = !!pose;
         if (pose) reticle.matrix.fromArray(pose.transform.matrix);
         if (this.tracking() !== !!pose) this.tracking.set(!!pose);
+        // Heights move only by whole millimetres, to keep redraws few.
+        const phone = (frame as XrFrame).getViewerPose(space)?.transform
+          .position.y;
+        if (phone !== undefined) settle(this.phoneY, phone);
+        if (pose) settle(this.aimY, pose.transform.matrix[13]);
       }
       renderer.render(scene, camera);
     });
@@ -213,6 +253,12 @@ export class ArTape {
   protected add(): void {
     const point = this.addAtReticle?.();
     if (!point) return;
+    if (this.mode() === 'height') {
+      this.floorY.set(point.y);
+      this.points.set([point]);
+      this.redraw?.(this.points());
+      return;
+    }
     this.points.update((list) => [...list, point]);
     this.redraw?.(this.points());
   }
@@ -235,6 +281,20 @@ export class ArTape {
     }
   }
 
+  /** Keeps the phone's height above the floor and closes the camera. */
+  protected useHeight(): void {
+    const h = this.above();
+    if (h !== null && this.floorY() !== null) {
+      this.height.emit(h);
+      void this.session?.end();
+    }
+  }
+
+  protected resetFloor(): void {
+    this.floorY.set(null);
+    this.clear();
+  }
+
   protected close(): void {
     void this.session?.end();
   }
@@ -254,4 +314,13 @@ export class ArTape {
     this.tracking.set(false);
     this.overlay().nativeElement.classList.remove('is-live');
   }
+}
+
+/** Sets a height signal when it moved by a millimetre or more. */
+function settle(
+  target: { (): number | null; set(v: number): void },
+  value: number,
+): void {
+  const now = target();
+  if (now === null || Math.abs(now - value) >= 0.001) target.set(value);
 }
