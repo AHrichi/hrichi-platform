@@ -1,0 +1,295 @@
+@let t = i18n.t();
+@let f = t.file;
+@if (file(); as d) {
+  @let el = d.element;
+  <div class="toolbar no-print">
+    <a ahButton="ghost" size="sm" routerLink="/build/elements">
+      {{ f.back }}
+    </a>
+    <button ahButton size="sm" type="button" (click)="print()">
+      {{ f.print }}
+    </button>
+  </div>
+  <p class="muted small no-print">{{ f.printHint }}</p>
+
+  <article class="file">
+    <header>
+      <p class="eyebrow">{{ f.title }}</p>
+      <h1>
+        <span dir="ltr">{{ el.code }}</span>
+        {{ el.name || t.elements.kinds[el.kind] }}
+      </h1>
+      <dl class="facts">
+        <div>
+          <dt>{{ f.kind }}</dt>
+          <dd>{{ t.elements.kinds[el.kind] }}</dd>
+        </div>
+        <div>
+          <dt>{{ f.stage }}</dt>
+          <dd>{{ t.elements.stages[el.stage] }}</dd>
+        </div>
+        @if (el.firstLoadOn) {
+          <div>
+            <dt>{{ f.firstLoad }}</dt>
+            <dd>{{ i18n.day(el.firstLoadOn) }}</dd>
+          </div>
+        }
+        @if (d.handover; as h) {
+          <div>
+            <dt>{{ f.handedOver }}</dt>
+            <dd>{{ i18n.day(h.at.slice(0, 10)) }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ f.printed }}</dt>
+          <dd>{{ i18n.day(printedOn.slice(0, 10)) }}</dd>
+        </div>
+      </dl>
+      @if (el.note) {
+        <p>{{ el.note }}</p>
+      }
+      <p class="small muted">{{ f.disclaimer }}</p>
+    </header>
+
+    <section>
+      <h2>{{ f.status }}</h2>
+      @if (blockers().length === 0) {
+        <p>{{ f.noBlockers }}</p>
+      } @else {
+        <ul class="bad">
+          @for (b of blockers(); track b) {
+            <li>{{ t.elements.blockers[b] }}</li>
+          }
+        </ul>
+      }
+      @if (store.closed().get(el.id); as why) {
+        <p class="bad">
+          @for (w of why; track w) {
+            {{ f.closed[w] }}
+          }
+        </p>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.palms }}</h2>
+      @if (d.palms.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      }
+      <table>
+        @if (d.palms.length > 0) {
+          <thead>
+            <tr>
+              <th scope="col">{{ f.palm }}</th>
+              <th scope="col">{{ f.assessor }}</th>
+              <th scope="col" class="num">{{ f.accepted }}</th>
+              <th scope="col">{{ f.nextAssessment }}</th>
+            </tr>
+          </thead>
+        }
+        <tbody>
+          @for (p of d.palms; track p.palm.id) {
+            <tr>
+              <th scope="row" dir="ltr">{{ p.palm.code }}</th>
+              @if (p.signOff; as s) {
+                <td>
+                  {{ s.name }} · {{ s.qualification }} · {{ i18n.day(s.on) }}
+                </td>
+                <td class="num">{{ i18n.n(s.acceptedLoadKn, 1) }} kN</td>
+                <td>{{ i18n.day(s.nextAssessmentOn) }}</td>
+              } @else {
+                <td colspan="3" class="bad">{{ f.notSigned }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>{{ f.calcs }}</h2>
+      @if (d.calcs.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      }
+      @for (c of d.calcs; track c.id) {
+        <details open>
+          <summary>
+            {{ calcName(c.calculator) }}{{ c.title ? ' · ' + c.title : '' }} ·
+            {{ i18n.day(c.at.slice(0, 10)) }}
+          </summary>
+          <div class="kv">
+            <div>
+              <h3>{{ f.inputs }}</h3>
+              <dl>
+                @for (e of entries(c.inputs); track e.k) {
+                  <div>
+                    <dt>{{ e.k }}</dt>
+                    <dd>{{ e.v }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+            <div>
+              <h3>{{ f.results }}</h3>
+              <dl>
+                @for (e of entries(c.results); track e.k) {
+                  <div>
+                    <dt>{{ e.k }}</dt>
+                    <dd>{{ e.v }}</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          </div>
+        </details>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.pours }}</h2>
+      @if (d.pours.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ f.pour }}</th>
+              <th scope="col">{{ f.class }}</th>
+              <th scope="col">{{ f.result }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.pours; track p.pour.id) {
+              <tr>
+                <th scope="row">
+                  {{ p.pour.label }} · {{ i18n.day(p.pour.pouredOn) }}
+                </th>
+                <td>{{ p.pour.strengthClass ?? '—' }}</td>
+                <td [class.bad]="p.status === 'failed'">
+                  {{ t.pours.status[p.status] }}
+                  @if (p.verdict; as v) {
+                    · {{ i18n.n(v.mean, 1) }} MPa
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.readings }}</h2>
+      @if (d.readings.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      } @else {
+        <table>
+          <tbody>
+            @for (r of d.readings; track r.id) {
+              <tr>
+                <th scope="row">{{ f.readingKinds[r.kind] }}</th>
+                <td dir="ltr">{{ readingValue(r) }}</td>
+                <td>{{ r.label }}</td>
+                <td>{{ i18n.day(r.at.slice(0, 10)) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (d.readings.some(isTension)) {
+          <p class="small muted">{{ t.tension.estimateRule }}</p>
+        }
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.inspections }}</h2>
+      @if (d.inspections.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      } @else {
+        <ul>
+          @for (i of d.inspections; track i.id) {
+            <li [class.bad]="!passed(i)">
+              {{ i18n.day(i.at.slice(0, 10)) }} ·
+              {{ t.inspect.kinds[i.kind] }} ·
+              {{ passed(i) ? t.inspect.passed : t.inspect.faults(faults(i)) }}
+              @if (i.note) {
+                · {{ i.note }}
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.upkeep }}</h2>
+      @if (d.upkeep.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      }
+      @for (u of d.upkeep; track u.task.id) {
+        <div class="upkeep">
+          <p>
+            <strong>{{ u.task.label || t.upkeep.kinds[u.task.kind] }}</strong>
+            ·
+            <span [class.bad]="u.status === 'overdue'">{{
+              upkeepLine(u)
+            }}</span>
+            @if (u.task.source) {
+              · {{ t.upkeep.from(u.task.source) }}
+            }
+          </p>
+          @if (u.history.length > 0) {
+            <ul>
+              @for (h of u.history; track h.id) {
+                <li [class.bad]="!h.ok">
+                  {{ i18n.day(h.on) }} ·
+                  {{ h.ok ? t.upkeep.ok : t.upkeep.fault }}
+                  @if (h.note) {
+                    · {{ h.note }}
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.permits }}</h2>
+      @if (d.permits.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      } @else {
+        <ul>
+          @for (p of d.permits; track p.id) {
+            <li>
+              {{ t.safety.kinds[p.kind] }} · {{ p.place }} ·
+              {{ i18n.day(p.startsAt.slice(0, 10)) }} · {{ p.issuedBy }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section>
+      <h2>{{ f.photos }}</h2>
+      @if (d.photoIds.length === 0) {
+        <p class="muted">{{ f.none }}</p>
+      } @else {
+        <ga-build-photos [ids]="d.photoIds" [editable]="false" />
+      }
+    </section>
+
+    <footer class="sign">
+      <p>{{ f.signHere }}</p>
+      <div class="lines">
+        <span>{{ f.signName }}</span>
+        <span>{{ f.signDate }}</span>
+        <span>{{ f.signature }}</span>
+      </div>
+    </footer>
+  </article>
+} @else {
+  <p class="muted">{{ f.notFound }}</p>
+  <a ahButton="ghost" size="sm" routerLink="/build/elements">{{ f.back }}</a>
+}

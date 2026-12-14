@@ -16,7 +16,9 @@ import type {
   Store,
   TaskLimits,
 } from './models';
+import type { DiaryDay } from './site-diary';
 import type { Inspection, Pour } from './site-records';
+import type { UpkeepDone, UpkeepTask } from './upkeep';
 import { STARTER_LIBRARY } from './starter-library';
 
 /**
@@ -45,6 +47,9 @@ export interface BuildEventData {
   readonly 'handover.done': Handover;
   readonly 'pour.saved': Pour;
   readonly 'inspection.saved': Inspection;
+  readonly 'upkeep.saved': UpkeepTask;
+  readonly 'upkeep.done': UpkeepDone;
+  readonly 'diary.saved': DiaryDay;
 }
 
 export type BuildEventKind = keyof BuildEventData;
@@ -68,6 +73,9 @@ export const BUILD_EVENT_KINDS: readonly BuildEventKind[] = [
   'handover.done',
   'pour.saved',
   'inspection.saved',
+  'upkeep.saved',
+  'upkeep.done',
+  'diary.saved',
 ];
 
 interface EventOf<K extends BuildEventKind> {
@@ -78,6 +86,12 @@ interface EventOf<K extends BuildEventKind> {
   /** Who made it: their staff id, or null in the demo. */
   readonly by: string | null;
   readonly data: BuildEventData[K];
+  /**
+   * The event this edit replaced: the record's latest save on this phone
+   * when it was made, or null for a new record. Absent on older events. Two
+   * edits made from the same version on two phones are a conflict.
+   */
+  readonly base?: string | null;
 }
 
 export type BuildEvent = { [K in BuildEventKind]: EventOf<K> }[BuildEventKind];
@@ -89,8 +103,13 @@ export function buildEvent<K extends BuildEventKind>(
   at: string,
   by: string | null,
   data: BuildEventData[K],
+  base?: string | null,
 ): BuildEvent {
-  return { id, kind, at, by, data } as BuildEvent;
+  return (
+    base === undefined
+      ? { id, kind, at, by, data }
+      : { id, kind, at, by, data, base }
+  ) as BuildEvent;
 }
 
 const KINDS = new Set<string>(BUILD_EVENT_KINDS);
@@ -107,7 +126,10 @@ export function isBuildEvent(value: unknown): value is BuildEvent {
     !Number.isNaN(Date.parse(v['at'])) &&
     (v['by'] === null || typeof v['by'] === 'string') &&
     typeof v['data'] === 'object' &&
-    v['data'] !== null
+    v['data'] !== null &&
+    (v['base'] === undefined ||
+      v['base'] === null ||
+      typeof v['base'] === 'string')
   );
 }
 
@@ -134,6 +156,10 @@ export interface BuildState {
   /** Pours still in the log (deleted ones drop out). */
   readonly pours: ReadonlyMap<string, Pour>;
   readonly inspections: ReadonlyMap<string, Inspection>;
+  readonly upkeep: ReadonlyMap<string, UpkeepTask>;
+  readonly upkeepDone: ReadonlyMap<string, UpkeepDone>;
+  /** Keyed by day. */
+  readonly diary: ReadonlyMap<string, DiaryDay>;
 }
 
 /** The order events apply in: by time, then by id, the same on every phone. */
@@ -166,6 +192,9 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
   const handovers = new Map<string, Handover>();
   const pours = new Map<string, Pour>();
   const inspections = new Map<string, Inspection>();
+  const upkeep = new Map<string, UpkeepTask>();
+  const upkeepDone = new Map<string, UpkeepDone>();
+  const diary = new Map<string, DiaryDay>();
 
   for (const e of [...events].sort(eventOrder)) {
     if (seen.has(e.id)) continue;
@@ -227,6 +256,16 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
       case 'inspection.saved':
         inspections.set(e.data.id, e.data);
         break;
+      case 'upkeep.saved':
+        if (e.data.deletedAt) upkeep.delete(e.data.id);
+        else upkeep.set(e.data.id, e.data);
+        break;
+      case 'upkeep.done':
+        upkeepDone.set(e.data.id, e.data);
+        break;
+      case 'diary.saved':
+        diary.set(e.data.id, e.data);
+        break;
     }
   }
   movements.sort(
@@ -251,6 +290,9 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
     handovers,
     pours,
     inspections,
+    upkeep,
+    upkeepDone,
+    diary,
   };
 }
 

@@ -15,9 +15,10 @@ interface BuildEventRow {
   data: unknown;
   recorded_by: string | null;
   received_at: string;
+  base?: string | null;
 }
 
-/** The build log on the park's Supabase project (`build.manage` only). */
+/** The build log on the park's Supabase project (`build.manage`, or the crew's `build.record`). */
 export class SupabaseBuildRemote implements BuildRemote {
   constructor(private readonly client: () => Promise<SupabaseClient>) {}
 
@@ -31,6 +32,7 @@ export class SupabaseBuildRemote implements BuildRemote {
           at: event.at,
           data: event.data,
           ...(event.by ? { recorded_by: event.by } : {}),
+          ...(event.base === undefined ? {} : { base: event.base }),
         },
         { onConflict: 'id', ignoreDuplicates: true },
       ),
@@ -41,7 +43,7 @@ export class SupabaseBuildRemote implements BuildRemote {
     const db = await this.client();
     let query = db
       .from('build_event')
-      .select('id, kind, at, data, recorded_by, received_at')
+      .select('id, kind, at, data, recorded_by, received_at, base')
       .order('received_at')
       .order('id')
       .limit(PULL_PAGE);
@@ -56,6 +58,7 @@ export class SupabaseBuildRemote implements BuildRemote {
         at: r.at,
         by: r.recorded_by,
         data: r.data,
+        ...(r.base === undefined || r.base === null ? {} : { base: r.base }),
       };
       if (isBuildEvent(e)) events.push(e);
     }

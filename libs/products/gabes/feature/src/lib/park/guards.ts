@@ -39,6 +39,21 @@ export function allowedTo(permission: AppPermission): CanActivateFn {
   };
 }
 
+/** For a screen open to any of these permissions. */
+export function allowedToAny(...permissions: AppPermission[]): CanActivateFn {
+  return async () => {
+    const session = inject(ParkSession);
+    const router = inject(Router);
+    await session.start();
+    return permissions.some((p) => session.can(p)) || router.parseUrl('/');
+  };
+}
+
+/** May build: the owner (`build.manage`) or the crew (`build.record`). */
+export function canBuild(session: ParkSession): boolean {
+  return session.can('build.manage') || session.can('build.record');
+}
+
 /** The sign-in page, for people not signed in yet. */
 export const signedOut: CanActivateFn = async () => {
   const session = inject(ParkSession);
@@ -64,6 +79,8 @@ export const buildFocus: CanActivateChildFn = async (_route, state) => {
   const session = inject(ParkSession);
   const router = inject(Router);
   if (focus !== 'build' || state.url.startsWith('/build')) return true;
+  // The owner makes the crew's accounts on the staff screen.
+  if (state.url.startsWith('/admin/staff')) return true;
   await session.start();
-  return session.can('build.manage') ? router.parseUrl('/build') : true;
+  return canBuild(session) ? router.parseUrl('/build') : true;
 };

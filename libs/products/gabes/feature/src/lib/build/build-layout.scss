@@ -227,7 +227,49 @@
 
 @media print {
   .rail,
-  .bottom {
+  .bottom,
+  .no-print {
     display: none;
   }
+
+  // The page alone, the full width of the paper.
+  .frame {
+    display: block;
+  }
+
+  .page {
+    max-inline-size: none;
+    padding: 0;
+  }
+}
+
+.crew-note,
+.refused {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-200);
+}
+
+.crew-note {
+  background: var(--color-bg-raised);
+}
+
+.refused {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--color-danger-default);
+  color: var(--color-danger-default);
+}
+
+.dismiss {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

@@ -17,6 +17,22 @@
   </nav>
 
   <div class="page">
+    @if (!store.canManage()) {
+      <p class="crew-note no-print">{{ i18n.t().crew.note }}</p>
+    }
+    @if (store.refused(); as k) {
+      <p class="refused no-print" role="alert">
+        {{ i18n.t().crew.refused(i18n.t().diary.kinds[k]) }}
+        <button
+          type="button"
+          class="dismiss"
+          [attr.aria-label]="i18n.t().crew.dismiss"
+          (click)="store.refused.set(null)"
+        >
+          ×
+        </button>
+      </p>
+    }
     <router-outlet />
   </div>
 </div>

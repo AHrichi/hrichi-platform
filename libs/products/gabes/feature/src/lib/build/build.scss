@@ -298,3 +298,10 @@ fieldset.panel {
     min-block-size: 2.75rem;
   }
 }
+
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}

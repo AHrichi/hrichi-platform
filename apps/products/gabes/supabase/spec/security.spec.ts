@@ -2267,4 +2267,60 @@ describe('the build log (ADR-0037)', () => {
       ).toMatch(/row-level security/);
     });
   });
+
+  it('lets the building crew record, not decide', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      await s.count(
+        `update public.staff set role_id = 'builder' where user_id = $1`,
+        [OPERATOR],
+      );
+      await s.as(OPERATOR);
+      expect(
+        await s.count(add, [
+          crypto.randomUUID(),
+          'inspection.saved',
+          '{"id":"i1"}',
+          OPERATOR,
+        ]),
+      ).toBe(1);
+      expect(
+        await s.count(add, [
+          crypto.randomUUID(),
+          'upkeep.done',
+          '{"id":"d1"}',
+          OPERATOR,
+        ]),
+      ).toBe(1);
+      for (const kind of ['signoff.saved', 'handover.done', 'upkeep.saved']) {
+        expect(
+          await s.error(add, [
+            crypto.randomUUID(),
+            kind,
+            '{"id":"x"}',
+            OPERATOR,
+          ]),
+        ).toMatch(/row-level security/);
+      }
+      expect(await s.rows('select kind from public.build_event')).toHaveLength(
+        2,
+      );
+    });
+  });
+
+  it('keeps the version an edit replaced', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.count(
+          `insert into public.build_event (id, kind, at, data, recorded_by, base)
+           values ($1, 'diary.saved', now(), '{"id":"2026-12-14"}', $2, $1)`,
+          [EVENT, OWNER],
+        ),
+      ).toBe(1);
+      expect(await s.rows('select base from public.build_event')).toEqual([
+        { base: EVENT },
+      ]);
+    });
+  });
 });

@@ -18,6 +18,14 @@ import {
   type BuildEventData,
   type BuildEventKind,
   buildEvent,
+  canRecord,
+  conflicts,
+  elementInspectionStatus,
+  latestSaves,
+  recordKey,
+  upkeepClosed,
+  upkeepOf,
+  type UpkeepView,
   currentLoads,
   currentSignOff,
   foldBuild,
@@ -75,6 +83,8 @@ export class BuildStore {
   readonly rejected = signal(0);
   readonly syncing = signal(false);
   readonly lastSync = signal<BuildSyncResult | null>(null);
+  /** The last change refused on this phone: only the owner may make it. */
+  readonly refused = signal<BuildEventKind | null>(null);
   private started = false;
 
   readonly state = computed(() => foldBuild(this.events()));
@@ -99,6 +109,48 @@ export class BuildStore {
     ),
   );
   readonly inspections = computed(() => [...this.state().inspections.values()]);
+  /** All events, for the diary. */
+  readonly log = this.events.asReadonly();
+  /**
+   * The owner decides (`build.manage`); the crew (`build.record`) records
+   * what they see. The demo, with nobody signed in, is the owner's.
+   */
+  readonly canManage = computed(
+    () => this.demo || this.session.can('build.manage'),
+  );
+  /** Records two phones edited from the same version. */
+  readonly conflicts = computed(() => conflicts(this.events()));
+  private readonly latest = computed(() => latestSaves(this.events()));
+  /** Each element's upkeep, by element id. */
+  readonly upkeepViews = computed(() => {
+    const s = this.state();
+    const now = new Date();
+    const views = new Map<string, UpkeepView[]>();
+    for (const e of s.elements.values()) {
+      views.set(
+        e.id,
+        upkeepOf(e, s.upkeep.values(), s.upkeepDone.values(), now),
+      );
+    }
+    return views;
+  });
+  /**
+   * Elements closed until someone acts: a fault found at the last
+   * inspection, or an upkeep check overdue.
+   */
+  readonly closed = computed(() => {
+    const now = new Date();
+    const inspections = this.inspections();
+    const out = new Map<string, readonly ('fault' | 'upkeep')[]>();
+    for (const e of this.elements()) {
+      const why: ('fault' | 'upkeep')[] = [];
+      if (elementInspectionStatus(e, inspections, now).closed)
+        why.push('fault');
+      if (upkeepClosed(this.upkeepViews().get(e.id) ?? [])) why.push('upkeep');
+      if (why.length) out.set(e.id, why);
+    }
+    return out;
+  });
   readonly palms = computed(() =>
     [...this.state().palms.values()].sort((a, b) =>
       a.code.localeCompare(b.code, undefined, { numeric: true }),
@@ -157,12 +209,22 @@ export class BuildStore {
     kind: K,
     data: BuildEventData[K],
   ): Promise<void> {
+    // The server refuses it too; this keeps it off the phone's outbox and
+    // tells the crew member why nothing changed.
+    if (!canRecord(kind, this.canManage())) {
+      this.refused.set(kind);
+      return;
+    }
+    const draft = buildEvent('', kind, '', null, data);
+    const key = recordKey(draft);
+    const base = key ? this.latest().get(key)?.id : undefined;
     const event = buildEvent(
       crypto.randomUUID(),
       kind,
       new Date().toISOString(),
       this.session.me()?.staffId ?? null,
       data,
+      base,
     );
     await this.sync.record(event);
     this.events.update((all) => [...all, event]);

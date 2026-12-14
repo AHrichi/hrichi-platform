@@ -36,7 +36,6 @@ import {
   placeByGps,
   SITE_KINDS,
   toPlan,
-  elementInspectionStatus,
   fromScreenAxes,
   normTurn,
   toScreenAxes,
@@ -241,16 +240,9 @@ export class PlanScreen {
   protected readonly locating = signal(false);
   /** OpenStreetMap under the plan, once the plan is tied to it. */
   /** Elements a failed inspection closed: drawn in red until one passes. */
-  protected readonly closedIds = computed(() => {
-    const now = new Date();
-    const all = this.store.inspections();
-    return new Set(
-      this.store
-        .elements()
-        .filter((e) => elementInspectionStatus(e, all, now).closed)
-        .map((e) => e.id),
-    );
-  });
+  protected readonly closedIds = computed(
+    () => new Set(this.store.closed().keys()),
+  );
   protected readonly layer = signal<MapLayer>(readLayer());
   protected readonly mapOn = computed(() => this.layer() !== 'none');
   protected readonly layers = MAP_LAYERS;

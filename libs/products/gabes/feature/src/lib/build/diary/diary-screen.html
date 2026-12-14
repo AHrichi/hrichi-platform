@@ -1,0 +1,206 @@
+@let t = i18n.t();
+@let d = t.diary;
+<header class="intro">
+  <h1>{{ d.title }}</h1>
+  <p class="muted">{{ d.lead }}</p>
+</header>
+
+@if (store.conflicts().length > 0) {
+  <section class="conflicts no-print" aria-labelledby="conflicts-title">
+    <h2 id="conflicts-title">
+      {{ d.conflictsTitle(store.conflicts().length) }}
+    </h2>
+    <p class="muted small">{{ d.conflictsLead }}</p>
+    <ul>
+      @for (c of store.conflicts(); track c.kept.id) {
+        <li>
+          <strong>{{ conflictWhat(c.kept) }}</strong>
+          <span class="small">
+            {{ d.kept(time(c.kept.at)) }} · {{ d.lost(time(c.lost.at)) }}
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<div class="day-bar no-print">
+  <button
+    ahButton="ghost"
+    size="sm"
+    type="button"
+    [attr.aria-label]="d.previous"
+    (click)="go(-1)"
+  >
+    ‹
+  </button>
+  <input
+    type="date"
+    [attr.aria-label]="d.day"
+    [max]="today"
+    [value]="day()"
+    (change)="pick($any($event.target).value)"
+  />
+  <button
+    ahButton="ghost"
+    size="sm"
+    type="button"
+    [attr.aria-label]="d.next"
+    [disabled]="day() >= today"
+    (click)="go(1)"
+  >
+    ›
+  </button>
+  <button ahButton="secondary" size="sm" type="button" (click)="print()">
+    {{ t.file.print }}
+  </button>
+</div>
+
+<article class="page-day">
+  <h2>{{ i18n.day(day()) }}</h2>
+
+  <section>
+    <h3>{{ d.recorded }}</h3>
+    @if (activity().length === 0) {
+      <p class="muted">{{ d.nothing }}</p>
+    } @else {
+      <ul class="activity">
+        @for (a of activity(); track a.kind) {
+          <li>
+            <span class="count">{{ i18n.n(a.count, 0) }}</span>
+            {{ d.kinds[a.kind] }}
+            <span class="muted small">· {{ who(a.by) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section>
+    <h3>{{ d.crew }}</h3>
+    @if (store.canManage()) {
+      <ul class="crew">
+        @for (c of crew(); track $index; let i = $index) {
+          <li>
+            <label class="field">
+              <span>{{ d.name }}</span>
+              <input
+                type="text"
+                [value]="c.name"
+                (input)="setLine(i, { name: $any($event.target).value })"
+              />
+            </label>
+            <ah-number-field
+              [label]="d.hours"
+              unit="h"
+              [errorText]="t.calc.notANumber"
+              [value]="c.hours"
+              (valueChange)="setLine(i, { hours: $event })"
+            />
+            <label class="field">
+              <span>{{ d.task }}</span>
+              <input
+                type="text"
+                [value]="c.task"
+                (input)="setLine(i, { task: $any($event.target).value })"
+              />
+            </label>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              class="no-print"
+              (click)="removeLine(i)"
+            >
+              {{ d.removeLine }}
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="actions no-print">
+        <button ahButton="ghost" size="sm" type="button" (click)="addLine()">
+          + {{ d.addLine }}
+        </button>
+      </div>
+    } @else if (crew().length === 0) {
+      <p class="muted">{{ d.noCrew }}</p>
+    } @else {
+      <ul>
+        @for (c of crew(); track $index) {
+          <li>
+            {{ c.name }}
+            @if (c.hours !== null) {
+              · {{ i18n.n(c.hours, 1) }} h
+            }
+            @if (c.task) {
+              · {{ c.task }}
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (hours() > 0) {
+      <p class="small">{{ d.totalHours(i18n.n(hours(), 1)) }}</p>
+    }
+  </section>
+
+  <section>
+    <h3>{{ d.weather }}</h3>
+    @if (store.canManage()) {
+      <input
+        type="text"
+        class="wide"
+        [attr.aria-label]="d.weather"
+        [placeholder]="d.weatherHint"
+        [value]="weather()"
+        (input)="weather.set($any($event.target).value)"
+      />
+    } @else {
+      <p>{{ weather() || '—' }}</p>
+    }
+    <p class="small no-print">
+      <a routerLink="/build/weather">{{ d.forecastLink }}</a>
+    </p>
+  </section>
+
+  <section>
+    <h3>{{ d.note }}</h3>
+    @if (store.canManage()) {
+      <textarea
+        rows="4"
+        class="wide"
+        [attr.aria-label]="d.note"
+        [value]="note()"
+        (input)="note.set($any($event.target).value)"
+      ></textarea>
+    } @else {
+      <p>{{ note() || '—' }}</p>
+    }
+    <ga-build-photos
+      [ids]="photoIds()"
+      [editable]="store.canManage()"
+      (added)="photoIds.set([...photoIds(), $event])"
+    />
+  </section>
+
+  @if (store.canManage()) {
+    <div class="actions no-print">
+      <button ahButton type="button" (click)="save()">
+        {{ t.common.save }}
+      </button>
+      @if (message()) {
+        <span class="muted" role="status">{{ message() }}</span>
+      }
+    </div>
+  }
+</article>
+
+<section class="crew-access no-print" aria-labelledby="crew-title">
+  <h2 id="crew-title">{{ d.crewTitle }}</h2>
+  <p class="muted small">{{ d.crewLead }}</p>
+  @if (canStaff()) {
+    <a ahButton="secondary" size="sm" routerLink="/admin/staff">
+      {{ d.crewAccounts }}
+    </a>
+  }
+</section>

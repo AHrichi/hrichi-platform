@@ -48,6 +48,8 @@
 
 @if (
   closedElements() > 0 ||
+  upkeepSoon() > 0 ||
+  store.conflicts().length > 0 ||
   inspectToday() > 0 ||
   poursDue() > 0 ||
   palmsClosed() > 0 ||
@@ -63,6 +65,22 @@
           <a routerLink="/build/elements" data-tone="danger">
             <ga-icon name="elements" />
             <span>{{ h.elementsClosed(i18n.n(closedElements(), 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (upkeepSoon() > 0) {
+        <li>
+          <a routerLink="/build/elements" data-tone="warning">
+            <ga-icon name="elements" />
+            <span>{{ h.upkeepSoon(i18n.n(upkeepSoon(), 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (store.conflicts().length > 0) {
+        <li>
+          <a routerLink="/build/diary" data-tone="warning">
+            <ga-icon name="sync" />
+            <span>{{ h.conflicts(i18n.n(store.conflicts().length, 0)) }}</span>
           </a>
         </li>
       }

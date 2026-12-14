@@ -17,6 +17,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhButton, AhNumberField, AhSegmentedControl } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
 
 type Method = 'tap' | 'sensor';
 const RATE_HZ = 60;
@@ -54,6 +55,15 @@ export class TensionPanel {
   protected readonly sensorHz = signal<number | null>(null);
   protected readonly sensorFailed = signal(false);
   protected readonly dyno = signal<number | null>(null);
+  private readonly store = inject(BuildStore);
+  protected readonly elementId = signal('');
+  protected readonly saved = signal(false);
+  /** Elements with a cable: the ones a tension belongs to. */
+  protected readonly lines = computed(() =>
+    this.store
+      .elements()
+      .filter((e) => e.palmIds.length > 0 || e.fromId || e.toId),
+  );
 
   private stop: (() => void) | null = null;
 
@@ -187,5 +197,27 @@ export class TensionPanel {
       even.push(axis[j] + (axis[j + 1] - axis[j]) * k);
     }
     return dominantFrequency(even, RATE_HZ);
+  }
+
+  /** Keeps the estimate on the element, with its swing, for its file. */
+  protected async save(kn: number): Promise<void> {
+    const id = this.elementId();
+    if (!id) return;
+    const dyno = this.dyno();
+    await this.store.record('reading.saved', {
+      id: crypto.randomUUID(),
+      kind: 'tension',
+      value: kn,
+      value2: this.hz(),
+      accuracy: null,
+      palmId: null,
+      elementId: id,
+      label:
+        dyno === null
+          ? this.i18n.t().tension.estimateLabel
+          : this.i18n.t().tension.withDyno(this.i18n.n(dyno, 1)),
+      at: new Date().toISOString(),
+    });
+    this.saved.set(true);
   }
 }
