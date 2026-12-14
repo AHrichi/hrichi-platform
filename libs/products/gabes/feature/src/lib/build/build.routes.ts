@@ -46,6 +46,16 @@ export const BUILD_ROUTES: Routes = [
           import('./elements/elements-screen').then((m) => m.ElementsScreen),
       },
       {
+        path: 'elements/:id/file',
+        loadComponent: () =>
+          import('./file/element-file-screen').then((m) => m.ElementFileScreen),
+      },
+      {
+        path: 'diary',
+        loadComponent: () =>
+          import('./diary/diary-screen').then((m) => m.DiaryScreen),
+      },
+      {
         path: 'palms',
         loadComponent: () =>
           import('./palms/palms-screen').then((m) => m.PalmsScreen),

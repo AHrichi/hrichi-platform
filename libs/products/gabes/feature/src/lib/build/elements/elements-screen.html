@@ -12,9 +12,11 @@
     [value]="query()"
     (input)="query.set(value($event))"
   />
-  <button ahButton type="button" (click)="open(null)">
-    + {{ e.newElement }}
-  </button>
+  @if (store.canManage()) {
+    <button ahButton type="button" (click)="open(null)">
+      + {{ e.newElement }}
+    </button>
+  }
 </div>
 
 <div class="chips" role="group" [attr.aria-label]="e.stage">
@@ -297,6 +299,7 @@
       }
       @if (!isSite(el) && stageIndex(el.stage) >= 2) {
         <ga-inspection-panel [element]="el" />
+        <ga-upkeep-panel [element]="el" />
       }
       @if (el.stage === 'checked' && blockers(el).length > 0) {
         <div class="problem small">
@@ -325,7 +328,7 @@
         </div>
       } @else {
         <div class="actions">
-          @if (el.stage !== 'handed-over') {
+          @if (el.stage !== 'handed-over' && store.canManage()) {
             @if (next(el); as n) {
               <button
                 ahButton="secondary"
@@ -347,6 +350,13 @@
               {{ t.common.edit }}
             </button>
           }
+          <a
+            ahButton="ghost"
+            size="sm"
+            [routerLink]="['/build/elements', el.id, 'file']"
+          >
+            {{ e.file }}
+          </a>
           @if (onPlan(el)) {
             <a
               ahButton="ghost"
@@ -356,7 +366,7 @@
               >{{ e.showOnPlan }}</a
             >
           }
-          @if (el.stage !== 'handed-over') {
+          @if (el.stage !== 'handed-over' && store.canManage()) {
             <button
               type="button"
               class="icon-btn"

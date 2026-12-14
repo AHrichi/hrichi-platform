@@ -5,6 +5,7 @@ import { ChecklistScreen } from './checklist/checklist-screen';
 import { EmergencyScreen } from './emergency/emergency-screen';
 import {
   allowedTo,
+  allowedToAny,
   buildFocus,
   choosingPassword,
   signedIn,
@@ -178,9 +179,10 @@ export const GABES_ROUTES: Routes = [
               import('./account/staff-screen').then((m) => m.StaffScreen),
           },
           {
-            // Building the courses (ADR-0037): the owner's alone.
+            // Building the courses (ADR-0037): the owner, and the crew
+            // who record what they see (`build.record`).
             path: 'build',
-            canActivate: [allowedTo('build.manage')],
+            canActivate: [allowedToAny('build.manage', 'build.record')],
             loadChildren: () =>
               import('./build/build.routes').then((m) => m.BUILD_ROUTES),
           },

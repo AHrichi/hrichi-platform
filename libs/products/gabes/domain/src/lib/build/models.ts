@@ -337,6 +337,8 @@ export interface CourseElement {
   /** A fence's corners after its start, in order. */
   readonly corners?: readonly PlanPoint[];
   readonly plan: readonly PlanLine[];
+  /** The day it first carried a load (test or riders): upkeep counts from it. */
+  readonly firstLoadOn?: string | null;
   readonly note: string;
   readonly photoIds: readonly string[];
   /**
@@ -454,7 +456,14 @@ export interface SignOff {
 // ---------------------------------------------------------- readings --
 
 export type ReadingKind =
-  'tilt' | 'level' | 'height' | 'bearing' | 'position' | 'length';
+  | 'tilt'
+  | 'level'
+  | 'height'
+  | 'bearing'
+  | 'position'
+  | 'length'
+  /** A cable's tension from its swing, kN; value2 = the swing, Hz. */
+  | 'tension';
 
 /** A measurement saved from a tool, to a palm or an element. */
 export interface Reading {

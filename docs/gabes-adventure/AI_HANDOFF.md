@@ -2,29 +2,32 @@
 
 ## 0. Where things stand (2026-12-14)
 
-Working branch: `feat/gabes-pours-tension-inspections`. Three features:
+Working branch: `feat/gabes-handover-upkeep-diary` (ADR-0037, last addendum):
 
-- **Pour log** (Tests → Pours): `Pour` records (`pour.saved`, tombstone
-  `deletedAt`) in `domain/.../site-records.ts`: label, element, day, slump,
-  sand %, temperature, specimen, the design's class, cubes made, results
-  at 7 and 28 days. `pourView` gives the crushing days and the status;
-  28-day results are read against EN 206 (`conformity`). A `.ics` file
-  puts both days in the phone's calendar (no push server). Handover is
-  blocked (`concrete-not-passed`) until every pour into an element passed.
-- **Cable tension** (Measure → Tension): `cable-tension.ts`, taut string
-  T = 4 μ L² f²; frequency from taps (`tapFrequency`) or the motion sensor
-  (`dominantFrequency`, autocorrelation); μ from EN 12385-4 estimate or
-  the datasheet. Shown as an estimate beside a dynamometer reading.
-- **Inspections** (Elements card, from stage built): `inspection.saved`,
-  checklist by kind (`elementChecklist`), daily or periodic; a fault
-  closes the element (red dashed on the plan) until one passes; home lists
-  closed elements, pours due and open elements to check today.
-- **Migration** `20261218120000_build_pours_inspections.sql` widens
-  `build_event.kind`. It must be pushed to the hosted project before the
-  server accepts these events (until then they stay on the phone).
+- **Element file** `/build/elements/:id/file` (`elementFile`): every record
+  of an element on one printable page; "Print or save as PDF" uses the
+  phone's print menu. Print CSS hides the shell header and build menus.
+- **Upkeep after first load**: `CourseElement.firstLoadOn`, `upkeep.saved`
+  (task: first check after N days, then every M, with its source; the app
+  never fills them), `upkeep.done` (a failed one doesn't count). Overdue
+  closes the element (`BuildStore.closed`, used by plan and home).
+- **Site diary** `/build/diary` (`diary.saved` keyed by day,
+  `diaryActivity` counts the day's events) and the list of conflicts.
+- **Crew**: permission `build.record`, role `builder`; `CREW_KINDS` and
+  RLS allow only movements, readings, pours, inspections, upkeep done.
+  `BuildStore.canManage`; a refused change shows a notice. `/admin/staff`
+  passes the build focus.
+- **Conflicts**: events carry `base` (column `build_event.base`);
+  `conflicts()` flags two edits from the same version.
+- **Fix**: saving an element from its form kept only `at`; it now keeps
+  every field the form doesn't edit (towers, GPS, corners, first load).
+- **Migrations** `20261219120000_build_record_permission.sql` and
+  `20261219120100_build_crew_upkeep_diary.sql` must be pushed to the
+  hosted project before the deploy (ask the owner first), or the new
+  events are refused and stay on the phone.
 
-Before this branch: PR #81 (weather norms, level, AR height, how-tos, plan
-turn/layers, Tests page) merged and deployed by main's CI.
+Before this branch: PR #82 (pours, cable tension, inspections) merged,
+its migration pushed, deployed by main's CI.
 
 ## 1. What this is
 

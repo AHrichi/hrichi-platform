@@ -108,6 +108,32 @@
     @if (offPct(); as off) {
       <p class="muted">{{ x.off(i18n.n(off, 0)) }}</p>
     }
+    <div class="save-row">
+      <label class="field">
+        <span>{{ x.saveOn }}</span>
+        <select
+          [value]="elementId()"
+          (change)="elementId.set($any($event.target).value)"
+        >
+          <option value="">{{ x.pickElement }}</option>
+          @for (el of lines(); track el.id) {
+            <option [value]="el.id">{{ el.code }} {{ el.name }}</option>
+          }
+        </select>
+      </label>
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        [disabled]="!elementId()"
+        (click)="save(kn)"
+      >
+        {{ t.common.save }}
+      </button>
+    </div>
+    @if (saved()) {
+      <p class="muted" role="status">{{ x.saved }}</p>
+    }
   }
   <p class="see-also">
     <a [routerLink]="['/build/safety', 'guide-tensioning']">{{

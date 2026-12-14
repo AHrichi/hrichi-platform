@@ -73,8 +73,13 @@ export class BuildHome {
       .elements()
       .map((e) => elementInspectionStatus(e, all, now));
   });
-  protected readonly closedElements = computed(
-    () => this.inspectionViews().filter((s) => s.closed).length,
+  protected readonly closedElements = computed(() => this.store.closed().size);
+  /** Upkeep checks due within 3 days (overdue ones close the element). */
+  protected readonly upkeepSoon = computed(
+    () =>
+      [...this.store.upkeepViews().values()]
+        .flat()
+        .filter((v) => v.status === 'soon').length,
   );
   protected readonly inspectToday = computed(
     () => this.inspectionViews().filter((s) => !s.closed && s.dueToday).length,

@@ -80,3 +80,13 @@ The owner asked for how-to videos, a library with pictures, a complete safety pa
 - **Emergency numbers are marked to be checked.** The app gives Tunisia's national numbers and asks the owner to confirm them locally; the site's directions stay on the phone.
 - **Deleting is a tombstone.** `element.saved` with `deletedAt`, so the server's event kinds and its CHECK constraint don't change, the history stays, and undo is saving the element again. A handed-over game can't be deleted. Lines tied to a deleted game keep their place and lose the link.
 - **Placing avoids covering.** A drop or a drag onto something lands at the nearest free spot (`freeSpot`) and says so; the nudges move exactly, without that check.
+
+## Addendum (2026-12-14): handover file, upkeep, site diary and the crew
+
+The owner asked for a file per element for the assessor, re-checks after the first load, a daily site diary, and accounts for helpers.
+
+- **Element file, `/build/elements/:id/file`.** One page gathers what is recorded about an element (`elementFile`): palms and their sign-offs, calculations with their inputs and results, pours, readings (cable tension included), inspections, upkeep, permits, photos and what still blocks handover. It prints, or saves as a PDF, from the phone's print menu: no PDF library, no server.
+- **Upkeep after the first load.** An element gets `firstLoadOn`; each `UpkeepTask` (`upkeep.saved`) has its first check and its interval in days, typed by the owner from the maker's instructions with their source. The app never suggests one. A check done (`upkeep.done`) restarts the count; a failed one doesn't. An overdue check closes the element, on the plan too, as a fault does.
+- **Site diary, `/build/diary`.** A page a day (`diary.saved`, keyed by the day): what was recorded that day is counted from the log; the owner adds the crew, their hours, the weather seen on site and a note.
+- **The crew.** A new permission `build.record` and role `builder`. The crew read the log and may add only `movement.recorded`, `reading.saved`, `pour.saved`, `inspection.saved` and `upkeep.done` (`CREW_KINDS`); RLS enforces the same list. Every decision stays with `build.manage`. The owner makes crew accounts on the staff screen, which the build focus now lets through.
+- **Edits on two phones.** An event carries `base`, the event it replaced on that phone (a new `build_event.base` column). Two edits made from the same version are a conflict (`conflicts`): the later save still wins, and the diary lists both so the owner can check. Older events have no `base` and are never flagged.

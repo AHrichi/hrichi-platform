@@ -156,3 +156,12 @@
   background: var(--color-accent-subtle);
   font-weight: var(--font-weight-semibold);
 }
+
+// A printed page (an element's file) is the page alone.
+@media print {
+  .skip,
+  .header,
+  .demo {
+    display: none;
+  }
+}

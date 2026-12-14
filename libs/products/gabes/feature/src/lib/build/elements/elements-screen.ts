@@ -31,6 +31,7 @@ import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { InspectionPanel } from './inspection-panel';
+import { UpkeepPanel } from './upkeep-panel';
 import { BuildPhotos } from '../shared/build-photos';
 import { KindIcon } from '../shared/kind-icon';
 
@@ -56,6 +57,7 @@ const TONE: Record<ElementStage, BadgeVariant> = {
     KindIcon,
     RouterLink,
     InspectionPanel,
+    UpkeepPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './elements-screen.html',
@@ -255,14 +257,19 @@ export class ElementsScreen {
     const problems = elementProblems(d, this.store.elements());
     this.problems.set(problems);
     if (problems.length > 0) return;
-    // The form has no map: keep where the plan put it.
-    const at = d.id
-      ? (this.store.state().elements.get(d.id)?.at ?? null)
-      : null;
-    await this.store.record(
-      'element.saved',
-      elementFromDraft(d, d.id ?? crypto.randomUUID(), this.photoIds(), at),
-    );
+    // The form edits only some fields: keep the rest (where the plan put
+    // it, the towers it runs between, its GPS fix, a fence's corners, the
+    // day it was first loaded).
+    const before = d.id ? this.store.state().elements.get(d.id) : undefined;
+    await this.store.record('element.saved', {
+      ...before,
+      ...elementFromDraft(
+        d,
+        d.id ?? crypto.randomUUID(),
+        this.photoIds(),
+        before?.at ?? null,
+      ),
+    });
     this.draft.set(null);
     this.message.set(this.i18n.t().common.saved);
   }

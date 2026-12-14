@@ -24,6 +24,7 @@ function strip(row: BuildOutboxRow): BuildEvent {
     at: row.at,
     by: row.by,
     data: row.data,
+    ...(row.base === undefined ? {} : { base: row.base }),
   } as BuildEvent;
 }
 

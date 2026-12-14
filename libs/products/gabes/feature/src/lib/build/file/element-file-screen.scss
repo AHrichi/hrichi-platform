@@ -1,0 +1,133 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.file {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 60rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+h1 {
+  margin: 0;
+}
+
+h2 {
+  margin: 0 0 var(--space-2);
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--color-border-default);
+  font-size: var(--font-size-400);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-200);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-2) 0;
+}
+
+.facts dt,
+.kv dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+}
+
+.facts dd,
+.kv dd {
+  margin: 0;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-2);
+}
+
+.kv dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.kv dl > div {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--color-border-default);
+  text-align: start;
+  vertical-align: top;
+}
+
+.num {
+  text-align: end;
+}
+
+.bad {
+  color: var(--color-danger-default);
+}
+
+.upkeep p {
+  margin: 0;
+}
+
+.sign {
+  margin-block-start: var(--space-5);
+}
+
+.sign .lines {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+.sign .lines span {
+  padding-block-start: var(--space-5);
+  border-block-end: 1px solid var(--color-text-default);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  .file {
+    max-inline-size: none;
+  }
+
+  details > summary {
+    list-style: none;
+  }
+
+  section {
+    break-inside: avoid-page;
+  }
+}
