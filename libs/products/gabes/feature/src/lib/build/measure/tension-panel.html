@@ -1,0 +1,121 @@
+@let t = i18n.t();
+@let x = t.tension;
+<section class="panel" [attr.aria-label]="x.title">
+  <p class="muted">{{ x.lead }}</p>
+  <div class="grid">
+    <ah-number-field
+      [label]="x.span"
+      unit="m"
+      [hint]="x.spanHint"
+      [errorText]="t.calc.notANumber"
+      [value]="span()"
+      (valueChange)="span.set($event)"
+    />
+    <label class="field">
+      <span>{{ x.construction }}</span>
+      <select
+        [value]="construction()"
+        (change)="construction.set($any($event.target).value)"
+      >
+        @for (r of ropes; track r.id) {
+          <option [value]="r.id" [selected]="r.id === construction()">
+            {{ r.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <ah-number-field
+      [label]="x.diameter"
+      unit="mm"
+      [errorText]="t.calc.notANumber"
+      [value]="diameter()"
+      (valueChange)="diameter.set($event)"
+    />
+    <ah-number-field
+      [label]="x.weight"
+      unit="kg/m"
+      [hint]="x.weightHint"
+      [errorText]="t.calc.notANumber"
+      [value]="typedKgPerM()"
+      (valueChange)="typedKgPerM.set($event)"
+    />
+  </div>
+  @if (kgPerM(); as m) {
+    <p class="muted">
+      {{
+        m.estimate
+          ? x.weightEstimate(i18n.n(m.value, 3))
+          : x.weightTyped(i18n.n(m.value, 3))
+      }}
+    </p>
+  }
+
+  <ah-segmented-control
+    [options]="methods()"
+    [value]="method()"
+    (valueChange)="method.set($event)"
+    [label]="x.method"
+  />
+  @if (method() === 'tap') {
+    <p>{{ x.tapHow }}</p>
+    <div class="actions">
+      <button ahButton type="button" class="tap" (click)="tap()">
+        {{ x.tap(taps().length) }}
+      </button>
+      <button ahButton="ghost" type="button" (click)="resetTaps()">
+        {{ x.reset }}
+      </button>
+    </div>
+    @if (taps().length > 0 && taps().length < 4) {
+      <p class="muted">{{ x.moreTaps }}</p>
+    }
+  } @else {
+    <p>{{ x.sensorHow }}</p>
+    <div class="actions">
+      <button
+        ahButton
+        type="button"
+        [disabled]="recording()"
+        (click)="record()"
+      >
+        {{ recording() ? x.recording(left()) : x.record }}
+      </button>
+    </div>
+    @if (sensorFailed()) {
+      <p class="problem" role="alert">{{ x.sensorFailed }}</p>
+    }
+  }
+
+  @if (hz(); as f) {
+    <p class="muted">{{ x.frequency(i18n.n(f, 2)) }}</p>
+  }
+  @if (tensionKn(); as kn) {
+    <p class="result big" role="status">
+      {{ x.result(i18n.n(kn, 1)) }}
+    </p>
+    <p class="formula">
+      T = 4 × {{ i18n.n(kgPerM()?.value ?? 0, 3) }} ×
+      {{ i18n.n(span() ?? 0, 1) }}² × {{ i18n.n(hz() ?? 0, 2) }}² ÷ 1000
+    </p>
+    <p class="rule">{{ x.estimateRule }}</p>
+    <ah-number-field
+      [label]="x.dyno"
+      unit="kN"
+      [errorText]="t.calc.notANumber"
+      [value]="dyno()"
+      (valueChange)="dyno.set($event)"
+    />
+    @if (offPct(); as off) {
+      <p class="muted">{{ x.off(i18n.n(off, 0)) }}</p>
+    }
+  }
+  <p class="see-also">
+    <a [routerLink]="['/build/safety', 'guide-tensioning']">{{
+      x.guideLink
+    }}</a>
+    ·
+    <a [routerLink]="['/build/library', 'lib-dynamometer']">{{ x.dynoLink }}</a>
+    ·
+    <a routerLink="/build/calc">{{ x.calcLink }}</a>
+  </p>
+</section>

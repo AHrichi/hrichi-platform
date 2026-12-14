@@ -22,6 +22,7 @@ import {
   type ElementProblem,
   elementProblems,
   type ElementStage,
+  concreteReady,
   handoverBlockers,
   nextStage,
   palmUsable,
@@ -29,6 +30,7 @@ import {
 import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { InspectionPanel } from './inspection-panel';
 import { BuildPhotos } from '../shared/build-photos';
 import { KindIcon } from '../shared/kind-icon';
 
@@ -47,7 +49,14 @@ const TONE: Record<ElementStage, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-elements-screen',
-  imports: [AhBadge, AhButton, BuildPhotos, KindIcon, RouterLink],
+  imports: [
+    AhBadge,
+    AhButton,
+    BuildPhotos,
+    KindIcon,
+    RouterLink,
+    InspectionPanel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './elements-screen.html',
   styleUrls: ['../build.scss', './elements-screen.scss'],
@@ -160,7 +169,12 @@ export class ElementsScreen {
   }
 
   protected blockers(e: CourseElement) {
-    return handoverBlockers(e, this.store.palmStates(), this.bill(e));
+    return handoverBlockers(
+      e,
+      this.store.palmStates(),
+      this.bill(e),
+      concreteReady(e.id, this.store.pours(), new Date()),
+    );
   }
 
   protected next(e: CourseElement): ElementStage | null {

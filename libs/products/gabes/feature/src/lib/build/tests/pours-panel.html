@@ -1,0 +1,222 @@
+@let t = i18n.t();
+@let p = t.pours;
+<p class="muted">{{ p.lead }}</p>
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+
+@if (draft(); as d) {
+  <section class="panel" [attr.aria-label]="p.newPour">
+    <h2>{{ d.label || p.newPour }}</h2>
+    <div class="grid">
+      <label class="field">
+        <span>{{ p.element }}</span>
+        <select
+          [value]="d.elementId ?? ''"
+          (change)="patch({ elementId: value($event) || null })"
+        >
+          <option value="">{{ p.noElement }}</option>
+          @for (e of store.elements(); track e.id) {
+            <option [value]="e.id" [selected]="e.id === d.elementId">
+              {{ e.code }}{{ e.name ? ' · ' + e.name : '' }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ p.label }}</span>
+        <input
+          type="text"
+          [value]="d.label"
+          [placeholder]="p.labelHint"
+          (input)="patch({ label: value($event) })"
+        />
+      </label>
+      <label class="field">
+        <span>{{ p.pouredOn }}</span>
+        <input
+          type="date"
+          [value]="d.pouredOn"
+          (change)="patch({ pouredOn: value($event) })"
+        />
+      </label>
+      <ah-number-field
+        [label]="p.made"
+        [errorText]="t.calc.notANumber"
+        [value]="d.made"
+        (valueChange)="patch({ made: $event ?? 0 })"
+      />
+      <label class="field">
+        <span>{{ t.tests.specimen }}</span>
+        <select
+          [value]="d.specimen"
+          (change)="patch({ specimen: $any(value($event)) })"
+        >
+          @for (s of specimens; track s) {
+            <option [value]="s" [selected]="s === d.specimen">
+              {{ specimenName(s) }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ t.tests.strengthClass }}</span>
+        <select
+          [value]="d.strengthClass ?? ''"
+          (change)="patch({ strengthClass: value($event) || null })"
+        >
+          <option value="">{{ t.tests.fromDesign }}</option>
+          @for (c of classes; track c.name) {
+            <option [value]="c.name" [selected]="c.name === d.strengthClass">
+              {{ c.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <ah-number-field
+        [label]="t.tests.slumpMm"
+        unit="mm"
+        [errorText]="t.calc.notANumber"
+        [value]="d.slumpMm"
+        (valueChange)="patch({ slumpMm: $event })"
+      />
+      <ah-number-field
+        [label]="t.calc.labels.concrete.moisture"
+        unit="%"
+        [errorText]="t.calc.notANumber"
+        [value]="d.sandMoisturePct"
+        (valueChange)="patch({ sandMoisturePct: $event })"
+      />
+      <ah-number-field
+        [label]="p.temp"
+        unit="°C"
+        [errorText]="t.calc.notANumber"
+        [value]="d.tempC"
+        (valueChange)="patch({ tempC: $event })"
+      />
+    </div>
+    <label class="field">
+      <span>{{ p.note }}</span>
+      <textarea
+        rows="2"
+        [value]="d.note"
+        (input)="patch({ note: value($event) })"
+      ></textarea>
+    </label>
+    <ga-build-photos
+      [ids]="d.photoIds"
+      (added)="patch({ photoIds: [...d.photoIds, $event] })"
+    />
+    <div class="actions">
+      <button ahButton type="button" (click)="save()">
+        {{ t.common.save }}
+      </button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ t.common.cancel }}
+      </button>
+      @if (store.state().pours.has(d.id)) {
+        <button ahButton="ghost" type="button" (click)="remove(d)">
+          {{ p.remove }}
+        </button>
+      }
+    </div>
+  </section>
+} @else {
+  <div class="actions">
+    <button ahButton type="button" (click)="startNew()">
+      {{ p.newPour }}
+    </button>
+  </div>
+}
+
+@if (views().length === 0 && !draft()) {
+  <p class="muted">{{ p.empty }}</p>
+}
+<ul class="pours">
+  @for (v of views(); track v.pour.id) {
+    @let x = v.pour;
+    <li class="pour" [attr.data-tone]="tone[v.status]">
+      <div class="pour-head">
+        <strong>{{ x.label }}</strong>
+        <span class="status">{{ p.status[v.status] }}</span>
+      </div>
+      <p class="muted">
+        {{ p.pouredLine(i18n.day(x.pouredOn), i18n.n(x.made, 0)) }}
+        @if (x.strengthClass) {
+          · {{ x.strengthClass }}
+        }
+        @if (x.slumpMm !== null) {
+          · {{ p.slump(i18n.n(x.slumpMm, 0)) }}
+        }
+      </p>
+      <p>
+        {{ p.days(i18n.day(v.day7), i18n.day(v.day28)) }}
+      </p>
+      @if (v.early !== null) {
+        <p class="muted">{{ p.early(i18n.n(v.early, 1)) }}</p>
+      }
+      @if (v.verdict; as r) {
+        <p>
+          {{ t.tests.mean(i18n.n(r.mean, 1), i18n.n(r.fck, 0)) }} ·
+          {{ r.meanOk && r.eachOk ? p.meets : p.below }}
+        </p>
+      }
+      @if (v.status === 'failed') {
+        <p class="problem" role="alert">{{ t.tests.fail }}</p>
+      }
+      @if (v.status === 'no-class') {
+        <p class="rule">{{ t.tests.pickClass }}</p>
+      }
+      @if (adding()?.id === x.id) {
+        @let a = adding()!;
+        <label class="field">
+          <span>{{ p.loadsAt(a.age) }}</span>
+          <textarea
+            rows="2"
+            inputmode="decimal"
+            [value]="a.loads"
+            [placeholder]="t.tests.loadsHint"
+            (input)="adding.set({ id: a.id, age: a.age, loads: value($event) })"
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button ahButton type="button" (click)="saveResults(x)">
+            {{ t.common.save }}
+          </button>
+          <button ahButton="ghost" type="button" (click)="adding.set(null)">
+            {{ t.common.cancel }}
+          </button>
+        </div>
+      } @else {
+        <div class="actions">
+          @for (age of ages; track age) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="startResults(x, age)"
+            >
+              {{ p.addResults(age) }}
+            </button>
+          }
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="calendar(x)"
+          >
+            {{ p.calendar }}
+          </button>
+          <button ahButton="ghost" size="sm" type="button" (click)="edit(x)">
+            {{ t.common.edit }}
+          </button>
+        </div>
+      }
+    </li>
+  }
+</ul>
+<p class="see-also">
+  <a routerLink="/build/tests" [queryParams]="{ test: 'test-cubes' }">{{
+    t.tests.links.cubes
+  }}</a>
+</p>

@@ -10,7 +10,7 @@
   [label]="m.title"
 />
 
-@if (tab() !== 'gps') {
+@if (tab() !== 'gps' && tab() !== 'tension') {
   @switch (sensors()) {
     @case ('off') {
       <div class="actions">
@@ -412,6 +412,10 @@
         }
       </div>
     </section>
+  }
+  @case ('tension') {
+    <ga-measure-howto tool="tension" />
+    <ga-tension-panel />
   }
   @case ('gps') {
     <section class="panel" [attr.aria-label]="m.camTitle">

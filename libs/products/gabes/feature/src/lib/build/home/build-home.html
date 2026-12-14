@@ -47,6 +47,9 @@
 </a>
 
 @if (
+  closedElements() > 0 ||
+  inspectToday() > 0 ||
+  poursDue() > 0 ||
   palmsClosed() > 0 ||
   store.shopping().length > 0 ||
   drafts() > 0 ||
@@ -55,6 +58,34 @@
   <section aria-labelledby="attention-title">
     <h2 id="attention-title">{{ h.attention }}</h2>
     <ul class="todo">
+      @if (closedElements() > 0) {
+        <li>
+          <a routerLink="/build/elements" data-tone="danger">
+            <ga-icon name="elements" />
+            <span>{{ h.elementsClosed(i18n.n(closedElements(), 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (poursDue() > 0) {
+        <li>
+          <a
+            routerLink="/build/tests"
+            [queryParams]="{ tab: 'pours' }"
+            data-tone="warning"
+          >
+            <ga-icon name="tests" />
+            <span>{{ h.poursDue(i18n.n(poursDue(), 0)) }}</span>
+          </a>
+        </li>
+      }
+      @if (inspectToday() > 0) {
+        <li>
+          <a routerLink="/build/elements" data-tone="warning">
+            <ga-icon name="elements" />
+            <span>{{ h.inspectToday(i18n.n(inspectToday(), 0)) }}</span>
+          </a>
+        </li>
+      }
       @if (palmsClosed() > 0) {
         <li>
           <a routerLink="/build/palms" data-tone="danger">
