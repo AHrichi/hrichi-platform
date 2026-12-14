@@ -106,6 +106,40 @@
       </table>
     </section>
 
+    @if (d.element.attachments?.length) {
+      <section>
+        <h2>{{ t.attach.title }}</h2>
+        <ul>
+          @for (x of d.element.attachments; track x.id) {
+            <li>
+              <strong dir="ltr">{{
+                x.palmId ? palmCode(x.palmId) : t.attach.ground
+              }}</strong>
+              · {{ t.attach.methods[x.method] }}
+              @if (x.heightM !== null) {
+                · {{ t.attach.at(i18n.n(x.heightM, 2)) }}
+              }
+              @if (x.hardware) {
+                · {{ x.hardware }}
+              }
+              @if (x.battens) {
+                · {{ t.attach.battensShort }}
+              }
+              @if (x.note) {
+                <br /><span class="muted">{{ x.note }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (d.element.kind === 'fence' && fenceArea() !== null) {
+      <section>
+        <h2>{{ t.plan.closeFence }}</h2>
+        <p>{{ t.plan.area(i18n.n(fenceArea() ?? 0, 0)) }}</p>
+      </section>
+    }
+
     <section>
       <h2>{{ f.calcs }}</h2>
       @if (d.calcs.length === 0) {

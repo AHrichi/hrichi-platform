@@ -32,6 +32,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { InspectionPanel } from './inspection-panel';
 import { UpkeepPanel } from './upkeep-panel';
+import { AttachPanel } from './attach-panel';
 import { BuildPhotos } from '../shared/build-photos';
 import { KindIcon } from '../shared/kind-icon';
 
@@ -58,6 +59,7 @@ const TONE: Record<ElementStage, BadgeVariant> = {
     RouterLink,
     InspectionPanel,
     UpkeepPanel,
+    AttachPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './elements-screen.html',

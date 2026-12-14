@@ -26,7 +26,7 @@ import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { AdvicePanel } from '../advice/advice-panel';
 import { BuildI18n } from '../build-i18n';
-import { BuildStore } from '../build-store';
+import { BuildStore, type PalmDeletion } from '../build-store';
 import { BuildPhotos } from '../shared/build-photos';
 import { PalmEditor } from './palm-editor';
 import { PALM_TONE } from './palms-screen';
@@ -101,6 +101,39 @@ export class PalmScreen {
   protected readonly signOff = computed(() =>
     currentSignOff(this.store.state().signOffs.values(), this.id()),
   );
+  /** Asking before the palm is deleted; then what to undo. */
+  protected readonly confirmDelete = signal(false);
+  protected readonly deleted = signal<{
+    readonly text: string;
+    readonly undo: PalmDeletion;
+  } | null>(null);
+  protected readonly refusedDelete = signal(false);
+
+  protected async deletePalm(): Promise<void> {
+    const palm = this.palm();
+    this.confirmDelete.set(false);
+    if (!palm) return;
+    const done = await this.store.deletePalm(palm);
+    if (!done) {
+      this.refusedDelete.set(true);
+      return;
+    }
+    this.deleted.set({
+      text:
+        done.elements.length > 0
+          ? this.i18n.t().plan.palmDeletedFrom(palm.code, done.elements.length)
+          : this.i18n.t().plan.palmDeleted(palm.code),
+      undo: done,
+    });
+  }
+
+  protected async undoDelete(): Promise<void> {
+    const d = this.deleted();
+    if (!d) return;
+    this.deleted.set(null);
+    await this.store.restorePalm(d.undo);
+  }
+
   protected readonly elementsOn = computed(() =>
     this.store.elements().filter((e) => e.palmIds.includes(this.id())),
   );

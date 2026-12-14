@@ -32,6 +32,15 @@ import {
   nextCode,
   addCorner,
   dropLastCorner,
+  fenceCorners,
+  fixOf,
+  insertCorner,
+  mergeFix,
+  moveCorner,
+  offFromGps,
+  polygonArea,
+  removeCornerAt,
+  ROUGH_FIX_M,
   GAME_KINDS,
   placeByGps,
   SITE_KINDS,
@@ -41,6 +50,7 @@ import {
   toScreenAxes,
   type ElementKind,
   elementPath,
+  LINE_KINDS as DOMAIN_LINE_KINDS,
   fromSighting,
   gpsLayout,
   nearest,
@@ -53,7 +63,7 @@ import {
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
-import { BuildStore } from '../build-store';
+import { BuildStore, type PalmDeletion } from '../build-store';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
 import { type Sighting, SightingTool } from '../shared/sighting';
 
@@ -138,12 +148,7 @@ interface Move {
 }
 
 /** Games that run from one point to another. */
-const LINE_KINDS: ReadonlySet<ElementKind> = new Set([
-  'zipline',
-  'cable-span',
-  'bridge',
-  'net',
-]);
+const LINE_KINDS: ReadonlySet<ElementKind> = DOMAIN_LINE_KINDS;
 
 /** Within this, a drop lands on the palm or tower under it, m. */
 const SNAP_M = 2.5;
@@ -192,6 +197,12 @@ export class PlanScreen {
   protected readonly gameKinds = GAME_KINDS;
   protected readonly siteKinds = [...SITE_KINDS];
   protected readonly selected = signal<Ref | null>(null);
+  /** A new selection forgets the picked corner and any question. */
+  private readonly forgetPicks = effect(() => {
+    this.selected();
+    this.corner.set(null);
+    this.confirmPalm.set(false);
+  });
   /** Tap mode: the next tap on the map places this. */
   protected readonly placing = signal<Drop | null>(null);
   /** Tap mode: the next palm tapped joins the selected line. */
@@ -216,6 +227,17 @@ export class PlanScreen {
   protected readonly undo = signal<{
     readonly text: string;
     readonly before: readonly CourseElement[];
+    readonly palm?: PalmDeletion;
+  } | null>(null);
+  /** Asking before a palm is deleted. */
+  protected readonly confirmPalm = signal(false);
+  /** The selected fence's corner picked on the map (0 = its start). */
+  protected readonly corner = signal<number | null>(null);
+  /** A fence corner being dragged, and where it is now. */
+  private readonly cornerDrag = signal<{
+    readonly pointerId: number;
+    readonly index: number;
+    readonly at: PlanPoint | null;
   } | null>(null);
   protected readonly kindIcons = KIND_ICONS;
   protected readonly palmIcon = PALM_ICON;
@@ -430,8 +452,16 @@ export class PlanScreen {
     const elementAt = this.elementAt();
     const palms = this.palmMap();
     const spots = this.spots();
-    return this.store.elements().flatMap((e) => {
-      const at = elementAt.get(e.id) ?? null;
+    const drag = this.cornerDrag();
+    const sel = this.selected();
+    return this.store.elements().flatMap((original) => {
+      // A fence corner being dragged shows where it is going.
+      const e =
+        drag?.at && sel?.type === 'element' && sel.id === original.id
+          ? moveCorner(original, drag.index, drag.at)
+          : original;
+      const at =
+        e !== original ? (e.at ?? null) : (elementAt.get(e.id) ?? null);
       const path = elementPath({ ...e, at }, palms, spots);
       if (path.points.length === 0) return [];
       const line =
@@ -543,6 +573,123 @@ export class PlanScreen {
       this.store.state().elements,
     );
   });
+
+  /** The selected fence's corners on the map, while it isn't drawn on. */
+  protected readonly cornerHandles = computed(() => {
+    const g = this.selectedGame();
+    if (!g?.fence || this.connecting()) return [];
+    const drag = this.cornerDrag();
+    const e = drag?.at ? moveCorner(g.element, drag.index, drag.at) : g.element;
+    return fenceCorners(e);
+  });
+
+  /** The selected fence: its length all round, and the area it closes. */
+  protected readonly fenceSize = computed(() => {
+    const g = this.selectedGame();
+    if (!g?.fence) return null;
+    const corners = fenceCorners(g.element);
+    return {
+      corners: corners.length,
+      lengthM: g.drawn?.length ?? 0,
+      areaM2: g.element.closed ? polygonArea(corners) : null,
+      // How big it would be if it were closed.
+      wouldEncloseM2: g.element.closed ? null : polygonArea(corners),
+    };
+  });
+
+  /** What a fence can go with: every element but fences. */
+  protected readonly fenceTargets = computed(() =>
+    this.store
+      .elements()
+      .filter((e) => e.kind !== 'fence')
+      .sort((a, b) => a.code.localeCompare(b.code)),
+  );
+
+  /** Palms and elements whose place disagrees with their GPS fix. */
+  protected readonly offGps = computed(() =>
+    offFromGps(this.store.palms(), this.store.elements()).slice(0, 6),
+  );
+
+  protected offCode(o: { id: string; type: 'palm' | 'element' }): string {
+    return o.type === 'palm'
+      ? this.palmCode(o.id)
+      : (this.store.state().elements.get(o.id)?.code ?? '?');
+  }
+
+  protected async setClosed(e: CourseElement, closed: boolean): Promise<void> {
+    await this.store.record('element.saved', { ...e, closed });
+    const t = this.i18n.t().plan;
+    this.message.set(closed ? t.fenceClosed(e.code) : t.fenceOpened(e.code));
+  }
+
+  protected async setFor(e: CourseElement, forId: string): Promise<void> {
+    await this.store.record('element.saved', { ...e, forId: forId || null });
+  }
+
+  /** Stops drawing, and shows what was drawn. */
+  protected finishDrawing(): void {
+    this.connecting.set(false);
+    this.cursor.set(null);
+    if (this.selected()) this.sheetOpen.set(true);
+  }
+
+  /** Draws on from the fence's last corner. */
+  protected continueFence(): void {
+    this.corner.set(null);
+    this.message.set(this.i18n.t().plan.fenceTap);
+    this.connecting.set(true);
+  }
+
+  /** Starts dragging a fence corner; a tap without a drag picks it. */
+  protected cornerDown(event: PointerEvent, index: number): void {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    this.svg()?.nativeElement.setPointerCapture(event.pointerId);
+    this.freeze();
+    this.corner.set(index);
+    this.cornerDrag.set({ pointerId: event.pointerId, index, at: null });
+  }
+
+  protected async removePicked(e: CourseElement): Promise<void> {
+    const i = this.corner();
+    if (i === null) return;
+    this.corner.set(null);
+    await this.store.record('element.saved', removeCornerAt(e, i));
+  }
+
+  /** A new corner halfway to the next one, to drag where it goes. */
+  protected async splitAfter(e: CourseElement): Promise<void> {
+    const i = this.corner();
+    const all = fenceCorners(e);
+    if (i === null || all.length < 2) return;
+    const a = all[i];
+    const b = all[(i + 1) % all.length];
+    if (i === all.length - 1 && !e.closed) return;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    await this.store.record('element.saved', insertCorner(e, i, mid));
+    this.corner.set(i + 1);
+  }
+
+  /** The picked corner where the phone stands. */
+  protected async pickedHere(e: CourseElement): Promise<void> {
+    const i = this.corner();
+    if (i === null) return;
+    const fix = await this.fix();
+    if (!fix) return;
+    const geo = this.geo();
+    if (!geo) {
+      this.message.set(this.i18n.t().plan.gpsNeedsTie);
+      return;
+    }
+    const fresh = this.store.state().elements.get(e.id) ?? e;
+    await this.store.record(
+      'element.saved',
+      moveCorner(fresh, i, toPlan(geo, fix)),
+    );
+    this.message.set(
+      this.i18n.t().plan.cornerMoved(i + 1, this.i18n.n(fix.accuracyM, 0)),
+    );
+  }
 
   /** The selected line's last point: where the end handle sits. */
   protected readonly lineTip = computed(() => {
@@ -986,6 +1133,12 @@ export class PlanScreen {
   }
 
   protected mapMove(event: PointerEvent): void {
+    const cd = this.cornerDrag();
+    if (cd && cd.pointerId === event.pointerId) {
+      const at = this.toPlan(event.clientX, event.clientY);
+      if (at) this.cornerDrag.set({ ...cd, at });
+      return;
+    }
     if (
       this.connecting() &&
       (this.endDrag === null || this.endDrag === event.pointerId)
@@ -1010,6 +1163,21 @@ export class PlanScreen {
   }
 
   protected async mapUp(event: PointerEvent): Promise<void> {
+    const cd = this.cornerDrag();
+    if (cd && cd.pointerId === event.pointerId) {
+      this.cornerDrag.set(null);
+      const g = this.selectedGame();
+      const e = g ? this.store.state().elements.get(g.element.id) : null;
+      const before = e ? fenceCorners(e)[cd.index] : null;
+      // A real drag moves the corner; a tap only picks it.
+      if (e && cd.at && before && distanceBetween(before, cd.at) > 0.2) {
+        await this.store.record(
+          'element.saved',
+          moveCorner(e, cd.index, cd.at),
+        );
+      }
+      return;
+    }
     if (this.endDrag === event.pointerId) {
       this.endDrag = null;
       const here = this.toPlan(event.clientX, event.clientY);
@@ -1068,6 +1236,9 @@ export class PlanScreen {
   }
 
   protected mapCancel(event: PointerEvent): void {
+    if (this.cornerDrag()?.pointerId === event.pointerId) {
+      this.cornerDrag.set(null);
+    }
     if (this.endDrag === event.pointerId) {
       this.endDrag = null;
       this.connecting.set(false);
@@ -1286,6 +1457,38 @@ export class PlanScreen {
     return e.stage !== 'handed-over';
   }
 
+  /** Deletes the selected palm, after asking, with an undo. */
+  protected async deletePalm(): Promise<void> {
+    const palm = this.selectedPalm();
+    this.confirmPalm.set(false);
+    if (!palm) return;
+    const done = await this.store.deletePalm(palm);
+    const t = this.i18n.t().plan;
+    if (!done) {
+      this.message.set(t.palmHandedOver(palm.code));
+      return;
+    }
+    this.selected.set(null);
+    this.more.set(false);
+    const text =
+      done.elements.length > 0
+        ? t.palmDeletedFrom(palm.code, done.elements.length)
+        : t.palmDeleted(palm.code);
+    this.undo.set({ text, before: [], palm: done });
+    this.message.set(text);
+  }
+
+  /** The elements hanging on the selected palm, by their codes. */
+  protected readonly palmUsers = computed(() => {
+    const palm = this.selectedPalm();
+    return palm
+      ? this.store
+          .elements()
+          .filter((e) => e.palmIds.includes(palm.id))
+          .map((e) => e.code)
+      : [];
+  });
+
   /** Takes the selected game off the plan and the list, with an undo. */
   protected async deleteSelected(): Promise<void> {
     const game = this.selectedGame();
@@ -1308,6 +1511,12 @@ export class PlanScreen {
     const u = this.undo();
     if (!u) return;
     this.undo.set(null);
+    if (u.palm) {
+      await this.store.restorePalm(u.palm);
+      this.selected.set({ type: 'palm', id: u.palm.palm.id });
+      this.message.set(this.i18n.t().plan.restored);
+      return;
+    }
     for (const e of u.before) {
       await this.store.record('element.saved', { ...e, deletedAt: null });
     }
@@ -1400,7 +1609,11 @@ export class PlanScreen {
       nextPalmCode(this.store.palms()),
       { at, lat: fix.lat, lon: fix.lon },
     );
-    await this.store.record('palm.saved', palm);
+    await this.store.record('palm.saved', {
+      ...palm,
+      accuracyM: fix.accuracyM,
+      fixes: 1,
+    });
     this.selected.set({ type: 'palm', id: palm.id });
     this.view.set(null);
     const t = this.i18n.t().plan;
@@ -1415,8 +1628,10 @@ export class PlanScreen {
   protected async pinHere(): Promise<void> {
     const palm = this.selectedPalm();
     if (!palm) return;
-    const fix = await this.fix();
-    if (!fix) return;
+    const taken = await this.fix();
+    if (!taken) return;
+    // A second fix, taken later, is averaged with the first.
+    const fix = mergeFix(fixOf(palm), taken);
     const r = placeByGps(
       palm.id,
       fix,
@@ -1428,9 +1643,11 @@ export class PlanScreen {
       ...palm,
       lat: fix.lat,
       lon: fix.lon,
+      accuracyM: fix.accuracyM,
+      fixes: fix.fixes,
       at: r.at,
     });
-    this.gpsSaid(palm.code, r, fix.accuracyM);
+    this.gpsSaid(palm.code, r, fix);
   }
 
   /**
@@ -1440,10 +1657,11 @@ export class PlanScreen {
   protected async elementHere(): Promise<void> {
     const game = this.selectedGame();
     if (!game) return;
-    const fix = await this.fix();
-    if (!fix) return;
+    const taken = await this.fix();
+    if (!taken) return;
     const e = this.store.state().elements.get(game.element.id);
     if (!e) return;
+    const fix = mergeFix(fixOf(e), taken);
     const current = this.elementAt().get(e.id) ?? null;
     const r = placeByGps(
       e.id,
@@ -1473,28 +1691,41 @@ export class PlanScreen {
       at: r.at,
       lat: fix.lat,
       lon: fix.lon,
+      accuracyM: fix.accuracyM,
+      fixes: fix.fixes,
       // Its start is now its own point, not the tower it hung from.
       fromId: null,
     });
-    this.gpsSaid(e.code, r, fix.accuracyM);
+    this.gpsSaid(e.code, r, fix);
   }
 
   private gpsSaid(
     code: string,
     r: { at: PlanPoint | null; moved: boolean },
-    accuracyM: number,
+    fix: {
+      accuracyM: number;
+      fixes: number;
+      apartM: number | null;
+      replaced: boolean;
+    },
   ): void {
     // Show where it went: on a big site that can be off screen.
     if (r.moved) this.view.set(null);
     const t = this.i18n.t().plan;
-    const acc = this.i18n.n(accuracyM, 0);
-    this.message.set(
-      !r.at
-        ? t.palmHereUnplaced(code)
-        : r.moved
-          ? t.gpsPlaced(code, acc)
-          : t.gpsTies(code, acc),
-    );
+    const acc = this.i18n.n(fix.accuracyM, 0);
+    const said = !r.at
+      ? t.palmHereUnplaced(code)
+      : r.moved
+        ? t.gpsPlaced(code, acc)
+        : t.gpsTies(code, acc);
+    const apart = this.i18n.n(fix.apartM ?? 0, 0);
+    const how = fix.replaced
+      ? t.fixReplaced(apart)
+      : fix.fixes > 1
+        ? t.fixAveraged(fix.fixes, apart)
+        : '';
+    const rough = fix.accuracyM > ROUGH_FIX_M ? t.fixRough : '';
+    this.message.set([said, how, rough].filter(Boolean).join(' '));
   }
 
   /** The armed palm or game, where the phone stands. */
@@ -1561,7 +1792,9 @@ export class PlanScreen {
     this.locating.set(true);
     this.message.set(t.locating);
     try {
-      return await takeGpsFix();
+      return await takeGpsFix(20, (n, acc) =>
+        this.message.set(t.listening(n, this.i18n.n(acc, 0))),
+      );
     } catch (e) {
       this.message.set(t.gpsFailed[e as GpsFailure] ?? t.gpsFailed.unavailable);
       return null;

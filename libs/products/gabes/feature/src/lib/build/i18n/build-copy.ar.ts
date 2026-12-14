@@ -287,6 +287,12 @@ export const BUILD_AR: BuildCopy = {
       zipline: 'خط انزلاق',
       bridge: 'جسر',
       net: 'شبكة',
+      'plank-steps': 'خطوات معلّقة',
+      'hanging-beams': 'عوارض معلّقة',
+      'hanging-logs': 'جذوع معلّقة',
+      barrel: 'برميل',
+      stairs: 'درج',
+      'trunk-guard': 'واقي الجذع',
       ladder: 'سلّم',
       pole: 'عمود',
       'ground-anchor': 'مرساة أرضية',
@@ -1603,6 +1609,45 @@ export const BUILD_AR: BuildCopy = {
       'أعطِ المساعدين حسابًا خاصًا بدور «فريق البناء»: يسجّلون القراءات والصبّات والفحوص وفحوص الصيانة وحركات المخزون؛ وتبقى لك الاعتمادات والتسليم والتصاريح والخطط.',
     crewAccounts: 'حسابات الموظفين',
   },
+  attach: {
+    title: 'طريقة التثبيت',
+    none: 'لم يُسجّل بعد: أضف كل تثبيت عند تركيبه.',
+    add: '+ تثبيت',
+    remove: 'احذف هذا التثبيت',
+    palm: 'على',
+    ground: 'الأرض',
+    method: 'الطريقة',
+    methods: {
+      'cable-wrap': 'كابل حول الجذع',
+      sling: 'حمّالة دائرية حول الجذع',
+      'clamp-bolts': 'عارضتان مشدودتان بقضبان ملولبة',
+      'knee-braces': 'دعامات مائلة تحت المنصة',
+      'ground-footing': 'قاعدة في الأرض',
+      other: 'أخرى',
+    },
+    methodHints: {
+      'cable-wrap':
+        'كابل حول الجذع، مغلق بمشابك أو شاكل، فوق باتنات حوله كله حتى لا يجرحه.',
+      sling: 'حمّالة دائرية حول الجذع فوق باتنات، مع شاكل إلى الكابل.',
+      'clamp-bolts':
+        'عارضتان خشبيتان على جانبي الجذع تشدّهما قضبان ملولبة بجانبه: لا ثقب في النخلة.',
+      'knee-braces':
+        'دعامات من طوق الجذع إلى حافة المنصة، تنقل وزنها إلى الجذع.',
+      'ground-footing':
+        'عمود أو قاعدة درج على أساس في الأرض: انظر صبّته في الملف.',
+      other: 'اكتب ما هو في الملاحظة.',
+    },
+    height: 'الارتفاع عن الأرض',
+    heightHint: 'مكان التثبيت على الجذع.',
+    at: (m: string) => `على ${m} م`,
+    hardware: 'القطع',
+    hardwareHint: '4 مشابك، كشتبان، شدّاد، شاكل',
+    battens: 'باتنات حوله كله تحته',
+    battensShort: 'فوق باتنات',
+    noBattens:
+      'لا باتنات مسجّلة تحت هذا الطوق: الكابل أو الحمّالة مباشرة على الجذع يجرحه.',
+    note: 'ملاحظة',
+  },
   ar: {
     heightLead:
       'ارتفاع الهاتف عن الأرض بواسطة ARCore: صوّب نحو الأرض وثبّتها، ثم أمسك الهاتف حيث تريد الارتفاع. دقته بضعة سنتيمترات.',
@@ -1783,6 +1828,47 @@ export const BUILD_AR: BuildCopy = {
     undo: 'تراجع',
     deleted: (code: string) => `حُذف ${code}.`,
     restored: 'أُعيد.',
+    listening: (n: number, acc: string) =>
+      `الاستماع إلى GPS… ${n} قراءات، الأخيرة ± ${acc} م. ابقَ ثابتًا.`,
+    fixQuality: (acc: string, n: number) => `± ${acc} م من ${n} قياس`,
+    fixAgain:
+      'منحرف؟ عُد إليه لاحقًا (ساعة أخرى، أقمار أخرى) واحفظ موقعه من جديد: تُحسب القياسات بالمتوسط.',
+    fixAveraged: (n: number, apart: string) =>
+      `حُسب المتوسط مع القياسات السابقة (${n} إجمالًا؛ هذا كان على بعد ${apart} م).`,
+    fixReplaced: (apart: string) =>
+      `كان على بعد ${apart} م من القياس السابق، أبعد من أن يُحسب متوسطه: الجديد حلّ محله.`,
+    fixRough:
+      'قياس تقريبي: ابتعد عن سعف النخيل إلى سماء مكشوفة، انتظر دقيقة، واحفظه من جديد.',
+    offGpsTitle: 'بعيدة عن موقعها في GPS:',
+    offGpsHint:
+      'اضغط على واحد لتتحقق منه: احفظ موقعه من جديد وأنت عنده، أو اسحبه إلى مكانه الحقيقي.',
+    deletePalm: 'احذف هذه النخلة',
+    deletePalmQ: (code: string) =>
+      `حذف ${code}؟ تبقى قياساتها واختباراتها في السجل.`,
+    deletePalmUsedQ: (code: string, codes: string) =>
+      `حذف ${code}؟ تُزال من ${codes}؛ وتبقى قياساتها واختباراتها في السجل.`,
+    palmDeleted: (code: string) => `حُذفت ${code}.`,
+    palmDeletedFrom: (code: string, n: number) =>
+      `حُذفت ${code} وأُزيلت من ${n} عنصر.`,
+    palmHandedOver: (code: string) =>
+      `${code} تحمل عنصرًا مسلّمًا: لا يمكن حذفها.`,
+    area: (m2: string) => `${m2} م² في الداخل`,
+    wouldEnclose: (m2: string) => `لو أُغلق لأحاط بـ ${m2} م².`,
+    closeFence: 'مغلق: يعود السياج إلى بدايته',
+    fenceClosed: (code: string) => `أُغلق ${code}.`,
+    fenceOpened: (code: string) => `تُرك ${code} مفتوحًا.`,
+    fenceFor: 'يرافق',
+    fenceForNone: 'لا عنصر',
+    continueFence: 'واصل السياج',
+    fenceDone: 'تم',
+    cornersHint: 'اضغط على زاوية في الخريطة لتغييرها، أو اسحبها.',
+    cornerN: (n: number) => `الزاوية ${n}`,
+    cornerHint: 'اسحبها على الخريطة، أو:',
+    cornerToGps: 'ضعها حيث أقف',
+    cornerSplit: 'أضف زاوية بعدها',
+    cornerRemove: 'أزلها',
+    cornerMoved: (n: number, acc: string) =>
+      `نُقلت الزاوية ${n} إلى حيث تقف (± ${acc} م).`,
     delete: 'احذف هذه اللعبة',
     cannotDelete: 'سُلّمت: لم يعد ممكنًا حذفها.',
     nudge: 'حرّك 50 سم',

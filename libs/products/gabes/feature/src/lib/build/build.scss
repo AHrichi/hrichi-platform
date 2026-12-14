@@ -305,3 +305,9 @@ fieldset.panel {
   gap: var(--space-2);
   align-items: end;
 }
+
+// A destructive button: red, so it isn't pressed by habit.
+button.danger[ahButton] {
+  background: var(--color-danger-default);
+  border-color: var(--color-danger-default);
+}

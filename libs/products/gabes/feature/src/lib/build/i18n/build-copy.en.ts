@@ -1,5 +1,6 @@
 import type {
   AdviceOption,
+  AttachMethod,
   BuildEventKind,
   BuildTask,
   CableProblem,
@@ -320,6 +321,12 @@ export const BUILD_EN = {
       zipline: 'Zip line',
       bridge: 'Bridge',
       net: 'Net',
+      'plank-steps': 'Suspended steps',
+      'hanging-beams': 'Hanging beams',
+      'hanging-logs': 'Hanging logs',
+      barrel: 'Barrel',
+      stairs: 'Stairs',
+      'trunk-guard': 'Trunk guard',
       ladder: 'Ladder',
       pole: 'Pole',
       'ground-anchor': 'Ground anchor',
@@ -1664,6 +1671,46 @@ export const BUILD_EN = {
       'Give helpers their own account with the “Building crew” role: they record readings, pours, inspections, upkeep checks and stock movements; you keep sign-offs, handover, permits and plans.',
     crewAccounts: 'Staff accounts',
   },
+  attach: {
+    title: 'How it is fixed',
+    none: 'Not recorded yet: add each fixing as it is built.',
+    add: '+ Fixing',
+    remove: 'Delete this fixing',
+    palm: 'On',
+    ground: 'The ground',
+    method: 'How',
+    methods: {
+      'cable-wrap': 'Cable round the trunk',
+      sling: 'Round sling round the trunk',
+      'clamp-bolts': 'Two bearers clamped by threaded rods',
+      'knee-braces': 'Knee braces under the platform',
+      'ground-footing': 'Footing in the ground',
+      other: 'Other',
+    } satisfies Record<AttachMethod, string>,
+    methodHints: {
+      'cable-wrap':
+        'A wire rope round the trunk, closed by clips or a shackle, over battens all round so it never cuts in.',
+      sling:
+        'An endless round sling round the trunk, over battens, with a shackle to the cable.',
+      'clamp-bolts':
+        'Two timber bearers either side of the trunk, pulled together by threaded rods beside it: nothing drilled into the palm.',
+      'knee-braces':
+        'Struts from the trunk clamp up to the platform’s edge, taking its weight back to the trunk.',
+      'ground-footing':
+        'A post or stair foot on a footing in the ground: see its pour in the file.',
+      other: 'Write what it is in the note.',
+    } satisfies Record<AttachMethod, string>,
+    height: 'Height above the ground',
+    heightHint: 'Where the fixing sits on the trunk.',
+    at: (m: string) => `at ${m} m`,
+    hardware: 'Hardware',
+    hardwareHint: '4 clips, thimble, turnbuckle, shackle',
+    battens: 'Battens all round under it',
+    battensShort: 'over battens',
+    noBattens:
+      'No battens noted under this wrap: a cable or sling straight on the trunk cuts into it.',
+    note: 'Note',
+  },
   ar: {
     heightLead:
       'How high the phone is above the floor, with ARCore: aim at the floor and set it, then hold the phone where you need the height. Good to a few centimetres.',
@@ -1843,6 +1890,49 @@ export const BUILD_EN = {
     undo: 'Undo',
     deleted: (code: string) => `${code} deleted.`,
     restored: 'Brought back.',
+    listening: (n: number, acc: string) =>
+      `Listening to the GPS… ${n} readings, last ± ${acc} m. Stand still.`,
+    fixQuality: (acc: string, n: number) =>
+      n > 1 ? `± ${acc} m from ${n} fixes` : `± ${acc} m from ${n} fix`,
+    fixAgain:
+      'Off? Stand at it again later (another hour, other satellites) and save its position again: the fixes are averaged.',
+    fixAveraged: (n: number, apart: string) =>
+      `Averaged with the earlier fixes (${n} in all; this one was ${apart} m away).`,
+    fixReplaced: (apart: string) =>
+      `It was ${apart} m from the earlier fix, too far to average: the new one replaced it.`,
+    fixRough:
+      'Rough fix: move out from under the palm crowns into open sky, wait a minute, and save it again.',
+    offGpsTitle: 'Far from their GPS position:',
+    offGpsHint:
+      'Tap one to check it: save its GPS position again standing at it, or drag it where it really stands.',
+    deletePalm: 'Delete this palm',
+    deletePalmQ: (code: string) =>
+      `Delete ${code}? Its measurements and tests stay in the history.`,
+    deletePalmUsedQ: (code: string, codes: string) =>
+      `Delete ${code}? It is taken off ${codes}; its measurements and tests stay in the history.`,
+    palmDeleted: (code: string) => `${code} deleted.`,
+    palmDeletedFrom: (code: string, n: number) =>
+      `${code} deleted and taken off ${n} element(s).`,
+    palmHandedOver: (code: string) =>
+      `${code} carries an element that is handed over: it can’t be deleted.`,
+    area: (m2: string) => `${m2} m² inside`,
+    wouldEnclose: (m2: string) => `Closed, it would take in ${m2} m².`,
+    closeFence: 'Closed: the fence comes back to its start',
+    fenceClosed: (code: string) => `${code} closed.`,
+    fenceOpened: (code: string) => `${code} left open.`,
+    fenceFor: 'Goes with',
+    fenceForNone: 'No element',
+    continueFence: 'Continue the fence',
+    fenceDone: 'Done',
+    cornersHint:
+      'Tap a corner on the map to change it, or drag it where it goes.',
+    cornerN: (n: number) => `Corner ${n}`,
+    cornerHint: 'drag it on the map, or:',
+    cornerToGps: 'Move it where I stand',
+    cornerSplit: 'Add a corner after it',
+    cornerRemove: 'Remove it',
+    cornerMoved: (n: number, acc: string) =>
+      `Corner ${n} moved where you stand (± ${acc} m).`,
     delete: 'Delete this game',
     cannotDelete: 'Handed over: it can no longer be deleted.',
     nudge: 'Move by 50 cm',

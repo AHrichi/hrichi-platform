@@ -297,6 +297,9 @@
           </table>
         </details>
       }
+      @if (!isSite(el)) {
+        <ga-attach-panel [element]="el" />
+      }
       @if (!isSite(el) && stageIndex(el.stage) >= 2) {
         <ga-inspection-panel [element]="el" />
         <ga-upkeep-panel [element]="el" />

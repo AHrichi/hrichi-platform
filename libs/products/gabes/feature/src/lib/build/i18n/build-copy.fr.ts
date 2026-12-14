@@ -304,6 +304,12 @@ export const BUILD_FR: BuildCopy = {
       zipline: 'Tyrolienne',
       bridge: 'Pont',
       net: 'Filet',
+      'plank-steps': 'Pas suspendus',
+      'hanging-beams': 'Poutres suspendues',
+      'hanging-logs': 'Rondins suspendus',
+      barrel: 'Tonneau',
+      stairs: 'Escalier',
+      'trunk-guard': 'Protège-tronc',
       ladder: 'Échelle',
       pole: 'Poteau',
       'ground-anchor': 'Ancrage au sol',
@@ -1674,6 +1680,46 @@ export const BUILD_FR: BuildCopy = {
       'Donnez aux aides leur propre compte avec le rôle « Équipe de construction » : ils notent mesures, coulages, inspections, contrôles d’entretien et mouvements de stock ; vous gardez les validations, la remise, les permis et les plans.',
     crewAccounts: 'Comptes du personnel',
   },
+  attach: {
+    title: 'Comment il est fixé',
+    none: 'Pas encore noté : ajoutez chaque fixation à mesure qu’elle est posée.',
+    add: '+ Fixation',
+    remove: 'Supprimer cette fixation',
+    palm: 'Sur',
+    ground: 'Le sol',
+    method: 'Comment',
+    methods: {
+      'cable-wrap': 'Câble autour du tronc',
+      sling: 'Élingue ronde autour du tronc',
+      'clamp-bolts': 'Deux traverses serrées par tiges filetées',
+      'knee-braces': 'Jambes de force sous la plateforme',
+      'ground-footing': 'Massif au sol',
+      other: 'Autre',
+    },
+    methodHints: {
+      'cable-wrap':
+        'Un câble autour du tronc, fermé par serre-câbles ou manille, sur des cales tout autour pour ne jamais l’entailler.',
+      sling:
+        'Une élingue ronde sans fin autour du tronc, sur des cales, avec une manille vers le câble.',
+      'clamp-bolts':
+        'Deux traverses de part et d’autre du tronc, serrées par des tiges filetées à côté : rien n’est percé dans le palmier.',
+      'knee-braces':
+        'Des jambes de force du collier jusqu’au bord de la plateforme, qui reportent son poids sur le tronc.',
+      'ground-footing':
+        'Un poteau ou un pied d’escalier sur un massif : voir son coulage dans le dossier.',
+      other: 'Décrivez-la dans la note.',
+    },
+    height: 'Hauteur au-dessus du sol',
+    heightHint: 'Où la fixation se trouve sur le tronc.',
+    at: (m: string) => `à ${m} m`,
+    hardware: 'Quincaillerie',
+    hardwareHint: '4 serre-câbles, cosse, ridoir, manille',
+    battens: 'Cales tout autour dessous',
+    battensShort: 'sur cales',
+    noBattens:
+      'Aucune cale notée sous cette ceinture : un câble ou une élingue directement sur le tronc l’entaille.',
+    note: 'Note',
+  },
   ar: {
     heightLead:
       'La hauteur du téléphone au-dessus du sol, avec ARCore : visez le sol et fixez-le, puis tenez le téléphone là où il faut la hauteur. Précis à quelques centimètres.',
@@ -1855,6 +1901,48 @@ export const BUILD_FR: BuildCopy = {
     undo: 'Annuler',
     deleted: (code: string) => `${code} supprimé.`,
     restored: 'Rétabli.',
+    listening: (n: number, acc: string) =>
+      `Écoute du GPS… ${n} mesures, dernière ± ${acc} m. Restez immobile.`,
+    fixQuality: (acc: string, n: number) => `± ${acc} m sur ${n} relevé(s)`,
+    fixAgain:
+      'Décalé ? Revenez-y plus tard (une autre heure, d’autres satellites) et enregistrez de nouveau sa position : les relevés sont moyennés.',
+    fixAveraged: (n: number, apart: string) =>
+      `Moyenné avec les relevés précédents (${n} en tout ; celui-ci était à ${apart} m).`,
+    fixReplaced: (apart: string) =>
+      `À ${apart} m du relevé précédent, trop loin pour moyenner : le nouveau le remplace.`,
+    fixRough:
+      'Relevé grossier : sortez de sous les palmes vers le ciel dégagé, attendez une minute et enregistrez de nouveau.',
+    offGpsTitle: 'Loin de leur position GPS :',
+    offGpsHint:
+      'Touchez-en un pour le vérifier : enregistrez de nouveau sa position GPS sur place, ou faites-le glisser à sa vraie place.',
+    deletePalm: 'Supprimer ce palmier',
+    deletePalmQ: (code: string) =>
+      `Supprimer ${code} ? Ses mesures et essais restent dans l’historique.`,
+    deletePalmUsedQ: (code: string, codes: string) =>
+      `Supprimer ${code} ? Il est retiré de ${codes} ; ses mesures et essais restent dans l’historique.`,
+    palmDeleted: (code: string) => `${code} supprimé.`,
+    palmDeletedFrom: (code: string, n: number) =>
+      `${code} supprimé et retiré de ${n} élément(s).`,
+    palmHandedOver: (code: string) =>
+      `${code} porte un élément remis : il ne peut pas être supprimé.`,
+    area: (m2: string) => `${m2} m² à l’intérieur`,
+    wouldEnclose: (m2: string) => `Fermée, elle engloberait ${m2} m².`,
+    closeFence: 'Fermée : la clôture revient à son départ',
+    fenceClosed: (code: string) => `${code} fermée.`,
+    fenceOpened: (code: string) => `${code} laissée ouverte.`,
+    fenceFor: 'Va avec',
+    fenceForNone: 'Aucun élément',
+    continueFence: 'Continuer la clôture',
+    fenceDone: 'Terminé',
+    cornersHint:
+      'Touchez un coin sur la carte pour le modifier, ou faites-le glisser.',
+    cornerN: (n: number) => `Coin ${n}`,
+    cornerHint: 'faites-le glisser sur la carte, ou :',
+    cornerToGps: 'Le placer où je suis',
+    cornerSplit: 'Ajouter un coin après',
+    cornerRemove: 'Le retirer',
+    cornerMoved: (n: number, acc: string) =>
+      `Coin ${n} placé où vous êtes (± ${acc} m).`,
     delete: 'Supprimer ce jeu',
     cannotDelete: 'Réceptionné : il ne peut plus être supprimé.',
     nudge: 'Déplacer de 50 cm',

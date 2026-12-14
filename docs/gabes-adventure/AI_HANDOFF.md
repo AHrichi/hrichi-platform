@@ -2,7 +2,17 @@
 
 ## 0. Where things stand (2026-12-14)
 
-Working branch: `feat/gabes-handover-upkeep-diary` (ADR-0037, last addendum):
+Working branch: `feat/gabes-palm-delete-fence-gps`, stacked on PR #83's
+branch (ADR-0037, last addendum): palm delete with undo
+(`BuildStore.deletePalm`), fence close/area/link/corner handles
+(`fence.ts`), steadier GPS (`combineReadings`, `mergeFix`, median
+`planGeo`, `offFromGps`), element kinds plank-steps, hanging-beams,
+hanging-logs, barrel, stairs, trunk-guard, and `attachments`
+(`ga-attach-panel`). No migration.
+
+Under it, PR #83:
+
+Branch `feat/gabes-handover-upkeep-diary` (ADR-0037, previous addendum):
 
 - **Element file** `/build/elements/:id/file` (`elementFile`): every record
   of an element on one printable page; "Print or save as PDF" uses the
