@@ -1,16 +1,19 @@
+// Five stages: in a row where they fit, wrapping (3 + 2 on a phone) where
+// they don't, so a long name ("En construction") never runs off the screen.
 .stages {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   gap: var(--space-1);
   min-block-size: 3.5rem;
 }
 
 .stage {
   display: flex;
-  flex-basis: 0;
   flex-direction: column;
   justify-content: center;
-  min-inline-size: 4.5rem;
+  min-inline-size: 0;
   padding: var(--space-2);
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
   background: var(--color-bg-canvas);
 }
