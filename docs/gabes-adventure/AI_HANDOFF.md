@@ -12,7 +12,6 @@ Before this branch: PR #79 (GPS "I'm here" for every element and palm;
 fence, gates, toilets, kitchen, conference room as `SITE_KINDS`) merged
 and deployed by main's CI run 49214243270. Its notes:
 
-
 - Domain: `SITE_KINDS` (fence, main-gate, side-gate, toilet, kitchen,
   meeting-room) and `GAME_KINDS` in `build/models.ts`. Site kinds aren't
   games: no line starts or ends at them (`spotPlaces`), not counted in
