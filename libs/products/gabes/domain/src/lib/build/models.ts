@@ -236,7 +236,14 @@ export type ElementKind =
   | 'ladder'
   | 'pole'
   | 'ground-anchor'
-  | 'other';
+  | 'other'
+  // The site around the course: not games, nothing hangs on them.
+  | 'fence'
+  | 'main-gate'
+  | 'side-gate'
+  | 'toilet'
+  | 'kitchen'
+  | 'meeting-room';
 
 export const ELEMENT_KINDS: readonly ElementKind[] = [
   'tower',
@@ -249,7 +256,32 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'pole',
   'ground-anchor',
   'other',
+  'fence',
+  'main-gate',
+  'side-gate',
+  'toilet',
+  'kitchen',
+  'meeting-room',
 ];
+
+/**
+ * The park's buildings, gates and fence (ADR-0037): drawn on the plan with
+ * the games, but nothing hangs on them, lines don't end at them, and they
+ * aren't counted as games or handed over to the equipment register.
+ */
+export const SITE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
+  'fence',
+  'main-gate',
+  'side-gate',
+  'toilet',
+  'kitchen',
+  'meeting-room',
+]);
+
+/** The games, in the order the tray shows them. */
+export const GAME_KINDS: readonly ElementKind[] = ELEMENT_KINDS.filter(
+  (k) => !SITE_KINDS.has(k),
+);
 
 export type ElementStage =
   'planned' | 'building' | 'built' | 'checked' | 'handed-over';
@@ -296,6 +328,14 @@ export interface CourseElement {
   readonly fromId?: string | null;
   /** The tower or platform a line ends at, after its palms. */
   readonly toId?: string | null;
+  /**
+   * Where the GPS put it (its start, for a line or a fence), standing
+   * there. Like a palm's fix, it also ties the plan to the map.
+   */
+  readonly lat?: number | null;
+  readonly lon?: number | null;
+  /** A fence's corners after its start, in order. */
+  readonly corners?: readonly PlanPoint[];
   readonly plan: readonly PlanLine[];
   readonly note: string;
   readonly photoIds: readonly string[];

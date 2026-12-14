@@ -14,6 +14,7 @@ import {
   type CourseElement,
   deleteElement,
   ELEMENT_KINDS,
+  SITE_KINDS,
   ELEMENT_STAGES,
   type ElementDraft,
   elementDraftOf,
@@ -55,6 +56,11 @@ export class ElementsScreen {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
   protected readonly kinds = ELEMENT_KINDS;
+
+  /** A gate, a toilet or the fence: not a game, never handed over. */
+  protected isSite(e: CourseElement): boolean {
+    return SITE_KINDS.has(e.kind);
+  }
   protected readonly stages = ELEMENT_STAGES;
 
   protected readonly draft = signal<ElementDraft | null>(null);

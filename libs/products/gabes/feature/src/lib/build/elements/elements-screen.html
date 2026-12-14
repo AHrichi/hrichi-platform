@@ -333,7 +333,9 @@
                 {{ e.next(e.stages[n]) }}
               </button>
             }
-            @if (el.stage === 'checked' && blockers(el).length === 0) {
+            @if (
+              el.stage === 'checked' && !isSite(el) && blockers(el).length === 0
+            ) {
               <button ahButton size="sm" type="button" (click)="handOver(el)">
                 {{ e.handover }}
               </button>

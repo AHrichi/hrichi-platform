@@ -26,12 +26,16 @@ import {
   distanceBetween,
   mapTiles,
   nextPalmCode,
-  placeFromFix,
   planGeo,
   tileZoom,
   toLatLon,
   nextCode,
-  ELEMENT_KINDS,
+  addCorner,
+  dropLastCorner,
+  GAME_KINDS,
+  placeByGps,
+  SITE_KINDS,
+  toPlan,
   type ElementKind,
   elementPath,
   fromSighting,
@@ -146,7 +150,8 @@ export class PlanScreen {
   /** The selected thing's less used actions. */
   protected readonly more = signal(false);
 
-  protected readonly kinds = ELEMENT_KINDS;
+  protected readonly gameKinds = GAME_KINDS;
+  protected readonly siteKinds = [...SITE_KINDS];
   protected readonly selected = signal<Ref | null>(null);
   /** Tap mode: the next tap on the map places this. */
   protected readonly placing = signal<Drop | null>(null);
@@ -304,7 +309,9 @@ export class PlanScreen {
   );
   protected readonly gps = computed(() => gpsLayout(this.store.palms()));
   /** How the plan sits on the map: from the saved places, not a drag. */
-  protected readonly geo = computed(() => planGeo(this.store.palms()));
+  protected readonly geo = computed(() =>
+    planGeo(this.store.palms(), this.store.elements()),
+  );
 
   /** OpenStreetMap's tiles under the part of the plan on screen. */
   protected readonly tiles = computed(() => {
@@ -359,7 +366,9 @@ export class PlanScreen {
       const at = elementAt.get(e.id) ?? null;
       const path = elementPath({ ...e, at }, palms, spots);
       if (path.points.length === 0) return [];
-      const line = LINE_KINDS.has(e.kind) && path.points.length > 1;
+      const line =
+        (LINE_KINDS.has(e.kind) || e.kind === 'fence') &&
+        path.points.length > 1;
       return [
         {
           element: e,
@@ -436,6 +445,7 @@ export class PlanScreen {
       element,
       drawn: drawn ?? null,
       line: LINE_KINDS.has(element.kind),
+      fence: element.kind === 'fence',
     };
   });
   /** Where the selected line could go next, nearest first. */
@@ -453,7 +463,7 @@ export class PlanScreen {
   /** The selected line's last point: where the end handle sits. */
   protected readonly lineTip = computed(() => {
     const g = this.selectedGame();
-    return g?.line ? (g.drawn?.points.at(-1) ?? null) : null;
+    return g?.line || g?.fence ? (g.drawn?.points.at(-1) ?? null) : null;
   });
 
   /**
@@ -741,16 +751,25 @@ export class PlanScreen {
     return this.sameDrop(this.placing(), drop);
   }
 
-  /** Puts a palm or a new game on the plan where it was dropped. */
-  private async place(drop: Drop, point: PlanPoint): Promise<void> {
+  /**
+   * Puts a palm or a new game on the plan where it was dropped. A GPS
+   * place is kept as it is (it isn't moved off what's there) and saved
+   * with its fix.
+   */
+  private async place(
+    drop: Drop,
+    point: PlanPoint,
+    fix: { lat: number; lon: number } | null = null,
+  ): Promise<void> {
     this.placing.set(null);
     const at = roundPoint(point);
+    const keep = !!fix;
     if (drop.type === 'new-palm') {
-      const clear = this.clearOf(at, null);
+      const clear = keep ? at : this.clearOf(at, null);
       const palm = blankPalm(
         crypto.randomUUID(),
         nextPalmCode(this.store.palms()),
-        { at: clear },
+        { at: clear, lat: fix?.lat ?? null, lon: fix?.lon ?? null },
       );
       await this.store.record('palm.saved', palm);
       this.selected.set({ type: 'palm', id: palm.id });
@@ -762,26 +781,35 @@ export class PlanScreen {
     if (drop.type === 'palm') {
       const palm = this.store.state().palms.get(drop.id);
       if (!palm) return;
-      const clear = this.clearOf(at, palm.id);
-      await this.store.record('palm.saved', { ...palm, at: clear });
+      const clear = keep ? at : this.clearOf(at, palm.id);
+      await this.store.record('palm.saved', {
+        ...palm,
+        at: clear,
+        ...(fix ? { lat: fix.lat, lon: fix.lon } : {}),
+      });
       this.selected.set({ type: 'palm', id: palm.id });
       this.message.set(this.i18n.t().plan.moved + this.shifted(at, clear));
       return;
     }
     const kind = drop.kind;
-    const palm = nearest(at, this.palms(), SNAP_M)?.palm ?? null;
-    const tower = nearest(
-      at,
-      [...this.spots()].map(([id, p]) => ({ id, at: p })),
-      SNAP_M,
-    );
+    const site = SITE_KINDS.has(kind);
+    const palm = site
+      ? null
+      : (nearest(at, this.palms(), SNAP_M)?.palm ?? null);
+    const tower = site
+      ? null
+      : nearest(
+          at,
+          [...this.spots()].map(([id, p]) => ({ id, at: p })),
+          SNAP_M,
+        );
     const line = LINE_KINDS.has(kind);
     // A line starts at the palm or tower it's dropped on; a platform goes
     // round the palm it's dropped on.
     const onPalm = palm && (line || kind === 'platform');
     const free = !onPalm && !(line && tower);
     // Anything standing on its own keeps clear of what's already there.
-    const spot = free ? this.clearOf(at, null) : at;
+    const spot = free && !keep ? this.clearOf(at, null) : at;
     const element: CourseElement = {
       id: crypto.randomUUID(),
       code: nextCode(kind, this.store.elements()),
@@ -793,14 +821,17 @@ export class PlanScreen {
       at: free ? spot : null,
       fromId: !onPalm && line && tower ? tower.id : null,
       toId: null,
+      ...(fix && free ? { lat: fix.lat, lon: fix.lon } : {}),
+      ...(kind === 'fence' ? { corners: [] } : {}),
       plan: [],
       note: '',
       photoIds: [],
     };
     await this.store.record('element.saved', element);
     this.selected.set({ type: 'element', id: element.id });
-    // A new line goes on to its end palm: the next palm tapped.
-    this.connecting.set(line);
+    // A new line goes on to its end palm: the next palm tapped; a new
+    // fence to its corners.
+    this.connecting.set(line || kind === 'fence');
     this.message.set(
       this.i18n.t().plan.created(element.code) +
         (free ? this.shifted(at, spot) : ''),
@@ -892,6 +923,10 @@ export class PlanScreen {
     if (this.endDrag === event.pointerId) {
       this.endDrag = null;
       const here = this.toPlan(event.clientX, event.clientY);
+      if (this.selectedGame()?.fence) {
+        if (here) await this.cornerAt(here);
+        return;
+      }
       const target = here ? this.endNear(here) : null;
       if (target) await this.connectTo(target);
       else {
@@ -905,7 +940,15 @@ export class PlanScreen {
     if (m && m.pointerId === event.pointerId) {
       this.move.set(null);
       if (m.moved) await this.commitMove(m);
-      else await this.tap(m.ref);
+      else if (
+        this.connecting() &&
+        this.selectedGame()?.fence &&
+        m.ref.id === this.selectedGame()?.element.id
+      ) {
+        // A tap on the fence being drawn: a corner there, not a selection.
+        const here = this.toPlan(event.clientX, event.clientY);
+        if (here) await this.cornerAt(here);
+      } else await this.tap(m.ref);
       return;
     }
     if (!this.pointers.has(event.pointerId)) return;
@@ -923,7 +966,9 @@ export class PlanScreen {
     if (!still || !here) return;
     const armed = this.placing();
     if (armed) await this.place(armed, here);
-    else if (!this.connecting()) {
+    else if (this.connecting() && this.selectedGame()?.fence) {
+      await this.cornerAt(here);
+    } else if (!this.connecting()) {
       this.selected.set(null);
       if (this.isPhone()) this.sheetOpen.set(false);
     }
@@ -1053,7 +1098,9 @@ export class PlanScreen {
           await this.store.record('element.saved', { ...other, at });
         }
       }
-      await this.store.record('element.saved', { ...element, at });
+      const geo = this.geo();
+      const fix = element.lat != null && geo ? toLatLon(geo, at) : undefined;
+      await this.store.record('element.saved', { ...element, at, ...fix });
     }
     this.selected.set(m.ref);
     this.message.set(this.i18n.t().plan.moved + this.shifted(want, at));
@@ -1137,6 +1184,11 @@ export class PlanScreen {
       return;
     }
     const game = this.selectedGame();
+    if (this.connecting() && game?.fence && spot) {
+      // A fence corner on a palm or a gate: where it stands.
+      await this.cornerAt(spot);
+      return;
+    }
     const target = this.store.state().elements.get(ref.id);
     const endsThere =
       ref.type === 'palm' || (!!target && !LINE_KINDS.has(target.kind));
@@ -1177,6 +1229,7 @@ export class PlanScreen {
         palmIds: game.line ? [] : game.element.palmIds,
         fromId: null,
         toId: null,
+        ...(game.fence ? { corners: [] } : {}),
       });
     }
     this.selected.set(null);
@@ -1186,7 +1239,13 @@ export class PlanScreen {
   protected async palmHere(): Promise<void> {
     const fix = await this.fix();
     if (!fix) return;
-    const at = placeFromFix(this.store.palms(), fix);
+    const at = placeByGps(
+      '',
+      fix,
+      this.store.palms(),
+      this.store.elements(),
+      null,
+    ).at;
     const palm = blankPalm(
       crypto.randomUUID(),
       nextPalmCode(this.store.palms()),
@@ -1209,16 +1268,139 @@ export class PlanScreen {
     if (!palm) return;
     const fix = await this.fix();
     if (!fix) return;
-    const at = palm.at ?? placeFromFix(this.store.palms(), fix);
+    const r = placeByGps(
+      palm.id,
+      fix,
+      this.store.palms(),
+      this.store.elements(),
+      palm.at ?? null,
+    );
     await this.store.record('palm.saved', {
       ...palm,
       lat: fix.lat,
       lon: fix.lon,
-      at,
+      at: r.at,
     });
-    this.message.set(
-      this.i18n.t().plan.pinned(palm.code, this.i18n.n(fix.accuracyM, 0)),
+    this.gpsSaid(palm.code, r, fix.accuracyM);
+  }
+
+  /**
+   * The selected element where the phone stands: a tower or a toilet
+   * itself, a line's or a fence's start.
+   */
+  protected async elementHere(): Promise<void> {
+    const game = this.selectedGame();
+    if (!game) return;
+    const fix = await this.fix();
+    if (!fix) return;
+    const e = this.store.state().elements.get(game.element.id);
+    if (!e) return;
+    const current = this.elementAt().get(e.id) ?? null;
+    const r = placeByGps(
+      e.id,
+      fix,
+      this.store.palms(),
+      this.store.elements(),
+      current,
     );
+    if (!r.at) {
+      this.message.set(this.i18n.t().plan.gpsNeedsTie);
+      return;
+    }
+    // Lines that started where it stood come along.
+    if (current && r.moved && !LINE_KINDS.has(e.kind)) {
+      for (const other of this.store.elements()) {
+        if (
+          other.id !== e.id &&
+          other.at &&
+          distanceBetween(other.at, current) < 0.3
+        ) {
+          await this.store.record('element.saved', { ...other, at: r.at });
+        }
+      }
+    }
+    await this.store.record('element.saved', {
+      ...e,
+      at: r.at,
+      lat: fix.lat,
+      lon: fix.lon,
+      // Its start is now its own point, not the tower it hung from.
+      fromId: null,
+    });
+    this.gpsSaid(e.code, r, fix.accuracyM);
+  }
+
+  private gpsSaid(
+    code: string,
+    r: { at: PlanPoint | null; moved: boolean },
+    accuracyM: number,
+  ): void {
+    // Show where it went: on a big site that can be off screen.
+    if (r.moved) this.view.set(null);
+    const t = this.i18n.t().plan;
+    const acc = this.i18n.n(accuracyM, 0);
+    this.message.set(
+      !r.at
+        ? t.palmHereUnplaced(code)
+        : r.moved
+          ? t.gpsPlaced(code, acc)
+          : t.gpsTies(code, acc),
+    );
+  }
+
+  /** The armed palm or game, where the phone stands. */
+  protected async placeArmedByGps(): Promise<void> {
+    const drop = this.placing();
+    if (!drop) return;
+    const fix = await this.fix();
+    if (!fix) return;
+    const self = drop.type === 'palm' ? drop.id : '';
+    const r = placeByGps(
+      self,
+      fix,
+      this.store.palms(),
+      this.store.elements(),
+      null,
+    );
+    if (!r.at) {
+      this.message.set(this.i18n.t().plan.gpsNeedsTie);
+      return;
+    }
+    this.view.set(null);
+    await this.place(drop, r.at, fix);
+  }
+
+  /** One more corner on the selected fence. */
+  private async cornerAt(p: PlanPoint): Promise<void> {
+    const game = this.selectedGame();
+    if (!game?.fence) return;
+    const e = this.store.state().elements.get(game.element.id);
+    if (!e) return;
+    // The view holds still while the fence is drawn, so the next tap lands
+    // where it's aimed.
+    this.freeze();
+    const next = e.at ? addCorner(e, p) : { ...e, at: roundPoint(p) };
+    await this.store.record('element.saved', next);
+    this.cursor.set(null);
+    this.message.set(
+      this.i18n.t().plan.cornerAdded(e.code, (next.corners?.length ?? 0) + 1),
+    );
+  }
+
+  /** A fence corner where the phone stands. */
+  protected async cornerHere(): Promise<void> {
+    const fix = await this.fix();
+    if (!fix) return;
+    const geo = this.geo();
+    if (!geo) {
+      this.message.set(this.i18n.t().plan.gpsNeedsTie);
+      return;
+    }
+    await this.cornerAt(toPlan(geo, fix));
+  }
+
+  protected async removeCorner(e: CourseElement): Promise<void> {
+    await this.store.record('element.saved', dropLastCorner(e));
   }
 
   private async fix(): Promise<{

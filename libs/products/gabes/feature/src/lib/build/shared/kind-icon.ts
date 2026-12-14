@@ -26,6 +26,17 @@ export const KIND_ICONS: Readonly<Record<ElementKind, string>> = {
   'ground-anchor': 'M12 2v12M7 9l5 5 5-5M3 17h18M6 20l2-3M11 20l2-3M16 20l2-3',
   other:
     'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+  fence:
+    'M3 21V8l2-2.5L7 8v13M10 21V8l2-2.5L14 8v13M17 21V8l2-2.5L21 8v13M2 11h20M2 17h20',
+  'main-gate':
+    'M3 21V11a9 9 0 0 1 18 0v10M12 4v17M2 21h20M9.5 14v2.5M14.5 14v2.5',
+  'side-gate': 'M6 21V3h12v18M3 21h18M15 11.5v1.5',
+  toilet:
+    'M5 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 9h4v6H8v6H6v-6H5zM17 9l2.5 7h-5zM16 16v5M18 16v5M12 3v18',
+  kitchen:
+    'M4 11h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM2 11h20M9 3c-1.2 2 1.2 3 0 5.5M14 3c-1.2 2 1.2 3 0 5.5',
+  'meeting-room':
+    'M3 14h18M6 14v7M18 14v7M3 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
 };
 
 /** A palm seen from the side: fronds over a trunk. */
