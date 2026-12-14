@@ -91,6 +91,15 @@
       </div>
     </form>
   } @else if (limits(); as l) {
+    @if (task() === 'concrete') {
+      <p class="see-also">
+        <a
+          routerLink="/build/tests"
+          [queryParams]="{ test: 'test-temperature' }"
+          >{{ i18n.t().tests.links.temperature }}</a
+        >
+      </p>
+    }
     @if (effective().fromNorms) {
       <p class="rule">{{ w.fromNorms }}</p>
     }

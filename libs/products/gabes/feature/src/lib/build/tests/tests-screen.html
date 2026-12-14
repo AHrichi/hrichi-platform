@@ -1,0 +1,259 @@
+@let t = i18n.t();
+@let x = t.tests;
+@let lang = i18n.lang();
+<h1>{{ x.title }}</h1>
+<p class="lead">{{ x.lead }}</p>
+
+<ah-segmented-control
+  [options]="tabs()"
+  [value]="tab()"
+  (valueChange)="tab.set($event)"
+  [label]="x.title"
+/>
+
+@switch (tab()) {
+  @case ('library') {
+    <p class="muted">{{ x.libraryLead }}</p>
+    <div class="tests">
+      @for (c of tests; track c.id) {
+        <details class="test" [id]="c.id" [open]="open() === c.id">
+          <summary>
+            <span class="name">{{ c.title[lang] }}</span>
+            @if (c.norm) {
+              <span class="norm">{{ c.norm }}</span>
+            }
+          </summary>
+          <p>{{ c.tells[lang] }}</p>
+          <h3>{{ x.kit }}</h3>
+          <p>{{ c.kit[lang] }}</p>
+          <h3>{{ x.how }}</h3>
+          <ol class="howto-steps">
+            @for (s of c.steps; track $index) {
+              <li>{{ s[lang] }}</li>
+            }
+          </ol>
+          <h3>{{ x.read }}</h3>
+          <p class="rule">{{ c.read[lang] }}</p>
+          <nav class="links" [attr.aria-label]="x.related">
+            @if (c.tool; as tool) {
+              <button ahButton type="button" (click)="tab.set(tool)">
+                {{ x.openTool(x.tabs[tool]) }}
+              </button>
+            }
+            @for (l of c.links; track $index) {
+              @let to = linkPath(l);
+              <a class="chip" [routerLink]="to.path" [queryParams]="to.query"
+                >{{ linkLabel(l) }} →</a
+              >
+            }
+          </nav>
+        </details>
+      }
+    </div>
+  }
+
+  @case ('slump') {
+    <section class="panel" [attr.aria-label]="x.tabs.slump">
+      @if (cardFor('slump'); as c) {
+        <button type="button" class="howlink" (click)="showCard(c.id)">
+          {{ x.howToTest(c.title[lang]) }}
+        </button>
+      }
+      <div class="grid">
+        <ah-number-field
+          [label]="x.slumpMm"
+          unit="mm"
+          [errorText]="t.calc.notANumber"
+          [value]="slumpMm()"
+          (valueChange)="slumpMm.set($event)"
+        />
+        <label class="field">
+          <span>{{ x.slumpTarget }}</span>
+          <select
+            [value]="slumpTarget()"
+            (change)="slumpTarget.set($any($event.target).value)"
+          >
+            <option value="">{{ x.fromDesign }}</option>
+            @for (s of slumpClasses; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (slump(); as r) {
+        @switch (r.kind) {
+          @case ('class') {
+            <p
+              class="result big"
+              role="status"
+              [attr.data-tone]="
+                slumpTarget() === ''
+                  ? null
+                  : slumpTarget() === r.cls
+                    ? 'ok'
+                    : 'bad'
+              "
+            >
+              {{ x.slumpIs(r.cls) }}
+              @if (slumpTarget() !== '') {
+                ·
+                {{ slumpTarget() === r.cls ? x.asAsked : x.notAsked }}
+              }
+            </p>
+          }
+          @case ('between') {
+            <p class="result big" role="status">{{ x.between(r.below) }}</p>
+          }
+          @case ('too-stiff') {
+            <p class="result big" role="status">{{ x.tooStiff }}</p>
+          }
+        }
+        <p class="muted">{{ x.slumpWater }}</p>
+      }
+    </section>
+  }
+
+  @case ('strength') {
+    <section class="panel" [attr.aria-label]="x.tabs.strength">
+      @if (cardFor('strength'); as c) {
+        <button type="button" class="howlink" (click)="showCard(c.id)">
+          {{ x.howToTest(c.title[lang]) }}
+        </button>
+      }
+      <ah-segmented-control
+        [options]="specimenOptions()"
+        [value]="specimen()"
+        (valueChange)="specimen.set($event)"
+        [label]="x.specimen"
+      />
+      <div class="grid">
+        <label class="field">
+          <span>{{ x.strengthClass }}</span>
+          <select
+            [value]="className()"
+            (change)="className.set($any($event.target).value)"
+          >
+            <option value="">{{ x.fromDesign }}</option>
+            @for (c of classes; track c.name) {
+              <option [value]="c.name">{{ c.name }}</option>
+            }
+          </select>
+        </label>
+        <ah-number-field
+          [label]="x.age"
+          [unit]="x.days"
+          [errorText]="t.calc.notANumber"
+          [value]="ageDays()"
+          (valueChange)="ageDays.set($event)"
+        />
+      </div>
+      <label class="field">
+        <span>{{ x.loads }}</span>
+        <textarea
+          rows="3"
+          inputmode="decimal"
+          [value]="loads()"
+          (input)="loads.set($any($event.target).value)"
+          [attr.placeholder]="x.loadsHint"
+        ></textarea>
+      </label>
+      @if (strengths().length > 0) {
+        <ul class="facts">
+          @for (s of strengths(); track $index) {
+            <li>
+              {{ x.specimenN($index + 1) }}:
+              <bdi
+                ><strong>{{ i18n.n(s, 1) }} MPa</strong></bdi
+              >
+            </li>
+          }
+        </ul>
+      }
+      @if (verdict(); as v) {
+        @let tone = v.meanOk && v.eachOk ? 'ok' : 'bad';
+        <p class="result verdict" role="status" [attr.data-tone]="tone">
+          {{ x.mean(i18n.n(v.mean, 1), i18n.n(v.fck, 0)) }}
+        </p>
+        <ul class="checks-list">
+          <li [attr.data-ok]="v.meanOk">
+            {{ x.meanRule(i18n.n(v.fck + 4, 0)) }}
+          </li>
+          <li [attr.data-ok]="v.eachOk">
+            {{ x.eachRule(i18n.n(v.fck - 4, 0), i18n.n(v.lowest, 1)) }}
+          </li>
+        </ul>
+        @if (!v.enough) {
+          <p class="rule">{{ x.needThree }}</p>
+        }
+        @if ((ageDays() ?? 28) < 28) {
+          <p class="rule">{{ x.early }}</p>
+        }
+        @if (!(v.meanOk && v.eachOk)) {
+          <p class="problem" role="alert">{{ x.fail }}</p>
+        }
+      } @else if (strengths().length > 0) {
+        <p class="muted">{{ x.pickClass }}</p>
+      }
+    </section>
+  }
+
+  @case ('moisture') {
+    <section class="panel" [attr.aria-label]="x.tabs.moisture">
+      @let card =
+        material() === 'timber' ? 'test-timber-moisture' : 'test-sand-moisture';
+      <button type="button" class="howlink" (click)="showCard(card)">
+        {{ x.howToTest(x.materials[material()]) }}
+      </button>
+      <ah-segmented-control
+        [options]="materialOptions()"
+        [value]="material()"
+        (valueChange)="material.set($event)"
+        [label]="x.material"
+      />
+      <div class="grid">
+        <ah-number-field
+          [label]="x.pan"
+          unit="g"
+          [hint]="x.panHint"
+          [errorText]="t.calc.notANumber"
+          [value]="pan()"
+          (valueChange)="pan.set($event)"
+        />
+        <ah-number-field
+          [label]="x.wet"
+          unit="g"
+          [errorText]="t.calc.notANumber"
+          [value]="wet()"
+          (valueChange)="wet.set($event)"
+        />
+        <ah-number-field
+          [label]="x.dry"
+          unit="g"
+          [errorText]="t.calc.notANumber"
+          [value]="dry()"
+          (valueChange)="dry.set($event)"
+        />
+      </div>
+      <p class="formula">{{ x.moistureFormula }}</p>
+      @if (moisture(); as m) {
+        <p class="result big" role="status">
+          {{ x.moistureIs(i18n.n(m, 1)) }}
+        </p>
+        @switch (material()) {
+          @case ('sand') {
+            <div class="actions">
+              <button ahButton type="button" (click)="useMoisture()">
+                {{ x.useInMix }}
+              </button>
+            </div>
+          }
+          @case ('timber') {
+            <p class="rule">{{ x.timberLimit }}</p>
+          }
+        }
+      } @else if (wet() !== null && dry() !== null) {
+        <p class="problem" role="alert">{{ x.moistureBad }}</p>
+      }
+    </section>
+  }
+}

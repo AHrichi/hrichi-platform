@@ -1,3 +1,4 @@
+import { waterInSand } from './concrete-tests';
 /**
  * The workshop calculators (ADR-0037). Each one shows its formula; every
  * strength, limit and factor is typed by the owner from a datasheet or
@@ -202,6 +203,8 @@ export interface ConcreteInputs {
   readonly bagKg: number;
   /** Extra for spills and uneven holes, %. */
   readonly extraPercent: number;
+  /** Water in the sand, % of its dry weight (Tests). Absent: dry sand. */
+  readonly sandMoisturePercent?: number;
 }
 
 export interface ConcreteResult {
@@ -210,7 +213,12 @@ export interface ConcreteResult {
   readonly bags: number;
   readonly sandM3: number;
   readonly gravelM3: number;
+  /** Water for the cement's ratio, L. */
   readonly waterL: number;
+  /** What the damp sand already brings, L. */
+  readonly sandWaterL: number;
+  /** What to pour in: the ratio's water less the sand's, L. */
+  readonly addWaterL: number;
 }
 
 /** Dry materials take about this much more room than the wet concrete. */
@@ -236,13 +244,18 @@ export function concrete(i: ConcreteInputs): ConcreteResult | null {
   const dry = wetM3 * DRY_VOLUME_FACTOR;
   const parts = i.cement + i.sand + i.gravel;
   const cementKg = ((dry * i.cement) / parts) * CEMENT_KG_PER_M3;
+  const sandM3 = (dry * i.sand) / parts;
+  const waterL = cementKg * i.waterCementRatio;
+  const sandWaterL = waterInSand(sandM3, i.sandMoisturePercent ?? 0);
   return {
     wetM3,
     cementKg,
     bags: Math.ceil(cementKg / i.bagKg),
-    sandM3: (dry * i.sand) / parts,
+    sandM3,
     gravelM3: (dry * i.gravel) / parts,
-    waterL: cementKg * i.waterCementRatio,
+    waterL,
+    sandWaterL,
+    addWaterL: Math.max(0, waterL - sandWaterL),
   };
 }
 

@@ -42,6 +42,7 @@ import {
   cutList,
   type CutPiece,
   DRY_VOLUME_FACTOR,
+  SAND_KG_PER_M3,
   filletWeld,
   type FootingShape,
   knToKgf,
@@ -440,6 +441,13 @@ export class CalcScreen {
       this.cableForm.patch({ span });
       this.tab.set('cable');
     }
+    // The sand's water, measured on Tests.
+    const moisture = Number(query.get('moisture') ?? Number.NaN);
+    if (Number.isFinite(moisture) && moisture >= 0 && moisture <= 30) {
+      this.concreteForm.patch({ moisture });
+      this.tab.set('concrete');
+    }
+    if (query.get('tab') === 'concrete') this.tab.set('concrete');
     // The calibrated compass's direction, from Measure: never typed.
     const raw = query.get('bearing');
     const bearing = raw === null ? Number.NaN : Number(raw);
@@ -657,6 +665,7 @@ export class CalcScreen {
       waterCementRatio: f.get('water'),
       bagKg: f.get('bag'),
       extraPercent: f.get('extra', 0),
+      sandMoisturePercent: f.get('moisture', 0),
     });
   });
 
@@ -1066,7 +1075,21 @@ export class CalcScreen {
           },
           { label: m.sand, value: this.n(r.sandM3, 3), unit: 'm³' },
           { label: m.gravel, value: this.n(r.gravelM3, 3), unit: 'm³' },
-          { label: m.water, value: this.n(r.waterL, 0), unit: 'L' },
+          r.sandWaterL > 0
+            ? {
+                label: m.addWater,
+                // Rounded as shown, so the hint's sum adds up.
+                value: this.n(
+                  Math.max(0, Math.round(r.waterL) - Math.round(r.sandWaterL)),
+                  0,
+                ),
+                unit: 'L',
+                hint: c.concrete.sandWater(
+                  this.n(r.waterL, 0),
+                  this.n(r.sandWaterL, 0),
+                ),
+              }
+            : { label: m.water, value: this.n(r.waterL, 0), unit: 'L' },
         ];
       }
       case 'cuts': {
@@ -1311,6 +1334,14 @@ export class CalcScreen {
             label: s.water,
             math: 'water = cement × w/c' + (r ? ` = ${n(r.waterL, 0)} L` : ''),
           },
+          ...(r && r.sandWaterL > 0
+            ? [
+                {
+                  label: s.sandWater,
+                  math: `sand × ${n(SAND_KG_PER_M3, 0)} kg/m³ × ${n(this.concreteForm.get('moisture', 0), 1)} % = ${n(r.sandWaterL, 0)} L → ${n(r.waterL, 0)} − ${n(r.sandWaterL, 0)} = ${n(r.addWaterL, 0)} L`,
+                },
+              ]
+            : []),
         ];
       }
       case 'cuts':

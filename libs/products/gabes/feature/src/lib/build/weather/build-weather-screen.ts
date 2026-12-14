@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   BUILD_TASKS,
   type BuildTask,
@@ -40,7 +41,7 @@ const TONE: Record<TaskWeather, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-build-weather-screen',
-  imports: [AhBadge, AhButton, AhSegmentedControl],
+  imports: [AhBadge, AhButton, AhSegmentedControl, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-weather-screen.html',
   styleUrl: '../build.scss',
@@ -71,6 +72,11 @@ export class BuildWeatherScreen {
 
   constructor() {
     void this.forecast.load();
+    // Opened from a test card: that task's limits.
+    const task = inject(ActivatedRoute).snapshot.queryParamMap.get('task');
+    if (task && (BUILD_TASKS as readonly string[]).includes(task)) {
+      this.task.set(task as BuildTask);
+    }
   }
 
   protected tasks() {

@@ -66,6 +66,11 @@ export const BUILD_ROUTES: Routes = [
           import('./measure/measure-screen').then((m) => m.MeasureScreen),
       },
       {
+        path: 'tests',
+        loadComponent: () =>
+          import('./tests/tests-screen').then((m) => m.TestsScreen),
+      },
+      {
         path: 'weather',
         loadComponent: () =>
           import('./weather/build-weather-screen').then(

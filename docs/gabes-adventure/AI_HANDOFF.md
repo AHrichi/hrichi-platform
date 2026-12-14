@@ -31,6 +31,21 @@ owner:
   service worker cache list both new tile hosts). No satellite: the free
   ones need a key or account and forbid keeping tiles.
 
+- Tests (`/build/tests`, nav after Measure): `domain/.../concrete-tests.ts`
+  holds 8 reference cards (slump, temperature, cubes, crushing results,
+  water in sand, water in timber, rebound hammer, before the pour), each
+  with its norm and links (calc, measure level, weather, library, safety
+  guide). Tools: slump → EN 206 class; strength = load / area, read
+  against EN 206 for 3 results (mean ≥ fck + 4, each ≥ fck − 4; the class
+  is the design's, picked, never filled); moisture by drying (dry basis)
+  for sand, gravel, timber, soil. Sand's % goes to the concrete calculator
+  (`?moisture=`), which takes the sand's water off the water to pour
+  (`SAND_KG_PER_M3` 1600, an estimate; slump decides).
+- Links back: library items (concrete, timber) list their tests; the
+  timber-treatment guide lists the timber test; calc concrete, measure
+  level, weather (concrete) and the library page link to Tests (`.see-also`
+  in `build.scss`). Weather takes `?task=`, calc takes `?tab=concrete`.
+
 Before this branch: PR #80 (stage tiles wrap) merged and deployed.
 
 ## 1. What this is

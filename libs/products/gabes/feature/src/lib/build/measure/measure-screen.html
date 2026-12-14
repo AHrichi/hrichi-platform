@@ -44,6 +44,13 @@
 @switch (tab()) {
   @case ('level') {
     <ga-measure-howto tool="level" />
+    <p class="see-also">
+      <a
+        [routerLink]="['/build/tests']"
+        [queryParams]="{ test: 'test-formwork' }"
+        >{{ t.tests.links.beforePour }}</a
+      >
+    </p>
     <section class="panel measure" [attr.aria-label]="m.tabs.level">
       @if (level(); as l) {
         <ah-bubble-level

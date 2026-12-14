@@ -42,7 +42,7 @@ import {
 } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArTape } from '../shared/ar-tape';
 import { MeasureHowto } from '../shared/measure-howto';
 import { BuildIcon } from '../shared/build-icon';
@@ -114,6 +114,7 @@ interface OrientationPermission {
     AhSegmentedControl,
     ArTape,
     MeasureHowto,
+    RouterLink,
     BuildIcon,
     CameraView,
     SightingTool,

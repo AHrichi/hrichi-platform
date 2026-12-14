@@ -45,6 +45,7 @@ export const BUILD_FR: BuildCopy = {
     palms: 'Palmiers',
     calc: 'Calculateurs',
     measure: 'Mesurer',
+    tests: 'Essais',
     weather: 'Météo',
     safety: 'Sécurité',
     howto: 'Vidéos pratiques',
@@ -767,6 +768,10 @@ export const BUILD_FR: BuildCopy = {
           what: 'Le poids d’eau sur le poids de ciment. Moins d’eau : béton plus résistant, mais plus dur à mettre en œuvre.',
           how: 'D’après la formule du béton ; 0,45 à 0,55 est habituel.',
         },
+        moisture: {
+          what: 'Eau déjà dans le sable, en % de son poids sec.',
+          how: 'Mesurez-la dans Essais (Eau dans le sable) ; laissez vide pour un sable sec.',
+        },
       },
       cuts: {
         stock: {
@@ -978,6 +983,7 @@ export const BUILD_FR: BuildCopy = {
         sand: 'Dosage : parts de sable',
         gravel: 'Dosage : parts de gravier',
         water: 'Rapport eau/ciment',
+        moisture: 'Eau dans le sable',
       },
       cuts: {
         stock: 'Longueur de barre',
@@ -1027,6 +1033,7 @@ export const BUILD_FR: BuildCopy = {
       concrete: {
         bag: 'Le poids imprimé sur le sac.',
         water: 'Depuis la formule du béton.',
+        moisture: 'Depuis Essais ; vide pour un sable sec.',
       },
       palm: {
         circBase: 'Au mètre ruban, à environ 1 m du sol.',
@@ -1201,14 +1208,18 @@ export const BUILD_FR: BuildCopy = {
         sand: 'Sable',
         gravel: 'Gravier',
         water: 'Eau',
+        addWater: 'Eau à verser',
       },
       bags: (count: string) => `${count} sacs`,
+      sandWater: (total: string, sand: string) =>
+        `${total} L pour le rapport, moins ${sand} L apportés par le sable`,
       bad: 'Vérifiez les nombres.',
       steps: {
         volume: 'Volume, avec le supplément',
         dry: 'Les matériaux secs prennent plus de place',
         cement: 'Ciment, selon sa part du dosage',
         water: 'Eau',
+        sandWater: 'Moins l’eau du sable humide',
       },
     },
     cuts: {
@@ -1274,6 +1285,93 @@ export const BUILD_FR: BuildCopy = {
     denied:
       'Le téléphone a refusé les capteurs de mouvement. Autorisez-les dans les réglages du navigateur.',
     noSensor: 'Cet appareil n’a pas de capteur de mouvement.',
+  },
+  tests: {
+    title: 'Essais',
+    lead: 'Essais de chantier pour le béton, le sable et le bois : comment les faire, la norme suivie, et les calculs.',
+    libraryLead:
+      'Ouvrez un essai pour voir le matériel, les étapes et la lecture. Chacun renvoie là où ses valeurs servent.',
+    tabs: {
+      library: 'Tous les essais',
+      slump: 'Affaissement',
+      strength: 'Résistance',
+      moisture: 'Eau %',
+    },
+    kit: 'Matériel',
+    how: 'Comment',
+    read: 'Lecture',
+    related: 'Liens',
+    openTool: (tool: string) => `Ouvrir l’outil ${tool}`,
+    howToTest: (name: string) => `Comment faire : ${name}`,
+    fromDesign: 'Selon l’étude…',
+    slumpMm: 'Affaissement mesuré',
+    slumpTarget: 'Classe demandée par l’étude',
+    slumpIs: (cls: string) => `Classe ${cls} (EN 206)`,
+    between: (below: string) =>
+      `Entre ${below} et la classe suivante : recommencez`,
+    tooStiff: 'Moins de 10 mm : trop ferme pour cet essai',
+    asAsked: 'conforme',
+    notAsked: 'pas la classe demandée',
+    slumpWater:
+      'Trop liquide : n’ajoutez ni ciment ni eau sur place, voyez le fournisseur ou refaites. Trop ferme : n’ajoutez jamais simplement de l’eau.',
+    specimen: 'Éprouvette',
+    strengthClass: 'Classe demandée par l’étude',
+    age: 'Âge à l’essai',
+    days: 'jours',
+    loads: 'Charges de rupture du labo, kN',
+    loadsHint: 'Une par ligne ou séparées par des espaces : 690 705 672',
+    specimenN: (n: number) => `Éprouvette ${n}`,
+    mean: (mean: string, fck: string) => `Moyenne ${mean} MPa, fck ${fck} MPa`,
+    meanRule: (min: string) =>
+      `Moyenne d’au moins ${min} MPa (fck + 4, EN 206)`,
+    eachRule: (min: string, lowest: string) =>
+      `Chacune d’au moins ${min} MPa (fck − 4) ; la plus basse ${lowest}`,
+    needThree:
+      'EN 206 lit au moins 3 résultats : faites-en d’autres avant de décider.',
+    early:
+      'Avant 28 jours, ce n’est qu’un premier signe : les résultats à 28 jours décident.',
+    fail: 'Sous la norme : ne chargez pas l’élément. Voyez l’ingénieur (cubes, carottage).',
+    pickClass:
+      'Choisissez la classe de l’étude pour lire les résultats selon EN 206.',
+    material: 'Matériau',
+    pan: 'Plat vide',
+    panHint: 'Laissez vide si vous pesez sans plat.',
+    wet: 'Plat + échantillon humide',
+    dry: 'Plat + échantillon séché',
+    moistureFormula: 'eau % = (humide − sec) / (sec − plat) × 100',
+    moistureIs: (pct: string) => `${pct} % d’eau (du poids sec)`,
+    moistureBad:
+      'Le poids sec doit être inférieur au poids humide, et les deux au-dessus du plat.',
+    useInMix: 'L’utiliser dans le calcul du béton',
+    timberLimit:
+      'La limite vient du classement du bois et de la fiche du traitement.',
+    materials: {
+      sand: 'Sable',
+      gravel: 'Gravier',
+      timber: 'Bois',
+      soil: 'Sol',
+    },
+    specimens: {
+      'cube-150': 'Cube 150',
+      'cube-100': 'Cube 100',
+      'cylinder-150': 'Cylindre 150',
+      'cylinder-100': 'Cylindre 100',
+    },
+    forItem: 'Essais associés',
+    forGuide: 'Essais',
+    links: {
+      calc: 'Calcul du béton',
+      measure: 'Niveau du téléphone',
+      weather: 'Limites météo pour le béton',
+      library: 'Bibliothèque',
+      safety: 'Guide de sécurité',
+      measureSand: 'Mesurer l’eau du sable',
+      slumpIt: 'Essai d’affaissement',
+      cubes: 'Faire des cubes',
+      beforePour: 'Vérifier une fondation avant de couler',
+      fromLibrary: 'Essais de chantier (béton, sable, bois) →',
+      temperature: 'Vérifier la température du béton',
+    },
   },
   ar: {
     heightLead:

@@ -311,7 +311,8 @@ export type ConcreteKey =
   | 'sand'
   | 'gravel'
   | 'water'
-  | 'bag';
+  | 'bag'
+  | 'moisture';
 
 export const CONCRETE_FIELDS: readonly FieldDef<ConcreteKey>[] = [
   { key: 'count', required: true, ...site(1, 30, 1, 4, undefined, 'nudge') },
@@ -349,6 +350,8 @@ export const CONCRETE_FIELDS: readonly FieldDef<ConcreteKey>[] = [
     required: true,
     picks: [{ value: 0.45 }, { value: 0.5 }, { value: 0.55 }],
   },
+  // Measured on Tests (water in the sand); empty: dry sand.
+  { key: 'moisture', unit: '%', source: 'site' },
 ];
 
 export type CutKey = 'stock' | 'kerf';

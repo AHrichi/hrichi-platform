@@ -93,6 +93,26 @@
       </section>
     }
 
+    @if (tests().length > 0) {
+      <section class="panel">
+        <h2>{{ t.tests.forItem }}</h2>
+        <ul class="facts">
+          @for (x of tests(); track x.id) {
+            <li>
+              <a
+                [routerLink]="['/build/tests']"
+                [queryParams]="{ test: x.id }"
+                >{{ i18n.local(x.title) }}</a
+              >
+              @if (x.norm) {
+                <span class="muted"> · {{ x.norm }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     @if (videos().length > 0) {
       <section class="panel">
         <h2>{{ t.howto.related }}</h2>
