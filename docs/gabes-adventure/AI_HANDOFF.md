@@ -2,9 +2,9 @@
 
 ## 0. Where things stand (2026-12-16)
 
-**Working branch: `feat/gabes-sign-designer`** (PR open, not merged, not
-deployed; main's CI deploys it once merged). It adds a **sign designer** at
-`/build/signs` (ADR-0035, last addendum):
+**Working branch: none open; main after PR #88.** PR #88 (squash-merged once
+its checks passed; main's CI deploys it) added a **sign designer** at
+`/build/signs` (ADR-0035, last addendum). Not yet opened on the live site:
 
 - signs list and template gallery (by kind, per board activity, per course
   element), editor at `signs/new/:templateId` (a draft until its first
@@ -18,7 +18,7 @@ deployed; main's CI deploys it once merged). It adds a **sign designer** at
   the first download); local only (IndexedDB `gabes-signs`), no migration;
 - a `signs` tour chapter (no video recorded yet).
 
-Working branch: none open; main after PR #86. The app tour (wizard) with
+Before it, main after PR #86: the app tour (wizard) with
 demo videos is **live** (PR #85, then PR #86, deployed 2026-12-16, build
 `40fc8726`). PR #86 made the videos seekable on Cloudflare, whose static
 assets ignore Range requests (200, whole file): each video is fetched
@@ -125,7 +125,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
 | Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
 | App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare         |
-| Sign designer            | PR open (`feat/gabes-sign-designer`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only      |
+| Sign designer            | Merged (PR #88), deployed by main's CI: templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only    |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
@@ -260,7 +260,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Sign designer (PR open):** review and merge `feat/gabes-sign-designer`; after the deploy, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
+**Sign designer (merged in PR #88):** check main's deploy finished, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
 
 **Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 
