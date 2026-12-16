@@ -121,3 +121,9 @@ export * from './lib/chat-composer/chat-composer';
 export { ChatComposer as AhChatComposer } from './lib/chat-composer/chat-composer';
 export * from './lib/action-card/action-card';
 export { ActionCard as AhActionCard } from './lib/action-card/action-card';
+
+export * from './lib/reorder-list/reorder-list';
+export {
+  ReorderList as AhReorderList,
+  type ReorderContext as AhReorderContext,
+} from './lib/reorder-list/reorder-list';
