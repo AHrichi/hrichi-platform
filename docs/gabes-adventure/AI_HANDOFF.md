@@ -1,6 +1,36 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-14)
+## 0. Where things stand (2026-12-16)
+
+Working branch: `feat/gabes-wizard`, from main after PR #84 (ADR-0035,
+last addendum): **the app tour (wizard) with demo videos.**
+
+- `/tour`: the whole tour, or the parts someone picks; each part says
+  its length, whether it was seen here, and has "Watch the video".
+  Chapters (`wizard/gabes-wizard.ts`): basics, the day at the park,
+  information, safety records, incidents, setting up the park, running
+  the app, construction. Each person sees only what their role opens; in
+  build focus, the basics and construction.
+- **Help** in both headers starts the chapter covering the page on
+  screen, at its step (`WizardService.startHere`).
+- **Floating video** (`ga-tour-video-player`): the step's recorded clip
+  on a loop in a corner while the tour runs; bigger, move, close.
+- **Videos**: `tools/scripts/gabes-tour-videos.mjs` records every chapter
+  in ar/fr/en on the `demo-park` build and writes the step times to
+  `wizard/tour-videos.ts`. Re-run it when steps or screens change for good
+  (see §3). 9.6 MB in `apps/products/gabes/ops/public/videos/`, streamed,
+  not cached by the service worker (it can't serve a seekable range).
+- The shell invites newcomers once (`gabes.wizard` in localStorage).
+- No migration. Not deployed: a PR, deployed by main's CI once merged.
+
+**Unfinished, on `claude/gabes-adventure-arch-review-3e5668`** (commit
+`35331f7d`, WIP): push notifications for staff (feature 17): Web Push on
+WebCrypto, the `push-send` function, a queue with triggers, pg_net/pg_cron,
+`push-setup.mjs`, the notifications screen. Verified end to end on the
+local stack; not rebased onto main, not on the hosted project (needs the
+owner's go-ahead for its migration, function and secrets).
+
+Before this branch:
 
 Working branch: `feat/gabes-palm-delete-fence-gps`, stacked on PR #83's
 branch (ADR-0037, last addendum): palm delete with undo
@@ -72,9 +102,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                          |
 | Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
 | Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
+| App tour (wizard)        | Built on `feat/gabes-wizard`: whole or chosen parts, help on every page, demo videos (ar/fr/en) floating beside it; not merged yet          |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
+
+- 2026-12-16, the app tour on `feat/gabes-wizard`:
+  - lint, tests and build of `product-gabes-feature` and `product-gabes-ops` (124 feature tests: the tour is valid, every step has words in three languages, every target is marked in a template, roles and build focus filter chapters, partial runs keep the app's order, parts are marked seen, help starts at the page's step, the video clips name real steps), stylelint, format, zoneless: green;
+  - in the browser on the demo build (build focus): the whole tour (20 steps) walked from the invitation, rings on the build rail and menus; on a 375 px phone in Arabic, Help on the plan started construction at "Site plan" with the ring on the bottom bar's Plan, and the floating video played that step's clip (10–13.9 s), then the palms clip on Next; no sideways scrolling, no tap target under 24 px; "Watch the video" opened the part's video;
+  - the recordings: 24 videos (8 chapters × ar/fr/en), every step timed; an Arabic and an English one checked frame by frame;
+  - the initial bundle: main was already over the 1 MB warning (1.02 MB); with the tour 1.06 MB (279 kB compressed), the tour's words, host and player being lazy.
 
 - 2026-12-08, after renumbering to ADR-0035 and port 4317: lint, tests and build on the five Gabes projects, stylelint, `pnpm check:zoneless` and `pnpm nx format:check` green; the static build served on `http://localhost:4317` (the `gabes-ops (static build)` preview) with no console errors. Gabes has no Playwright e2e;
 
@@ -154,6 +191,8 @@ node apps/products/gabes/supabase/scripts/local-owner.mjs     # first owner on i
 pnpm nx build product-gabes-ops -c local                      # the app against it
 pnpm nx test product-gabes-supabase                           # schema and RLS on PGlite
 python docs/gabes-adventure/zipline_check.py                  # the review's zipline numbers
+pnpm nx run product-gabes-ops:esbuild:demo-park              # the park-focus demo, for recording
+node tools/scripts/gabes-tour-videos.mjs                      # the tour's demo videos (--langs, --chapters)
 ```
 
 The schema README has the rest: accounts, backups, the integration spec.
@@ -189,6 +228,8 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Now:** review and merge the app tour PR (`feat/gabes-wizard`); main's CI deploys it. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 
 **Done 2026-12-10:** the hosted Auth site URL is now `https://product-gabes-ops.ahmed-hrichi.workers.dev` (with `http://localhost:4317` as a redirect), and `GABES_APP_ORIGINS` is set to both. The functions read it on each request, so no redeploy was needed.
 

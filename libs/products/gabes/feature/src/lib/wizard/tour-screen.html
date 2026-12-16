@@ -1,0 +1,125 @@
+@let t = i18n.t();
+@let w = t.tour;
+<h1>{{ w.title }}</h1>
+<p class="lead">{{ w.lead }}</p>
+
+<section class="whole" aria-labelledby="tour-whole">
+  <h2 id="tour-whole" class="ah-visually-hidden">{{ w.whole }}</h2>
+  <button
+    #wholeButton
+    ahButton
+    type="button"
+    class="start-all"
+    (click)="startAll(wholeButton)"
+  >
+    {{ w.whole }}
+  </button>
+  <p class="meta">
+    {{ w.wholeMeta(i18n.num(allSteps()), minutes(allSteps())) }}
+  </p>
+</section>
+
+<section aria-labelledby="tour-parts">
+  <h2 id="tour-parts">{{ w.parts }}</h2>
+  <p class="meta">{{ w.onlyYours }}</p>
+  <div class="choose">
+    <button ahButton="ghost" size="sm" type="button" (click)="chooseAll()">
+      {{ w.chooseAll }}
+    </button>
+    <button
+      ahButton="ghost"
+      size="sm"
+      type="button"
+      class="choose-none"
+      (click)="chooseNone()"
+    >
+      {{ w.chooseNone }}
+    </button>
+    <button ahButton="ghost" size="sm" type="button" (click)="chooseUnseen()">
+      {{ w.chooseUnseen }}
+    </button>
+  </div>
+  <ul class="parts">
+    @for (c of wizard.chapters(); track c.id) {
+      <li [class.chosen]="chosen().has(c.id)">
+        <label>
+          <input
+            type="checkbox"
+            [attr.data-chapter]="c.id"
+            [checked]="chosen().has(c.id)"
+            (change)="toggle(c.id, $any($event.target).checked)"
+          />
+          <span class="text">
+            <span class="name">{{ parts()[c.id].title }}</span>
+            <span class="body">{{ parts()[c.id].body }}</span>
+            <span class="meta">{{
+              w.chapterMeta(i18n.num(c.steps.length))
+            }}</span>
+          </span>
+          @if (wizard.done().has(c.id)) {
+            <ah-badge variant="success" [dot]="true">{{ w.seen }}</ah-badge>
+          }
+        </label>
+        @if (videoOf(c.id)) {
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            class="watch"
+            (click)="watch(c.id)"
+          >
+            ▶ {{ w.watch }}
+          </button>
+        }
+      </li>
+    }
+  </ul>
+  @if (problem()) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+  }
+  <div class="actions">
+    <button
+      #chosenButton
+      ahButton="secondary"
+      type="button"
+      class="start-chosen"
+      (click)="startChosen(chosenButton)"
+    >
+      {{ w.startChosen }}
+    </button>
+    @if (chosen().size > 0) {
+      <span class="meta">{{
+        w.wholeMeta(i18n.num(chosenSteps()), minutes(chosenSteps()))
+      }}</span>
+    }
+  </div>
+</section>
+
+<p class="reset">
+  <button ahButton="ghost" size="sm" type="button" (click)="reset()">
+    {{ w.reset }}
+  </button>
+</p>
+<p class="message" role="status">{{ message() }}</p>
+
+<dialog #player class="watching" (close)="watching.set(null)">
+  @if (watching(); as id) {
+    <div class="watch-head">
+      <h2>{{ w.watchTitle(parts()[id].title) }}</h2>
+      <button ahButton="ghost" size="sm" type="button" (click)="stopWatching()">
+        {{ w.video.close }}
+      </button>
+    </div>
+    @if (videoOf(id); as src) {
+      <video
+        class="full"
+        [src]="src + '#t=2'"
+        controls
+        muted
+        playsinline
+        preload="metadata"
+        [attr.aria-label]="w.watchTitle(parts()[id].title)"
+      ></video>
+    }
+  }
+</dialog>

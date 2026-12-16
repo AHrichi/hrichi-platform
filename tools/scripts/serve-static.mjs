@@ -16,6 +16,8 @@
 //      say so.)
 //   6. Text responses are brotli/gzip compressed, ahead of time like
 //      Cloudflare's edge, so Lighthouse never measures compression latency.
+//   7. Other files answer `Range` requests (206), as the host does, so a
+//      video can be seeked into.
 //
 // Usage: node tools/scripts/serve-static.mjs <build/browser dir> <port>
 import { createServer } from 'node:http';
@@ -45,6 +47,8 @@ const contentTypes = {
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
   '.pdf': 'application/pdf',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
 };
 
 const compressible = (contentType) =>
@@ -201,6 +205,31 @@ const server = createServer(async (req, res) => {
     'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream',
     Vary: 'Accept-Encoding',
   };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+  if (range && status === 200 && !br && !gzip) {
+    const size = body.length;
+    const suffix = range[1] === '';
+    const start = suffix
+      ? Math.max(0, size - Number(range[2]))
+      : Number(range[1]);
+    const end =
+      suffix || range[2] === ''
+        ? size - 1
+        : Math.min(Number(range[2]), size - 1);
+    if (start > end || start >= size) {
+      res.writeHead(416, { ...headers, 'Content-Range': `bytes */${size}` });
+      res.end();
+      return;
+    }
+    res.writeHead(206, {
+      ...headers,
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+      'Content-Length': String(end - start + 1),
+    });
+    res.end(body.subarray(start, end + 1));
+    return;
+  }
   const accepts = String(req.headers['accept-encoding'] ?? '');
   if (br && accepts.includes('br')) {
     res.writeHead(status, { ...headers, 'Content-Encoding': 'br' });

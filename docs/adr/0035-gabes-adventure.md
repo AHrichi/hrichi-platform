@@ -270,3 +270,11 @@ The owner chose this monorepo over a new Nx workspace.
 - **Built from what the app records, in the app:** no new table or function. It reads the ride totals, incidents, screenings, the register and drills the owner can already read, so RLS stays the only gate. Each card stands on its own: a source that fails says so, and the others still show.
 - **Facts only:** takings and visitors say they aren't recorded yet (walk-in sales, feature 19; tickets, V2) instead of being estimated from rides. A change in percent is shown only when the period before had something to compare with.
 - **Certificates per person and kind:** a lapsed certificate that was renewed isn't counted; a person whose only certificate of a kind lapsed or was withdrawn is.
+
+## Addendum (2026-12-16): the app tour (wizard) and its demo videos
+
+- **On `@ah/platform/tour`**, like SerraCalc's: steps point at `data-tour` marks and open their screen first. Eight chapters cover every page and system, park and construction. A step or chapter can need a permission, so nobody is sent to a page their role can't open; build focus keeps to the basics and construction.
+- **Whole or in parts:** `/tour` runs every chapter this person can take, or the ones they tick, always in the app's order. A part counts as seen once all its steps were shown (or the tour was finished). Help in the header starts the chapter covering the page on screen, at its step.
+- **Demo videos are recordings of the real app**, not drawings: a script drives the wizard on the demo park (made-up data) at phone size in each language and records it with Playwright, then compresses it with Playwright's own ffmpeg. No new tool or account. The step times it writes let a floating player loop the clip of the step on screen, beside the live wizard. Re-record when the screens change; the spec catches a recording that names a step the wizard no longer has.
+- **Videos stream, they aren't cached:** the service worker can't answer a range request from its cache, so a cached video couldn't be seeked into. With no signal the player stands aside; the tour itself works offline.
+- **Weight:** the tour's words, host and player load when a tour starts; the videos (about 400 KB a chapter) only when played.

@@ -86,6 +86,12 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            // The app tour (wizard): everyone, in either focus.
+            path: 'tour',
+            loadComponent: () =>
+              import('./wizard/tour-screen').then((m) => m.TourScreen),
+          },
+          {
             path: 'rides',
             loadComponent: () =>
               import('./rides/rides-screen').then((m) => m.RidesScreen),

@@ -81,6 +81,8 @@ export const buildFocus: CanActivateChildFn = async (_route, state) => {
   if (focus !== 'build' || state.url.startsWith('/build')) return true;
   // The owner makes the crew's accounts on the staff screen.
   if (state.url.startsWith('/admin/staff')) return true;
+  // The app tour is for everyone.
+  if (state.url.startsWith('/tour')) return true;
   await session.start();
   return canBuild(session) ? router.parseUrl('/build') : true;
 };

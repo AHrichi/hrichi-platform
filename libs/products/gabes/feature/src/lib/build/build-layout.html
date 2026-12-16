@@ -1,9 +1,10 @@
 @let n = i18n.t().nav;
 @let a = i18n.app.t().app;
 <div class="frame">
-  <nav class="rail" [attr.aria-label]="n.label">
+  <nav class="rail" data-tour="build-rail" [attr.aria-label]="n.label">
     @for (link of all; track link.key) {
       <a
+        [attr.data-tour]="'build-rail-' + link.key"
         [routerLink]="link.path"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: exact(link.path) }"
@@ -37,9 +38,10 @@
   </div>
 </div>
 
-<nav class="bottom" [attr.aria-label]="n.label">
+<nav class="bottom" data-tour="build-bar" [attr.aria-label]="n.label">
   @for (link of primary; track link.key) {
     <a
+      [attr.data-tour]="'build-bar-' + link.key"
       [routerLink]="link.path"
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: exact(link.path) }"
@@ -55,6 +57,7 @@
   <button
     #moreButton
     type="button"
+    data-tour="build-more"
     [class.active]="inSecondary()"
     [attr.aria-expanded]="moreOpen()"
     aria-controls="build-more"
