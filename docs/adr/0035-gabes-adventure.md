@@ -278,3 +278,42 @@ The owner chose this monorepo over a new Nx workspace.
 - **Demo videos are recordings of the real app**, not drawings: a script drives the wizard on the demo park (made-up data) at phone size in each language and records it with Playwright, then compresses it with Playwright's own ffmpeg. No new tool or account. The step times it writes let a floating player loop the clip of the step on screen, beside the live wizard. Re-record when the screens change; the spec catches a recording that names a step the wizard no longer has.
 - **Videos are fetched whole and played from memory** (a blob URL): Cloudflare's static assets ignore range requests, and a video served without them can't be seeked, even once it has all arrived. A blob is seekable on any host; the CSP gets `media-src 'self' blob:` for Gabes only (`--media-blob`). The service worker keeps each video once played (lazy), so they work offline too. With no signal and no copy, the player stands aside; the tour itself works offline.
 - **Weight:** the tour's words, host and player load when a tour starts; the videos (about 400 KB a chapter) only when played.
+
+## Addendum (2026-12-16): the sign designer
+
+- **Where:** `/build/signs`, inside the construction screens, because build focus sends every other route back to `/build`. There is a list of the owner's signs, a gallery of templates, and an editor at `signs/new/:templateId` (a draft, stored on its first change) or `signs/:id`. The menu shows it as a secondary item, and the tour has a `signs` chapter.
+- **What a sign is:** a typed `SignDesign` in its own domain entry point, `@ah/products/gabes/domain/signs`. The entry point keeps its tables out of the app's first download.
+  - It holds the kind of sign, size in mm, languages in order, text per language, steps (a rules board's steps carry the topic they cover), symbols, theme, logo and photo refs, viewing distance and lighting.
+  - `layoutSign` places everything from the design alone, with no hand placement, so a sign keeps its proportions at any size or language.
+  - The same SVG is drawn on screen and exported.
+- **Templates:** each passes its own checks at its default size and reading distance (3 m for entrance signs, 1.5 m on the course). There is one per kind of sign (23), one per activity on the board and one per course element; with no records, there is one per kind. Their words live in the designer's own copy files, in all three languages. Those files load only with the designer, as the tour's words do.
+- **Symbols are this app's own drawings** in the ISO 7010 style. ISO owns its artwork, and the Commons copies carry an uncertain licence. Each symbol notes the ISO 7010 sign with the same meaning, for reference only.
+- **Colours within the norm:**
+  - Each kind of sign offers only the themes the norm allows.
+  - The safety colours use sRGB stand-ins checked against ISO 3864-4's luminance ranges, with the RAL shade to ask a printer for.
+  - The venue's own colour is allowed only on boards and directions, and is flagged when it looks like a safety colour.
+- **Norm checks, live, stated as guidance and not certification:**
+  - what fits;
+  - every shown language written;
+  - a safety sign has its symbol, of the right frame;
+  - symbol size for the distance (ISO 3864-1 distance factor);
+  - letter height for the distance (HSE table for warning text; ANSI Z535.2 Annex B, d/300 or d/145 in poor light, for the rest). These are guidance tables, so a short letter is a warning; a symbol too small for the distance (ISO 3864-1) is a failure;
+  - signal word present, beside its safety sign, and 1.5 × the message's capitals (ANSI Z535.2 §8.2.3, ISO 3864-2);
+  - contrast 4.5:1, or 3:1 when large (WCAG 2);
+  - arrow side;
+  - the EN 15567-2 topics a rules board must cover (§5, §6.2.3, §6.2.4, §6.3.2);
+  - notes for element marking (EN 15567-1), photos on safety signs, and phone numbers.
+- **Not confirmed, and flagged in the code:**
+  - ISO 3864-1 Annex A's distance-factor values (40 is used, a cautious figure; 100 for escape signs, from EN 1838);
+  - the exact proportions of the warning triangle;
+  - the content of EN 15567-1 Annex B;
+  - the Arabic word for CAUTION;
+  - whether Tunisia has adopted ISO 7010.
+    Research notes with sources are in the session notes; the clauses' full text should be checked before printing for a certified course.
+- **Local first:** designs and images go in IndexedDB (`gabes-signs`), with no migration and nothing sent. The logo and photos stay on the phone and in the files the owner exports. The venue's real logo is never in the repo. A design file (`.sign.json`) moves a sign to another phone.
+- **Exports at the real size:**
+  - SVG (vector, edit-only marks removed);
+  - PNG at up to 300 dpi, capped at 16 Mpx for phones;
+  - PDF of one page at the sign's size, with jsPDF loaded only on export.
+    The CSP allows `data:` images only, so images and rasterising use data URLs. Text uses the device's fonts; the export panel says so.
+- **Weight:** the editor (51 kB), the copy and the domain are lazy. The shared `@ah/ui` controls the editor adds (tabs, select, colour swatch, and the new reorder list) are hoisted into the initial chunk by Angular's chunk optimizer once two lazy chunks share them: +35 kB raw, +7 kB compressed. The error budget is far off.

@@ -42,6 +42,7 @@ const ALL_CHAPTERS = [
   'planning',
   'admin',
   'build',
+  'signs',
 ];
 const SIZE = { width: 390, height: 844 };
 

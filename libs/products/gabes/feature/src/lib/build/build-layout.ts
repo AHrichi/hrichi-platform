@@ -36,7 +36,8 @@ type NavKey =
   | 'diary'
   | 'weather'
   | 'safety'
-  | 'howto';
+  | 'howto'
+  | 'signs';
 
 interface NavItem {
   readonly key: NavKey;
@@ -68,6 +69,7 @@ const SECONDARY: readonly NavItem[] = [
   item('weather'),
   item('safety'),
   item('howto'),
+  item('signs'),
 ];
 
 /**
@@ -109,6 +111,7 @@ export class BuildLayout {
     item('library'),
     item('weather'),
     item('safety'),
+    item('signs'),
   ];
   protected readonly primary = PRIMARY;
   protected readonly secondary = SECONDARY;
