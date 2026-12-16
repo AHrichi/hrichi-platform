@@ -2,15 +2,14 @@
 
 ## 0. Where things stand (2026-12-16)
 
-Working branch: `fix/gabes-tour-video-seek`, from main after PR #85.
-The app tour (wizard) with demo videos is **live** (PR #85, deployed
-2026-12-16, build `5a846a9f`). On the live site the videos couldn't jump
-to a step: Cloudflare's static assets ignore Range requests (200, whole
-file), and a video served that way isn't seekable even once it has all
-arrived. This branch fetches each video whole and plays it from a blob
-URL (`wizard/tour-video-files.ts`), with `media-src 'self' blob:` in
-the CSP (`prepare-hosting.mjs --media-blob`, Gabes only), and lets the
-service worker keep played videos (lazy group `tour-videos`).
+Working branch: none open; main after PR #86. The app tour (wizard) with
+demo videos is **live** (PR #85, then PR #86, deployed 2026-12-16, build
+`40fc8726`). PR #86 made the videos seekable on Cloudflare, whose static
+assets ignore Range requests (200, whole file): each video is fetched
+whole and played from a blob URL (`wizard/tour-video-files.ts`), with
+`media-src 'self' blob:` in the CSP (`prepare-hosting.mjs --media-blob`,
+Gabes only), and the service worker keeps played videos (lazy group
+`tour-videos`).
 
 - `/tour`: the whole tour, or the parts someone picks; each part says
   its length, whether it was seen here, and has "Watch the video".
@@ -109,12 +108,12 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                          |
 | Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
 | Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
-| App tour (wizard)        | Live 2026-12-16 (PR #85); video seeking on Cloudflare fixed on `fix/gabes-tour-video-seek` (blob URLs), not merged yet                      |
+| App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare         |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
 
-- 2026-12-16, live after PR #85: the site serves build `5a846a9f`, `/tour` and the 24 videos (200). Found there: Cloudflare answers `Range` with the whole file, and a video linked directly stayed unseekable (seekable 0–0) even fully loaded. On the live origin a fetched blob is seekable, but the CSP (no `media-src`, so `default-src 'self'`) blocked it. On `fix/gabes-tour-video-seek`: tests (125), lint, build, stylelint, format and zoneless green; on the demo build under the new headers, the floating player played from a blob at 4.8, 8.5, 12.5 and 16.6 s through the first four steps (each inside its clip), and Watch opened at 0:02, seekable to the end. Not checked: the sign-in on the live site (the owner's password), and the service worker in the Browser pane (it can't register one on any site, Squoosh included).
+- 2026-12-16, live after PR #85: the site serves build `5a846a9f`, `/tour` and the 24 videos (200). Found there: Cloudflare answers `Range` with the whole file, and a video linked directly stayed unseekable (seekable 0–0) even fully loaded. On the live origin a fetched blob is seekable, but the CSP (no `media-src`, so `default-src 'self'`) blocked it. On `fix/gabes-tour-video-seek`: tests (125), lint, build, stylelint, format and zoneless green; on the demo build under the new headers, the floating player played from a blob at 4.8, 8.5, 12.5 and 16.6 s through the first four steps (each inside its clip), and Watch opened at 0:02, seekable to the end. After the merge, on the live site (build `40fc8726`): the CSP has `media-src 'self' blob:`, ngsw.json lists the videos, and a fetched video loaded and seeked to 12.8 and 16.6 s (seekable 0–60). Not checked: the tour signed in on the live site (the owner's password), and the service worker in the Browser pane (it can't register one on any site, Squoosh included).
 
 - 2026-12-16, the app tour on `feat/gabes-wizard`:
   - lint, tests and build of `product-gabes-feature` and `product-gabes-ops` (124 feature tests: the tour is valid, every step has words in three languages, every target is marked in a template, roles and build focus filter chapters, partial runs keep the app's order, parts are marked seen, help starts at the page's step, the video clips name real steps), stylelint, format, zoneless: green;
@@ -238,7 +237,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Now:** merge the video-seek fix (`fix/gabes-tour-video-seek`); main's CI deploys it; then, signed in on the live site, run Help on a page and check the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
+**Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 
 **Done 2026-12-10:** the hosted Auth site URL is now `https://product-gabes-ops.ahmed-hrichi.workers.dev` (with `http://localhost:4317` as a redirect), and `GABES_APP_ORIGINS` is set to both. The functions read it on each request, so no redeploy was needed.
 
