@@ -12,6 +12,7 @@ import {
 import { TourService } from '@ah/platform/tour';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { chapterOfStep } from './gabes-wizard';
+import { TourVideoFiles } from './tour-video-files';
 import { TOUR_VIDEOS } from './tour-videos';
 import { WizardService } from './wizard.service';
 
@@ -31,9 +32,10 @@ const reducedMotion = () =>
  * plays the recorded clip of the step on screen, on a loop, so someone
  * can watch it done and do it themselves. It can be made bigger, moved to
  * another corner or closed for this run; it never takes the focus, and
- * under reduced motion it waits for a tap on Play. Videos stream from the
- * network (the service worker's cache can't serve a seekable range), so
- * with no signal the player stands aside and the tour goes on without it.
+ * under reduced motion it waits for a tap on Play. Each video is fetched
+ * whole and played from memory, so it can jump to the step on any host
+ * (`TourVideoFiles`); with no signal and no copy kept offline, the player
+ * stands aside and the tour goes on without it.
  */
 @Component({
   selector: 'ga-tour-video-player',
@@ -45,6 +47,7 @@ export class TourVideoPlayer {
   protected readonly i18n = inject(GabesI18n);
   private readonly wizard = inject(WizardService);
   private readonly tour = inject(TourService);
+  private readonly files = inject(TourVideoFiles);
   private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
   private readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('video');
 
@@ -53,6 +56,8 @@ export class TourVideoPlayer {
   protected readonly playing = signal(false);
   /** Closed for the tour running now; back for the next one. */
   private readonly closed = signal(false);
+  /** The playable copy of the current chapter's video, once fetched. */
+  private readonly file = signal<{ src: string; url: string } | null>(null);
 
   /** The current step's chapter video and clip, in the reader's language. */
   protected readonly clip = computed(() => {
@@ -70,7 +75,25 @@ export class TourVideoPlayer {
     () => this.clip() !== null && !this.closed(),
   );
 
+  /** The URL to play, when the current chapter's video is ready. */
+  protected readonly url = computed(() => {
+    const src = this.clip()?.src;
+    const file = this.file();
+    return src && file?.src === src ? file.url : null;
+  });
+
   constructor() {
+    // Fetches the chapter's video once it is wanted.
+    effect(() => {
+      const src = this.visible() ? this.clip()?.src : undefined;
+      if (!src || untracked(this.file)?.src === src) return;
+      this.files.url(src).then(
+        (url) => {
+          if (this.clip()?.src === src) this.file.set({ src, url });
+        },
+        () => this.close(),
+      );
+    });
     // A new tour brings the player back.
     effect(() => {
       if (!this.tour.active()) untracked(() => this.closed.set(false));
@@ -78,7 +101,7 @@ export class TourVideoPlayer {
     // Above the tour's layer (both are in the top layer; the later wins).
     effect(() => {
       const clip = this.clip();
-      const visible = this.visible();
+      const visible = this.visible() && this.url() !== null;
       const layer = this.layer()?.nativeElement;
       if (!layer) return;
       setTimeout(() => {

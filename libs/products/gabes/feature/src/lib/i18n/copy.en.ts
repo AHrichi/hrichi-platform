@@ -730,6 +730,9 @@ export const EN = {
     watch: 'Watch the video',
     watchTitle: (part: string) => `Demo video: ${part}`,
     noVideo: 'No video for this part in this language yet.',
+    loadingVideo: 'Loading the video…',
+    videoOffline:
+      'The video needs a connection. Try again once you have signal.',
     help: 'Help',
     helpLabel: 'Help for this page: its tour, with a video',
   },

@@ -26,6 +26,9 @@
 //                         (ADR-0035). Repeat it for more than one
 //   --youtube             Let the page frame YouTube's nocookie player (Study
 //                         Track's Watch view, ADR-0036); every other app can't
+//   --media-blob          Let the page play videos it fetched itself (blob:
+//                         URLs; Gabes' tour videos, which Cloudflare can't
+//                         serve seekably)
 //   --headers-only        Write only _headers, still allowing the origins that
 //                         --federation and --site-config name. serve-static.mjs
 //                         applies it, so e2e tests and Lighthouse run under the
@@ -64,6 +67,7 @@ const { positionals, values } = parseArgs({
     microphone: { type: 'boolean', default: false },
     connect: { type: 'string', multiple: true, default: [] },
     youtube: { type: 'boolean', default: false },
+    'media-blob': { type: 'boolean', default: false },
   },
 });
 const writeFiles = !values['headers-only'];
@@ -312,6 +316,10 @@ const csp = [
   // are served from its origin.
   `img-src 'self' data: ${tiles} ${remotes}`,
   "font-src 'self'",
+  // Without it media falls back to default-src. --media-blob adds blob: for
+  // videos the page fetched whole (Cloudflare's static assets ignore Range
+  // requests, so a video linked directly can't be seeked).
+  ...(values['media-blob'] ? ["media-src 'self' blob:"] : []),
   "manifest-src 'self'",
   // 'self' for the service worker; blob: for workers a page builds itself.
   // No remote starts a Web Worker since the Orbit lab's orbit worker went
