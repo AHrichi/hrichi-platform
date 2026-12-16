@@ -9,11 +9,19 @@ import type { Lang } from '../models';
  */
 
 export type TutorialTopic =
-  'height' | 'rescue' | 'cable' | 'tools' | 'steel' | 'wood' | 'fixing';
+  | 'height'
+  | 'rescue'
+  | 'knots'
+  | 'cable'
+  | 'tools'
+  | 'steel'
+  | 'wood'
+  | 'fixing';
 
 export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   'height',
   'rescue',
+  'knots',
   'cable',
   'tools',
   'steel',
@@ -33,6 +41,8 @@ export interface Tutorial {
   readonly guideIds: readonly string[];
   /** Library items it shows. */
   readonly itemIds: readonly string[];
+  /** Knots it shows (`knots.ts`). */
+  readonly knotIds: readonly string[];
 }
 
 function v(
@@ -44,8 +54,39 @@ function v(
   guideIds: readonly string[] = [],
   itemIds: readonly string[] = [],
 ): Tutorial {
-  return { youtubeId, lang, topic, title, channel, guideIds, itemIds };
+  return {
+    youtubeId,
+    lang,
+    topic,
+    title,
+    channel,
+    guideIds,
+    itemIds,
+    knotIds: [],
+  };
 }
+
+/** A knot video: it shows on that knot's card and under How-to → Knots. */
+function k(
+  youtubeId: string,
+  lang: Lang,
+  knotIds: readonly string[],
+  title: string,
+  channel: string,
+): Tutorial {
+  return {
+    youtubeId,
+    lang,
+    topic: 'knots',
+    title,
+    channel,
+    guideIds: [],
+    itemIds: [],
+    knotIds,
+  };
+}
+
+const EIGHTS = ['knot-eight-follow', 'knot-eight-loop'];
 
 const HARNESS = ['guide-harness', 'guide-ppe-check'];
 const HARNESS_ITEMS = ['lib-harness', 'lib-lanyard'];
@@ -406,7 +447,347 @@ export const TUTORIALS: readonly Tutorial[] = [
     ['guide-chemical-anchor'],
     ['lib-chemical-anchor', 'lib-threaded-rod'],
   ),
+  // -------------------------------------- rescue on a ropes course --
+  // Checked to exist on 2026-12-16 (YouTube's oEmbed answered for each).
+  v(
+    'tJfgKh2BcOs',
+    'en',
+    'rescue',
+    '3 ways to rescue a guest from a zipline at Camp Adventure Denmark',
+    'Camp Adventure',
+    ['guide-rescue'],
+  ),
+  v(
+    '3eryjwJ39KE',
+    'en',
+    'rescue',
+    'High Ropes Rescue Training',
+    'Activities Staff',
+    ['guide-rescue'],
+  ),
+  v(
+    'mwzMZJ31JoY',
+    'fr',
+    'rescue',
+    'CATC - SAUVETAGE SUR VICTIME SUR DESCENDEUR - Greta Ardèche Drôme',
+    'CATC-S - GRETA ARDECHE DRÔME',
+    ['guide-rescue'],
+  ),
+  // ------------------------------------------------------- knots --
+  // Rope work in general (no single knot).
+  k(
+    '9UFKSLDfWGU',
+    'ar',
+    [],
+    'الحبال والعقد Ropes & Knots',
+    'أكاديمية رجال الإطفاء',
+  ),
+  k('j2OBszcIZWw', 'ar', [], 'انواع العقد في الدفاع المدني', 'Saud Alqahtani'),
+  k(
+    'FjFgIe5Ikj4',
+    'ar',
+    [],
+    'العقد و فن الحبال ♧ الحلقة 1♧ مع القائد يوسف الشلاخي',
+    'فوج حومة السوق الكشافة التونسية',
+  ),
+  k(
+    'GFlwrvggas0',
+    'en',
+    ['knot-eight-follow'],
+    'How to Tie a Figure 8 Knot for Climbing - Everything You Need to Know || REI',
+    'REI',
+  ),
+  k(
+    'vQDsadrB-M8',
+    'en',
+    ['knot-eight-follow'],
+    'Learn how to Tie a Figure 8 Knot with a Follow-Through | CMC',
+    'CMC',
+  ),
+  k(
+    'fCmYOOhhCwQ',
+    'fr',
+    ['knot-eight-follow'],
+    "S'encorder pour grimper - le noeud de 8",
+    'EPS Nancy-Metz',
+  ),
+  k(
+    '3iQ1jROUWso',
+    'fr',
+    ['knot-eight-follow'],
+    '[TUTO] Comment s’encorder avec un nœud de 8 – Escalade débutant',
+    'Glisshop',
+  ),
+  k(
+    'LlnlBpww9N8',
+    'fr',
+    ['knot-eight-follow'],
+    'Escalade 101: comment faire un nœud en huit doublé et assurer en escalade',
+    'Allez Up Climbing',
+  ),
+  k(
+    'el6s6Ve3upo',
+    'fr',
+    ['knot-eight-follow', 'knot-stopper'],
+    "Escalade : Comment réaliser un noeud de huit + noeud d'arrêt (tutoriel)",
+    'Climb Up',
+  ),
+  k(
+    '_ZeSSzuMwUc',
+    'ar',
+    EIGHTS,
+    'تعرف علي طريقة عمل العقدة الثمانية واستخداماتها  #كشافة',
+    'الكشافة الجوية المصرية بسلطنة عمان',
+  ),
+  k('QvPk--V7nok', 'ar', EIGHTS, 'كيفية عمل عقدة الثمانية', 'St Mark Scout'),
+  k(
+    'D8jRok7Kofw',
+    'en',
+    ['knot-eight-loop'],
+    'Learn how to Tie a Figure 8 on a Bight | CMC',
+    'CMC',
+  ),
+  k(
+    'YkW0-bubjv0',
+    'en',
+    ['knot-butterfly'],
+    'Rock Climbing: How to Tie a Butterfly Knot',
+    'REI',
+  ),
+  k(
+    'Nw9fNxSGqAo',
+    'en',
+    ['knot-butterfly'],
+    'How to Tie Alpine Butterfly Loop | Most Versatile Knot',
+    'InnerBark Outdoors',
+  ),
+  k(
+    's3H0_mYqkSk',
+    'fr',
+    ['knot-butterfly'],
+    'Noeud de Papillon | Escalade',
+    'CREPS PACA - Escalade & Canyon',
+  ),
+  k(
+    'ivkJPv4boxY',
+    'fr',
+    ['knot-butterfly'],
+    'Nœud papillon - Butterfly Knot',
+    'Nouvelle Hauteur Inc.',
+  ),
+  k(
+    'YHUv-oOMwRA',
+    'en',
+    ['knot-double-fisherman'],
+    'Rock Climbing: How to Tie a Double Fisherman’s Knot',
+    'REI',
+  ),
+  k(
+    'GXG9Xv5eEuA',
+    'en',
+    ['knot-double-fisherman'],
+    "Climbing Tools: Learn How To Tie A Double Fisherman's Knot",
+    'WhyKnot',
+  ),
+  k(
+    'I-QiAdYrBmU',
+    'fr',
+    ['knot-double-fisherman', 'knot-prusik'],
+    'Nœud de pécheur double - Nœud autobloquant Machard et Prussik',
+    'BenExpe / Valloire Canyoning',
+  ),
+  k(
+    'Qj7qCTejius',
+    'fr',
+    ['knot-double-fisherman'],
+    'Noeud de Pêcheur (Simple ou double)',
+    'snsm bandol',
+  ),
+  k(
+    'fIt0x7tCT2I',
+    'ar',
+    ['knot-double-fisherman'],
+    'تعرف علي طريقة عمل عقدة الصياد المزدوجة و استخداماتها #كشافة',
+    'الكشافة الجوية المصرية بسلطنة عمان',
+  ),
+  k(
+    'EFHxQ5fiUvI',
+    'en',
+    ['knot-prusik'],
+    'Rock Climbing: How to Tie a Prusik Knot',
+    'REI',
+  ),
+  k(
+    'C9y8q_o8-6I',
+    'en',
+    ['knot-prusik'],
+    'Abseiling with a prusik',
+    'LeadingEdge Mountain',
+  ),
+  k(
+    '0fdOn2futNc',
+    'en',
+    ['knot-prusik', 'knot-klemheist'],
+    'Prusik, Auto Blocks, and Klemheist Break Tests',
+    'HowNOT2',
+  ),
+  k(
+    'Z9WRRf5HQVM',
+    'fr',
+    ['knot-prusik'],
+    'Noeud autobloquant: Le prussik',
+    'Fredy Cîme',
+  ),
+  k(
+    'whFUyeo5jH4',
+    'en',
+    ['knot-klemheist'],
+    'Rock Climbing: How to Tie a Klemheist Knot',
+    'REI',
+  ),
+  k(
+    '6HNCXTWojnI',
+    'en',
+    ['knot-munter'],
+    'Rock Climbing: How to Tie a Munter Hitch',
+    'REI',
+  ),
+  k(
+    'FMtt0K4P5D8',
+    'en',
+    ['knot-munter'],
+    'How to Belay with a Munter Hitch',
+    'Outdoor Research',
+  ),
+  k(
+    'jNrlCUzkxkA',
+    'fr',
+    ['knot-munter'],
+    "[Tuto'Escalade] Le DEMI CABESTAN - Assurage - Rappel",
+    "ArnO'Voyages - Montagne & Vanlife",
+  ),
+  k(
+    '4-si9QS8CYI',
+    'en',
+    ['knot-mmo'],
+    'Tying a Munter Mule Overhand (MMO)',
+    'SIET, School for International Expedition Training',
+  ),
+  k(
+    'IlVGIRxD8KE',
+    'en',
+    ['knot-mmo'],
+    'How to tie the Munter Mule Overhand',
+    'Over The Edge Rescue',
+  ),
+  k(
+    'gBUIRQQBQwE',
+    'fr',
+    ['knot-mmo'],
+    'Noeud de mule demi cabestan',
+    'CORE Escalade',
+  ),
+  k(
+    'arhj2wlWZw4',
+    'en',
+    ['knot-stopper'],
+    'Learn How To Tie A Double Overhand Knot',
+    'WhyKnot',
+  ),
+  k(
+    'RLoc2GbLzIE',
+    'ar',
+    ['knot-stopper'],
+    'تعرف علي طريقة عمل العقدة البسيطة المزدوجة و استخداماتها  #كشافة',
+    'الكشافة الجوية المصرية بسلطنة عمان',
+  ),
+  k(
+    'a58xEj9EG4c',
+    'en',
+    ['knot-clove'],
+    'Rock Climbing: How to Tie a Clove Hitch',
+    'REI',
+  ),
+  k(
+    '0L6tnwtaWUQ',
+    'fr',
+    ['knot-clove'],
+    'Escalade - Fiches Techniques FFME - Nœud de cabestan',
+    'FFME',
+  ),
+  k(
+    'Plmvx7ccMT8',
+    'fr',
+    ['knot-clove'],
+    'Le noeud de cabestan sur un mousqueton',
+    'Spéléo Mandeure',
+  ),
+  k(
+    'ag2GFSaZ1Lc',
+    'ar',
+    ['knot-clove'],
+    'ربطة الوتد - Clover hitch',
+    'Watad Group (مجموعة وتد)',
+  ),
+  k('FthYZOP9pXo', 'ar', ['knot-clove'], 'عقدة الوتد', 'voice of nature'),
+  k(
+    'FhFmIKxW4lw',
+    'en',
+    ['knot-girth'],
+    'Rock Climbing: How to Tie a Girth Hitch',
+    'REI',
+  ),
+  k(
+    'mWKfGmA3M48',
+    'en',
+    ['knot-water'],
+    'Rock Climbing: How to Tie a Water Knot',
+    'REI',
+  ),
+  k(
+    's6HUWt25LQU',
+    'en',
+    ['knot-water'],
+    'How to Tie and Store a Rescue Webbing Loop',
+    'DALE G. PEKEL',
+  ),
+  k(
+    'Jj42B8eCOzc',
+    'en',
+    ['knot-bowline'],
+    "Don't Kill Yourself Climbing: The Bowline With Yosemite Finish (Yosemite Bowline)",
+    'WhyKnot',
+  ),
+  k('uzBeK6bRD1g', 'fr', ['knot-bowline'], 'Noeud de Chaise', '66Dauphin'),
+  k(
+    'oNGiVAv9goM',
+    'ar',
+    ['knot-bowline'],
+    'عقدة "الكرسي" بطريقة سهلة و بسيطة /الحلقة 03',
+    'ZIK DZ',
+  ),
+  k(
+    '2Ssa22v4fxE',
+    'en',
+    ['knot-round-turn'],
+    'How to tie a Round Turn and Two Half Hitches',
+    'Adlard Coles',
+  ),
+  k('MTVRZUA9iy8', 'en', ['knot-timber'], 'Timber Hitch', 'howtowilderness'),
+  k('ulaCv7lz1bI', 'en', ['knot-timber'], 'Timber Hitch', 'arborpod'),
+  k(
+    'T8dUP_xGa3g',
+    'en',
+    ['knot-truckers'],
+    "How To Tie A Trucker's Hitch",
+    'Brandon Nelson',
+  ),
 ];
+
+/** Videos that show a knot. */
+export function tutorialsForKnot(knotId: string): Tutorial[] {
+  return TUTORIALS.filter((t) => t.knotIds.includes(knotId));
+}
 
 /** Videos that go with a safety guide. */
 export function tutorialsForGuide(guideId: string): Tutorial[] {

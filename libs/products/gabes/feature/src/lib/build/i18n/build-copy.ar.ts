@@ -2220,6 +2220,7 @@ export const BUILD_AR: BuildCopy = {
     topics: {
       height: 'العمل على ارتفاع',
       rescue: 'الإنقاذ',
+      knots: 'العقد',
       cable: 'الكابلات',
       tools: 'الأدوات الكهربائية',
       steel: 'اللحام',

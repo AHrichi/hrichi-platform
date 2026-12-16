@@ -2315,6 +2315,7 @@ export const BUILD_FR: BuildCopy = {
     topics: {
       height: 'Travail en hauteur',
       rescue: 'Secours',
+      knots: 'Nœuds',
       cable: 'Câbles',
       tools: 'Outils électriques',
       steel: 'Soudure',

@@ -2,7 +2,15 @@
 
 ## 0. Where things stand (2026-12-16)
 
-Working branch: none open; main after PR #86. The app tour (wizard) with
+Working branch: `feat/gabes-knots` (WIP, from main `a4177ead`): a Knots page
+under /build for rescue on the course and site work. Done: 16 knots in
+en/fr/ar (`domain/src/lib/build/knots.ts`, with `RESCUE_RULES`), their
+YouTube videos (topic `knots`, `knotIds`, `tutorialsForKnot`, spec-checked;
+all ids checked via oEmbed on 2026-12-16), 42 credited Commons pictures in
+`apps/products/gabes/ops/public/knot-pictures/` with captions and credits in
+`feature/src/lib/build/knots/knot-pictures.ts`. Not done: the screens (see §6).
+
+Before that: main after PR #86. The app tour (wizard) with
 demo videos is **live** (PR #85, then PR #86, deployed 2026-12-16, build
 `40fc8726`). PR #86 made the videos seekable on Cloudflare, whose static
 assets ignore Range requests (200, whole file): each video is fetched
@@ -236,6 +244,18 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Now (feat/gabes-knots):** build `build/knots/knots-screen.ts` (list, filter
+by group, `RESCUE_RULES` up top, a note that the park's rescue plan and
+training win) and `knot-screen.ts` (use, when, steps, picture gallery with
+credits, check, never, `ga-video` list via `tutorialsForKnot`, draft/approve
+per language via `guide.approved` with the knot id, like `guide-screen.ts`).
+Add routes `knots` and `knots/:id` in `build.routes.ts`, a `knots` nav item
+(icon in `shared/build-icon.ts`, copy `nav.knots` en/fr/ar) in
+`build-layout.ts` (PR #88 also edits that nav: expect a conflict), a link
+from the rescue guide, and an ngsw prefetch group for `/knot-pictures/**`.
+Then lint, test and build the gabes projects, check phone and Arabic in the
+demo build (port 4318), and open the PR.
 
 **Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 

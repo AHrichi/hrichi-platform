@@ -39,6 +39,7 @@ export * from './lib/build/calibration';
 export * from './lib/build/coordinates';
 export * from './lib/build/numbers';
 export * from './lib/build/tutorials';
+export * from './lib/build/knots';
 export * from './lib/build/build-guide';
 export * from './lib/build/build-weather';
 export * from './lib/build/advice';

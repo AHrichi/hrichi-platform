@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { GUIDES } from './guides';
+import { KNOTS } from './knots';
 import { STARTER_LIBRARY } from './starter-library';
 import {
   TUTORIALS,
   tutorialsFor,
   tutorialsForGuide,
+  tutorialsForKnot,
   youtubeEmbedUrl,
 } from './tutorials';
 
@@ -51,5 +53,15 @@ describe('video how-tos', () => {
   it('has a unique id for every guide', () => {
     const ids = GUIDES.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('points only at knots that exist, and shows every knot', () => {
+    const knots = new Set(KNOTS.map((k) => k.id));
+    expect(knots.size).toBe(KNOTS.length);
+    for (const t of TUTORIALS)
+      for (const k of t.knotIds)
+        expect(knots, `${t.youtubeId} ${k}`).toContain(k);
+    for (const k of KNOTS)
+      expect(tutorialsForKnot(k.id).length, k.id).toBeGreaterThan(0);
   });
 });

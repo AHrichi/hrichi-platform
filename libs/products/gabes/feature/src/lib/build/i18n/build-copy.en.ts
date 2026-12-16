@@ -2298,6 +2298,7 @@ export const BUILD_EN = {
     topics: {
       height: 'Work at height',
       rescue: 'Rescue',
+      knots: 'Knots',
       cable: 'Cables',
       tools: 'Power tools',
       steel: 'Welding',
