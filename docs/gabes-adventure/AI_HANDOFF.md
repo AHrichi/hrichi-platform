@@ -2,6 +2,22 @@
 
 ## 0. Where things stand (2026-12-16)
 
+**Working branch: `feat/gabes-sign-designer`** (PR open, not merged, not
+deployed; main's CI deploys it once merged). It adds a **sign designer** at
+`/build/signs` (ADR-0035, last addendum):
+
+- signs list and template gallery (by kind, per board activity, per course
+  element), editor at `signs/new/:templateId` (a draft until its first
+  change) and `signs/:id`;
+- tap a part of the sign to edit it; panels for text per language (steps
+  reordered with the new `ah-reorder-list`), symbols (own ISO 7010-style
+  drawings), layout, size (A5–A1, panels, custom), colours within the norm,
+  logo and photo (kept on the phone), language order, norm checks, export
+  (PDF, PNG, SVG at real size, design file);
+- domain at `@ah/products/gabes/domain/signs` (its own entry point, out of
+  the first download); local only (IndexedDB `gabes-signs`), no migration;
+- a `signs` tour chapter (no video recorded yet).
+
 Working branch: none open; main after PR #86. The app tour (wizard) with
 demo videos is **live** (PR #85, then PR #86, deployed 2026-12-16, build
 `40fc8726`). PR #86 made the videos seekable on Cloudflare, whose static
@@ -109,10 +125,16 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
 | Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
 | App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare         |
+| Sign designer            | PR open (`feat/gabes-sign-designer`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only      |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
 
 **Verified (2026-11-30):**
 
+- 2026-12-16, the sign designer on `feat/gabes-sign-designer`:
+  - lint, tests and build of `product-gabes-domain` (342 tests, 29 for signs), `product-gabes-data-access`, `product-gabes-feature` (141: the screens render, a draft is kept on its first change, undo, tap-to-edit, the checks panel, Arabic right to left, design files, SVG clean-up, copy parity in three languages, every template and symbol named), `design-system-ui` (reorder list), `product-gabes-ops`; stylelint, format, zoneless: green;
+  - every template passes its own checks at its default size and distance (checked with a throwaway audit spec);
+  - in the browser on the `demo-park` build: list and gallery, editor at 1280 px, tablet (768) and phone (375) in Arabic, French and English; axe clean on the list and on all nine panels (phone, Arabic); no sideways scrolling; no tap target under 24 px; logo upload drawn on the sign (data URL, CSP ok); PDF (803 kB), PNG (3344 × 4735 px for A1), SVG and design file all made;
+  - initial bundle 1.099 MB against 1.064 MB on main (+35 kB raw, +7 kB compressed): the editor, copy, domain and jsPDF are lazy; Angular's chunk optimizer hoists the shared `@ah/ui` controls the editor adds (tabs, select, colour swatch, reorder list).
 - 2026-12-16, live after PR #85: the site serves build `5a846a9f`, `/tour` and the 24 videos (200). Found there: Cloudflare answers `Range` with the whole file, and a video linked directly stayed unseekable (seekable 0–0) even fully loaded. On the live origin a fetched blob is seekable, but the CSP (no `media-src`, so `default-src 'self'`) blocked it. On `fix/gabes-tour-video-seek`: tests (125), lint, build, stylelint, format and zoneless green; on the demo build under the new headers, the floating player played from a blob at 4.8, 8.5, 12.5 and 16.6 s through the first four steps (each inside its clip), and Watch opened at 0:02, seekable to the end. After the merge, on the live site (build `40fc8726`): the CSP has `media-src 'self' blob:`, ngsw.json lists the videos, and a fetched video loaded and seeked to 12.8 and 16.6 s (seekable 0–60). Not checked: the tour signed in on the live site (the owner's password), and the service worker in the Browser pane (it can't register one on any site, Squoosh included).
 
 - 2026-12-16, the app tour on `feat/gabes-wizard`:
@@ -186,6 +208,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 - the emergency plan opening from the phone's copy on a real phone with no signal (covered by a test; in the browser the kept copy was checked, not a real loss of signal);
 - taking an incident photo with a real phone camera (tested with a generated image), and a report sent from a phone that was offline against the real server (offline sending is covered by tests and the demo);
 - an axe or Lighthouse run;
+- the sign designer: a printed sign (PDF/PNG scale and colours at a real print shop), the Arabic sign words (CAUTION تنبيه especially) by a fluent reader, the unconfirmed norm values listed in ADR-0035's signs addendum, the signs tour chapter's video (not recorded: run `gabes-tour-videos.mjs --chapters signs`), and a real phone's file picker and downloads;
 - the Arabic copy, which needs a fluent reader;
 - zipline safety factor and inspection intervals (paid standards);
 - Tunisian rules for ziplines.
@@ -236,6 +259,8 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Sign designer (PR open):** review and merge `feat/gabes-sign-designer`; after the deploy, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
 
 **Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 
