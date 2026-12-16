@@ -246,14 +246,20 @@ function inlineScriptHashes(root) {
 // `https://*.<account>.workers.dev` source. Listing each one twice (script-src
 // and connect-src) pushed the header past Cloudflare's 2,000-character line
 // limit. Only this account can deploy Workers under its subdomain (ADR-0006).
-// Other origins (custom domains, localhost in development) stay listed.
+// Development's remotes, one localhost port each, collapse the same way into
+// `http://localhost:*`: listed in script-src, connect-src and img-src they
+// pushed the shell's development header past the limit too.
+// Other origins (custom domains) stay listed.
 function cspSources(origins) {
   const byAccount = new Map();
+  const local = [];
   const rest = [];
   for (const origin of new Set(origins)) {
-    const { protocol, host } = new URL(origin);
+    const { protocol, host, hostname } = new URL(origin);
     const labels = host.split('.');
-    if (
+    if (protocol === 'http:' && hostname === 'localhost') {
+      local.push(origin);
+    } else if (
       protocol === 'https:' &&
       labels.length === 4 &&
       host.endsWith('.workers.dev')
@@ -267,7 +273,8 @@ function cspSources(origins) {
   const collapsed = [...byAccount].flatMap(([account, list]) =>
     list.length > 1 ? [`https://*.${account}`] : list,
   );
-  return [...collapsed, ...rest];
+  const localhost = local.length > 1 ? ['http://localhost:*'] : local;
+  return [...collapsed, ...localhost, ...rest];
 }
 
 const remotes = cspSources(remoteOrigins).join(' ');
