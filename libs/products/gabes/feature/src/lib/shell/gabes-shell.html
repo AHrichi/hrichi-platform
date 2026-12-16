@@ -7,8 +7,11 @@
   </a>
   @if (focused()) {
     <span class="nav"></span>
-    <ga-theme-picker />
-    <label class="lang">
+    <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
+      t.app.tour
+    }}</a>
+    <ga-theme-picker data-tour="shell-theme" />
+    <label class="lang" data-tour="shell-lang">
       <span class="ah-visually-hidden">{{ t.app.language }}</span>
       <select (change)="setLanguage($any($event.target).value)">
         @for (l of languages; track l.value) {
@@ -19,9 +22,10 @@
       </select>
     </label>
   } @else if (session.ready()) {
-    <nav class="nav" [attr.aria-label]="t.app.nav">
+    <nav class="nav" data-tour="shell-nav" [attr.aria-label]="t.app.nav">
       <a
         routerLink="/"
+        data-tour="nav-board"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: true }"
         ariaCurrentWhenActive="page"
@@ -31,6 +35,7 @@
       <a
         class="urgent"
         routerLink="/emergency"
+        data-tour="nav-emergency"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -38,6 +43,7 @@
       </a>
       <a
         routerLink="/park"
+        data-tour="nav-park"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -45,6 +51,7 @@
       </a>
       <a
         routerLink="/forecast"
+        data-tour="nav-forecast"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -52,6 +59,7 @@
       </a>
       <a
         routerLink="/rides"
+        data-tour="nav-rides"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -59,6 +67,7 @@
       </a>
       <a
         routerLink="/equipment"
+        data-tour="nav-equipment"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -66,6 +75,7 @@
       </a>
       <a
         routerLink="/inspections"
+        data-tour="nav-inspections"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -73,6 +83,7 @@
       </a>
       <a
         routerLink="/qualifications"
+        data-tour="nav-qualifications"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -80,6 +91,7 @@
       </a>
       <a
         routerLink="/incidents"
+        data-tour="nav-incidents"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -87,6 +99,7 @@
       </a>
       <a
         routerLink="/screenings"
+        data-tour="nav-screenings"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
       >
@@ -95,6 +108,7 @@
       @if (session.can('build.manage')) {
         <a
           routerLink="/build"
+          data-tour="nav-build"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -104,6 +118,7 @@
       @if (session.can('rota.manage')) {
         <a
           routerLink="/rota"
+          data-tour="nav-rota"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -113,6 +128,7 @@
       @if (session.can('activities.manage')) {
         <a
           routerLink="/admin/activities"
+          data-tour="nav-activities"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -120,6 +136,7 @@
         </a>
         <a
           routerLink="/admin/checklists"
+          data-tour="nav-checklists"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -129,6 +146,7 @@
       @if (session.can('staff.manage')) {
         <a
           routerLink="/admin/dashboard"
+          data-tour="nav-dashboard"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -136,6 +154,7 @@
         </a>
         <a
           routerLink="/admin/staff"
+          data-tour="nav-staff"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -143,6 +162,7 @@
         </a>
         <a
           routerLink="/admin/health"
+          data-tour="nav-health"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -150,6 +170,7 @@
         </a>
         <a
           routerLink="/admin/audit"
+          data-tour="nav-audit"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
@@ -169,8 +190,12 @@
     </div>
   }
   @if (!focused()) {
-    <ga-theme-picker />
+    <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
+      t.app.tour
+    }}</a>
+    <ga-theme-picker data-tour="shell-theme" />
     <ah-segmented-control
+      data-tour="shell-lang"
       class="langs"
       [options]="languages"
       [value]="i18n.lang()"
@@ -214,11 +239,29 @@
     </button>
   </div>
 }
+@if (session.ready() && wizard.isNew() && !tour.active()) {
+  <div class="invite" role="status">
+    <p>{{ t.tour.invite }}</p>
+    <button
+      #inviteButton
+      ahButton
+      size="sm"
+      type="button"
+      (click)="wizard.start(undefined, inviteButton)"
+    >
+      {{ t.tour.inviteStart }}
+    </button>
+    <a ahButton="secondary" size="sm" routerLink="/tour">{{ t.tour.parts }}</a>
+    <button ahButton="ghost" size="sm" type="button" (click)="wizard.dismiss()">
+      {{ t.tour.inviteLater }}
+    </button>
+  </div>
+}
 @if (signOutRefused()) {
   <p class="waiting" role="alert">{{ t.app.sendFirst }}</p>
 }
 @if (pending() > 0) {
-  <div class="waiting" role="status">
+  <div class="waiting" role="status" data-tour="shell-waiting">
     <p>{{ t.app.waiting(i18n.num(pending())) }}</p>
     <button ahButton="secondary" size="sm" type="button" (click)="sync.flush()">
       {{ t.app.sendNow }}
@@ -228,3 +271,13 @@
 <main id="gabes-main" class="main" [class.wide]="focused()" tabindex="-1">
   <router-outlet />
 </main>
+
+<!-- The app tour (wizard): above everything, while it runs. -->
+<ah-tour-host
+  [text]="tourText()"
+  [lang]="i18n.lang()"
+  [dir]="i18n.lang() === 'ar' ? 'rtl' : 'ltr'"
+  [root]="root"
+  [insets]="tourInsets"
+  [navigate]="tourNavigate"
+/>

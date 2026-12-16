@@ -50,6 +50,7 @@ export const EN = {
     qualifications: 'Qualifications',
     emergency: 'Emergency',
     rides: 'Rides',
+    tour: 'Tour',
     park: 'Park info',
     forecast: 'Weather',
     screenings: 'Movie nights',
@@ -696,6 +697,247 @@ export const EN = {
       'Not recorded yet. Walk-in sales (feature 19) will add takings, and online tickets (V2) will count visitors. Until then, rides and movie-night entries show how busy the park was.',
     failed: 'Couldn’t be loaded.',
     offline: 'No signal: the dashboard needs a connection.',
+  },
+  tour: {
+    title: 'App tour',
+    lead: 'A guided walk through the app: take all of it, or only the parts you need. It points at each screen and says what it is for.',
+    whole: 'Take the whole tour',
+    wholeMeta: (steps: string, minutes: string) =>
+      `${steps} steps, about ${minutes} min`,
+    parts: 'Or choose the parts',
+    chapterMeta: (steps: string) => `${steps} steps`,
+    seen: 'Seen',
+    startChosen: 'Start the parts I chose',
+    chooseAll: 'Choose all',
+    chooseNone: 'Choose none',
+    chooseUnseen: 'Choose the ones I haven’t seen',
+    reset: 'Forget what I’ve seen',
+    resetDone: 'Every part is new again on this phone.',
+    noneChosen: 'Choose at least one part.',
+    onlyYours: 'Only the parts for your role are shown.',
+    invite: 'New to the app? A short tour shows you around.',
+    inviteStart: 'Show me around',
+    inviteLater: 'Not now',
+    chapters: {
+      basics: {
+        title: 'The basics',
+        body: 'The board, the menu, working offline, language and look.',
+      },
+      daily: {
+        title: 'The day at the park',
+        body: 'Checks, faults, rides, the gust reading and the rota.',
+      },
+      info: {
+        title: 'Information',
+        body: 'Park info, the forecast, ride counts and movie nights.',
+      },
+      safety: {
+        title: 'Safety records',
+        body: 'The emergency plan, equipment, inspections and certificates.',
+      },
+      incidents: {
+        title: 'Incidents',
+        body: 'Reading and reporting incidents.',
+      },
+      planning: {
+        title: 'Setting up the park',
+        body: 'Activities, checklists, prices, hours and the emergency plan.',
+      },
+      admin: {
+        title: 'Running the app',
+        body: 'The dashboard, staff, system health and the audit log.',
+      },
+      build: {
+        title: 'Construction',
+        body: 'Every screen of the build, from the guide to the site diary.',
+      },
+    },
+    steps: {
+      welcome: {
+        title: 'Welcome to the app',
+        body: 'A short walk through the screens you use. Next moves on, Back goes back, and you can stop at any time: you can pick the tour up again from the Tour page.',
+      },
+      board: {
+        title: 'The status board',
+        body: 'Each activity says whether it may run now: open, paused or closed, and why. It closes by itself on a failed check, a missing crew member, too much wind or an inspection that is due.',
+      },
+      gust: {
+        title: 'The wind at the tower',
+        body: 'The last gust measured on site. Wind-sensitive activities pause when it is over their limit or too old: take a new reading to open them again.',
+      },
+      menu: {
+        title: 'Finding your way',
+        body: 'Every screen you may use is in this menu. You only see what your role allows; ask the owner if something you need is missing.',
+      },
+      offline: {
+        title: 'Works with no signal',
+        body: 'What you record is kept on this phone first and sent when there is a signal. While something waits, a bar says so here, with a button to send it now.',
+      },
+      language: {
+        title: 'Your language',
+        body: 'Arabic, French or English, right to left for Arabic. The choice stays on this phone; texts the owner writes come in all three.',
+      },
+      look: {
+        title: 'Light, dark and colours',
+        body: 'Choose how the app looks on this phone: light or dark, and the park’s own colours. It changes nothing else.',
+      },
+      again: {
+        title: 'The tour, any time',
+        body: 'Come back here to take the whole tour again, or only the parts you need, such as the construction screens or the admin panel.',
+      },
+      checks: {
+        title: 'Opening and closing checks',
+        body: 'Before an activity opens, its opening checklist is done here, item by item; at the end of the day, its closing one. The board opens it only once the opening check has passed.',
+      },
+      fault: {
+        title: 'Reporting a fault',
+        body: 'Something wrong during the day? Report it here: the activity closes at once, and those who may clear it are told.',
+      },
+      clear: {
+        title: 'Clearing a fault',
+        body: 'Once the fault is fixed, someone allowed clears it here, with what was done. Only then can the activity open again.',
+      },
+      rides: {
+        title: 'Counting rides',
+        body: 'Tap +1 for each ride on an open activity, −1 to undo a mistake. The counts wear the gear that has a ride limit and show which activities are busiest.',
+      },
+      wind: {
+        title: 'Recording a gust',
+        body: 'Read the anemometer at the tower and enter the gust here. It decides whether wind-sensitive activities run; the forecast never does.',
+      },
+      rota: {
+        title: 'Today’s rota',
+        body: 'Who holds each post today. A post that needs a certificate only takes someone who holds a valid one that day.',
+      },
+      park: {
+        title: 'Park info',
+        body: 'Today’s hours, the prices and the rules for visitors: what to tell someone at the gate. It stays on the phone for when the signal goes.',
+      },
+      forecast: {
+        title: 'Weather forecast',
+        body: 'A week of forecast for planning the rota and visitors, each activity against its own limit. Planning only: the gust at the tower decides on the day.',
+      },
+      'rides-page': {
+        title: 'Ride counts',
+        body: 'Two weeks of rides by day and activity, and each one’s share of the month.',
+      },
+      screenings: {
+        title: 'Movie nights',
+        body: 'Plan a show with its capacity and screening licence, then count people in and out at the door. Nobody comes in past capacity or without a licence.',
+      },
+      emergency: {
+        title: 'The emergency plan',
+        body: 'What to do and who to call, first. It opens with no signal, so open it once on every phone.',
+      },
+      equipment: {
+        title: 'Equipment',
+        body: 'Every harness, trolley and helmet, with its checks and its last day of use. Gear that is due or failed is out of use until it passes a check.',
+      },
+      inspections: {
+        title: 'Inspections',
+        body: 'Routine checks and the yearly inspection by an inspection body, with their dates. One that blocks opening closes its activity when it is overdue.',
+      },
+      qualifications: {
+        title: 'Qualifications',
+        body: 'Who holds which certificate, and until when. The rota and the board use them: an uncertified post leaves its activity closed.',
+      },
+      incidents: {
+        title: 'Incidents',
+        body: 'Accidents, near misses and faults, kept as written. Those who follow them up add notes and close them.',
+      },
+      report: {
+        title: 'Reporting an incident',
+        body: 'Write it while it is fresh, with photos if they help. It is sent when there is a signal, and only the people who follow incidents up can read it.',
+      },
+      activities: {
+        title: 'Activities',
+        body: 'Add or change an activity: its names, the posts it needs and its wind limit, set with the inspector. Without a limit, a wind-sensitive activity stays closed.',
+      },
+      checklists: {
+        title: 'Checklists',
+        body: 'Write each activity’s opening and closing checklists in the three languages. Staff tick them on the board.',
+      },
+      'park-editor': {
+        title: 'Prices, hours and texts',
+        body: 'The prices, the usual week and the days that differ, and the texts for visitors and the team. Park info and the board show them.',
+      },
+      'emergency-editor': {
+        title: 'Writing the emergency plan',
+        body: 'Its sections and the numbers to call, written with the inspector in three languages. Saving replaces the whole plan for everyone.',
+      },
+      dashboard: {
+        title: 'Dashboard',
+        body: 'The park at a glance over 7 or 30 days: rides, incidents, safety and movie nights, and what needs a look first.',
+      },
+      staff: {
+        title: 'Staff and roles',
+        body: 'Make accounts with a one-time password, change a role, or take someone off the team. A role’s rights are edited here too.',
+      },
+      health: {
+        title: 'System health',
+        body: 'The last backup, the free plans’ space, errors on phones, and what waits on this phone. A look here now and then avoids surprises.',
+      },
+      audit: {
+        title: 'Audit log',
+        body: 'Who changed what, and when, written by the database itself. Nobody can edit or remove an entry.',
+      },
+      'build-home': {
+        title: 'Building the courses',
+        body: 'The overview of the build: what is due, what waits to be sent, and whether the app is ready to work with no signal on this phone.',
+      },
+      'build-guide': {
+        title: 'The build guide',
+        body: 'The build in eight steps, from a phone ready for the field to a course handed over. Each step ticks itself from what you record.',
+      },
+      'build-plan': {
+        title: 'The site plan',
+        body: 'The palms, elements and site features on one map: place them by GPS or by hand, and see how the course runs.',
+      },
+      'build-palms': {
+        title: 'Palms',
+        body: 'Each palm used as an anchor: its measurements, the pull of every cable on it, and its sign-off.',
+      },
+      'build-elements': {
+        title: 'Course elements',
+        body: 'Each platform, span and anchor, from plan to handover, with its file of every record.',
+      },
+      'build-calc': {
+        title: 'Calculators',
+        body: 'Cable sag and tension, loads and more: drag the drawing or type the values. Every strength and factor is yours to enter, from a datasheet or the design.',
+      },
+      'build-measure': {
+        title: 'Measuring with the phone',
+        body: 'The phone as a level, an inclinometer, a compass and a range finder. Calibrate it first; the readings are notes, not survey results.',
+      },
+      'build-tests': {
+        title: 'Site tests',
+        body: 'Concrete, sand and timber: how to do each test, the norm it follows, and the sums.',
+      },
+      'build-diary': {
+        title: 'Site diary',
+        body: 'A page a day: the app fills in what was recorded, and you add who worked, the weather on site and a note.',
+      },
+      'build-stock': {
+        title: 'Stock',
+        body: 'What came in, what went out, and where it is.',
+      },
+      'build-library': {
+        title: 'Library',
+        body: 'Every material and tool, with how to recognise it. Check the datasheet of what you actually buy.',
+      },
+      'build-weather': {
+        title: 'Weather for the work',
+        body: 'The forecast against your own limits for each kind of work: concrete, lifting, work at height. Planning only: the wind measured on site decides.',
+      },
+      'build-safety': {
+        title: 'Safety on the build',
+        body: 'How to use the tools, and the permits for hot work and work at height.',
+      },
+      'build-howto': {
+        title: 'How-to videos',
+        body: 'Short videos on using the tools and staying safe at height, by topic. Videos in your language come first.',
+      },
+    },
   },
   health: {
     title: 'System health',

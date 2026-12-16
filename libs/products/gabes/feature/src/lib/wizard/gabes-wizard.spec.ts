@@ -1,0 +1,145 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { checkTour } from '@ah/platform/tour';
+import { ALL_PERMISSIONS, type AppPermission } from '@ah/products/gabes/domain';
+import { AR } from '../i18n/copy.ar';
+import { EN } from '../i18n/copy.en';
+import { FR } from '../i18n/copy.fr';
+import {
+  CHAPTERS,
+  chaptersFor,
+  minutesFor,
+  wizardTour,
+  type WizardViewer,
+} from './gabes-wizard';
+
+const as = (
+  permissions: readonly AppPermission[],
+  focused = false,
+): WizardViewer => ({ can: (p) => permissions.includes(p), focused });
+
+const OWNER = as(ALL_PERMISSIONS);
+const OPERATOR = as(['checks.record', 'wind.record']);
+const BUILDER = as(['build.record'], true);
+
+const allSteps = CHAPTERS.flatMap((c) => c.steps);
+
+/** Every `data-tour` id the app's templates mark, dynamic ones expanded. */
+function markedTargets(): Set<string> {
+  const root = join(import.meta.dirname, '..');
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(html|ts)$/.test(name) && !name.endsWith('.spec.ts')) {
+        files.push(path);
+      }
+    }
+  };
+  walk(root);
+  const ids = new Set<string>();
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/data-tour="([a-z0-9 -]+)"/g)) {
+      for (const id of (m[1] as string).split(' ')) ids.add(id);
+    }
+    for (const m of text.matchAll(/data-tour\]="[^"]*?'([a-z0-9-]+)'/g)) {
+      ids.add(m[1] as string);
+    }
+  }
+  // The build menu's links: 'build-rail-' + key, 'build-bar-' + key.
+  const layout = readFileSync(join(root, 'build', 'build-layout.ts'), 'utf8');
+  const keys = [...layout.matchAll(/item\('([a-z]+)'\)/g)].map((m) => m[1]);
+  for (const key of keys) {
+    ids.add(`build-rail-${key}`);
+    ids.add(`build-bar-${key}`);
+  }
+  return ids;
+}
+
+describe('the app tour (wizard)', () => {
+  it('is a valid tour, every step once across the chapters', () => {
+    expect(
+      checkTour(
+        wizardTour(
+          CHAPTERS.map((c) => c.id),
+          OWNER,
+        ),
+      ),
+    ).toEqual([]);
+    const ids = allSteps.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('has words for every chapter and step in every language, and no extra', () => {
+    const steps = allSteps.map((s) => s.id).sort();
+    const chapters = CHAPTERS.map((c) => c.id).sort();
+    for (const copy of [EN, FR, AR]) {
+      expect(Object.keys(copy.tour.steps).sort()).toEqual(steps);
+      expect(Object.keys(copy.tour.chapters).sort()).toEqual(chapters);
+      for (const s of Object.values(copy.tour.steps)) {
+        expect(s.title.length).toBeGreaterThan(0);
+        expect(s.body.length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('points only at elements the app marks', () => {
+    const marked = markedTargets();
+    const missing = allSteps
+      .flatMap((s) => s.targets)
+      .filter((t) => !marked.has(t));
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('shows each person the chapters and steps their role opens', () => {
+    expect(chaptersFor(OWNER).map((c) => c.id)).toEqual([
+      'basics',
+      'daily',
+      'info',
+      'safety',
+      'incidents',
+      'planning',
+      'admin',
+      'build',
+    ]);
+    const operator = chaptersFor(OPERATOR);
+    expect(operator.map((c) => c.id)).toEqual([
+      'basics',
+      'daily',
+      'info',
+      'safety',
+      'incidents',
+    ]);
+    const daily = operator.find((c) => c.id === 'daily');
+    // No clearing a fault, no rota: not theirs.
+    expect(daily?.steps.map((s) => s.id)).toEqual([
+      'checks',
+      'fault',
+      'rides',
+      'wind',
+    ]);
+  });
+
+  it('keeps to the construction screens in the build-only app', () => {
+    const chapters = chaptersFor(BUILDER);
+    expect(chapters.map((c) => c.id)).toEqual(['basics', 'build']);
+    expect(chapters[0]?.steps.map((s) => s.id)).not.toContain('board');
+  });
+
+  it('takes the chosen parts in the app’s order, whatever order they were picked in', () => {
+    const tour = wizardTour(['build', 'safety'], OWNER);
+    const ids = tour.steps.map((s) => s.id);
+    expect(ids[0]).toBe('emergency');
+    expect(ids.at(-1)).toBe('build-howto');
+    expect(ids).not.toContain('welcome');
+    // The words' own permissions field never reaches the tour.
+    expect(tour.steps.every((s) => !('needs' in s))).toBe(true);
+  });
+
+  it('says how long it takes', () => {
+    expect(minutesFor(1)).toBe(1);
+    expect(minutesFor(46)).toBe(16);
+  });
+});

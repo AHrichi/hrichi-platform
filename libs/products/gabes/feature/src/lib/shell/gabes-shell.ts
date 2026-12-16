@@ -4,6 +4,7 @@ import {
   afterNextRender,
   computed,
   effect,
+  ElementRef,
   inject,
   signal,
 } from '@angular/core';
@@ -14,6 +15,12 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import {
+  TourHost,
+  type TourRoute,
+  TourService,
+  type TourStepText,
+} from '@ah/platform/tour';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
@@ -28,6 +35,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
 import { GabesLookService } from './gabes-look';
 import { GabesUpdates } from './gabes-updates';
 import { ThemePicker } from './theme-picker';
+import { WizardService } from '../wizard/wizard.service';
 
 /** The app's frame: the name, the places to go, the language, the page. */
 @Component({
@@ -40,6 +48,7 @@ import { ThemePicker } from './theme-picker';
     RouterLinkActive,
     RouterOutlet,
     ThemePicker,
+    TourHost,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gabes-shell.html',
@@ -71,6 +80,30 @@ export class GabesShell {
     value: l.id,
     label: l.nativeName,
   }));
+
+  protected readonly wizard = inject(WizardService);
+  protected readonly tour = inject(TourService);
+
+  /** Where the tour's targets live: the whole app. */
+  protected readonly root = inject(ElementRef<HTMLElement>).nativeElement;
+
+  /** The tour's words, in the reader's language. */
+  protected readonly tourText = computed(() => {
+    const steps = this.i18n.t().tour.steps as Record<string, TourStepText>;
+    return (id: string) => steps[id] ?? { title: id, body: '' };
+  });
+
+  /** A step's screen, from the app's root. */
+  protected readonly tourNavigate = (route: TourRoute) =>
+    this.router.navigate(['/' + route.path], { queryParams: route.query });
+
+  /** The bands the tour's card keeps clear of: the build module's phone bar. */
+  protected readonly tourInsets = () => {
+    const bar = globalThis.document?.querySelector<HTMLElement>(
+      'ga-build-layout nav.bottom',
+    );
+    return { top: 0, bottom: bar?.offsetParent ? bar.offsetHeight : 0 };
+  };
 
   constructor() {
     // Applies the colour style kept on this phone from the start.

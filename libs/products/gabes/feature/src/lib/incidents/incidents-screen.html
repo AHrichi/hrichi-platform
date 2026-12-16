@@ -5,7 +5,9 @@
 
 @if (session.can('checks.record')) {
   <div class="toolbar">
-    <a ahButton routerLink="/incidents/new">{{ n.report }}</a>
+    <a ahButton routerLink="/incidents/new" data-tour="incidents-report">{{
+      n.report
+    }}</a>
   </div>
 }
 

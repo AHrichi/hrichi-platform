@@ -3,7 +3,7 @@
 <header class="intro">
   <h1>{{ t.board.title }}</h1>
   <p class="lead">{{ t.board.lead }}</p>
-  <div class="gust-row">
+  <div class="gust-row" data-tour="board-gust">
     <p class="gust">
       <span class="label">{{ t.board.lastGust }}</span>
       @if (board.lastGust(); as gust) {
@@ -13,9 +13,13 @@
       }
     </p>
     @if (session.can('wind.record')) {
-      <a ahButton="secondary" size="sm" routerLink="/wind">{{
-        t.board.recordGust
-      }}</a>
+      <a
+        ahButton="secondary"
+        size="sm"
+        routerLink="/wind"
+        data-tour="board-wind"
+        >{{ t.board.recordGust }}</a
+      >
     }
   </div>
   @if (hoursToday(); as hours) {
@@ -44,9 +48,12 @@
   <p class="loading">{{ t.board.loading }}</p>
 } @else {
   <ul class="activities">
-    @for (row of board.rows(); track row.activity.id) {
+    @for (row of board.rows(); track row.activity.id; let first = $first) {
       <li class="activity" [attr.data-state]="row.status.state">
-        <article [attr.aria-labelledby]="'activity-' + row.activity.id">
+        <article
+          [attr.aria-labelledby]="'activity-' + row.activity.id"
+          [attr.data-tour]="first ? 'board-activity' : null"
+        >
           <div class="head">
             <div class="title">
               <ga-activity-icon [kind]="row.activity.kind" />
@@ -89,7 +96,7 @@
           @if (row.activity.kind !== 'cinema') {
             @let rides = board.ridesToday(row.activity.id);
             @let name = row.activity.name[lang];
-            <div class="rides">
+            <div class="rides" [attr.data-tour]="first ? 'board-rides' : null">
               <p>{{ t.board.ridesToday(i18n.num(rides)) }}</p>
               @if (
                 session.can('checks.record') && row.status.state === 'open'
@@ -119,7 +126,10 @@
             </div>
           }
 
-          <div class="actions">
+          <div
+            class="actions"
+            [attr.data-tour]="first ? 'board-actions' : null"
+          >
             @if (clearDue(row)) {
               <a
                 ahButton="secondary"
