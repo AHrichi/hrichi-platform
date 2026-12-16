@@ -2,12 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AhBadge, AhButton } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { type ChapterId, minutesFor } from './gabes-wizard';
+import { TOUR_TEXT } from './tour-text';
+import { TOUR_VIDEOS } from './tour-videos';
 import { WizardService } from './wizard.service';
 
 /**
@@ -29,13 +33,37 @@ export class TourScreen {
   /** Chosen parts; starts with the ones not seen yet. */
   protected readonly chosen = signal<ReadonlySet<ChapterId>>(this.unseen());
   protected readonly message = signal('');
+  /** The part whose video is open, if any. */
+  protected readonly watching = signal<ChapterId | null>(null);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('player');
   protected readonly problem = signal('');
+
+  /** The parts' names and descriptions, in the reader's language. */
+  protected readonly parts = computed(
+    () => TOUR_TEXT[this.i18n.lang()].chapters,
+  );
 
   protected readonly allSteps = computed(() => this.wizard.stepCount());
 
   protected readonly chosenSteps = computed(() =>
     this.wizard.stepCount([...this.chosen()]),
   );
+
+  /** This part's demo video in the reader's language, if recorded. */
+  protected videoOf(id: ChapterId): string | null {
+    return TOUR_VIDEOS[this.i18n.lang()]?.[id]?.src ?? null;
+  }
+
+  protected watch(id: ChapterId): void {
+    this.watching.set(id);
+    // After the dialog renders its video.
+    setTimeout(() => this.dialog()?.nativeElement.showModal());
+  }
+
+  protected stopWatching(): void {
+    this.dialog()?.nativeElement.close();
+    this.watching.set(null);
+  }
 
   protected minutes(steps: number): string {
     return this.i18n.num(minutesFor(steps));

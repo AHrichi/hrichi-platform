@@ -15,12 +15,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import {
-  TourHost,
-  type TourRoute,
-  TourService,
-  type TourStepText,
-} from '@ah/platform/tour';
+import { TourService } from '@ah/platform/tour';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
@@ -35,6 +30,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
 import { GabesLookService } from './gabes-look';
 import { GabesUpdates } from './gabes-updates';
 import { ThemePicker } from './theme-picker';
+import { TourLayer } from '../wizard/tour-layer';
 import { WizardService } from '../wizard/wizard.service';
 
 /** The app's frame: the name, the places to go, the language, the page. */
@@ -48,7 +44,7 @@ import { WizardService } from '../wizard/wizard.service';
     RouterLinkActive,
     RouterOutlet,
     ThemePicker,
-    TourHost,
+    TourLayer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gabes-shell.html',
@@ -87,24 +83,6 @@ export class GabesShell {
   /** Where the tour's targets live: the whole app. */
   protected readonly root = inject(ElementRef<HTMLElement>).nativeElement;
 
-  /** The tour's words, in the reader's language. */
-  protected readonly tourText = computed(() => {
-    const steps = this.i18n.t().tour.steps as Record<string, TourStepText>;
-    return (id: string) => steps[id] ?? { title: id, body: '' };
-  });
-
-  /** A step's screen, from the app's root. */
-  protected readonly tourNavigate = (route: TourRoute) =>
-    this.router.navigate(['/' + route.path], { queryParams: route.query });
-
-  /** The bands the tour's card keeps clear of: the build module's phone bar. */
-  protected readonly tourInsets = () => {
-    const bar = globalThis.document?.querySelector<HTMLElement>(
-      'ga-build-layout nav.bottom',
-    );
-    return { top: 0, bottom: bar?.offsetParent ? bar.offsetHeight : 0 };
-  };
-
   constructor() {
     // Applies the colour style kept on this phone from the start.
     inject(GabesLookService);
@@ -123,6 +101,13 @@ export class GabesShell {
     const done = await this.session.signOut();
     this.signOutRefused.set(!done);
     if (done) await this.router.navigateByUrl('/sign-in');
+  }
+
+  /** The tour for the page on screen, or the tour page when none covers it. */
+  protected help(opener: HTMLElement): void {
+    if (!this.wizard.startHere(this.router.url, opener)) {
+      void this.router.navigateByUrl('/tour');
+    }
   }
 
   protected toggleSignal(event: Event): void {

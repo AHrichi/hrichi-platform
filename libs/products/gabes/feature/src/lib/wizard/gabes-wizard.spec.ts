@@ -2,9 +2,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkTour } from '@ah/platform/tour';
 import { ALL_PERMISSIONS, type AppPermission } from '@ah/products/gabes/domain';
-import { AR } from '../i18n/copy.ar';
-import { EN } from '../i18n/copy.en';
-import { FR } from '../i18n/copy.fr';
 import {
   CHAPTERS,
   chaptersFor,
@@ -12,6 +9,7 @@ import {
   wizardTour,
   type WizardViewer,
 } from './gabes-wizard';
+import { TOUR_TEXT } from './tour-text';
 
 const as = (
   permissions: readonly AppPermission[],
@@ -75,13 +73,16 @@ describe('the app tour (wizard)', () => {
   it('has words for every chapter and step in every language, and no extra', () => {
     const steps = allSteps.map((s) => s.id).sort();
     const chapters = CHAPTERS.map((c) => c.id).sort();
-    for (const copy of [EN, FR, AR]) {
-      expect(Object.keys(copy.tour.steps).sort()).toEqual(steps);
-      expect(Object.keys(copy.tour.chapters).sort()).toEqual(chapters);
-      for (const s of Object.values(copy.tour.steps)) {
+    for (const text of Object.values(TOUR_TEXT)) {
+      expect(Object.keys(text.steps).sort()).toEqual(steps);
+      expect(Object.keys(text.chapters).sort()).toEqual(chapters);
+      for (const s of Object.values(text.steps)) {
         expect(s.title.length).toBeGreaterThan(0);
         expect(s.body.length).toBeGreaterThan(20);
       }
+    }
+    for (const s of Object.values(TOUR_TEXT.ar.steps)) {
+      expect(`${s.title} ${s.body}`).toMatch(/[\u0600-\u06ff]/);
     }
   });
 

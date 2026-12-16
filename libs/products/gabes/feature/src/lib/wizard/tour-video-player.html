@@ -1,0 +1,63 @@
+@let v = i18n.t().tour.video;
+<div
+  #layer
+  class="player"
+  popover="manual"
+  [attr.data-corner]="corner()"
+  [class.big]="big()"
+  [attr.dir]="i18n.lang() === 'ar' ? 'rtl' : 'ltr'"
+  role="region"
+  [attr.aria-label]="v.label"
+>
+  @if (visible() && clip(); as c) {
+    <video
+      #video
+      class="video"
+      [src]="c.src"
+      muted
+      playsinline
+      preload="metadata"
+      [attr.aria-label]="v.label"
+      (loadedmetadata)="onLoaded()"
+      (error)="close()"
+      (timeupdate)="onTime()"
+      (play)="onPlay(true)"
+      (pause)="onPlay(false)"
+    ></video>
+    <div class="bar">
+      <button
+        type="button"
+        class="ctl"
+        [attr.aria-label]="playing() ? v.pause : v.play"
+        [attr.aria-pressed]="playing()"
+        (click)="togglePlay()"
+      >
+        <span aria-hidden="true">{{ playing() ? '❚❚' : '▶' }}</span>
+      </button>
+      <button
+        type="button"
+        class="ctl"
+        [attr.aria-label]="big() ? v.smaller : v.bigger"
+        (click)="toggleSize()"
+      >
+        <span aria-hidden="true">{{ big() ? '−' : '+' }}</span>
+      </button>
+      <button
+        type="button"
+        class="ctl"
+        [attr.aria-label]="v.move"
+        (click)="move()"
+      >
+        <span aria-hidden="true">⤧</span>
+      </button>
+      <button
+        type="button"
+        class="ctl"
+        [attr.aria-label]="v.close"
+        (click)="close()"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  }
+</div>

@@ -10,6 +10,15 @@
     <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
       t.app.tour
     }}</a>
+    <button
+      #helpButton
+      type="button"
+      class="tour-link help"
+      [attr.aria-label]="t.tour.helpLabel"
+      (click)="help(helpButton)"
+    >
+      {{ t.tour.help }}
+    </button>
     <ga-theme-picker data-tour="shell-theme" />
     <label class="lang" data-tour="shell-lang">
       <span class="ah-visually-hidden">{{ t.app.language }}</span>
@@ -193,6 +202,15 @@
     <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
       t.app.tour
     }}</a>
+    <button
+      #helpButton
+      type="button"
+      class="tour-link help"
+      [attr.aria-label]="t.tour.helpLabel"
+      (click)="help(helpButton)"
+    >
+      {{ t.tour.help }}
+    </button>
     <ga-theme-picker data-tour="shell-theme" />
     <ah-segmented-control
       data-tour="shell-lang"
@@ -268,16 +286,17 @@
     </button>
   </div>
 }
-<main id="gabes-main" class="main" [class.wide]="focused()" tabindex="-1">
+<main
+  id="gabes-main"
+  class="main"
+  [class.wide]="focused()"
+  [attr.data-tour-step]="wizard.current()"
+  tabindex="-1"
+>
   <router-outlet />
 </main>
 
-<!-- The app tour (wizard): above everything, while it runs. -->
-<ah-tour-host
-  [text]="tourText()"
-  [lang]="i18n.lang()"
-  [dir]="i18n.lang() === 'ar' ? 'rtl' : 'ltr'"
-  [root]="root"
-  [insets]="tourInsets"
-  [navigate]="tourNavigate"
-/>
+<!-- The app tour (wizard) and its video: loaded when a tour starts. -->
+@defer (when tour.active()) {
+  <ga-tour-layer [root]="root" />
+}

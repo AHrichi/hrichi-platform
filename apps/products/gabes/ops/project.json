@@ -118,6 +118,16 @@
             }
           ]
         },
+        "demo-park": {
+          "outputPath": "dist/apps/products/gabes/ops-tour",
+          "outputHashing": "all",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/ops/src/environments/environment.ts",
+              "with": "apps/products/gabes/ops/src/environments/environment.demo-park.ts"
+            }
+          ]
+        },
         "demo": {
           "budgets": [
             {

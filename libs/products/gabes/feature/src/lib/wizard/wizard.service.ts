@@ -65,6 +65,9 @@ export class WizardService {
 
   readonly done = computed(() => new Set(this.kept().done));
 
+  /** The wizard's step on screen now, or null. */
+  readonly current = signal<string | null>(null);
+
   /** Worth inviting to: never answered, nothing seen yet. */
   readonly isNew = computed(
     () => !this.kept().answered && this.kept().done.length === 0,
@@ -74,6 +77,10 @@ export class WizardService {
     effect(() => {
       const step = this.tour.step();
       const active = this.tour.active();
+      // The step on screen, for the video player and the recordings.
+      this.current.set(
+        active?.definition.id === 'wizard' && step ? step.id : null,
+      );
       if (active?.definition.id === 'wizard' && step) {
         this.seen.add(step.id);
       } else if (!active && this.running.length > 0) {
@@ -92,6 +99,37 @@ export class WizardService {
     this.seen = new Set();
     this.save({ ...this.kept(), answered: true });
     this.tour.start(definition, opener);
+  }
+
+  /**
+   * Help for the page at `url`: the chapter that covers it, from its step
+   * (the longest matching screen wins, so /build/plan beats /build). False
+   * when no step covers the page.
+   */
+  startHere(url: string, opener: HTMLElement | null = null): boolean {
+    const path = url.split(/[?#]/)[0]?.replace(/^\/+/, '') ?? '';
+    let best: { chapter: ChapterId; step: string; length: number } | null =
+      null;
+    for (const chapter of this.chapters()) {
+      for (const step of chapter.steps) {
+        const route = step.route?.path;
+        if (route === undefined) continue;
+        const covers =
+          route === path || (route !== '' && path.startsWith(route + '/'));
+        if (covers && (!best || route.length > best.length)) {
+          best = { chapter: chapter.id, step: step.id, length: route.length };
+        }
+      }
+    }
+    if (!best) return false;
+    const definition = wizardTour([best.chapter], this.viewer());
+    const at = definition.steps.findIndex((s) => s.id === best?.step);
+    this.running = this.chapters().filter((c) => c.id === best?.chapter);
+    this.definition = definition;
+    this.seen = new Set();
+    this.save({ ...this.kept(), answered: true });
+    this.tour.start(definition, opener, Math.max(0, at));
+    return true;
   }
 
   /** "Not now" on the board's invitation. */
