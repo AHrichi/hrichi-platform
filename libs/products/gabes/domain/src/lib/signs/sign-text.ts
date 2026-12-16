@@ -11,7 +11,9 @@ export type TextMeasure = (
   bold: boolean,
 ) => number;
 
-const ARABIC = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+const ARABIC = new RegExp(
+  String.raw`[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]`,
+);
 
 /** Is this text written right to left (it holds Arabic letters)? */
 export function isRtlText(text: string): boolean {

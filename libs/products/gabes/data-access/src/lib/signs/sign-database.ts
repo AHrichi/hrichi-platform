@@ -1,4 +1,4 @@
-import type { SignDesign } from '@ah/products/gabes/domain';
+import type { SignDesign } from '@ah/products/gabes/domain/signs';
 import Dexie, { type Table } from 'dexie';
 
 /** An image the owner uploaded for a sign: the venue's logo or a photo. */
