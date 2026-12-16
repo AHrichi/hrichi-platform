@@ -151,7 +151,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --youtube --connect https://jhnvdtigogfztcxkbldj.supabase.co",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --youtube --media-blob --connect https://jhnvdtigogfztcxkbldj.supabase.co",
           "wrangler deploy --config apps/products/gabes/ops/wrangler.jsonc"
         ],
         "parallel": false

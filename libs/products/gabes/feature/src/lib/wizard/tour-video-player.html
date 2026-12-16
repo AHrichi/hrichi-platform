@@ -9,14 +9,14 @@
   role="region"
   [attr.aria-label]="v.label"
 >
-  @if (visible() && clip(); as c) {
+  @if (visible() && url(); as src) {
     <video
       #video
       class="video"
-      [src]="c.src"
+      [src]="src"
       muted
       playsinline
-      preload="metadata"
+      preload="auto"
       [attr.aria-label]="v.label"
       (loadedmetadata)="onLoaded()"
       (error)="close()"

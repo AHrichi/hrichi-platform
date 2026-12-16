@@ -110,16 +110,22 @@
         {{ w.video.close }}
       </button>
     </div>
-    @if (videoOf(id); as src) {
+    @if (watchUrl(); as src) {
       <video
+        #film
         class="full"
-        [src]="src + '#t=2'"
+        [src]="src"
         controls
         muted
         playsinline
-        preload="metadata"
+        preload="auto"
         [attr.aria-label]="w.watchTitle(parts()[id].title)"
+        (loadedmetadata)="skipIntro(film)"
       ></video>
+    } @else if (watchFailed()) {
+      <p class="no-video">{{ w.videoOffline }}</p>
+    } @else {
+      <p class="loading" role="status">{{ w.loadingVideo }}</p>
     }
   }
 </dialog>

@@ -11,6 +11,7 @@ import { AhBadge, AhButton } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { type ChapterId, minutesFor } from './gabes-wizard';
 import { TOUR_TEXT } from './tour-text';
+import { TourVideoFiles } from './tour-video-files';
 import { TOUR_VIDEOS } from './tour-videos';
 import { WizardService } from './wizard.service';
 
@@ -33,8 +34,12 @@ export class TourScreen {
   /** Chosen parts; starts with the ones not seen yet. */
   protected readonly chosen = signal<ReadonlySet<ChapterId>>(this.unseen());
   protected readonly message = signal('');
+  private readonly files = inject(TourVideoFiles);
   /** The part whose video is open, if any. */
   protected readonly watching = signal<ChapterId | null>(null);
+  /** The open part's video, playable from memory once fetched. */
+  protected readonly watchUrl = signal<string | null>(null);
+  protected readonly watchFailed = signal(false);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('player');
   protected readonly problem = signal('');
 
@@ -56,8 +61,26 @@ export class TourScreen {
 
   protected watch(id: ChapterId): void {
     this.watching.set(id);
+    this.watchUrl.set(null);
+    this.watchFailed.set(false);
+    const src = this.videoOf(id);
+    if (src) {
+      this.files.url(src).then(
+        (url) => {
+          if (this.watching() === id) this.watchUrl.set(url);
+        },
+        () => {
+          if (this.watching() === id) this.watchFailed.set(true);
+        },
+      );
+    }
     // After the dialog renders its video.
     setTimeout(() => this.dialog()?.nativeElement.showModal());
+  }
+
+  /** Skips the first seconds, where the app is still opening. */
+  protected skipIntro(video: HTMLVideoElement): void {
+    if (video.currentTime < 2) video.currentTime = 2;
   }
 
   protected stopWatching(): void {

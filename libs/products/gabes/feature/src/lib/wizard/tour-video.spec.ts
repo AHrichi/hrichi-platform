@@ -7,12 +7,23 @@ import { PreferencesStore } from '@ah/shared/state';
 import { GABES_ROUTES } from '../gabes.routes';
 import { PARK_DATABASE, PARK_REMOTE } from '../park/park-remote.token';
 import { CHAPTERS } from './gabes-wizard';
+import { TourVideoFiles } from './tour-video-files';
 import { TourVideoPlayer } from './tour-video-player';
 import { TOUR_VIDEOS } from './tour-videos';
 import { WizardService } from './wizard.service';
 
 let n = 0;
 let db: ParkDatabase;
+
+/** Plays each video from a made-up blob URL, or fails like a lost signal. */
+class FakeFiles {
+  offline = false;
+  url(src: string): Promise<string> {
+    return this.offline
+      ? Promise.reject(new Error('offline'))
+      : Promise.resolve(`blob:test${src}`);
+  }
+}
 
 async function setUp() {
   db = new ParkDatabase(`tour-video-test-${++n}`);
@@ -21,6 +32,7 @@ async function setUp() {
       provideRouter(GABES_ROUTES),
       { provide: PARK_REMOTE, useValue: new DemoParkRemote() },
       { provide: PARK_DATABASE, useValue: db },
+      { provide: TourVideoFiles, useClass: FakeFiles },
     ],
   });
   TestBed.inject(PreferencesStore).setLanguage('en');
@@ -100,7 +112,10 @@ describe('the demo videos', () => {
     wizard.start(['safety']);
     await settle();
     const video = root.querySelector('video') as HTMLVideoElement;
-    expect(video.getAttribute('src')).toBe(TOUR_VIDEOS.en?.['safety']?.src);
+    // Played from memory, so it can jump to the step on any host.
+    expect(video.getAttribute('src')).toBe(
+      `blob:test${TOUR_VIDEOS.en?.['safety']?.src}`,
+    );
     expect(
       root.querySelector('[role="region"]')?.getAttribute('aria-label'),
     ).toBe('Demo video of this step');
@@ -116,6 +131,24 @@ describe('the demo videos', () => {
     wizard.start(['safety']);
     await settle();
     expect(root.querySelector('video')).not.toBeNull();
+    tour.close('skipped');
+  });
+
+  it('stand aside when the video cannot be fetched', async () => {
+    await setUp();
+    (TestBed.inject(TourVideoFiles) as unknown as FakeFiles).offline = true;
+    const wizard = TestBed.inject(WizardService);
+    const tour = TestBed.inject(TourService);
+    const fixture = TestBed.createComponent(TourVideoPlayer);
+    const root = fixture.nativeElement as HTMLElement;
+    wizard.start(['safety']);
+    for (let i = 0; i < 5; i++) {
+      TestBed.tick();
+      await new Promise((r) => setTimeout(r, 0));
+      fixture.detectChanges();
+    }
+    expect(tour.active()).not.toBeNull();
+    expect(root.querySelector('video')).toBeNull();
     tour.close('skipped');
   });
 });

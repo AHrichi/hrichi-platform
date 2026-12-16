@@ -719,6 +719,8 @@ export const AR: GabesCopy = {
     watch: 'مشاهدة الفيديو',
     watchTitle: (part: string) => `فيديو توضيحي: ${part}`,
     noVideo: 'لا يوجد فيديو لهذا الجزء بهذه اللغة بعد.',
+    loadingVideo: 'جارٍ تحميل الفيديو…',
+    videoOffline: 'يحتاج الفيديو إلى اتصال. أعد المحاولة عندما تتوفر الشبكة.',
     help: 'مساعدة',
     helpLabel: 'مساعدة لهذه الصفحة: جولتها مع فيديو',
   },

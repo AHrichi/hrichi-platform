@@ -740,6 +740,9 @@ export const FR: GabesCopy = {
     watch: 'Voir la vidéo',
     watchTitle: (part: string) => `Vidéo de démonstration : ${part}`,
     noVideo: 'Pas encore de vidéo pour cette partie dans cette langue.',
+    loadingVideo: 'Chargement de la vidéo…',
+    videoOffline:
+      'La vidéo a besoin du réseau. Réessayez quand vous aurez du signal.',
     help: 'Aide',
     helpLabel: 'Aide pour cette page : sa visite, avec une vidéo',
   },
