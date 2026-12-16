@@ -6,14 +6,23 @@
 <section class="mine" aria-labelledby="signs-mine" data-tour="signs-mine">
   <div class="toolbar">
     <h2 id="signs-mine">{{ l.mine }}</h2>
-    <label class="file-button" ahButton="secondary" size="sm">
-      <input
-        type="file"
-        accept=".json,application/json"
-        (change)="open($event)"
-      />
+    <input
+      #designFile
+      class="visually-hidden"
+      type="file"
+      tabindex="-1"
+      aria-hidden="true"
+      accept=".json,application/json"
+      (change)="open($event)"
+    />
+    <button
+      type="button"
+      ahButton="secondary"
+      size="sm"
+      (click)="designFile.click()"
+    >
       {{ l.importFile }}
-    </label>
+    </button>
   </div>
   <p class="muted small">{{ l.keptHere }}</p>
   @if (message()) {
@@ -29,7 +38,8 @@
             <ga-sign-thumb [design]="d" />
             <span class="name">{{ d.name }}</span>
             <span class="meta">
-              {{ typeName(d) }} · {{ d.widthMm }} × {{ d.heightMm }} mm ·
+              {{ typeName(d) }} ·
+              <bdi dir="ltr">{{ d.widthMm }} × {{ d.heightMm }} mm</bdi> ·
               <span dir="ltr">{{ langs(d) }}</span>
             </span>
             <span class="meta">{{ edited(d) }}</span>

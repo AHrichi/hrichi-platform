@@ -86,7 +86,8 @@
           </div>
         </div>
         <p class="muted small size-line">
-          {{ d.widthMm }} × {{ d.heightMm }} mm · {{ t.types[d.type].name }}
+          <bdi dir="ltr">{{ d.widthMm }} × {{ d.heightMm }} mm</bdi> ·
+          {{ t.types[d.type].name }}
         </p>
       </section>
 
@@ -499,15 +500,24 @@
               <h3>{{ g.title }}</h3>
               <p class="muted small">{{ g.hint }}</p>
               <div class="row">
-                <label class="file-button" ahButton="secondary" size="sm">
-                  <input
-                    id="sf-logo"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    (change)="pickImage($event, 'logo')"
-                  />
+                <input
+                  #logoFile
+                  class="visually-hidden"
+                  type="file"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  (change)="pickImage($event, 'logo')"
+                />
+                <button
+                  id="sf-logo"
+                  type="button"
+                  ahButton="secondary"
+                  size="sm"
+                  (click)="logoFile.click()"
+                >
                   {{ d.logo ? g.replace : g.choose }}
-                </label>
+                </button>
                 @if (d.logo) {
                   <button
                     type="button"
@@ -530,15 +540,24 @@
               <h3>{{ g.photo }}</h3>
               <p class="muted small">{{ g.photoHint }}</p>
               <div class="row">
-                <label class="file-button" ahButton="secondary" size="sm">
-                  <input
-                    id="sf-photo"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    (change)="pickImage($event, 'photo')"
-                  />
+                <input
+                  #photoFile
+                  class="visually-hidden"
+                  type="file"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="pickImage($event, 'photo')"
+                />
+                <button
+                  id="sf-photo"
+                  type="button"
+                  ahButton="secondary"
+                  size="sm"
+                  (click)="photoFile.click()"
+                >
                   {{ d.photo ? g.replace : g.choosePhoto }}
-                </label>
+                </button>
                 @if (d.photo) {
                   <button
                     type="button"

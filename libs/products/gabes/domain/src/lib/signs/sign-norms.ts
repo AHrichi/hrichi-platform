@@ -213,7 +213,9 @@ export function checkSign(
       (safety ? Math.max(m.titleMm, m.bodyMm) : m.bodyMm) * CAP_HEIGHT;
     if (safety) {
       const need = hseLetterMm(metres);
-      add('message-size', capMain >= need ? 'pass' : 'fail', 'hse-signs', {
+      // Guidance tables (HSE, ANSI), not a requirement of ISO 3864: a warning.
+      // The symbol carries the message; its size (ISO 3864-1) is the failure.
+      add('message-size', capMain >= need ? 'pass' : 'warn', 'hse-signs', {
         have: r1(capMain),
         need: r1(need),
         metres,

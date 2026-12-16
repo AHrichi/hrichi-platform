@@ -10,25 +10,6 @@
   text-align: center;
 }
 
-.file-button {
-  position: relative;
-  cursor: pointer;
-
-  input {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-}
-
 .designs,
 .gallery {
   display: grid;

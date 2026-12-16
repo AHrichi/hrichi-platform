@@ -80,7 +80,8 @@ const SAFETY: Shape = {
   align: 'center',
   numbered: false,
   theme: 'plain',
-  viewingDistanceM: 5,
+  // Read from the path or the entrance queue.
+  viewingDistanceM: 3,
 };
 
 const t = (
@@ -134,7 +135,8 @@ export const TYPE_TEMPLATES: readonly SignTemplate[] = [
     size: 'p300x200',
     orientation: 'landscape',
     symbolPlace: 'left',
-    viewingDistanceM: 3,
+    // On the course: read from the platform.
+    viewingDistanceM: 1.5,
   }),
   t('staff-only', 'prohibition', SAFETY, { symbols: ['p-entry'] }),
   t('no-food-on-course', 'prohibition', SAFETY, {
@@ -152,7 +154,8 @@ export const TYPE_TEMPLATES: readonly SignTemplate[] = [
     size: 'p300x200',
     orientation: 'landscape',
     symbolPlace: 'left',
-    viewingDistanceM: 3,
+    // On the course: read from the platform.
+    viewingDistanceM: 1.5,
   }),
   t('children-accompanied', 'mandatory', SAFETY, { symbols: ['m-accompany'] }),
   t('fall-hazard', 'warning', SAFETY, { symbols: ['w-drop'] }),
@@ -297,13 +300,14 @@ export const ELEMENT_TEMPLATES: readonly SignTemplate[] =
       type: prohibition ? 'prohibition' : 'how-to',
       forKind: kind,
       ...(prohibition ? SAFETY : BOARD),
-      size: 'p300x200',
+      size: 'p400x300',
       orientation: 'landscape',
       symbolPlace: 'left',
       symbols: ELEMENT_SYMBOLS[kind],
       numbered: !prohibition,
       topics: prohibition ? [] : [null, null, null],
-      viewingDistanceM: 2,
+      // Read from the platform before the element.
+      viewingDistanceM: 1.5,
     } satisfies SignTemplate;
   });
 

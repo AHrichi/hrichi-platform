@@ -286,7 +286,7 @@ The owner chose this monorepo over a new Nx workspace.
   - It holds the kind of sign, size in mm, languages in order, text per language, steps (a rules board's steps carry the topic they cover), symbols, theme, logo and photo refs, viewing distance and lighting.
   - `layoutSign` places everything from the design alone, with no hand placement, so a sign keeps its proportions at any size or language.
   - The same SVG is drawn on screen and exported.
-- **Templates:** one per kind of sign (23), one per activity on the board and one per course element; with no records, there is one per kind. Their words live in the designer's own copy files, in all three languages. Those files load only with the designer, as the tour's words do.
+- **Templates:** each passes its own checks at its default size and reading distance (3 m for entrance signs, 1.5 m on the course). There is one per kind of sign (23), one per activity on the board and one per course element; with no records, there is one per kind. Their words live in the designer's own copy files, in all three languages. Those files load only with the designer, as the tour's words do.
 - **Symbols are this app's own drawings** in the ISO 7010 style. ISO owns its artwork, and the Commons copies carry an uncertain licence. Each symbol notes the ISO 7010 sign with the same meaning, for reference only.
 - **Colours within the norm:**
   - Each kind of sign offers only the themes the norm allows.
@@ -297,7 +297,7 @@ The owner chose this monorepo over a new Nx workspace.
   - every shown language written;
   - a safety sign has its symbol, of the right frame;
   - symbol size for the distance (ISO 3864-1 distance factor);
-  - letter height for the distance (HSE table for warning text; ANSI Z535.2 Annex B, d/300 or d/145 in poor light, for the rest);
+  - letter height for the distance (HSE table for warning text; ANSI Z535.2 Annex B, d/300 or d/145 in poor light, for the rest). These are guidance tables, so a short letter is a warning; a symbol too small for the distance (ISO 3864-1) is a failure;
   - signal word present, beside its safety sign, and 1.5 × the message's capitals (ANSI Z535.2 §8.2.3, ISO 3864-2);
   - contrast 4.5:1, or 3:1 when large (WCAG 2);
   - arrow side;
