@@ -77,6 +77,8 @@ const UNUSED: ParkRemote = {
   systemHealth: reject,
   forecast: reject,
   recordRide: reject,
+  savePushSubscription: reject,
+  deletePushSubscription: reject,
   rideTotals: reject,
   auditLog: reject,
   reportError: reject,

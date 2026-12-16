@@ -28,6 +28,7 @@ export const FR: GabesCopy = {
     forecast: 'Météo',
     screenings: 'Soirées cinéma',
     dashboard: 'Tableau de bord',
+    notifications: 'Notifications',
     health: 'État',
     audit: 'Journal',
   },
@@ -685,6 +686,36 @@ export const FR: GabesCopy = {
       'Pas encore enregistrés. Les ventes au guichet (fonction 19) ajouteront les recettes, et les billets en ligne (V2) compteront les visiteurs. D’ici là, les passages et les entrées cinéma montrent l’affluence.',
     failed: 'N’a pas pu être chargé.',
     offline: 'Pas de réseau : le tableau de bord a besoin d’une connexion.',
+  },
+  notifications: {
+    title: 'Notifications',
+    lead: 'Être prévenu de l’essentiel sans ouvrir l’app : une activité fermée, un rapport d’incident, des inspections à prévoir.',
+    youGet: 'Sur ce téléphone, vous êtes prévenu :',
+    closures:
+      'D’une activité fermée après un contrôle échoué, si vous pouvez lever l’arrêt ou êtes de service là-bas.',
+    incidents:
+      'D’un nouveau rapport d’incident : seulement son type et le lieu ; le rapport reste dans l’app.',
+    inspections:
+      'Chaque matin à 7 h, des inspections en retard ou dues sous 7 jours.',
+    on: 'Les notifications sont activées sur ce téléphone.',
+    off: 'Les notifications sont désactivées sur ce téléphone.',
+    turnOn: 'Activer les notifications',
+    turnOff: 'Désactiver les notifications',
+    demo: 'Le parc de démo n’a pas de serveur : il n’envoie pas de notifications.',
+    notSetUp:
+      'Les notifications ne sont pas encore configurées sur ce serveur.',
+    unsupported: 'Ce navigateur ne peut pas recevoir de notifications ici.',
+    iphone:
+      'Sur iPhone : ajoutez l’app à l’écran d’accueil (Partager, puis Sur l’écran d’accueil), ouvrez-la depuis là, puis activez les notifications.',
+    blocked:
+      'Les notifications sont bloquées pour cette app. Autorisez-les dans les réglages du navigateur ou du téléphone, puis revenez.',
+    refused: 'Le téléphone n’a pas autorisé les notifications.',
+    offline: 'Pas de réseau : réessayez avec une connexion.',
+    failed: 'Cela n’a pas marché. Réessayez.',
+    turnedOn: 'Notifications activées.',
+    turnedOff: 'Notifications désactivées.',
+    privacy:
+      'Une notification ne nomme personne et ne décrit aucune blessure : ouvrez l’app pour les détails.',
   },
   health: {
     title: 'État du système',

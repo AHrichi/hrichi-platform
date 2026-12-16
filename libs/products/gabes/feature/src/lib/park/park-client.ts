@@ -6,6 +6,11 @@ export interface GabesSupabaseConfig {
   readonly url: string;
   /** The project's publishable key; row-level security does the guarding. */
   readonly anonKey: string;
+  /**
+   * The VAPID public key push-send signs with (push-setup.mjs prints it).
+   * Absent: notifications aren't set up on this project yet.
+   */
+  readonly vapidPublicKey?: string;
 }
 
 /** Null (the default): the demo park, no server, no sign-in. */

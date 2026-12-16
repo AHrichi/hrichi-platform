@@ -1,0 +1,63 @@
+@let t = i18n.t();
+@let n = t.notifications;
+<h1>{{ n.title }}</h1>
+<p class="lead">{{ n.lead }}</p>
+
+<section class="status" [attr.data-state]="state()" aria-live="polite">
+  @switch (state()) {
+    @case ('demo') {
+      <p>{{ n.demo }}</p>
+    }
+    @case ('not-set-up') {
+      <p>{{ n.notSetUp }}</p>
+    }
+    @case ('unsupported') {
+      <p>{{ n.unsupported }}</p>
+      @if (iphone) {
+        <p>{{ n.iphone }}</p>
+      }
+    }
+    @case ('blocked') {
+      <p>{{ n.blocked }}</p>
+    }
+    @case ('on') {
+      <p class="strong">{{ n.on }}</p>
+      <button
+        ahButton="secondary"
+        type="button"
+        [disabled]="busy()"
+        (click)="turnOff()"
+      >
+        {{ n.turnOff }}
+      </button>
+    }
+    @case ('off') {
+      <p class="strong">{{ n.off }}</p>
+      <button ahButton type="button" [disabled]="busy()" (click)="turnOn()">
+        {{ n.turnOn }}
+      </button>
+      @if (iphone) {
+        <p class="meta">{{ n.iphone }}</p>
+      }
+    }
+  }
+</section>
+
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+<p class="message" role="status">{{ message() }}</p>
+
+<section aria-labelledby="notif-what">
+  <h2 id="notif-what">{{ n.youGet }}</h2>
+  <ul class="what">
+    <li>{{ n.closures }}</li>
+    @if (session.can('incidents.manage')) {
+      <li>{{ n.incidents }}</li>
+    }
+    @if (session.can('inspections.manage')) {
+      <li>{{ n.inspections }}</li>
+    }
+  </ul>
+  <p class="meta">{{ n.privacy }}</p>
+</section>

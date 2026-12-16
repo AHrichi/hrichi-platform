@@ -71,6 +71,16 @@ export interface ParkRegister {
   }[];
 }
 
+/** A phone's push subscription (Web Push), to turn notifications on. */
+export interface PushSubscriptionInput {
+  readonly endpoint: string;
+  /** The phone's public key and auth secret, base64url (RFC 8291). */
+  readonly p256dh: string;
+  readonly auth: string;
+  /** The language notifications are written in. */
+  readonly lang: 'ar' | 'fr' | 'en';
+}
+
 /** Movie nights and their door counts. */
 export interface ScreeningLog {
   readonly screenings: readonly Screening[];
@@ -191,6 +201,14 @@ export interface ParkRemote {
   setScreeningCancelled(id: string, cancelled: boolean): Promise<void>;
   /** Stored once, however often it's sent; refused past capacity. */
   recordDoorCount(count: DoorCount): Promise<void>;
+  /**
+   * Turns notifications on for this phone, as the person signed in (a
+   * phone belongs to whoever signed in on it last). Browser push services
+   * only.
+   */
+  savePushSubscription(subscription: PushSubscriptionInput): Promise<void>;
+  /** Turns them off for this phone. */
+  deletePushSubscription(endpoint: string): Promise<void>;
   /** A ride tap, stored once (its id is made on the phone); no undo below 0. */
   recordRide(ride: Ride): Promise<void>;
   /** Rides per activity and park day, from one day to another. */

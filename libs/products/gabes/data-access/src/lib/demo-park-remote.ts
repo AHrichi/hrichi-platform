@@ -64,6 +64,7 @@ import type {
   ParkRemote,
   PlanInput,
   ScreeningLog,
+  PushSubscriptionInput,
 } from './park-remote';
 import { RemoteError } from './remote-error';
 
@@ -94,6 +95,7 @@ export class DemoParkRemote implements ParkRemote {
   private errors: ErrorReport[] = [];
   private info: ParkInfo;
   private rideLog: Ride[] = [];
+  private pushes = new Map<string, PushSubscriptionInput>();
   private pastRides: RideTotal[];
 
   constructor(
@@ -250,6 +252,19 @@ export class DemoParkRemote implements ParkRemote {
           .reduce((sum, r) => sum + r.delta, 0);
         return { equipmentId: e.id, ridesSinceCheck: past + today };
       });
+  }
+
+  /** Kept, never used: the demo has no server to send from. */
+  async savePushSubscription(s: PushSubscriptionInput): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.pushes.set(s.endpoint, s);
+  }
+
+  async deletePushSubscription(endpoint: string): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.pushes.delete(endpoint);
   }
 
   /** Refused as the database would: an undo needs a ride that day. */

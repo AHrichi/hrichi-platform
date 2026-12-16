@@ -83,6 +83,13 @@ export const GABES_ROUTES: Routes = [
               ),
           },
           {
+            path: 'notifications',
+            loadComponent: () =>
+              import('./notifications/notifications-screen').then(
+                (m) => m.NotificationsScreen,
+              ),
+          },
+          {
             path: 'rides',
             loadComponent: () =>
               import('./rides/rides-screen').then((m) => m.RidesScreen),

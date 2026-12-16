@@ -141,6 +141,12 @@
   @if (session.enabled && session.me(); as me) {
     <div class="who">
       <span>{{ t.app.signedInAs(me.fullName) }}</span>
+      <a
+        routerLink="/notifications"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >{{ t.app.notifications }}</a
+      >
       <button ahButton="ghost" size="sm" type="button" (click)="signOut()">
         {{ t.app.signOut }}
       </button>

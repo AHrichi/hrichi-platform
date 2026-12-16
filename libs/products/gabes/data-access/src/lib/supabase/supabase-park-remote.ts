@@ -61,6 +61,7 @@ import type {
   ParkRemote,
   PlanInput,
   ScreeningLog,
+  PushSubscriptionInput,
 } from '../park-remote';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from './postgrest';
@@ -752,6 +753,25 @@ export class SupabaseParkRemote implements ParkRemote {
   }
 
   /** Inserted once: a resend is `on conflict do nothing`. */
+  async savePushSubscription(s: PushSubscriptionInput): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('save_push_subscription', {
+        sub_endpoint: s.endpoint,
+        sub_p256dh: s.p256dh,
+        sub_auth: s.auth,
+        sub_lang: s.lang,
+      }),
+    );
+  }
+
+  async deletePushSubscription(endpoint: string): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('delete_push_subscription', { sub_endpoint: endpoint }),
+    );
+  }
+
   async recordRide(ride: Ride): Promise<void> {
     const db = await this.client();
     await callPostgrest(

@@ -635,6 +635,10 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
         at: new Date().toISOString(),
         by,
       });
+    // Never checked, it counts every ride there so far, history included.
+    const wornBefore =
+      (await owner.register()).wear.find((w) => w.equipmentId === item.id)
+        ?.ridesSinceCheck ?? 0;
     await tap(1);
     await tap(1);
     await tap(-1);
@@ -649,12 +653,27 @@ describe.skipIf(!url)('SupabaseParkRemote on a local stack', () => {
     ).toBe(3);
     expect(
       register.wear.find((w) => w.equipmentId === item.id)?.ridesSinceCheck,
-    ).toBe(before + 1);
+    ).toBe(wornBefore + 1);
     if (before + 1 > 0) {
       // Undo everything today, then one more is refused.
       for (let i = 0; i < before + 1; i++) await tap(-1);
       await expect(tap(-1)).rejects.toMatchObject({ kind: 'rejected' });
     }
+  });
+
+  it('keeps a phone’s push subscription, for browser push services only', async () => {
+    const endpoint = `https://fcm.googleapis.com/fcm/send/it-${Date.now()}`;
+    const keys = { p256dh: 'B'.padEnd(87, 'x'), auth: 'a'.repeat(22) };
+    await owner.savePushSubscription({ endpoint, ...keys, lang: 'ar' });
+    await owner.savePushSubscription({ endpoint, ...keys, lang: 'fr' });
+    await expect(
+      owner.savePushSubscription({
+        endpoint: 'https://evil.example/push',
+        ...keys,
+        lang: 'en',
+      }),
+    ).rejects.toMatchObject({ kind: 'rejected' });
+    await owner.deletePushSubscription(endpoint);
   });
 
   it('gives staff the kept forecast through the function, and nobody else', async () => {

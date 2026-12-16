@@ -33,6 +33,7 @@ export const EN = {
     forecast: 'Weather',
     screenings: 'Movie nights',
     dashboard: 'Dashboard',
+    notifications: 'Notifications',
     health: 'Health',
     audit: 'Audit log',
   },
@@ -675,6 +676,35 @@ export const EN = {
       'Not recorded yet. Walk-in sales (feature 19) will add takings, and online tickets (V2) will count visitors. Until then, rides and movie-night entries show how busy the park was.',
     failed: 'Couldn’t be loaded.',
     offline: 'No signal: the dashboard needs a connection.',
+  },
+  notifications: {
+    title: 'Notifications',
+    lead: 'Hear about what matters without opening the app: an activity closing, an incident report, inspections to plan.',
+    youGet: 'On this phone you hear about:',
+    closures:
+      'An activity closing after a failed check, if you can clear it or are on duty there.',
+    incidents:
+      'A new incident report: its kind and place only; the report stays in the app.',
+    inspections:
+      'Each morning at 07:00, inspections overdue or due within 7 days.',
+    on: 'Notifications are on for this phone.',
+    off: 'Notifications are off for this phone.',
+    turnOn: 'Turn on notifications',
+    turnOff: 'Turn off notifications',
+    demo: 'The demo park has no server, so it sends no notifications.',
+    notSetUp: 'Notifications aren’t set up on this server yet.',
+    unsupported: 'This browser can’t receive notifications here.',
+    iphone:
+      'On an iPhone: add the app to the Home Screen (Share, then Add to Home Screen), open it from there, then turn notifications on.',
+    blocked:
+      'Notifications are blocked for this app. Allow them in the browser’s or the phone’s settings, then come back.',
+    refused: 'The phone didn’t allow notifications.',
+    offline: 'No signal: try again with a connection.',
+    failed: 'That didn’t work. Try again.',
+    turnedOn: 'Notifications turned on.',
+    turnedOff: 'Notifications turned off.',
+    privacy:
+      'A notification never names anyone or describes an injury: open the app for the details.',
   },
   health: {
     title: 'System health',

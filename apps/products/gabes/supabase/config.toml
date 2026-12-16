@@ -46,6 +46,11 @@ verify_jwt = true
 [functions.weather-forecast]
 verify_jwt = true
 
+# Push notifications (see README): called by the database with a shared
+# secret, never by phones, so the gateway's JWT check is off.
+[functions.push-send]
+verify_jwt = false
+
 [auth]
 enabled = true
 # The team app's dev server.

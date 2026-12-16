@@ -2213,3 +2213,174 @@ describe('ride counts', () => {
     });
   });
 });
+
+describe('push notifications', () => {
+  const KEY = 'B' + 'x'.repeat(86);
+  const AUTH = 'a'.repeat(22);
+  const subscribe = (endpoint: string, lang = 'en') =>
+    `select public.save_push_subscription('${endpoint}', '${KEY}', '${AUTH}', '${lang}')`;
+  const FCM = 'https://fcm.googleapis.com/fcm/send/phone-1';
+
+  it('are turned on per phone by active staff, to a browser push service only', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.rows(subscribe(FCM));
+      expect(
+        await s.rows('select endpoint, lang from public.push_subscription'),
+      ).toEqual([{ endpoint: FCM, lang: 'en' }]);
+      expect(await s.error(subscribe('https://evil.example/x'))).toMatch(
+        /not-a-push-service/,
+      );
+      expect(
+        await s.error(subscribe('http://fcm.googleapis.com/fcm/send/x')),
+      ).toMatch(/not-a-push-service/);
+      // The same phone, signed in by someone else, becomes theirs.
+      await s.as(SUPERVISOR);
+      await s.rows(subscribe(FCM, 'ar'));
+      expect(await s.rows('select lang from public.push_subscription')).toEqual(
+        [{ lang: 'ar' }],
+      );
+      await s.as(OPERATOR);
+      expect(await s.rows('select * from public.push_subscription')).toEqual(
+        [],
+      );
+      await s.rows(`select public.delete_push_subscription('${FCM}')`);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.rows('select endpoint from public.push_subscription'),
+      ).toHaveLength(1);
+      await s.rows(`select public.delete_push_subscription('${FCM}')`);
+      expect(
+        await s.rows('select endpoint from public.push_subscription'),
+      ).toEqual([]);
+      await s.as(FORMER);
+      expect(await s.error(subscribe(FCM))).toMatch(/Not active staff/);
+      await s.as(null);
+      expect(await s.error(subscribe(FCM))).toMatch(/permission denied/);
+    });
+  });
+
+  it('queue a failed check, an incident, and nothing for a passed check', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      await s.count(insertCheck, [
+        'e0000000-0000-4000-8000-00000000ab01',
+        ZIPLINE,
+        'opening',
+        true,
+        OPERATOR,
+      ]);
+      await s.count(insertCheck, [
+        'e0000000-0000-4000-8000-00000000ab02',
+        ZIPLINE,
+        'during-day',
+        false,
+        OPERATOR,
+      ]);
+      await s.count(
+        `insert into public.incident (id, kind, activity_id, occurred_at, description, reported_by)
+         values (gen_random_uuid(), 'injury', $1, now(), 'Grazed knee', auth.uid())`,
+        [ZIPLINE],
+      );
+      expect(await s.error('select * from public.notification')).toMatch(
+        /permission denied/,
+      );
+      expect(await s.error('select public.claim_notifications()')).toMatch(
+        /permission denied/,
+      );
+      await s.as(null);
+      await s.rows('reset role');
+      const queued = await s.rows<{
+        kind: string;
+        audience: string;
+        data: unknown;
+        skip: string;
+      }>(
+        'select kind, audience::text, data, skip::text from public.notification order by id',
+      );
+      expect(queued).toEqual([
+        {
+          kind: 'check-failed',
+          audience: 'checks.clear',
+          data: { checkKind: 'during-day' },
+          skip: OPERATOR,
+        },
+        {
+          kind: 'incident-filed',
+          audience: 'incidents.manage',
+          data: { incidentKind: 'injury' },
+          skip: OPERATOR,
+        },
+      ]);
+    });
+  });
+
+  it('reach those allowed and on duty, never the one who caused it, once', async () => {
+    await scenario(async (s) => {
+      // Every role has a phone signed up.
+      for (const [who, n] of [
+        [OWNER, 1],
+        [SUPERVISOR, 2],
+        [OPERATOR, 3],
+      ] as const) {
+        await s.as(who);
+        await s.rows(subscribe(`https://fcm.googleapis.com/fcm/send/p${n}`));
+      }
+      await s.as(null);
+      await s.rows('reset role');
+      await s.rows(
+        `insert into public.notification (kind, activity_id, audience, also, skip)
+         values ('check-failed', $1, 'checks.clear', array[$2::uuid], $3)`,
+        [ZIPLINE, OPERATOR, SUPERVISOR],
+      );
+      await s.rows('set local role service_role');
+      const [n] = await s.rows<{ id: number }>(
+        'select id from public.claim_notifications()',
+      );
+      expect(
+        await s.rows('select id from public.claim_notifications()'),
+      ).toEqual([]);
+      const targets = await s.rows<{ endpoint: string }>(
+        'select endpoint from public.push_targets($1) order by endpoint',
+        [n?.id],
+      );
+      // The owner may clear it; the operator is on duty there; the
+      // supervisor caused it.
+      expect(targets.map((t) => t.endpoint)).toEqual([
+        'https://fcm.googleapis.com/fcm/send/p1',
+        'https://fcm.googleapis.com/fcm/send/p3',
+      ]);
+    });
+  });
+
+  it('remind those who plan inspections each morning, only when one needs it', async () => {
+    await scenario(async (s) => {
+      await s.as(null);
+      await s.rows('reset role');
+      const reminders = () =>
+        s.rows<{ data: unknown }>(
+          `select data from public.notification where kind = 'inspections-due'`,
+        );
+      await s.rows('delete from public.inspection_record');
+      await s.rows('delete from public.inspection_plan');
+      await s.rows('select private.queue_inspection_reminder()');
+      expect(await reminders()).toEqual([]);
+      await s.rows(
+        `insert into public.inspection_plan (id, activity_id, kind, title, every_days, external, blocks_opening)
+         values
+           ('ac000000-0000-4000-8000-000000000001', null, 'routine', '{"ar":"ع","fr":"f","en":"e"}', 30, false, false),
+           ('ac000000-0000-4000-8000-000000000002', null, 'routine', '{"ar":"ع","fr":"f","en":"e"}', 30, false, false),
+           ('ac000000-0000-4000-8000-000000000003', null, 'routine', '{"ar":"ع","fr":"f","en":"e"}', 30, false, false)`,
+      );
+      const today = `(now() at time zone 'Africa/Tunis')::date`;
+      await s.rows(
+        `insert into public.inspection_record (id, plan_id, done_on, passed, recorded_by) values
+           (gen_random_uuid(), 'ac000000-0000-4000-8000-000000000002', ${today} - 25, true, $1),
+           (gen_random_uuid(), 'ac000000-0000-4000-8000-000000000003', ${today} - 2, true, $1)`,
+        [OWNER],
+      );
+      await s.rows('select private.queue_inspection_reminder()');
+      expect(await reminders()).toEqual([{ data: { overdue: 1, soon: 1 } }]);
+    });
+  });
+});
