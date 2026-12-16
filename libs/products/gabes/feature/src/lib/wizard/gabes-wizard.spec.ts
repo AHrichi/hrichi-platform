@@ -104,6 +104,7 @@ describe('the app tour (wizard)', () => {
       'planning',
       'admin',
       'build',
+      'signs',
     ]);
     const operator = chaptersFor(OPERATOR);
     expect(operator.map((c) => c.id)).toEqual([
@@ -125,7 +126,7 @@ describe('the app tour (wizard)', () => {
 
   it('keeps to the construction screens in the build-only app', () => {
     const chapters = chaptersFor(BUILDER);
-    expect(chapters.map((c) => c.id)).toEqual(['basics', 'build']);
+    expect(chapters.map((c) => c.id)).toEqual(['basics', 'build', 'signs']);
     expect(chapters[0]?.steps.map((s) => s.id)).not.toContain('board');
   });
 

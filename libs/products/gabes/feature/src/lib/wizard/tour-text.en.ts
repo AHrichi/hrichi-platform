@@ -33,6 +33,10 @@ export const TOUR_EN = {
       title: 'Construction',
       body: 'Every screen of the build, from the guide to the site diary.',
     },
+    signs: {
+      title: 'Signs',
+      body: 'Design the park’s signs: templates, the norms checked live, print at the real size.',
+    },
   },
   steps: {
     welcome: {
@@ -218,6 +222,26 @@ export const TOUR_EN = {
     'build-howto': {
       title: 'How-to videos',
       body: 'Short videos on using the tools and staying safe at height, by topic. Videos in your language come first.',
+    },
+    'signs-open': {
+      title: 'The sign designer',
+      body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',
+    },
+    'signs-templates': {
+      title: 'Start from a template',
+      body: 'One for each kind of sign, each activity on the board and each course element. Tap one: nothing is kept until you change it.',
+    },
+    'signs-canvas': {
+      title: 'Tap the sign to change it',
+      body: 'The sign at its real proportions. Tap the title, the text, the symbols or the logo to edit that part.',
+    },
+    'signs-panels': {
+      title: 'Everything else',
+      body: 'Text in each language, symbols, layout, size, colours within the norm, your logo, the order of languages, and the print files.',
+    },
+    'signs-checks': {
+      title: 'The norm checks',
+      body: 'Checked as you edit: text height for the reading distance, contrast, the right symbol and colour. Guidance, not a certification.',
     },
   },
 };

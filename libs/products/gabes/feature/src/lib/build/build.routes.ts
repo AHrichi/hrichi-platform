@@ -88,6 +88,23 @@ export const BUILD_ROUTES: Routes = [
           ),
       },
       {
+        // The sign designer (ADR-0035, signs addendum): its words, the
+        // pictograms and the PDF library load only here.
+        path: 'signs',
+        loadComponent: () =>
+          import('./signs/signs-screen').then((m) => m.SignsScreen),
+      },
+      {
+        path: 'signs/new/:templateId',
+        loadComponent: () =>
+          import('./signs/sign-editor').then((m) => m.SignEditor),
+      },
+      {
+        path: 'signs/:id',
+        loadComponent: () =>
+          import('./signs/sign-editor').then((m) => m.SignEditor),
+      },
+      {
         path: 'howto',
         loadComponent: () =>
           import('./howto/howto-screen').then((m) => m.HowtoScreen),

@@ -81,6 +81,7 @@ export const BUILD_EN = {
     weather: 'Weather',
     safety: 'Safety',
     howto: 'How-to videos',
+    signs: 'Signs',
     more: 'More',
     /** Shorter names for the phone's bottom bar. */
     short: { calc: 'Calc' },

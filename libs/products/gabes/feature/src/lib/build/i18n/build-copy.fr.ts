@@ -50,6 +50,7 @@ export const BUILD_FR: BuildCopy = {
     weather: 'Météo',
     safety: 'Sécurité',
     howto: 'Vidéos pratiques',
+    signs: 'Panneaux',
     more: 'Plus',
     short: { calc: 'Calculs' },
   },

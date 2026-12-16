@@ -1,0 +1,698 @@
+@let t = i18n.t();
+@let e = t.editor;
+<a class="back" routerLink="/build/signs">{{ e.back }}</a>
+
+@if (missing()) {
+  <p class="empty" role="alert">{{ e.notFound }}</p>
+} @else {
+  @if (design(); as d) {
+    @let l = layout()!;
+    <div class="editor">
+      <header class="head">
+        <label class="name">
+          <span class="visually-hidden">{{ e.name }}</span>
+          <input
+            type="text"
+            maxlength="120"
+            [attr.aria-label]="e.name"
+            [value]="d.name"
+            (input)="rename(value($event))"
+          />
+        </label>
+        <div class="head-actions">
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            [disabled]="!canUndo()"
+            (click)="undo()"
+          >
+            ↶ {{ e.undo }}
+          </button>
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            [disabled]="!canRedo()"
+            (click)="redo()"
+          >
+            ↷ {{ e.redo }}
+          </button>
+          <button
+            type="button"
+            class="badge"
+            [attr.data-level]="worst()"
+            data-tour="signs-checks-badge"
+            (click)="panel.set('checks')"
+          >
+            {{ t.checks.count(fails(), warns()) }}
+          </button>
+        </div>
+        <p class="state muted small" role="status">
+          {{ saved() ? e.saved : e.unsaved }}
+        </p>
+      </header>
+
+      <section
+        class="stage"
+        [attr.aria-label]="e.preview"
+        data-tour="signs-canvas"
+      >
+        <p class="muted small hint">{{ e.previewHint }}</p>
+        <div class="sheet-wrap">
+          <div class="sheet" dir="ltr" [style]="sheetStyle()">
+            <ga-sign-drawing
+              class="fit"
+              [layout]="l"
+              [images]="store.imageUrls()"
+              [logoId]="d.logo?.imageId ?? null"
+              [photoId]="d.photo?.imageId ?? null"
+              [label]="label()"
+              [outline]="true"
+            />
+            @for (p of picks(); track p.part) {
+              <button
+                type="button"
+                class="pick"
+                [style.inset-inline-start.%]="p.x"
+                [style.inset-block-start.%]="p.y"
+                [style.inline-size.%]="p.w"
+                [style.block-size.%]="p.h"
+                [attr.aria-label]="pickLabel(p.part)"
+                [title]="pickLabel(p.part)"
+                (click)="pick(p.part)"
+              ></button>
+            }
+          </div>
+        </div>
+        <p class="muted small size-line">
+          {{ d.widthMm }} × {{ d.heightMm }} mm · {{ t.types[d.type].name }}
+        </p>
+      </section>
+
+      <section
+        class="tools"
+        [attr.aria-label]="e.tools"
+        data-tour="signs-panels"
+      >
+        <ah-tabs
+          [tabs]="tabs()"
+          [selectedId]="panel()"
+          (selectedIdChange)="panel.set($event)"
+          [ariaLabel]="e.tools"
+        />
+        <div
+          class="panel tool"
+          role="tabpanel"
+          [attr.aria-label]="e.panels[panel()]"
+        >
+          @if (note()) {
+            <p class="problem" role="alert">{{ note() }}</p>
+          }
+          @switch (panel()) {
+            @case ('text') {
+              @let x = t.text;
+              @if (d.langs.length > 1) {
+                <ah-segmented-control
+                  [options]="langOptions()"
+                  [value]="editLang()"
+                  (valueChange)="editLang.set($event)"
+                  [label]="x.editing"
+                />
+              }
+              @let lang = editLang();
+              @if (d.type === 'hazard' || d.signalWord) {
+                <div class="field" id="sf-signal" tabindex="-1">
+                  <ah-segmented-control
+                    [options]="signalOptions()"
+                    [value]="signalValue(d)"
+                    (valueChange)="setSignal($event)"
+                    [label]="x.signalWord"
+                  />
+                  @if (d.signalWord) {
+                    <p class="muted small">{{ t.signalHints[d.signalWord] }}</p>
+                  }
+                </div>
+              }
+              <label class="field">
+                <span>{{ x.title }}</span>
+                <input
+                  id="sf-title"
+                  type="text"
+                  [attr.lang]="lang"
+                  [attr.dir]="stepDir(lang)"
+                  [value]="d.title[lang]"
+                  (input)="setText('title', value($event))"
+                />
+                @if (isMissing(d.title)) {
+                  <span class="missing small">{{ x.missing }}</span>
+                }
+              </label>
+              <label class="field">
+                <span>{{ x.body }}</span>
+                <textarea
+                  id="sf-body"
+                  rows="3"
+                  [attr.lang]="lang"
+                  [attr.dir]="stepDir(lang)"
+                  [value]="d.body[lang]"
+                  (input)="setText('body', value($event))"
+                ></textarea>
+              </label>
+              <h3 id="sf-steps" tabindex="-1">{{ x.steps }}</h3>
+              @if (d.steps.length > 0) {
+                <ah-reorder-list
+                  [items]="d.steps"
+                  (itemsChange)="setSteps($event)"
+                  [label]="x.steps"
+                  [itemLabel]="stepLabel"
+                  [moveUpLabel]="x.moveUp"
+                  [moveDownLabel]="x.moveDown"
+                >
+                  <ng-template let-step let-i="index">
+                    <div class="step">
+                      <label class="field">
+                        <span class="small">{{ x.step(i + 1) }}</span>
+                        <textarea
+                          rows="2"
+                          [id]="'sf-step-' + i"
+                          [attr.lang]="lang"
+                          [attr.dir]="stepDir(lang)"
+                          [value]="step.text[lang]"
+                          (input)="setStepText(i, value($event))"
+                        ></textarea>
+                      </label>
+                      @if (d.type === 'rules') {
+                        <label class="field">
+                          <span class="small">{{ x.topic }}</span>
+                          <select
+                            [value]="step.topic ?? ''"
+                            (change)="setStepTopic(i, value($event))"
+                          >
+                            <option value="">{{ x.noTopic }}</option>
+                            @for (topic of topics; track topic) {
+                              <option
+                                [value]="topic"
+                                [selected]="step.topic === topic"
+                              >
+                                {{ t.topics[topic] }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      <button
+                        type="button"
+                        ahButton="ghost"
+                        size="sm"
+                        (click)="removeStep(i)"
+                      >
+                        {{ x.removeStep }}
+                      </button>
+                    </div>
+                  </ng-template>
+                </ah-reorder-list>
+              }
+              <div class="row">
+                <button
+                  type="button"
+                  ahButton="secondary"
+                  size="sm"
+                  [disabled]="d.steps.length >= maxSteps"
+                  (click)="addStep()"
+                >
+                  + {{ x.addStep }}
+                </button>
+                @if (d.steps.length > 0) {
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="d.numbered"
+                      (change)="setNumbered($any($event.target).checked)"
+                    />
+                    {{ x.numbered }}
+                  </label>
+                }
+              </div>
+              <label class="field">
+                <span>{{ x.footer }}</span>
+                <input
+                  id="sf-footer"
+                  type="text"
+                  [attr.lang]="lang"
+                  [attr.dir]="stepDir(lang)"
+                  [value]="d.footer[lang]"
+                  (input)="setText('footer', value($event))"
+                />
+              </label>
+            }
+
+            @case ('symbols') {
+              @let s = t.symbols;
+              <h3 id="sf-symbols" tabindex="-1">{{ s.title }}</h3>
+              <p class="muted small">{{ s.hint }}</p>
+              @if (d.symbols.length === 0) {
+                <p class="empty">{{ s.none }}</p>
+              } @else {
+                <ah-reorder-list
+                  [items]="d.symbols"
+                  (itemsChange)="setSymbols($event)"
+                  [label]="s.title"
+                  [itemLabel]="symbolName"
+                  [moveUpLabel]="t.text.moveUp"
+                  [moveDownLabel]="t.text.moveDown"
+                >
+                  <ng-template let-id let-i="index">
+                    <div class="chosen">
+                      <svg
+                        viewBox="0 0 100 100"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <g [gaSignSymbol]="id" [x]="0" [y]="0" [size]="100"></g>
+                      </svg>
+                      <span class="grow">
+                        {{ symbolName(id) }}
+                        @if (isoNote(id)) {
+                          <span class="muted small block">{{
+                            isoNote(id)
+                          }}</span>
+                        }
+                      </span>
+                      <button
+                        type="button"
+                        ahButton="ghost"
+                        size="sm"
+                        [attr.aria-label]="s.remove + ': ' + symbolName(id)"
+                        (click)="removeSymbol(i)"
+                      >
+                        {{ s.remove }}
+                      </button>
+                    </div>
+                  </ng-template>
+                </ah-reorder-list>
+              }
+              @if (d.symbols.length > 0) {
+                <ah-number-field
+                  [label]="s.size"
+                  unit="%"
+                  [slider]="true"
+                  [min]="60"
+                  [max]="140"
+                  [step]="5"
+                  [value]="d.symbolScale * 100"
+                  (valueChange)="setSymbolScale($event)"
+                />
+              }
+              <h3>{{ s.add }}</h3>
+              @if (d.symbols.length >= maxSymbols) {
+                <p class="muted small" role="status">{{ s.full }}</p>
+              }
+              @for (g of symbolGroups(); track g.frame) {
+                <h4>{{ t.frames[g.frame] }}</h4>
+                <ul class="symbol-grid">
+                  @for (sym of g.symbols; track sym.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="symbol"
+                        [disabled]="d.symbols.length >= maxSymbols"
+                        [attr.aria-label]="s.add + ': ' + symbolName(sym.id)"
+                        [title]="symbolName(sym.id)"
+                        (click)="addSymbol(sym.id)"
+                      >
+                        <svg
+                          viewBox="0 0 100 100"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <g
+                            [gaSignSymbol]="sym.id"
+                            [x]="0"
+                            [y]="0"
+                            [size]="100"
+                          ></g>
+                        </svg>
+                        <span class="symbol-name">{{
+                          symbolName(sym.id)
+                        }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+
+            @case ('layout') {
+              @let y = t.layout;
+              <ah-select
+                [label]="e.type"
+                [options]="typeOptions()"
+                [value]="d.type"
+                (valueChange)="setType($event)"
+              />
+              <p class="muted small">{{ t.types[d.type].hint }}</p>
+              @if (d.langs.length > 1) {
+                <ah-segmented-control
+                  [options]="arrangementOptions()"
+                  [value]="d.arrangement"
+                  (valueChange)="setArrangement($event)"
+                  [label]="y.langs"
+                />
+              }
+              <ah-segmented-control
+                [options]="alignOptions()"
+                [value]="d.align"
+                (valueChange)="setAlign($event)"
+                [label]="y.align"
+              />
+              @if (d.symbols.length > 0) {
+                <ah-segmented-control
+                  [options]="placeOptions()"
+                  [value]="d.symbolPlace"
+                  (valueChange)="setPlace($event)"
+                  [label]="y.symbolPlace"
+                />
+              }
+            }
+
+            @case ('size') {
+              @let z = t.size;
+              @let current = sizeId(d);
+              <fieldset class="sizes">
+                <legend>{{ z.paper }}</legend>
+                @for (s of paperSizes; track s.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="current === s.id"
+                    (click)="setPreset(s.id)"
+                  >
+                    {{ z.names[s.id] }}
+                  </button>
+                }
+              </fieldset>
+              <fieldset class="sizes">
+                <legend>{{ z.panels }}</legend>
+                @for (s of panelSizes; track s.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="current === s.id"
+                    (click)="setPreset(s.id)"
+                  >
+                    {{ z.names[s.id] }} mm
+                  </button>
+                }
+              </fieldset>
+              <ah-segmented-control
+                [options]="orientationOptions()"
+                [value]="orientation(d)"
+                (valueChange)="setOrientation($event)"
+                [label]="z.turn"
+              />
+              <div class="grid">
+                <ah-number-field
+                  [label]="z.width"
+                  unit="mm"
+                  [min]="50"
+                  [max]="3000"
+                  [hint]="current ? '' : z.custom"
+                  [value]="d.widthMm"
+                  (valueChange)="setSide('widthMm', $event)"
+                />
+                <ah-number-field
+                  [label]="z.height"
+                  unit="mm"
+                  [min]="50"
+                  [max]="3000"
+                  [value]="d.heightMm"
+                  (valueChange)="setSide('heightMm', $event)"
+                />
+              </div>
+              <ah-number-field
+                [label]="z.distance"
+                unit="m"
+                [hint]="z.distanceHint"
+                [slider]="true"
+                [min]="0.5"
+                [max]="40"
+                [step]="0.5"
+                [value]="d.viewingDistanceM"
+                (valueChange)="setDistance($event)"
+              />
+              <ah-segmented-control
+                [options]="lightingOptions()"
+                [value]="d.lighting"
+                (valueChange)="setLighting($event)"
+                [label]="z.lighting"
+              />
+            }
+
+            @case ('colours') {
+              @let c = t.colours;
+              <p class="muted small">{{ c.hint }}</p>
+              <ah-color-swatch
+                [items]="themeItems()"
+                [value]="d.theme"
+                (valueChange)="setTheme($event)"
+                [label]="c.title"
+              />
+              @if (d.theme === 'custom') {
+                <label class="field colour">
+                  <span>{{ c.custom }}</span>
+                  <span class="row">
+                    <input
+                      type="color"
+                      [value]="d.customColour"
+                      (input)="setCustomColour(value($event))"
+                      [attr.aria-label]="c.custom"
+                    />
+                    <input
+                      type="text"
+                      class="hex"
+                      dir="ltr"
+                      maxlength="7"
+                      [value]="d.customColour"
+                      (change)="setCustomColour(value($event))"
+                      [attr.aria-label]="c.custom"
+                    />
+                  </span>
+                  <span class="muted small">{{ c.customHint }}</span>
+                </label>
+              }
+              @if (printColours().length > 0) {
+                <ul class="ral">
+                  @for (pc of printColours(); track pc.hex) {
+                    <li>
+                      <span class="dot" [style.background]="pc.hex"></span>
+                      {{ c.print(pc.ral) }}
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="muted small">{{ c.screenNote }}</p>
+            }
+
+            @case ('logo') {
+              @let g = t.logo;
+              <h3>{{ g.title }}</h3>
+              <p class="muted small">{{ g.hint }}</p>
+              <div class="row">
+                <label class="file-button" ahButton="secondary" size="sm">
+                  <input
+                    id="sf-logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    (change)="pickImage($event, 'logo')"
+                  />
+                  {{ d.logo ? g.replace : g.choose }}
+                </label>
+                @if (d.logo) {
+                  <button
+                    type="button"
+                    ahButton="ghost"
+                    size="sm"
+                    (click)="removeImage('logo')"
+                  >
+                    {{ g.remove }}
+                  </button>
+                }
+              </div>
+              @if (d.logo) {
+                <ah-segmented-control
+                  [options]="cornerOptions()"
+                  [value]="d.logo.corner"
+                  (valueChange)="setCorner($event)"
+                  [label]="g.corner"
+                />
+              }
+              <h3>{{ g.photo }}</h3>
+              <p class="muted small">{{ g.photoHint }}</p>
+              <div class="row">
+                <label class="file-button" ahButton="secondary" size="sm">
+                  <input
+                    id="sf-photo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    (change)="pickImage($event, 'photo')"
+                  />
+                  {{ d.photo ? g.replace : g.choosePhoto }}
+                </label>
+                @if (d.photo) {
+                  <button
+                    type="button"
+                    ahButton="ghost"
+                    size="sm"
+                    (click)="removeImage('photo')"
+                  >
+                    {{ g.remove }}
+                  </button>
+                }
+              </div>
+            }
+
+            @case ('langs') {
+              @let n = t.langs;
+              <h3>{{ n.title }}</h3>
+              <p class="muted small">{{ n.hint }}</p>
+              <ah-reorder-list
+                [items]="d.langs"
+                (itemsChange)="setLangs($event)"
+                [label]="n.title"
+                [itemLabel]="langName"
+                [moveUpLabel]="t.text.moveUp"
+                [moveDownLabel]="t.text.moveDown"
+                [movedMessage]="langMoved"
+              >
+                <ng-template let-lang>
+                  <div class="chosen">
+                    <span class="grow" [attr.lang]="lang">{{
+                      langName(lang)
+                    }}</span>
+                    <button
+                      type="button"
+                      ahButton="ghost"
+                      size="sm"
+                      [disabled]="d.langs.length <= 1"
+                      [attr.aria-label]="n.remove + ': ' + langName(lang)"
+                      (click)="removeLang(lang)"
+                    >
+                      {{ n.remove }}
+                    </button>
+                  </div>
+                </ng-template>
+              </ah-reorder-list>
+              @if (hiddenLangs().length > 0) {
+                <div class="row">
+                  @for (lang of hiddenLangs(); track lang) {
+                    <button
+                      type="button"
+                      ahButton="secondary"
+                      size="sm"
+                      (click)="addLang(lang)"
+                    >
+                      + <span [attr.lang]="lang">{{ langName(lang) }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            }
+
+            @case ('checks') {
+              @let k = t.checks;
+              <p class="disclaimer" role="note">{{ k.disclaimer }}</p>
+              <ul class="check-list">
+                @for (c of checks(); track c.id + c.norm) {
+                  <li [attr.data-level]="c.level">
+                    <span class="level">{{ k.levels[c.level] }}</span>
+                    <span class="grow">
+                      {{ checkText(c) }}
+                      <span class="muted small block">{{
+                        t.norms[c.norm].name
+                      }}</span>
+                    </span>
+                  </li>
+                }
+              </ul>
+              <h3>{{ k.normsTitle }}</h3>
+              <dl class="norms">
+                @for (id of norms(); track id) {
+                  <dt>{{ t.norms[id].name }}</dt>
+                  <dd>{{ t.norms[id].about }}</dd>
+                }
+              </dl>
+            }
+
+            @case ('export') {
+              @let x = t.export;
+              <p class="muted small">{{ x.lead }}</p>
+              @if (fails() > 0) {
+                <p class="rule small" role="note">
+                  {{ x.failsFirst }}
+                  <button
+                    type="button"
+                    class="link"
+                    (click)="panel.set('checks')"
+                  >
+                    {{ e.panels.checks }}
+                  </button>
+                </p>
+              }
+              @let r = raster();
+              <ul class="exports" data-tour="signs-export">
+                <li>
+                  <button
+                    type="button"
+                    ahButton
+                    [disabled]="exporting() !== ''"
+                    (click)="export('pdf')"
+                  >
+                    {{ exporting() === 'pdf' ? x.working : x.pdf }}
+                  </button>
+                  <span class="muted small">{{ x.pdfHint(r.dpi) }}</span>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    ahButton="secondary"
+                    [disabled]="exporting() !== ''"
+                    (click)="export('png')"
+                  >
+                    {{ exporting() === 'png' ? x.working : x.png }}
+                  </button>
+                  <span class="muted small">{{
+                    x.pngHint(r.dpi, r.widthPx, r.heightPx)
+                  }}</span>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    ahButton="secondary"
+                    [disabled]="exporting() !== ''"
+                    (click)="export('svg')"
+                  >
+                    {{ exporting() === 'svg' ? x.working : x.svg }}
+                  </button>
+                  <span class="muted small">{{ x.svgHint }}</span>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    ahButton="ghost"
+                    [disabled]="exporting() !== ''"
+                    (click)="export('design')"
+                  >
+                    {{ exporting() === 'design' ? x.working : x.design }}
+                  </button>
+                  <span class="muted small">{{ x.designHint }}</span>
+                </li>
+              </ul>
+              <p class="muted small">{{ x.fontNote }}</p>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  }
+}
