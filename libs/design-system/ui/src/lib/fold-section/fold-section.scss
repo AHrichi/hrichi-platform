@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+
+.ah-fold-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.ah-fold-heading {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-line-height-tight);
+}
+
+h3.ah-fold-heading {
+  font-size: var(--font-size-300);
+}
+
+.ah-fold-meta:empty {
+  display: none;
+}
+
+.ah-fold-toggle {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-radius: var(--radius-sm);
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:hover .ah-fold-chevron {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.ah-fold-title {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+// A round button with a chevron: down when open, towards the end of the
+// line when folded. The logical border already mirrors the corner in a
+// right-to-left page, so only the turn changes sign there.
+.ah-fold-chevron {
+  position: relative;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-canvas);
+  --ah-fold-turn: 1;
+
+  &:dir(rtl) {
+    --ah-fold-turn: -1;
+  }
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-block-end: 2px solid var(--color-text-muted);
+    border-inline-end: 2px solid var(--color-text-muted);
+    content: '';
+    transform: translateY(-15%) rotate(calc(45deg * var(--ah-fold-turn)));
+  }
+
+  :host(.ah-fold-section--closed) &::before {
+    transform: rotate(calc(-45deg * var(--ah-fold-turn)));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ah-fold-chevron::before {
+    transition: transform var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}
+
+.ah-fold-body {
+  margin-block-start: var(--space-3);
+}
+
+// On paper, everything shows: a folded section still prints.
+@media print {
+  .ah-fold-body[hidden] {
+    display: block;
+  }
+
+  .ah-fold-chevron {
+    display: none;
+  }
+}
