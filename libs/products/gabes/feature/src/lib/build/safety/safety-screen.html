@@ -21,89 +21,96 @@
 @switch (tab()) {
   @case ('emergency') {
     <section class="panel emergency" [attr.aria-label]="s.emergency.title">
-      <h2>{{ s.emergency.call }}</h2>
-      <ul class="numbers">
-        @for (n of numbers; track n.tel) {
-          <li>
-            <a class="number" [href]="'tel:' + n.tel">
-              <span class="digits" dir="ltr">{{ n.tel }}</span>
-              <span>{{ s.emergency.numbers[n.key] }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-      <p class="muted small">{{ s.emergency.checkNumbers }}</p>
+      <ah-fold-section [heading]="s.emergency.call" key="gabes-safety-1">
+        <ul class="numbers">
+          @for (n of numbers; track n.tel) {
+            <li>
+              <a class="number" [href]="'tel:' + n.tel">
+                <span class="digits" dir="ltr">{{ n.tel }}</span>
+                <span>{{ s.emergency.numbers[n.key] }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+        <p class="muted small">{{ s.emergency.checkNumbers }}</p>
+      </ah-fold-section>
     </section>
 
     <section class="panel" [attr.aria-label]="s.emergency.site">
-      <h2>{{ s.emergency.site }}</h2>
-      <p class="muted small">{{ s.emergency.siteLead }}</p>
-      <div class="field">
-        <label for="em-address">{{ s.emergency.address }}</label>
-        <textarea
-          id="em-address"
-          rows="2"
-          [value]="site().address"
-          (change)="saveSite({ address: value($event) })"
-        ></textarea>
-      </div>
-      <div class="grid">
+      <ah-fold-section [heading]="s.emergency.site" key="gabes-safety-2">
+        <p class="muted small">{{ s.emergency.siteLead }}</p>
         <div class="field">
-          <label for="em-hospital">{{ s.emergency.hospital }}</label>
-          <input
-            id="em-hospital"
-            type="text"
-            [value]="site().hospital"
-            (change)="saveSite({ hospital: value($event) })"
-          />
+          <label for="em-address">{{ s.emergency.address }}</label>
+          <textarea
+            id="em-address"
+            rows="2"
+            [value]="site().address"
+            (change)="saveSite({ address: value($event) })"
+          ></textarea>
         </div>
-        <div class="field">
-          <label for="em-aider">{{ s.emergency.firstAider }}</label>
-          <input
-            id="em-aider"
-            type="text"
-            [value]="site().firstAider"
-            (change)="saveSite({ firstAider: value($event) })"
-          />
+        <div class="grid">
+          <div class="field">
+            <label for="em-hospital">{{ s.emergency.hospital }}</label>
+            <input
+              id="em-hospital"
+              type="text"
+              [value]="site().hospital"
+              (change)="saveSite({ hospital: value($event) })"
+            />
+          </div>
+          <div class="field">
+            <label for="em-aider">{{ s.emergency.firstAider }}</label>
+            <input
+              id="em-aider"
+              type="text"
+              [value]="site().firstAider"
+              (change)="saveSite({ firstAider: value($event) })"
+            />
+          </div>
         </div>
-      </div>
-      @if (siteSaved()) {
-        <p class="small" role="status">{{ s.emergency.saved }}</p>
-      }
+        @if (siteSaved()) {
+          <p class="small" role="status">{{ s.emergency.saved }}</p>
+        }
+      </ah-fold-section>
     </section>
 
     <section class="panel" data-tone="bad">
-      <h2>{{ s.emergency.hanging }}</h2>
-      <ol>
-        @for (x of s.emergency.hangingSteps; track $index) {
-          <li>{{ x }}</li>
-        }
-      </ol>
-      <a ahButton="secondary" [routerLink]="['/build/safety', 'guide-rescue']">
-        {{ s.emergency.rescueGuide }}
-      </a>
+      <ah-fold-section [heading]="s.emergency.hanging" key="gabes-safety-3">
+        <ol>
+          @for (x of s.emergency.hangingSteps; track $index) {
+            <li>{{ x }}</li>
+          }
+        </ol>
+        <a
+          ahButton="secondary"
+          [routerLink]="['/build/safety', 'guide-rescue']"
+        >
+          {{ s.emergency.rescueGuide }}
+        </a>
+      </ah-fold-section>
     </section>
 
     <section class="panel">
-      <h2>{{ s.emergency.beforeUp }}</h2>
-      <p class="muted small">{{ s.emergency.beforeUpLead }}</p>
-      <ul class="ticks">
-        @for (x of s.emergency.beforeUpChecks; track $index; let i = $index) {
-          <li>
-            <label class="check">
-              <input
-                type="checkbox"
-                [checked]="ticked().includes(i)"
-                (change)="tick(i, checked($event))"
-              />
-              <span>{{ x }}</span>
-            </label>
-          </li>
+      <ah-fold-section [heading]="s.emergency.beforeUp" key="gabes-safety-4">
+        <p class="muted small">{{ s.emergency.beforeUpLead }}</p>
+        <ul class="ticks">
+          @for (x of s.emergency.beforeUpChecks; track $index; let i = $index) {
+            <li>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="ticked().includes(i)"
+                  (change)="tick(i, checked($event))"
+                />
+                <span>{{ x }}</span>
+              </label>
+            </li>
+          }
+        </ul>
+        @if (ticked().length === s.emergency.beforeUpChecks.length) {
+          <p class="ok" role="status">{{ s.emergency.allTicked }}</p>
         }
-      </ul>
-      @if (ticked().length === s.emergency.beforeUpChecks.length) {
-        <p class="ok" role="status">{{ s.emergency.allTicked }}</p>
-      }
+      </ah-fold-section>
     </section>
   }
   @case ('permits') {

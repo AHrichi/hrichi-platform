@@ -1,0 +1,31 @@
+<ng-template #trigger>
+  <button
+    type="button"
+    class="ah-fold-toggle"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="bodyId"
+    (click)="toggle()"
+  >
+    <span class="ah-fold-title">{{ heading() }}</span>
+    <span class="ah-fold-chevron" aria-hidden="true"></span>
+  </button>
+</ng-template>
+
+<div class="ah-fold-head">
+  @if (level() === 3) {
+    <h3 class="ah-fold-heading" [attr.id]="headingId() ?? null">
+      <ng-container [ngTemplateOutlet]="trigger" />
+    </h3>
+  } @else {
+    <h2 class="ah-fold-heading" [attr.id]="headingId() ?? null">
+      <ng-container [ngTemplateOutlet]="trigger" />
+    </h2>
+  }
+  <div class="ah-fold-meta">
+    <ng-content select="[fold-meta]" />
+  </div>
+</div>
+
+<div class="ah-fold-body" [id]="bodyId" [hidden]="!open()">
+  <ng-content />
+</div>

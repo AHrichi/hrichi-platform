@@ -92,6 +92,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'بكرة الحبل ليست بكرة حبل انزلاق: لا تُستعمل أبدًا على كابل فولاذي إلا إذا صُنعت لذلك.',
       ),
     ],
+    limits: [
+      L(
+        'A pulley only cuts friction; it does not make a system strong or safe: the anchor and the rope still decide.',
+        'Une poulie réduit seulement le frottement ; elle ne rend pas un système solide ni sûr : l’ancrage et la corde décident toujours.',
+        'البكرة تقلّل الاحتكاك فقط؛ ولا تجعل النظام متينًا أو آمنًا: نقطة التثبيت والحبل هما الحاسمان.',
+      ),
+    ],
   },
   {
     id: 'haul-2to1',
@@ -139,6 +146,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never pull on a participant’s lanyard: lift by their harness’s rescue point.',
         'Ne tirez jamais sur la longe d’un participant : soulevez par le point de secours du harnais.',
         'لا تسحب أبدًا حبل ربط المشارك: ارفعه من نقطة الإنقاذ في حزامه.',
+      ),
+    ],
+    limits: [
+      L(
+        'Friction eats part of the gain: in real life expect to pull more than half the load.',
+        'Le frottement mange une partie du gain : en réalité, attendez-vous à tirer plus de la moitié de la charge.',
+        'الاحتكاك يلتهم جزءًا من الفائدة: في الواقع توقّع أن تشدّ أكثر من نصف الحمل.',
       ),
     ],
   },
@@ -204,6 +218,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'توقّف فور أن يعلق شيء: مع عدة أشخاص يسحبون، قد يحمّل نظام 3:1 نقطة التثبيت والشخص فوق طاقتهما.',
       ),
     ],
+    limits: [
+      L(
+        'It pulls three times as hard on the anchor side as you do on the rope: an anchor or a person can be overloaded without anyone feeling it.',
+        'Il tire trois fois plus fort côté ancrage que vous sur la corde : un ancrage ou une personne peut être surchargé sans qu’on le sente.',
+        'يشدّ من جهة التثبيت ثلاثة أضعاف شدّك للحبل: قد يُحمَّل التثبيت أو الشخص فوق طاقته دون أن يشعر أحد.',
+      ),
+    ],
   },
   // ----------------------------------------------- how to wear it --
   {
@@ -263,6 +284,18 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never on a child it doesn’t fit: use a full-body harness.',
         'Jamais sur un enfant à qui il ne va pas : prenez un harnais complet.',
         'لا يُلبس أبدًا لطفل لا يناسبه: استعمل الحزام الكامل.',
+      ),
+    ],
+    limits: [
+      L(
+        'It stops a fall only if it is fitted and the person is clipped: it does nothing on its own.',
+        'Il n’arrête une chute que s’il est bien réglé et la personne reliée : seul, il ne fait rien.',
+        'لا يوقف السقوط إلا إذا ضُبط جيدًا وكان الشخص مربوطًا: وحده لا يفعل شيئًا.',
+      ),
+      L(
+        'Not for small children without a full-body or chest harness: they can tip over.',
+        'Pas pour les petits enfants sans harnais complet ou de torse : ils peuvent basculer.',
+        'ليس للأطفال الصغار دون حزام كامل أو حزام صدر: قد ينقلبون.',
       ),
     ],
   },
@@ -333,6 +366,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'لا تضبطه أبدًا على طفل غادر الأرض.',
       ),
     ],
+    limits: [
+      L(
+        'A back attachment stops a fall but leaves the person unable to reach their own lanyards or help themselves.',
+        'Une attache dorsale arrête la chute mais la personne ne peut plus atteindre ses longes ni s’aider elle-même.',
+        'الربط من الظهر يوقف السقوط لكن الشخص لا يصل إلى حبال ربطه ولا يستطيع مساعدة نفسه.',
+      ),
+    ],
   },
   {
     id: 'gear-helmet',
@@ -385,6 +425,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never a cap or a hood under it.',
         'Jamais de casquette ni de capuche dessous.',
         'لا قبعة ولا غطاء رأس تحتها أبدًا.',
+      ),
+    ],
+    limits: [
+      L(
+        'It lowers the risk of head injuries; it does not make a fall safe.',
+        'Il réduit le risque de blessure à la tête ; il ne rend pas une chute sans danger.',
+        'تقلّل خطر إصابة الرأس؛ لكنها لا تجعل السقوط آمنًا.',
       ),
     ],
   },
@@ -455,6 +502,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'لا تعلّق الموصلين أبدًا ببعضهما ولا بحلقات حمل المعدّات في الحزام.',
       ),
     ],
+    limits: [
+      L(
+        'A plain lanyard with slack, clipped below the waist, gives a hard shock in a fall: keep the anchor high.',
+        'Une longe simple avec du mou, reliée sous la taille, donne un choc violent en cas de chute : gardez l’ancrage haut.',
+        'حبل الربط العادي مع ارتخاء ومربوط تحت الخصر يعطي صدمة قوية عند السقوط: أبقِ التثبيت عاليًا.',
+      ),
+    ],
   },
   {
     id: 'gear-gloves',
@@ -501,6 +555,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Gloves don’t make a brake: never let the rope run through your hand faster than you can stop it.',
         'Les gants ne freinent pas : ne laissez jamais la corde filer dans la main plus vite que vous ne pouvez l’arrêter.',
         'القفازات ليست كابحًا: لا تدع الحبل يجري في يدك أسرع مما تستطيع إيقافه.',
+      ),
+    ],
+    limits: [
+      L(
+        'Gloves protect from burns and wire; they don’t replace a brake hand on the rope.',
+        'Les gants protègent des brûlures et des fils ; ils ne remplacent pas la main de freinage.',
+        'القفازات تحمي من الحروق والأسلاك؛ لكنها لا تحلّ محلّ يد الكبح على الحبل.',
       ),
     ],
   },
@@ -561,6 +622,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never keep one that fell from height or that a steel cable grooved: retire it.',
         'Ne gardez jamais un mousqueton tombé de haut ou rainuré par un câble : réformez-le.',
         'لا تُبقِ أبدًا كارابينًا سقط من ارتفاع أو حفر فيه كابل أخدودًا: أخرجه من الخدمة.',
+      ),
+    ],
+    limits: [
+      L(
+        'Full strength only along its back with the gate closed and locked.',
+        'Résistance totale seulement dans le grand axe, doigt fermé et verrouillé.',
+        'المتانة الكاملة فقط على طول ظهره والبوابة مغلقة ومقفلة.',
       ),
     ],
   },
@@ -627,6 +695,18 @@ export const ROPE_GEAR: readonly Knot[] = [
         'لا تستعمل أبدًا جهازًا لم تتدرّب عليه.',
       ),
     ],
+    limits: [
+      L(
+        'Each device takes only the rope diameters marked on it, and a set maximum load.',
+        'Chaque appareil ne prend que les diamètres de corde gravés dessus, et une charge maximale fixée.',
+        'كل جهاز يقبل أقطار الحبال المحفورة عليه فقط، وحملًا أقصى محدّدًا.',
+      ),
+      L(
+        'Self-braking is a backup, not a reason to let go of the brake rope.',
+        'L’autofreinage est une sécurité, pas une raison de lâcher la corde côté frein.',
+        'الكبح الذاتي تأمين إضافي، لا سبب لإفلات حبل الكبح.',
+      ),
+    ],
   },
   {
     id: 'gear-ascender',
@@ -683,6 +763,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never to lower with, and never on a steel cable.',
         'Jamais pour descendre, et jamais sur un câble acier.',
         'لا يُستعمل أبدًا للإنزال، ولا على كابل فولاذي.',
+      ),
+    ],
+    limits: [
+      L(
+        'Not a fall arrester: a fall onto it can tear the rope’s sheath.',
+        'Ce n’est pas un antichute : une chute dessus peut déchirer la gaine de la corde.',
+        'ليس مانع سقوط: السقوط عليه قد يمزّق غلاف الحبل.',
       ),
     ],
   },
@@ -753,6 +840,18 @@ export const ROPE_GEAR: readonly Knot[] = [
         'لا تدع الشريط يرتدّ صاعدًا فارغًا أبدًا؛ ولا متسلقين اثنين على جهاز واحد.',
       ),
     ],
+    limits: [
+      L(
+        'It only works if the climber is clipped to it: the biggest risk is climbing without clipping in.',
+        'Il ne marche que si le grimpeur y est relié : le plus grand risque est de grimper sans s’attacher.',
+        'لا يعمل إلا إذا كان المتسلّق مربوطًا به: أكبر خطر هو التسلّق دون الربط.',
+      ),
+      L(
+        'It has a weight range and a service interval set by its maker.',
+        'Il a une plage de poids et des révisions fixées par son fabricant.',
+        'له مدى أوزان وفترات صيانة يحدّدها صانعه.',
+      ),
+    ],
   },
   {
     id: 'gear-mats',
@@ -799,6 +898,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Mats don’t make a high wall safe: above 4.5 m a climber is on a rope or an auto-belay.',
         'Les tapis ne rendent pas sûr un mur haut : au-dessus de 4,5 m, on grimpe sur corde ou enrouleur.',
         'الفرش لا تجعل الجدار العالي آمنًا: فوق 4.5 م يكون المتسلق على حبل أو جهاز تأمين ذاتي.',
+      ),
+    ],
+    limits: [
+      L(
+        'Mats soften a fall from bouldering height; they don’t make a higher fall safe.',
+        'Les tapis amortissent une chute de hauteur de bloc ; ils ne rendent pas sûre une chute plus haute.',
+        'البُسط تخفّف السقوط من ارتفاع البولدر؛ ولا تجعل السقوط الأعلى آمنًا.',
       ),
     ],
   },
@@ -852,6 +958,13 @@ export const ROPE_GEAR: readonly Knot[] = [
         'Never round a sharp edge without padding.',
         'Jamais sur une arête vive sans protection.',
         'لا تلفّه أبدًا على حافة حادّة دون حماية.',
+      ),
+    ],
+    limits: [
+      L(
+        'Weaker knotted or choked round something; Dyneema melts with rope running over it.',
+        'Plus faible noué ou en tête d’alouette ; le Dyneema fond si une corde frotte dessus.',
+        'أضعف إذا عُقد أو لُفّ خانقًا حول شيء؛ والداينيما تذوب إذا احتكّ بها حبل.',
       ),
     ],
   },

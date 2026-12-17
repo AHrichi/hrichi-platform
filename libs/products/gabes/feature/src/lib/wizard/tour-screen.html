@@ -20,79 +20,84 @@
 </section>
 
 <section aria-labelledby="tour-parts">
-  <h2 id="tour-parts">{{ w.parts }}</h2>
-  <p class="meta">{{ w.onlyYours }}</p>
-  <div class="choose">
-    <button ahButton="ghost" size="sm" type="button" (click)="chooseAll()">
-      {{ w.chooseAll }}
-    </button>
-    <button
-      ahButton="ghost"
-      size="sm"
-      type="button"
-      class="choose-none"
-      (click)="chooseNone()"
-    >
-      {{ w.chooseNone }}
-    </button>
-    <button ahButton="ghost" size="sm" type="button" (click)="chooseUnseen()">
-      {{ w.chooseUnseen }}
-    </button>
-  </div>
-  <ul class="parts">
-    @for (c of wizard.chapters(); track c.id) {
-      <li [class.chosen]="chosen().has(c.id)">
-        <label>
-          <input
-            type="checkbox"
-            [attr.data-chapter]="c.id"
-            [checked]="chosen().has(c.id)"
-            (change)="toggle(c.id, $any($event.target).checked)"
-          />
-          <span class="text">
-            <span class="name">{{ parts()[c.id].title }}</span>
-            <span class="body">{{ parts()[c.id].body }}</span>
-            <span class="meta">{{
-              w.chapterMeta(i18n.num(c.steps.length))
-            }}</span>
-          </span>
-          @if (wizard.done().has(c.id)) {
-            <ah-badge variant="success" [dot]="true">{{ w.seen }}</ah-badge>
+  <ah-fold-section
+    [heading]="w.parts"
+    key="gabes-tour-1"
+    headingId="tour-parts"
+  >
+    <p class="meta">{{ w.onlyYours }}</p>
+    <div class="choose">
+      <button ahButton="ghost" size="sm" type="button" (click)="chooseAll()">
+        {{ w.chooseAll }}
+      </button>
+      <button
+        ahButton="ghost"
+        size="sm"
+        type="button"
+        class="choose-none"
+        (click)="chooseNone()"
+      >
+        {{ w.chooseNone }}
+      </button>
+      <button ahButton="ghost" size="sm" type="button" (click)="chooseUnseen()">
+        {{ w.chooseUnseen }}
+      </button>
+    </div>
+    <ul class="parts">
+      @for (c of wizard.chapters(); track c.id) {
+        <li [class.chosen]="chosen().has(c.id)">
+          <label>
+            <input
+              type="checkbox"
+              [attr.data-chapter]="c.id"
+              [checked]="chosen().has(c.id)"
+              (change)="toggle(c.id, $any($event.target).checked)"
+            />
+            <span class="text">
+              <span class="name">{{ parts()[c.id].title }}</span>
+              <span class="body">{{ parts()[c.id].body }}</span>
+              <span class="meta">{{
+                w.chapterMeta(i18n.num(c.steps.length))
+              }}</span>
+            </span>
+            @if (wizard.done().has(c.id)) {
+              <ah-badge variant="success" [dot]="true">{{ w.seen }}</ah-badge>
+            }
+          </label>
+          @if (videoOf(c.id)) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              class="watch"
+              (click)="watch(c.id)"
+            >
+              ▶ {{ w.watch }}
+            </button>
           }
-        </label>
-        @if (videoOf(c.id)) {
-          <button
-            ahButton="ghost"
-            size="sm"
-            type="button"
-            class="watch"
-            (click)="watch(c.id)"
-          >
-            ▶ {{ w.watch }}
-          </button>
-        }
-      </li>
+        </li>
+      }
+    </ul>
+    @if (problem()) {
+      <p class="problem" role="alert">{{ problem() }}</p>
     }
-  </ul>
-  @if (problem()) {
-    <p class="problem" role="alert">{{ problem() }}</p>
-  }
-  <div class="actions">
-    <button
-      #chosenButton
-      ahButton="secondary"
-      type="button"
-      class="start-chosen"
-      (click)="startChosen(chosenButton)"
-    >
-      {{ w.startChosen }}
-    </button>
-    @if (chosen().size > 0) {
-      <span class="meta">{{
-        w.wholeMeta(i18n.num(chosenSteps()), minutes(chosenSteps()))
-      }}</span>
-    }
-  </div>
+    <div class="actions">
+      <button
+        #chosenButton
+        ahButton="secondary"
+        type="button"
+        class="start-chosen"
+        (click)="startChosen(chosenButton)"
+      >
+        {{ w.startChosen }}
+      </button>
+      @if (chosen().size > 0) {
+        <span class="meta">{{
+          w.wholeMeta(i18n.num(chosenSteps()), minutes(chosenSteps()))
+        }}</span>
+      }
+    </div>
+  </ah-fold-section>
 </section>
 
 <p class="reset">

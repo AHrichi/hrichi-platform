@@ -7,20 +7,23 @@
 
 @if (store.conflicts().length > 0) {
   <section class="conflicts no-print" aria-labelledby="conflicts-title">
-    <h2 id="conflicts-title">
-      {{ d.conflictsTitle(store.conflicts().length) }}
-    </h2>
-    <p class="muted small">{{ d.conflictsLead }}</p>
-    <ul>
-      @for (c of store.conflicts(); track c.kept.id) {
-        <li>
-          <strong>{{ conflictWhat(c.kept) }}</strong>
-          <span class="small">
-            {{ d.kept(time(c.kept.at)) }} · {{ d.lost(time(c.lost.at)) }}
-          </span>
-        </li>
-      }
-    </ul>
+    <ah-fold-section
+      [heading]="d.conflictsTitle(store.conflicts().length)"
+      key="gabes-diary-1"
+      headingId="conflicts-title"
+    >
+      <p class="muted small">{{ d.conflictsLead }}</p>
+      <ul>
+        @for (c of store.conflicts(); track c.kept.id) {
+          <li>
+            <strong>{{ conflictWhat(c.kept) }}</strong>
+            <span class="small">
+              {{ d.kept(time(c.kept.at)) }} · {{ d.lost(time(c.lost.at)) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </ah-fold-section>
   </section>
 }
 
@@ -196,11 +199,16 @@
 </article>
 
 <section class="crew-access no-print" aria-labelledby="crew-title">
-  <h2 id="crew-title">{{ d.crewTitle }}</h2>
-  <p class="muted small">{{ d.crewLead }}</p>
-  @if (canStaff()) {
-    <a ahButton="secondary" size="sm" routerLink="/admin/staff">
-      {{ d.crewAccounts }}
-    </a>
-  }
+  <ah-fold-section
+    [heading]="d.crewTitle"
+    key="gabes-diary-2"
+    headingId="crew-title"
+  >
+    <p class="muted small">{{ d.crewLead }}</p>
+    @if (canStaff()) {
+      <a ahButton="secondary" size="sm" routerLink="/admin/staff">
+        {{ d.crewAccounts }}
+      </a>
+    }
+  </ah-fold-section>
 </section>

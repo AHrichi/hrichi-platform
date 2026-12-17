@@ -7,7 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { type ChapterId, minutesFor } from './gabes-wizard';
 import { TOUR_TEXT } from './tour-text';
@@ -22,7 +22,7 @@ import { WizardService } from './wizard.service';
  */
 @Component({
   selector: 'ga-tour-screen',
-  imports: [AhBadge, AhButton],
+  imports: [AhFoldSection, AhBadge, AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tour-screen.html',
   styleUrls: ['../inputs/inputs.scss', './tour-screen.scss'],

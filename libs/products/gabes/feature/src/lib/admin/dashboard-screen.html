@@ -40,146 +40,176 @@
 }
 
 <section class="attention" aria-labelledby="dash-attention">
-  <h2 id="dash-attention">{{ d.attention }}</h2>
-  @if (attention().length === 0) {
-    @if (!loading()) {
-      <p class="clear">{{ d.allClear }}</p>
-    }
-  } @else {
-    <ul>
-      @for (a of attention(); track a.link) {
-        <li [attr.data-level]="a.level">
-          <a [routerLink]="a.link">{{ a.text }}</a>
-        </li>
+  <ah-fold-section
+    [heading]="d.attention"
+    key="gabes-dashboard-1"
+    headingId="dash-attention"
+  >
+    @if (attention().length === 0) {
+      @if (!loading()) {
+        <p class="clear">{{ d.allClear }}</p>
       }
-    </ul>
-  }
+    } @else {
+      <ul>
+        @for (a of attention(); track a.link) {
+          <li [attr.data-level]="a.level">
+            <a [routerLink]="a.link">{{ a.text }}</a>
+          </li>
+        }
+      </ul>
+    }
+  </ah-fold-section>
 </section>
 
 <div class="cards">
   <section class="card" aria-labelledby="dash-rides">
-    <h2 id="dash-rides">{{ d.rides }}</h2>
-    @if (rides(); as r) {
-      @if (r.total === 0) {
-        <p class="meta">{{ d.noRides }}</p>
-      } @else {
-        <p class="big">{{ d.ridesTotal(i18n.num(r.total)) }}</p>
-        <p class="meta">{{ change(r.change) }}</p>
-        <ul class="bars">
-          @for (a of r.byActivity; track a.activityId) {
-            <li>
-              <div class="head">
-                <span>{{ activityName(a.activityId) }}</span>
-                <span>{{ i18n.num(a.rides) }}</span>
-              </div>
-              <div class="track" aria-hidden="true">
-                <span [style.inline-size.%]="bar(a.rides)"></span>
-              </div>
-            </li>
+    <ah-fold-section
+      [heading]="d.rides"
+      key="gabes-dashboard-2"
+      headingId="dash-rides"
+    >
+      @if (rides(); as r) {
+        @if (r.total === 0) {
+          <p class="meta">{{ d.noRides }}</p>
+        } @else {
+          <p class="big">{{ d.ridesTotal(i18n.num(r.total)) }}</p>
+          <p class="meta">{{ change(r.change) }}</p>
+          <ul class="bars">
+            @for (a of r.byActivity; track a.activityId) {
+              <li>
+                <div class="head">
+                  <span>{{ activityName(a.activityId) }}</span>
+                  <span>{{ i18n.num(a.rides) }}</span>
+                </div>
+                <div class="track" aria-hidden="true">
+                  <span [style.inline-size.%]="bar(a.rides)"></span>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (r.busiestDay; as b) {
+            <p class="meta">
+              {{ d.busiestDay(day(b.day), i18n.num(b.rides)) }}
+            </p>
           }
-        </ul>
-        @if (r.busiestDay; as b) {
-          <p class="meta">
-            {{ d.busiestDay(day(b.day), i18n.num(b.rides)) }}
-          </p>
         }
+        <p class="more">
+          <a routerLink="/rides">{{ t.app.rides }}</a>
+        </p>
+      } @else if (!loading()) {
+        <p class="meta">{{ d.failed }}</p>
       }
-      <p class="more">
-        <a routerLink="/rides">{{ t.app.rides }}</a>
-      </p>
-    } @else if (!loading()) {
-      <p class="meta">{{ d.failed }}</p>
-    }
+    </ah-fold-section>
   </section>
 
   <section class="card" aria-labelledby="dash-incidents">
-    <h2 id="dash-incidents">{{ d.incidents }}</h2>
-    @if (incidents(); as i) {
-      <p class="big">{{ d.reported(i18n.num(i.reported)) }}</p>
-      <p class="meta">{{ d.reportedBefore(i18n.num(i.previous)) }}</p>
-      @if (i.reported > 0) {
-        <ul class="kinds">
-          @for (k of kinds; track k) {
-            @if (i.byKind[k] > 0) {
-              <li>{{ t.incident.kinds[k] }}: {{ i18n.num(i.byKind[k]) }}</li>
+    <ah-fold-section
+      [heading]="d.incidents"
+      key="gabes-dashboard-3"
+      headingId="dash-incidents"
+    >
+      @if (incidents(); as i) {
+        <p class="big">{{ d.reported(i18n.num(i.reported)) }}</p>
+        <p class="meta">{{ d.reportedBefore(i18n.num(i.previous)) }}</p>
+        @if (i.reported > 0) {
+          <ul class="kinds">
+            @for (k of kinds; track k) {
+              @if (i.byKind[k] > 0) {
+                <li>{{ t.incident.kinds[k] }}: {{ i18n.num(i.byKind[k]) }}</li>
+              }
             }
-          }
-        </ul>
-      }
-      <p>
-        @if (i.oldestOpen; as o) {
-          {{ d.openSince(i18n.num(i.open), occurredDay(o.occurredAt)) }}
-        } @else {
-          {{ d.noneOpen }}
+          </ul>
         }
-      </p>
-      <p class="more">
-        <a routerLink="/incidents">{{ t.app.incidents }}</a>
-      </p>
-    } @else if (!loading()) {
-      <p class="meta">{{ d.failed }}</p>
-    }
+        <p>
+          @if (i.oldestOpen; as o) {
+            {{ d.openSince(i18n.num(i.open), occurredDay(o.occurredAt)) }}
+          } @else {
+            {{ d.noneOpen }}
+          }
+        </p>
+        <p class="more">
+          <a routerLink="/incidents">{{ t.app.incidents }}</a>
+        </p>
+      } @else if (!loading()) {
+        <p class="meta">{{ d.failed }}</p>
+      }
+    </ah-fold-section>
   </section>
 
   <section class="card" aria-labelledby="dash-safety">
-    <h2 id="dash-safety">{{ d.safety }}</h2>
-    @if (safety(); as s) {
-      <ul class="lines">
-        <li>
-          <a routerLink="/inspections">{{
-            d.inspectionsLine(
-              i18n.num(s.inspectionsOverdue),
-              i18n.num(s.inspectionsDueSoon)
-            )
-          }}</a>
-        </li>
-        <li>
-          <a routerLink="/equipment">{{
-            d.gearLine(i18n.num(s.gearNeedsCheck))
-          }}</a>
-        </li>
-        <li>
-          <a routerLink="/qualifications">{{
-            d.certificatesLine(
-              i18n.num(s.certificatesExpiring),
-              i18n.num(s.certificatesLapsed)
-            )
-          }}</a>
-        </li>
-        <li>
-          <a routerLink="/emergency">{{
-            s.lastDrillOn !== null && s.daysSinceDrill !== null
-              ? d.drillLine(day(s.lastDrillOn), i18n.num(s.daysSinceDrill))
-              : d.noDrill
-          }}</a>
-        </li>
-      </ul>
-    } @else if (!loading()) {
-      <p class="meta">{{ d.failed }}</p>
-    }
+    <ah-fold-section
+      [heading]="d.safety"
+      key="gabes-dashboard-4"
+      headingId="dash-safety"
+    >
+      @if (safety(); as s) {
+        <ul class="lines">
+          <li>
+            <a routerLink="/inspections">{{
+              d.inspectionsLine(
+                i18n.num(s.inspectionsOverdue),
+                i18n.num(s.inspectionsDueSoon)
+              )
+            }}</a>
+          </li>
+          <li>
+            <a routerLink="/equipment">{{
+              d.gearLine(i18n.num(s.gearNeedsCheck))
+            }}</a>
+          </li>
+          <li>
+            <a routerLink="/qualifications">{{
+              d.certificatesLine(
+                i18n.num(s.certificatesExpiring),
+                i18n.num(s.certificatesLapsed)
+              )
+            }}</a>
+          </li>
+          <li>
+            <a routerLink="/emergency">{{
+              s.lastDrillOn !== null && s.daysSinceDrill !== null
+                ? d.drillLine(day(s.lastDrillOn), i18n.num(s.daysSinceDrill))
+                : d.noDrill
+            }}</a>
+          </li>
+        </ul>
+      } @else if (!loading()) {
+        <p class="meta">{{ d.failed }}</p>
+      }
+    </ah-fold-section>
   </section>
 
   <section class="card" aria-labelledby="dash-cinema">
-    <h2 id="dash-cinema">{{ d.cinema }}</h2>
-    @if (cinema(); as c) {
-      @if (c.shows === 0) {
-        <p class="meta">{{ d.noShows }}</p>
-      } @else {
-        <p class="big">
-          {{ d.cinemaShows(i18n.num(c.shows), i18n.num(c.entries)) }}
+    <ah-fold-section
+      [heading]="d.cinema"
+      key="gabes-dashboard-5"
+      headingId="dash-cinema"
+    >
+      @if (cinema(); as c) {
+        @if (c.shows === 0) {
+          <p class="meta">{{ d.noShows }}</p>
+        } @else {
+          <p class="big">
+            {{ d.cinemaShows(i18n.num(c.shows), i18n.num(c.entries)) }}
+          </p>
+          <p class="meta">{{ d.seatsUsed(seats(c.entries, c.capacity)) }}</p>
+        }
+        <p class="more">
+          <a routerLink="/screenings">{{ t.app.screenings }}</a>
         </p>
-        <p class="meta">{{ d.seatsUsed(seats(c.entries, c.capacity)) }}</p>
+      } @else if (!loading()) {
+        <p class="meta">{{ d.failed }}</p>
       }
-      <p class="more">
-        <a routerLink="/screenings">{{ t.app.screenings }}</a>
-      </p>
-    } @else if (!loading()) {
-      <p class="meta">{{ d.failed }}</p>
-    }
+    </ah-fold-section>
   </section>
 
   <section class="card later" aria-labelledby="dash-money">
-    <h2 id="dash-money">{{ d.money }}</h2>
-    <p class="meta">{{ d.moneyLater }}</p>
+    <ah-fold-section
+      [heading]="d.money"
+      key="gabes-dashboard-6"
+      headingId="dash-money"
+    >
+      <p class="meta">{{ d.moneyLater }}</p>
+    </ah-fold-section>
   </section>
 </div>

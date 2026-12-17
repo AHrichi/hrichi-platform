@@ -12,7 +12,7 @@ import {
   isApproved,
 } from '@ah/products/gabes/domain';
 import { tutorialsForGuide } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -24,7 +24,7 @@ import { VideoCard } from '../shared/video-card';
  */
 @Component({
   selector: 'ga-guide-screen',
-  imports: [AhBadge, AhButton, RouterLink, VideoCard],
+  imports: [AhFoldSection, AhBadge, AhButton, RouterLink, VideoCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -51,62 +51,68 @@ import { VideoCard } from '../shared/video-card';
         <p class="rule">{{ s.draft }}</p>
       }
       <section class="panel">
-        <h2>{{ s.wear }}</h2>
-        <ul class="facts">
-          @for (x of g.wear; track $index) {
-            <li>{{ i18n.local(x) }}</li>
-          }
-        </ul>
+        <ah-fold-section [heading]="s.wear" key="gabes-guide-1">
+          <ul class="facts">
+            @for (x of g.wear; track $index) {
+              <li>{{ i18n.local(x) }}</li>
+            }
+          </ul>
+        </ah-fold-section>
       </section>
       <section class="panel">
-        <h2>{{ s.before }}</h2>
-        <ul class="facts">
-          @for (x of g.before; track $index) {
-            <li>{{ i18n.local(x) }}</li>
-          }
-        </ul>
+        <ah-fold-section [heading]="s.before" key="gabes-guide-2">
+          <ul class="facts">
+            @for (x of g.before; track $index) {
+              <li>{{ i18n.local(x) }}</li>
+            }
+          </ul>
+        </ah-fold-section>
       </section>
       <section class="panel">
-        <h2>{{ s.steps }}</h2>
-        <ol>
-          @for (x of g.steps; track $index) {
-            <li>{{ i18n.local(x) }}</li>
-          }
-        </ol>
+        <ah-fold-section [heading]="s.steps" key="gabes-guide-3">
+          <ol>
+            @for (x of g.steps; track $index) {
+              <li>{{ i18n.local(x) }}</li>
+            }
+          </ol>
+        </ah-fold-section>
       </section>
       <section class="panel" data-tone="bad">
-        <h2>{{ s.never }}</h2>
-        <ul class="facts">
-          @for (x of g.never; track $index) {
-            <li>{{ i18n.local(x) }}</li>
-          }
-        </ul>
+        <ah-fold-section [heading]="s.never" key="gabes-guide-4">
+          <ul class="facts">
+            @for (x of g.never; track $index) {
+              <li>{{ i18n.local(x) }}</li>
+            }
+          </ul>
+        </ah-fold-section>
       </section>
       @if (tests().length > 0) {
         <section class="panel">
-          <h2>{{ t.tests.forGuide }}</h2>
-          <ul class="facts">
-            @for (x of tests(); track x.id) {
-              <li>
-                <a
-                  [routerLink]="['/build/tests']"
-                  [queryParams]="{ test: x.id }"
-                  >{{ i18n.local(x.title) }}</a
-                >
-              </li>
-            }
-          </ul>
+          <ah-fold-section [heading]="t.tests.forGuide" key="gabes-guide-5">
+            <ul class="facts">
+              @for (x of tests(); track x.id) {
+                <li>
+                  <a
+                    [routerLink]="['/build/tests']"
+                    [queryParams]="{ test: x.id }"
+                    >{{ i18n.local(x.title) }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </ah-fold-section>
         </section>
       }
       @if (videos().length > 0) {
         <section class="panel">
-          <h2>{{ t.howto.related }}</h2>
-          <p class="muted">{{ t.howto.note }}</p>
-          <ul class="video-list">
-            @for (v of videos(); track v.youtubeId) {
-              <li><ga-video [video]="v" /></li>
-            }
-          </ul>
+          <ah-fold-section [heading]="t.howto.related" key="gabes-guide-6">
+            <p class="muted">{{ t.howto.note }}</p>
+            <ul class="video-list">
+              @for (v of videos(); track v.youtubeId) {
+                <li><ga-video [video]="v" /></li>
+              }
+            </ul>
+          </ah-fold-section>
         </section>
       }
       @if (!approved()) {

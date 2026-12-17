@@ -56,6 +56,7 @@ import {
   AhSegmentedControl,
   type MetricCardVariant,
   type TabItem,
+  AhFoldSection,
 } from '@ah/ui';
 import { AdvicePanel } from '../advice/advice-panel';
 import { BuildI18n } from '../build-i18n';
@@ -179,6 +180,7 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
 @Component({
   selector: 'ga-calc-screen',
   imports: [
+    AhFoldSection,
     AdvicePanel,
     AhButton,
     AhMetricCard,

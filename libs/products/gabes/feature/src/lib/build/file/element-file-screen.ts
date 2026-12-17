@@ -20,7 +20,7 @@ import {
   type Reading,
   type UpkeepView,
 } from '@ah/products/gabes/domain';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -33,7 +33,7 @@ import { BuildPhotos } from '../shared/build-photos';
  */
 @Component({
   selector: 'ga-element-file-screen',
-  imports: [AhButton, BuildPhotos, RouterLink],
+  imports: [AhFoldSection, AhButton, BuildPhotos, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './element-file-screen.html',
   styleUrls: ['../build.scss', './element-file-screen.scss'],

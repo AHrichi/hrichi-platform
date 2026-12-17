@@ -39,6 +39,7 @@ import {
   AhButton,
   AhNumberField,
   AhSegmentedControl,
+  AhFoldSection,
 } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -109,6 +110,7 @@ interface OrientationPermission {
 @Component({
   selector: 'ga-measure-screen',
   imports: [
+    AhFoldSection,
     AhBubbleLevel,
     AhButton,
     AhNumberField,

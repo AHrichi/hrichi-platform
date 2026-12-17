@@ -1757,8 +1757,25 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
   },
 ];
 
+/**
+ * The "easy to mix up" cards show the photos of the gear they compare:
+ * the same files and credits, listed again under each card.
+ */
+const MIXUP_PHOTOS: Readonly<Record<string, readonly string[]>> = {
+  'mix-harness': ['gear-harness-1', 'gear-full-body-1'],
+  'mix-carabiner-shape': ['gear-carabiner-1', 'gear-carabiner-2'],
+  'mix-carabiner-gate': ['gear-carabiner-3', 'gear-carabiner-4'],
+  'mix-lanyard': ['gear-lanyard-1', 'gear-lanyard-2'],
+  'mix-devices': ['gear-descender-1', 'gear-descender-2'],
+  'mix-grabs': ['gear-ascender-1', 'gear-ascender-2'],
+  'mix-helmets': ['gear-helmet-1', 'gear-helmet-2'],
+  'mix-slings': ['gear-slings-1'],
+};
+
 export function picturesFor(knotId: string): readonly KnotPicture[] {
-  return KNOT_PICTURES.filter((p) => p.knot === knotId);
+  const own = KNOT_PICTURES.filter((p) => p.knot === knotId);
+  const files = MIXUP_PHOTOS[knotId] ?? [];
+  return [...own, ...KNOT_PICTURES.filter((p) => files.includes(p.file))];
 }
 
 export function pictureUrl(p: KnotPicture): string {

@@ -1,5 +1,6 @@
 import type { Localized } from '../models';
 import { ROPE_GEAR } from './knots-gear';
+import { MIXUPS } from './knots-mixups';
 
 /**
  * Knots for rescue on the course and for the build (ADR-0037). Plain,
@@ -19,7 +20,7 @@ const L = (en: string, fr: string, ar: string): Localized => ({ en, fr, ar });
  * (`knots-gear.ts`).
  */
 export type KnotGroup =
-  'rescue' | 'anchor' | 'work' | 'haul' | 'wear' | 'tools';
+  'rescue' | 'anchor' | 'work' | 'haul' | 'wear' | 'tools' | 'mixups';
 
 export const KNOT_GROUPS: readonly KnotGroup[] = [
   'rescue',
@@ -28,6 +29,7 @@ export const KNOT_GROUPS: readonly KnotGroup[] = [
   'haul',
   'wear',
   'tools',
+  'mixups',
 ];
 
 /** The groups that are knots, not gear: "how to tie it". */
@@ -49,6 +51,58 @@ export interface Knot {
   /** What to look at before trusting it. */
   readonly check: readonly Localized[];
   readonly never: readonly Localized[];
+  /** What it can't do, or where it stops being safe. */
+  readonly limits?: readonly Localized[];
+  /** Look-alikes side by side (the "easy to mix up" cards). */
+  readonly compare?: readonly KnotCompare[];
+}
+
+/** A drawing of a piece of gear (the feature draws each one). */
+export type GearSketch =
+  | 'harness-sit'
+  | 'harness-full'
+  | 'harness-chest'
+  | 'carabiner-d'
+  | 'carabiner-offset'
+  | 'carabiner-oval'
+  | 'carabiner-hms'
+  | 'gate-plain'
+  | 'gate-screw'
+  | 'gate-auto'
+  | 'quick-link'
+  | 'snap-hook'
+  | 'rope-dynamic'
+  | 'rope-static'
+  | 'cord'
+  | 'lanyard-plain'
+  | 'lanyard-absorber'
+  | 'lanyard-smart'
+  | 'device-tube'
+  | 'device-autobrake'
+  | 'device-eight'
+  | 'ascender'
+  | 'fall-arrester'
+  | 'prusik'
+  | 'helmet-climb'
+  | 'helmet-site'
+  | 'helmet-bike'
+  | 'sling-nylon'
+  | 'sling-dyneema'
+  | 'sling-cord'
+  | 'strength-marks'
+  | 'strength-work'
+  | 'strength-scale';
+
+/** One of the look-alikes on a "mix-up" card. */
+export interface KnotCompare {
+  readonly sketch: GearSketch;
+  readonly name: Localized;
+  /** How to tell it from the others. */
+  readonly tell: Localized;
+  /** What it is for. */
+  readonly use: Localized;
+  /** Its limit. */
+  readonly limit: Localized;
 }
 
 const PARTNER = L(
@@ -1569,6 +1623,7 @@ export const KNOTS: readonly Knot[] = [
     ],
   },
   ...ROPE_GEAR,
+  ...MIXUPS,
 ];
 
 export function knotById(id: string): Knot | undefined {

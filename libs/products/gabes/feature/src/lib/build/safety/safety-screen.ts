@@ -19,7 +19,7 @@ import {
   permitReady,
 } from '@ah/products/gabes/domain';
 import { tutorialsForGuide } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
@@ -105,7 +105,7 @@ function localNow(plusHours = 0): string {
  */
 @Component({
   selector: 'ga-safety-screen',
-  imports: [AhBadge, AhButton, RouterLink],
+  imports: [AhFoldSection, AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './safety-screen.html',
   styleUrls: ['../build.scss', './safety-screen.scss'],

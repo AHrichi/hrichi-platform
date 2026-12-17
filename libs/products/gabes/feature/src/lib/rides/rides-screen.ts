@@ -13,7 +13,7 @@ import {
   type RideTotal,
   rideTable,
 } from '@ah/products/gabes/domain';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { PARK_REMOTE } from '../park/park-remote.token';
@@ -25,7 +25,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
  */
 @Component({
   selector: 'ga-rides-screen',
-  imports: [AhButton],
+  imports: [AhFoldSection, AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './rides-screen.html',
   styleUrls: ['../inputs/inputs.scss', './rides-screen.scss'],

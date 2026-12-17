@@ -17,6 +17,7 @@ import {
 import { AhBadge } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
 
 /**
@@ -26,7 +27,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
  */
 @Component({
   selector: 'ga-knots-screen',
-  imports: [AhBadge, RouterLink],
+  imports: [GearSketchView, AhBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -77,7 +78,9 @@ import { pictureUrl, picturesFor } from './knot-pictures';
             [routerLink]="['/build/knots', x.id]"
             [attr.data-tone]="x.group === 'rescue' ? 'bad' : null"
           >
-            @if (thumb(x); as src) {
+            @if (x.compare?.[0]; as first) {
+              <ga-gear-sketch class="thumb" [sketch]="first.sketch" />
+            } @else if (thumb(x); as src) {
               <img
                 [src]="src"
                 alt=""

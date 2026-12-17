@@ -64,6 +64,7 @@ import {
   defaultWall,
   faceOffset,
   WALL_MOUNT_KINDS,
+  mountWall,
   WALL_PLAN_GAP_M,
 } from '@ah/products/gabes/domain/howto';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
@@ -1125,15 +1126,21 @@ export class PlanScreen {
 
   // ------------------------------------------------- on the map --
 
-  protected itemDown(event: PointerEvent, ref: Ref, draggable = true): void {
+  protected itemDown(
+    event: PointerEvent,
+    ref: Ref,
+    draggable = true,
+    spot?: PlanPoint,
+  ): void {
     if (event.button !== 0 || this.pointers.size > 0) return;
     event.stopPropagation();
-    // A line, or a game drawn at its palm, is tapped, not dragged.
+    // A line is tapped, not dragged (its ends have handles). A game drawn
+    // at its palm or tower is dragged from where it is drawn.
     const from = !draggable
       ? undefined
       : ref.type === 'palm'
         ? this.palmAt().get(ref.id)
-        : this.elementAt().get(ref.id);
+        : (this.elementAt().get(ref.id) ?? spot);
     const svg = this.svg()?.nativeElement;
     svg?.setPointerCapture(event.pointerId);
     this.freeze();
@@ -1429,6 +1436,15 @@ export class PlanScreen {
     } else {
       const element = this.store.state().elements.get(m.ref.id);
       if (!element) return;
+      // A wall dropped on a tower is fixed to it; anything that sits on a
+      // palm or a tower goes to where it is dropped.
+      if (
+        (avoid && element.kind === 'climbing-wall') ||
+        (!element.at && !LINE_KINDS.has(element.kind))
+      ) {
+        await this.reattach(element, want);
+        return;
+      }
       // The lines that start at it come along.
       for (const other of this.store.elements()) {
         if (
@@ -1445,6 +1461,71 @@ export class PlanScreen {
     }
     this.selected.set(m.ref);
     this.message.set(this.i18n.t().plan.moved + this.shifted(want, at));
+  }
+
+  /**
+   * A game that sits on a palm or a tower, dropped somewhere: on another
+   * palm or tower it goes there; a wall dropped away from any tower
+   * stands on its own; a platform has to go round a palm, so it stays.
+   */
+  private async reattach(
+    element: CourseElement,
+    drop: PlanPoint,
+  ): Promise<void> {
+    const p = this.i18n.t().plan;
+    const elements = this.store.state().elements;
+    const palm = nearest(drop, this.palms(), SNAP_M)?.palm ?? null;
+    const spot = nearest(
+      drop,
+      [...this.spots()]
+        .filter(([id]) => id !== element.id)
+        .map(([id, at]) => ({ id, at })),
+      SNAP_M,
+    );
+    const tower = spot ? elements.get(spot.id) : undefined;
+    this.selected.set({ type: 'element', id: element.id });
+    if (element.kind === 'climbing-wall') {
+      if (tower && WALL_MOUNT_KINDS.has(tower.kind)) {
+        if (tower.id !== element.fromId) {
+          await this.store.record(
+            'element.saved',
+            mountWall(element, { towerId: tower.id }),
+          );
+        }
+        this.message.set(p.onTowerNow(tower.code));
+        return;
+      }
+      const at = this.clearOf(roundPoint(drop), element.id);
+      await this.store.record('element.saved', mountWall(element, { at }));
+      this.message.set(p.standsFree + this.shifted(drop, at));
+      return;
+    }
+    if (element.palmIds.length > 1) {
+      this.message.set(p.manyPalms);
+      return;
+    }
+    if (palm) {
+      if (palm.id !== element.palmIds[0]) {
+        await this.store.record('element.saved', {
+          ...element,
+          palmIds: [palm.id],
+        });
+      }
+      this.message.set(p.onPalmNow(palm.code));
+      return;
+    }
+    if (element.kind === 'platform') {
+      this.message.set(p.needsPalm);
+      return;
+    }
+    const at = this.clearOf(roundPoint(drop), element.id);
+    await this.store.record('element.saved', {
+      ...element,
+      palmIds: [],
+      fromId: null,
+      at,
+    });
+    this.message.set(p.standsFree + this.shifted(drop, at));
   }
 
   /** Moves the selected palm or game a little, exactly, without dragging. */
