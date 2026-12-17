@@ -267,6 +267,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('howto', false),
         route: { path: 'build/howto' },
       },
+      {
+        id: 'build-knots',
+        targets: build('knots', false),
+        route: { path: 'build/knots' },
+      },
     ],
   },
   {

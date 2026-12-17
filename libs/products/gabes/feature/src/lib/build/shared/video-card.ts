@@ -116,7 +116,8 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = {
       font: inherit;
     }
     .poster[data-topic='height'],
-    .poster[data-topic='rescue'] {
+    .poster[data-topic='rescue'],
+    .poster[data-topic='knots'] {
       background-color: var(--color-warning-subtle);
     }
     .disc {

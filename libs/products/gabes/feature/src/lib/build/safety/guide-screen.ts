@@ -42,6 +42,11 @@ import { VideoCard } from '../shared/video-card';
         }
       </div>
       <p class="lead">{{ i18n.local(g.use) }}</p>
+      @if (g.id === 'guide-rescue') {
+        <p class="see-also">
+          <a routerLink="/build/knots">{{ t.knots.seeKnots }}</a>
+        </p>
+      }
       @if (!approved()) {
         <p class="rule">{{ s.draft }}</p>
       }

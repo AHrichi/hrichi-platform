@@ -2,7 +2,14 @@
 
 ## 0. Where things stand (2026-12-16)
 
-**Working branch: none open; main after PR #88.** PR #88 (squash-merged once
+Working branch: `feat/gabes-knots` (PR open, merging to main; main's CI
+deploys it): a **Knots** page at `/build/knots` for rescue on the course and
+site work (ADR-0037, last addendum). 16 knots in en/fr/ar, rescue rules
+first, each with when/steps/check/never, credited Commons pictures (offline
+via the `knot-pictures` service worker group) and YouTube how-tos; drafts
+per language until the owner approves them.
+
+Before it, main after PR #88 (live 2026-12-16, build `f40f3399`). PR #88 (squash-merged once
 its checks passed; main's CI deploys it) added a **sign designer** at
 `/build/signs` (ADR-0035, last addendum). Not yet opened on the live site:
 
@@ -97,36 +104,37 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                     | State                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture review      | Done: [`architecture-review.md`](architecture-review.md)                                                                                    |
-| Owner's plan file        | **None exists.** [`features.md`](features.md) is the starting scope                                                                         |
-| Feature list             | Agreed (priorities confirmed 2026-11-30)                                                                                                    |
-| Repo                     | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                       |
-| Scaffolding              | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                          |
-| Feature 7                | Done: opening and closing checklists, offline outbox, admin editor                                                                          |
-| Board inputs             | Done: gust reading (12), today's rota (13), clearing a fault                                                                                |
-| Go-live code             | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                        |
-| Activity editor          | Done: add, edit, archive; wind limit only from the venue                                                                                    |
-| Gabes look               | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                    |
-| Equipment, inspections   | Done: features 10 and 11; a blocking inspection closes its activity                                                                         |
-| Incidents (feature 9)    | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                          |
-| Qualifications (3)       | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                             |
-| Emergency plan (14)      | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                              |
-| Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                     |
-| System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                            |
-| Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                   |
-| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                 |
-| Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                  |
-| Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live |
-| Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                  |
-| Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet  |
-| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                          |
-| Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only         |
-| Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                        |
-| App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare         |
-| Sign designer            | Merged (PR #88), deployed by main's CI: templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only    |
-| Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                      |
+| Step                     | State                                                                                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture review      | Done: [`architecture-review.md`](architecture-review.md)                                                                                     |
+| Owner's plan file        | **None exists.** [`features.md`](features.md) is the starting scope                                                                          |
+| Feature list             | Agreed (priorities confirmed 2026-11-30)                                                                                                     |
+| Repo                     | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                        |
+| Scaffolding              | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                           |
+| Feature 7                | Done: opening and closing checklists, offline outbox, admin editor                                                                           |
+| Board inputs             | Done: gust reading (12), today's rota (13), clearing a fault                                                                                 |
+| Go-live code             | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                         |
+| Activity editor          | Done: add, edit, archive; wind limit only from the venue                                                                                     |
+| Gabes look               | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                     |
+| Equipment, inspections   | Done: features 10 and 11; a blocking inspection closes its activity                                                                          |
+| Incidents (feature 9)    | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                           |
+| Qualifications (3)       | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                              |
+| Emergency plan (14)      | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                               |
+| Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                      |
+| System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                             |
+| Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
+| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
+| Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
+| Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
+| Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                   |
+| Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet   |
+| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                           |
+| Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only          |
+| Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                         |
+| App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
+| Knots                    | `/build/knots` (feat/gabes-knots): 16 knots, rescue rules, credited pictures, videos; drafts until approved                                  |
+| Sign designer            | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
+| Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
 
 **Verified (2026-11-30):**
 
@@ -261,6 +269,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 ## 6. Next step
 
 **Sign designer (merged in PR #88):** check main's deploy finished, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
+
+**Knots (feat/gabes-knots):** once merged and deployed, open `/build/knots` on the live site and check the pictures load and a video plays. Have a rope-rescue trainer and a fluent Arabic reader read the knots; the owner then approves each knot in each language. Record a clip for the tour's `build-knots` step with `node tools/scripts/gabes-tour-videos.mjs`.
+
+- **Verified (2026-12-17):** domain 314 and feature 141 tests, lint, ops build, stylelint, format, zoneless. Demo build at 4318: the list shows 16 knots with pictures (desktop, no overflow); a knot page on a 375 px phone in Arabic is right-to-left with all 5 pictures loaded, credits and 5 videos.
+- **Not verified:** the pictures offline from the service worker (the Browser pane can't register one); the knots' wording by a rope-rescue trainer; the Arabic by a fluent reader.
 
 **Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 

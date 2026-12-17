@@ -110,6 +110,16 @@ export const BUILD_ROUTES: Routes = [
           import('./howto/howto-screen').then((m) => m.HowtoScreen),
       },
       {
+        path: 'knots',
+        loadComponent: () =>
+          import('./knots/knots-screen').then((m) => m.KnotsScreen),
+      },
+      {
+        path: 'knots/:knotId',
+        loadComponent: () =>
+          import('./knots/knot-screen').then((m) => m.KnotScreen),
+      },
+      {
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),
