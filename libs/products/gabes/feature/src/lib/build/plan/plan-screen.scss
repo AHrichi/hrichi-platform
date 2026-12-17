@@ -198,7 +198,12 @@
 }
 
 .palm {
-  cursor: grab;
+  // A tap selects; only what is selected moves when dragged.
+  cursor: pointer;
+
+  &.selected {
+    cursor: grab;
+  }
 
   .crown {
     fill: color-mix(in srgb, var(--color-warning-default) 22%, transparent);
@@ -299,15 +304,38 @@
   fill: var(--color-bg-surface);
   stroke: var(--color-accent-default);
   stroke-width: 2px;
-  cursor: grab;
+  cursor: pointer;
 
   &.selected {
     stroke-width: 4px;
+    cursor: grab;
   }
 }
 
 .spot {
-  cursor: grab;
+  cursor: pointer;
+
+  &.selected {
+    cursor: grab;
+  }
+
+  // A building or gate to its size: its outline, and a dot at its door.
+  .footprint {
+    fill: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
+    stroke: var(--color-text-muted);
+    stroke-width: 1.5px;
+  }
+
+  .door-mark {
+    fill: var(--color-accent-default);
+    stroke: var(--color-bg-surface);
+    stroke-width: 1px;
+  }
+
+  &.selected .footprint {
+    stroke: var(--color-accent-default);
+    stroke-width: 2.5px;
+  }
 
   rect {
     fill: var(--color-accent-subtle);
@@ -331,8 +359,6 @@
   }
 
   &.on-palm {
-    cursor: grab;
-
     rect {
       fill: transparent;
       stroke-dasharray: 4 3;
@@ -859,6 +885,16 @@
     background: var(--color-bg-raised);
     text-align: center;
   }
+
+  // A button with words, not an arrow.
+  button.wide {
+    inline-size: auto;
+    padding-inline: var(--space-3);
+  }
+}
+
+.menu .shape-size {
+  margin-inline: var(--space-3);
 }
 
 .menu .danger {
@@ -970,5 +1006,25 @@
 
   p {
     margin: 0 0 var(--space-1);
+  }
+}
+
+// A building's or gate's size, set in the sheet.
+.shape-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+
+  legend {
+    padding-inline: var(--space-1);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  ah-number-field {
+    flex: 1 1 7rem;
   }
 }

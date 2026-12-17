@@ -147,6 +147,17 @@
                 (pointerdown)="itemDown($event, ref, true, s)"
                 (keydown.enter)="select(ref)"
               >
+                @if (game.outline; as outline) {
+                  <polygon class="footprint" [attr.points]="points(outline)" />
+                  @if (game.front; as f) {
+                    <circle
+                      class="door-mark"
+                      [attr.cx]="f.x"
+                      [attr.cy]="-f.y"
+                      [attr.r]="u * 0.7"
+                    />
+                  }
+                }
                 <rect
                   [attr.x]="s.x - u * 2.2"
                   [attr.y]="-s.y - u * 2.2"
@@ -863,6 +874,70 @@
               }
             }
             <button type="button" (click)="unplace()">{{ p.unplace }}</button>
+            @if (turnable(e)) {
+              <div
+                class="nudge"
+                role="group"
+                [attr.aria-label]="p.shape.turn(i18n.n(turnOf(e), 0))"
+              >
+                <span class="muted small">{{
+                  p.shape.turn(i18n.n(turnOf(e), 0))
+                }}</span>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.shape.left"
+                  [title]="p.shape.left"
+                  (click)="turnSelected(15)"
+                >
+                  ⟲
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-label]="p.shape.right"
+                  [title]="p.shape.right"
+                  (click)="turnSelected(-15)"
+                >
+                  ⟳
+                </button>
+                <button type="button" class="wide" (click)="turnSelected(180)">
+                  {{ p.shape.round }}
+                </button>
+              </div>
+            }
+            @if (sizeOf(e); as z) {
+              <fieldset class="shape-size">
+                <legend>{{ p.shape.size }}</legend>
+                <ah-number-field
+                  [label]="p.shape.width"
+                  [unit]="p.shape.m"
+                  [min]="sizeLimits.widthM.min"
+                  [max]="sizeLimits.widthM.max"
+                  [step]="0.1"
+                  [value]="z.widthM"
+                  (valueChange)="resizeSelected('widthM', $event)"
+                />
+                @if (!isGate(e)) {
+                  <ah-number-field
+                    [label]="p.shape.depth"
+                    [unit]="p.shape.m"
+                    [min]="sizeLimits.depthM.min"
+                    [max]="sizeLimits.depthM.max"
+                    [step]="0.1"
+                    [value]="z.depthM"
+                    (valueChange)="resizeSelected('depthM', $event)"
+                  />
+                }
+                <ah-number-field
+                  [label]="p.shape.height"
+                  [unit]="p.shape.m"
+                  [min]="sizeLimits.heightM.min"
+                  [max]="sizeLimits.heightM.max"
+                  [step]="0.1"
+                  [value]="z.heightM"
+                  (valueChange)="resizeSelected('heightM', $event)"
+                />
+              </fieldset>
+            }
             @if (e.at) {
               <div class="nudge" role="group" [attr.aria-label]="p.nudge">
                 <span class="muted small">{{ p.nudge }}</span>
