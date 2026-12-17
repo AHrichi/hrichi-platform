@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-17)
 
-**Working branch: `claude/gabes-house-designer`** (pushed, no PR yet;
+**Working branch: `claude/gabes-house-designer`** (PR #96, open;
 main merged in). It **draws paintball fields and houses to scale on the
 flat plan** (netting line, area or plot, every wall and piece) and adds
 **houses built from the same wall kit** (ADR-0037, last addendum):
@@ -162,7 +162,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Knots & gear, walls      | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Look-alikes, folding     | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
 | Paintball, park in 3D    | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
-| Houses, fields on plan   | Built on `claude/gabes-house-designer`, no PR yet: fields and houses to scale on the plan; house designer from the wall kit; roofs           |
+| Houses, fields on plan   | On `claude/gabes-house-designer`, PR #96 open: fields and houses to scale on the plan; house designer from the wall kit; roofs               |
 | Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -308,7 +308,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Houses and fields on the plan (branch `claude/gabes-house-designer`, no PR yet):** open a PR to main once the owner agrees. After the deploy, signed in on the live site: on `/build/houses` start a cabin, drag an inner wall with a door from the tray against a wall with a finger on a real phone, switch the roof, and look at the house and the paintball field on `/build/plan` and `/build/park-3d`. Have the builder read the house checks and list. Then: record clips for the tour's `build-park-3d`, `build-paintball` and `build-houses` steps.
+**Houses and fields on the plan (branch `claude/gabes-house-designer`, PR #96 open):** see it through CI and merge it once the owner agrees. After the deploy, signed in on the live site: on `/build/houses` start a cabin, drag an inner wall with a door from the tray against a wall with a finger on a real phone, switch the roof, and look at the house and the paintball field on `/build/plan` and `/build/park-3d`. Have the builder read the house checks and list. Then: record clips for the tour's `build-park-3d`, `build-paintball` and `build-houses` steps.
 
 - **Verified (2026-12-17):** domain 405 tests (house 10: defaults, house walls, cabin and two rooms closed and braced, checks, the T-join snap, house room stamp, roof and list, house element on the plan and in the park, placing clear of a field), feature 158 (houses 2: a cabin from the list; the tray without cover or teams, an inner wall added at 2.5 m, the list with roof and floor and no netting), lint, ops build, stylelint, format, zoneless, graph unchanged. Demo build at 4317: two rooms open in 3D with the plot, floor, both rooms, the inner door and a see-through pitched roof; tabs Wall/House/Checks/Materials, "all clear" on Checks, list 28.7 m of walls, 2 doors, 4 windows, floor 36 m², roof 48.2 m²; the flat plan draws the village field (netting line, area, 32 pieces) and both houses' walls; a new cabin lands beside the field, not on it; the 3D park shows the houses with solid roofs and a Houses tray group. Phone 375 px in Arabic: right to left, no sideways scroll. axe on the house designer (all four tabs), the houses list and the plan: nothing new (the demo banner's `region`; on the plan, the zip line's and north button's `label-content-name-mismatch` are older).
 - **Not verified:** the T-join drag with a finger on a real touch screen (unit-tested; the pane sends mouse events); the roof in 3D on a low-end phone; the house checks and board count by a builder; the French and Arabic by fluent readers. The demo browser's H-01 (made before the placing fix) sits inside PB-01 in that browser's local data only.
