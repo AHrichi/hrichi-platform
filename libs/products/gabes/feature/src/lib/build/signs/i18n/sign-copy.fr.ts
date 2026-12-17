@@ -786,6 +786,15 @@ export const SIGN_FR: SignCopy = {
         'Attendez que la plateforme soit libre.',
       ],
     },
+    'element-climbing-wall': {
+      title: '{code} Mur d’escalade',
+      body: 'Un grimpeur par ligne de corde.',
+      steps: [
+        'Mousquetonnez l’enrouleur au pontet de votre baudrier et vérifiez avant de grimper.',
+        'Personne n’attend ni ne passe sous un grimpeur.',
+        'En haut, lâchez et asseyez-vous : la corde vous redescend.',
+      ],
+    },
     'element-stairs': {
       title: '{code} Escalier',
       body: 'Tenez la rampe.',

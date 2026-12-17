@@ -1,4 +1,5 @@
 import type { Localized } from '../models';
+import { ROPE_GEAR } from './knots-gear';
 
 /**
  * Knots for rescue on the course and for the build (ADR-0037). Plain,
@@ -12,10 +13,29 @@ import type { Localized } from '../models';
 
 const L = (en: string, fr: string, ar: string): Localized => ({ en, fr, ar });
 
-/** Rescue and life support, anchors, and site work (never for people). */
-export type KnotGroup = 'rescue' | 'anchor' | 'work';
+/**
+ * Rescue and life support, anchors, and site work (never for people);
+ * then pulleys and hauling, the gear worn, and the gear used
+ * (`knots-gear.ts`).
+ */
+export type KnotGroup =
+  'rescue' | 'anchor' | 'work' | 'haul' | 'wear' | 'tools';
 
-export const KNOT_GROUPS: readonly KnotGroup[] = ['rescue', 'anchor', 'work'];
+export const KNOT_GROUPS: readonly KnotGroup[] = [
+  'rescue',
+  'anchor',
+  'work',
+  'haul',
+  'wear',
+  'tools',
+];
+
+/** The groups that are knots, not gear: "how to tie it". */
+export const TIED_GROUPS: ReadonlySet<KnotGroup> = new Set<KnotGroup>([
+  'rescue',
+  'anchor',
+  'work',
+]);
 
 export interface Knot {
   readonly id: string;
@@ -1081,6 +1101,474 @@ export const KNOTS: readonly Knot[] = [
       NOT_PEOPLE,
     ],
   },
+  // ------------------------------------------------- more knots --
+  {
+    id: 'knot-bunny-ears',
+    group: 'anchor',
+    name: L(
+      'Double figure eight loop (bunny ears)',
+      'Huit double (oreilles de lapin)',
+      'عروة الثمانية المزدوجة (أذنا الأرنب)',
+    ),
+    use: L(
+      'Two loops from one knot in the middle of a rope: to share a load between two anchor points.',
+      'Deux boucles d’un seul nœud au milieu d’une corde : pour répartir une charge sur deux points d’ancrage.',
+      'عروتان من عقدة واحدة في وسط الحبل: لتوزيع الحمل على نقطتي تثبيت.',
+    ),
+    when: [
+      L(
+        'A rescue anchor on two points: two palms’ slings, or two bolts on a tower.',
+        'Un ancrage de secours sur deux points : les sangles de deux palmiers, ou deux points sur une tour.',
+        'نقطة تثبيت إنقاذ على نقطتين: حزاما نخلتين، أو نقطتان على برج.',
+      ),
+    ],
+    steps: [
+      L(
+        'Make a long bight and start a figure eight on it, but stop before the last tuck.',
+        'Faites une longue boucle de corde et commencez un huit avec, mais arrêtez-vous avant le dernier passage.',
+        'اصنع ثنية طويلة وابدأ بها عقدة ثمانية، لكن توقّف قبل التمرير الأخير.',
+      ),
+      L(
+        'Push the end of the bight through, making two ears of the size you want.',
+        'Passez le bout de la boucle pour former deux oreilles de la taille voulue.',
+        'مرّر طرف الثنية لتصنع أذنين بالحجم الذي تريد.',
+      ),
+      L(
+        'Fold the small loop left over down around the whole knot, so it wraps its base.',
+        'Rabattez la petite boucle restante autour de tout le nœud, pour qu’elle en entoure la base.',
+        'اقلب العروة الصغيرة الباقية حول العقدة كلها لتلتفّ حول قاعدتها.',
+      ),
+      L(
+        'Pull both ears and both strands to set it; slide rope from one ear to the other to share the load.',
+        'Tirez les deux oreilles et les deux brins pour le serrer ; faites glisser la corde d’une oreille à l’autre pour répartir.',
+        'اسحب الأذنين والخيطين لتثبيتها؛ وحرّك الحبل من أذن إلى أخرى لتوزيع الحمل.',
+      ),
+    ],
+    check: [
+      L(
+        'The small loop wraps the base of the knot; it is not left hanging.',
+        'La petite boucle entoure la base du nœud ; elle ne pend pas.',
+        'العروة الصغيرة تلتفّ حول قاعدة العقدة ولا تتدلّى.',
+      ),
+      L(
+        'Each ear is clipped to its own anchor with a locking carabiner.',
+        'Chaque oreille est mousquetonnée à son ancrage avec un mousqueton à verrouillage.',
+        'كل أذن معلّقة بنقطة تثبيتها بكارابين مقفل.',
+      ),
+      PARTNER,
+    ],
+    never: [
+      L(
+        'Never clip only the small wrapping loop.',
+        'Ne mousquetonnez jamais seulement la petite boucle qui entoure.',
+        'لا تعلّق الكارابين أبدًا في العروة الصغيرة الملتفّة وحدها.',
+      ),
+    ],
+  },
+  {
+    id: 'knot-overhand-loop',
+    group: 'anchor',
+    name: L(
+      'Overhand loop (on a bight)',
+      'Nœud simple en double (boucle)',
+      'العروة البسيطة (على ثنية)',
+    ),
+    use: L(
+      'The quickest fixed loop: an overhand knot tied with the rope doubled.',
+      'La boucle fixe la plus rapide : un nœud simple fait avec la corde en double.',
+      'أسرع عروة ثابتة: عقدة بسيطة تُربط والحبل مثنيّ.',
+    ),
+    when: [
+      L(
+        'A loop to clip a bag, a tool or a pulley to the end of a line.',
+        'Une boucle pour mousquetonner un sac, un outil ou une poulie en bout de corde.',
+        'عروة لتعليق حقيبة أو أداة أو بكرة في طرف الحبل.',
+      ),
+      L(
+        'Tying the loops of a sling or a cord together into one point.',
+        'Réunir les brins d’une sangle ou d’une cordelette en un seul point.',
+        'جمع خيوط حزام أو حبل رفيع في نقطة واحدة.',
+      ),
+    ],
+    steps: [
+      L(
+        'Fold the rope to make a bight as long as the loop you want.',
+        'Pliez la corde pour faire une boucle aussi longue que voulu.',
+        'اثنِ الحبل لتصنع ثنية بطول العروة التي تريدها.',
+      ),
+      L(
+        'With the doubled rope, tie a simple overhand knot.',
+        'Avec la corde en double, faites un nœud simple.',
+        'بالحبل المثنيّ اربط عقدة بسيطة.',
+      ),
+      L(
+        'Pull the loop and both strands to set it.',
+        'Tirez la boucle et les deux brins pour le serrer.',
+        'اسحب العروة والخيطين لتثبيتها.',
+      ),
+    ],
+    check: [TAIL, DRESSED],
+    never: [
+      L(
+        'It jams hard once loaded: for a person, tie the figure eight loop the park’s procedure asks for.',
+        'Il se bloque fort une fois chargé : pour une personne, faites le huit en double que demande la procédure du parc.',
+        'تنحشر بقوة بعد التحميل: لشخص، اربط عروة الثمانية التي يطلبها إجراء المنتزه.',
+      ),
+    ],
+  },
+  {
+    id: 'knot-autoblock',
+    group: 'rescue',
+    name: L(
+      'Autoblock (French prusik)',
+      'Machard (autobloquant)',
+      'عقدة الأوتوبلوك (البروسيك الفرنسية)',
+    ),
+    use: L(
+      'A friction hitch that backs up a descent: it grips the rope if your brake hand lets go.',
+      'Un autobloquant qui sécurise une descente : il bloque la corde si la main de freinage lâche.',
+      'عقدة احتكاك تؤمّن النزول: تمسك الحبل إذا أفلتته يد الكبح.',
+    ),
+    when: [
+      L(
+        'Below the descender, when a rescuer abseils down to a participant.',
+        'Sous le descendeur, quand un sauveteur descend en rappel jusqu’à un participant.',
+        'تحت جهاز النزول، حين ينزل المنقذ بالحبل إلى مشارك.',
+      ),
+      L(
+        'As a backup on a rope used to lower someone.',
+        'En sécurité sur une corde qui sert à descendre quelqu’un.',
+        'كتأمين إضافي على حبل يُنزَل به شخص.',
+      ),
+    ],
+    steps: [
+      L(
+        'Wrap a closed loop of cord around the rope four or five times, neat turns side by side.',
+        'Enroulez un anneau de cordelette autour de la corde quatre ou cinq fois, spires bien rangées.',
+        'لفّ حلقة مغلقة من الحبل الرفيع حول الحبل أربع أو خمس مرات، لفّات مرتّبة متجاورة.',
+      ),
+      L(
+        'Clip both ends of the loop into one locking carabiner on your leg loop.',
+        'Mousquetonnez les deux bouts de l’anneau dans un mousqueton à verrouillage sur votre tour de cuisse.',
+        'علّق طرفي الحلقة في كارابين مقفل واحد على حلقة الفخذ في حزامك.',
+      ),
+      L(
+        'Keep a loose hand around it as you go down: it slides; let go and it grips.',
+        'Gardez la main lâche autour pendant la descente : il glisse ; lâchez et il bloque.',
+        'أبقِ يدك مرتخية حوله أثناء النزول: ينزلق؛ اتركه فيمسك.',
+      ),
+      L(
+        'Test it on the ground before you trust it: weight it and see it grip.',
+        'Testez-le au sol avant de vous y fier : mettez du poids et voyez qu’il bloque.',
+        'اختبرها على الأرض قبل أن تثق بها: حمّلها وتأكّد أنها تمسك.',
+      ),
+    ],
+    check: [
+      L(
+        'The cord is thinner than the rope, as its maker says, and in good condition.',
+        'La cordelette est plus fine que la corde, comme l’indique le fabricant, et en bon état.',
+        'الحبل الرفيع أرقّ من الحبل الرئيسي كما يحدّد الصانع، وبحالة جيدة.',
+      ),
+      L(
+        'It can’t reach the descender: if it touches it, it stops gripping.',
+        'Il ne peut pas toucher le descendeur : s’il le touche, il ne bloque plus.',
+        'لا يمكنها أن تصل إلى جهاز النزول: إذا لمسته توقّفت عن الإمساك.',
+      ),
+      PARTNER,
+    ],
+    never: [NOT_CABLE],
+  },
+  {
+    id: 'knot-bachmann',
+    group: 'rescue',
+    name: L('Bachmann hitch', 'Nœud de Bachmann', 'عقدة باخمان'),
+    use: L(
+      'A friction hitch tied around a carabiner and the rope: the carabiner is a handle to slide it.',
+      'Un autobloquant fait autour d’un mousqueton et de la corde : le mousqueton sert de poignée pour le faire glisser.',
+      'عقدة احتكاك حول كارابين والحبل معًا: الكارابين مقبض لتحريكها.',
+    ),
+    when: [
+      L(
+        'Catching the rope in a hauling system, or climbing a rope, when you need to move it often.',
+        'Bloquer la corde dans un mouflage, ou remonter une corde, quand il faut la déplacer souvent.',
+        'إمساك الحبل في نظام السحب، أو الصعود على حبل، حين تحتاج إلى تحريكها كثيرًا.',
+      ),
+    ],
+    steps: [
+      L(
+        'Clip a loop of cord into a carabiner and hold its back against the rope.',
+        'Mousquetonnez un anneau de cordelette et tenez le dos du mousqueton contre la corde.',
+        'علّق حلقة من الحبل الرفيع في كارابين وضع ظهره على الحبل.',
+      ),
+      L(
+        'Wrap the loop around the rope and the carabiner together, three or four turns, going down.',
+        'Enroulez l’anneau autour de la corde et du mousqueton ensemble, trois ou quatre tours, vers le bas.',
+        'لفّ الحلقة حول الحبل والكارابين معًا ثلاث أو أربع لفّات نزولًا.',
+      ),
+      L(
+        'Load the loop’s end below: it grips. To slide it, push it by the carabiner, not by the turns.',
+        'Chargez le bout de l’anneau en dessous : il bloque. Pour le glisser, poussez par le mousqueton, pas par les spires.',
+        'حمّل طرف الحلقة من الأسفل فتمسك. لتحريكها ادفعها من الكارابين لا من اللفّات.',
+      ),
+    ],
+    check: [
+      L(
+        'The load hangs from the cord’s loop, never from the carabiner.',
+        'La charge pend à l’anneau de cordelette, jamais au mousqueton.',
+        'الحمل معلّق بحلقة الحبل الرفيع، لا بالكارابين أبدًا.',
+      ),
+      PARTNER,
+    ],
+    never: [
+      L(
+        'Never hold the carabiner while it is loaded: gripping it releases the hitch.',
+        'Ne tenez jamais le mousqueton sous charge : le saisir libère le nœud.',
+        'لا تمسك الكارابين أبدًا وهو محمّل: الإمساك به يحرّر العقدة.',
+      ),
+      NOT_CABLE,
+    ],
+  },
+  {
+    id: 'knot-garda',
+    group: 'rescue',
+    name: L('Garda hitch', 'Nœud de Garda', 'عقدة غاردا'),
+    use: L(
+      'A one-way hitch on two identical carabiners: the rope runs one way and locks the other.',
+      'Un nœud à sens unique sur deux mousquetons identiques : la corde coulisse dans un sens et bloque dans l’autre.',
+      'عقدة باتجاه واحد على كارابينين متماثلين: يجري الحبل باتجاه ويُقفل بالآخر.',
+    ),
+    when: [
+      L(
+        'Holding what you gain in an improvised hauling system, when no progress-capture pulley is at hand.',
+        'Garder ce qu’on gagne dans un mouflage improvisé, quand on n’a pas de poulie bloqueur.',
+        'الاحتفاظ بما تكسبه في نظام سحب مرتجل، عند عدم توفّر بكرة مانعة للرجوع.',
+      ),
+    ],
+    steps: [
+      L(
+        'Clip two identical carabiners side by side on the anchor, gates the same way.',
+        'Mousquetonnez deux mousquetons identiques côte à côte sur l’ancrage, doigts dans le même sens.',
+        'علّق كارابينين متماثلين جنبًا إلى جنب على نقطة التثبيت، بوابتاهما بالاتجاه نفسه.',
+      ),
+      L(
+        'Clip the rope through both, then take its free end back and clip it through the first one only.',
+        'Passez la corde dans les deux, puis ramenez le bout libre et passez-le dans le premier seulement.',
+        'مرّر الحبل في الاثنين، ثم أعد طرفه الحر ومرّره في الأول وحده.',
+      ),
+      L(
+        'Test it: pull the free end and the rope runs; let go and the load side locks.',
+        'Testez : tirez le bout libre, la corde coulisse ; lâchez, le côté chargé bloque.',
+        'اختبرها: اسحب الطرف الحر فيجري الحبل؛ اتركه فيُقفل جانب الحمل.',
+      ),
+    ],
+    check: [
+      L(
+        'The two carabiners are identical, oval or D, and stay side by side.',
+        'Les deux mousquetons sont identiques, ovales ou en D, et restent côte à côte.',
+        'الكارابينان متماثلان، بيضاويان أو على شكل D، ويبقيان متجاورين.',
+      ),
+      PARTNER,
+    ],
+    never: [
+      L(
+        'Never where you may need to lower: it can’t be released under load.',
+        'Jamais là où il faudra peut-être descendre : il ne se libère pas sous charge.',
+        'لا تُستعمل أبدًا حيث قد تحتاج إلى الإنزال: لا تتحرّر وهي محمّلة.',
+      ),
+    ],
+  },
+  {
+    id: 'knot-sheet-bend',
+    group: 'work',
+    name: L('Sheet bend', 'Nœud d’écoute', 'عقدة الشراع (شيت بند)'),
+    use: L(
+      'Joins two ropes, even of different sizes.',
+      'Relie deux cordes, même de diamètres différents.',
+      'تصل حبلين، حتى لو اختلفت سماكتهما.',
+    ),
+    when: [
+      L(
+        'Joining two lines to make a longer one for hauling material or a tarp.',
+        'Rabouter deux cordes pour en faire une plus longue, pour hisser du matériel ou tendre une bâche.',
+        'وصل حبلين لصنع حبل أطول لرفع المعدّات أو شدّ غطاء.',
+      ),
+    ],
+    steps: [
+      L(
+        'Make a bight in the thicker rope.',
+        'Faites une boucle avec la corde la plus grosse.',
+        'اصنع ثنية في الحبل الأسمك.',
+      ),
+      L(
+        'Pass the thinner end up through the bight, around behind both of its strands.',
+        'Passez le bout de la plus fine dans la boucle par dessous, puis derrière ses deux brins.',
+        'مرّر طرف الحبل الأرقّ صعودًا داخل الثنية، ثم حول خيطيها من الخلف.',
+      ),
+      L(
+        'Tuck it under itself, not under the bight, and pull tight. For a slippery rope, go round twice.',
+        'Glissez-le sous lui-même, pas sous la boucle, et serrez. Pour une corde glissante, faites deux tours.',
+        'أدخله تحت نفسه لا تحت الثنية، واشدّ. للحبل الزلق لفّ مرتين.',
+      ),
+    ],
+    check: [
+      L(
+        'Both short ends come out on the same side.',
+        'Les deux bouts courts sortent du même côté.',
+        'الطرفان القصيران يخرجان من الجهة نفسها.',
+      ),
+    ],
+    never: [NOT_PEOPLE],
+  },
+  {
+    id: 'knot-half-hitches',
+    group: 'work',
+    name: L('Two half hitches', 'Deux demi-clés', 'نصفا العقدة'),
+    use: L(
+      'Ties a rope’s end to a post, a ring or a bar quickly.',
+      'Attache vite un bout de corde à un poteau, un anneau ou une barre.',
+      'تربط طرف الحبل بعمود أو حلقة أو قضيب بسرعة.',
+    ),
+    when: [
+      L(
+        'Tying off a line on site, finishing a trucker’s hitch, tying a tarp.',
+        'Amarrer une corde sur le chantier, finir un nœud de camionneur, attacher une bâche.',
+        'تثبيت حبل في الموقع، إنهاء عقدة الشاحنة، ربط غطاء.',
+      ),
+    ],
+    steps: [
+      L(
+        'Pass the end around the post.',
+        'Passez le bout autour du poteau.',
+        'مرّر الطرف حول العمود.',
+      ),
+      L(
+        'Take it around the standing part and through: one half hitch.',
+        'Faites-le passer autour du brin principal et dedans : une demi-clé.',
+        'لفّه حول الخيط الرئيسي ومرّره داخله: نصف عقدة.',
+      ),
+      L(
+        'Make a second one the same way, below the first, and slide both up snug.',
+        'Faites-en une seconde de la même façon, sous la première, et faites glisser les deux contre le poteau.',
+        'اصنع نصفًا ثانيًا بالطريقة نفسها تحت الأول، وادفعهما حتى يلتصقا.',
+      ),
+    ],
+    check: [
+      L(
+        'The two hitches go the same way: together they look like a clove hitch on the rope.',
+        'Les deux demi-clés vont dans le même sens : ensemble, elles font un cabestan sur la corde.',
+        'نصفا العقدة بالاتجاه نفسه: معًا يشبهان عقدة الوتد على الحبل.',
+      ),
+      TAIL,
+    ],
+    never: [NOT_PEOPLE],
+  },
+  {
+    id: 'knot-rolling',
+    group: 'work',
+    name: L('Rolling hitch', 'Nœud de Magnus', 'عقدة الدحرجة'),
+    use: L(
+      'Grips a pole or another rope when pulled along it, one way.',
+      'Tient sur un poteau ou une autre corde quand on tire le long, dans un sens.',
+      'تمسك بعمود أو حبل آخر عند السحب على طوله باتجاه واحد.',
+    ),
+    when: [
+      L(
+        'Taking the strain off a tight line to re-tie it, or pulling a pole along its length.',
+        'Reprendre la tension d’une corde tendue pour la refaire, ou tirer un poteau dans sa longueur.',
+        'تخفيف الشدّ عن حبل مشدود لإعادة ربطه، أو سحب عمود على طوله.',
+      ),
+    ],
+    steps: [
+      L(
+        'Wrap the end twice around the pole, each turn crossing over the first, towards the pull.',
+        'Faites deux tours autour du poteau, chacun croisant le premier, du côté de la traction.',
+        'لفّ الطرف مرتين حول العمود، كل لفّة تعبر فوق الأولى، باتجاه السحب.',
+      ),
+      L(
+        'Make a third turn on the other side, away from the pull, and tuck the end under it.',
+        'Faites un troisième tour de l’autre côté, loin de la traction, et coincez le bout dessous.',
+        'اصنع لفّة ثالثة في الجهة الأخرى بعيدًا عن السحب، وأدخل الطرف تحتها.',
+      ),
+      L(
+        'Pull along the pole, towards the two turns: it grips.',
+        'Tirez le long du poteau, vers les deux tours : il tient.',
+        'اسحب على طول العمود باتجاه اللفّتين: تمسك.',
+      ),
+    ],
+    check: [
+      L(
+        'The two riding turns are on the side of the pull.',
+        'Les deux tours croisés sont du côté de la traction.',
+        'اللفّتان المتراكبتان في جهة السحب.',
+      ),
+    ],
+    never: [
+      NOT_PEOPLE,
+      L(
+        'Never on the course’s steel cables.',
+        'Jamais sur les câbles acier du parcours.',
+        'لا تُستعمل أبدًا على كوابل المسار الفولاذية.',
+      ),
+    ],
+  },
+  {
+    id: 'knot-reef',
+    group: 'work',
+    name: L(
+      'Reef knot (square knot)',
+      'Nœud plat',
+      'العقدة المسطّحة (عقدة الريف)',
+    ),
+    use: L(
+      'Ties the two ends of one bandage or sling flat: easy to untie.',
+      'Noue à plat les deux bouts d’un même bandage ou d’une écharpe : facile à défaire.',
+      'تربط طرفي ضمادة أو حمّالة ذراع ربطًا مسطحًا: سهلة الفكّ.',
+    ),
+    when: [
+      L(
+        'First aid: a bandage, a triangular sling for an arm.',
+        'Premiers secours : un bandage, une écharpe triangulaire pour un bras.',
+        'الإسعافات الأولية: ضمادة، حمّالة مثلثة للذراع.',
+      ),
+      L(
+        'Tying a bundle or a bag closed.',
+        'Fermer un fagot ou un sac.',
+        'ربط حزمة أو إغلاق كيس.',
+      ),
+    ],
+    steps: [
+      L(
+        'Right end over the left and under.',
+        'Le bout droit par-dessus le gauche, puis dessous.',
+        'الطرف الأيمن فوق الأيسر ثم تحته.',
+      ),
+      L(
+        'Then left over right and under.',
+        'Puis le gauche par-dessus le droit, puis dessous.',
+        'ثم الأيسر فوق الأيمن ثم تحته.',
+      ),
+      L(
+        'Pull both ends: the knot lies flat, two loops locked into each other.',
+        'Tirez les deux bouts : le nœud est plat, deux boucles prises l’une dans l’autre.',
+        'اسحب الطرفين: تستوي العقدة، عروتان متشابكتان.',
+      ),
+    ],
+    check: [
+      L(
+        'It lies flat with both ends on the same side; crooked, it is a granny knot: re-tie it.',
+        'Il est plat, les deux bouts du même côté ; de travers, c’est un nœud de vache : refaites-le.',
+        'تكون مسطّحة والطرفان في الجهة نفسها؛ إذا التوت فهي عقدة خاطئة: أعد ربطها.',
+      ),
+    ],
+    never: [
+      L(
+        'Never to join two ropes that will take a load: it can slip undone. Use a double fisherman’s or a water knot.',
+        'Jamais pour relier deux cordes qui seront chargées : il peut glisser et se défaire. Prenez un double pêcheur ou un nœud de sangle.',
+        'لا تُستعمل أبدًا لوصل حبلين سيحملان وزنًا: قد تنزلق وتنحلّ. استعمل عقدة الصياد المزدوجة أو عقدة الماء.',
+      ),
+    ],
+  },
+  ...ROPE_GEAR,
 ];
 
 export function knotById(id: string): Knot | undefined {

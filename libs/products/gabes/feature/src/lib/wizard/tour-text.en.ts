@@ -224,8 +224,12 @@ export const TOUR_EN = {
       body: 'Short videos on using the tools and staying safe at height, by topic. Videos in your language come first.',
     },
     'build-knots': {
-      title: 'Knots for rescue',
-      body: 'The knots for rescue on the course and for the build: when to use each, how to tie and check it, with pictures and videos. Your training and the park’s rescue plan come first.',
+      title: 'Knots, pulleys and gear',
+      body: 'The knots for rescue on the course and for the build, the pulley systems for lifting someone, and how to put on and use the gear: harness, helmet, lanyards, carabiners, descenders. With pictures and videos. Your training and the park’s rescue plan come first.',
+    },
+    'build-walls': {
+      title: 'Climbing walls',
+      body: 'Design a climbing wall: set its size, tap to put holds on the T-nut grid, make routes in colours, draw shapes of your own. It sits on a tower or stands anywhere on the plan, with checks and a materials list.',
     },
     'signs-open': {
       title: 'The sign designer',

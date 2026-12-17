@@ -46,6 +46,14 @@
       }
     },
     {
+      "name": "wall-pictures",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/wall-pictures/**"]
+      }
+    },
+    {
       "name": "tour-videos",
       "installMode": "lazy",
       "updateMode": "lazy",

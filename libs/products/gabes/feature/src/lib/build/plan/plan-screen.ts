@@ -60,6 +60,12 @@ import {
   type PlanPoint,
   roundPoint,
 } from '@ah/products/gabes/domain';
+import {
+  defaultWall,
+  faceOffset,
+  WALL_MOUNT_KINDS,
+  WALL_PLAN_GAP_M,
+} from '@ah/products/gabes/domain/howto';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
@@ -449,6 +455,7 @@ export class PlanScreen {
 
   /** Each game: its line on the plan, or its spot. */
   protected readonly games = computed(() => {
+    const u = this.unit();
     const elementAt = this.elementAt();
     const palms = this.palmMap();
     const spots = this.spots();
@@ -467,6 +474,15 @@ export class PlanScreen {
       const line =
         (LINE_KINDS.has(e.kind) || e.kind === 'fence') &&
         path.points.length > 1;
+      // A wall on a tower is drawn beside it, on its side, and moves with
+      // it.
+      const onTower = e.kind === 'climbing-wall' && !at && !!e.fromId;
+      const o = onTower
+        ? faceOffset(e.wall?.face ?? 's', Math.max(WALL_PLAN_GAP_M, u * 4.6))
+        : null;
+      const spot = o
+        ? { x: path.points[0].x + o.x, y: path.points[0].y + o.y }
+        : path.points[0];
       return [
         {
           element: e,
@@ -475,7 +491,7 @@ export class PlanScreen {
           complete: path.complete,
           line,
           length: line ? pathLength(path.points) : null,
-          spot: path.points[0],
+          spot,
         },
       ];
     });
@@ -1041,10 +1057,16 @@ export class PlanScreen {
           SNAP_M,
         );
     const line = LINE_KINDS.has(kind);
+    const wall = kind === 'climbing-wall';
+    // A climbing wall dropped on a tower goes on its side, and moves with
+    // it; anywhere else it stands on its own.
+    const mount =
+      wall && tower ? this.store.state().elements.get(tower.id) : undefined;
+    const onTower = !!mount && WALL_MOUNT_KINDS.has(mount.kind);
     // A line starts at the palm or tower it's dropped on; a platform goes
     // round the palm it's dropped on.
     const onPalm = palm && (line || kind === 'platform');
-    const free = !onPalm && !(line && tower);
+    const free = !onPalm && !(line && tower) && !onTower;
     // Anything standing on its own keeps clear of what's already there.
     const spot = free && !keep ? this.clearOf(at, null) : at;
     const element: CourseElement = {
@@ -1056,10 +1078,11 @@ export class PlanScreen {
       palmIds: onPalm ? [palm.id] : [],
       // A line from a tower starts at it, and moves with it.
       at: free ? spot : null,
-      fromId: !onPalm && line && tower ? tower.id : null,
+      fromId: !onPalm && (line || onTower) && tower ? tower.id : null,
       toId: null,
       ...(fix && free ? { lat: fix.lat, lon: fix.lon } : {}),
       ...(kind === 'fence' ? { corners: [] } : {}),
+      ...(wall ? { wall: defaultWall() } : {}),
       plan: [],
       note: '',
       photoIds: [],

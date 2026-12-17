@@ -10,8 +10,8 @@ import {
   CONCRETE_TESTS,
   guideById,
   isApproved,
-  tutorialsForGuide,
 } from '@ah/products/gabes/domain';
+import { tutorialsForGuide } from '@ah/products/gabes/domain/howto';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';

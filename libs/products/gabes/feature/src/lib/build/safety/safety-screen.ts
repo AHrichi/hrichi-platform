@@ -11,7 +11,6 @@ import {
   GUIDE_TOPICS,
   GUIDES,
   type GuideTopic,
-  tutorialsForGuide,
   isApproved,
   parkDay,
   type Permit,
@@ -19,6 +18,7 @@ import {
   type PermitKind,
   permitReady,
 } from '@ah/products/gabes/domain';
+import { tutorialsForGuide } from '@ah/products/gabes/domain/howto';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { ParkSession } from '../../park/park-session';

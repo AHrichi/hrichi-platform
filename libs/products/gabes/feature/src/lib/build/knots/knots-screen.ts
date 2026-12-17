@@ -6,14 +6,14 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { isApproved } from '@ah/products/gabes/domain';
 import {
-  isApproved,
   KNOT_GROUPS,
   KNOTS,
   type Knot,
   type KnotGroup,
   RESCUE_RULES,
-} from '@ah/products/gabes/domain';
+} from '@ah/products/gabes/domain/howto';
 import { AhBadge } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';

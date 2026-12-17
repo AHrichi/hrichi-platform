@@ -225,8 +225,12 @@ export const TOUR_FR: TourText = {
       body: 'De courtes vidéos sur l’usage des outils et la sécurité en hauteur, par thème. Les vidéos dans votre langue d’abord.',
     },
     'build-knots': {
-      title: 'Nœuds pour le secours',
-      body: 'Les nœuds du secours sur le parcours et du chantier : quand utiliser chacun, comment le faire et le vérifier, avec photos et vidéos. Votre formation et le plan de secours du parc passent en premier.',
+      title: 'Nœuds, poulies et matériel',
+      body: 'Les nœuds du secours sur le parcours et du chantier, les mouflages pour soulever quelqu’un, et comment mettre et utiliser le matériel : baudrier, casque, longes, mousquetons, descendeurs. Avec photos et vidéos. Votre formation et le plan de secours du parc passent en premier.',
+    },
+    'build-walls': {
+      title: 'Murs d’escalade',
+      body: 'Dessinez un mur d’escalade : fixez sa taille, touchez pour poser des prises sur la grille d’inserts, créez des voies en couleurs, dessinez vos propres formes. Il se fixe sur une tour ou tient seul n’importe où sur le plan, avec vérifications et liste de matériaux.',
     },
     'signs-open': {
       title: 'Le créateur de panneaux',

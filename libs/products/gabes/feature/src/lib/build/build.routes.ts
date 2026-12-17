@@ -120,6 +120,18 @@ export const BUILD_ROUTES: Routes = [
           import('./knots/knot-screen').then((m) => m.KnotScreen),
       },
       {
+        // The climbing walls (ADR-0037, climbing wall addendum): their
+        // designer and the hold library load only here.
+        path: 'walls',
+        loadComponent: () =>
+          import('./walls/walls-screen').then((m) => m.WallsScreen),
+      },
+      {
+        path: 'walls/:wallId',
+        loadComponent: () =>
+          import('./walls/wall-editor').then((m) => m.WallEditor),
+      },
+      {
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),

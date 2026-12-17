@@ -12,10 +12,10 @@ import {
   levelAt,
   SPEC_KEYS,
   totalOf,
-  tutorialsForItem,
   CONCRETE_TESTS,
   testsForItem,
 } from '@ah/products/gabes/domain';
+import { tutorialsForItem } from '@ah/products/gabes/domain/howto';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
