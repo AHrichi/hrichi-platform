@@ -2,12 +2,12 @@
 
 ## 0. Where things stand (2026-12-16)
 
-Working branch: `feat/gabes-knots` (PR open, merging to main; main's CI
-deploys it): a **Knots** page at `/build/knots` for rescue on the course and
-site work (ADR-0037, last addendum). 16 knots in en/fr/ar, rescue rules
-first, each with when/steps/check/never, credited Commons pictures (offline
-via the `knot-pictures` service worker group) and YouTube how-tos; drafts
-per language until the owner approves them.
+**Working branch: none open; main after PR #89.** PR #89 put a **Knots**
+page at `/build/knots` (live 2026-12-17, build `1dcbdc21`): 16 knots for
+rescue on the course and site work, in en/fr/ar, rescue rules first, each
+with when/steps/check/never, credited Commons pictures (offline via the
+`knot-pictures` service worker group) and YouTube how-tos; drafts per
+language until the owner approves them (ADR-0037, last addendum).
 
 Before it, main after PR #88 (live 2026-12-16, build `f40f3399`). PR #88 (squash-merged once
 its checks passed; main's CI deploys it) added a **sign designer** at
@@ -132,7 +132,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only          |
 | Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                         |
 | App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
-| Knots                    | `/build/knots` (feat/gabes-knots): 16 knots, rescue rules, credited pictures, videos; drafts until approved                                  |
+| Knots                    | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                         |
 | Sign designer            | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
 | Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
 
@@ -270,10 +270,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 **Sign designer (merged in PR #88):** check main's deploy finished, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
 
-**Knots (feat/gabes-knots):** once merged and deployed, open `/build/knots` on the live site and check the pictures load and a video plays. Have a rope-rescue trainer and a fluent Arabic reader read the knots; the owner then approves each knot in each language. Record a clip for the tour's `build-knots` step with `node tools/scripts/gabes-tour-videos.mjs`.
+**Knots (live, PR #89):** signed in on the live site, open `/build/knots` and check a video plays. Have a rope-rescue trainer and a fluent Arabic reader read the knots; the owner then approves each knot in each language. Record a clip for the tour's `build-knots` step with `node tools/scripts/gabes-tour-videos.mjs`.
 
 - **Verified (2026-12-17):** domain 314 and feature 141 tests, lint, ops build, stylelint, format, zoneless. Demo build at 4318: the list shows 16 knots with pictures (desktop, no overflow); a knot page on a 375 px phone in Arabic is right-to-left with all 5 pictures loaded, credits and 5 videos.
-- **Not verified:** the pictures offline from the service worker (the Browser pane can't register one); the knots' wording by a rope-rescue trainer; the Arabic by a fluent reader.
+- **Live (2026-12-17):** `build-info` sha `1dcbdc21`; `/build/knots` and a knot page answer 200; the pictures are served (`image/jpeg`); `ngsw.json` lists `knot-pictures`. Signed out, the page goes to sign-in.
+- **Not verified:** the page signed in on the live site; the pictures offline from the service worker (the Browser pane can't register one); the knots' wording by a rope-rescue trainer; the Arabic by a fluent reader.
 
 **Now:** the owner, signed in on the live site, runs Help on a page and checks the floating video shows that step. Then rebase the push-notifications WIP (above) onto main and, with the owner's go-ahead, put it on the hosted project.
 
