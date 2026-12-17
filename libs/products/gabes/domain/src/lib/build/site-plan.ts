@@ -362,6 +362,7 @@ const PREFIX: Record<ElementKind, string> = {
   'meeting-room': 'M',
   'climbing-wall': 'CW',
   'paintball-field': 'PB',
+  house: 'H',
 };
 
 /** The next free code for a kind, e.g. "Z-03". */

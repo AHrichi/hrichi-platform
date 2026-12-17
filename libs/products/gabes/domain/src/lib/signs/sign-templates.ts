@@ -283,6 +283,7 @@ const ELEMENT_SYMBOLS: Readonly<Record<ElementKind, readonly string[]>> = {
   toilet: [],
   kitchen: [],
   'meeting-room': [],
+  house: [],
 };
 
 /** The element kinds that get a board: the games, not the site's buildings. */

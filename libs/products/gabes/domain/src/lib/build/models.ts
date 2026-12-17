@@ -251,6 +251,7 @@ export type ElementKind =
   | 'climbing-wall'
   /** A paintball field: its netting, walls and bunkers (`paintball.ts`). */
   | 'paintball-field'
+  | 'house'
   | 'ground-anchor'
   | 'other'
   // The site around the course: not games, nothing hangs on them.
@@ -279,6 +280,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'pole',
   'climbing-wall',
   'paintball-field',
+  'house',
   'ground-anchor',
   'other',
   'fence',
@@ -303,6 +305,7 @@ export const SITE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'toilet',
   'kitchen',
   'meeting-room',
+  'house',
 ]);
 
 /** The games, in the order the tray shows them. */
