@@ -60,6 +60,9 @@
       "@ah/products/gabes/domain": [
         "./libs/products/gabes/domain/src/index.ts"
       ],
+      "@ah/products/gabes/domain/signs": [
+        "./libs/products/gabes/domain/src/signs.ts"
+      ],
       "@ah/products/gabes/feature": [
         "./libs/products/gabes/feature/src/index.ts"
       ],

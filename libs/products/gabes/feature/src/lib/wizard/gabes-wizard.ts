@@ -20,7 +20,8 @@ export type ChapterId =
   | 'incidents'
   | 'planning'
   | 'admin'
-  | 'build';
+  | 'build'
+  | 'signs';
 
 export interface WizardStep extends TourStep {
   /** Any one of these permissions shows the step. */
@@ -265,6 +266,39 @@ export const CHAPTERS: readonly WizardChapter[] = [
         id: 'build-howto',
         targets: build('howto', false),
         route: { path: 'build/howto' },
+      },
+    ],
+  },
+  {
+    // The sign designer (ADR-0035, signs addendum). The editor steps open a
+    // template's draft, which is stored only once it is changed.
+    id: 'signs',
+    needs: BUILD_ANY,
+    steps: [
+      {
+        id: 'signs-open',
+        targets: build('signs', false),
+        route: { path: 'build/signs' },
+      },
+      {
+        id: 'signs-templates',
+        targets: ['signs-templates'],
+        route: { path: 'build/signs' },
+      },
+      {
+        id: 'signs-canvas',
+        targets: ['signs-canvas'],
+        route: { path: 'build/signs/new/rules-board' },
+      },
+      {
+        id: 'signs-panels',
+        targets: ['signs-panels'],
+        route: { path: 'build/signs/new/rules-board' },
+      },
+      {
+        id: 'signs-checks',
+        targets: ['signs-checks-badge'],
+        route: { path: 'build/signs/new/rules-board' },
       },
     ],
   },

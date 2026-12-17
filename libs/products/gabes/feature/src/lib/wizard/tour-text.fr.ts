@@ -34,6 +34,10 @@ export const TOUR_FR: TourText = {
       title: 'Chantier',
       body: 'Tous les écrans du chantier, du guide au journal.',
     },
+    signs: {
+      title: 'Panneaux',
+      body: 'Concevez les panneaux du parc : modèles, normes vérifiées en direct, impression à la taille réelle.',
+    },
   },
   steps: {
     welcome: {
@@ -219,6 +223,26 @@ export const TOUR_FR: TourText = {
     'build-howto': {
       title: 'Vidéos pratiques',
       body: 'De courtes vidéos sur l’usage des outils et la sécurité en hauteur, par thème. Les vidéos dans votre langue d’abord.',
+    },
+    'signs-open': {
+      title: 'Le créateur de panneaux',
+      body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',
+    },
+    'signs-templates': {
+      title: 'Partir d’un modèle',
+      body: 'Un par type de panneau, par activité du tableau et par élément du parcours. Touchez-en un : rien n’est gardé avant votre première modification.',
+    },
+    'signs-canvas': {
+      title: 'Touchez le panneau pour le modifier',
+      body: 'Le panneau à ses vraies proportions. Touchez le titre, le texte, les symboles ou le logo pour modifier cette partie.',
+    },
+    'signs-panels': {
+      title: 'Tout le reste',
+      body: 'Le texte dans chaque langue, les symboles, la mise en page, la taille, les couleurs de la norme, votre logo, l’ordre des langues et les fichiers à imprimer.',
+    },
+    'signs-checks': {
+      title: 'Les contrôles des normes',
+      body: 'Vérifiés pendant que vous modifiez : hauteur du texte pour la distance de lecture, contraste, bon symbole et bonne couleur. Un guide, pas une certification.',
     },
   },
 };

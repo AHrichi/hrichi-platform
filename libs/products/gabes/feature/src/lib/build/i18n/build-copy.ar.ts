@@ -50,6 +50,7 @@ export const BUILD_AR: BuildCopy = {
     weather: 'الطقس',
     safety: 'السلامة',
     howto: 'فيديوهات تعليمية',
+    signs: 'اللافتات',
     more: 'المزيد',
     short: { calc: 'حساب' },
   },

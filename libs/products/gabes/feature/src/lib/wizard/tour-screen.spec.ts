@@ -68,9 +68,10 @@ describe('the tour page', () => {
       'Setting up the park',
       'Running the app',
       'Construction',
+      'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
-      /46 steps, about 16 min/,
+      /51 steps, about 17 min/,
     );
   });
 
@@ -142,7 +143,7 @@ describe('the tour page', () => {
 
   it('in the build-only app, keeps to the basics and the construction screens', async () => {
     const { root } = await open('build');
-    expect(names(root)).toEqual(['The basics', 'Construction']);
+    expect(names(root)).toEqual(['The basics', 'Construction', 'Signs']);
   });
 });
 

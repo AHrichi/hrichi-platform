@@ -11,3 +11,4 @@ export * from './lib/build/build-database';
 export * from './lib/build/build-remote';
 export * from './lib/build/build-sync';
 export * from './lib/build/supabase-build-remote';
+export * from './lib/signs/sign-database';

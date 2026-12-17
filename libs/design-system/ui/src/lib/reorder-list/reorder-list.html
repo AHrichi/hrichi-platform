@@ -1,0 +1,64 @@
+<ol class="list" [attr.aria-label]="label()">
+  @for (
+    item of items();
+    track $index;
+    let i = $index, first = $first, last = $last
+  ) {
+    <li
+      #rowEl
+      class="row"
+      [class.lifted]="dragFrom() === i"
+      [class.target]="dragTo() === i && dragFrom() !== i"
+    >
+      <button
+        #handle
+        type="button"
+        class="handle"
+        [attr.aria-label]="name(item) + ': ' + dragLabel()"
+        (keydown)="onHandleKey($event, i)"
+        (pointerdown)="onPointerDown($event, i)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp()"
+        (pointercancel)="onPointerUp()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+        </svg>
+      </button>
+      <div class="content">
+        @if (row(); as tpl) {
+          <ng-container
+            *ngTemplateOutlet="tpl; context: { $implicit: item, index: i }"
+          />
+        } @else {
+          {{ name(item) }}
+        }
+      </div>
+      <span class="moves">
+        <button
+          type="button"
+          class="move"
+          [disabled]="first"
+          [attr.aria-label]="moveUpLabel() + ': ' + name(item)"
+          (click)="move(i, i - 1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="move"
+          [disabled]="last"
+          [attr.aria-label]="moveDownLabel() + ': ' + name(item)"
+          (click)="move(i, i + 1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      </span>
+    </li>
+  }
+</ol>
+<p class="live" aria-live="polite">{{ announcement() }}</p>
