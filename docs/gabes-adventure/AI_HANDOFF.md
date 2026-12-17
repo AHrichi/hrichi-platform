@@ -2,14 +2,14 @@
 
 ## 0. Where things stand (2026-12-17)
 
-**Working branch: `feat/gabes-gear-and-wall`** (PR open, not merged: merging
-deploys). It adds to the knots page 9 knots and 14 gear cards (pulleys and
-hauling, how to wear the harness, helmet and lanyards, how to use
-carabiners, descenders, auto-belays…), and a **climbing wall designer** at
-`/build/walls`: the wall's size, T-nut grid, holds placed by tap and drag,
-routes, the owner's own shapes, a hold library with Commons photos, checks
-and a materials list. A wall sits on a tower by default and can stand
-anywhere on the plan (ADR-0037, last addendum).
+**Working branch: none open; main after PR #91** (live 2026-12-17, build
+`e6857d62`). PR #91 added to the knots page 9 knots and 14 gear cards
+(pulleys and hauling, how to wear the harness, helmet and lanyards, how to
+use carabiners, descenders, auto-belays…), and a **climbing wall designer**
+at `/build/walls`: the wall's size, T-nut grid, holds placed by tap and
+drag, routes, the owner's own shapes, a hold library with Commons photos,
+checks and a materials list. A wall sits on a tower by default and can
+stand anywhere on the plan (ADR-0037, last addendum).
 
 Before it, **main after PR #89.** PR #89 put a **Knots**
 page at `/build/knots` (live 2026-12-17, build `1dcbdc21`): 16 knots for
@@ -132,7 +132,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                      |
 | System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                             |
 | Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
-| Knots & gear, walls      | Built on `feat/gabes-gear-and-wall`: 39 knot and gear cards; climbing wall designer and hold library; not merged                             |
+| Knots & gear, walls      | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -278,9 +278,10 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Knots & gear, climbing walls (branch `feat/gabes-gear-and-wall`, PR open):** with the owner's go-ahead, merge the PR (main's CI deploys it). Then, signed in on the live site, open `/build/walls`, make a wall on the tower, add a starter route and print the materials list; open a gear card (`/build/knots/gear-harness`). Have a rope-access or climbing-wall trainer read the gear cards and the wall checks, and a fluent reader the Arabic; the owner approves each card per language. Record clips for the tour's `build-knots` and new `build-walls` steps.
+**Knots & gear, climbing walls (live, PR #91):** signed in on the live site, open `/build/walls`, make a wall on the tower, add a starter route and print the materials list; open a gear card (`/build/knots/gear-harness`). Have a rope-access or climbing-wall trainer read the gear cards and the wall checks, and a fluent reader the Arabic; the owner approves each card per language. Record clips for the tour's `build-knots` and new `build-walls` steps.
 
 - **Verified (2026-12-17):** domain and feature tests (climb-wall 23, wall and knot pictures 3), lint, ops build (first download 1.09 MB), stylelint, format, zoneless. Demo build at 4317: `/build/walls` list and library, all 18 photos load; the designer places holds by tap, saves and keeps them after a reload; starter route, own shape and checks work; on a 375 px phone in Arabic the editor is right-to-left with no sideways overflow; the plan shows the wall and its "Design this wall" link; the knots list shows 39 cards. axe: no violations on these pages (only the demo banner's known `region`).
+- **Live (2026-12-17):** `build-info` sha `e6857d62`; `/build/walls` and `/build/knots/gear-harness` answer 200; wall and gear pictures are served (`image/jpeg`); `ngsw.json` lists `wall-pictures`.
 - **Not verified:** dragging a hold with a finger on a real touch screen; a wall dropped on a tower on the plan in the browser (covered by unit tests only); the wall photos offline from the service worker; the pages signed in on the live site; the gear and wall wording by a trainer; the Arabic by a fluent reader.
 
 **Sign designer (merged in PR #88):** check main's deploy finished, open `/build/signs` on the live site and print one sign at its real size. Then record the tour chapter: `pnpm nx run product-gabes-ops:esbuild:demo-park` and `node tools/scripts/gabes-tour-videos.mjs --chapters signs`. Have a fluent reader check the Arabic sign words, and check the ISO 3864-1 Annex A distance factor and EN 15567-1 Annex B against the standards' text before relying on those checks.
