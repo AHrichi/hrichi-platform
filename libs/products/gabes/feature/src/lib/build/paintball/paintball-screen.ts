@@ -4,15 +4,19 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   FIELD_TEMPLATES,
   type FieldTemplateId,
   fieldChecks,
-  fieldFromTemplate,
   fieldMaterials,
+  HOUSE_TEMPLATES,
+  type HouseTemplateId,
+  type LayoutUse,
+  layoutFromTemplate,
+  layoutOf,
+  newHouse,
   newPaintballField,
-  normalizeField,
 } from '@ah/products/gabes/domain/scene';
 import { AhBadge, AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
@@ -23,14 +27,15 @@ import { FieldDrawing } from './field-drawing';
 /**
  * The paintball fields (ADR-0037, paintball addendum): each field on the
  * site, drawn from above, and new fields from a template. Each opens its
- * 3D designer.
+ * 3D designer. With `use: 'house'` in the route's data it lists the
+ * houses instead (house addendum): the same walls, a house's templates.
  */
 @Component({
   selector: 'ga-paintball-screen',
   imports: [AhBadge, AhButton, FieldDrawing, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let p = si.s().pb;
+    @let p = copy();
     <h1>{{ p.title }}</h1>
     <p class="lead">{{ p.lead }}</p>
     <p class="rule">{{ p.note }}</p>
@@ -38,16 +43,13 @@ import { FieldDrawing } from './field-drawing';
     @if (store.canManage()) {
       <h2>{{ p.newField }}</h2>
       <ul class="cards templates">
-        @for (t of templates; track t.id) {
+        @for (t of templates(); track t.id) {
           <li class="card">
-            <ga-field-drawing
-              [field]="t.field"
-              [label]="p.templates[t.id].name"
-            />
-            <h3>{{ p.templates[t.id].name }}</h3>
-            <p class="muted">{{ p.templates[t.id].lead }}</p>
+            <ga-field-drawing [field]="t.field" [label]="t.name" />
+            <h3>{{ t.name }}</h3>
+            <p class="muted">{{ t.lead }}</p>
             <button ahButton type="button" (click)="create(t.id)">
-              {{ p.start }}: {{ p.templates[t.id].name }}
+              {{ p.start }}: {{ t.name }}
             </button>
           </li>
         }
@@ -56,7 +58,7 @@ import { FieldDrawing } from './field-drawing';
 
     <div class="toolbar">
       <h2>{{ p.title }}</h2>
-      <a routerLink="/build/park-3d">{{ p.park3d }}</a>
+      <a routerLink="/build/park-3d">{{ si.s().pb.park3d }}</a>
     </div>
     @if (fields().length === 0) {
       <section class="panel">
@@ -69,7 +71,7 @@ import { FieldDrawing } from './field-drawing';
           <li>
             <a
               class="card field-card"
-              [routerLink]="['/build/paintball', x.element.id]"
+              [routerLink]="[base(), x.element.id]"
               [attr.data-tone]="x.bad ? 'bad' : x.warn ? 'warn' : 'ok'"
             >
               <ga-field-drawing [field]="x.field" [label]="x.element.code" />
@@ -85,11 +87,13 @@ import { FieldDrawing } from './field-drawing';
                       i18n.n(x.field.lengthM, 0)
                     )
                   }}
-                  · {{ p.pieces(x.field.pieces.length) }} ·
-                  {{ p.walls(i18n.n(x.wallM, 1)) }}
+                  · {{ si.s().pb.pieces(x.field.pieces.length) }} ·
+                  {{ si.s().pb.walls(i18n.n(x.wallM, 1)) }}
                 </p>
                 <ah-badge variant="neutral">{{
-                  p.styles[x.field.style]
+                  house()
+                    ? si.s().house.roofs[x.field.roof]
+                    : si.s().pb.styles[x.field.style]
                 }}</ah-badge>
               </div>
             </a>
@@ -105,18 +109,40 @@ export class PaintballScreen {
   protected readonly si = inject(SceneI18n);
   protected readonly store = inject(BuildStore);
   private readonly router = inject(Router);
+  private readonly use: LayoutUse =
+    inject(ActivatedRoute).snapshot.data['use'] === 'house'
+      ? 'house'
+      : 'paintball';
 
-  protected readonly templates = FIELD_TEMPLATES.map((id) => ({
-    id,
-    field: fieldFromTemplate(id),
-  }));
+  protected readonly house = computed(() => this.use === 'house');
+  protected readonly copy = computed(() =>
+    this.house() ? this.si.s().house : this.si.s().pb,
+  );
+  protected readonly base = computed(() =>
+    this.house() ? '/build/houses' : '/build/paintball',
+  );
 
-  protected readonly fields = computed(() =>
-    this.store
+  protected readonly templates = computed(() => {
+    const ids: readonly (FieldTemplateId | HouseTemplateId)[] = this.house()
+      ? HOUSE_TEMPLATES
+      : FIELD_TEMPLATES;
+    const words: Record<string, { name: string; lead: string }> =
+      this.copy().templates;
+    return ids.map((id) => ({
+      id,
+      field: layoutFromTemplate(id),
+      name: words[id].name,
+      lead: words[id].lead,
+    }));
+  });
+
+  protected readonly fields = computed(() => {
+    const kind = this.house() ? 'house' : 'paintball-field';
+    return this.store
       .elements()
-      .filter((e) => e.kind === 'paintball-field')
+      .filter((e) => e.kind === kind)
       .map((element) => {
-        const field = normalizeField(element.field);
+        const field = layoutOf(element);
         const checks = fieldChecks(field);
         return {
           element,
@@ -125,17 +151,19 @@ export class PaintballScreen {
           bad: checks.some((c) => c.level === 'bad'),
           warn: checks.some((c) => c.level === 'warn'),
         };
-      }),
-  );
+      });
+  });
 
-  protected async create(template: FieldTemplateId): Promise<void> {
-    const e = newPaintballField(
-      crypto.randomUUID(),
-      this.store.elements(),
-      this.store.palms(),
-      template,
-    );
+  protected async create(
+    template: FieldTemplateId | HouseTemplateId,
+  ): Promise<void> {
+    const id = crypto.randomUUID();
+    const elements = this.store.elements();
+    const palms = this.store.palms();
+    const e = this.house()
+      ? newHouse(id, elements, palms, template as HouseTemplateId)
+      : newPaintballField(id, elements, palms, template as FieldTemplateId);
     await this.store.record('element.saved', e);
-    await this.router.navigate(['/build/paintball', e.id]);
+    await this.router.navigate([this.base(), e.id]);
   }
 }

@@ -3,7 +3,9 @@ import type {
   FieldCheckId,
   FieldStyle,
   FieldTemplateId,
+  HouseTemplateId,
   PieceKind,
+  RoofKind,
   StructureTemplateId,
   WallEndName,
   WallMaterial,
@@ -40,6 +42,7 @@ export const SCENE_EN = {
       games: 'Games',
       site: 'Site',
       fields: 'Paintball',
+      houses: 'Houses',
     },
     newPalm: 'Palm',
     added: (code: string) => `${code} added.`,
@@ -55,13 +58,14 @@ export const SCENE_EN = {
       palm: 'Palm page',
       wall: 'Design this wall',
       field: 'Design this field',
+      house: 'Design this house',
       element: 'Element file',
     },
     remove: 'Delete',
     removed: (code: string) => `${code} deleted.`,
     handedOver: 'Handed over: it can’t be deleted here.',
     undo: 'Undo',
-    turnField: 'Turn the field 15°',
+    turnField: 'Turn it 15°',
     fixed: 'It moves with what it hangs on: move that instead.',
     empty:
       'Nothing on the plan yet. Drag a palm, a tower or a paintball field onto the ground to start.',
@@ -145,6 +149,8 @@ export const SCENE_EN = {
       corridor: 'Corridor',
       'bunker-line': 'Line of cover',
       fort: 'Fort: two doors, two slots',
+      'house-room': 'Room: a door and two windows',
+      partition: 'Inner wall with a door',
     } satisfies Record<StructureTemplateId, string>,
     materials: {
       plywood: 'Plywood',
@@ -213,6 +219,7 @@ export const SCENE_EN = {
     } satisfies Record<ExtendTurn, string>,
     endsTaken: 'Both ends are joined.',
     extended: (name: string) => `${name} added and joined.`,
+    butted: 'Set against the wall it meets.',
     joined: 'Joined to the wall it touches.',
     snapping: 'Let go to join it.',
     duplicate: 'Duplicate',
@@ -271,6 +278,10 @@ export const SCENE_EN = {
         title: 'Start boxes',
         body: () => 'Give each team a start box at its end of the field.',
       },
+      'no-door': {
+        title: 'No way in',
+        body: () => 'None of the walls has a door yet.',
+      },
       empty: {
         title: 'Nothing on the field yet',
         body: () => 'Drag walls and bunkers in from the tray.',
@@ -300,6 +311,10 @@ export const SCENE_EN = {
       netPosts: 'Net posts (one every 4 m)',
       wall: 'Walls in all',
       props: 'Bunkers and props',
+      roof: 'Roof to cover',
+      floor: 'Floor inside the walls',
+      doors: 'Doors',
+      windows: 'Windows',
     },
     listNote:
       'An estimate to order from, 10 % added to the boards for cuts. The builder’s own take-off is what counts.',
@@ -311,6 +326,86 @@ export const SCENE_EN = {
     deleted: 'Field deleted.',
     cancel: 'Cancel',
     list3d: 'Pieces on the field',
+  },
+  house: {
+    title: 'Houses',
+    lead: 'Lay out a house with the same kit of walls: walls with doors and windows, joined into rooms, inner walls set against the outer ones, and a roof over it all. Drag walls in from the tray; ends that meet join, and an inner wall let go near another wall stands against it.',
+    note: 'A sketch to plan a cabin or a park building with, not a building permit drawing. Structure, footings, roof framing and services are for the builder, the engineer and the town hall.',
+    newField: 'New house',
+    start: 'Start from',
+    templates: {
+      'house-empty': {
+        name: 'Empty plot',
+        lead: '12 × 10 m, nothing built yet.',
+      },
+      'house-cabin': {
+        name: 'Cabin',
+        lead: 'One room, 4.8 × 3.6 m: a door and three windows, a pitched roof.',
+      },
+      'house-two-rooms': {
+        name: 'Two rooms',
+        lead: '7.2 × 4.8 m with an inner wall and a door between the rooms.',
+      },
+    } satisfies Record<HouseTemplateId, { name: string; lead: string }>,
+    none: 'No house yet.',
+    noneLead: 'Start one from a template above, or place one on the flat plan.',
+    back: 'All houses',
+    notFound: 'This house isn’t on this phone.',
+    untitled: 'House',
+    readOnly: 'You can look round; only the owner changes the house.',
+    size: (w: string, l: string) => `Plot ${w} × ${l} m`,
+    tabs: {
+      piece: 'Wall',
+      field: 'House',
+      checks: 'Checks',
+      materials: 'Materials',
+    },
+    field: {
+      size: 'The plot',
+      width: 'Plot width',
+      length: 'Plot depth',
+      roof: 'Roof',
+    },
+    roofs: {
+      pitched: 'Pitched',
+      flat: 'Flat',
+      none: 'No roof',
+    } satisfies Record<RoofKind, string>,
+    checks: {
+      outside: {
+        title: 'Off the plot',
+        body: (n: number) =>
+          `${n === 1 ? '1 wall is' : `${n} walls are`} past the plot’s edge. Move ${n === 1 ? 'it' : 'them'} in, or make the plot bigger.`,
+      },
+      'door-narrow': {
+        title: 'Narrow doors',
+        body: (m: number) =>
+          `A doorway under ${m} m wide is tight to walk and carry things through.`,
+      },
+      'door-low': {
+        title: 'Low doors',
+        body: (m: number) =>
+          `A doorway under ${m} m high is low to walk through; door frames are usually about 2.04 m.`,
+      },
+      freestanding: {
+        title: 'Walls standing alone',
+        body: (m: number) =>
+          `A wall over ${m} m high that joins nothing needs bracing: join it to another wall or set its end against one.`,
+      },
+      empty: {
+        title: 'No walls yet',
+        body: () => 'Drag walls or a ready-made room in from the tray.',
+      },
+    },
+    nothing:
+      'Tap a wall in the 3D view to change it, or drag one in from the tray.',
+    tooMany: (n: number) => `A house holds at most ${n} pieces.`,
+    checksNote: 'Guidance only, to look at with the builder before building.',
+    listNote:
+      'An estimate to order from: boards on both faces of each wall, 10 % added for cuts. Roof covering, insulation, footings and services are the builder’s to take off.',
+    remove2: 'Delete this house',
+    confirmDelete: 'Delete this house and its walls?',
+    list3d: 'Walls in the house',
   },
 };
 

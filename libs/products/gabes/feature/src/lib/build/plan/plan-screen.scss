@@ -117,6 +117,54 @@
   opacity: 0.18;
 }
 
+// A field or a house to scale: its ground, its netting line, its walls.
+.layout {
+  pointer-events: none;
+
+  .buffer {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 1.5px;
+    stroke-dasharray: 6 4;
+  }
+
+  .area {
+    fill: var(--color-warning-subtle);
+    fill-opacity: 0.55;
+    stroke: var(--color-warning-default);
+    stroke-width: 1.5px;
+  }
+
+  .piece {
+    fill: var(--color-text-muted);
+    stroke: none;
+  }
+
+  .piece.wall {
+    fill: var(--color-text-default);
+  }
+
+  .piece[data-team='a'] {
+    fill: var(--color-danger-default);
+  }
+
+  .piece[data-team='b'] {
+    fill: var(--color-accent-default);
+  }
+
+  &.house .area {
+    fill: var(--color-bg-surface);
+    fill-opacity: 0.7;
+    stroke: var(--color-text-muted);
+    stroke-dasharray: 4 3;
+  }
+
+  &.selected .area {
+    stroke: var(--color-accent-default);
+    stroke-width: 3px;
+  }
+}
+
 .tiles image {
   opacity: 0.9;
 }

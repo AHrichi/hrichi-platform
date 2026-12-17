@@ -36,4 +36,6 @@ export const STRUCTURE_ICONS: Readonly<Record<StructureTemplateId, string>> = {
   corridor: 'M3 7h18M3 17h18M10 7v2M14 17v-2',
   'bunker-line': 'M3 14h5v5H3zM10 14h5v5h-5zM17 14h4v5h-4z',
   fort: 'M4 6h16v14H4zM4 6V3h3v3M17 6V3h3v3M10 20v-5h4v5M10 6v5h4V6',
+  'house-room': 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5M7 13h2M15 13h2',
+  partition: 'M4 4h16v16H4zM12 4v6M12 14v6',
 };

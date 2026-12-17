@@ -239,6 +239,10 @@ export const TOUR_EN = {
       title: 'Paintball fields',
       body: 'Lay out a paintball field in 3D: walls with a door, a window or a shooting slot, joined into rooms and corridors, then bunkers, towers, flags and each team’s start. Wall ends that meet join, and joined walls move together.',
     },
+    'build-houses': {
+      title: 'Houses',
+      body: 'The same kit of walls builds a house: walls with doors and windows joined into rooms, inner walls set against the outer ones, a pitched or flat roof, then checks and a materials list. Each house also shows on the flat plan and in the park in 3D.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',

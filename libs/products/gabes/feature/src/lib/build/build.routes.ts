@@ -149,6 +149,18 @@ export const BUILD_ROUTES: Routes = [
           import('./paintball/field-editor').then((m) => m.FieldEditor),
       },
       {
+        // Houses from the same kit of walls (ADR-0037, house addendum).
+        path: 'houses',
+        data: { use: 'house' },
+        loadComponent: () =>
+          import('./paintball/paintball-screen').then((m) => m.PaintballScreen),
+      },
+      {
+        path: 'houses/:fieldId',
+        loadComponent: () =>
+          import('./paintball/field-editor').then((m) => m.FieldEditor),
+      },
+      {
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),

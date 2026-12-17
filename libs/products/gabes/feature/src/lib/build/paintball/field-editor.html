@@ -1,6 +1,6 @@
-@let p = si.s().pb;
+@let p = copy();
 <p class="crumbs">
-  <a routerLink="/build/paintball">{{ p.back }}</a>
+  <a [routerLink]="listLink()">{{ p.back }}</a>
   <a routerLink="/build/park-3d">{{ p.park3d }}</a>
 </p>
 @if (!element() || !isField()) {
@@ -388,43 +388,46 @@
                 (input)="setName($any($event.target).value)"
               />
             </label>
+            @let size = house() ? limits.plotM : limits.sizeM;
             <fieldset class="numbers" [disabled]="!canEdit()">
               <ah-number-field
                 [label]="p.field.width"
                 [unit]="p.m"
-                [min]="limits.sizeM.min"
-                [max]="limits.sizeM.max"
-                [step]="1"
+                [min]="size.min"
+                [max]="size.max"
+                [step]="house() ? 0.5 : 1"
                 [value]="d.widthM"
                 (valueChange)="setField('widthM', $event)"
               />
               <ah-number-field
                 [label]="p.field.length"
                 [unit]="p.m"
-                [min]="limits.sizeM.min"
-                [max]="limits.sizeM.max"
-                [step]="1"
+                [min]="size.min"
+                [max]="size.max"
+                [step]="house() ? 0.5 : 1"
                 [value]="d.lengthM"
                 (valueChange)="setField('lengthM', $event)"
               />
-              <ah-number-field
-                [label]="p.field.buffer"
-                [unit]="p.m"
-                [min]="limits.bufferM.min"
-                [max]="limits.bufferM.max"
-                [step]="0.5"
-                [value]="d.bufferM"
-                (valueChange)="setField('bufferM', $event)"
-              />
-              <ah-number-field
-                [label]="p.field.net"
-                [unit]="p.m"
-                [min]="limits.netHeightM.min"
-                [max]="limits.netHeightM.max"
-                [step]="0.5"
-                [value]="d.netHeightM"
-                (valueChange)="setField('netHeightM', $event)"
-              />
+              @if (!house()) {
+                <ah-number-field
+                  [label]="p.field.buffer"
+                  [unit]="p.m"
+                  [min]="limits.bufferM.min"
+                  [max]="limits.bufferM.max"
+                  [step]="0.5"
+                  [value]="d.bufferM"
+                  (valueChange)="setField('bufferM', $event)"
+                />
+                <ah-number-field
+                  [label]="p.field.net"
+                  [unit]="p.m"
+                  [min]="limits.netHeightM.min"
+                  [max]="limits.netHeightM.max"
+                  [step]="0.5"
+                  [value]="d.netHeightM"
+                  (valueChange)="setField('netHeightM', $event)"
+                />
+              }
               <ah-number-field
                 [label]="p.field.turn"
                 [unit]="p.deg"
@@ -435,12 +438,21 @@
                 (valueChange)="setField('turnDeg', $event)"
               />
             </fieldset>
-            <ah-segmented-control
-              [options]="styleOptions()"
-              [value]="d.style"
-              (valueChange)="setStyle($event)"
-              [label]="p.field.style"
-            />
+            @if (house()) {
+              <ah-segmented-control
+                [options]="roofOptions()"
+                [value]="d.roof"
+                (valueChange)="setRoof($event)"
+                [label]="si.s().house.field.roof"
+              />
+            } @else {
+              <ah-segmented-control
+                [options]="styleOptions()"
+                [value]="d.style"
+                (valueChange)="setStyle($event)"
+                [label]="p.field.style"
+              />
+            }
             @if (canEdit()) {
               <div class="actions danger">
                 @if (!confirming()) {
@@ -543,10 +555,31 @@
                   <dt>{{ p.list.rails }}</dt>
                   <dd>{{ p.metres(n(m.railM, 1)) }}</dd>
                 </div>
-                <div>
-                  <dt>{{ p.list.openings }}</dt>
-                  <dd>{{ m.openings }}</dd>
-                </div>
+                @if (house()) {
+                  <div>
+                    <dt>{{ p.list.doors }}</dt>
+                    <dd>{{ m.doors }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ p.list.windows }}</dt>
+                    <dd>{{ m.windows }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ p.list.floor }}</dt>
+                    <dd>{{ p.m2(n(m.floorM2, 1)) }}</dd>
+                  </div>
+                  @if (m.roofM2 > 0) {
+                    <div>
+                      <dt>{{ p.list.roof }}</dt>
+                      <dd>{{ p.m2(n(m.roofM2, 1)) }}</dd>
+                    </div>
+                  }
+                } @else {
+                  <div>
+                    <dt>{{ p.list.openings }}</dt>
+                    <dd>{{ m.openings }}</dd>
+                  </div>
+                }
                 @if (m.drums > 0) {
                   <div>
                     <dt>{{ p.list.drums }}</dt>
@@ -559,14 +592,16 @@
                     <dd>{{ m.tyres }}</dd>
                   </div>
                 }
-                <div>
-                  <dt>{{ p.list.net }}</dt>
-                  <dd>{{ p.m2(n(m.netM2, 0)) }}</dd>
-                </div>
-                <div>
-                  <dt>{{ p.list.netPosts }}</dt>
-                  <dd>{{ m.netPosts }}</dd>
-                </div>
+                @if (!house()) {
+                  <div>
+                    <dt>{{ p.list.net }}</dt>
+                    <dd>{{ p.m2(n(m.netM2, 0)) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ p.list.netPosts }}</dt>
+                    <dd>{{ m.netPosts }}</dd>
+                  </div>
+                }
               </dl>
               @if (propList().length > 0) {
                 <h3>{{ p.list.props }}</h3>
@@ -585,7 +620,7 @@
       <section class="panel">
         <ah-fold-section
           [heading]="p.list3d + ' (' + d.pieces.length + ')'"
-          key="gabes-paintball-pieces"
+          [key]="house() ? 'gabes-house-pieces' : 'gabes-paintball-pieces'"
         >
           <ul class="piece-list">
             @for (x of pieceList(); track x.piece.id) {

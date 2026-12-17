@@ -30,6 +30,7 @@ export const SCENE_FR: SceneCopy = {
       games: 'Jeux',
       site: 'Site',
       fields: 'Paintball',
+      houses: 'Maisons',
     },
     newPalm: 'Palmier',
     added: (code: string) => `${code} ajouté.`,
@@ -45,13 +46,14 @@ export const SCENE_FR: SceneCopy = {
       palm: 'Fiche du palmier',
       wall: 'Dessiner ce mur',
       field: 'Dessiner ce terrain',
+      house: 'Dessiner cette maison',
       element: 'Dossier de l’élément',
     },
     remove: 'Supprimer',
     removed: (code: string) => `${code} supprimé.`,
     handedOver: 'Remis à l’exploitation : il ne se supprime pas ici.',
     undo: 'Annuler',
-    turnField: 'Tourner le terrain de 15°',
+    turnField: 'Tourner de 15°',
     fixed: 'Il suit ce à quoi il est accroché : déplacez plutôt celui-ci.',
     empty:
       'Rien sur le plan pour l’instant. Glissez un palmier, une tour ou un terrain de paintball au sol pour commencer.',
@@ -136,6 +138,8 @@ export const SCENE_FR: SceneCopy = {
       corridor: 'Couloir',
       'bunker-line': 'Ligne d’abris',
       fort: 'Fort : deux portes, deux meurtrières',
+      'house-room': 'Pièce : une porte et deux fenêtres',
+      partition: 'Cloison avec une porte',
     },
     materials: {
       plywood: 'Contreplaqué',
@@ -201,6 +205,7 @@ export const SCENE_FR: SceneCopy = {
     },
     endsTaken: 'Les deux bouts sont assemblés.',
     extended: (name: string) => `${name} ajouté et assemblé.`,
+    butted: 'Posé contre le mur qu’il rencontre.',
     joined: 'Assemblé au mur qu’il touche.',
     snapping: 'Lâchez pour l’assembler.',
     duplicate: 'Dupliquer',
@@ -260,6 +265,10 @@ export const SCENE_FR: SceneCopy = {
         body: () =>
           'Donnez à chaque équipe une zone de départ à son bout du terrain.',
       },
+      'no-door': {
+        title: 'Pas d’entrée',
+        body: () => 'Aucun mur n’a encore de porte.',
+      },
       empty: {
         title: 'Rien sur le terrain pour l’instant',
         body: () => 'Glissez des murs et des bunkers depuis la barre.',
@@ -287,6 +296,10 @@ export const SCENE_FR: SceneCopy = {
       netPosts: 'Poteaux de filet (un tous les 4 m)',
       wall: 'Murs au total',
       props: 'Bunkers et accessoires',
+      roof: 'Toiture à couvrir',
+      floor: 'Sol entre les murs',
+      doors: 'Portes',
+      windows: 'Fenêtres',
     },
     listNote:
       'Une estimation pour commander, 10 % ajoutés aux panneaux pour les coupes. Le métré du constructeur fait foi.',
@@ -298,5 +311,88 @@ export const SCENE_FR: SceneCopy = {
     deleted: 'Terrain supprimé.',
     cancel: 'Annuler',
     list3d: 'Pièces sur le terrain',
+  },
+  house: {
+    title: 'Maisons',
+    lead: 'Dessinez une maison avec le même kit de murs : des murs avec portes et fenêtres, assemblés en pièces, des cloisons posées contre les murs extérieurs, et un toit par-dessus. Glissez les murs depuis la barre ; les bouts qui se touchent s’assemblent, et une cloison lâchée près d’un mur se pose contre lui.',
+    note: 'Une esquisse pour préparer un cabanon ou un bâtiment du parc, pas un plan de permis de construire. La structure, les fondations, la charpente et les réseaux relèvent du constructeur, de l’ingénieur et de la mairie.',
+    newField: 'Nouvelle maison',
+    start: 'Partir de',
+    templates: {
+      'house-empty': {
+        name: 'Terrain nu',
+        lead: '12 × 10 m, rien de construit pour l’instant.',
+      },
+      'house-cabin': {
+        name: 'Cabanon',
+        lead: 'Une pièce de 4,8 × 3,6 m : une porte, trois fenêtres, un toit à deux pans.',
+      },
+      'house-two-rooms': {
+        name: 'Deux pièces',
+        lead: '7,2 × 4,8 m avec une cloison et une porte entre les pièces.',
+      },
+    },
+    none: 'Pas encore de maison.',
+    noneLead:
+      'Partez d’un modèle ci-dessus, ou posez-en une sur le plan à plat.',
+    back: 'Toutes les maisons',
+    notFound: 'Cette maison n’est pas sur ce téléphone.',
+    untitled: 'Maison',
+    readOnly: 'Vous pouvez regarder ; seul le propriétaire modifie la maison.',
+    size: (w: string, l: string) => `Terrain ${w} × ${l} m`,
+    tabs: {
+      piece: 'Mur',
+      field: 'Maison',
+      checks: 'Vérifications',
+      materials: 'Matériaux',
+    },
+    field: {
+      size: 'Le terrain',
+      width: 'Largeur du terrain',
+      length: 'Profondeur du terrain',
+      roof: 'Toit',
+    },
+    roofs: {
+      pitched: 'À deux pans',
+      flat: 'Plat',
+      none: 'Sans toit',
+    },
+    checks: {
+      outside: {
+        title: 'Hors du terrain',
+        body: (n: number) =>
+          `${n === 1 ? '1 mur dépasse' : `${n} murs dépassent`} le bord du terrain. Rentrez-${n === 1 ? 'le' : 'les'}, ou agrandissez le terrain.`,
+      },
+      'door-narrow': {
+        title: 'Portes étroites',
+        body: (m: number) =>
+          `Un passage de moins de ${m} m de large est juste pour passer avec des affaires.`,
+      },
+      'door-low': {
+        title: 'Portes basses',
+        body: (m: number) =>
+          `Un passage de moins de ${m} m de haut oblige à se baisser ; un bâti de porte fait en général 2,04 m.`,
+      },
+      freestanding: {
+        title: 'Murs isolés',
+        body: (m: number) =>
+          `Un mur de plus de ${m} m qui ne touche rien doit être contreventé : assemblez-le à un autre mur ou posez son bout contre un mur.`,
+      },
+      empty: {
+        title: 'Pas encore de murs',
+        body: () =>
+          'Glissez des murs ou une pièce toute prête depuis la barre.',
+      },
+    },
+    nothing:
+      'Touchez un mur dans la vue 3D pour le modifier, ou glissez-en un depuis la barre.',
+    tooMany: (n: number) => `Une maison contient au plus ${n} pièces.`,
+    checksNote:
+      'À titre indicatif, à revoir avec le constructeur avant de bâtir.',
+    listNote:
+      'Une estimation pour commander : des panneaux sur les deux faces de chaque mur, 10 % ajoutés pour les coupes. La couverture, l’isolation, les fondations et les réseaux sont à métrer par le constructeur.',
+    remove2: 'Supprimer cette maison',
+    confirmDelete: 'Supprimer cette maison et ses murs ?',
+    list3d: 'Murs de la maison',
   },
 };
