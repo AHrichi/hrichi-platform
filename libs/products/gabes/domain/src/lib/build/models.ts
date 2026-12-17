@@ -1,4 +1,5 @@
 import type { Localized } from '../models';
+import type { ClimbWall } from './climb-wall';
 
 /**
  * The construction module's vocabulary (ADR-0037): building the
@@ -245,6 +246,8 @@ export type ElementKind =
   /** Stairs from the ground up to a platform. */
   | 'stairs'
   | 'pole'
+  /** A climbing wall: on a tower's side, or standing on its own. */
+  | 'climbing-wall'
   | 'ground-anchor'
   | 'other'
   // The site around the course: not games, nothing hangs on them.
@@ -271,6 +274,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'ladder',
   'stairs',
   'pole',
+  'climbing-wall',
   'ground-anchor',
   'other',
   'fence',
@@ -390,6 +394,8 @@ export interface CourseElement {
   readonly lon?: number | null;
   /** A fence's corners after its start, in order. */
   readonly corners?: readonly PlanPoint[];
+  /** A climbing wall's face and holds (`climb-wall.ts`). */
+  readonly wall?: ClimbWall;
   /** How it is fixed, palm by palm (as built, typed by the owner). */
   readonly attachments?: readonly Attachment[];
   /** A fence that comes back to its start: it encloses an area. */

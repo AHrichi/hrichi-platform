@@ -2,10 +2,11 @@ import type { Lang } from '../models';
 
 /**
  * Video how-tos (ADR-0037): other people's YouTube videos, chosen for the
- * build and checked to exist (2026-12-13, YouTube's oEmbed answered for
- * each). Titles and channels are as YouTube gives them. A video shows how
- * a thing is generally done; the maker's instructions for the exact
- * product, and a real training course for work at height, always win.
+ * build and checked to exist (2026-12-13, and 2026-12-17 for the gear and
+ * the climbing wall: YouTube's oEmbed answered for each). Titles and
+ * channels are as YouTube gives them. A video shows how a thing is
+ * generally done; the maker's instructions for the exact product, and a
+ * real training course for work at height, always win.
  */
 
 export type TutorialTopic =
@@ -16,7 +17,8 @@ export type TutorialTopic =
   | 'tools'
   | 'steel'
   | 'wood'
-  | 'fixing';
+  | 'fixing'
+  | 'wall';
 
 export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   'height',
@@ -27,6 +29,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   'steel',
   'wood',
   'fixing',
+  'wall',
 ];
 
 export interface Tutorial {
@@ -53,6 +56,7 @@ function v(
   channel: string,
   guideIds: readonly string[] = [],
   itemIds: readonly string[] = [],
+  knotIds: readonly string[] = [],
 ): Tutorial {
   return {
     youtubeId,
@@ -62,7 +66,7 @@ function v(
     channel,
     guideIds,
     itemIds,
-    knotIds: [],
+    knotIds,
   };
 }
 
@@ -110,6 +114,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     'Paxton Patterson Labs',
     HARNESS,
     HARNESS_ITEMS,
+    ['gear-full-body'],
   ),
   v(
     '6j58Ndf8Czs',
@@ -162,6 +167,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     'Matisere France',
     HARNESS,
     HARNESS_ITEMS,
+    ['gear-full-body'],
   ),
   v(
     'wPclFWw61wQ',
@@ -197,6 +203,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     'QEHSTraining',
     HARNESS,
     HARNESS_ITEMS,
+    ['gear-full-body'],
   ),
   v(
     'c5sA2BNc2h4',
@@ -769,7 +776,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   k(
     '2Ssa22v4fxE',
     'en',
-    ['knot-round-turn'],
+    ['knot-round-turn', 'knot-half-hitches'],
     'How to tie a Round Turn and Two Half Hitches',
     'Adlard Coles',
   ),
@@ -781,6 +788,475 @@ export const TUTORIALS: readonly Tutorial[] = [
     ['knot-truckers'],
     "How To Tie A Trucker's Hitch",
     'Brandon Nelson',
+  ),
+  // ----------------------------------------------- more knots --
+  k(
+    'ZQFG4gt_7fI',
+    'en',
+    ['knot-bunny-ears'],
+    'How to Tie the Double Figure 8 Loop (Bunny Ears Knot)',
+    'Knotspedia',
+  ),
+  k(
+    'S07o60ZOo00',
+    'en',
+    ['knot-bunny-ears'],
+    'Double Figure of 8 (Bunny Ears Knot), Level 1',
+    'Independent Ropes',
+  ),
+  k(
+    'HlVweLEVaOo',
+    'fr',
+    ['knot-bunny-ears'],
+    'Le noeud de Mickey ou Bunny',
+    'Spéléo Mandeure',
+  ),
+  k(
+    '_fOKk1HPjbI',
+    'en',
+    ['knot-overhand-loop'],
+    'Rock Climbing: How to Tie an Overhand Knot On a Bight',
+    'REI',
+  ),
+  k(
+    'sW4Yz3JPS9w',
+    'en',
+    ['knot-overhand-loop'],
+    'Learn How To Tie The Overhand Loop Knot',
+    'WhyKnot',
+  ),
+  k(
+    'KHMSF6Py8Yc',
+    'en',
+    ['knot-autoblock'],
+    'Rock Climbing: How to Tie an Autoblock Knot',
+    'REI',
+  ),
+  k(
+    'xGNypGdP9QM',
+    'en',
+    ['knot-autoblock'],
+    'Climbing tips: French prusik knot (auto block, rappel backup)',
+    'Obsession Climbing',
+  ),
+  k(
+    'wjRy_iBRUyk',
+    'en',
+    ['knot-autoblock', 'knot-prusik', 'knot-klemheist'],
+    'How To Tie The Auto-Block, Prusik And Klemheist Friction Hitches',
+    'Outdoor Research',
+  ),
+  k(
+    '04iWKJtQEWU',
+    'en',
+    ['knot-bachmann'],
+    'The Bachmann Hitch knot | friction hitch',
+    'Wooden Shoes Knots and Climbing',
+  ),
+  k(
+    'rT2GAKGV0d0',
+    'en',
+    ['knot-bachmann'],
+    'How to Tie the Bachmann Hitch (Slide and Grip Knot)',
+    'TheKnotsManual',
+  ),
+  k(
+    'pOnH2GRprIc',
+    'en',
+    ['knot-garda'],
+    'How to Tie a Garda Hitch | Climbing Pulley Knot',
+    'The Knot Guide',
+  ),
+  k(
+    'hFbvwHUpBng',
+    'en',
+    ['knot-garda'],
+    'Garda Hitch / Alpine Clutch',
+    'Icicle',
+  ),
+  k(
+    'x3reZ3NuGaQ',
+    'en',
+    ['knot-sheet-bend'],
+    'How to Tie the Sheet Bend Knot',
+    'Howcast',
+  ),
+  k(
+    'Qfwc50zKmW0',
+    'en',
+    ['knot-sheet-bend'],
+    'Easily Connect Two Ropes Together: The Sheet Bend',
+    'The Bear Essentials',
+  ),
+  k(
+    '596bhto9RxU',
+    'en',
+    ['knot-half-hitches'],
+    'How to Tie the Two Half Hitches Knot Under 60 SECONDS',
+    'Knotspedia',
+  ),
+  k(
+    'HjNr7i-uA0M',
+    'en',
+    ['knot-half-hitches'],
+    'How To Tie Two Half Hitches (Step-By-Step Tutorial)',
+    'Helpful DIY',
+  ),
+  k(
+    'OX_kU_jYecU',
+    'en',
+    ['knot-rolling'],
+    'Learn How To Tie A Rolling Hitch Knot - WhyKnot',
+    'WhyKnot',
+  ),
+  k(
+    'Tds5Wp71xp0',
+    'en',
+    ['knot-rolling'],
+    'Incredible Camping Knot! - How to tie a Rolling Hitch and WHY.',
+    'The Bear Essentials',
+  ),
+  k(
+    'gU7uwiyL8z0',
+    'en',
+    ['knot-reef'],
+    'Tying a Reef Knot',
+    'Singapore Resuscitation and First Aid Council (SRFAC)',
+  ),
+  k('aprfVTaxkk0', 'en', ['knot-reef'], 'How to Tie a Reef Knot', 'Howcast'),
+  k(
+    'ryraaOw8ND8',
+    'ar',
+    ['knot-prusik'],
+    'Climbing Equipment - Prusik أداة التسلق - البروسك',
+    'Beyond Action',
+  ),
+  // --------------------------------------- pulleys and hauling --
+  k(
+    'oSMww75Ej6w',
+    'en',
+    ['haul-pulleys'],
+    'Trailhead gear Guide Episode 4 - Petzl Micro Traxion',
+    'Trailhead Climbing & Fitness',
+  ),
+  k(
+    'bm2mBb-zsSQ',
+    'en',
+    ['haul-pulleys'],
+    'Technical Rescue with REEVE and TWIN RELEASE pulleys',
+    'Petzl Professional',
+  ),
+  k(
+    'Iy0Yeg6pUSE',
+    'en',
+    ['haul-2to1'],
+    'Quick 2:1 Mechanical Advantage',
+    'Bartlett Arborist Supply',
+  ),
+  k('YbARk11WLXc', 'fr', ['haul-2to1'], 'Mouflage simple', 'Secours Vertical'),
+  k(
+    'CQ3qFmHGNS0',
+    'en',
+    ['haul-3to1'],
+    '3:1 Mechanical Advantage',
+    'Ascend Rescue (Ryan Stallings)',
+  ),
+  k(
+    'td-mu4LzO4k',
+    'en',
+    ['haul-3to1'],
+    'Basic Z Rig 3:1 Haul Lift and Lower',
+    'Access Techniques',
+  ),
+  k(
+    '4yGzIc4rY2g',
+    'fr',
+    ['haul-3to1'],
+    "Formation mouflage | Sortir une personne d'une crevasse | FFCAM",
+    'Association Montagne Labarthe-sur-Lèze',
+  ),
+  k(
+    'kyVLR5lkUhU',
+    'ar',
+    ['haul-pulleys', 'gear-carabiner', 'gear-descender', 'gear-ascender'],
+    'أدوات تسلق الجبال والإنقاذ',
+    'Abo Bassam',
+  ),
+  // -------------------------------------------- how to wear it --
+  k(
+    'v5WpeMStpf0',
+    'en',
+    ['gear-harness'],
+    'How to Put on a Climbing Harness || REI',
+    'REI',
+  ),
+  k(
+    'H22IihlTZzg',
+    'en',
+    ['gear-harness'],
+    'Putting on a Harness',
+    'Mountaineering Ireland',
+  ),
+  k(
+    'zYpHYEd_EsI',
+    'fr',
+    ['gear-harness'],
+    'Escalade : comment enfiler un baudrier',
+    'Climb Up',
+  ),
+  k(
+    'mc0Ik6VQngw',
+    'fr',
+    ['gear-harness'],
+    'METTRE SON BAUDRIER',
+    'ETIENNE MONTAGNON',
+  ),
+  k(
+    '2-7nGdswEDk',
+    'ar',
+    ['gear-harness', 'gear-full-body'],
+    'طريقة ارتداء حزام الامان',
+    'Khalil Zaza',
+  ),
+  k(
+    'xDp8kM2yShc',
+    'en',
+    ['gear-full-body'],
+    'How To Properly Don A Full Body Harness - Guardian Fall Protection',
+    'Guardian',
+  ),
+  k(
+    'mlmzoBj0IJc',
+    'en',
+    ['gear-helmet'],
+    'How To Fit a Climbing Helmet | Petzl',
+    'GO Outdoors TV',
+  ),
+  k(
+    'RDOD9EQp8W0',
+    'en',
+    ['gear-helmet'],
+    'HOW TO adjust your helmet - Vivian Bruchez',
+    'Petzl Sport',
+  ),
+  k(
+    'QJPE8sMSfE0',
+    'fr',
+    ['gear-helmet'],
+    "Comment porter un casque d'escalade ?",
+    'Minute Forme',
+  ),
+  k(
+    'ikaa2-iWZHE',
+    'fr',
+    ['gear-lanyard'],
+    'Briefing pour les parcs accrobranche // CLiC-iT ADVENTURE (FR)',
+    'CLiC-iT',
+  ),
+  k(
+    'l57ZLBsuV6g',
+    'en',
+    ['gear-lanyard'],
+    'SMART BELAY (EN) | EDELRID',
+    'EDELRID',
+  ),
+  k(
+    '_e0fzh6nCNg',
+    'en',
+    ['gear-lanyard'],
+    'Saferoller® Belay by Kanopeo - Passive safety for aerial adventure park - Permanent/Carabiner',
+    'Claude Rey',
+  ),
+  k(
+    'LDvRtFD_hjU',
+    'en',
+    ['gear-gloves'],
+    'GLOROS T1: Gloves for technical rescue operations',
+    'Rosenbauer Group',
+  ),
+  // ------------------------------------------ gear and devices --
+  k(
+    'VKZ5AUPGmbk',
+    'en',
+    ['gear-carabiner'],
+    'What Are the Different Types of Carabiners? || REI',
+    'REI',
+  ),
+  k(
+    'iMoispjW46k',
+    'en',
+    ['gear-carabiner'],
+    'HOW TO choose the right carabiner',
+    'Petzl Professional',
+  ),
+  k(
+    'YM06IQPObgI',
+    'fr',
+    ['gear-carabiner'],
+    'Le choix -pas si simple- des mousquetons | Matos Vertical #31',
+    'EpicTV Relais Vertical',
+  ),
+  k(
+    'iaiPy0sJBVE',
+    'en',
+    ['gear-descender'],
+    "I'D - Self-braking descender for rescue with anti-panic function - Petzl",
+    'Petzl Professional',
+  ),
+  k(
+    'fljfvqEJKSE',
+    'en',
+    ['gear-descender'],
+    "How-To: Rig Petzl ID's Descender",
+    'GME Supply',
+  ),
+  k(
+    'dqrskjKwTfE',
+    'en',
+    ['gear-descender'],
+    'HOW TO belay with GRIGRI',
+    'Petzl Sport',
+  ),
+  k(
+    '5v5aDbVdx_I',
+    'en',
+    ['gear-ascender'],
+    'The Rope Access Ascender - The Rope Access Gear Explained Series',
+    'The Rope Access Channel',
+  ),
+  k(
+    'S4DCwrmhh60',
+    'en',
+    ['gear-ascender'],
+    'How to Ascend a Rope with a GriGri and an Ascender',
+    'Western Mountain Rescue Team',
+  ),
+  k(
+    'GlhrBC-woa4',
+    'en',
+    ['gear-autobelay'],
+    'Indoor climbing skills: how to use an auto belay',
+    'BMC TV',
+  ),
+  k(
+    'PJdE8Ui2eno',
+    'en',
+    ['gear-autobelay'],
+    'How to Use an Auto-Belay Device | Rock Climbing',
+    'Howcast',
+  ),
+  k(
+    '6FGVIonXq2o',
+    'en',
+    ['gear-autobelay'],
+    'TRUBLUE Climber Orientation',
+    'TruBlue Technologies',
+  ),
+  k(
+    'dFd-la46Adg',
+    'en',
+    ['gear-mats'],
+    'Bouldering: 3. Boulder Pad Placement and Spotting | Climbing Tech Tips',
+    'Climbing Tech Tips',
+  ),
+  k(
+    'tQUSfdGhY4c',
+    'en',
+    ['gear-mats'],
+    'Spotting and Crash Pads for Bouldering and Rock Climbing',
+    'VIDEORACLES',
+  ),
+  k(
+    'cdaiZnV-7iw',
+    'en',
+    ['gear-slings'],
+    'Ultra Slings - Fast and Easy Rigging Slings - TreeStuff.com',
+    'TreeStuffdotcom',
+  ),
+  // ------------------------------------------- climbing wall --
+  v(
+    'nREPcYSZeYQ',
+    'en',
+    'wall',
+    'Holds 101 - Climbing for beginners',
+    'Bouldering Bobat',
+  ),
+  v(
+    'KYmkiMTC0Io',
+    'en',
+    'wall',
+    'How to Install T-Nuts for a Rock Climbing Wall, for Bolt On Climbing Holds',
+    'Atomik Climbing Holds',
+  ),
+  v(
+    'ySyWuDsyzt8',
+    'en',
+    'wall',
+    'How to attach climbing hold to a plywood wall',
+    'Uncarved Block Climbing Holds',
+  ),
+  v(
+    'YHxPZR-y1-M',
+    'en',
+    'wall',
+    'DIY Bouldering Gym: Step-by-Step Guide on Building Your Own Climbing Wall',
+    'Escape Climbing',
+  ),
+  v(
+    'uUhy1KoZwXw',
+    'en',
+    'wall',
+    'How to Build a Climbing Gym',
+    'Touchstone Climbing',
+  ),
+  v(
+    'KN-PhMkRON4',
+    'en',
+    'wall',
+    'Building a Rock Climbing Wall',
+    'YellowDogs World',
+  ),
+  v(
+    'bbFe4lyRd2w',
+    'en',
+    'wall',
+    'Route Setting 101: How to Set Boulder Problems on a Home Wall',
+    'Climb Fit',
+  ),
+  v(
+    'HivNKaV4T4A',
+    'en',
+    'wall',
+    'Route Setting Masterclass | Lattice Training',
+    'Lattice Training',
+  ),
+  v(
+    'e8QWUO43v_Y',
+    'en',
+    'wall',
+    'How to use an auto belay',
+    'Deutscher Alpenverein (DAV)',
+  ),
+  v(
+    'S484tvmLvjM',
+    'fr',
+    'wall',
+    "LES PRISES D'ESCALADE POUR LES NULS !",
+    'Côté Bloc',
+  ),
+  v(
+    'QIWgkH2STEI',
+    'fr',
+    'wall',
+    'Découvrir les différentes prises en escalade',
+    'Minute Forme',
+  ),
+  v(
+    'l7tmlJ0q8yM',
+    'fr',
+    'wall',
+    "Fabriquer un mur d'escalade pour enfant soi-même | Une brique dans le ventre",
+    'RTBF',
   ),
 ];
 

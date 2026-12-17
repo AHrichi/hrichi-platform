@@ -1,0 +1,795 @@
+@let w = wi.w();
+<p>
+  <a routerLink="/build/walls">{{ w.back }}</a>
+</p>
+@if (!element() || !isWall()) {
+  <p class="panel">{{ w.notFound }}</p>
+} @else if (draft(); as d) {
+  @let e = element()!;
+  <div class="head">
+    <h1>
+      <span class="code">{{ e.code }}</span>
+      {{ name() || w.untitled }}
+    </h1>
+    <span class="save-state" role="status">
+      @if (!saving()) {
+        {{ w.saved }}
+      }
+    </span>
+  </div>
+  @if (!store.canManage()) {
+    <p class="rule">{{ w.readOnly }}</p>
+  }
+
+  <div class="editor">
+    <section class="stage" [attr.aria-label]="w.drawing">
+      <div class="stage-bar">
+        <p class="muted hint">
+          @if (canEdit() && tool()) {
+            {{ w.tapHint(toolName()) }}
+          } @else {
+            {{ w.noTool }}
+          }
+        </p>
+        <div class="zoom" role="group" [attr.aria-label]="w.tools">
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="w.zoomOut"
+            [disabled]="zoomIndex() === 0"
+            (click)="zoomBy(-1)"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="w.zoomIn"
+            [disabled]="zoomIndex() === 4"
+            (click)="zoomBy(1)"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="zoomIndex() === 0"
+            (click)="zoomIndex.set(0)"
+          >
+            {{ w.fit }}
+          </button>
+        </div>
+      </div>
+      <div class="scroll" [class.fit]="zoom() === 0">
+        <ga-wall-drawing
+          [wall]="d"
+          [label]="w.drawing"
+          [interactive]="canEdit()"
+          [selected]="selectedId()"
+          [only]="only()"
+          [marked]="marked()"
+          [holdLabel]="holdLabel"
+          [style.inline-size.%]="zoom() === 0 ? 100 : zoom() * 100"
+          (tapped)="tapped($event)"
+          (picked)="pick($event)"
+          (moved)="moved($event)"
+          (turned)="turned($event)"
+          (removed)="removed($event)"
+        />
+      </div>
+      <ul class="legend">
+        <li>
+          <span class="tape-mark" aria-hidden="true"></span>{{ w.roles.start }}
+        </li>
+        <li>
+          <span class="tape-mark top" aria-hidden="true"></span
+          >{{ w.roles.top }}
+        </li>
+        <li class="muted">{{ w.seams }}</li>
+      </ul>
+      <p class="message" role="status">
+        {{ message() }}
+        @if (canUndo() && message() === w.removed) {
+          <button type="button" class="text-button" (click)="undoRemove()">
+            {{ w.undo }}
+          </button>
+        }
+      </p>
+    </section>
+
+    <div class="side">
+      @if (selected(); as h) {
+        <section class="panel selected" [attr.aria-label]="w.selected">
+          <h2>
+            {{ w.selected }}:
+            {{ h.kind === 'custom' ? w.kinds.custom : w.kinds[h.kind] }}
+          </h2>
+          <p class="muted">
+            {{ w.at(i18n.n(h.x, 2), i18n.n(h.y, 2)) }}
+          </p>
+          <fieldset class="field" [disabled]="!canEdit()">
+            <legend>{{ w.holdSize }}</legend>
+            <div class="sizes">
+              @for (s of sizes; track s) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="h.size === s"
+                  [attr.aria-label]="w.sizes[s] + ', ' + w.sizeCm(sizeCm[s])"
+                  (click)="setSize(h.id, s)"
+                >
+                  {{ w.sizes[s] }}
+                </button>
+              }
+            </div>
+          </fieldset>
+          <div class="grid">
+            <ah-number-field
+              [label]="w.turn"
+              [unit]="w.deg"
+              [min]="0"
+              [max]="359"
+              [step]="15"
+              [value]="h.turn"
+              (valueChange)="setTurn(h.id, $event)"
+            />
+            <div class="field">
+              <label for="hold-route">{{ w.route }}</label>
+              <select
+                id="hold-route"
+                [disabled]="!canEdit()"
+                (change)="setRoute(h.id, value($event))"
+              >
+                <option value="" [selected]="!h.routeId">
+                  {{ w.noRoute }}
+                </option>
+                @for (r of d.routes; track r.id) {
+                  <option [value]="r.id" [selected]="h.routeId === r.id">
+                    {{ routeTitle(r) }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="hold-role">{{ w.role }}</label>
+              <select
+                id="hold-role"
+                [disabled]="!canEdit()"
+                (change)="setRole(h.id, $any(value($event)))"
+              >
+                <option value="none" [selected]="!h.role">
+                  {{ w.roles.none }}
+                </option>
+                <option value="start" [selected]="h.role === 'start'">
+                  {{ w.roles.start }}
+                </option>
+                <option value="top" [selected]="h.role === 'top'">
+                  {{ w.roles.top }}
+                </option>
+              </select>
+            </div>
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="!!h.screwOn"
+              [disabled]="!canEdit()"
+              (change)="setScrewOn(h.id, checked($event))"
+            />
+            {{ w.screwOn }}
+          </label>
+          <p class="muted small">{{ w.keys }}</p>
+          @if (canEdit()) {
+            <div class="actions">
+              <button ahButton="secondary" type="button" (click)="turned(h.id)">
+                {{ w.turnBy }}
+              </button>
+              <button
+                ahButton="secondary"
+                type="button"
+                (click)="copyHold(h.id)"
+              >
+                {{ w.copy }}
+              </button>
+              <button
+                ahButton="secondary"
+                type="button"
+                (click)="removed(h.id)"
+              >
+                {{ w.remove }}
+              </button>
+              <button ahButton="ghost" type="button" (click)="pick(null)">
+                {{ w.done }}
+              </button>
+            </div>
+          }
+        </section>
+      }
+
+      <ah-tabs
+        [tabs]="tabs()"
+        [selectedId]="tab()"
+        (selectedIdChange)="tab.set($event)"
+        [ariaLabel]="w.tools"
+      />
+      <div
+        class="panel tab-panel"
+        role="tabpanel"
+        [attr.aria-label]="w.tabs[tab()]"
+      >
+        @switch (tab()) {
+          @case ('holds') {
+            <h2>{{ w.pick }}</h2>
+            <ul class="tray">
+              @for (k of kinds; track k) {
+                @let ic = icon(k);
+                <li>
+                  <button
+                    type="button"
+                    class="tray-item"
+                    [attr.aria-pressed]="isTool(k)"
+                    [disabled]="!canEdit()"
+                    (click)="pickTool({ kind: k })"
+                  >
+                    <svg [attr.viewBox]="ic.vb" aria-hidden="true">
+                      <path [attr.d]="ic.d" />
+                    </svg>
+                    <span>{{ w.kinds[k] }}</span>
+                  </button>
+                </li>
+              }
+              @for (s of d.shapes; track s.id) {
+                @let ic = icon('custom', s);
+                <li>
+                  <button
+                    type="button"
+                    class="tray-item"
+                    [attr.aria-pressed]="isTool('custom', s.id)"
+                    [disabled]="!canEdit()"
+                    (click)="pickTool({ kind: 'custom', shapeId: s.id })"
+                  >
+                    <svg [attr.viewBox]="ic.vb" aria-hidden="true">
+                      <path [attr.d]="ic.d" />
+                    </svg>
+                    <span>{{ s.name }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+            <fieldset class="field" [disabled]="!canEdit()">
+              <legend>{{ w.newSize }}</legend>
+              <div class="sizes">
+                @for (s of sizes; track s) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="newSize() === s"
+                    [attr.aria-label]="w.sizes[s] + ', ' + w.sizeCm(sizeCm[s])"
+                    (click)="newSize.set(s)"
+                  >
+                    {{ w.sizes[s] }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="new-route">{{ w.forNew }}</label>
+              <select
+                id="new-route"
+                [disabled]="!canEdit()"
+                (change)="newRoute.set(value($event) || null)"
+              >
+                <option value="" [selected]="!newRoute()">
+                  {{ w.noRoute }}
+                </option>
+                @for (r of d.routes; track r.id) {
+                  <option [value]="r.id" [selected]="newRoute() === r.id">
+                    {{ routeTitle(r) }}
+                  </option>
+                }
+              </select>
+            </div>
+            @if (canEdit()) {
+              <div class="actions">
+                <button ahButton="secondary" type="button" (click)="addFree()">
+                  {{ w.addHold }}
+                </button>
+              </div>
+            }
+            <p class="muted small">
+              {{ w.holds(d.holds.length) }} / {{ maxHolds }} ·
+              <a routerLink="/build/walls" fragment="library">{{
+                w.library
+              }}</a>
+            </p>
+          }
+          @case ('routes') {
+            <h2>{{ w.routesTitle }}</h2>
+            <p class="muted">{{ w.routesLead }}</p>
+            @if (canEdit()) {
+              <div class="actions">
+                <button ahButton type="button" (click)="addStarter()">
+                  {{ w.starter }}
+                </button>
+                <button ahButton="secondary" type="button" (click)="addRoute()">
+                  {{ w.newRoute }}
+                </button>
+              </div>
+              <p class="muted small">{{ w.starterHint }}</p>
+            }
+            <ul class="routes">
+              @for (r of d.routes; track r.id) {
+                <li class="route" [style.--route]="colourHex[r.colour]">
+                  <div class="route-head">
+                    <span class="swatch" aria-hidden="true"></span>
+                    <strong>{{ routeTitle(r) }}</strong>
+                    <span class="muted">{{ w.onRoute(routeCount(r.id)) }}</span>
+                  </div>
+                  <div class="grid">
+                    <div class="field">
+                      <label [for]="'rn-' + r.id">{{ w.routeName }}</label>
+                      <input
+                        [id]="'rn-' + r.id"
+                        type="text"
+                        maxlength="40"
+                        [disabled]="!canEdit()"
+                        [value]="r.name"
+                        (change)="
+                          patchRoute(r.id, { name: value($event).trim() })
+                        "
+                      />
+                    </div>
+                    <div class="field">
+                      <label [for]="'rg-' + r.id">{{ w.grade }}</label>
+                      <input
+                        [id]="'rg-' + r.id"
+                        type="text"
+                        dir="ltr"
+                        maxlength="12"
+                        [attr.aria-describedby]="'rgh-' + r.id"
+                        [disabled]="!canEdit()"
+                        [value]="r.grade"
+                        (change)="
+                          patchRoute(r.id, { grade: value($event).trim() })
+                        "
+                      />
+                      <span class="muted small" [id]="'rgh-' + r.id">{{
+                        w.gradeHint
+                      }}</span>
+                    </div>
+                    <div class="field">
+                      <label [for]="'rc-' + r.id">{{ w.colour }}</label>
+                      <select
+                        [id]="'rc-' + r.id"
+                        [disabled]="!canEdit()"
+                        (change)="setColour(r.id, value($event))"
+                      >
+                        @for (c of colours; track c) {
+                          <option [value]="c" [selected]="r.colour === c">
+                            {{ w.colours[c] }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  <div class="actions">
+                    @if (only() === r.id) {
+                      <button
+                        ahButton="secondary"
+                        type="button"
+                        (click)="only.set(null)"
+                      >
+                        {{ w.all }}
+                      </button>
+                    } @else {
+                      <button
+                        ahButton="secondary"
+                        type="button"
+                        (click)="only.set(r.id)"
+                      >
+                        {{ w.only }}
+                      </button>
+                    }
+                    @if (canEdit()) {
+                      <button
+                        ahButton="ghost"
+                        type="button"
+                        [attr.aria-describedby]="'rd-' + r.id"
+                        (click)="deleteRoute(r.id)"
+                      >
+                        {{ w.deleteRoute }}
+                      </button>
+                      <span class="muted small" [id]="'rd-' + r.id">{{
+                        w.deleteRouteHint
+                      }}</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+          @case ('shapes') {
+            @let s = shape();
+            @let preview = shapeIcon(s);
+            <h2>{{ w.shapesTitle }}</h2>
+            <p class="muted">{{ w.shapesLead }}</p>
+            <div class="shape-builder">
+              <svg
+                class="shape-preview"
+                [attr.viewBox]="preview.vb"
+                role="img"
+                [attr.aria-label]="w.bases[s.base]"
+              >
+                <path
+                  [attr.d]="preview.d"
+                  [attr.data-volume]="s.volume ? '' : null"
+                />
+              </svg>
+              <fieldset class="shape-fields" [disabled]="!canEdit()">
+                <div class="field">
+                  <label for="shape-name">{{ w.shapeName }}</label>
+                  <input
+                    id="shape-name"
+                    type="text"
+                    maxlength="30"
+                    [placeholder]="w.shapeNamePlaceholder"
+                    [value]="s.name"
+                    (input)="patchShape({ name: value($event) })"
+                  />
+                </div>
+                <div class="field">
+                  <label for="shape-base">{{ w.base }}</label>
+                  <select id="shape-base" (change)="setBase(value($event))">
+                    @for (b of bases; track b) {
+                      <option [value]="b" [selected]="s.base === b">
+                        {{ w.bases[b] }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <ah-number-field
+                  [label]="w.width"
+                  [unit]="w.cm"
+                  [slider]="true"
+                  [min]="limits.shapeCm[0]"
+                  [max]="limits.shapeCm[1]"
+                  [step]="1"
+                  [value]="s.widthCm"
+                  (valueChange)="
+                    $event !== null && patchShape({ widthCm: $event })
+                  "
+                />
+                <ah-number-field
+                  [label]="w.height"
+                  [unit]="w.cm"
+                  [slider]="true"
+                  [min]="limits.shapeCm[0]"
+                  [max]="limits.shapeCm[1]"
+                  [step]="1"
+                  [value]="s.heightCm"
+                  (valueChange)="
+                    $event !== null && patchShape({ heightCm: $event })
+                  "
+                />
+                @if (s.base === 'polygon') {
+                  <ah-number-field
+                    [label]="w.sides"
+                    [slider]="true"
+                    [min]="5"
+                    [max]="8"
+                    [step]="1"
+                    [value]="s.sides"
+                    (valueChange)="
+                      $event !== null && patchShape({ sides: $event })
+                    "
+                  />
+                }
+                @if (s.base !== 'circle' && s.base !== 'oval') {
+                  <ah-number-field
+                    [label]="w.round"
+                    unit="%"
+                    [slider]="true"
+                    [min]="0"
+                    [max]="100"
+                    [step]="5"
+                    [value]="Math.round(s.round * 100)"
+                    (valueChange)="
+                      $event !== null && patchShape({ round: $event / 100 })
+                    "
+                  />
+                }
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="s.volume"
+                    (change)="patchShape({ volume: checked($event) })"
+                  />
+                  {{ w.volume }}
+                </label>
+              </fieldset>
+            </div>
+            @if (canEdit()) {
+              <div class="actions">
+                <button ahButton type="button" (click)="saveShape()">
+                  {{ s.id ? w.saveShape : w.addShape }}
+                </button>
+                @if (s.id) {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    (click)="newShape()"
+                  >
+                    {{ w.newShape }}
+                  </button>
+                }
+              </div>
+            }
+            @if (d.shapes.length === 0) {
+              <p class="muted">{{ w.noShapes }}</p>
+            } @else {
+              <ul class="shape-list">
+                @for (x of d.shapes; track x.id) {
+                  @let ic = icon('custom', x);
+                  <li>
+                    <svg [attr.viewBox]="ic.vb" aria-hidden="true">
+                      <path [attr.d]="ic.d" />
+                    </svg>
+                    <span>
+                      <strong>{{ x.name }}</strong>
+                      <span class="muted small">
+                        {{ x.widthCm }} × {{ x.heightCm }} {{ w.cm }}
+                        @if (shapeUses(x.id) > 0) {
+                          · {{ w.shapeInUse(shapeUses(x.id)) }}
+                        }
+                      </span>
+                    </span>
+                    @if (canEdit()) {
+                      <button
+                        ahButton="ghost"
+                        type="button"
+                        (click)="editShape(x)"
+                      >
+                        {{ w.edit }}
+                      </button>
+                      <button
+                        ahButton="ghost"
+                        type="button"
+                        [disabled]="shapeUses(x.id) > 0"
+                        [attr.title]="shapeUses(x.id) > 0 ? w.shapeUsed : null"
+                        (click)="deleteShape(x.id)"
+                      >
+                        {{ w.deleteShape }}
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @if (otherShapes().length > 0 && canEdit()) {
+              <h3>{{ w.fromOtherWalls }}</h3>
+              <ul class="tray">
+                @for (x of otherShapes(); track x.id) {
+                  @let ic = icon('custom', x);
+                  <li>
+                    <button
+                      type="button"
+                      class="tray-item"
+                      (click)="borrowShape(x)"
+                    >
+                      <svg [attr.viewBox]="ic.vb" aria-hidden="true">
+                        <path [attr.d]="ic.d" />
+                      </svg>
+                      <span>{{ x.name }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('wall') {
+            <h2>{{ w.wallTitle }}</h2>
+            <div class="grid">
+              <ah-number-field
+                [label]="w.widthM"
+                [unit]="w.m"
+                [min]="limits.widthM[0]"
+                [max]="limits.widthM[1]"
+                [step]="0.1"
+                [value]="d.widthM"
+                (valueChange)="setDimension('widthM', $event)"
+              />
+              <ah-number-field
+                [label]="w.heightM"
+                [unit]="w.m"
+                [min]="limits.heightM[0]"
+                [max]="limits.heightM[1]"
+                [step]="0.1"
+                [value]="d.heightM"
+                (valueChange)="setDimension('heightM', $event)"
+              />
+              <ah-number-field
+                [label]="w.angle"
+                [unit]="w.deg"
+                [hint]="w.angleHint"
+                [signed]="true"
+                [min]="limits.angleDeg[0]"
+                [max]="limits.angleDeg[1]"
+                [step]="1"
+                [value]="d.angleDeg"
+                (valueChange)="setDimension('angleDeg', $event)"
+              />
+              <ah-number-field
+                [label]="w.grid"
+                [unit]="w.m"
+                [hint]="w.gridHint"
+                [min]="limits.gridM[0]"
+                [max]="limits.gridM[1]"
+                [step]="0.05"
+                [value]="d.gridM"
+                (valueChange)="setDimension('gridM', $event)"
+              />
+            </div>
+            <div class="field">
+              <span class="label" id="pattern-label">{{ w.pattern }}</span>
+              <ah-segmented-control
+                [options]="patternOptions()"
+                [value]="d.pattern"
+                (valueChange)="setPattern($event)"
+                [label]="w.pattern"
+              />
+            </div>
+            <div class="field">
+              <span class="label">{{ w.protection }}</span>
+              <ah-segmented-control
+                [options]="protectionOptions()"
+                [value]="d.protection"
+                (valueChange)="setProtection($event)"
+                [label]="w.protection"
+              />
+            </div>
+            @if (canEdit()) {
+              <div class="actions">
+                <button ahButton="secondary" type="button" (click)="snapAll()">
+                  {{ w.snapAll }}
+                </button>
+              </div>
+            }
+          }
+          @case ('mount') {
+            <h2>{{ w.mountTitle }}</h2>
+            <p class="muted">{{ w.mountLead }}</p>
+            @if (towers().length === 0) {
+              <p class="rule">{{ w.noTowers }}</p>
+            } @else {
+              <div class="field">
+                <span class="label">{{ w.mountTitle }}</span>
+                <ah-segmented-control
+                  [options]="mountOptions()"
+                  [value]="mountChoice()"
+                  (valueChange)="setMount($event)"
+                  [label]="w.mountTitle"
+                />
+              </div>
+            }
+            @if (tower(); as t) {
+              <div class="grid">
+                <div class="field">
+                  <label for="wall-tower">{{ w.tower }}</label>
+                  <select
+                    id="wall-tower"
+                    [disabled]="!canEdit()"
+                    (change)="setTower(value($event))"
+                  >
+                    @for (x of towers(); track x.id) {
+                      <option [value]="x.id" [selected]="x.id === t.id">
+                        {{ x.code }} {{ x.name }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">{{ w.face }}</span>
+                <ah-segmented-control
+                  [options]="faceOptions()"
+                  [value]="d.face"
+                  (valueChange)="setFace($event)"
+                  [label]="w.face"
+                />
+              </div>
+            } @else {
+              <p class="muted">{{ w.freeHint }}</p>
+            }
+            <div class="actions">
+              <a
+                ahButton="secondary"
+                routerLink="/build/plan"
+                [queryParams]="{ select: e.id }"
+              >
+                {{ w.showOnPlan }}
+              </a>
+            </div>
+          }
+          @case ('checks') {
+            <h2>{{ w.checksTitle }}</h2>
+            <p class="muted">{{ w.checksLead }}</p>
+            @if (checks().length === 0) {
+              <p>{{ w.ok }}</p>
+            } @else {
+              <ul class="check-list">
+                @for (c of checks(); track $index) {
+                  <li>
+                    <ah-badge [variant]="levelVariant(c)" [dot]="true">{{
+                      w.levels[c.level]
+                    }}</ah-badge>
+                    <span>{{ checkText(c) }}</span>
+                    @if (c.holdIds.length > 0) {
+                      <button
+                        type="button"
+                        class="text-button"
+                        (click)="showCheck(c)"
+                      >
+                        {{ w.show }}
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('materials') {
+            @if (materials(); as m) {
+              <h2>{{ w.materialsTitle }}</h2>
+              <p class="muted">{{ w.materialsLead }}</p>
+              <dl class="materials">
+                <dt>{{ w.area }}</dt>
+                <dd>{{ i18n.n(m.areaM2, 2) }} {{ w.m2 }}</dd>
+                <dt>{{ w.sheets }}</dt>
+                <dd>{{ m.sheets }}</dd>
+                <dt>{{ w.tnuts }}</dt>
+                <dd>{{ m.tnuts }}</dd>
+                <dt>{{ w.bolts }}</dt>
+                <dd>{{ m.bolts }}</dd>
+                @if (m.screws > 0) {
+                  <dt>{{ w.screws }}</dt>
+                  <dd>{{ m.screws }}</dd>
+                }
+                <dt>{{ w.holdsBySize }}</dt>
+                <dd>
+                  @for (s of sizes; track s) {
+                    @if (m.holds[s] > 0) {
+                      <span class="size-count"
+                        >{{ w.sizes[s] }} × {{ m.holds[s] }}</span
+                      >
+                    }
+                  }
+                </dd>
+                @if (m.volumes > 0) {
+                  <dt>{{ w.volumes }}</dt>
+                  <dd>{{ m.volumes }}</dd>
+                }
+                <dt>{{ w.ropeLines[d.protection] }}</dt>
+                <dd>{{ d.protection === 'boulder' ? '✓' : m.ropeLines }}</dd>
+              </dl>
+              @if (d.protection === 'boulder') {
+                <p class="muted">{{ w.matsNote }}</p>
+              }
+            }
+          }
+        }
+      </div>
+      <div class="field name-field">
+        <label for="wall-name">{{ w.name }}</label>
+        <input
+          id="wall-name"
+          type="text"
+          maxlength="60"
+          [placeholder]="w.namePlaceholder"
+          [disabled]="!canEdit()"
+          [value]="name()"
+          (input)="setName(value($event))"
+        />
+      </div>
+    </div>
+  </div>
+}

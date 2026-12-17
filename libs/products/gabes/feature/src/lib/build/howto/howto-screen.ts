@@ -6,12 +6,12 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { type Lang } from '@ah/products/gabes/domain';
 import {
-  type Lang,
   TUTORIAL_TOPICS,
   type TutorialTopic,
   tutorialsFor,
-} from '@ah/products/gabes/domain';
+} from '@ah/products/gabes/domain/howto';
 import { BuildI18n } from '../build-i18n';
 import { LANG_NAMES, VideoCard } from '../shared/video-card';
 

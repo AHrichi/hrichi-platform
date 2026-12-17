@@ -761,16 +761,30 @@
             </button>
           </div>
         } @else {
+          @if (e.kind === 'climbing-wall') {
+            <p class="small">
+              {{ e.fromId && !e.at ? p.wallOnTower : p.wallOnItsOwn }}
+            </p>
+          }
           <div class="actions">
-            <button
-              ahButton
-              type="button"
-              [disabled]="locating()"
-              [title]="p.gpsHint"
-              (click)="elementHere()"
-            >
-              {{ locating() ? p.locating : p.gpsHere }}
-            </button>
+            @if (e.kind === 'climbing-wall') {
+              <a ahButton [routerLink]="['/build/walls', e.id]">
+                {{ p.designWall }}
+              </a>
+            }
+            @if (!(e.kind === 'climbing-wall' && e.fromId && !e.at)) {
+              <button
+                [ahButton]="
+                  e.kind === 'climbing-wall' ? 'secondary' : 'primary'
+                "
+                type="button"
+                [disabled]="locating()"
+                [title]="p.gpsHint"
+                (click)="elementHere()"
+              >
+                {{ locating() ? p.locating : p.gpsHere }}
+              </button>
+            }
             <a ahButton="secondary" routerLink="/build/elements">
               {{ p.openElements }}
             </a>

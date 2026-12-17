@@ -6,11 +6,13 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { isApproved } from '@ah/products/gabes/domain';
 import {
-  isApproved,
   knotById,
+  type KnotGroup,
+  TIED_GROUPS,
   tutorialsForKnot,
-} from '@ah/products/gabes/domain';
+} from '@ah/products/gabes/domain/howto';
 import { AhBadge, AhButton } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
@@ -19,7 +21,7 @@ import { VideoCard } from '../shared/video-card';
 import { pictureUrl, picturesFor } from './knot-pictures';
 
 /**
- * One knot: what it is for, when, how to tie it, pictures of it tied and in
+ * One knot or piece of gear: what it is for, when, how to tie or use it, pictures of it tied and in
  * use, what to check and what never to do, then videos. A draft in each
  * language until the owner approves it there (same record as the guides).
  */
@@ -55,7 +57,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         </ul>
       </section>
       <section class="panel">
-        <h2>{{ k.steps }}</h2>
+        <h2>{{ stepsTitle(x.group) }}</h2>
         <ol>
           @for (st of x.steps; track $index) {
             <li>{{ i18n.local(st) }}</li>
@@ -156,6 +158,13 @@ export class KnotScreen {
   protected readonly approved = computed(() =>
     isApproved(this.store.state().approvals, this.id(), this.i18n.lang()),
   );
+
+  /** "How to tie it", "How to put it on" or "How to use it". */
+  protected stepsTitle(group: KnotGroup): string {
+    const k = this.i18n.t().knots;
+    if (TIED_GROUPS.has(group)) return k.steps;
+    return group === 'wear' ? k.stepsWear : k.stepsUse;
+  }
 
   protected async approve(): Promise<void> {
     const x = this.knot();

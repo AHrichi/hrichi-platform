@@ -17,8 +17,8 @@ import {
   searchLibrary,
   shapesAmong,
   totalOf,
-  tutorialsForItem,
 } from '@ah/products/gabes/domain';
+import { tutorialsForItem } from '@ah/products/gabes/domain/howto';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';

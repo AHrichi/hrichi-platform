@@ -7,12 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
+import { type Lang } from '@ah/products/gabes/domain';
 import {
-  type Lang,
   type Tutorial,
   youtubeEmbedUrl,
   youtubeWatchUrl,
-} from '@ah/products/gabes/domain';
+} from '@ah/products/gabes/domain/howto';
 import { BuildI18n } from '../build-i18n';
 
 /** Each language by its own name, the same whatever the reader's. */

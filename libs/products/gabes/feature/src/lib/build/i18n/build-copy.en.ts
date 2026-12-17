@@ -9,7 +9,6 @@ import type {
   ElementKind,
   ElementStage,
   GuideTopic,
-  KnotGroup,
   InputIssueId,
   HandoverBlocker,
   ItemShape,
@@ -22,10 +21,10 @@ import type {
   ReadingKind,
   SpecKey,
   StockUnit,
-  TutorialTopic,
   TaskWeather,
   UpkeepKind,
 } from '@ah/products/gabes/domain';
+import type { KnotGroup, TutorialTopic } from '@ah/products/gabes/domain/howto';
 
 /**
  * The construction module's words in English (ADR-0037). French and Arabic
@@ -82,7 +81,8 @@ export const BUILD_EN = {
     weather: 'Weather',
     safety: 'Safety',
     howto: 'How-to videos',
-    knots: 'Knots',
+    knots: 'Knots & gear',
+    walls: 'Climbing walls',
     signs: 'Signs',
     more: 'More',
     /** Shorter names for the phone's bottom bar. */
@@ -340,6 +340,7 @@ export const BUILD_EN = {
       toilet: 'Toilets',
       kitchen: 'Kitchen',
       'meeting-room': 'Conference room',
+      'climbing-wall': 'Climbing wall',
     } satisfies Record<ElementKind, string>,
     stages: {
       planned: 'Planned',
@@ -2011,6 +2012,10 @@ export const BUILD_EN = {
     unplace: 'Take off the map',
     openPalm: 'Open the palm',
     openElements: 'Open in Elements',
+    designWall: 'Design this wall',
+    wallOnTower:
+      'On its tower: it moves with it. Change where it stands in the wall’s designer.',
+    wallOnItsOwn: 'Standing on its own: drag it to where it stands.',
     toCable: 'Open in the cable calculator',
     sightFrom: 'Place by sighting',
     sightLead: (from: string) =>
@@ -2307,6 +2312,7 @@ export const BUILD_EN = {
       steel: 'Welding',
       wood: 'Wood',
       fixing: 'Anchors',
+      wall: 'Climbing wall',
     } satisfies Record<TutorialTopic, string>,
     count: (n: number) => (n === 1 ? '1 video' : `${n} videos`),
     none: 'No video for this choice yet.',
@@ -2414,28 +2420,34 @@ export const BUILD_EN = {
     noTalks: 'No talks yet.',
   },
   knots: {
-    title: 'Knots for rescue and site work',
-    lead: 'The knots a rescuer and the building crew use on the course: what each one is for, when to reach for it, how to tie it and how to check it, with pictures and videos.',
+    title: 'Knots, pulleys and gear',
+    lead: 'The knots a rescuer and the building crew use on the course, the pulley systems for lifting someone, and how to put on and use the gear: what each one is for, when to reach for it, how to do it and how to check it, with pictures and videos.',
     note: 'The pictures and videos show general practice from climbing and rope schools. The park’s rescue plan, your training and the makers’ instructions always come first.',
     rules: 'Before any rescue',
-    group: 'Kind of knot',
+    group: 'Kind',
     all: 'All',
     groups: {
       rescue: 'Rescue',
       anchor: 'Anchors',
       work: 'Site work',
+      haul: 'Pulleys and hauling',
+      wear: 'How to wear it',
+      tools: 'Gear and devices',
     } satisfies Record<KnotGroup, string>,
-    count: (n: number) => (n === 1 ? '1 knot' : `${n} knots`),
+    count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     approved: (n: number, total: number) =>
       `${n} / ${total} approved in this language`,
     when: 'When to use it',
     steps: 'How to tie it',
+    stepsWear: 'How to put it on',
+    stepsUse: 'How to use it',
     pictures: 'Pictures',
     kinds: {
       drawing: 'Drawing',
       step: 'Step',
       done: 'Tied',
       use: 'In use',
+      item: 'The gear',
     },
     check: 'Check before trusting it',
     never: 'Never',

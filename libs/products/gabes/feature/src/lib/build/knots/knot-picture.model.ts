@@ -1,11 +1,11 @@
 import type { Localized } from '@ah/products/gabes/domain';
 
-/** A drawing or photo of a knot, credited where it is shown. */
+/** A drawing or photo of a knot or a piece of gear, credited where it is shown. */
 export interface KnotPicture {
   readonly knot: string;
   /** `public/knot-pictures/<file>.jpg`. */
   readonly file: string;
-  readonly kind: 'drawing' | 'step' | 'done' | 'use';
+  readonly kind: 'drawing' | 'step' | 'done' | 'use' | 'item';
   readonly width: number;
   readonly height: number;
   readonly caption: Localized;

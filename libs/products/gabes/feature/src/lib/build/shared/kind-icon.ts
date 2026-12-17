@@ -30,6 +30,8 @@ export const KIND_ICONS: Readonly<Record<ElementKind, string>> = {
   ladder: 'M7 2v20M17 2v20M7 6h10M7 10h10M7 14h10M7 18h10',
   stairs: 'M2 21h5v-4h4v-4h4V9h4V5h3M2 15 16 1',
   pole: 'M12 2v19M7 22h10M9 6h6M12 2l-3 2M12 2l3 2',
+  'climbing-wall':
+    'M4 2h16v20H4zM8 6.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M13.5 9.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M7.5 13a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0M13 16.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0',
   'ground-anchor': 'M12 2v12M7 9l5 5 5-5M3 17h18M6 20l2-3M11 20l2-3M16 20l2-3',
   other:
     'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',

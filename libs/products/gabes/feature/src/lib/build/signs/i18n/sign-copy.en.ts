@@ -793,6 +793,15 @@ export const SIGN_EN = {
         'Wait until the platform is free.',
       ],
     },
+    'element-climbing-wall': {
+      title: '{code} Climbing wall',
+      body: 'One climber per rope line.',
+      steps: [
+        'Clip the auto-belay to your harness’s belay loop and check it before you climb.',
+        'Nobody waits or walks under a climber.',
+        'At the top, let go and sit back: the rope brings you down.',
+      ],
+    },
     'element-stairs': {
       title: '{code} Stairs',
       body: 'Hold the handrail.',
