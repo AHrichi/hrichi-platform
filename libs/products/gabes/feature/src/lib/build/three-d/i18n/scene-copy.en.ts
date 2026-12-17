@@ -35,7 +35,7 @@ export const SCENE_EN = {
   },
   park: {
     title: 'The park in 3D',
-    lead: 'Everything on the site plan, standing up: palms, towers, lines, buildings, fences, climbing walls and paintball fields. Drag new things onto the ground and move what stands on its own.',
+    lead: 'Everything on the site plan, standing up: palms, towers, lines, buildings, fences, climbing walls, paintball fields and houses. Drag new things onto the ground and move what stands on its own.',
     note: 'A picture to plan with, not a survey. Heights not measured yet use plain defaults: palms 9 m, tower decks 4 m.',
     groups: {
       palm: 'Palms',
@@ -354,6 +354,9 @@ export const SCENE_EN = {
     untitled: 'House',
     readOnly: 'You can look round; only the owner changes the house.',
     size: (w: string, l: string) => `Plot ${w} × ${l} m`,
+    kinds: {
+      slot: 'High window',
+    },
     tabs: {
       piece: 'Wall',
       field: 'House',
@@ -400,6 +403,8 @@ export const SCENE_EN = {
     nothing:
       'Tap a wall in the 3D view to change it, or drag one in from the tray.',
     tooMany: (n: number) => `A house holds at most ${n} pieces.`,
+    allClear:
+      'Nothing to look at: every tall wall is braced, and there is a way in.',
     checksNote: 'Guidance only, to look at with the builder before building.',
     listNote:
       'An estimate to order from: boards on both faces of each wall, 10 % added for cuts. Roof covering, insulation, footings and services are the builder’s to take off.',

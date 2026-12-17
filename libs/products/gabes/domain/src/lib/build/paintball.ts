@@ -22,7 +22,7 @@
  */
 
 import type { CourseElement, ElementKind, Palm, PlanPoint } from './models';
-import { freeSpot, nextCode, roundPoint } from './site-plan';
+import { nextCode, roundPoint } from './site-plan';
 
 // ------------------------------------------------------------- pieces --
 
@@ -1744,6 +1744,37 @@ export const LAYOUT_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'house',
 ]);
 
+/** How far a layout reaches from its centre, any way it is turned, m. */
+function reach(f: PaintballField): number {
+  return Math.hypot(f.widthM / 2 + f.bufferM, f.lengthM / 2 + f.bufferM);
+}
+
+/**
+ * The nearest spot to `want`, in rings round it, where a disc of radius
+ * `r` keeps 2 m clear of every disc taken.
+ */
+function clearSpot(
+  want: PlanPoint,
+  taken: readonly { p: PlanPoint; r: number }[],
+  r: number,
+): PlanPoint {
+  const clear = (q: PlanPoint) =>
+    taken.every((t) => Math.hypot(q.x - t.p.x, q.y - t.p.y) >= r + t.r + 2);
+  if (clear(want)) return want;
+  const step = Math.max(2, r / 2);
+  for (let ring = 1; ring <= 40; ring++) {
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      const q = {
+        x: want.x + ring * step * Math.cos(a),
+        y: want.y + ring * step * Math.sin(a),
+      };
+      if (clear(q)) return roundPoint(q);
+    }
+  }
+  return want;
+}
+
 function newLayout(
   id: string,
   kind: 'paintball-field' | 'house',
@@ -1753,23 +1784,24 @@ function newLayout(
   at: PlanPoint | null,
 ): CourseElement {
   const field = layoutFromTemplate(template);
-  const taken = [
-    ...palms.map((p) => p.at),
-    ...elements.map((e) => e.at),
-  ].filter((p): p is PlanPoint => !!p);
+  // What is on the site, as discs: a point for most things, a field's or
+  // a house's whole outline for those, so a new one lands clear of them.
+  const taken: { p: PlanPoint; r: number }[] = [
+    ...palms.map((p) => ({ p: p.at, r: 0 })),
+    ...elements.map((e) => ({
+      p: e.at,
+      r: LAYOUT_KINDS.has(e.kind) ? reach(layoutOf(e)) : 0,
+    })),
+  ].filter((t): t is { p: PlanPoint; r: number } => !!t.p);
+  const own = reach(field);
   const centre =
     at ??
     (taken.length
       ? {
-          x:
-            Math.max(...taken.map((p) => p.x)) +
-            field.widthM / 2 +
-            field.bufferM +
-            5,
-          y: taken.reduce((a, p) => a + p.y, 0) / taken.length,
+          x: Math.max(...taken.map((t) => t.p.x + t.r)) + own + 5,
+          y: taken.reduce((a, t) => a + t.p.y, 0) / taken.length,
         }
       : { x: 0, y: 0 });
-  const gap = Math.max(field.widthM, field.lengthM) / 2 + field.bufferM;
   return {
     id,
     code: nextCode(kind, elements),
@@ -1777,7 +1809,7 @@ function newLayout(
     kind,
     stage: 'planned',
     palmIds: [],
-    at: at ? roundPoint(at) : freeSpot(roundPoint(centre), taken, gap),
+    at: at ? roundPoint(at) : clearSpot(roundPoint(centre), taken, own),
     fromId: null,
     toId: null,
     plan: [],

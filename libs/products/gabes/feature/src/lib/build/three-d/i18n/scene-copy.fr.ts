@@ -23,7 +23,7 @@ export const SCENE_FR: SceneCopy = {
   },
   park: {
     title: 'Le parc en 3D',
-    lead: 'Tout ce qui est sur le plan du site, en volume : palmiers, tours, lignes, bâtiments, clôtures, murs d’escalade et terrains de paintball. Glissez de nouveaux éléments au sol et déplacez ce qui tient seul.',
+    lead: 'Tout ce qui est sur le plan du site, en volume : palmiers, tours, lignes, bâtiments, clôtures, murs d’escalade, terrains de paintball et maisons. Glissez de nouveaux éléments au sol et déplacez ce qui tient seul.',
     note: 'Une image pour préparer, pas un relevé. Les hauteurs pas encore mesurées prennent des valeurs simples : palmiers 9 m, plateformes de tour 4 m.',
     groups: {
       palm: 'Palmiers',
@@ -340,6 +340,9 @@ export const SCENE_FR: SceneCopy = {
     untitled: 'Maison',
     readOnly: 'Vous pouvez regarder ; seul le propriétaire modifie la maison.',
     size: (w: string, l: string) => `Terrain ${w} × ${l} m`,
+    kinds: {
+      slot: 'Fenêtre haute',
+    },
     tabs: {
       piece: 'Mur',
       field: 'Maison',
@@ -387,6 +390,8 @@ export const SCENE_FR: SceneCopy = {
     nothing:
       'Touchez un mur dans la vue 3D pour le modifier, ou glissez-en un depuis la barre.',
     tooMany: (n: number) => `Une maison contient au plus ${n} pièces.`,
+    allClear:
+      'Rien à signaler : chaque mur haut est contreventé, et il y a une entrée.',
     checksNote:
       'À titre indicatif, à revoir avec le constructeur avant de bâtir.',
     listNote:

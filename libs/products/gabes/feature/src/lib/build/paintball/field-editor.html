@@ -485,6 +485,9 @@
           }
           @case ('checks') {
             <p class="muted">{{ p.checksNote }}</p>
+            @if (checks().length === 0) {
+              <p>{{ si.s().house.allClear }}</p>
+            }
             <ul class="check-list">
               @for (c of checks(); track c.id) {
                 <li [attr.data-level]="c.level">

@@ -155,6 +155,7 @@ export class FieldEditor {
       untitled: h.untitled,
       readOnly: h.readOnly,
       tabs: h.tabs,
+      kinds: { ...s.pb.kinds, ...h.kinds },
       field: { ...s.pb.field, ...h.field },
       checks: { ...s.pb.checks, ...h.checks },
       nothing: h.nothing,
@@ -242,7 +243,7 @@ export class FieldEditor {
   });
 
   protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     const n = this.checks().filter(
       (c) => c.level === 'bad' || c.level === 'warn',
     ).length;
@@ -254,7 +255,7 @@ export class FieldEditor {
   });
 
   protected readonly trayGroups = computed<readonly TrayGroup[]>(() => {
-    const g = this.si.s().pb.groups;
+    const g = this.copy().groups;
     // A house is built of walls: no bunkers or team pieces.
     if (this.house()) {
       return [
@@ -270,7 +271,7 @@ export class FieldEditor {
     ];
   });
   protected readonly trayItems = computed<readonly TrayItem[]>(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     const house = this.house();
     const kinds = house ? WALL_KINDS : [...WALL_KINDS, ...PROP_KINDS];
     const pieces: TrayItem[] = kinds.map((k) => ({
@@ -289,11 +290,11 @@ export class FieldEditor {
   });
 
   protected readonly styleOptions = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return FIELD_STYLES.map((value) => ({ value, label: p.styles[value] }));
   });
   protected readonly teamOptions = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return (['a', 'b'] as const).map((value) => ({
       value,
       label: p.teams[value],
@@ -302,7 +303,7 @@ export class FieldEditor {
 
   /** Both teams' pieces, then the rest, for the list under the view. */
   protected readonly pieceList = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return (this.draft()?.pieces ?? []).map((piece, i) => ({
       piece,
       label: `${i + 1}. ${p.kinds[piece.kind]}${piece.team ? ` (${p.teams[piece.team]})` : ''}`,
@@ -426,7 +427,7 @@ export class FieldEditor {
   private add(id: string, at: PlanPoint, snap = true): void {
     const d = this.draft();
     if (!d || !this.canEdit()) return;
-    const p = this.si.s().pb;
+    const p = this.copy();
     if (d.pieces.length >= FIELD_MAX_PIECES) {
       this.message.set(this.copy().tooMany(FIELD_MAX_PIECES));
       return;
@@ -475,7 +476,7 @@ export class FieldEditor {
     const r = movePiece(d, ev.id, ev.at);
     this.change(r.field);
     this.selectedId.set(ev.id);
-    const p = this.si.s().pb;
+    const p = this.copy();
     if (r.joined) this.message.set(p.joined);
     else if (r.butts) this.message.set(p.butted);
   }
@@ -615,7 +616,7 @@ export class FieldEditor {
     const s = this.selected();
     if (!d || !s) return;
     this.change(unlinkPiece(d, s.id));
-    this.message.set(this.si.s().pb.unlinked);
+    this.message.set(this.copy().unlinked);
   }
 
   protected extend(end: WallEndName, turn: ExtendTurn): void {
@@ -626,7 +627,7 @@ export class FieldEditor {
     if (!r) return;
     this.change(r.field);
     this.selectedId.set(r.piece.id);
-    const p = this.si.s().pb;
+    const p = this.copy();
     this.message.set(p.extended(p.kinds[r.piece.kind]));
   }
 
@@ -637,7 +638,7 @@ export class FieldEditor {
     const r = duplicatePiece(d, s.id);
     this.change(r.field);
     this.selectedId.set(r.ids[0] ?? s.id);
-    this.message.set(this.si.s().pb.duplicated);
+    this.message.set(this.copy().duplicated);
   }
 
   protected remove(): void {
@@ -646,7 +647,7 @@ export class FieldEditor {
     if (!d || !s) return;
     this.change(removePiece(d, s.id));
     this.selectedId.set(null);
-    const p = this.si.s().pb;
+    const p = this.copy();
     this.message.set(p.removed(p.kinds[s.kind]));
   }
 

@@ -11,6 +11,7 @@ import {
   layoutOf,
   movePiece,
   newHouse,
+  newPaintballField,
   newPiece,
   normalizeField,
   type PaintballField,
@@ -150,5 +151,14 @@ describe('a house from the wall kit', () => {
     expect(fieldOutline(layoutOf(e), e.at!)).toHaveLength(4);
     const model = parkModel([], [e as CourseElement]);
     expect(model.items[0]).toMatchObject({ type: 'field', kind: 'house' });
+  });
+
+  it('lands a new house clear of a paintball field’s whole outline', () => {
+    const field = newPaintballField('f1', [], [], 'village', { x: 0, y: 0 });
+    const h = newHouse('h1', [field], [], 'house-cabin');
+    // The village is 40 × 60 m with 3 m round it: well past its corner.
+    expect(Math.hypot(h.at!.x, h.at!.y)).toBeGreaterThan(
+      Math.hypot(23, 33) + Math.hypot(6, 5),
+    );
   });
 });
