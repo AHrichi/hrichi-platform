@@ -27,8 +27,10 @@ import {
   type FieldPiece,
   type FenceItem,
   houseRoof,
+  isDoorway,
   isWall,
   type LineItem,
+  type Opening,
   type PaintballField,
   type PalmItem,
   type SpotItem,
@@ -36,6 +38,7 @@ import {
   type WallItem,
   wallsBox,
 } from '@ah/products/gabes/domain/scene';
+import { SIZE_DEFAULTS } from '@ah/products/gabes/domain';
 
 /**
  * The park's things as 3D shapes (ADR-0037, 3D addendum): simple, solid
@@ -332,7 +335,15 @@ function building(
   roof.rotation.y = Math.PI / 2;
   roof.position.set(-(w + 0.4) / 2, h, 0);
   g.add(roof);
-  g.add(at(kit.box(0.9, 2, 0.05, 'door'), 0, 1, d / 2 + 0.02));
+  const doorH = Math.min(2, h - 0.25);
+  g.add(
+    at(
+      kit.box(Math.min(0.9, w - 0.4), doorH, 0.05, 'door'),
+      0,
+      doorH / 2,
+      d / 2 + 0.02,
+    ),
+  );
   return g;
 }
 
@@ -451,29 +462,66 @@ export function spotShape(
       break;
     }
     case 'main-gate': {
-      g.add(at(kit.box(0.5, 3.2, 0.5, 'concrete'), -2.2, 1.6, 0));
-      g.add(at(kit.box(0.5, 3.2, 0.5, 'concrete'), 2.2, 1.6, 0));
-      g.add(at(kit.box(5, 0.7, 0.3, 'wood'), 0, 3.4, 0));
-      g.add(at(kit.box(1.9, 1.6, 0.05, 'darkWood'), -1.05, 0.9, 0));
-      g.add(at(kit.box(1.9, 1.6, 0.05, 'darkWood'), 1.05, 0.9, 0));
+      const { widthM: w, heightM: h } = s.size ?? MAIN_GATE;
+      const post = 0.5;
+      const leaf = Math.max(0.3, (w - 2 * post) / 2 - 0.05);
+      const x = w / 2 - post / 2;
+      g.add(at(kit.box(post, h, post, 'concrete'), -x, h / 2, 0));
+      g.add(at(kit.box(post, h, post, 'concrete'), x, h / 2, 0));
+      g.add(at(kit.box(w, 0.7, 0.3, 'wood'), 0, h + 0.2, 0));
+      const lh = Math.min(1.6, h - 0.4);
+      g.add(
+        at(
+          kit.box(leaf, lh, 0.05, 'darkWood'),
+          -leaf / 2 - 0.05,
+          0.1 + lh / 2,
+          0,
+        ),
+      );
+      g.add(
+        at(
+          kit.box(leaf, lh, 0.05, 'darkWood'),
+          leaf / 2 + 0.05,
+          0.1 + lh / 2,
+          0,
+        ),
+      );
       break;
     }
     case 'side-gate': {
-      g.add(at(kit.box(0.12, 1.6, 0.12, 'darkWood'), -0.6, 0.8, 0));
-      g.add(at(kit.box(0.12, 1.6, 0.12, 'darkWood'), 0.6, 0.8, 0));
-      g.add(at(kit.box(1.1, 1.2, 0.04, 'wood'), 0, 0.75, 0));
+      const { widthM: w, heightM: h } = s.size ?? SIDE_GATE;
+      g.add(at(kit.box(0.12, h, 0.12, 'darkWood'), -w / 2, h / 2, 0));
+      g.add(at(kit.box(0.12, h, 0.12, 'darkWood'), w / 2, h / 2, 0));
+      const lh = Math.max(0.5, h - 0.4);
+      g.add(
+        at(
+          kit.box(Math.max(0.2, w - 0.1), lh, 0.04, 'wood'),
+          0,
+          0.15 + lh / 2,
+          0,
+        ),
+      );
       break;
     }
     case 'toilet':
-      g.add(building(kit, 2.6, 2.4, 1.8, 0.7));
-      break;
     case 'kitchen':
-      g.add(building(kit, 4, 2.8, 3, 0.9));
-      g.add(at(kit.box(1.6, 0.8, 0.05, 'darkWood'), 1, 1.6, 1.53));
+    case 'meeting-room': {
+      const z = s.size ?? BUILDINGS[s.kind];
+      // The roof's rise grows with the span it covers.
+      g.add(building(kit, z.widthM, z.heightM, z.depthM, z.depthM * 0.35));
+      if (s.kind === 'kitchen' && z.widthM >= 2.4) {
+        // A serving hatch beside the door.
+        g.add(
+          at(
+            kit.box(Math.min(1.6, z.widthM / 2 - 0.7), 0.8, 0.05, 'darkWood'),
+            z.widthM / 4 + 0.25,
+            Math.min(1.6, z.heightM - 0.9),
+            z.depthM / 2 + 0.03,
+          ),
+        );
+      }
       break;
-    case 'meeting-room':
-      g.add(building(kit, 6, 3, 4.5, 1.3));
-      break;
+    }
     default: {
       // Anything else: a marker post with a star on top.
       g.add(at(kit.box(0.1, 1.6, 0.1, 'darkWood'), 0, 0.8, 0));
@@ -487,8 +535,18 @@ export function spotShape(
       );
     }
   }
+  // Which way it faces: its front (its door) is +z, towards the south.
+  if (s.turnDeg) g.rotation.y = (s.turnDeg * Math.PI) / 180;
   return g;
 }
+
+const MAIN_GATE = SIZE_DEFAULTS['main-gate'];
+const SIDE_GATE = SIZE_DEFAULTS['side-gate'];
+const BUILDINGS = {
+  toilet: SIZE_DEFAULTS.toilet,
+  kitchen: SIZE_DEFAULTS.kitchen,
+  'meeting-room': SIZE_DEFAULTS['meeting-room'],
+} as const;
 
 // ------------------------------------------------------------ lines --
 
@@ -818,7 +876,12 @@ export function houseRoofShape(
 }
 
 /** One wall's solid parts round its holes, along x, y up, z through it. */
-function wallParts(kit: MeshKit, p: FieldPiece, g: Group): void {
+function wallParts(
+  kit: MeshKit,
+  p: FieldPiece,
+  g: Group,
+  doors: boolean,
+): void {
   const mat = kit.m(p.material);
   const L = p.lengthM;
   const H = p.heightM;
@@ -848,6 +911,7 @@ function wallParts(kit: MeshKit, p: FieldPiece, g: Group): void {
       sill.position.set((x0 + x1) / 2, o.sillM - t / 2, 0);
       g.add(sill);
     }
+    if (doors && isDoorway(o)) g.add(doorLeaf(kit, o, x0, x1, D));
     cursor = x1;
   }
   block(cursor, L / 2, 0, H);
@@ -928,10 +992,43 @@ function lookout(kit: MeshKit, p: FieldPiece, g: Group): void {
 }
 
 /** A piece on the field: built along x, then turned and placed. */
-export function pieceShape(kit: MeshKit, p: FieldPiece): Object3D {
+/**
+ * A door standing ajar in its doorway, hung from its hinge side and open
+ * towards the face it swings to, so which way it opens can be seen. The
+ * wall's front is its +z face; its start is its -x end.
+ */
+function doorLeaf(
+  kit: MeshKit,
+  o: Opening,
+  x0: number,
+  x1: number,
+  depth: number,
+): Group {
+  const w = Math.max(0.1, x1 - x0 - 0.02);
+  const h = Math.max(0.1, o.heightM - 0.02);
+  const fromStart = o.hinge !== 'end';
+  const sx = fromStart ? 1 : -1;
+  const sz = o.swing === 'front' ? 1 : -1;
+  const pivot = new Group();
+  pivot.position.set(fromStart ? x0 : x1, 0, (sz * depth) / 2);
+  const leaf = kit.box(w, h, 0.04, 'door');
+  leaf.position.set((sx * w) / 2, h / 2 + 0.01, sz * 0.02);
+  pivot.add(leaf);
+  pivot.rotation.y = -sx * sz * DOOR_AJAR;
+  return pivot;
+}
+
+/** How far a drawn door stands open. */
+const DOOR_AJAR = (70 * Math.PI) / 180;
+
+export function pieceShape(
+  kit: MeshKit,
+  p: FieldPiece,
+  doors = false,
+): Object3D {
   const g = new Group();
   if (isWall(p.kind)) {
-    wallParts(kit, p, g);
+    wallParts(kit, p, g, doors);
   } else {
     switch (p.kind) {
       case 'barrels':
@@ -1102,7 +1199,7 @@ export function fieldShape(kit: MeshKit, item: FieldItem): Object3D {
   const g = new Group();
   g.add(fieldGround(kit, item.field));
   for (const p of item.field.pieces) {
-    g.add(placePiece(pieceShape(kit, p), p));
+    g.add(placePiece(pieceShape(kit, p, item.field.use === 'house'), p));
   }
   const roof = houseRoofShape(kit, item.field);
   if (roof) g.add(roof);

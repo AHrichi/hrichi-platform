@@ -3,7 +3,7 @@ import type { SceneCopy } from './scene-copy.en';
 export const SCENE_FR: SceneCopy = {
   view: {
     label: 'Vue 3D',
-    help: 'Glissez un endroit vide pour tourner la vue, glissez une pièce pour la déplacer, pincez ou faites défiler pour zoomer, deux doigts ou le bouton droit pour faire glisser.',
+    help: 'Touchez une pièce pour la choisir, puis glissez-la pour la déplacer. Glisser ailleurs tourne la vue : regarder autour ne déplace jamais rien. Pincez ou faites défiler pour zoomer, deux doigts ou le bouton droit pour faire glisser.',
     loading: 'Ouverture de la vue 3D…',
     off: 'Cet appareil ne peut pas afficher la 3D (WebGL 2 est coupé ou absent). Tout reste possible depuis les listes de cette page.',
     failed:
@@ -17,9 +17,16 @@ export const SCENE_FR: SceneCopy = {
     turnLeft: 'Tourner la vue à gauche',
     turnRight: 'Tourner la vue à droite',
     views: 'Vue',
-    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève.',
+    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève, Ctrl+Z annule et Ctrl+Y rétablit.',
     tray: 'Glissez sur la vue 3D, ou touchez pour l’ajouter au milieu de la vue.',
     dragging: (name: string) => `Déposez ${name} au sol`,
+    history: 'Annuler et rétablir',
+    undo: 'Annuler',
+    redo: 'Rétablir',
+    undoWhat: (what: string) => `Annuler : ${what}`,
+    redoWhat: (what: string) => `Rétablir : ${what}`,
+    undone: (what: string) => (what ? `Annulé : ${what}` : 'Annulé.'),
+    redone: (what: string) => (what ? `Rétabli : ${what}` : 'Rétabli.'),
   },
   park: {
     title: 'Le parc en 3D',
@@ -52,8 +59,11 @@ export const SCENE_FR: SceneCopy = {
     remove: 'Supprimer',
     removed: (code: string) => `${code} supprimé.`,
     handedOver: 'Remis à l’exploitation : il ne se supprime pas ici.',
-    undo: 'Annuler',
-    turnField: 'Tourner de 15°',
+    turned: (code: string) => `${code} tourné.`,
+    resized: (code: string) => `${code} redimensionné.`,
+    facing: (deg: string) => `Orientation : ${deg}°`,
+    size: 'Taille',
+    depth: 'Profondeur',
     fixed: 'Il suit ce à quoi il est accroché : déplacez plutôt celui-ci.',
     empty:
       'Rien sur le plan pour l’instant. Glissez un palmier, une tour ou un terrain de paintball au sol pour commencer.',
@@ -181,6 +191,16 @@ export const SCENE_FR: SceneCopy = {
     turnLeft: 'Tourner de 15° à gauche',
     turnRight: 'Tourner de 15° à droite',
     quarter: 'Quart de tour',
+    aboutTurn: 'Demi-tour',
+    door: {
+      label: 'Porte',
+      hingeStart: 'Gonds à l’extrémité proche',
+      hingeEnd: 'Gonds à l’extrémité éloignée',
+      opensFront: 's’ouvre vers l’avant',
+      opensBack: 's’ouvre vers l’arrière',
+      flipHinge: 'Gonds de l’autre côté',
+      flipSwing: 'Ouvrir dans l’autre sens',
+    },
     move: 'Déplacer de 10 cm',
     moves: {
       left: 'Vers la gauche',
