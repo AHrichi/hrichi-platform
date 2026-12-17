@@ -98,7 +98,15 @@ export const BUILD_FR: BuildCopy = {
     nothing: 'Rien ne vous attend.',
     drafts: (count: string) =>
       `${count} guides de sécurité à lire et approuver.`,
+    tilesLabel: 'Toutes les parties du chantier',
     facts: {
+      plan: 'Palmiers, jeux et site, à l’échelle',
+      tests: 'Coulages, tension des câbles, contrôles',
+      diary: 'Une page par jour : équipe, météo, notes',
+      howto: 'Vidéos et modes d’emploi',
+      knots: 'Nœuds, poulies, matériel et confusions',
+      walls: (count: string) => `${count} murs d’escalade`,
+      signs: 'Panneaux à dessiner et imprimer',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `${count} palmiers, ${closed} non vérifiés`,
@@ -2027,7 +2035,7 @@ export const BUILD_FR: BuildCopy = {
     openElements: 'Ouvrir dans Éléments',
     designWall: 'Dessiner ce mur',
     wallOnTower:
-      'Sur sa tour : il bouge avec elle. Changez son emplacement dans le dessin du mur.',
+      'Sur sa tour : il bouge avec elle. Glissez-le sur une autre tour, ou ailleurs pour qu’il tienne seul.',
     wallOnItsOwn: 'Tient seul : faites-le glisser jusqu’à sa place.',
     toCable: 'Ouvrir dans le calcul du câble',
     sightFrom: 'Placer en visant',
@@ -2040,6 +2048,11 @@ export const BUILD_FR: BuildCopy = {
     created: (code: string) =>
       `${code} ajouté au plan. Nommez-le sous Éléments.`,
     moved: 'Déplacé.',
+    onTowerNow: (code: string) => `Fixé à ${code} : il bouge avec.`,
+    onPalmNow: (code: string) => `Sur ${code} maintenant.`,
+    standsFree: 'Il tient seul maintenant.',
+    needsPalm: 'Une plateforme entoure un palmier : déposez-la sur l’un d’eux.',
+    manyPalms: 'Il est fixé à plusieurs palmiers : changez-les dans Éléments.',
     scale:
       'Les distances sont une esquisse (GPS, visées, glisser) : mesurez au ruban tout ce qui compte.',
     status: {
@@ -2451,6 +2464,7 @@ export const BUILD_FR: BuildCopy = {
       haul: 'Poulies et mouflages',
       wear: 'Comment le porter',
       tools: 'Matériel et appareils',
+      mixups: 'À ne pas confondre',
     },
     count: (n: number) => (n === 1 ? '1 fiche' : `${n} fiches`),
     approved: (n: number, total: number) =>
@@ -2468,6 +2482,13 @@ export const BUILD_FR: BuildCopy = {
       item: 'Le matériel',
     },
     check: 'À vérifier avant de s’y fier',
+    compare: 'Côte à côte',
+    compareLead: 'Ils se ressemblent : voici comment les distinguer.',
+    tell: 'Comment le reconnaître',
+    useFor: 'À utiliser pour',
+    itsLimit: 'Sa limite',
+    limits: 'Limites',
+    limitsLead: 'Ce qu’il ne peut pas faire, ou là où il cesse d’être sûr.',
     never: 'Jamais',
     videos: 'Vidéos',
     general: 'Les cordes en général',

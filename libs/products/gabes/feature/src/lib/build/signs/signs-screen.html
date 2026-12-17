@@ -100,48 +100,53 @@
   aria-labelledby="signs-start"
   data-tour="signs-templates"
 >
-  <h2 id="signs-start">{{ l.start }}</h2>
-  <div class="filters">
-    <div class="chips" role="group" [attr.aria-label]="l.start">
-      @for (g of groups; track g) {
-        <button
-          type="button"
-          class="chip"
-          [attr.aria-pressed]="group() === g"
-          (click)="group.set(g)"
-        >
-          {{ l.groups[g] }} <span class="count">{{ count(g) }}</span>
-        </button>
-      }
+  <ah-fold-section
+    [heading]="l.start"
+    key="gabes-signs-1"
+    headingId="signs-start"
+  >
+    <div class="filters">
+      <div class="chips" role="group" [attr.aria-label]="l.start">
+        @for (g of groups; track g) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="group() === g"
+            (click)="group.set(g)"
+          >
+            {{ l.groups[g] }} <span class="count">{{ count(g) }}</span>
+          </button>
+        }
+      </div>
+      <label class="search">
+        <span class="visually-hidden">{{ l.search }}</span>
+        <input
+          type="search"
+          [placeholder]="l.search"
+          [attr.aria-label]="l.search"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </label>
     </div>
-    <label class="search">
-      <span class="visually-hidden">{{ l.search }}</span>
-      <input
-        type="search"
-        [placeholder]="l.search"
-        [attr.aria-label]="l.search"
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-      />
-    </label>
-  </div>
-  @if (shown().length === 0) {
-    <p class="empty">{{ l.noMatch }}</p>
-  }
-  <ul class="gallery">
-    @for (s of shown(); track s.entry.key) {
-      <li>
-        <a
-          class="template"
-          [routerLink]="entryLink(s.entry)"
-          [queryParams]="entryQuery(s.entry)"
-          [attr.data-type]="s.entry.template.type"
-        >
-          <ga-sign-thumb [design]="s.design" />
-          <span class="name">{{ s.design.name }}</span>
-          <span class="meta">{{ t.types[s.entry.template.type].name }}</span>
-        </a>
-      </li>
+    @if (shown().length === 0) {
+      <p class="empty">{{ l.noMatch }}</p>
     }
-  </ul>
+    <ul class="gallery">
+      @for (s of shown(); track s.entry.key) {
+        <li>
+          <a
+            class="template"
+            [routerLink]="entryLink(s.entry)"
+            [queryParams]="entryQuery(s.entry)"
+            [attr.data-type]="s.entry.template.type"
+          >
+            <ga-sign-thumb [design]="s.design" />
+            <span class="name">{{ s.design.name }}</span>
+            <span class="meta">{{ t.types[s.entry.template.type].name }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </ah-fold-section>
 </section>

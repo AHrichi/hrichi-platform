@@ -121,7 +121,7 @@
                 [attr.aria-label]="
                   game.element.code + ', ' + kindName(game.element.kind)
                 "
-                (pointerdown)="itemDown($event, ref, !!game.at)"
+                (pointerdown)="itemDown($event, ref, true, s)"
                 (keydown.enter)="select(ref)"
               >
                 <rect

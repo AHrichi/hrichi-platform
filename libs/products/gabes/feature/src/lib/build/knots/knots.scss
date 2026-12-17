@@ -46,6 +46,13 @@
   gap: var(--space-3);
   align-items: start;
 
+  .thumb {
+    inline-size: 5.5rem;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+
   img {
     inline-size: 5.5rem;
     block-size: 5.5rem;
@@ -112,4 +119,92 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+// A mix-up card: each look-alike with its drawing, how to tell it, what it
+// is for and its limit.
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+  }
+
+  ga-gear-sketch {
+    inline-size: 6rem;
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+  }
+
+  h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-400);
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  dd {
+    margin: 0 0 var(--space-2);
+  }
+
+  .limit {
+    padding-inline-start: var(--space-2);
+    border-inline-start: 3px solid var(--color-warning-default);
+  }
+}
+
+// Numbered steps, each in its own box.
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  > li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: 50%;
+      background: var(--color-accent-solid);
+      color: var(--color-accent-on-solid);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
 }

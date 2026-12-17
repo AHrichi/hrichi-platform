@@ -42,58 +42,68 @@
   }
 
   <section aria-labelledby="park-week">
-    <h2 id="park-week">{{ p.week }}</h2>
-    @if (info.week.length === 0) {
-      <p class="meta">{{ p.noHours }}</p>
-    } @else {
-      <dl class="week">
-        @for (w of weekdays; track w) {
-          <div>
-            <dt>{{ i18n.weekday(w) }}</dt>
-            <dd>
-              @let ps = weekdayPeriods(w);
-              {{ ps.length > 0 ? periods(ps) : p.closed }}
-            </dd>
-          </div>
-        }
-      </dl>
-    }
-    @if (upcoming().length > 0) {
-      <h3>{{ p.exceptions }}</h3>
-      <ul class="exceptions">
-        @for (x of upcoming(); track x.day) {
-          <li>
-            <strong>{{ i18n.day(x.day) }}</strong>
-            · {{ exceptionHours(x) }}
-            @if (x.note; as note) {
-              <span class="meta"> · {{ note[lang] }}</span>
-            }
-          </li>
-        }
-      </ul>
-    }
+    <ah-fold-section
+      [heading]="p.week"
+      key="gabes-park-info-1"
+      headingId="park-week"
+    >
+      @if (info.week.length === 0) {
+        <p class="meta">{{ p.noHours }}</p>
+      } @else {
+        <dl class="week">
+          @for (w of weekdays; track w) {
+            <div>
+              <dt>{{ i18n.weekday(w) }}</dt>
+              <dd>
+                @let ps = weekdayPeriods(w);
+                {{ ps.length > 0 ? periods(ps) : p.closed }}
+              </dd>
+            </div>
+          }
+        </dl>
+      }
+      @if (upcoming().length > 0) {
+        <h3>{{ p.exceptions }}</h3>
+        <ul class="exceptions">
+          @for (x of upcoming(); track x.day) {
+            <li>
+              <strong>{{ i18n.day(x.day) }}</strong>
+              · {{ exceptionHours(x) }}
+              @if (x.note; as note) {
+                <span class="meta"> · {{ note[lang] }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </ah-fold-section>
   </section>
 
   <section aria-labelledby="park-prices">
-    <h2 id="park-prices">{{ p.prices }}</h2>
-    @if (info.prices.length === 0) {
-      <p class="meta">{{ p.noPrices }}</p>
-    }
-    <div class="groups">
-      @for (g of priceGroups(); track g.key) {
-        <div class="group">
-          <h3>{{ g.name }}</h3>
-          <dl class="prices">
-            @for (price of g.prices; track price.id) {
-              <div>
-                <dt>{{ price.name[lang] }}</dt>
-                <dd>{{ i18n.money(price.amountMillimes) }}</dd>
-              </div>
-            }
-          </dl>
-        </div>
+    <ah-fold-section
+      [heading]="p.prices"
+      key="gabes-park-info-2"
+      headingId="park-prices"
+    >
+      @if (info.prices.length === 0) {
+        <p class="meta">{{ p.noPrices }}</p>
       }
-    </div>
+      <div class="groups">
+        @for (g of priceGroups(); track g.key) {
+          <div class="group">
+            <h3>{{ g.name }}</h3>
+            <dl class="prices">
+              @for (price of g.prices; track price.id) {
+                <div>
+                  <dt>{{ price.name[lang] }}</dt>
+                  <dd>{{ i18n.money(price.amountMillimes) }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+      </div>
+    </ah-fold-section>
   </section>
 
   @for (k of textKeys; track k) {

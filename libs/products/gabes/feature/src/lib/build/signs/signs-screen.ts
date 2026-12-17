@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import type { ElementKind, Lang } from '@ah/products/gabes/domain';
 import type { SignDesign } from '@ah/products/gabes/domain/signs';
 import { ParkBoard } from '../../board/park-board';
@@ -32,7 +32,7 @@ const BUILD = { ar: BUILD_AR, fr: BUILD_FR, en: BUILD_EN } as const;
  */
 @Component({
   selector: 'ga-signs-screen',
-  imports: [AhButton, RouterLink, SignThumb],
+  imports: [AhFoldSection, AhButton, RouterLink, SignThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './signs-screen.html',
   styleUrls: ['../build.scss', './signs-screen.scss'],

@@ -20,7 +20,7 @@ import {
   usageLevel,
   worstLevel,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
+import { AhBadge, AhButton, type BadgeVariant, AhFoldSection } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { BUILD } from '../park/build-stamp';
 import { CheckSync } from '../park/check-sync';
@@ -47,7 +47,7 @@ const VARIANT: Record<HealthLevel, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-health-screen',
-  imports: [AhBadge, AhButton],
+  imports: [AhFoldSection, AhBadge, AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './health-screen.html',
   styleUrls: ['../inputs/inputs.scss', './health-screen.scss'],

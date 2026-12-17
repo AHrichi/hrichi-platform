@@ -22,7 +22,7 @@ import {
   parsePullSteps,
   testsOf,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { AdvicePanel } from '../advice/advice-panel';
 import { BuildI18n } from '../build-i18n';
@@ -57,6 +57,7 @@ interface TestDraft {
 @Component({
   selector: 'ga-palm-screen',
   imports: [
+    AhFoldSection,
     AdvicePanel,
     AhBadge,
     AhButton,

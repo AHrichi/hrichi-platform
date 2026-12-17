@@ -22,7 +22,7 @@ import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
 import { BuildIcon, type BuildIconName } from './shared/build-icon';
 
-type NavKey =
+export type NavKey =
   | 'home'
   | 'guide'
   | 'library'
@@ -41,7 +41,7 @@ type NavKey =
   | 'walls'
   | 'signs';
 
-interface NavItem {
+export interface NavItem {
   readonly key: NavKey;
   readonly path: string;
   readonly icon: BuildIconName;
@@ -54,14 +54,14 @@ const item = (key: NavKey, icon: BuildIconName = key as BuildIconName) => ({
 });
 
 /** On a phone: these five in the bottom bar, the rest under "More". */
-const PRIMARY: readonly NavItem[] = [
+export const PRIMARY: readonly NavItem[] = [
   item('home'),
   item('plan'),
   item('palms'),
   item('calc'),
   item('measure'),
 ];
-const SECONDARY: readonly NavItem[] = [
+export const SECONDARY: readonly NavItem[] = [
   item('guide'),
   item('elements'),
   item('diary'),
@@ -81,6 +81,27 @@ const SECONDARY: readonly NavItem[] = [
  * side; on a phone, a bar at the bottom within reach of a thumb, and the rest
  * under "More". The account (who is signed in, sign-out) lives here too.
  */
+/** The side menu, in the order of the work. */
+export const SIDE_MENU: readonly NavItem[] = [
+  item('home'),
+  item('guide'),
+  item('plan'),
+  item('elements'),
+  item('palms'),
+  item('calc'),
+  item('measure'),
+  item('tests'),
+  item('diary'),
+  item('stock'),
+  item('library'),
+  item('weather'),
+  item('safety'),
+  item('howto'),
+  item('knots'),
+  item('walls'),
+  item('signs'),
+];
+
 @Component({
   selector: 'ga-build-layout',
   imports: [
@@ -100,25 +121,7 @@ export class BuildLayout {
   protected readonly session = inject(ParkSession);
   private readonly router = inject(Router);
 
-  /** The side menu, in the order of the work. */
-  protected readonly all: readonly NavItem[] = [
-    item('home'),
-    item('guide'),
-    item('plan'),
-    item('elements'),
-    item('palms'),
-    item('calc'),
-    item('measure'),
-    item('tests'),
-    item('diary'),
-    item('stock'),
-    item('library'),
-    item('weather'),
-    item('safety'),
-    item('knots'),
-    item('walls'),
-    item('signs'),
-  ];
+  protected readonly all = SIDE_MENU;
   protected readonly primary = PRIMARY;
   protected readonly secondary = SECONDARY;
   protected readonly moreOpen = signal(false);

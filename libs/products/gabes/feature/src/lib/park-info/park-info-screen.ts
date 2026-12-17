@@ -19,7 +19,7 @@ import {
   upcomingExceptions,
   WEEKDAYS,
 } from '@ah/products/gabes/domain';
-import { AhBadge } from '@ah/ui';
+import { AhBadge, AhFoldSection } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { ParkSession } from '../park/park-session';
@@ -39,7 +39,7 @@ interface PriceGroup {
  */
 @Component({
   selector: 'ga-park-info-screen',
-  imports: [AhBadge, RouterLink],
+  imports: [AhFoldSection, AhBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './park-info-screen.html',
   styleUrls: ['../inputs/inputs.scss', './park-info-screen.scss'],

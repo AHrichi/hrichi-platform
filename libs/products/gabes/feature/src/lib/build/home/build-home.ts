@@ -16,8 +16,9 @@ import {
   elementInspectionStatus,
   poursDue,
 } from '@ah/products/gabes/domain';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
+import type { NavKey } from '../build-layout';
 import { BuildStore } from '../build-store';
 import { BuildIcon } from '../shared/build-icon';
 import {
@@ -31,9 +32,28 @@ import {
  * The build's overview: is this phone ready to work with no signal, what
  * is waiting to be sent, what needs attention, and the way into each part.
  */
+/** One tile per part of the work, in its order (the guide has its card). */
+export const HOME_TILES = [
+  'plan',
+  'elements',
+  'palms',
+  'calc',
+  'measure',
+  'tests',
+  'diary',
+  'stock',
+  'library',
+  'weather',
+  'safety',
+  'howto',
+  'knots',
+  'walls',
+  'signs',
+] as const satisfies readonly NavKey[];
+
 @Component({
   selector: 'ga-build-home',
-  imports: [AhButton, BuildIcon, RouterLink],
+  imports: [AhFoldSection, AhButton, BuildIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-home.html',
   styleUrls: ['../build.scss', './build-home.scss'],
@@ -66,6 +86,10 @@ export class BuildHome {
 
   protected readonly progress = computed(() => progress(this.store.elements()));
   protected readonly total = computed(() => this.store.elements().length);
+  protected readonly walls = computed(
+    () =>
+      this.store.elements().filter((e) => e.kind === 'climbing-wall').length,
+  );
   private readonly inspectionViews = computed(() => {
     const now = new Date();
     const all = this.store.inspections();
@@ -106,19 +130,24 @@ export class BuildHome {
   protected readonly tiles = computed(() => {
     const f = this.i18n.t().home.facts;
     const n = (v: number) => this.i18n.n(v, 0);
-    return [
-      { key: 'elements', fact: f.elements(n(this.total())) },
-      {
-        key: 'palms',
-        fact: f.palms(n(this.store.palms().length), n(this.palmsClosed())),
-      },
-      { key: 'calc', fact: f.calc },
-      { key: 'measure', fact: f.measure },
-      { key: 'stock', fact: f.stock(n(this.store.shopping().length)) },
-      { key: 'library', fact: f.library(n(this.store.items().length)) },
-      { key: 'weather', fact: f.weather },
-      { key: 'safety', fact: f.safety(n(this.drafts())) },
-    ] as const;
+    const facts: Record<(typeof HOME_TILES)[number], string> = {
+      plan: f.plan,
+      elements: f.elements(n(this.total())),
+      palms: f.palms(n(this.store.palms().length), n(this.palmsClosed())),
+      calc: f.calc,
+      measure: f.measure,
+      tests: f.tests,
+      diary: f.diary,
+      stock: f.stock(n(this.store.shopping().length)),
+      library: f.library(n(this.store.items().length)),
+      weather: f.weather,
+      safety: f.safety(n(this.drafts())),
+      howto: f.howto,
+      knots: f.knots,
+      walls: f.walls(n(this.walls())),
+      signs: f.signs,
+    };
+    return HOME_TILES.map((key) => ({ key, fact: facts[key] }));
   });
 
   constructor() {

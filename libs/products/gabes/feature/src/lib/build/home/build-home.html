@@ -58,89 +58,98 @@
   store.rejected() > 0
 ) {
   <section aria-labelledby="attention-title">
-    <h2 id="attention-title">{{ h.attention }}</h2>
-    <ul class="todo">
-      @if (closedElements() > 0) {
-        <li>
-          <a routerLink="/build/elements" data-tone="danger">
-            <ga-icon name="elements" />
-            <span>{{ h.elementsClosed(i18n.n(closedElements(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (upkeepSoon() > 0) {
-        <li>
-          <a routerLink="/build/elements" data-tone="warning">
-            <ga-icon name="elements" />
-            <span>{{ h.upkeepSoon(i18n.n(upkeepSoon(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (store.conflicts().length > 0) {
-        <li>
-          <a routerLink="/build/diary" data-tone="warning">
-            <ga-icon name="sync" />
-            <span>{{ h.conflicts(i18n.n(store.conflicts().length, 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (poursDue() > 0) {
-        <li>
-          <a
-            routerLink="/build/tests"
-            [queryParams]="{ tab: 'pours' }"
-            data-tone="warning"
-          >
-            <ga-icon name="tests" />
-            <span>{{ h.poursDue(i18n.n(poursDue(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (inspectToday() > 0) {
-        <li>
-          <a routerLink="/build/elements" data-tone="warning">
-            <ga-icon name="elements" />
-            <span>{{ h.inspectToday(i18n.n(inspectToday(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (palmsClosed() > 0) {
-        <li>
-          <a routerLink="/build/palms" data-tone="danger">
-            <ga-icon name="palms" />
-            <span>{{ h.palmsClosed(i18n.n(palmsClosed(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (store.shopping().length > 0) {
-        <li>
-          <a routerLink="/build/stock" data-tone="warning">
-            <ga-icon name="stock" />
-            <span>{{ h.shortItems(i18n.n(store.shopping().length, 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (drafts() > 0) {
-        <li>
-          <a routerLink="/build/safety" data-tone="warning">
-            <ga-icon name="safety" />
-            <span>{{ h.drafts(i18n.n(drafts(), 0)) }}</span>
-          </a>
-        </li>
-      }
-      @if (store.rejected() > 0) {
-        <li>
-          <span class="item" data-tone="danger">
-            <ga-icon name="sync" />
-            <span>{{ h.rejected(i18n.n(store.rejected(), 0)) }}</span>
-          </span>
-        </li>
-      }
-    </ul>
+    <ah-fold-section
+      [heading]="h.attention"
+      key="gabes-build-home-1"
+      headingId="attention-title"
+    >
+      <ul class="todo">
+        @if (closedElements() > 0) {
+          <li>
+            <a routerLink="/build/elements" data-tone="danger">
+              <ga-icon name="elements" />
+              <span>{{ h.elementsClosed(i18n.n(closedElements(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (upkeepSoon() > 0) {
+          <li>
+            <a routerLink="/build/elements" data-tone="warning">
+              <ga-icon name="elements" />
+              <span>{{ h.upkeepSoon(i18n.n(upkeepSoon(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (store.conflicts().length > 0) {
+          <li>
+            <a routerLink="/build/diary" data-tone="warning">
+              <ga-icon name="sync" />
+              <span>{{
+                h.conflicts(i18n.n(store.conflicts().length, 0))
+              }}</span>
+            </a>
+          </li>
+        }
+        @if (poursDue() > 0) {
+          <li>
+            <a
+              routerLink="/build/tests"
+              [queryParams]="{ tab: 'pours' }"
+              data-tone="warning"
+            >
+              <ga-icon name="tests" />
+              <span>{{ h.poursDue(i18n.n(poursDue(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (inspectToday() > 0) {
+          <li>
+            <a routerLink="/build/elements" data-tone="warning">
+              <ga-icon name="elements" />
+              <span>{{ h.inspectToday(i18n.n(inspectToday(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (palmsClosed() > 0) {
+          <li>
+            <a routerLink="/build/palms" data-tone="danger">
+              <ga-icon name="palms" />
+              <span>{{ h.palmsClosed(i18n.n(palmsClosed(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (store.shopping().length > 0) {
+          <li>
+            <a routerLink="/build/stock" data-tone="warning">
+              <ga-icon name="stock" />
+              <span>{{
+                h.shortItems(i18n.n(store.shopping().length, 0))
+              }}</span>
+            </a>
+          </li>
+        }
+        @if (drafts() > 0) {
+          <li>
+            <a routerLink="/build/safety" data-tone="warning">
+              <ga-icon name="safety" />
+              <span>{{ h.drafts(i18n.n(drafts(), 0)) }}</span>
+            </a>
+          </li>
+        }
+        @if (store.rejected() > 0) {
+          <li>
+            <span class="item" data-tone="danger">
+              <ga-icon name="sync" />
+              <span>{{ h.rejected(i18n.n(store.rejected(), 0)) }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </ah-fold-section>
   </section>
 }
 
-<nav class="tiles" [attr.aria-label]="t.nav.label">
+<nav class="tiles" [attr.aria-label]="h.tilesLabel">
   @for (tile of tiles(); track tile.key) {
     <a class="tile" [routerLink]="'/build/' + tile.key">
       <ga-icon [name]="tile.key" />
@@ -152,20 +161,25 @@
 
 @if (total() > 0) {
   <section class="panel" aria-labelledby="progress-title">
-    <h2 id="progress-title">{{ h.progressTitle }}</h2>
-    <div class="stages" role="list">
-      @for (s of stages; track s) {
-        <div
-          class="stage"
-          role="listitem"
-          [attr.data-stage]="s"
-          [style.flex-grow]="share(s) || 0.0001"
-        >
-          <span class="count">{{ i18n.n(progress()[s], 0) }}</span>
-          <span class="name">{{ t.elements.stages[s] }}</span>
-        </div>
-      }
-    </div>
+    <ah-fold-section
+      [heading]="h.progressTitle"
+      key="gabes-build-home-2"
+      headingId="progress-title"
+    >
+      <div class="stages" role="list">
+        @for (s of stages; track s) {
+          <div
+            class="stage"
+            role="listitem"
+            [attr.data-stage]="s"
+            [style.flex-grow]="share(s) || 0.0001"
+          >
+            <span class="count">{{ i18n.n(progress()[s], 0) }}</span>
+            <span class="name">{{ t.elements.stages[s] }}</span>
+          </div>
+        }
+      </div>
+    </ah-fold-section>
   </section>
 }
 

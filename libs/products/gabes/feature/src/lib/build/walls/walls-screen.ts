@@ -17,7 +17,7 @@ import {
   wallChecks,
   wallTower,
 } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { VideoCard } from '../shared/video-card';
@@ -38,7 +38,14 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
  */
 @Component({
   selector: 'ga-walls-screen',
-  imports: [AhBadge, AhButton, RouterLink, VideoCard, WallDrawing],
+  imports: [
+    AhFoldSection,
+    AhBadge,
+    AhButton,
+    RouterLink,
+    VideoCard,
+    WallDrawing,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -58,8 +65,9 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
 
     @if (walls().length === 0) {
       <section class="panel empty">
-        <h2>{{ w.none }}</h2>
-        <p class="muted">{{ w.noneLead }}</p>
+        <ah-fold-section [heading]="w.none" key="gabes-walls-1">
+          <p class="muted">{{ w.noneLead }}</p>
+        </ah-fold-section>
       </section>
     } @else {
       <ul class="cards">

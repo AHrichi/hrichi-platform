@@ -16,7 +16,7 @@ import {
   testsForItem,
 } from '@ah/products/gabes/domain';
 import { tutorialsForItem } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
@@ -29,6 +29,7 @@ import { MaterialPic } from './material-pic';
 @Component({
   selector: 'ga-item-screen',
   imports: [
+    AhFoldSection,
     AhBadge,
     AhButton,
     BuildPhotos,

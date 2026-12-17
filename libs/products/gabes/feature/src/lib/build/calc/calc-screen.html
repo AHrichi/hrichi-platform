@@ -140,57 +140,62 @@
       </figure>
 
       <section class="panel results" aria-labelledby="calc-results">
-        <h2 id="calc-results">{{ c.results }}</h2>
-        <div aria-live="polite">
-          @if (missing().length > 0) {
-            <div class="needed">
-              <p>{{ c.neededTitle }}</p>
-              <ul>
-                @for (m of missing(); track m.key) {
-                  <li>
-                    <button type="button" (click)="focusField(m.key)">
-                      {{ m.label }}
-                    </button>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-          @if (verdict(); as v) {
-            <div class="verdict" [attr.data-tone]="v.tone">
-              <strong>{{ v.text }}</strong>
-              @if (v.details?.length) {
+        <ah-fold-section
+          [heading]="c.results"
+          key="gabes-calc-1"
+          headingId="calc-results"
+        >
+          <div aria-live="polite">
+            @if (missing().length > 0) {
+              <div class="needed">
+                <p>{{ c.neededTitle }}</p>
                 <ul>
-                  @for (d of v.details; track d) {
-                    <li>{{ d }}</li>
+                  @for (m of missing(); track m.key) {
+                    <li>
+                      <button type="button" (click)="focusField(m.key)">
+                        {{ m.label }}
+                      </button>
+                    </li>
                   }
                 </ul>
-              }
-            </div>
+              </div>
+            }
+            @if (verdict(); as v) {
+              <div class="verdict" [attr.data-tone]="v.tone">
+                <strong>{{ v.text }}</strong>
+                @if (v.details?.length) {
+                  <ul>
+                    @for (d of v.details; track d) {
+                      <li>{{ d }}</li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+            @if (metrics().length > 0) {
+              <div class="metrics">
+                @for (m of metrics(); track m.label) {
+                  <ah-metric-card
+                    [label]="m.label"
+                    [value]="m.value"
+                    [unit]="m.unit"
+                    [hint]="m.hint"
+                    [variant]="m.variant ?? 'default'"
+                  />
+                }
+              </div>
+            }
+          </div>
+          @if (tab() === 'cable') {
+            @if (cableAdvice(); as ctx) {
+              <ga-advice-panel
+                [context]="ctx"
+                [tryable]="cableTryable"
+                (tried)="tryOption($event)"
+              />
+            }
           }
-          @if (metrics().length > 0) {
-            <div class="metrics">
-              @for (m of metrics(); track m.label) {
-                <ah-metric-card
-                  [label]="m.label"
-                  [value]="m.value"
-                  [unit]="m.unit"
-                  [hint]="m.hint"
-                  [variant]="m.variant ?? 'default'"
-                />
-              }
-            </div>
-          }
-        </div>
-        @if (tab() === 'cable') {
-          @if (cableAdvice(); as ctx) {
-            <ga-advice-panel
-              [context]="ctx"
-              [tryable]="cableTryable"
-              (tried)="tryOption($event)"
-            />
-          }
-        }
+        </ah-fold-section>
       </section>
 
       <details class="panel how">
@@ -219,186 +224,203 @@
     <!-- The values, the results, saving -->
     <div class="column">
       <section class="panel values" aria-labelledby="calc-values">
-        <h2 id="calc-values">{{ c.values }}</h2>
-        @if (tab() === 'cable') {
-          <label class="select library">
-            <span>{{ c.fromLibrary }}</span>
-            <select (change)="useCable($any($event.target).value)">
-              <option value="" [selected]="!cableItem()">—</option>
-              @for (item of cableItems(); track item.id) {
-                <option [value]="item.id" [selected]="item.id === cableItem()">
-                  {{ i18n.local(item.name) }}
-                </option>
-              }
-            </select>
-          </label>
-          @if (libraryNote()) {
-            <p class="message" role="status">{{ libraryNote() }}</p>
-          }
-          <div class="rope-type">
+        <ah-fold-section
+          [heading]="c.values"
+          key="gabes-calc-2"
+          headingId="calc-values"
+        >
+          @if (tab() === 'cable') {
             <label class="select library">
-              <span>{{ c.rope.label }}</span>
-              <select (change)="rope.set($any($event.target).value || null)">
-                <option value="" [selected]="!rope()">
-                  {{ c.rope.unknown }}
-                </option>
-                @for (t of ropeTypes; track t.id) {
-                  <option [value]="t.id" [selected]="t.id === rope()" dir="ltr">
-                    {{ t.name }}
+              <span>{{ c.fromLibrary }}</span>
+              <select (change)="useCable($any($event.target).value)">
+                <option value="" [selected]="!cableItem()">—</option>
+                @for (item of cableItems(); track item.id) {
+                  <option
+                    [value]="item.id"
+                    [selected]="item.id === cableItem()"
+                  >
+                    {{ i18n.local(item.name) }}
                   </option>
                 }
               </select>
             </label>
-            <ga-info-tip
-              [title]="c.rope.label"
-              [what]="c.rope.what"
-              [how]="c.rope.how"
-            />
-          </div>
-          <a
-            class="phone-link"
-            routerLink="/build/measure"
-            [queryParams]="{ tab: 'compass' }"
-            >{{ c.bearingWithPhone }}</a
-          >
-        }
-        @if (tab() === 'palm') {
-          <label class="select library">
-            <span>{{ c.palm.fromPalm }}</span>
-            <select (change)="usePalm($any($event.target).value)">
-              <option value="" [selected]="!palmId()">—</option>
-              @for (p of store.palms(); track p.id) {
-                <option [value]="p.id" [selected]="p.id === palmId()">
-                  {{ p.code }}
-                </option>
-              }
-            </select>
-          </label>
-          @if (libraryNote()) {
-            <p class="message" role="status">{{ libraryNote() }}</p>
+            @if (libraryNote()) {
+              <p class="message" role="status">{{ libraryNote() }}</p>
+            }
+            <div class="rope-type">
+              <label class="select library">
+                <span>{{ c.rope.label }}</span>
+                <select (change)="rope.set($any($event.target).value || null)">
+                  <option value="" [selected]="!rope()">
+                    {{ c.rope.unknown }}
+                  </option>
+                  @for (t of ropeTypes; track t.id) {
+                    <option
+                      [value]="t.id"
+                      [selected]="t.id === rope()"
+                      dir="ltr"
+                    >
+                      {{ t.name }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <ga-info-tip
+                [title]="c.rope.label"
+                [what]="c.rope.what"
+                [how]="c.rope.how"
+              />
+            </div>
+            <a
+              class="phone-link"
+              routerLink="/build/measure"
+              [queryParams]="{ tab: 'compass' }"
+              >{{ c.bearingWithPhone }}</a
+            >
           }
-        }
-        @if (tab() === 'concrete') {
-          <p class="see-also">
-            <a
-              [routerLink]="['/build/tests']"
-              [queryParams]="{ tab: 'moisture', material: 'sand' }"
-              >{{ t.tests.links.measureSand }}</a
-            >
-            ·
-            <a
-              [routerLink]="['/build/tests']"
-              [queryParams]="{ tab: 'slump' }"
-              >{{ t.tests.links.slumpIt }}</a
-            >
-            ·
-            <a
-              [routerLink]="['/build/tests']"
-              [queryParams]="{ test: 'test-cubes' }"
-              >{{ t.tests.links.cubes }}</a
-            >
-          </p>
-          <ah-segmented-control
-            [options]="shapes()"
-            [value]="shape()"
-            (valueChange)="shape.set($event)"
-            [label]="c.concrete.shape"
-          />
-        }
-        @if (form(); as f) {
-          <ga-calc-fields
-            [form]="f"
-            [labels]="$any(labels())[tab()]"
-            [hints]="$any(hints())[tab()] ?? {}"
-            [explain]="explain()"
-            [issues]="issues()"
-            [notes]="notes()"
-          />
-        }
-        @if (tab() === 'cuts') {
-          <div class="field">
-            <label for="ct-pieces">{{ c.cuts.pieces }}</label>
-            <textarea
-              id="ct-pieces"
-              dir="ltr"
-              rows="5"
-              [value]="pieces()"
-              (input)="pieces.set($any($event.target).value)"
-            ></textarea>
-            <small class="muted">{{ c.cuts.piecesHint }}</small>
-          </div>
-        }
+          @if (tab() === 'palm') {
+            <label class="select library">
+              <span>{{ c.palm.fromPalm }}</span>
+              <select (change)="usePalm($any($event.target).value)">
+                <option value="" [selected]="!palmId()">—</option>
+                @for (p of store.palms(); track p.id) {
+                  <option [value]="p.id" [selected]="p.id === palmId()">
+                    {{ p.code }}
+                  </option>
+                }
+              </select>
+            </label>
+            @if (libraryNote()) {
+              <p class="message" role="status">{{ libraryNote() }}</p>
+            }
+          }
+          @if (tab() === 'concrete') {
+            <p class="see-also">
+              <a
+                [routerLink]="['/build/tests']"
+                [queryParams]="{ tab: 'moisture', material: 'sand' }"
+                >{{ t.tests.links.measureSand }}</a
+              >
+              ·
+              <a
+                [routerLink]="['/build/tests']"
+                [queryParams]="{ tab: 'slump' }"
+                >{{ t.tests.links.slumpIt }}</a
+              >
+              ·
+              <a
+                [routerLink]="['/build/tests']"
+                [queryParams]="{ test: 'test-cubes' }"
+                >{{ t.tests.links.cubes }}</a
+              >
+            </p>
+            <ah-segmented-control
+              [options]="shapes()"
+              [value]="shape()"
+              (valueChange)="shape.set($event)"
+              [label]="c.concrete.shape"
+            />
+          }
+          @if (form(); as f) {
+            <ga-calc-fields
+              [form]="f"
+              [labels]="$any(labels())[tab()]"
+              [hints]="$any(hints())[tab()] ?? {}"
+              [explain]="explain()"
+              [issues]="issues()"
+              [notes]="notes()"
+            />
+          }
+          @if (tab() === 'cuts') {
+            <div class="field">
+              <label for="ct-pieces">{{ c.cuts.pieces }}</label>
+              <textarea
+                id="ct-pieces"
+                dir="ltr"
+                rows="5"
+                [value]="pieces()"
+                (input)="pieces.set($any($event.target).value)"
+              ></textarea>
+              <small class="muted">{{ c.cuts.piecesHint }}</small>
+            </div>
+          }
+        </ah-fold-section>
       </section>
 
       @if (calcId(); as which) {
         <section class="panel save" aria-labelledby="calc-save">
-          <h2 id="calc-save">{{ c.save }}</h2>
-          @if (tab() === 'palm') {
-            <p class="muted">{{ c.palm.saveLead }}</p>
-          } @else {
-            <label class="select">
-              <span>{{ c.cable.element }}</span>
-              <select (change)="elementId.set($any($event.target).value)">
-                <option value="" [selected]="!elementId()">—</option>
-                @for (e of store.elements(); track e.id) {
-                  <option [value]="e.id" [selected]="e.id === elementId()">
-                    {{ e.code }} {{ e.name }}
-                  </option>
-                }
-              </select>
-            </label>
-          }
-          @if (tab() === 'cable') {
-            <div class="pair">
+          <ah-fold-section
+            [heading]="c.save"
+            key="gabes-calc-3"
+            headingId="calc-save"
+          >
+            @if (tab() === 'palm') {
+              <p class="muted">{{ c.palm.saveLead }}</p>
+            } @else {
               <label class="select">
-                <span>{{ c.cable.highPalm }}</span>
-                <select (change)="highPalm.set($any($event.target).value)">
-                  <option value="" [selected]="!highPalm()">—</option>
-                  @for (p of store.palms(); track p.id) {
-                    <option [value]="p.id" [selected]="p.id === highPalm()">
-                      {{ p.code }}
+                <span>{{ c.cable.element }}</span>
+                <select (change)="elementId.set($any($event.target).value)">
+                  <option value="" [selected]="!elementId()">—</option>
+                  @for (e of store.elements(); track e.id) {
+                    <option [value]="e.id" [selected]="e.id === elementId()">
+                      {{ e.code }} {{ e.name }}
                     </option>
                   }
                 </select>
               </label>
-              <label class="select">
-                <span>{{ c.cable.lowPalm }}</span>
-                <select (change)="lowPalm.set($any($event.target).value)">
-                  <option value="" [selected]="!lowPalm()">—</option>
-                  @for (p of store.palms(); track p.id) {
-                    <option [value]="p.id" [selected]="p.id === lowPalm()">
-                      {{ p.code }}
-                    </option>
-                  }
-                </select>
-              </label>
-            </div>
-          }
-          <div class="actions">
+            }
             @if (tab() === 'cable') {
+              <div class="pair">
+                <label class="select">
+                  <span>{{ c.cable.highPalm }}</span>
+                  <select (change)="highPalm.set($any($event.target).value)">
+                    <option value="" [selected]="!highPalm()">—</option>
+                    @for (p of store.palms(); track p.id) {
+                      <option [value]="p.id" [selected]="p.id === highPalm()">
+                        {{ p.code }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label class="select">
+                  <span>{{ c.cable.lowPalm }}</span>
+                  <select (change)="lowPalm.set($any($event.target).value)">
+                    <option value="" [selected]="!lowPalm()">—</option>
+                    @for (p of store.palms(); track p.id) {
+                      <option [value]="p.id" [selected]="p.id === lowPalm()">
+                        {{ p.code }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              </div>
+            }
+            <div class="actions">
+              @if (tab() === 'cable') {
+                <button
+                  ahButton
+                  type="button"
+                  [disabled]="
+                    !canSave() || !elementId() || (!highPalm() && !lowPalm())
+                  "
+                  (click)="savePulls()"
+                >
+                  {{ c.cable.savePull }}
+                </button>
+              }
               <button
-                ahButton
+                [ahButton]="tab() === 'cable' ? 'secondary' : 'primary'"
                 type="button"
                 [disabled]="
-                  !canSave() || !elementId() || (!highPalm() && !lowPalm())
+                  !canSave() || (tab() === 'palm' ? !palmId() : !elementId())
                 "
-                (click)="savePulls()"
+                (click)="saveCalc(which)"
               >
-                {{ c.cable.savePull }}
+                {{ tab() === 'palm' ? c.palm.savePalm : c.saveCalc }}
               </button>
-            }
-            <button
-              [ahButton]="tab() === 'cable' ? 'secondary' : 'primary'"
-              type="button"
-              [disabled]="
-                !canSave() || (tab() === 'palm' ? !palmId() : !elementId())
-              "
-              (click)="saveCalc(which)"
-            >
-              {{ tab() === 'palm' ? c.palm.savePalm : c.saveCalc }}
-            </button>
-          </div>
-          <p class="message" role="status">{{ message() }}</p>
+            </div>
+            <p class="message" role="status">{{ message() }}</p>
+          </ah-fold-section>
         </section>
       }
     </div>

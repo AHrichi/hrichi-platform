@@ -17,7 +17,7 @@ import {
   localDay,
   recordKey,
 } from '@ah/products/gabes/domain';
-import { AhButton, AhNumberField } from '@ah/ui';
+import { AhButton, AhNumberField, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { ParkSession } from '../../park/park-session';
@@ -31,7 +31,7 @@ import { BuildPhotos } from '../shared/build-photos';
  */
 @Component({
   selector: 'ga-diary-screen',
-  imports: [AhButton, AhNumberField, BuildPhotos, RouterLink],
+  imports: [AhFoldSection, AhButton, AhNumberField, BuildPhotos, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './diary-screen.html',
   styleUrls: ['../build.scss', './diary-screen.scss'],

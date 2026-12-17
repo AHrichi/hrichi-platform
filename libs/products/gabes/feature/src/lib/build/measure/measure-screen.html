@@ -244,14 +244,15 @@
       }
     </section>
     <section class="panel" [attr.aria-label]="m.phoneHeightTitle">
-      <h2>{{ m.phoneHeightTitle }}</h2>
-      <ga-measure-howto tool="phone-height" />
-      <ga-ar-tape mode="height" (height)="usePhoneHeight($event)" />
-      @if (phoneHeight(); as ph) {
-        <p class="result big" role="status">
-          {{ m.phoneHeightResult(i18n.n(ph, 2)) }}
-        </p>
-      }
+      <ah-fold-section [heading]="m.phoneHeightTitle" key="gabes-measure-1">
+        <ga-measure-howto tool="phone-height" />
+        <ga-ar-tape mode="height" (height)="usePhoneHeight($event)" />
+        @if (phoneHeight(); as ph) {
+          <p class="result big" role="status">
+            {{ m.phoneHeightResult(i18n.n(ph, 2)) }}
+          </p>
+        }
+      </ah-fold-section>
     </section>
   }
   @case ('compass') {
@@ -301,116 +302,117 @@
     </section>
 
     <section class="panel calibrate" [attr.aria-label]="k.title">
-      <h2>{{ k.title }}</h2>
-      <p class="muted">{{ k.lead }}</p>
-      <ol class="cal-steps">
-        <li>{{ k.figureEight }}</li>
-        <li>
-          {{ k.chooseReference }}
-          <ah-segmented-control
-            [options]="referenceOptions()"
-            [value]="reference()"
-            (valueChange)="reference.set($event)"
-            [label]="k.chooseReference"
-          />
-          @if (reference() === 'sun') {
-            <p>{{ k.sunHow }}</p>
-            <p class="muted">
-              {{
-                k.sunNow(
-                  i18n.n(sun().altitudeDeg, 0),
-                  i18n.n(sun().azimuthDeg, 0)
-                )
-              }}
-            </p>
-          } @else {
-            <p>{{ k.palmsHow }}</p>
-            @if (placedPalms().length < 2) {
-              <p class="problem">{{ k.palmsNone }}</p>
+      <ah-fold-section [heading]="k.title" key="gabes-measure-2">
+        <p class="muted">{{ k.lead }}</p>
+        <ol class="cal-steps">
+          <li>{{ k.figureEight }}</li>
+          <li>
+            {{ k.chooseReference }}
+            <ah-segmented-control
+              [options]="referenceOptions()"
+              [value]="reference()"
+              (valueChange)="reference.set($event)"
+              [label]="k.chooseReference"
+            />
+            @if (reference() === 'sun') {
+              <p>{{ k.sunHow }}</p>
+              <p class="muted">
+                {{
+                  k.sunNow(
+                    i18n.n(sun().altitudeDeg, 0),
+                    i18n.n(sun().azimuthDeg, 0)
+                  )
+                }}
+              </p>
             } @else {
-              <div class="pair">
-                <div class="field">
-                  <label for="ms-from">{{ k.from }}</label>
-                  <select id="ms-from" (change)="fromPalm.set(value($event))">
-                    <option value="" [selected]="!fromPalm()">—</option>
-                    @for (p of placedPalms(); track p.id) {
-                      <option [value]="p.id" [selected]="p.id === fromPalm()">
-                        {{ p.code }}
-                      </option>
-                    }
-                  </select>
+              <p>{{ k.palmsHow }}</p>
+              @if (placedPalms().length < 2) {
+                <p class="problem">{{ k.palmsNone }}</p>
+              } @else {
+                <div class="pair">
+                  <div class="field">
+                    <label for="ms-from">{{ k.from }}</label>
+                    <select id="ms-from" (change)="fromPalm.set(value($event))">
+                      <option value="" [selected]="!fromPalm()">—</option>
+                      @for (p of placedPalms(); track p.id) {
+                        <option [value]="p.id" [selected]="p.id === fromPalm()">
+                          {{ p.code }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="ms-to">{{ k.to }}</label>
+                    <select id="ms-to" (change)="toPalm.set(value($event))">
+                      <option value="" [selected]="!toPalm()">—</option>
+                      @for (p of placedPalms(); track p.id) {
+                        <option [value]="p.id" [selected]="p.id === toPalm()">
+                          {{ p.code }}
+                        </option>
+                      }
+                    </select>
+                  </div>
                 </div>
-                <div class="field">
-                  <label for="ms-to">{{ k.to }}</label>
-                  <select id="ms-to" (change)="toPalm.set(value($event))">
-                    <option value="" [selected]="!toPalm()">—</option>
-                    @for (p of placedPalms(); track p.id) {
-                      <option [value]="p.id" [selected]="p.id === toPalm()">
-                        {{ p.code }}
-                      </option>
-                    }
-                  </select>
-                </div>
-              </div>
-              @if (palmLine(); as line) {
-                <p class="muted">
-                  {{
-                    k.palmLine(
-                      i18n.n(line.distance, 0),
-                      i18n.n(line.bearing, 0),
-                      i18n.n(line.errorDeg, 0)
-                    )
-                  }}
-                </p>
+                @if (palmLine(); as line) {
+                  <p class="muted">
+                    {{
+                      k.palmLine(
+                        i18n.n(line.distance, 0),
+                        i18n.n(line.bearing, 0),
+                        i18n.n(line.errorDeg, 0)
+                      )
+                    }}
+                  </p>
+                }
               }
             }
-          }
-        </li>
-        <li>{{ k.hold }}</li>
-      </ol>
-      @let r = ref();
-      @if (!r.ok) {
-        <p class="problem">
-          @switch (r.why) {
-            @case ('sun-low') {
-              {{ k.sunLow }}
+          </li>
+          <li>{{ k.hold }}</li>
+        </ol>
+        @let r = ref();
+        @if (!r.ok) {
+          <p class="problem">
+            @switch (r.why) {
+              @case ('sun-low') {
+                {{ k.sunLow }}
+              }
+              @case ('sun-high') {
+                {{ k.sunHigh }}
+              }
+              @case ('pick-palms') {
+                {{ k.pickPalms }}
+              }
+              @case ('palms-close') {
+                {{ k.palmsClose(i18n.n(r.errorDeg ?? 0, 0)) }}
+              }
             }
-            @case ('sun-high') {
-              {{ k.sunHigh }}
-            }
-            @case ('pick-palms') {
-              {{ k.pickPalms }}
-            }
-            @case ('palms-close') {
-              {{ k.palmsClose(i18n.n(r.errorDeg ?? 0, 0)) }}
-            }
-          }
-        </p>
-      }
-      <div class="actions">
-        @if (sensors() !== 'on') {
-          <button ahButton="secondary" type="button" (click)="start()">
-            {{ m.start }}
-          </button>
+          </p>
         }
-        <button
-          ahButton
-          type="button"
-          [disabled]="!r.ok || rawHeading() === null"
-          (click)="calibrateCompass()"
-        >
-          {{ k.calibrate }}
-        </button>
-        @if (saved) {
+        <div class="actions">
+          @if (sensors() !== 'on') {
+            <button ahButton="secondary" type="button" (click)="start()">
+              {{ m.start }}
+            </button>
+          }
           <button
-            ahButton="secondary"
+            ahButton
             type="button"
-            (click)="cal.forgetCompass()"
+            [disabled]="!r.ok || rawHeading() === null"
+            (click)="calibrateCompass()"
           >
-            {{ k.forget }}
+            {{ k.calibrate }}
           </button>
-        }
-      </div>
+          @if (saved) {
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="cal.forgetCompass()"
+            >
+              {{ k.forget }}
+            </button>
+          }
+        </div>
+      </ah-fold-section>
     </section>
   }
   @case ('tension') {
@@ -419,85 +421,88 @@
   }
   @case ('gps') {
     <section class="panel" [attr.aria-label]="m.camTitle">
-      <h2>{{ m.camTitle }}</h2>
-      <p class="muted">{{ m.camLead }}</p>
-      <ga-measure-howto tool="sighting" />
-      <ga-sighting (sighted)="addSighting($event)" />
-      @if (sightings().length > 0) {
-        <ol class="sightings" dir="auto">
-          @for (s of sightings(); track $index) {
-            <li>
-              {{
-                m.sighted(
-                  $index + 1,
-                  i18n.n(s.distanceM, 1),
-                  i18n.n(s.errorM, 1)
-                )
-              }}
-              @if (s.headingDeg !== null) {
-                <span class="muted">
-                  {{
-                    m.sightedToward(
-                      i18n.n(s.headingDeg, 0),
-                      point(s.headingDeg)
-                    )
-                  }}
-                </span>
-              }
-            </li>
-          }
-        </ol>
-        @if (span(); as sp) {
-          <p class="result big">
-            {{ m.span(i18n.n(sp.spanM, 1), i18n.n(sp.errorM, 1)) }}
-          </p>
-        } @else if (sightings().length === 2) {
-          <p class="muted">{{ m.spanNeedsCompass }}</p>
-        }
-        <div class="actions">
+      <ah-fold-section [heading]="m.camTitle" key="gabes-measure-3">
+        <p class="muted">{{ m.camLead }}</p>
+        <ga-measure-howto tool="sighting" />
+        <ga-sighting (sighted)="addSighting($event)" />
+        @if (sightings().length > 0) {
+          <ol class="sightings" dir="auto">
+            @for (s of sightings(); track $index) {
+              <li>
+                {{
+                  m.sighted(
+                    $index + 1,
+                    i18n.n(s.distanceM, 1),
+                    i18n.n(s.errorM, 1)
+                  )
+                }}
+                @if (s.headingDeg !== null) {
+                  <span class="muted">
+                    {{
+                      m.sightedToward(
+                        i18n.n(s.headingDeg, 0),
+                        point(s.headingDeg)
+                      )
+                    }}
+                  </span>
+                }
+              </li>
+            }
+          </ol>
           @if (span(); as sp) {
-            <button ahButton type="button" (click)="toCable(sp.spanM)">
-              {{ m.toCable }}
-            </button>
+            <p class="result big">
+              {{ m.span(i18n.n(sp.spanM, 1), i18n.n(sp.errorM, 1)) }}
+            </p>
+          } @else if (sightings().length === 2) {
+            <p class="muted">{{ m.spanNeedsCompass }}</p>
           }
-          <button
-            ahButton="secondary"
-            type="button"
-            (click)="sightings.set([])"
-          >
-            {{ m.clearSightings }}
-          </button>
-        </div>
-      }
+          <div class="actions">
+            @if (span(); as sp) {
+              <button ahButton type="button" (click)="toCable(sp.spanM)">
+                {{ m.toCable }}
+              </button>
+            }
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="sightings.set([])"
+            >
+              {{ m.clearSightings }}
+            </button>
+          </div>
+        }
+      </ah-fold-section>
     </section>
 
     <section class="panel" [attr.aria-label]="m.arTitle">
-      <h2>{{ m.arTitle }}</h2>
-      <ga-measure-howto tool="ar" />
-      <ga-ar-tape (distance)="useTape($event)" />
+      <ah-fold-section [heading]="m.arTitle" key="gabes-measure-4">
+        <ga-measure-howto tool="ar" />
+        <ga-ar-tape (distance)="useTape($event)" />
+      </ah-fold-section>
     </section>
 
     <section class="panel" [attr.aria-label]="m.gpsTitle">
-      <h2>{{ m.gpsTitle }}</h2>
-      <ga-measure-howto tool="gps" />
-      <div class="actions">
-        <button ahButton="secondary" type="button" (click)="pin('a')">
-          {{ m.pinA }}
-        </button>
-        <button ahButton="secondary" type="button" (click)="pin('b')">
-          {{ m.pinB }}
-        </button>
-      </div>
-      @if (noGps()) {
-        <p class="problem" role="alert">{{ m.noGps }}</p>
-      }
-      @if (gps(); as g) {
-        <p class="result big">
-          {{ m.gpsDistance(i18n.n(g.distance, 1), i18n.n(g.accuracy, 0)) }}
-        </p>
-        <p>{{ m.gpsBearing(i18n.n(g.bearing, 0)) }} {{ point(g.bearing) }}</p>
-      }
-      <p class="muted">{{ m.gpsNote }}</p>
+      <ah-fold-section [heading]="m.gpsTitle" key="gabes-measure-5">
+        <ga-measure-howto tool="gps" />
+        <div class="actions">
+          <button ahButton="secondary" type="button" (click)="pin('a')">
+            {{ m.pinA }}
+          </button>
+          <button ahButton="secondary" type="button" (click)="pin('b')">
+            {{ m.pinB }}
+          </button>
+        </div>
+        @if (noGps()) {
+          <p class="problem" role="alert">{{ m.noGps }}</p>
+        }
+        @if (gps(); as g) {
+          <p class="result big">
+            {{ m.gpsDistance(i18n.n(g.distance, 1), i18n.n(g.accuracy, 0)) }}
+          </p>
+          <p>{{ m.gpsBearing(i18n.n(g.bearing, 0)) }} {{ point(g.bearing) }}</p>
+        }
+        <p class="muted">{{ m.gpsNote }}</p>
+      </ah-fold-section>
     </section>
   }
 }

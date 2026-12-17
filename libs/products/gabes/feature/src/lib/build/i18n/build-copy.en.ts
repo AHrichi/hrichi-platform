@@ -122,7 +122,15 @@ export const BUILD_EN = {
     shortItems: (count: string) => `${count} items below their minimum stock.`,
     nothing: 'Nothing waiting on you.',
     drafts: (count: string) => `${count} safety guides to read and approve.`,
+    tilesLabel: 'Every part of the work',
     facts: {
+      plan: 'Palms, games and the site, to scale',
+      tests: 'Pours, cable tension, inspections',
+      diary: 'A page a day: crew, weather, notes',
+      howto: 'Videos and how-tos',
+      knots: 'Knots, pulleys, gear and look-alikes',
+      walls: (count: string) => `${count} climbing walls`,
+      signs: 'Signs to design and print',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
         `${count} palms, ${closed} not verified`,
@@ -2014,7 +2022,7 @@ export const BUILD_EN = {
     openElements: 'Open in Elements',
     designWall: 'Design this wall',
     wallOnTower:
-      'On its tower: it moves with it. Change where it stands in the wall’s designer.',
+      'On its tower: it moves with it. Drag it onto another tower, or away to stand on its own.',
     wallOnItsOwn: 'Standing on its own: drag it to where it stands.',
     toCable: 'Open in the cable calculator',
     sightFrom: 'Place by sighting',
@@ -2027,6 +2035,11 @@ export const BUILD_EN = {
     created: (code: string) =>
       `${code} added to the plan. Name it under Elements.`,
     moved: 'Moved.',
+    onTowerNow: (code: string) => `Fixed to ${code}: it moves with it.`,
+    onPalmNow: (code: string) => `On ${code} now.`,
+    standsFree: 'It stands on its own now.',
+    needsPalm: 'A platform goes round a palm: drop it on one.',
+    manyPalms: 'It hangs on several palms: change them under Elements.',
     scale:
       'Distances are a sketch from GPS, sightings and drags: tape anything that matters.',
     status: {
@@ -2433,6 +2446,7 @@ export const BUILD_EN = {
       haul: 'Pulleys and hauling',
       wear: 'How to wear it',
       tools: 'Gear and devices',
+      mixups: 'Easy to mix up',
     } satisfies Record<KnotGroup, string>,
     count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
     approved: (n: number, total: number) =>
@@ -2450,6 +2464,13 @@ export const BUILD_EN = {
       item: 'The gear',
     },
     check: 'Check before trusting it',
+    compare: 'Side by side',
+    compareLead: 'They look alike: this is how to tell them apart.',
+    tell: 'How to tell',
+    useFor: 'Use it for',
+    itsLimit: 'Its limit',
+    limits: 'Limits',
+    limitsLead: 'What it can’t do, or where it stops being safe.',
     never: 'Never',
     videos: 'Videos',
     general: 'Rope work in general',

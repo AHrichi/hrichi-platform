@@ -24,7 +24,7 @@ import {
   ridesSummary,
   safetySummary,
 } from '@ah/products/gabes/domain';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { PARK_REMOTE } from '../park/park-remote.token';
@@ -54,7 +54,7 @@ const NOTHING: Sources = {
  */
 @Component({
   selector: 'ga-dashboard-screen',
-  imports: [AhButton, RouterLink],
+  imports: [AhFoldSection, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-screen.html',
   styleUrls: ['../inputs/inputs.scss', './dashboard-screen.scss'],

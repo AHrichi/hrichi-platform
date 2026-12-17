@@ -13,11 +13,12 @@ import {
   TIED_GROUPS,
   tutorialsForKnot,
 } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton } from '@ah/ui';
+import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { VideoCard } from '../shared/video-card';
+import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
 
 /**
@@ -27,7 +28,14 @@ import { pictureUrl, picturesFor } from './knot-pictures';
  */
 @Component({
   selector: 'ga-knot-screen',
-  imports: [AhBadge, AhButton, RouterLink, VideoCard],
+  imports: [
+    AhFoldSection,
+    AhBadge,
+    AhButton,
+    GearSketchView,
+    RouterLink,
+    VideoCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -49,80 +57,128 @@ import { pictureUrl, picturesFor } from './knot-pictures';
       <p class="rule">{{ k.note }}</p>
 
       <section class="panel">
-        <h2>{{ k.when }}</h2>
-        <ul class="facts">
-          @for (w of x.when; track $index) {
-            <li>{{ i18n.local(w) }}</li>
-          }
-        </ul>
-      </section>
-      <section class="panel">
-        <h2>{{ stepsTitle(x.group) }}</h2>
-        <ol>
-          @for (st of x.steps; track $index) {
-            <li>{{ i18n.local(st) }}</li>
-          }
-        </ol>
-      </section>
-      @if (pictures().length > 0) {
-        <section class="panel">
-          <h2>{{ k.pictures }}</h2>
-          <ul class="gallery">
-            @for (p of pictures(); track p.file) {
-              <li>
-                <figure>
-                  <img
-                    [src]="url(p)"
-                    [alt]="i18n.local(p.caption)"
-                    [width]="p.width"
-                    [height]="p.height"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <figcaption>
-                    <strong>{{ k.kinds[p.kind] }}:</strong>
-                    {{ i18n.local(p.caption) }}
-                    <span class="credit">
-                      <br />{{ p.author }} · {{ p.licence }} ·
-                      <a
-                        [href]="p.source"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >{{ k.source }}</a
-                      >
-                    </span>
-                  </figcaption>
-                </figure>
-              </li>
+        <ah-fold-section [heading]="k.when" key="gabes-knot-1">
+          <ul class="facts">
+            @for (w of x.when; track $index) {
+              <li>{{ i18n.local(w) }}</li>
             }
           </ul>
+        </ah-fold-section>
+      </section>
+      @if (x.compare?.length) {
+        <section class="panel">
+          <ah-fold-section [heading]="k.compare" key="gabes-knot-2">
+            <p class="muted">{{ k.compareLead }}</p>
+            <ul class="compare">
+              @for (c of x.compare; track c.sketch) {
+                <li>
+                  <ga-gear-sketch
+                    [sketch]="c.sketch"
+                    [label]="i18n.local(c.name)"
+                  />
+                  <div>
+                    <h3>{{ i18n.local(c.name) }}</h3>
+                    <dl>
+                      <dt>{{ k.tell }}</dt>
+                      <dd>{{ i18n.local(c.tell) }}</dd>
+                      <dt>{{ k.useFor }}</dt>
+                      <dd>{{ i18n.local(c.use) }}</dd>
+                      <dt>{{ k.itsLimit }}</dt>
+                      <dd class="limit">{{ i18n.local(c.limit) }}</dd>
+                    </dl>
+                  </div>
+                </li>
+              }
+            </ul>
+          </ah-fold-section>
+        </section>
+      }
+      @if (x.steps.length > 0) {
+        <section class="panel">
+          <ah-fold-section [heading]="stepsTitle(x.group)" key="gabes-knot-3">
+            <ol class="steps">
+              @for (st of x.steps; track $index) {
+                <li>{{ i18n.local(st) }}</li>
+              }
+            </ol>
+          </ah-fold-section>
+        </section>
+      }
+      @if (pictures().length > 0) {
+        <section class="panel">
+          <ah-fold-section [heading]="k.pictures" key="gabes-knot-4">
+            <ul class="gallery">
+              @for (p of pictures(); track p.file) {
+                <li>
+                  <figure>
+                    <img
+                      [src]="url(p)"
+                      [alt]="i18n.local(p.caption)"
+                      [width]="p.width"
+                      [height]="p.height"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <figcaption>
+                      <strong>{{ k.kinds[p.kind] }}:</strong>
+                      {{ i18n.local(p.caption) }}
+                      <span class="credit">
+                        <br />{{ p.author }} · {{ p.licence }} ·
+                        <a
+                          [href]="p.source"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ k.source }}</a
+                        >
+                      </span>
+                    </figcaption>
+                  </figure>
+                </li>
+              }
+            </ul>
+          </ah-fold-section>
         </section>
       }
       <section class="panel">
-        <h2>{{ k.check }}</h2>
-        <ul class="facts">
-          @for (c of x.check; track $index) {
-            <li>{{ i18n.local(c) }}</li>
-          }
-        </ul>
+        <ah-fold-section [heading]="k.check" key="gabes-knot-5">
+          <ul class="facts">
+            @for (c of x.check; track $index) {
+              <li>{{ i18n.local(c) }}</li>
+            }
+          </ul>
+        </ah-fold-section>
       </section>
+      @if (x.limits?.length) {
+        <section class="panel" data-tone="warn">
+          <ah-fold-section [heading]="k.limits" key="gabes-knot-6">
+            <p class="muted">{{ k.limitsLead }}</p>
+            <ul class="facts">
+              @for (l of x.limits; track $index) {
+                <li>{{ i18n.local(l) }}</li>
+              }
+            </ul>
+          </ah-fold-section>
+        </section>
+      }
       <section class="panel" data-tone="bad">
-        <h2>{{ k.never }}</h2>
-        <ul class="facts">
-          @for (n of x.never; track $index) {
-            <li>{{ i18n.local(n) }}</li>
-          }
-        </ul>
+        <ah-fold-section [heading]="k.never" key="gabes-knot-7">
+          <ul class="facts">
+            @for (n of x.never; track $index) {
+              <li>{{ i18n.local(n) }}</li>
+            }
+          </ul>
+        </ah-fold-section>
       </section>
       @if (videos().length > 0) {
         <section class="panel">
-          <h2>{{ k.videos }}</h2>
-          <p class="muted">{{ t.howto.note }}</p>
-          <ul class="video-list">
-            @for (v of videos(); track v.youtubeId) {
-              <li><ga-video [video]="v" /></li>
-            }
-          </ul>
+          <ah-fold-section [heading]="k.videos" key="gabes-knot-8">
+            <p class="muted">{{ t.howto.note }}</p>
+            <ul class="video-list">
+              @for (v of videos(); track v.youtubeId) {
+                <li><ga-video [video]="v" /></li>
+              }
+            </ul>
+          </ah-fold-section>
         </section>
       }
       @if (!approved()) {

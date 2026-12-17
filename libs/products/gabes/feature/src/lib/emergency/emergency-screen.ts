@@ -18,7 +18,7 @@ import {
   parkDay,
   telLink,
 } from '@ah/products/gabes/domain';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhFoldSection } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { ParkSession } from '../park/park-session';
@@ -41,7 +41,7 @@ const blank = (today: string): DrillDraft => ({
  */
 @Component({
   selector: 'ga-emergency-screen',
-  imports: [AhButton, RouterLink],
+  imports: [AhFoldSection, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './emergency-screen.html',
   styleUrls: ['../inputs/inputs.scss', './emergency-screen.scss'],

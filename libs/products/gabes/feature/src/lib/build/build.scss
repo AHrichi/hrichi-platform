@@ -35,6 +35,16 @@ h3 {
   background: var(--color-bg-surface);
 }
 
+// A panel that warns, or says what never to do, is marked on its side,
+// like the cards.
+.panel[data-tone='warn'] {
+  border-inline-start: var(--space-1) solid var(--color-warning-default);
+}
+
+.panel[data-tone='bad'] {
+  border-inline-start: var(--space-1) solid var(--color-danger-default);
+}
+
 .rule {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
