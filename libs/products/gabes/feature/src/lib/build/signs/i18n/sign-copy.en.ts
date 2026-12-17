@@ -793,6 +793,16 @@ export const SIGN_EN = {
         'Wait until the platform is free.',
       ],
     },
+    'element-paintball-field': {
+      title: '{code} Paintball field',
+      body: 'Masks on from the gate to the gate.',
+      steps: [
+        'Keep your mask on inside the net, even when the game stops.',
+        'Barrel cover on, safety on, outside the field.',
+        'No shots closer than 5 m: call “surrender” instead.',
+        'Hit? Hand up, call “hit” and walk out by the side.',
+      ],
+    },
     'element-climbing-wall': {
       title: '{code} Climbing wall',
       body: 'One climber per rope line.',

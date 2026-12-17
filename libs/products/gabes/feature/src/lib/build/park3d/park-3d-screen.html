@@ -1,0 +1,177 @@
+@let s = si.s();
+<div class="head">
+  <h1>{{ s.park.title }}</h1>
+  <a routerLink="/build/plan">{{ s.park.plan }}</a>
+</div>
+<p class="lead">{{ s.park.lead }}</p>
+<p class="muted">{{ s.park.note }}</p>
+@if (!store.canManage()) {
+  <p class="rule">{{ s.park.readOnly }}</p>
+}
+
+<div class="editor">
+  <section class="stage" [attr.aria-label]="s.view.label">
+    <ga-scene-view
+      [content]="content()"
+      [label]="s.view.label + ': ' + s.park.title"
+      [selected]="selectedId()"
+      [movable]="movable"
+      [dragTo]="dragTo"
+      (picked)="picked($event)"
+      (dropped)="dropped($event)"
+      (keyed)="keyed($event)"
+    />
+    <div class="message-row">
+      <p class="message" role="status">{{ message() }}</p>
+      @if (connecting()) {
+        <button
+          type="button"
+          class="text-button"
+          (click)="connecting.set(null)"
+        >
+          {{ s.park.stopConnecting }}
+        </button>
+      }
+      @if (canUndo()) {
+        <button type="button" class="text-button" (click)="undo()">
+          {{ s.park.undo }}
+        </button>
+      }
+    </div>
+    @if (store.canManage()) {
+      <section class="panel tray-panel" [attr.aria-label]="s.pb.tray">
+        <h2 class="ah-visually-hidden">{{ s.pb.tray }}</h2>
+        <p class="muted hint">{{ s.view.tray }}</p>
+        <ga-drop-tray
+          [items]="trayItems()"
+          [groups]="trayGroups()"
+          (dropped)="trayDrop($event)"
+          (tapped)="trayTap($event)"
+        />
+      </section>
+    }
+  </section>
+
+  <div class="side">
+    <section class="panel" [attr.aria-label]="s.park.selected">
+      @if (selected(); as item) {
+        <h2>
+          <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="iconOf(item)" />
+          </svg>
+          <span class="code">{{ item.code }}</span>
+          {{ nameOf(item) }}
+        </h2>
+        @if (selectedElement()?.name; as name) {
+          <p>{{ name }}</p>
+        }
+        @if (facts(item); as f) {
+          <p class="muted">{{ f }}</p>
+        }
+        @if (!movable(item.id) && store.canManage() && item.type !== 'line') {
+          <p class="muted">{{ s.park.fixed }}</p>
+        }
+        <div class="actions">
+          @let l = link(item);
+          <a ahButton="secondary" [routerLink]="l.path">{{ l.label }}</a>
+          @if (store.canManage()) {
+            @if (isLine(item)) {
+              <button
+                ahButton="secondary"
+                type="button"
+                (click)="startConnect()"
+              >
+                {{ s.park.connect }}
+              </button>
+            }
+            @if (item.type === 'field') {
+              <button
+                ahButton="secondary"
+                type="button"
+                (click)="turnField(15)"
+              >
+                {{ s.park.turnField }}
+              </button>
+            }
+            <button ahButton="ghost" type="button" (click)="remove()">
+              {{ s.park.remove }}
+            </button>
+          }
+        </div>
+        @if (movable(item.id)) {
+          <div class="moves" role="group" [attr.aria-label]="s.pb.move">
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.moves.left"
+              (click)="nudge({ x: -0.5, y: 0 })"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.moves.up"
+              (click)="nudge({ x: 0, y: 0.5 })"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.moves.down"
+              (click)="nudge({ x: 0, y: -0.5 })"
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.moves.right"
+              (click)="nudge({ x: 0.5, y: 0 })"
+            >
+              →
+            </button>
+          </div>
+        }
+      } @else {
+        <h2>{{ s.park.selected }}</h2>
+        <p class="muted">
+          {{ model().items.length === 0 ? s.park.empty : s.park.nothing }}
+        </p>
+      }
+    </section>
+
+    @if (unplaced().length > 0) {
+      <p class="rule">{{ s.park.notPlaced(unplaced().length) }}</p>
+    }
+
+    <section class="panel">
+      <ah-fold-section
+        [heading]="s.park.list + ' (' + list().length + ')'"
+        key="gabes-park-3d-list"
+      >
+        <p class="muted">
+          {{ s.park.counts(store.palms().length, store.elements().length) }}
+        </p>
+        <ul class="piece-list">
+          @for (x of list(); track x.id) {
+            <li>
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-pressed]="x.id === selectedId()"
+                (click)="picked({ id: x.id })"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="x.icon" />
+                </svg>
+                {{ x.label }}
+              </button>
+            </li>
+          }
+        </ul>
+      </ah-fold-section>
+    </section>
+  </div>
+</div>

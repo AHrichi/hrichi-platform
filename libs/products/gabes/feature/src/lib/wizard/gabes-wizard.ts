@@ -213,6 +213,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         route: { path: 'build/plan' },
       },
       {
+        id: 'build-park-3d',
+        targets: build('park-3d', false),
+        route: { path: 'build/park-3d' },
+      },
+      {
         id: 'build-palms',
         targets: build('palms', true),
         route: { path: 'build/palms' },
@@ -276,6 +281,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         id: 'build-walls',
         targets: build('walls', false),
         route: { path: 'build/walls' },
+      },
+      {
+        id: 'build-paintball',
+        targets: build('paintball', false),
+        route: { path: 'build/paintball' },
       },
     ],
   },

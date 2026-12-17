@@ -273,6 +273,7 @@ const ELEMENT_SYMBOLS: Readonly<Record<ElementKind, readonly string[]>> = {
   stairs: ['i-one-person'],
   pole: ['p-climbing'],
   'climbing-wall': ['m-clipped', 'i-one-person'],
+  'paintball-field': ['w-projectiles', 'm-general'],
   'ground-anchor': ['p-touch'],
   other: ['i-one-person', 'm-clipped'],
   fence: [],

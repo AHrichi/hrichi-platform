@@ -39,6 +39,8 @@ export type NavKey =
   | 'howto'
   | 'knots'
   | 'walls'
+  | 'park-3d'
+  | 'paintball'
   | 'signs';
 
 export interface NavItem {
@@ -73,6 +75,8 @@ export const SECONDARY: readonly NavItem[] = [
   item('howto'),
   item('knots'),
   item('walls'),
+  item('park-3d'),
+  item('paintball'),
   item('signs'),
 ];
 
@@ -86,6 +90,7 @@ export const SIDE_MENU: readonly NavItem[] = [
   item('home'),
   item('guide'),
   item('plan'),
+  item('park-3d'),
   item('elements'),
   item('palms'),
   item('calc'),
@@ -99,6 +104,7 @@ export const SIDE_MENU: readonly NavItem[] = [
   item('howto'),
   item('knots'),
   item('walls'),
+  item('paintball'),
   item('signs'),
 ];
 

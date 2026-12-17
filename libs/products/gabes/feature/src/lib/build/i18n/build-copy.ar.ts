@@ -52,6 +52,8 @@ export const BUILD_AR: BuildCopy = {
     howto: 'فيديوهات تعليمية',
     knots: 'العقد والمعدّات',
     walls: 'جدران التسلق',
+    'park-3d': 'الحديقة 3D',
+    paintball: 'البينتبول',
     signs: 'اللافتات',
     more: 'المزيد',
     short: { calc: 'حساب' },
@@ -96,6 +98,8 @@ export const BUILD_AR: BuildCopy = {
       howto: 'فيديوهات وطرق العمل',
       knots: 'العقد والبكرات والمعدّات وما يُخلط بينه',
       walls: (count: string) => `جدران التسلق: ${count}`,
+      park3d: 'الحديقة كلها، قائمة',
+      paintball: (count: string) => `ملاعب البينتبول: ${count}`,
       signs: 'لافتات للتصميم والطباعة',
       elements: (count: string) => `${count} على المسار`,
       palms: (count: string, closed: string) =>
@@ -315,6 +319,7 @@ export const BUILD_AR: BuildCopy = {
       kitchen: 'المطبخ',
       'meeting-room': 'قاعة الاجتماعات',
       'climbing-wall': 'جدار التسلق',
+      'paintball-field': 'ملعب البينتبول',
     },
     stages: {
       planned: 'مخطط',
@@ -1955,6 +1960,7 @@ export const BUILD_AR: BuildCopy = {
     openPalm: 'افتح النخلة',
     openElements: 'افتح في العناصر',
     designWall: 'صمّم هذا الجدار',
+    designField: 'صمّم هذا الملعب',
     wallOnTower:
       'على برجه: يتحرّك معه. اسحبه إلى برج آخر، أو بعيدًا ليقف وحده.',
     wallOnItsOwn: 'يقف وحده: اسحبه إلى مكانه.',

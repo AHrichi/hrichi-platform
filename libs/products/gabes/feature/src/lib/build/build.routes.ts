@@ -132,6 +132,23 @@ export const BUILD_ROUTES: Routes = [
           import('./walls/wall-editor').then((m) => m.WallEditor),
       },
       {
+        // The park in 3D and the paintball fields (ADR-0037, 3D addendum):
+        // three.js and their words load only here.
+        path: 'park-3d',
+        loadComponent: () =>
+          import('./park3d/park-3d-screen').then((m) => m.Park3dScreen),
+      },
+      {
+        path: 'paintball',
+        loadComponent: () =>
+          import('./paintball/paintball-screen').then((m) => m.PaintballScreen),
+      },
+      {
+        path: 'paintball/:fieldId',
+        loadComponent: () =>
+          import('./paintball/field-editor').then((m) => m.FieldEditor),
+      },
+      {
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),

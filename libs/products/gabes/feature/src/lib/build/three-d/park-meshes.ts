@@ -1,0 +1,1028 @@
+import {
+  BoxGeometry,
+  CanvasTexture,
+  CapsuleGeometry,
+  CatmullRomCurve3,
+  CylinderGeometry,
+  DoubleSide,
+  ExtrudeGeometry,
+  type Material,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PlaneGeometry,
+  Shape,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  TorusGeometry,
+  TubeGeometry,
+  Vector3,
+  ConeGeometry,
+  RingGeometry,
+  Group,
+} from 'three';
+import {
+  type FieldItem,
+  type FieldPiece,
+  type FenceItem,
+  isWall,
+  type LineItem,
+  type PaintballField,
+  type PalmItem,
+  type SpotItem,
+  type Team,
+  type WallItem,
+} from '@ah/products/gabes/domain/scene';
+
+/**
+ * The park's things as 3D shapes (ADR-0037, 3D addendum): simple, solid
+ * and readable from afar, in metres, y up, x east, z south. A plan point
+ * (x, y) is (x, 0, -y) here.
+ */
+
+const RAD = Math.PI / 180;
+
+type MaterialName =
+  | 'wood'
+  | 'darkWood'
+  | 'steel'
+  | 'cable'
+  | 'concrete'
+  | 'plywood'
+  | 'osb'
+  | 'pallet'
+  | 'mesh'
+  | 'post'
+  | 'sand'
+  | 'line'
+  | 'net'
+  | 'trunk'
+  | 'frond'
+  | 'rubber'
+  | 'drum'
+  | 'drumAlt'
+  | 'red'
+  | 'blue'
+  | 'yellow'
+  | 'roof'
+  | 'building'
+  | 'door'
+  | 'signedRing'
+  | 'unsignedRing'
+  | 'climb'
+  | 'marker';
+
+const COLOURS: Readonly<Record<MaterialName, [number, number?]>> = {
+  wood: [0xa77b4f],
+  darkWood: [0x6e4b2e],
+  steel: [0x8c949c],
+  cable: [0x3b3f44],
+  concrete: [0xb9b5ad],
+  plywood: [0xd8b98a],
+  osb: [0xc9a35e],
+  pallet: [0xb08a5a],
+  mesh: [0x2f5d3a, 0.45],
+  post: [0x5b4330],
+  sand: [0xd9c49a],
+  line: [0xf5f2ea],
+  net: [0x1f2a24, 0.22],
+  trunk: [0x8a6a48],
+  frond: [0x3f7d3a],
+  rubber: [0x262626],
+  drum: [0x2f6fdb],
+  drumAlt: [0xe07b2a],
+  red: [0xd64541],
+  blue: [0x2f6fdb],
+  yellow: [0xf2c230],
+  roof: [0x8f3b2b],
+  building: [0xefe6d6],
+  door: [0x5a3b22],
+  signedRing: [0x3f9d4f],
+  unsignedRing: [0xe0a23a],
+  climb: [0x7a8a99],
+  marker: [0x9b59b6],
+};
+
+/** Materials shared by every shape; freed once, with the scene. */
+export class MeshKit {
+  private readonly materials = new Map<string, MeshStandardMaterial>();
+  private readonly labels = new Map<string, CanvasTexture>();
+
+  constructor(readonly shadows: boolean) {}
+
+  m(name: MaterialName): MeshStandardMaterial {
+    return this.colour(name, ...COLOURS[name]);
+  }
+
+  /** A plain material of a colour (a hold's, say), shared by colour. */
+  hex(css: string): MeshStandardMaterial {
+    return this.colour(`#${css}`, Number.parseInt(css.replace('#', ''), 16));
+  }
+
+  team(team: Team | null): MeshStandardMaterial {
+    return this.m(team === 'b' ? 'blue' : team === 'a' ? 'red' : 'yellow');
+  }
+
+  private colour(
+    key: string,
+    colour: number,
+    opacity?: number,
+  ): MeshStandardMaterial {
+    let mat = this.materials.get(key);
+    if (!mat) {
+      mat = new MeshStandardMaterial({
+        color: colour,
+        roughness: 0.85,
+        metalness: key === 'steel' || key === 'cable' ? 0.5 : 0,
+        transparent: opacity !== undefined,
+        opacity: opacity ?? 1,
+        // Flags, nets and thin boards are seen from both sides.
+        side: DoubleSide,
+        depthWrite: opacity === undefined,
+      });
+      this.materials.set(key, mat);
+    }
+    return mat;
+  }
+
+  /** A mesh that casts and takes shadows when the device can afford them. */
+  mesh(
+    geometry: ConstructorParameters<typeof Mesh>[0],
+    material: Material,
+  ): Mesh {
+    const mesh = new Mesh(geometry, material);
+    mesh.castShadow = this.shadows && !material.transparent;
+    mesh.receiveShadow = this.shadows;
+    return mesh;
+  }
+
+  box(w: number, h: number, d: number, mat: MaterialName | Material): Mesh {
+    return this.mesh(
+      new BoxGeometry(w, h, d),
+      typeof mat === 'string' ? this.m(mat) : mat,
+    );
+  }
+
+  /** A code over something, always facing the camera. */
+  label(text: string): Sprite {
+    let tex = this.labels.get(text);
+    if (!tex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 96;
+      const g = canvas.getContext('2d');
+      if (g) {
+        g.fillStyle = 'rgba(20, 24, 28, 0.78)';
+        roundRect(g, 4, 14, 248, 68, 18);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.font = '600 44px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(text, 128, 50, 232);
+      }
+      tex = new CanvasTexture(canvas);
+      this.labels.set(text, tex);
+    }
+    const sprite = new Sprite(
+      new SpriteMaterial({ map: tex, depthTest: false, transparent: true }),
+    );
+    sprite.scale.set(2.4, 0.9, 1);
+    sprite.renderOrder = 10;
+    sprite.userData['ownMaterial'] = true;
+    return sprite;
+  }
+
+  dispose(): void {
+    this.materials.forEach((m) => m.dispose());
+    this.labels.forEach((t) => t.dispose());
+    this.materials.clear();
+    this.labels.clear();
+  }
+}
+
+function roundRect(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+/**
+ * Frees what an item's shapes hold: their geometries, and the materials
+ * made for them alone (labels). Shared materials stay with the kit.
+ */
+export function disposeItem(root: Object3D): void {
+  root.traverse((o) => {
+    const m = o as Mesh;
+    m.geometry?.dispose();
+    if (o.userData['ownMaterial']) {
+      for (const mat of [m.material].flat()) (mat as Material)?.dispose();
+    }
+  });
+}
+
+const at = (o: Object3D, x: number, y: number, z: number) => {
+  o.position.set(x, y, z);
+  return o;
+};
+
+// ------------------------------------------------------------- palms --
+
+export function palmShape(kit: MeshKit, p: PalmItem): Object3D {
+  const g = new Group();
+  const r = p.trunkM / 2;
+  const trunk = kit.mesh(
+    new CylinderGeometry(r * 0.75, r, p.heightM, 10),
+    kit.m('trunk'),
+  );
+  g.add(at(trunk, 0, p.heightM / 2, 0));
+  for (let i = 0; i < 9; i++) {
+    const frond = kit.mesh(new ConeGeometry(0.35, 3.6, 4), kit.m('frond'));
+    const holder = new Object3D();
+    holder.rotation.y = (i / 9) * Math.PI * 2;
+    frond.position.set(0, 0, 1.6);
+    frond.rotation.x = Math.PI / 2 + 0.35 + (i % 2) * 0.25;
+    frond.scale.set(1, 1, 0.25);
+    holder.add(frond);
+    holder.position.y = p.heightM;
+    g.add(holder);
+  }
+  const ring = kit.mesh(
+    new RingGeometry(r + 0.15, r + 0.4, 24),
+    kit.m(p.signed ? 'signedRing' : 'unsignedRing'),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  g.add(ring);
+  return g;
+}
+
+// ------------------------------------------------------------ spots --
+
+function deckWithRail(kit: MeshKit, size: number, deck: number): Group {
+  const g = new Group();
+  g.add(at(kit.box(size, 0.12, size, 'wood'), 0, deck, 0));
+  const h = size / 2;
+  for (const [x, z] of [
+    [-h, -h],
+    [h, -h],
+    [h, h],
+    [-h, h],
+  ]) {
+    g.add(at(kit.box(0.08, 1.1, 0.08, 'darkWood'), x, deck + 0.55, z));
+  }
+  for (const [x, z, w, d] of [
+    [0, -h, size, 0.06],
+    [0, h, size, 0.06],
+    [-h, 0, 0.06, size],
+    [h, 0, 0.06, size],
+  ]) {
+    g.add(at(kit.box(w, 0.06, d, 'darkWood'), x, deck + 1.08, z));
+  }
+  return g;
+}
+
+function ladder(kit: MeshKit, height: number): Group {
+  const g = new Group();
+  g.add(at(kit.box(0.06, height, 0.06, 'steel'), -0.22, height / 2, 0));
+  g.add(at(kit.box(0.06, height, 0.06, 'steel'), 0.22, height / 2, 0));
+  for (let y = 0.3; y < height; y += 0.3) {
+    g.add(at(kit.box(0.44, 0.04, 0.04, 'steel'), 0, y, 0));
+  }
+  return g;
+}
+
+function building(
+  kit: MeshKit,
+  w: number,
+  h: number,
+  d: number,
+  roofH: number,
+): Group {
+  const g = new Group();
+  g.add(at(kit.box(w, h, d, 'building'), 0, h / 2, 0));
+  const shape = new Shape();
+  shape.moveTo(-d / 2 - 0.2, 0);
+  shape.lineTo(d / 2 + 0.2, 0);
+  shape.lineTo(0, roofH);
+  shape.closePath();
+  const roof = kit.mesh(
+    new ExtrudeGeometry(shape, { depth: w + 0.4, bevelEnabled: false }),
+    kit.m('roof'),
+  );
+  roof.rotation.y = Math.PI / 2;
+  roof.position.set(-(w + 0.4) / 2, h, 0);
+  g.add(roof);
+  g.add(at(kit.box(0.9, 2, 0.05, 'door'), 0, 1, d / 2 + 0.02));
+  return g;
+}
+
+export function spotShape(
+  kit: MeshKit,
+  s: SpotItem,
+  palmTrunkM = 0.4,
+): Object3D {
+  const g = new Group();
+  switch (s.kind) {
+    case 'tower': {
+      const deck = s.deckM ?? 4;
+      for (const [x, z] of [
+        [-1.1, -1.1],
+        [1.1, -1.1],
+        [1.1, 1.1],
+        [-1.1, 1.1],
+      ]) {
+        g.add(at(kit.box(0.16, deck, 0.16, 'darkWood'), x, deck / 2, z));
+      }
+      // Cross braces on two sides.
+      for (const side of [-1.1, 1.1]) {
+        const brace = kit.box(0.08, Math.hypot(2.2, deck), 0.08, 'wood');
+        brace.position.set(0, deck / 2, side);
+        brace.rotation.z = Math.atan2(2.2, deck);
+        g.add(brace);
+      }
+      g.add(deckWithRail(kit, 2.4, deck));
+      const l = ladder(kit, deck);
+      l.position.set(0, 0, 1.35);
+      l.rotation.x = -0.08;
+      g.add(l);
+      break;
+    }
+    case 'platform': {
+      const deck = s.deckM ?? 4;
+      const ring = kit.mesh(
+        new CylinderGeometry(1.5, 1.5, 0.12, 8),
+        kit.m('wood'),
+      );
+      g.add(at(ring, 0, deck, 0));
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        g.add(
+          at(
+            kit.box(0.06, 1.1, 0.06, 'darkWood'),
+            Math.cos(a) * 1.45,
+            deck + 0.55,
+            Math.sin(a) * 1.45,
+          ),
+        );
+      }
+      if (!s.roundPalm) {
+        for (const [x, z] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          g.add(at(kit.box(0.14, deck, 0.14, 'darkWood'), x, deck / 2, z));
+        }
+      }
+      break;
+    }
+    case 'ladder': {
+      const l = ladder(kit, 3.5);
+      l.rotation.x = -0.25;
+      g.add(l);
+      break;
+    }
+    case 'stairs': {
+      for (let i = 0; i < 12; i++) {
+        g.add(at(kit.box(1, 0.06, 0.32, 'wood'), 0, 0.25 + i * 0.28, -i * 0.3));
+      }
+      g.add(at(kit.box(0.06, 1, 4, 'darkWood'), -0.5, 2, -1.7));
+      g.add(at(kit.box(0.06, 1, 4, 'darkWood'), 0.5, 2, -1.7));
+      break;
+    }
+    case 'pole': {
+      g.add(
+        at(
+          kit.mesh(new CylinderGeometry(0.15, 0.2, 8, 10), kit.m('trunk')),
+          0,
+          4,
+          0,
+        ),
+      );
+      g.add(
+        at(
+          kit.mesh(new CylinderGeometry(0.35, 0.35, 0.08, 12), kit.m('wood')),
+          0,
+          8,
+          0,
+        ),
+      );
+      break;
+    }
+    case 'ground-anchor': {
+      g.add(at(kit.box(0.6, 0.3, 0.6, 'concrete'), 0, 0.15, 0));
+      const eye = kit.mesh(
+        new TorusGeometry(0.12, 0.03, 8, 16),
+        kit.m('steel'),
+      );
+      g.add(at(eye, 0, 0.42, 0));
+      break;
+    }
+    case 'trunk-guard': {
+      const r = palmTrunkM / 2 + 0.12;
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const slat = kit.box(0.08, 1.6, 0.03, 'wood');
+        slat.position.set(Math.cos(a) * r, 0.8, Math.sin(a) * r);
+        slat.rotation.y = -a + Math.PI / 2;
+        g.add(slat);
+      }
+      break;
+    }
+    case 'main-gate': {
+      g.add(at(kit.box(0.5, 3.2, 0.5, 'concrete'), -2.2, 1.6, 0));
+      g.add(at(kit.box(0.5, 3.2, 0.5, 'concrete'), 2.2, 1.6, 0));
+      g.add(at(kit.box(5, 0.7, 0.3, 'wood'), 0, 3.4, 0));
+      g.add(at(kit.box(1.9, 1.6, 0.05, 'darkWood'), -1.05, 0.9, 0));
+      g.add(at(kit.box(1.9, 1.6, 0.05, 'darkWood'), 1.05, 0.9, 0));
+      break;
+    }
+    case 'side-gate': {
+      g.add(at(kit.box(0.12, 1.6, 0.12, 'darkWood'), -0.6, 0.8, 0));
+      g.add(at(kit.box(0.12, 1.6, 0.12, 'darkWood'), 0.6, 0.8, 0));
+      g.add(at(kit.box(1.1, 1.2, 0.04, 'wood'), 0, 0.75, 0));
+      break;
+    }
+    case 'toilet':
+      g.add(building(kit, 2.6, 2.4, 1.8, 0.7));
+      break;
+    case 'kitchen':
+      g.add(building(kit, 4, 2.8, 3, 0.9));
+      g.add(at(kit.box(1.6, 0.8, 0.05, 'darkWood'), 1, 1.6, 1.53));
+      break;
+    case 'meeting-room':
+      g.add(building(kit, 6, 3, 4.5, 1.3));
+      break;
+    default: {
+      // Anything else: a marker post with a star on top.
+      g.add(at(kit.box(0.1, 1.6, 0.1, 'darkWood'), 0, 0.8, 0));
+      g.add(
+        at(
+          kit.mesh(new SphereGeometry(0.25, 12, 8), kit.m('marker')),
+          0,
+          1.8,
+          0,
+        ),
+      );
+    }
+  }
+  return g;
+}
+
+// ------------------------------------------------------------ lines --
+
+const v3 = (p: { x: number; y: number; z: number }) =>
+  new Vector3(p.x, p.z, -p.y);
+
+/** A cable between two points, sagging a little in the middle. */
+function cable(
+  kit: MeshKit,
+  a: Vector3,
+  b: Vector3,
+  radius = 0.025,
+  sag = 0.02,
+): Mesh {
+  const mid = a.clone().lerp(b, 0.5);
+  mid.y -= a.distanceTo(b) * sag;
+  const curve = new CatmullRomCurve3([a, mid, b]);
+  return kit.mesh(
+    new TubeGeometry(curve, 16, radius, 6, false),
+    kit.m('cable'),
+  );
+}
+
+/** Walks along a segment, placing a shape every `step` metres. */
+function along(
+  a: Vector3,
+  b: Vector3,
+  step: number,
+  place: (p: Vector3, angle: number, i: number) => void,
+): void {
+  const len = a.distanceTo(b);
+  const n = Math.max(1, Math.floor(len / step));
+  const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
+  for (let i = 0; i <= n; i++) {
+    const p = a.clone().lerp(b, i / n);
+    const d = Math.min(i / n, 1 - i / n) * 2;
+    p.y -= len * 0.02 * d;
+    place(p, angle, i);
+  }
+}
+
+export function lineShape(kit: MeshKit, l: LineItem): Object3D {
+  const g = new Group();
+  const pts = l.points.map(v3);
+  if (pts.length === 1) {
+    g.add(
+      at(
+        kit.mesh(new SphereGeometry(0.3, 12, 8), kit.m('cable')),
+        pts[0].x,
+        pts[0].y,
+        pts[0].z,
+      ),
+    );
+    return g;
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (l.kind === 'zipline' || l.kind === 'cable-span') {
+      g.add(cable(kit, a, b, 0.03, l.kind === 'zipline' ? 0.03 : 0.015));
+      if (l.kind === 'cable-span') {
+        const up = new Vector3(0, 1.6, 0);
+        g.add(cable(kit, a.clone().add(up), b.clone().add(up), 0.015));
+      }
+      continue;
+    }
+    // Games walked across: what's underfoot, then hand and safety lines.
+    const up1 = new Vector3(0, 1.1, 0);
+    const up2 = new Vector3(0, 1.8, 0);
+    g.add(cable(kit, a, b, 0.02));
+    g.add(cable(kit, a.clone().add(up1), b.clone().add(up1), 0.015));
+    g.add(cable(kit, a.clone().add(up2), b.clone().add(up2), 0.02));
+    switch (l.kind) {
+      case 'bridge':
+        along(a, b, 0.35, (p, angle) => {
+          const plank = kit.box(0.12, 0.04, 0.7, 'wood');
+          plank.position.copy(p);
+          plank.rotation.y = angle;
+          g.add(plank);
+        });
+        break;
+      case 'plank-steps':
+        along(a, b, 0.8, (p, angle) => {
+          const plank = kit.box(0.35, 0.05, 0.5, 'wood');
+          plank.position.copy(p);
+          plank.rotation.y = angle;
+          g.add(plank);
+        });
+        break;
+      case 'hanging-logs':
+        along(a, b, 0.9, (p, angle) => {
+          const log = kit.mesh(
+            new CylinderGeometry(0.12, 0.12, 0.8, 8),
+            kit.m('trunk'),
+          );
+          log.position.copy(p);
+          log.rotation.set(Math.PI / 2, angle, 0, 'YXZ');
+          g.add(log);
+        });
+        break;
+      case 'hanging-beams':
+        along(a, b, 1, (p) => {
+          const beam = kit.box(0.12, 1.4, 0.12, 'wood');
+          beam.position.copy(p).add(new Vector3(0, 0.2, 0));
+          g.add(beam);
+        });
+        break;
+      case 'barrel': {
+        const mid = a.clone().lerp(b, 0.5);
+        const barrel = kit.mesh(
+          new CylinderGeometry(0.5, 0.5, 1.6, 12, 1, true),
+          kit.m('wood'),
+        );
+        barrel.position.copy(mid).add(new Vector3(0, 0.5, 0));
+        barrel.rotation.set(
+          0,
+          Math.atan2(-(b.z - a.z), b.x - a.x),
+          Math.PI / 2,
+          'YXZ',
+        );
+        g.add(barrel);
+        break;
+      }
+      case 'net': {
+        const len = a.distanceTo(b);
+        const net = kit.mesh(new PlaneGeometry(len, 0.9, 12, 3), kit.m('net'));
+        net.position.copy(a.clone().lerp(b, 0.5));
+        net.rotation.set(-Math.PI / 2, 0, Math.atan2(-(b.z - a.z), b.x - a.x));
+        g.add(net);
+        break;
+      }
+    }
+  }
+  return g;
+}
+
+export function fenceShape(kit: MeshKit, f: FenceItem): Object3D {
+  const g = new Group();
+  const pts = f.points.map((p) => new Vector3(p.x, 0, -p.y));
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const len = a.distanceTo(b);
+    const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
+    const mid = a.clone().lerp(b, 0.5);
+    for (const y of [0.35, f.heightM - 0.1]) {
+      const rail = kit.box(len, 0.08, 0.04, 'wood');
+      rail.position.set(mid.x, y, mid.z);
+      rail.rotation.y = angle;
+      g.add(rail);
+    }
+    const n = Math.max(1, Math.ceil(len / 2.5));
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n);
+      g.add(
+        at(kit.box(0.1, f.heightM, 0.1, 'darkWood'), p.x, f.heightM / 2, p.z),
+      );
+    }
+  }
+  return g;
+}
+
+export function climbWallShape(kit: MeshKit, w: WallItem): Object3D {
+  const g = new Group();
+  const face = new Group();
+  const board = kit.box(w.widthM, w.heightM, 0.12, 'climb');
+  board.position.set(0, w.heightM / 2, -0.06);
+  face.add(board);
+  for (const h of w.holds) {
+    const hold = kit.mesh(new SphereGeometry(h.r, 10, 6), kit.hex(h.colour));
+    hold.scale.z = 0.5;
+    hold.position.set(h.u - w.widthM / 2, h.v, 0);
+    face.add(hold);
+  }
+  // Leaning out over the climber, from its foot.
+  face.rotation.x = w.angleDeg * RAD;
+  g.add(face);
+  if (!w.onTower) {
+    for (const x of [-w.widthM / 2, w.widthM / 2]) {
+      const leg = kit.box(0.12, w.heightM, 0.12, 'darkWood');
+      leg.position.set(x, w.heightM / 2, -0.8);
+      leg.rotation.x = -0.25;
+      g.add(leg);
+    }
+  }
+  // The face looks along +z locally; turn it to look where it looks.
+  g.rotation.y = (w.faceDeg - 270) * RAD;
+  return g;
+}
+
+// ---------------------------------------------------------- paintball --
+
+/** The playing area, its lines, the buffer and the netting round it. */
+export function fieldGround(kit: MeshKit, f: PaintballField): Object3D {
+  const g = new Group();
+  const ow = f.widthM + 2 * f.bufferM;
+  const ol = f.lengthM + 2 * f.bufferM;
+  const area = kit.mesh(new PlaneGeometry(f.widthM, f.lengthM), kit.m('sand'));
+  area.rotation.x = -Math.PI / 2;
+  area.position.y = 0.02;
+  area.castShadow = false;
+  g.add(area);
+  const lines: [number, number, number, number][] = [
+    [0, f.lengthM / 2, f.widthM, 0.1],
+    [0, -f.lengthM / 2, f.widthM, 0.1],
+    [f.widthM / 2, 0, 0.1, f.lengthM],
+    [-f.widthM / 2, 0, 0.1, f.lengthM],
+    [0, 0, f.widthM, 0.06],
+  ];
+  for (const [x, y, w, l] of lines) {
+    const line = kit.mesh(new PlaneGeometry(w, l), kit.m('line'));
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(x, 0.03, -y);
+    line.castShadow = false;
+    g.add(line);
+  }
+  if (f.netHeightM > 0) {
+    const sides: [number, number, number, number][] = [
+      [0, ol / 2, ow, 0],
+      [0, -ol / 2, ow, 0],
+      [ow / 2, 0, ol, 90],
+      [-ow / 2, 0, ol, 90],
+    ];
+    for (const [x, y, len, turn] of sides) {
+      const net = kit.mesh(
+        new PlaneGeometry(len, f.netHeightM, 1, 1),
+        kit.m('net'),
+      );
+      net.position.set(x, f.netHeightM / 2, -y);
+      net.rotation.y = turn * RAD;
+      g.add(net);
+      const n = Math.ceil(len / 4);
+      for (let k = 0; k <= n; k++) {
+        const t = -len / 2 + (k * len) / n;
+        const px = turn ? x : x + t;
+        const pz = turn ? -(y + t) : -y;
+        g.add(
+          at(
+            kit.mesh(
+              new CylinderGeometry(0.06, 0.06, f.netHeightM, 6),
+              kit.m('steel'),
+            ),
+            px,
+            f.netHeightM / 2,
+            pz,
+          ),
+        );
+      }
+    }
+  }
+  return g;
+}
+
+/** One wall's solid parts round its holes, along x, y up, z through it. */
+function wallParts(kit: MeshKit, p: FieldPiece, g: Group): void {
+  const mat = kit.m(p.material);
+  const L = p.lengthM;
+  const H = p.heightM;
+  const D = p.depthM;
+  const holes = [...p.openings].sort((a, b) => a.offsetM - b.offsetM);
+  let cursor = -L / 2;
+  const block = (x0: number, x1: number, y0: number, y1: number) => {
+    if (x1 - x0 < 0.005 || y1 - y0 < 0.005) return;
+    const m = kit.box(x1 - x0, y1 - y0, D, mat);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
+    g.add(m);
+  };
+  for (const o of holes) {
+    const x0 = Math.max(cursor, o.offsetM - o.widthM / 2);
+    const x1 = Math.max(x0, o.offsetM + o.widthM / 2);
+    block(cursor, x0, 0, H);
+    block(x0, x1, 0, o.sillM);
+    block(x0, x1, o.sillM + o.heightM, H);
+    // A frame round the hole.
+    const t = 0.04;
+    const fr = kit.m('post');
+    const top = kit.box(x1 - x0 + 2 * t, t, D + 0.02, fr);
+    top.position.set((x0 + x1) / 2, o.sillM + o.heightM + t / 2, 0);
+    g.add(top);
+    if (o.sillM > 0) {
+      const sill = kit.box(x1 - x0 + 2 * t, t, D + 0.02, fr);
+      sill.position.set((x0 + x1) / 2, o.sillM - t / 2, 0);
+      g.add(sill);
+    }
+    cursor = x1;
+  }
+  block(cursor, L / 2, 0, H);
+  // Posts at the ends hide the joins at corners.
+  for (const x of [-L / 2, L / 2]) {
+    g.add(
+      at(kit.box(D + 0.04, H + 0.04, D + 0.04, 'post'), x, (H + 0.04) / 2, 0),
+    );
+  }
+}
+
+function barrels(kit: MeshKit, p: FieldPiece, g: Group): void {
+  const nx = Math.max(1, Math.round(p.lengthM / 0.6));
+  const nz = Math.max(1, Math.round(p.depthM / 0.6));
+  const ny = Math.max(1, Math.round(p.heightM / 0.9));
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++)
+      for (let k = 0; k < ny; k++) {
+        const drum = kit.mesh(
+          new CylinderGeometry(0.28, 0.28, 0.86, 14),
+          kit.m((i + j + k) % 2 ? 'drumAlt' : 'drum'),
+        );
+        drum.position.set(
+          -p.lengthM / 2 + (i + 0.5) * (p.lengthM / nx),
+          0.44 + k * 0.88,
+          -p.depthM / 2 + (j + 0.5) * (p.depthM / nz),
+        );
+        g.add(drum);
+      }
+}
+
+function tyres(kit: MeshKit, p: FieldPiece, g: Group): void {
+  const nx = Math.max(1, Math.round(p.lengthM / 0.7));
+  const nz = Math.max(1, Math.round(p.depthM / 0.7));
+  const ny = Math.max(1, Math.round(p.heightM / 0.25));
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++)
+      for (let k = 0; k < ny; k++) {
+        const t = kit.mesh(
+          new TorusGeometry(0.26, 0.1, 8, 18),
+          kit.m('rubber'),
+        );
+        t.rotation.x = Math.PI / 2;
+        t.position.set(
+          -p.lengthM / 2 + (i + 0.5) * (p.lengthM / nx),
+          0.1 + k * 0.22,
+          -p.depthM / 2 + (j + 0.5) * (p.depthM / nz),
+        );
+        g.add(t);
+      }
+}
+
+function lookout(kit: MeshKit, p: FieldPiece, g: Group): void {
+  const deck = Math.max(1.2, p.heightM - 1.1);
+  const hx = p.lengthM / 2 - 0.1;
+  const hz = p.depthM / 2 - 0.1;
+  for (const [x, z] of [
+    [-hx, -hz],
+    [hx, -hz],
+    [hx, hz],
+    [-hx, hz],
+  ]) {
+    g.add(at(kit.box(0.14, p.heightM, 0.14, 'darkWood'), x, p.heightM / 2, z));
+  }
+  g.add(at(kit.box(p.lengthM, 0.1, p.depthM, 'wood'), 0, deck, 0));
+  // Boards round the deck, chest high, to shoot over.
+  for (const [x, z, w, d] of [
+    [0, -hz, p.lengthM, 0.04],
+    [0, hz, p.lengthM, 0.04],
+    [-hx, 0, 0.04, p.depthM],
+    [hx, 0, 0.04, p.depthM],
+  ]) {
+    g.add(at(kit.box(w, 0.9, d, 'plywood'), x, deck + 0.5, z));
+  }
+  const l = ladder(kit, deck);
+  l.position.set(0, 0, hz + 0.25);
+  g.add(l);
+}
+
+/** A piece on the field: built along x, then turned and placed. */
+export function pieceShape(kit: MeshKit, p: FieldPiece): Object3D {
+  const g = new Group();
+  if (isWall(p.kind)) {
+    wallParts(kit, p, g);
+  } else {
+    switch (p.kind) {
+      case 'barrels':
+        barrels(kit, p, g);
+        break;
+      case 'tyres':
+        tyres(kit, p, g);
+        break;
+      case 'pallets': {
+        const n = Math.max(1, Math.round(p.heightM / 0.15));
+        for (let k = 0; k < n; k++) {
+          g.add(
+            at(
+              kit.box(p.lengthM, 0.13, p.depthM, k % 2 ? 'pallet' : 'wood'),
+              0,
+              0.07 + k * 0.15,
+              0,
+            ),
+          );
+        }
+        break;
+      }
+      case 'spool': {
+        const r = p.heightM / 2;
+        for (const x of [-p.lengthM / 2 + 0.04, p.lengthM / 2 - 0.04]) {
+          const disc = kit.mesh(
+            new CylinderGeometry(r, r, 0.08, 20),
+            kit.m('wood'),
+          );
+          disc.rotation.z = Math.PI / 2;
+          disc.position.set(x, r, 0);
+          g.add(disc);
+        }
+        const core = kit.mesh(
+          new CylinderGeometry(r * 0.45, r * 0.45, p.lengthM, 14),
+          kit.m('darkWood'),
+        );
+        core.rotation.z = Math.PI / 2;
+        core.position.y = r;
+        g.add(core);
+        break;
+      }
+      case 'can': {
+        const r = Math.min(p.lengthM, p.depthM) / 2;
+        g.add(
+          at(
+            kit.mesh(
+              new CapsuleGeometry(r, Math.max(0.01, p.heightM - 2 * r), 6, 16),
+              kit.m('red'),
+            ),
+            0,
+            p.heightM / 2,
+            0,
+          ),
+        );
+        break;
+      }
+      case 'dorito': {
+        const shape = new Shape();
+        shape.moveTo(-p.depthM / 2, 0);
+        shape.lineTo(p.depthM / 2, 0);
+        shape.lineTo(0, p.heightM);
+        shape.closePath();
+        const tri = kit.mesh(
+          new ExtrudeGeometry(shape, {
+            depth: p.lengthM,
+            bevelEnabled: true,
+            bevelSize: 0.06,
+            bevelThickness: 0.06,
+            bevelSegments: 2,
+          }),
+          kit.m('yellow'),
+        );
+        tri.rotation.y = Math.PI / 2;
+        tri.position.x = -p.lengthM / 2;
+        g.add(tri);
+        break;
+      }
+      case 'snake': {
+        const r = p.heightM / 2;
+        const body = kit.mesh(
+          new CapsuleGeometry(r, Math.max(0.01, p.lengthM - 2 * r), 6, 14),
+          kit.m('blue'),
+        );
+        body.rotation.z = Math.PI / 2;
+        body.scale.z = p.depthM / p.heightM;
+        body.position.y = r;
+        g.add(body);
+        break;
+      }
+      case 'tower':
+        lookout(kit, p, g);
+        break;
+      case 'flag': {
+        g.add(
+          at(
+            kit.mesh(
+              new CylinderGeometry(0.03, 0.03, p.heightM, 8),
+              kit.m('steel'),
+            ),
+            0,
+            p.heightM / 2,
+            0,
+          ),
+        );
+        const cloth = kit.mesh(new PlaneGeometry(0.8, 0.5), kit.team(p.team));
+        cloth.position.set(0.42, p.heightM - 0.3, 0);
+        g.add(cloth);
+        g.add(
+          at(
+            kit.mesh(
+              new CylinderGeometry(0.3, 0.35, 0.1, 12),
+              kit.m('concrete'),
+            ),
+            0,
+            0.05,
+            0,
+          ),
+        );
+        break;
+      }
+      case 'start-box': {
+        const pad = kit.mesh(
+          new PlaneGeometry(p.lengthM, p.depthM),
+          kit.team(p.team),
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.y = 0.035;
+        pad.castShadow = false;
+        g.add(pad);
+        g.add(
+          at(
+            kit.box(p.lengthM, p.heightM, 0.06, 'plywood'),
+            0,
+            p.heightM / 2,
+            p.depthM / 2,
+          ),
+        );
+        for (const x of [-p.lengthM / 2, p.lengthM / 2]) {
+          g.add(
+            at(
+              kit.box(0.08, p.heightM + 0.3, 0.08, 'post'),
+              x,
+              (p.heightM + 0.3) / 2,
+              p.depthM / 2,
+            ),
+          );
+        }
+        break;
+      }
+    }
+  }
+  return g;
+}
+
+/** Places a shape built along x at a piece's place and turn. */
+export function placePiece(
+  o: Object3D,
+  p: Pick<FieldPiece, 'x' | 'y' | 'turnDeg'>,
+): Object3D {
+  o.position.set(p.x, 0, -p.y);
+  o.rotation.y = p.turnDeg * RAD;
+  return o;
+}
+
+/** A whole field on the park: its ground, netting and pieces, turned. */
+export function fieldShape(kit: MeshKit, item: FieldItem): Object3D {
+  const g = new Group();
+  g.add(fieldGround(kit, item.field));
+  for (const p of item.field.pieces) {
+    g.add(placePiece(pieceShape(kit, p), p));
+  }
+  g.position.set(item.at.x, 0, -item.at.y);
+  g.rotation.y = item.field.turnDeg * RAD;
+  return g;
+}

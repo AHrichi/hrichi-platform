@@ -1,0 +1,115 @@
+// The add tray: a row of chips per group that scrolls sideways on a
+// phone, and wraps on a wide screen.
+:host {
+  display: grid;
+  // Each row scrolls inside the page, not past its edge.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.group {
+  min-inline-size: 0;
+}
+
+.group h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+}
+
+// On a phone or tablet: one row of every group, under the thumb.
+@media (max-width: 59.99rem) {
+  :host {
+    display: flex;
+    gap: var(--space-4);
+    padding-block-end: var(--space-1);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
+  .group {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .group h3 {
+    margin: 0;
+    max-inline-size: 5rem;
+    line-height: 1.2;
+  }
+
+  .group ul {
+    overflow-x: visible;
+    padding: 0;
+  }
+}
+
+ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-inline: contain;
+
+  @media (min-width: 60rem) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.item {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: var(--font-size-200);
+  cursor: grab;
+  // A sideways swipe scrolls the row; any other move picks the chip up.
+  touch-action: pan-x;
+  user-select: none;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.ghost {
+  // Placed at the pointer, in screen pixels (left and top, as the
+  // pointer's own coordinates are).
+  position: fixed;
+  z-index: 50;
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-overlay);
+  pointer-events: none;
+  translate: -50% -130%;
+}
