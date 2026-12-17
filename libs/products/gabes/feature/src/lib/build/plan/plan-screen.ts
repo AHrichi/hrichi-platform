@@ -67,7 +67,16 @@ import {
   mountWall,
   WALL_PLAN_GAP_M,
 } from '@ah/products/gabes/domain/howto';
-import { fieldFromTemplate } from '@ah/products/gabes/domain/scene';
+import {
+  fieldFromTemplate,
+  fieldOutline,
+  fieldToPlan,
+  footprint,
+  houseFromTemplate,
+  isWall,
+  LAYOUT_KINDS,
+  layoutOf,
+} from '@ah/products/gabes/domain/scene';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
@@ -499,13 +508,45 @@ export class PlanScreen {
     });
   });
 
+  /**
+   * Paintball fields and houses, drawn to scale where they stand: the
+   * outline with its buffer, the playing area or plot, and each wall and
+   * piece. They follow a drag, and turn with the field.
+   */
+  protected readonly layouts = computed(() => {
+    const at = this.elementAt();
+    return this.store.elements().flatMap((e) => {
+      if (!LAYOUT_KINDS.has(e.kind)) return [];
+      const p = at.get(e.id);
+      if (!p) return [];
+      const f = layoutOf(e);
+      const toPlan = (c: PlanPoint) => fieldToPlan(f, p, c);
+      return [
+        {
+          id: e.id,
+          house: f.use === 'house',
+          outer: f.bufferM > 0 ? fieldOutline(f, p) : null,
+          area: fieldOutline({ ...f, bufferM: 0 }, p),
+          pieces: f.pieces.map((piece) => ({
+            id: piece.id,
+            wall: isWall(piece.kind),
+            team: piece.team,
+            points: footprint(piece).map(toPlan),
+          })),
+        },
+      ];
+    });
+  });
+
   /** Everything, turned as on screen: the box is in screen axes. */
   private readonly fit = computed<Box>(() => {
     const turn = this.turn();
     const b = planBounds(
-      [...this.palmAt().values(), ...this.elementAt().values()].map((p) =>
-        toScreenAxes(p, turn),
-      ),
+      [
+        ...this.palmAt().values(),
+        ...this.elementAt().values(),
+        ...this.layouts().flatMap((l) => l.outer ?? l.area),
+      ].map((p) => toScreenAxes(p, turn)),
     ) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
     let w = b.maxX - b.minX + 2 * MARGIN_M;
     let h = b.maxY - b.minY + 2 * MARGIN_M;
@@ -1088,6 +1129,7 @@ export class PlanScreen {
       ...(kind === 'paintball-field'
         ? { field: fieldFromTemplate('empty') }
         : {}),
+      ...(kind === 'house' ? { field: houseFromTemplate('house-empty') } : {}),
       plan: [],
       note: '',
       photoIds: [],

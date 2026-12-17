@@ -32,6 +32,8 @@ import {
   fitOpening,
   freeEnds,
   isWall,
+  type LayoutUse,
+  layoutOf,
   movePiece,
   newPiece,
   normalizeField,
@@ -41,10 +43,12 @@ import {
   pieceId,
   PROP_KINDS,
   removePiece,
+  ROOF_KINDS,
+  type RoofKind,
   shiftPieces,
   stampTemplate,
-  STRUCTURE_TEMPLATES,
   type StructureTemplateId,
+  structuresFor,
   structureOf,
   type Team,
   TURN_STEP_DEG,
@@ -93,6 +97,10 @@ const TEAM_KINDS: ReadonlySet<PieceKind> = new Set<PieceKind>([
  * holes, turn and joins are edited beside the view, with buttons for
  * everything the pointer does. Changes save as they are made, on the
  * field's element, so they sync like the rest of the park.
+ *
+ * A house (ADR-0037, house addendum) opens in the same designer: house
+ * walls, ready-made rooms and inner walls in the tray, the plot and roof
+ * instead of the netting, and a house's checks and list.
  */
 @Component({
   selector: 'ga-field-editor',
@@ -125,8 +133,43 @@ export class FieldEditor {
   protected readonly element = computed(
     () => this.store.state().elements.get(this.id()) ?? null,
   );
-  protected readonly isField = computed(
-    () => this.element()?.kind === 'paintball-field',
+  protected readonly isField = computed(() => {
+    const k = this.element()?.kind;
+    return k === 'paintball-field' || k === 'house';
+  });
+  /** What the layout is for: a field, or a house (its own words and tray). */
+  protected readonly use = computed<LayoutUse>(() =>
+    this.element()?.kind === 'house' ? 'house' : 'paintball',
+  );
+  protected readonly house = computed(() => this.use() === 'house');
+  /** The designer's words: a field's, with a house's in their place. */
+  protected readonly copy = computed(() => {
+    const s = this.si.s();
+    if (!this.house()) return s.pb;
+    const h = s.house;
+    return {
+      ...s.pb,
+      title: h.title,
+      back: h.back,
+      notFound: h.notFound,
+      untitled: h.untitled,
+      readOnly: h.readOnly,
+      tabs: h.tabs,
+      kinds: { ...s.pb.kinds, ...h.kinds },
+      field: { ...s.pb.field, ...h.field },
+      checks: { ...s.pb.checks, ...h.checks },
+      nothing: h.nothing,
+      tooMany: h.tooMany,
+      checksNote: h.checksNote,
+      listNote: h.listNote,
+      remove2: h.remove2,
+      confirmDelete: h.confirmDelete,
+      list3d: h.list3d,
+    };
+  });
+  /** Where the crumbs lead back to. */
+  protected readonly listLink = computed(() =>
+    this.house() ? '/build/houses' : '/build/paintball',
   );
   protected readonly draft = signal<PaintballField | null>(null);
   protected readonly name = signal('');
@@ -157,6 +200,10 @@ export class FieldEditor {
     mode: 'field',
     field: this.draft() ?? normalizeField(null),
   }));
+  protected readonly roofOptions = computed(() => {
+    const r = this.si.s().house.roofs;
+    return ROOF_KINDS.map((value) => ({ value, label: r[value] }));
+  });
 
   protected readonly selected = computed(() => {
     const id = this.selectedId();
@@ -196,7 +243,7 @@ export class FieldEditor {
   });
 
   protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     const n = this.checks().filter(
       (c) => c.level === 'bad' || c.level === 'warn',
     ).length;
@@ -208,7 +255,14 @@ export class FieldEditor {
   });
 
   protected readonly trayGroups = computed<readonly TrayGroup[]>(() => {
-    const g = this.si.s().pb.groups;
+    const g = this.copy().groups;
+    // A house is built of walls: no bunkers or team pieces.
+    if (this.house()) {
+      return [
+        { id: 'walls', label: g.walls },
+        { id: 'build', label: g.build },
+      ];
+    }
     return [
       { id: 'walls', label: g.walls },
       { id: 'build', label: g.build },
@@ -217,14 +271,16 @@ export class FieldEditor {
     ];
   });
   protected readonly trayItems = computed<readonly TrayItem[]>(() => {
-    const p = this.si.s().pb;
-    const pieces: TrayItem[] = [...WALL_KINDS, ...PROP_KINDS].map((k) => ({
+    const p = this.copy();
+    const house = this.house();
+    const kinds = house ? WALL_KINDS : [...WALL_KINDS, ...PROP_KINDS];
+    const pieces: TrayItem[] = kinds.map((k) => ({
       id: k,
       label: p.kinds[k],
       icon: PIECE_ICONS[k],
       group: isWall(k) ? 'walls' : TEAM_KINDS.has(k) ? 'teams' : 'cover',
     }));
-    const built: TrayItem[] = STRUCTURE_TEMPLATES.map((t) => ({
+    const built: TrayItem[] = structuresFor(this.use()).map((t) => ({
       id: `tpl:${t}`,
       label: p.structures[t],
       icon: STRUCTURE_ICONS[t],
@@ -234,11 +290,11 @@ export class FieldEditor {
   });
 
   protected readonly styleOptions = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return FIELD_STYLES.map((value) => ({ value, label: p.styles[value] }));
   });
   protected readonly teamOptions = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return (['a', 'b'] as const).map((value) => ({
       value,
       label: p.teams[value],
@@ -247,7 +303,7 @@ export class FieldEditor {
 
   /** Both teams' pieces, then the rest, for the list under the view. */
   protected readonly pieceList = computed(() => {
-    const p = this.si.s().pb;
+    const p = this.copy();
     return (this.draft()?.pieces ?? []).map((piece, i) => ({
       piece,
       label: `${i + 1}. ${p.kinds[piece.kind]}${piece.team ? ` (${p.teams[piece.team]})` : ''}`,
@@ -269,7 +325,7 @@ export class FieldEditor {
     return {
       ids: [...structureOf(d, id)],
       at: { x: moved.x, y: moved.y },
-      snapped: !!r.joined,
+      snapped: !!r.joined || !!r.butts,
     };
   };
 
@@ -285,7 +341,7 @@ export class FieldEditor {
           this.canUndo.set(false);
         }
         this.loadedId = e.id;
-        this.draft.set(normalizeField(e.field));
+        this.draft.set(layoutOf(e));
         this.name.set(e.name);
       });
     });
@@ -371,9 +427,9 @@ export class FieldEditor {
   private add(id: string, at: PlanPoint, snap = true): void {
     const d = this.draft();
     if (!d || !this.canEdit()) return;
-    const p = this.si.s().pb;
+    const p = this.copy();
     if (d.pieces.length >= FIELD_MAX_PIECES) {
-      this.message.set(p.tooMany(FIELD_MAX_PIECES));
+      this.message.set(this.copy().tooMany(FIELD_MAX_PIECES));
       return;
     }
     const spot = { x: round1(at.x), y: round1(at.y) };
@@ -392,7 +448,7 @@ export class FieldEditor {
         ? 'b'
         : 'a'
       : null;
-    const piece = newPiece(pieceId(d), kind, spot, 0, team);
+    const piece = newPiece(pieceId(d), kind, spot, 0, team, d.use);
     const placed = { ...d, pieces: [...d.pieces, piece] };
     const r = snap
       ? movePiece(placed, piece.id, spot)
@@ -400,7 +456,10 @@ export class FieldEditor {
     this.change(r.field);
     this.selectedId.set(piece.id);
     this.tab.set('piece');
-    this.message.set(p.added(p.kinds[kind]) + (r.joined ? ' ' + p.joined : ''));
+    this.message.set(
+      p.added(p.kinds[kind]) +
+        (r.joined ? ' ' + p.joined : r.butts ? ' ' + p.butted : ''),
+    );
   }
 
   // --------------------------------------------------------- in the view --
@@ -417,7 +476,9 @@ export class FieldEditor {
     const r = movePiece(d, ev.id, ev.at);
     this.change(r.field);
     this.selectedId.set(ev.id);
-    if (r.joined) this.message.set(this.si.s().pb.joined);
+    const p = this.copy();
+    if (r.joined) this.message.set(p.joined);
+    else if (r.butts) this.message.set(p.butted);
   }
 
   protected keyed(key: SceneKey): void {
@@ -487,14 +548,19 @@ export class FieldEditor {
     const s = this.selected();
     if (!d || !s || !isWall(s.kind)) return;
     // A wall changed to another kind keeps its run, takes that kind's holes.
-    const ready = newPiece(s.id, kind, s, s.turnDeg);
+    const ready = newPiece(s.id, kind, s, s.turnDeg, null, d.use);
+    const full = newPiece(s.id, 'solid', s, 0, null, d.use).heightM;
     this.change(
       updatePiece(d, {
         ...s,
         kind,
         openings: ready.openings.map((o) => fitOpening(o, s)),
         heightM:
-          kind === 'half' ? ready.heightM : s.kind === 'half' ? 2 : s.heightM,
+          kind === 'half'
+            ? ready.heightM
+            : s.kind === 'half'
+              ? full
+              : s.heightM,
         material:
           kind === 'mesh'
             ? 'mesh'
@@ -523,8 +589,11 @@ export class FieldEditor {
     const d = this.draft();
     const s = this.selected();
     if (!d || !s || s.openings.length >= 4) return;
+    // A house's window is a house's size; a field's is a shooting hole.
     const o = fitOpening(
-      { widthM: 0.8, heightM: 0.6, sillM: 1, offsetM: 0 },
+      d.use === 'house'
+        ? { widthM: 1.2, heightM: 1.2, sillM: 0.9, offsetM: 0 }
+        : { widthM: 0.8, heightM: 0.6, sillM: 1, offsetM: 0 },
       s,
     );
     this.change(updatePiece(d, { ...s, openings: [...s.openings, o] }));
@@ -547,7 +616,7 @@ export class FieldEditor {
     const s = this.selected();
     if (!d || !s) return;
     this.change(unlinkPiece(d, s.id));
-    this.message.set(this.si.s().pb.unlinked);
+    this.message.set(this.copy().unlinked);
   }
 
   protected extend(end: WallEndName, turn: ExtendTurn): void {
@@ -558,7 +627,7 @@ export class FieldEditor {
     if (!r) return;
     this.change(r.field);
     this.selectedId.set(r.piece.id);
-    const p = this.si.s().pb;
+    const p = this.copy();
     this.message.set(p.extended(p.kinds[r.piece.kind]));
   }
 
@@ -569,7 +638,7 @@ export class FieldEditor {
     const r = duplicatePiece(d, s.id);
     this.change(r.field);
     this.selectedId.set(r.ids[0] ?? s.id);
-    this.message.set(this.si.s().pb.duplicated);
+    this.message.set(this.copy().duplicated);
   }
 
   protected remove(): void {
@@ -578,7 +647,7 @@ export class FieldEditor {
     if (!d || !s) return;
     this.change(removePiece(d, s.id));
     this.selectedId.set(null);
-    const p = this.si.s().pb;
+    const p = this.copy();
     this.message.set(p.removed(p.kinds[s.kind]));
   }
 
@@ -604,6 +673,11 @@ export class FieldEditor {
     this.change(normalizeField({ ...d, [key]: value }));
   }
 
+  protected setRoof(roof: RoofKind): void {
+    const d = this.draft();
+    if (d) this.change({ ...d, roof });
+  }
+
   protected setStyle(style: FieldStyle): void {
     const d = this.draft();
     if (d) this.change({ ...d, style });
@@ -621,7 +695,7 @@ export class FieldEditor {
     )) {
       await this.store.record('element.saved', changed);
     }
-    await this.router.navigate(['/build/paintball']);
+    await this.router.navigate([this.listLink()]);
   }
 
   protected n(v: number, digits = 2): string {

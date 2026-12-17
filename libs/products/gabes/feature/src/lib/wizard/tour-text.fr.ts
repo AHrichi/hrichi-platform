@@ -240,6 +240,10 @@ export const TOUR_FR: TourText = {
       title: 'Terrains de paintball',
       body: 'Aménagez un terrain de paintball en 3D : des murs avec porte, fenêtre ou meurtrière, assemblés en pièces et en couloirs, puis bunkers, tours, drapeaux et départ de chaque équipe. Les bouts de murs qui se touchent s’assemblent, et les murs assemblés bougent ensemble.',
     },
+    'build-houses': {
+      title: 'Maisons',
+      body: 'Le même kit de murs construit une maison : des murs avec portes et fenêtres assemblés en pièces, des cloisons posées contre les murs extérieurs, un toit à deux pans ou plat, puis des vérifications et une liste de matériaux. Chaque maison apparaît aussi sur le plan à plat et dans le parc en 3D.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',

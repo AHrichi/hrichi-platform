@@ -25,7 +25,7 @@ import {
   type PlanPoint,
   SITE_KINDS,
 } from './models';
-import { normalizeField, type PaintballField } from './paintball';
+import { layoutOf, type PaintballField } from './paintball';
 import {
   distanceBetween,
   elementPath,
@@ -113,6 +113,8 @@ export interface WallItem {
 
 export interface FieldItem {
   readonly type: 'field';
+  /** A paintball field, or a house: the same layout of walls. */
+  readonly kind: 'paintball-field' | 'house';
   readonly id: string;
   readonly code: string;
   readonly at: PlanPoint;
@@ -220,14 +222,15 @@ export function parkModel(
       }
       continue;
     }
-    if (e.kind === 'paintball-field') {
+    if (e.kind === 'paintball-field' || e.kind === 'house') {
       if (!e.at) continue;
       items.push({
         type: 'field',
+        kind: e.kind,
         id: e.id,
         code: e.code,
         at: e.at,
-        field: normalizeField(e.field),
+        field: layoutOf(e),
       });
       continue;
     }
@@ -431,7 +434,7 @@ export function elementForDrop(
     !!palm && (line || kind === 'platform' || kind === 'trunk-guard');
   const free = !onPalm && !(line && tower) && !onTower;
   const taken = [...placed.map((p) => p.at), ...[...spots.values()]];
-  const gap = kind === 'paintball-field' ? 12 : 2.5;
+  const gap = kind === 'paintball-field' ? 12 : kind === 'house' ? 6 : 2.5;
   const spot = free ? freeSpot(at, taken, gap) : at;
   return {
     id,

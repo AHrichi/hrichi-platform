@@ -85,6 +85,7 @@ export const BUILD_EN = {
     walls: 'Climbing walls',
     'park-3d': 'Park in 3D',
     paintball: 'Paintball',
+    houses: 'Houses',
     signs: 'Signs',
     more: 'More',
     /** Shorter names for the phone's bottom bar. */
@@ -134,6 +135,7 @@ export const BUILD_EN = {
       walls: (count: string) => `${count} climbing walls`,
       park3d: 'The whole park, standing up',
       paintball: (count: string) => `${count} paintball fields`,
+      houses: (count: string) => `${count} houses`,
       signs: 'Signs to design and print',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
@@ -354,6 +356,7 @@ export const BUILD_EN = {
       'meeting-room': 'Conference room',
       'climbing-wall': 'Climbing wall',
       'paintball-field': 'Paintball field',
+      house: 'House',
     } satisfies Record<ElementKind, string>,
     stages: {
       planned: 'Planned',
@@ -2027,6 +2030,7 @@ export const BUILD_EN = {
     openElements: 'Open in Elements',
     designWall: 'Design this wall',
     designField: 'Design this field',
+    designHouse: 'Design this house',
     wallOnTower:
       'On its tower: it moves with it. Drag it onto another tower, or away to stand on its own.',
     wallOnItsOwn: 'Standing on its own: drag it to where it stands.',

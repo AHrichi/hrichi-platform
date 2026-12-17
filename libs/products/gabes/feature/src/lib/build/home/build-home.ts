@@ -50,6 +50,7 @@ export const HOME_TILES = [
   'walls',
   'park-3d',
   'paintball',
+  'houses',
   'signs',
 ] as const satisfies readonly NavKey[];
 
@@ -95,6 +96,9 @@ export class BuildHome {
   protected readonly fields = computed(
     () =>
       this.store.elements().filter((e) => e.kind === 'paintball-field').length,
+  );
+  protected readonly houses = computed(
+    () => this.store.elements().filter((e) => e.kind === 'house').length,
   );
   private readonly inspectionViews = computed(() => {
     const now = new Date();
@@ -153,6 +157,7 @@ export class BuildHome {
       walls: f.walls(n(this.walls())),
       'park-3d': f.park3d,
       paintball: f.paintball(n(this.fields())),
+      houses: f.houses(n(this.houses())),
       signs: f.signs,
     };
     return HOME_TILES.map((key) => ({ key, fact: facts[key] }));

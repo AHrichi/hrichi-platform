@@ -20,11 +20,13 @@ import {
 } from 'three';
 import { createStage, type Stage } from '@ah/three/engine';
 import type { QualityTier } from '@ah/three/engine/quality';
-import type {
-  FieldPiece,
-  PaintballField,
-  ParkItem,
-  ParkModel,
+import {
+  type FieldPiece,
+  houseRoof,
+  type PaintballField,
+  type ParkItem,
+  type ParkModel,
+  wallsBox,
 } from '@ah/products/gabes/domain/scene';
 import type { PlanPoint } from '@ah/products/gabes/domain';
 import { CameraRig, type CameraPose } from './camera-rig';
@@ -34,6 +36,7 @@ import {
   fenceShape,
   fieldGround,
   fieldShape,
+  houseRoofShape,
   lineShape,
   MeshKit,
   palmShape,
@@ -211,11 +214,14 @@ export function createParkScene(
     if (c.mode === 'field') {
       const f = c.field;
       const groundSig = JSON.stringify([
+        f.use,
         f.widthM,
         f.lengthM,
         f.bufferM,
         f.netHeightM,
+        f.use === 'house' ? wallsBox(f) : null,
       ]);
+      const roof = houseRoof(f);
       return [
         {
           id: '__ground',
@@ -223,6 +229,17 @@ export function createParkScene(
           make: () => fieldGround(kit, f),
           anchor: { x: 0, y: 0 },
         },
+        // A house's roof, seen through so its walls can still be picked.
+        ...(roof
+          ? [
+              {
+                id: '__roof',
+                sig: JSON.stringify(roof),
+                make: () => houseRoofShape(kit, f, true) ?? new Group(),
+                anchor: { x: 0, y: 0 },
+              },
+            ]
+          : []),
         ...f.pieces.map((p: FieldPiece) => ({
           id: p.id,
           sig: JSON.stringify(p),
@@ -367,7 +384,7 @@ export function createParkScene(
     const hits = raycaster.intersectObjects(content.children, true);
     for (const h of hits) {
       const id = h.object.userData['pickId'] as string | undefined;
-      if (id && id !== '__ground') return id;
+      if (id && !id.startsWith('__')) return id;
     }
     if (pointerType === null) return null;
     return nearOnScreen(
@@ -391,7 +408,7 @@ export function createParkScene(
     let bestD = tolerance;
     let bestArea = Infinity;
     for (const [id, e] of entries) {
-      if (id === '__ground') continue;
+      if (id.startsWith('__')) continue;
       box.setFromObject(e.object);
       if (box.isEmpty()) continue;
       let minX = Infinity;

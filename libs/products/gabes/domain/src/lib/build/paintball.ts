@@ -15,10 +15,14 @@
  * (`CourseElement.field`), so it is saved, synced and handed over with the
  * rest of the park; where it stands on the site is the element's `at`, its
  * turn there `PaintballField.turnDeg`.
+ *
+ * The same kit lays out a house (`use: 'house'`, ADR-0037, house
+ * addendum): the plot instead of a playing area, no netting, house-sized
+ * walls, doors and windows, a roof, and checks and a list for a house.
  */
 
-import type { CourseElement, Palm, PlanPoint } from './models';
-import { freeSpot, nextCode, roundPoint } from './site-plan';
+import type { CourseElement, ElementKind, Palm, PlanPoint } from './models';
+import { nextCode, roundPoint } from './site-plan';
 
 // ------------------------------------------------------------- pieces --
 
@@ -149,7 +153,22 @@ export const FIELD_STYLES: readonly FieldStyle[] = [
   'scenario',
 ];
 
+/** What the layout is for: a paintball field, or a house on its plot. */
+export type LayoutUse = 'paintball' | 'house';
+
+/** A house's roof, over the walls' outline. */
+export type RoofKind = 'none' | 'flat' | 'pitched';
+
+export const ROOF_KINDS: readonly RoofKind[] = ['pitched', 'flat', 'none'];
+
+/** A pitched roof's slope, degrees. */
+export const ROOF_PITCH_DEG = 25;
+/** How far a roof reaches past the walls, m. */
+export const ROOF_OVERHANG_M = 0.3;
+
 export interface PaintballField {
+  /** Older fields have none: they are paintball fields. */
+  readonly use: LayoutUse;
   readonly style: FieldStyle;
   /** The playing area, across (x) and along (y), m. */
   readonly widthM: number;
@@ -161,12 +180,16 @@ export interface PaintballField {
   readonly turnDeg: number;
   readonly pieces: readonly FieldPiece[];
   readonly links: readonly WallLink[];
+  /** A house's roof; a paintball field has `none`. */
+  readonly roof: RoofKind;
 }
 
 // ------------------------------------------------------------- limits --
 
 export const FIELD_LIMITS = {
   sizeM: { min: 10, max: 200 },
+  /** A house's plot. */
+  plotM: { min: 4, max: 60 },
   bufferM: { min: 0, max: 20 },
   netHeightM: { min: 0, max: 15 },
   wallLengthM: { min: 0.4, max: 6 },
@@ -185,6 +208,8 @@ export const FIELD_MAX_PIECES = 400;
 export const DOOR_MIN_WIDTH_M = 0.8;
 /** A door lower than this makes players duck, m. */
 export const DOOR_MIN_HEIGHT_M = 1.8;
+/** A house's doors: at least this high to walk through upright, m. */
+export const HOUSE_DOOR_MIN_HEIGHT_M = 2;
 /** A wall standing alone taller than this needs bracing, m. */
 export const FREESTANDING_MAX_M = 2;
 /** Netting lower than this is worth checking with the supplier, m. */
@@ -245,14 +270,62 @@ export const PIECE_DEFAULTS: Readonly<Record<PieceKind, PieceDefaults>> = {
   'start-box': propDefaults(3, 2, 1.2),
 };
 
+const HOUSE_WALL_H = 2.5;
+
+/** A house's walls: longer, taller, with a house's doors and windows. */
+const HOUSE_WALLS: Readonly<Record<WallKind, PieceDefaults>> = {
+  solid: wallDefaults(3.6, [], HOUSE_WALL_H),
+  door: wallDefaults(
+    3.6,
+    [{ widthM: 0.9, heightM: 2.04, sillM: 0, offsetM: 0 }],
+    HOUSE_WALL_H,
+  ),
+  window: wallDefaults(
+    3.6,
+    [{ widthM: 1.2, heightM: 1.2, sillM: 0.9, offsetM: 0 }],
+    HOUSE_WALL_H,
+  ),
+  'door-window': wallDefaults(
+    4.8,
+    [
+      { widthM: 0.9, heightM: 2.04, sillM: 0, offsetM: -1.2 },
+      { widthM: 1.2, heightM: 1.2, sillM: 0.9, offsetM: 1 },
+    ],
+    HOUSE_WALL_H,
+  ),
+  // A high strip window, for a bathroom or a store.
+  slot: wallDefaults(
+    3.6,
+    [{ widthM: 1.6, heightM: 0.4, sillM: 1.7, offsetM: 0 }],
+    HOUSE_WALL_H,
+  ),
+  half: { ...wallDefaults(3.6, [], HOUSE_WALL_H), heightM: 1.1 },
+  mesh: {
+    ...wallDefaults(3.6, [], HOUSE_WALL_H),
+    material: 'mesh',
+    depthM: 0.06,
+  },
+};
+
+/** What the tray drops for `kind`, on a field or in a house. */
+export function pieceDefaults(
+  kind: PieceKind,
+  use: LayoutUse = 'paintball',
+): PieceDefaults {
+  return use === 'house' && isWall(kind)
+    ? HOUSE_WALLS[kind]
+    : PIECE_DEFAULTS[kind];
+}
+
 function wallDefaults(
   lengthM: number,
   openings: readonly Opening[],
+  heightM = WALL_H,
 ): PieceDefaults {
   return {
     lengthM,
     depthM: WALL_D,
-    heightM: WALL_H,
+    heightM,
     openings,
     material: 'plywood',
   };
@@ -269,6 +342,8 @@ function propDefaults(
 /** A new field: 40 × 30 m, its netting round it, nothing on it yet. */
 export function defaultField(style: FieldStyle = 'woodsball'): PaintballField {
   return {
+    use: 'paintball',
+    roof: 'none',
     style,
     widthM: style === 'speedball' ? 36 : 40,
     lengthM: style === 'speedball' ? 45 : 60,
@@ -280,15 +355,32 @@ export function defaultField(style: FieldStyle = 'woodsball'): PaintballField {
   };
 }
 
-/** A piece of `kind` at a place, ready-made. */
+/** A new house: a 12 × 10 m plot, a pitched roof, no walls yet. */
+export function defaultHouse(): PaintballField {
+  return {
+    use: 'house',
+    roof: 'pitched',
+    style: 'woodsball',
+    widthM: 12,
+    lengthM: 10,
+    bufferM: 0,
+    netHeightM: 0,
+    turnDeg: 0,
+    pieces: [],
+    links: [],
+  };
+}
+
+/** A piece of `kind` at a place, ready-made (house-sized in a house). */
 export function newPiece(
   id: string,
   kind: PieceKind,
   at: PlanPoint,
   turnDeg = 0,
   team: Team | null = null,
+  use: LayoutUse = 'paintball',
 ): FieldPiece {
-  const d = PIECE_DEFAULTS[kind];
+  const d = pieceDefaults(kind, use);
   return normalizePiece({
     id,
     kind,
@@ -395,8 +487,10 @@ export function normalizePiece(p: FieldPiece): FieldPiece {
 export function normalizeField(
   f: Partial<PaintballField> | null | undefined,
 ): PaintballField {
-  const base = defaultField(f?.style);
+  const use: LayoutUse = f?.use === 'house' ? 'house' : 'paintball';
+  const base = use === 'house' ? defaultHouse() : defaultField(f?.style);
   const lim = FIELD_LIMITS;
+  const size = use === 'house' ? lim.plotM : lim.sizeM;
   const pieces = (f?.pieces ?? [])
     .filter(
       (p) =>
@@ -417,14 +511,16 @@ export function normalizeField(
     links.push({ a: l.a, b: l.b });
   }
   return {
+    use,
+    roof: ROOF_KINDS.includes(f?.roof as RoofKind)
+      ? (f?.roof as RoofKind)
+      : base.roof,
     style: FIELD_STYLES.includes(f?.style as FieldStyle)
       ? (f?.style as FieldStyle)
       : base.style,
-    widthM: round2(
-      clamp(finite(f?.widthM, base.widthM), lim.sizeM.min, lim.sizeM.max),
-    ),
+    widthM: round2(clamp(finite(f?.widthM, base.widthM), size.min, size.max)),
     lengthM: round2(
-      clamp(finite(f?.lengthM, base.lengthM), lim.sizeM.min, lim.sizeM.max),
+      clamp(finite(f?.lengthM, base.lengthM), size.min, size.max),
     ),
     bufferM: round2(
       clamp(finite(f?.bufferM, base.bufferM), lim.bufferM.min, lim.bufferM.max),
@@ -618,10 +714,91 @@ export function findSnap(
   return best;
 }
 
+/**
+ * The wall whose face a wall's end stands against (a T-join: an inner
+ * wall meeting an outer one), within `slack` m. Ends at the other wall's
+ * own ends are left to `findSnap`.
+ */
+export function buttsAgainst(
+  field: PaintballField,
+  piece: FieldPiece,
+  end: WallEndName,
+  slack = 0.08,
+): FieldPiece | null {
+  const p = wallEnd(piece, end);
+  for (const w of field.pieces) {
+    if (w.id === piece.id || !isWall(w.kind)) continue;
+    // Where two walls meet in line counts too: the end is still braced.
+    const f = faceDistance(w, p, -0.01);
+    if (f && Math.abs(f.gap) <= slack) return w;
+  }
+  return null;
+}
+
+/** Where a point is against a wall's face: the gap to it, and its side. */
+function faceDistance(
+  w: FieldPiece,
+  p: PlanPoint,
+  endMargin = 0.15,
+): { gap: number; side: number; n: PlanPoint } | null {
+  const u = pieceAxis(w);
+  const n = { x: -u.y, y: u.x };
+  const dx = p.x - w.x;
+  const dy = p.y - w.y;
+  const along = dx * u.x + dy * u.y;
+  const across = dx * n.x + dy * n.y;
+  // Not at its ends (unless asked): there the walls join end to end.
+  if (Math.abs(along) > w.lengthM / 2 - endMargin) return null;
+  const side = across >= 0 ? 1 : -1;
+  return { gap: Math.abs(across) - w.depthM / 2, side, n };
+}
+
+/**
+ * Where a free end of the moved walls would stand against another wall's
+ * face, within `SNAP_M`, about square to it: the step that puts it there.
+ */
+export function findButt(
+  field: PaintballField,
+  moved: ReadonlySet<string>,
+): { pieceId: string; against: string; dx: number; dy: number } | null {
+  let best: {
+    pieceId: string;
+    against: string;
+    dx: number;
+    dy: number;
+  } | null = null;
+  let bestD = SNAP_M;
+  const others = field.pieces.filter((p) => isWall(p.kind) && !moved.has(p.id));
+  for (const e of freeEnds(field)) {
+    if (!moved.has(e.pieceId)) continue;
+    const m = field.pieces.find((p) => p.id === e.pieceId) as FieldPiece;
+    const pm = wallEnd(m, e.end);
+    const um = pieceAxis(m);
+    for (const w of others) {
+      const uw = pieceAxis(w);
+      // Square-ish to it: a wall along another doesn't butt it.
+      if (Math.abs(um.x * uw.x + um.y * uw.y) > 0.5) continue;
+      const f = faceDistance(w, pm);
+      if (!f || Math.abs(f.gap) > bestD) continue;
+      bestD = Math.abs(f.gap);
+      const step = -f.gap * f.side;
+      best = {
+        pieceId: m.id,
+        against: w.id,
+        dx: round2(f.n.x * step),
+        dy: round2(f.n.y * step),
+      };
+    }
+  }
+  return best;
+}
+
 export interface MoveResult {
   readonly field: PaintballField;
   /** The join made on the way, if the move ended at another wall's end. */
   readonly joined: WallLink | null;
+  /** The wall a moved wall's end now stands against (a T-join), if any. */
+  readonly butts?: string | null;
 }
 
 /**
@@ -641,7 +818,15 @@ export function movePiece(
   let next = shiftPieces(field, group, to.x - piece.x, to.y - piece.y);
   if (!snap) return { field: next, joined: null };
   const s = findSnap(next, group);
-  if (!s) return { field: next, joined: null };
+  if (!s) {
+    const b = findButt(next, group);
+    if (!b) return { field: next, joined: null };
+    return {
+      field: shiftPieces(next, group, b.dx, b.dy),
+      joined: null,
+      butts: b.against,
+    };
+  }
   next = shiftPieces(next, group, s.dx, s.dy);
   const link = { a: s.from, b: s.to };
   return { field: { ...next, links: [...next.links, link] }, joined: link };
@@ -654,7 +839,7 @@ export function previewMove(
   to: PlanPoint,
 ): { field: PaintballField; snapped: boolean } {
   const r = movePiece(field, id, to);
-  return { field: r.field, snapped: !!r.joined };
+  return { field: r.field, snapped: !!r.joined || !!r.butts };
 }
 
 /** Turns a point about a centre, degrees counter-clockwise. */
@@ -773,6 +958,7 @@ export function extendWall(
   kind: WallKind,
   turn: ExtendTurn,
   id = pieceId(field),
+  lengthM?: number,
 ): { field: PaintballField; piece: FieldPiece } | null {
   const wall = field.pieces.find((p) => p.id === from.pieceId);
   if (!wall || !isWall(wall.kind) || isLinked(field, from)) return null;
@@ -781,7 +967,8 @@ export function extendWall(
   // its start.
   const out = from.end === 'end' ? wall.turnDeg : wall.turnDeg + 180;
   const dir = out + (turn === 'left' ? 90 : turn === 'right' ? -90 : 0);
-  const base = newPiece(id, kind, at, dir);
+  const made = newPiece(id, kind, at, dir, null, field.use);
+  const base = normalizePiece({ ...made, lengthM: lengthM ?? made.lengthM });
   const u = pieceAxis(base);
   const piece = normalizePiece({
     ...base,
@@ -843,8 +1030,15 @@ export function duplicatePiece(
 // ---------------------------------------------------------- templates --
 
 export type StructureTemplateId =
-  'room' | 'corner' | 'corridor' | 'bunker-line' | 'fort';
+  | 'room'
+  | 'corner'
+  | 'corridor'
+  | 'bunker-line'
+  | 'fort'
+  | 'house-room'
+  | 'partition';
 
+/** What a paintball field's tray offers to stamp. */
 export const STRUCTURE_TEMPLATES: readonly StructureTemplateId[] = [
   'room',
   'corner',
@@ -853,11 +1047,33 @@ export const STRUCTURE_TEMPLATES: readonly StructureTemplateId[] = [
   'fort',
 ];
 
-/** One wall of a template: what it is, and how it turns from the last. */
+/** What a house's tray offers: a room, an inner wall with a door, a corner. */
+export const HOUSE_STRUCTURES: readonly StructureTemplateId[] = [
+  'house-room',
+  'partition',
+  'corner',
+];
+
+/** The ready-made structures for a layout's use. */
+export function structuresFor(use: LayoutUse): readonly StructureTemplateId[] {
+  return use === 'house' ? HOUSE_STRUCTURES : STRUCTURE_TEMPLATES;
+}
+
+/**
+ * One wall of a template: what it is, how it turns from the last, and its
+ * length when not the kind's own.
+ */
 interface Run {
   readonly kind: WallKind;
   readonly turn: ExtendTurn;
+  readonly lengthM?: number;
 }
+
+const CLOSED: ReadonlySet<StructureTemplateId> = new Set<StructureTemplateId>([
+  'room',
+  'fort',
+  'house-room',
+]);
 
 const RUNS: Readonly<Record<StructureTemplateId, readonly Run[]>> = {
   // A room: four walls round, a door in one, windows in two.
@@ -888,6 +1104,15 @@ const RUNS: Readonly<Record<StructureTemplateId, readonly Run[]>> = {
     { kind: 'door', turn: 'left' },
     { kind: 'slot', turn: 'left' },
   ],
+  // A room of a house, 3.6 m square: a door, two windows.
+  'house-room': [
+    { kind: 'door', turn: 'straight' },
+    { kind: 'window', turn: 'left' },
+    { kind: 'solid', turn: 'left' },
+    { kind: 'window', turn: 'left' },
+  ],
+  // An inner wall with a door, to butt between two outer walls.
+  partition: [{ kind: 'door', turn: 'straight' }],
 };
 
 /**
@@ -900,8 +1125,33 @@ export function stampTemplate(
   at: PlanPoint,
   turnDeg = 0,
 ): { field: PaintballField; ids: string[] } {
-  const runs = RUNS[template];
-  const first = newPiece(pieceId(field), runs[0].kind, at, turnDeg);
+  return stampRuns(field, RUNS[template], at, turnDeg, CLOSED.has(template));
+}
+
+/**
+ * Builds walls one after another, each joined to the last, the first
+ * one's centre at `at`; `closed` joins the last back to the first when
+ * they meet.
+ */
+function stampRuns(
+  field: PaintballField,
+  runs: readonly Run[],
+  at: PlanPoint,
+  turnDeg: number,
+  closed: boolean,
+): { field: PaintballField; ids: string[] } {
+  const made = newPiece(
+    pieceId(field),
+    runs[0].kind,
+    at,
+    turnDeg,
+    null,
+    field.use,
+  );
+  const first = normalizePiece({
+    ...made,
+    lengthM: runs[0].lengthM ?? made.lengthM,
+  });
   let next: PaintballField = { ...field, pieces: [...field.pieces, first] };
   const ids = [first.id];
   let last = first;
@@ -911,13 +1161,14 @@ export function stampTemplate(
       { pieceId: last.id, end: 'end' },
       run.kind,
       run.turn,
+      pieceId(next),
+      run.lengthM,
     );
     if (!r) break;
     next = r.field;
     last = r.piece;
     ids.push(last.id);
   }
-  const closed = template === 'room' || template === 'fort';
   if (closed && ids.length > 2) {
     const a = wallEnd(last, 'end');
     const b = wallEnd(first, 'start');
@@ -1005,6 +1256,131 @@ export function fieldFromTemplate(template: FieldTemplateId): PaintballField {
   return f;
 }
 
+export type HouseTemplateId = 'house-empty' | 'house-cabin' | 'house-two-rooms';
+
+export const HOUSE_TEMPLATES: readonly HouseTemplateId[] = [
+  'house-empty',
+  'house-cabin',
+  'house-two-rooms',
+];
+
+/**
+ * A house to start from: an empty plot, a one-room cabin (4.8 × 3.6 m,
+ * a door and three windows), or two rooms (7.2 × 4.8 m) with an inner
+ * wall and a door between them. Walls are centred on the lines given.
+ */
+export function houseFromTemplate(template: HouseTemplateId): PaintballField {
+  let f = defaultHouse();
+  if (template === 'house-empty') return f;
+  if (template === 'house-cabin') {
+    return stampRuns(
+      f,
+      [
+        { kind: 'door', turn: 'straight', lengthM: 4.8 },
+        { kind: 'window', turn: 'left', lengthM: 3.6 },
+        { kind: 'window', turn: 'left', lengthM: 4.8 },
+        { kind: 'window', turn: 'left', lengthM: 3.6 },
+      ],
+      { x: 0, y: -1.8 },
+      0,
+      true,
+    ).field;
+  }
+  f = stampRuns(
+    f,
+    [
+      { kind: 'door', turn: 'straight', lengthM: 3.6 },
+      { kind: 'window', turn: 'straight', lengthM: 3.6 },
+      { kind: 'window', turn: 'left', lengthM: 4.8 },
+      { kind: 'window', turn: 'left', lengthM: 3.6 },
+      { kind: 'solid', turn: 'straight', lengthM: 3.6 },
+      { kind: 'window', turn: 'left', lengthM: 4.8 },
+    ],
+    { x: -1.8, y: -2.4 },
+    0,
+    true,
+  ).field;
+  // The inner wall, its ends against the inner faces of the long walls.
+  const inner = normalizePiece({
+    ...newPiece(pieceId(f), 'door', { x: 0, y: 0 }, 90, null, 'house'),
+    lengthM: 4.8 - WALL_D,
+  });
+  return { ...f, pieces: [...f.pieces, inner] };
+}
+
+/** A layout to start from, for a field or a house. */
+export function layoutFromTemplate(
+  template: FieldTemplateId | HouseTemplateId,
+): PaintballField {
+  return (HOUSE_TEMPLATES as readonly string[]).includes(template)
+    ? houseFromTemplate(template as HouseTemplateId)
+    : fieldFromTemplate(template as FieldTemplateId);
+}
+
+/**
+ * The walls' outline in the layout's frame, square to it: where a
+ * house's floor and roof go. Null with no walls.
+ */
+export function wallsBox(
+  field: PaintballField,
+): { minX: number; maxX: number; minY: number; maxY: number } | null {
+  const corners = field.pieces
+    .filter((p) => isWall(p.kind))
+    .flatMap((p) => footprint(p));
+  if (corners.length === 0) return null;
+  return {
+    minX: round2(Math.min(...corners.map((c) => c.x))),
+    maxX: round2(Math.max(...corners.map((c) => c.x))),
+    minY: round2(Math.min(...corners.map((c) => c.y))),
+    maxY: round2(Math.max(...corners.map((c) => c.y))),
+  };
+}
+
+/** A house's roof: over the walls, at their tallest. Null with none. */
+export function houseRoof(field: PaintballField): {
+  readonly kind: 'flat' | 'pitched';
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  /** Where it sits, on the walls, m. */
+  readonly eavesM: number;
+  /** The ridge above the eaves (0 when flat), m. */
+  readonly riseM: number;
+  /** The ridge runs along x (true) or y. */
+  readonly alongX: boolean;
+  readonly areaM2: number;
+} | null {
+  if (field.use !== 'house' || field.roof === 'none') return null;
+  const box = wallsBox(field);
+  if (!box) return null;
+  const o = ROOF_OVERHANG_M;
+  const minX = box.minX - o;
+  const maxX = box.maxX + o;
+  const minY = box.minY - o;
+  const maxY = box.maxY + o;
+  const w = maxX - minX;
+  const l = maxY - minY;
+  const alongX = w >= l;
+  const span = alongX ? l : w;
+  const pitched = field.roof === 'pitched';
+  const slope = ROOF_PITCH_DEG * RAD;
+  const eavesM = Math.max(
+    ...field.pieces.filter((p) => isWall(p.kind)).map((p) => p.heightM),
+  );
+  return {
+    kind: pitched ? 'pitched' : 'flat',
+    minX: round2(minX),
+    maxX: round2(maxX),
+    minY: round2(minY),
+    maxY: round2(maxY),
+    eavesM,
+    riseM: pitched ? round2((span / 2) * Math.tan(slope)) : 0,
+    alongX,
+    areaM2: Math.round(((w * l) / (pitched ? Math.cos(slope) : 1)) * 10) / 10,
+  };
+}
+
 // ------------------------------------------------------------- checks --
 
 export type FieldCheckId =
@@ -1016,6 +1392,7 @@ export type FieldCheckId =
   | 'net-low'
   | 'buffer-small'
   | 'start-boxes'
+  | 'no-door'
   | 'empty';
 
 export interface FieldCheck {
@@ -1035,6 +1412,8 @@ export interface FieldCheck {
  */
 export function fieldChecks(field: PaintballField): FieldCheck[] {
   const out: FieldCheck[] = [];
+  const house = field.use === 'house';
+  const doorMin = house ? HOUSE_DOOR_MIN_HEIGHT_M : DOOR_MIN_HEIGHT_M;
   const hw = field.widthM / 2;
   const hl = field.lengthM / 2;
   if (field.pieces.length === 0) {
@@ -1089,20 +1468,23 @@ export function fieldChecks(field: PaintballField): FieldCheck[] {
       value: DOOR_MIN_WIDTH_M,
     });
   }
-  const low = doorOpenings.filter((d) => d.o.heightM < DOOR_MIN_HEIGHT_M);
+  const low = doorOpenings.filter((d) => d.o.heightM < doorMin);
   if (low.length) {
     out.push({
       id: 'door-low',
-      level: 'info',
+      level: house ? 'warn' : 'info',
       pieceIds: low.map((d) => d.p.id),
-      value: DOOR_MIN_HEIGHT_M,
+      value: doorMin,
     });
   }
+  // Alone: joined to nothing, and neither end against another wall.
   const alone = field.pieces.filter(
     (p) =>
       isWall(p.kind) &&
       p.heightM > FREESTANDING_MAX_M &&
-      structureOf(field, p.id).size === 1,
+      structureOf(field, p.id).size === 1 &&
+      !buttsAgainst(field, p, 'start') &&
+      !buttsAgainst(field, p, 'end'),
   );
   if (alone.length) {
     out.push({
@@ -1111,6 +1493,13 @@ export function fieldChecks(field: PaintballField): FieldCheck[] {
       pieceIds: alone.map((p) => p.id),
       value: FREESTANDING_MAX_M,
     });
+  }
+  if (house) {
+    const walls = field.pieces.filter((p) => isWall(p.kind));
+    if (walls.length > 0 && doorOpenings.length === 0) {
+      out.push({ id: 'no-door', level: 'warn', pieceIds: [], value: null });
+    }
+    return out;
   }
   out.push(
     field.netHeightM < NET_CHECK_M
@@ -1170,6 +1559,12 @@ export interface FieldMaterials {
   readonly netPosts: number;
   /** Length of walls, m. */
   readonly wallM: number;
+  /** Doors (openings from the floor) and windows. */
+  readonly doors: number;
+  readonly windows: number;
+  /** A house's roof and floor, m² (0 for a field). */
+  readonly roofM2: number;
+  readonly floorM2: number;
 }
 
 /**
@@ -1187,6 +1582,10 @@ export function fieldMaterials(field: PaintballField): FieldMaterials {
   let wallM = 0;
   let drums = 0;
   let tyres = 0;
+  let doors = 0;
+  const house = field.use === 'house';
+  // A house's walls are boarded inside and out.
+  const skins = house ? 2 : 1;
   const props: Partial<Record<PropKind, number>> = {};
   for (const p of field.pieces) {
     if (isWall(p.kind)) {
@@ -1194,13 +1593,14 @@ export function fieldMaterials(field: PaintballField): FieldMaterials {
       const holes = p.openings.reduce((a, o) => a + o.widthM * o.heightM, 0);
       const face = Math.max(0, p.lengthM * p.heightM - holes);
       openings += p.openings.length;
+      doors += p.openings.filter((o) => o.sillM < 0.05).length;
       if (p.material === 'pallet') {
         pallets +=
           Math.ceil(p.lengthM / PALLET_W_M) * Math.ceil(p.heightM / PALLET_H_M);
       } else if (p.material === 'mesh') {
         meshM2 += face;
       } else {
-        boardArea += face;
+        boardArea += face * skins;
       }
       posts += Math.ceil(p.lengthM / POST_GAP_M) + 1;
       // Top and bottom rails, a middle one on tall walls, and one over and
@@ -1230,7 +1630,10 @@ export function fieldMaterials(field: PaintballField): FieldMaterials {
   }
   // Posts shared at a join are counted once.
   posts -= field.links.length;
-  const perimeter = 2 * (field.widthM + field.lengthM + 4 * field.bufferM);
+  const perimeter = house
+    ? 0
+    : 2 * (field.widthM + field.lengthM + 4 * field.bufferM);
+  const box = house ? wallsBox(field) : null;
   return {
     boards: Math.ceil((boardArea * 1.1) / (BOARD_W_M * BOARD_H_M)),
     pallets,
@@ -1244,6 +1647,12 @@ export function fieldMaterials(field: PaintballField): FieldMaterials {
     netM2: Math.round(perimeter * field.netHeightM),
     netPosts: field.netHeightM > 0 ? Math.ceil(perimeter / NET_POST_GAP_M) : 0,
     wallM: Math.round(wallM * 10) / 10,
+    doors,
+    windows: openings - doors,
+    roofM2: houseRoof(field)?.areaM2 ?? 0,
+    floorM2: box
+      ? Math.round((box.maxX - box.minX) * (box.maxY - box.minY) * 10) / 10
+      : 0,
   };
 }
 
@@ -1303,32 +1712,104 @@ export function newPaintballField(
   template: FieldTemplateId = 'empty',
   at: PlanPoint | null = null,
 ): CourseElement {
-  const field = fieldFromTemplate(template);
-  const taken = [
-    ...palms.map((p) => p.at),
-    ...elements.map((e) => e.at),
-  ].filter((p): p is PlanPoint => !!p);
+  return newLayout(id, 'paintball-field', elements, palms, template, at);
+}
+
+/** A new house on its plot (ADR-0037, house addendum), from a template. */
+export function newHouse(
+  id: string,
+  elements: readonly CourseElement[],
+  palms: readonly Palm[],
+  template: HouseTemplateId = 'house-cabin',
+  at: PlanPoint | null = null,
+): CourseElement {
+  return newLayout(id, 'house', elements, palms, template, at);
+}
+
+/**
+ * An element's layout, made safe to draw: a house's is a house even
+ * before it has one saved.
+ */
+export function layoutOf(
+  e: Pick<CourseElement, 'kind' | 'field'>,
+): PaintballField {
+  return normalizeField(
+    e.kind === 'house' ? { ...e.field, use: 'house' } : e.field,
+  );
+}
+
+/** The element kinds that carry a layout of walls and pieces. */
+export const LAYOUT_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
+  'paintball-field',
+  'house',
+]);
+
+/** How far a layout reaches from its centre, any way it is turned, m. */
+function reach(f: PaintballField): number {
+  return Math.hypot(f.widthM / 2 + f.bufferM, f.lengthM / 2 + f.bufferM);
+}
+
+/**
+ * The nearest spot to `want`, in rings round it, where a disc of radius
+ * `r` keeps 2 m clear of every disc taken.
+ */
+function clearSpot(
+  want: PlanPoint,
+  taken: readonly { p: PlanPoint; r: number }[],
+  r: number,
+): PlanPoint {
+  const clear = (q: PlanPoint) =>
+    taken.every((t) => Math.hypot(q.x - t.p.x, q.y - t.p.y) >= r + t.r + 2);
+  if (clear(want)) return want;
+  const step = Math.max(2, r / 2);
+  for (let ring = 1; ring <= 40; ring++) {
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      const q = {
+        x: want.x + ring * step * Math.cos(a),
+        y: want.y + ring * step * Math.sin(a),
+      };
+      if (clear(q)) return roundPoint(q);
+    }
+  }
+  return want;
+}
+
+function newLayout(
+  id: string,
+  kind: 'paintball-field' | 'house',
+  elements: readonly CourseElement[],
+  palms: readonly Palm[],
+  template: FieldTemplateId | HouseTemplateId,
+  at: PlanPoint | null,
+): CourseElement {
+  const field = layoutFromTemplate(template);
+  // What is on the site, as discs: a point for most things, a field's or
+  // a house's whole outline for those, so a new one lands clear of them.
+  const taken: { p: PlanPoint; r: number }[] = [
+    ...palms.map((p) => ({ p: p.at, r: 0 })),
+    ...elements.map((e) => ({
+      p: e.at,
+      r: LAYOUT_KINDS.has(e.kind) ? reach(layoutOf(e)) : 0,
+    })),
+  ].filter((t): t is { p: PlanPoint; r: number } => !!t.p);
+  const own = reach(field);
   const centre =
     at ??
     (taken.length
       ? {
-          x:
-            Math.max(...taken.map((p) => p.x)) +
-            field.widthM / 2 +
-            field.bufferM +
-            5,
-          y: taken.reduce((a, p) => a + p.y, 0) / taken.length,
+          x: Math.max(...taken.map((t) => t.p.x + t.r)) + own + 5,
+          y: taken.reduce((a, t) => a + t.p.y, 0) / taken.length,
         }
       : { x: 0, y: 0 });
-  const gap = Math.max(field.widthM, field.lengthM) / 2 + field.bufferM;
   return {
     id,
-    code: nextCode('paintball-field', elements),
+    code: nextCode(kind, elements),
     name: '',
-    kind: 'paintball-field',
+    kind,
     stage: 'planned',
     palmIds: [],
-    at: at ? roundPoint(at) : freeSpot(roundPoint(centre), taken, gap),
+    at: at ? roundPoint(at) : clearSpot(roundPoint(centre), taken, own),
     fromId: null,
     toId: null,
     plan: [],

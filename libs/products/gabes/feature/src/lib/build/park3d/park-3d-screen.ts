@@ -28,7 +28,12 @@ import {
   FIELD_TEMPLATES,
   type FieldTemplateId,
   fieldFromTemplate,
+  HOUSE_TEMPLATES,
+  type HouseTemplateId,
+  houseFromTemplate,
+  layoutOf,
   moveElementTo,
+  newHouse,
   newPaintballField,
   normalizeField,
   type ParkItem,
@@ -110,6 +115,7 @@ export class Park3dScreen {
     return [
       { id: 'palm', label: g.palm },
       { id: 'fields', label: g.fields },
+      { id: 'houses', label: g.houses },
       { id: 'games', label: g.games },
       { id: 'site', label: g.site },
     ];
@@ -132,6 +138,12 @@ export class Park3dScreen {
       icon: KIND_ICONS['paintball-field'],
       group: 'fields',
     }));
+    const houses: TrayItem[] = HOUSE_TEMPLATES.map((t) => ({
+      id: `house:${t}`,
+      label: s.house.templates[t].name,
+      icon: KIND_ICONS.house,
+      group: 'houses',
+    }));
     const games: TrayItem[] = GAME_KINDS.filter(
       (k) => k !== 'paintball-field',
     ).map((k) => ({
@@ -140,13 +152,15 @@ export class Park3dScreen {
       icon: KIND_ICONS[k],
       group: 'games',
     }));
-    const site: TrayItem[] = [...SITE_KINDS].map((k) => ({
-      id: `kind:${k}`,
-      label: kinds[k],
-      icon: KIND_ICONS[k],
-      group: 'site',
-    }));
-    return [...palms, ...fields, ...games, ...site];
+    const site: TrayItem[] = [...SITE_KINDS]
+      .filter((k) => k !== 'house')
+      .map((k) => ({
+        id: `kind:${k}`,
+        label: kinds[k],
+        icon: KIND_ICONS[k],
+        group: 'site',
+      }));
+    return [...palms, ...fields, ...houses, ...games, ...site];
   });
 
   /** Everything, for the list under the view (and with no 3D at all). */
@@ -227,16 +241,25 @@ export class Park3dScreen {
       this.message.set(s.added(palm.code) + this.shifted(at, spot));
       return;
     }
-    if (id.startsWith('pb:')) {
-      const e = newPaintballField(
-        crypto.randomUUID(),
-        this.store.elements(),
-        this.store.palms(),
-        id.slice(3) as FieldTemplateId,
-        null,
-      );
+    if (id.startsWith('pb:') || id.startsWith('house:')) {
+      const house = id.startsWith('house:');
+      const e = house
+        ? newHouse(
+            crypto.randomUUID(),
+            this.store.elements(),
+            this.store.palms(),
+            id.slice(6) as HouseTemplateId,
+            null,
+          )
+        : newPaintballField(
+            crypto.randomUUID(),
+            this.store.elements(),
+            this.store.palms(),
+            id.slice(3) as FieldTemplateId,
+            null,
+          );
       // Where it was dropped, clear of what is there.
-      const f = normalizeField(e.field);
+      const f = layoutOf(e);
       const gap = Math.max(f.widthM, f.lengthM) / 2 + f.bufferM;
       const spot = freeSpot(at, this.taken(), gap);
       await this.store.record('element.saved', { ...e, at: roundPoint(spot) });
@@ -250,7 +273,9 @@ export class Park3dScreen {
         ? { wall: defaultWall() }
         : kind === 'paintball-field'
           ? { field: fieldFromTemplate('empty') }
-          : {};
+          : kind === 'house'
+            ? { field: houseFromTemplate('house-empty') }
+            : {};
     const e = elementForDrop(
       crypto.randomUUID(),
       kind,
@@ -364,8 +389,9 @@ export class Park3dScreen {
 
   protected async turnField(by: number): Promise<void> {
     const e = this.selectedElement();
-    if (!e || e.kind !== 'paintball-field' || !this.store.canManage()) return;
-    const f = normalizeField(e.field);
+    if (!e || !this.store.canManage()) return;
+    if (e.kind !== 'paintball-field' && e.kind !== 'house') return;
+    const f = layoutOf(e);
     await this.store.record('element.saved', {
       ...e,
       field: normalizeField({ ...f, turnDeg: f.turnDeg + by }),
@@ -440,7 +466,7 @@ export class Park3dScreen {
       case 'wall':
         return kinds['climbing-wall'];
       case 'field':
-        return kinds['paintball-field'];
+        return kinds[item.kind];
     }
   }
 
@@ -456,7 +482,7 @@ export class Park3dScreen {
       case 'wall':
         return KIND_ICONS['climbing-wall'];
       case 'field':
-        return KIND_ICONS['paintball-field'];
+        return KIND_ICONS[item.kind];
     }
   }
 
@@ -494,7 +520,9 @@ export class Park3dScreen {
       case 'wall':
         return { path: ['/build/walls', item.id], label: o.wall };
       case 'field':
-        return { path: ['/build/paintball', item.id], label: o.field };
+        return item.kind === 'house'
+          ? { path: ['/build/houses', item.id], label: o.house }
+          : { path: ['/build/paintball', item.id], label: o.field };
       default:
         return { path: ['/build/elements', item.id, 'file'], label: o.element };
     }

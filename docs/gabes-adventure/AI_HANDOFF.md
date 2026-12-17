@@ -2,15 +2,23 @@
 
 ## 0. Where things stand (2026-12-17)
 
-**Working branch: `claude/paintball-field-3d-builder-002f0c`** (pushed, not
-merged, no PR yet). It adds a **paintball field designer** and **the whole
-park in 3D** (ADR-0037, last addendum): `/build/paintball` (fields from a
-template), `/build/paintball/:id` (walls with a door, window, door and
-window, shooting slot, half wall, mesh; cover pieces; dragged from a tray
-onto the 3D ground, joined end to end, moved and turned as one), and
-`/build/park-3d` (every palm, game, building, fence, wall and field
-standing up; drag to add or move, tap to open). Checked in the browser
-on the demo build; see §6.
+**Working branch: `claude/gabes-house-designer`** (PR #96, open;
+main merged in). It **draws paintball fields and houses to scale on the
+flat plan** (netting line, area or plot, every wall and piece) and adds
+**houses built from the same wall kit** (ADR-0037, last addendum):
+`/build/houses` (an empty plot, a cabin, two rooms) and
+`/build/houses/:id` (the 3D designer in house mode: house-sized walls,
+doors and windows, ready-made rooms, inner walls that stand against
+another wall's face, a pitched or flat roof, house checks, a list with
+floor and roof). Houses also stand in the 3D park. Checked in the
+browser on the demo build; see §6.
+
+Before it, **main after PR #95** (merged 2026-12-17, `4f1df931`): the
+**paintball field designer** and **the whole park in 3D**:
+`/build/paintball`, `/build/paintball/:id` (walls with a door, window,
+door and window, shooting slot, half wall, mesh; cover pieces; dragged
+from a tray onto the 3D ground, joined end to end, moved and turned as
+one), and `/build/park-3d`.
 
 Before it, **main after PR #93.** Look-alikes and folding are live (PR #93,
 `e1dde082`, deployed 2026-12-17 by CI). It
@@ -153,7 +161,8 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
 | Knots & gear, walls      | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Look-alikes, folding     | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
-| Paintball, park in 3D    | Built on `claude/paintball-field-3d-builder-002f0c`, not merged: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D |
+| Paintball, park in 3D    | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
+| Houses, fields on plan   | On `claude/gabes-house-designer`, PR #96 open: fields and houses to scale on the plan; house designer from the wall kit; roofs               |
 | Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -299,7 +308,12 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Paintball fields and the park in 3D (branch `claude/paintball-field-3d-builder-002f0c`, not merged):** open a PR to main once the owner agrees; after the deploy, signed in on the live site, build a small room on `/build/paintball` with a finger on a real phone (drag walls from the tray, join two ends, turn the room), and look at `/build/park-3d`. Then: draw a field's outline on the flat plan (it shows as a point now; `fieldOutline` is ready in the domain), and record clips for the tour's new `build-park-3d` and `build-paintball` steps.
+**Houses and fields on the plan (branch `claude/gabes-house-designer`, PR #96 open):** see it through CI and merge it once the owner agrees. After the deploy, signed in on the live site: on `/build/houses` start a cabin, drag an inner wall with a door from the tray against a wall with a finger on a real phone, switch the roof, and look at the house and the paintball field on `/build/plan` and `/build/park-3d`. Have the builder read the house checks and list. Then: record clips for the tour's `build-park-3d`, `build-paintball` and `build-houses` steps.
+
+- **Verified (2026-12-17):** domain 405 tests (house 10: defaults, house walls, cabin and two rooms closed and braced, checks, the T-join snap, house room stamp, roof and list, house element on the plan and in the park, placing clear of a field), feature 158 (houses 2: a cabin from the list; the tray without cover or teams, an inner wall added at 2.5 m, the list with roof and floor and no netting), lint, ops build, stylelint, format, zoneless, graph unchanged. Demo build at 4317: two rooms open in 3D with the plot, floor, both rooms, the inner door and a see-through pitched roof; tabs Wall/House/Checks/Materials, "all clear" on Checks, list 28.7 m of walls, 2 doors, 4 windows, floor 36 m², roof 48.2 m²; the flat plan draws the village field (netting line, area, 32 pieces) and both houses' walls; a new cabin lands beside the field, not on it; the 3D park shows the houses with solid roofs and a Houses tray group. Phone 375 px in Arabic: right to left, no sideways scroll. axe on the house designer (all four tabs), the houses list and the plan: nothing new (the demo banner's `region`; on the plan, the zip line's and north button's `label-content-name-mismatch` are older).
+- **Not verified:** the T-join drag with a finger on a real touch screen (unit-tested; the pane sends mouse events); the roof in 3D on a low-end phone; the house checks and board count by a builder; the French and Arabic by fluent readers. The demo browser's H-01 (made before the placing fix) sits inside PB-01 in that browser's local data only.
+
+**Paintball fields and the park in 3D (live, PR #95):** after the deploy, signed in on the live site, build a small room on `/build/paintball` with a finger on a real phone (drag walls from the tray, join two ends, turn the room), and look at `/build/park-3d`.
 
 - **Verified (2026-12-17):** domain 395 tests (paintball 15, park model 9), feature 156 (3D and paintball 8: copy parity, start from a template, add a door wall then extend and join it, materials, not found, park list and a palm from the tray; build-sync, tour and sign copy updated), lint, ops build (first download 1.10 MB, as before: three.js and the new pages load only on these routes), stylelint, format, zoneless. Demo build at 4317: the Village template opens in 3D with 29 pieces; a door wall dragged from the tray onto the 3D ground is added and still there after a reload; from above, a wall dragged in the view moves; a copy dragged against its end says "Joined to the wall it touches" and the two then move together; on the park page a palm dragged from the tray is added, a zip line connects to T-01 then P-01 from the list, the field, tower, wall, palm and line all draw. On a 375 px phone in Arabic (right to left) the page has no sideways scroll and a door wall dragged from the sticky tray onto the view is added; tablet (768 px) in French, two columns. axe on the field designer (all four tabs, wall and start box selected), the field list and the park page: nothing but the demo banner's known `region`.
 - **Not verified:** dragging with a finger on a real touch screen (the pane sends mouse events); pinch and two-finger pan; the 3D view on a low-end phone (frame rate, the `low` tier without shadows); a phone without WebGL 2 in the browser (covered by the spec, where jsdom has none: the page says so and works from its lists); the stamp of each structure template in the browser (unit-tested); the wall checks and materials by a builder; the Arabic and French by fluent readers.

@@ -13,13 +13,15 @@ import {
 /**
  * A paintball field seen from above, small (ADR-0037, paintball addendum):
  * the netting, the playing area and each piece's footprint, walls dark,
- * cover light, team pieces in their colours. For the list of fields.
+ * cover light, team pieces in their colours. For the list of fields,
+ * and of houses (their plot and walls).
  */
 @Component({
   selector: 'ga-field-drawing',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg
+      [class.house]="field().use === 'house'"
       [attr.viewBox]="box()"
       role="img"
       [attr.aria-label]="label()"
@@ -63,6 +65,10 @@ import {
       fill: var(--color-warning-subtle);
       stroke: var(--color-text-muted);
       stroke-width: 0.3;
+    }
+    .house .area {
+      fill: var(--color-bg-raised);
+      stroke-dasharray: 0.6 0.4;
     }
     .wall {
       fill: var(--color-text-default);

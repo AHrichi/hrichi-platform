@@ -26,6 +26,7 @@ import {
   type FieldItem,
   type FieldPiece,
   type FenceItem,
+  houseRoof,
   isWall,
   type LineItem,
   type PaintballField,
@@ -33,6 +34,7 @@ import {
   type SpotItem,
   type Team,
   type WallItem,
+  wallsBox,
 } from '@ah/products/gabes/domain/scene';
 
 /**
@@ -71,7 +73,9 @@ type MaterialName =
   | 'signedRing'
   | 'unsignedRing'
   | 'climb'
-  | 'marker';
+  | 'marker'
+  | 'plot'
+  | 'roofGhost';
 
 const COLOURS: Readonly<Record<MaterialName, [number, number?]>> = {
   wood: [0xa77b4f],
@@ -102,6 +106,9 @@ const COLOURS: Readonly<Record<MaterialName, [number, number?]>> = {
   unsignedRing: [0xe0a23a],
   climb: [0x7a8a99],
   marker: [0x9b59b6],
+  plot: [0xc9d3ad],
+  // A house's roof while its walls are designed: seen through.
+  roofGhost: [0x8f3b2b, 0.3],
 };
 
 /** Materials shared by every shape; freed once, with the scene. */
@@ -676,6 +683,7 @@ export function climbWallShape(kit: MeshKit, w: WallItem): Object3D {
 
 /** The playing area, its lines, the buffer and the netting round it. */
 export function fieldGround(kit: MeshKit, f: PaintballField): Object3D {
+  if (f.use === 'house') return houseGround(kit, f);
   const g = new Group();
   const ow = f.widthM + 2 * f.bufferM;
   const ol = f.lengthM + 2 * f.bufferM;
@@ -733,6 +741,80 @@ export function fieldGround(kit: MeshKit, f: PaintballField): Object3D {
     }
   }
   return g;
+}
+
+/** A house's plot, its edge, and the floor slab inside its walls. */
+function houseGround(kit: MeshKit, f: PaintballField): Object3D {
+  const g = new Group();
+  const plot = kit.mesh(new PlaneGeometry(f.widthM, f.lengthM), kit.m('plot'));
+  plot.rotation.x = -Math.PI / 2;
+  plot.position.y = 0.02;
+  plot.castShadow = false;
+  g.add(plot);
+  const edges: [number, number, number, number][] = [
+    [0, f.lengthM / 2, f.widthM, 0.06],
+    [0, -f.lengthM / 2, f.widthM, 0.06],
+    [f.widthM / 2, 0, 0.06, f.lengthM],
+    [-f.widthM / 2, 0, 0.06, f.lengthM],
+  ];
+  for (const [x, y, w, l] of edges) {
+    const edge = kit.mesh(new PlaneGeometry(w, l), kit.m('line'));
+    edge.rotation.x = -Math.PI / 2;
+    edge.position.set(x, 0.03, -y);
+    edge.castShadow = false;
+    g.add(edge);
+  }
+  const b = wallsBox(f);
+  if (b) {
+    const slab = kit.box(b.maxX - b.minX, 0.1, b.maxY - b.minY, 'concrete');
+    slab.position.set((b.minX + b.maxX) / 2, 0.05, -(b.minY + b.maxY) / 2);
+    g.add(slab);
+  }
+  return g;
+}
+
+/**
+ * A house's roof over its walls: two slopes and gables along the longer
+ * side, or a flat slab. `ghost` draws it see-through, for the designer.
+ */
+export function houseRoofShape(
+  kit: MeshKit,
+  f: PaintballField,
+  ghost = false,
+): Object3D | null {
+  const r = houseRoof(f);
+  if (!r) return null;
+  const mat = kit.m(ghost ? 'roofGhost' : 'roof');
+  const w = r.maxX - r.minX;
+  const l = r.maxY - r.minY;
+  const cx = (r.minX + r.maxX) / 2;
+  const cy = (r.minY + r.maxY) / 2;
+  if (r.kind === 'flat') {
+    const slab = kit.box(w, 0.2, l, mat);
+    slab.position.set(cx, r.eavesM + 0.1, -cy);
+    return slab;
+  }
+  const span = r.alongX ? l : w;
+  const shape = new Shape();
+  shape.moveTo(-span / 2, 0);
+  shape.lineTo(span / 2, 0);
+  shape.lineTo(0, r.riseM);
+  shape.closePath();
+  const roof = kit.mesh(
+    new ExtrudeGeometry(shape, {
+      depth: r.alongX ? w : l,
+      bevelEnabled: false,
+    }),
+    mat,
+  );
+  if (r.alongX) {
+    // Its length along x: the extrusion (local z) turned onto x.
+    roof.rotation.y = Math.PI / 2;
+    roof.position.set(r.minX, r.eavesM, -cy);
+  } else {
+    roof.position.set(cx, r.eavesM, -r.maxY);
+  }
+  return roof;
 }
 
 /** One wall's solid parts round its holes, along x, y up, z through it. */
@@ -1022,6 +1104,8 @@ export function fieldShape(kit: MeshKit, item: FieldItem): Object3D {
   for (const p of item.field.pieces) {
     g.add(placePiece(pieceShape(kit, p), p));
   }
+  const roof = houseRoofShape(kit, item.field);
+  if (roof) g.add(roof);
   g.position.set(item.at.x, 0, -item.at.y);
   g.rotation.y = item.field.turnDeg * RAD;
   return g;

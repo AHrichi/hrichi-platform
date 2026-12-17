@@ -7,7 +7,7 @@ import {
   type CourseElement,
   type Palm,
 } from '@ah/products/gabes/domain';
-import { newPaintballField } from '@ah/products/gabes/domain/scene';
+import { newHouse, newPaintballField } from '@ah/products/gabes/domain/scene';
 import { PreferencesStore } from '@ah/shared/state';
 import { BuildStore } from '../build-store';
 import { FieldEditor } from '../paintball/field-editor';
@@ -125,6 +125,12 @@ async function open(url: string, store: ReturnType<typeof fakeStore>) {
         { path: 'build/paintball', component: PaintballScreen },
         { path: 'build/paintball/:fieldId', component: FieldEditor },
         { path: 'build/park-3d', component: Park3dScreen },
+        {
+          path: 'build/houses',
+          component: PaintballScreen,
+          data: { use: 'house' },
+        },
+        { path: 'build/houses/:fieldId', component: FieldEditor },
       ]),
       { provide: BuildStore, useValue: store },
     ],
@@ -196,6 +202,57 @@ describe('paintball fields', () => {
   it('says so when the field is not there', async () => {
     const { root } = await open('/build/paintball/nope', fakeStore());
     expect(root.textContent).toContain(SCENE_EN.pb.notFound);
+  });
+});
+
+describe('houses', () => {
+  it('starts a cabin from a template on the houses page', async () => {
+    const store = fakeStore();
+    const { harness, root } = await open('/build/houses', store);
+    expect(root.querySelector('h1')?.textContent).toContain(
+      SCENE_EN.house.title,
+    );
+    button(
+      root,
+      `${SCENE_EN.house.start}: ${SCENE_EN.house.templates['house-cabin'].name}`,
+    ).click();
+    await until(harness, () => store.saved.length > 0);
+    const house = store.saved[0]?.data as CourseElement;
+    expect(house.kind).toBe('house');
+    expect(house.code).toBe('H-01');
+    expect(house.field?.use).toBe('house');
+    expect(house.field?.pieces.length).toBe(4);
+  });
+
+  it('builds with walls only, and lists the roof and floor', async () => {
+    const el = newHouse('h1', [], [], 'house-cabin', { x: 0, y: 0 });
+    const store = fakeStore([el]);
+    const { harness, root } = await open('/build/houses/h1', store);
+    await until(harness, () => root.querySelector('ga-drop-tray') !== null);
+    const tray = root.querySelector('ga-drop-tray')?.textContent ?? '';
+    // Walls and rooms; no bunkers, flags or start boxes in a house.
+    expect(tray).toContain(SCENE_EN.pb.structures['house-room']);
+    expect(tray).toContain(SCENE_EN.pb.structures.partition);
+    expect(tray).not.toContain(SCENE_EN.pb.kinds.flag);
+    expect(tray).not.toContain(SCENE_EN.pb.kinds.barrels);
+
+    tapTray(root, SCENE_EN.pb.structures.partition);
+    await until(harness, () => root.textContent?.includes('added') === true);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await until(harness, () => store.saved.length > 0);
+    const saved = store.saved.at(-1)?.data as CourseElement;
+    expect(saved.field?.pieces.length).toBe(5);
+    expect(saved.field?.pieces.at(-1)?.heightM).toBe(2.5);
+
+    const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
+    tabs
+      .find((t) => t.textContent?.includes(SCENE_EN.house.tabs.materials))
+      ?.click();
+    await until(harness);
+    const list = root.querySelector('.materials')?.textContent ?? '';
+    expect(list).toContain(SCENE_EN.pb.list.roof);
+    expect(list).toContain(SCENE_EN.pb.list.floor);
+    expect(list).not.toContain(SCENE_EN.pb.list.net);
   });
 });
 

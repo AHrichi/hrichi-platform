@@ -63,6 +63,29 @@
             }
           </g>
 
+          <!-- Fields and houses to scale, under their markers. -->
+          @for (l of layouts(); track l.id) {
+            <g
+              class="layout"
+              [class.house]="l.house"
+              [class.selected]="isSelected(elementRef(l.id))"
+              aria-hidden="true"
+            >
+              @if (l.outer; as outer) {
+                <polygon class="buffer" [attr.points]="points(outer)" />
+              }
+              <polygon class="area" [attr.points]="points(l.area)" />
+              @for (pc of l.pieces; track pc.id) {
+                <polygon
+                  class="piece"
+                  [class.wall]="pc.wall"
+                  [attr.data-team]="pc.team"
+                  [attr.points]="points(pc.points)"
+                />
+              }
+            </g>
+          }
+
           @for (game of games(); track game.element.id) {
             @let ref = elementRef(game.element.id);
             @if (game.line) {
@@ -775,6 +798,11 @@
             @if (e.kind === 'paintball-field') {
               <a ahButton [routerLink]="['/build/paintball', e.id]">
                 {{ p.designField }}
+              </a>
+            }
+            @if (e.kind === 'house') {
+              <a ahButton [routerLink]="['/build/houses', e.id]">
+                {{ p.designHouse }}
               </a>
             }
             @if (!(e.kind === 'climbing-wall' && e.fromId && !e.at)) {

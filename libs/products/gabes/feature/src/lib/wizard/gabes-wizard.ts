@@ -287,6 +287,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('paintball', false),
         route: { path: 'build/paintball' },
       },
+      {
+        id: 'build-houses',
+        targets: build('houses', false),
+        route: { path: 'build/houses' },
+      },
     ],
   },
   {
