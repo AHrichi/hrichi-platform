@@ -556,36 +556,6 @@ export class PlanScreen {
     });
   });
 
-  /**
-   * Paintball fields and houses, drawn to scale where they stand: the
-   * outline with its buffer, the playing area or plot, and each wall and
-   * piece. They follow a drag, and turn with the field.
-   */
-  protected readonly layouts = computed(() => {
-    const at = this.elementAt();
-    return this.store.elements().flatMap((e) => {
-      if (!LAYOUT_KINDS.has(e.kind)) return [];
-      const p = at.get(e.id);
-      if (!p) return [];
-      const f = layoutOf(e);
-      const toPlan = (c: PlanPoint) => fieldToPlan(f, p, c);
-      return [
-        {
-          id: e.id,
-          house: f.use === 'house',
-          outer: f.bufferM > 0 ? fieldOutline(f, p) : null,
-          area: fieldOutline({ ...f, bufferM: 0 }, p),
-          pieces: f.pieces.map((piece) => ({
-            id: piece.id,
-            wall: isWall(piece.kind),
-            team: piece.team,
-            points: footprint(piece).map(toPlan),
-          })),
-        },
-      ];
-    });
-  });
-
   /** Everything, turned as on screen: the box is in screen axes. */
   private readonly fit = computed<Box>(() => {
     const turn = this.turn();
