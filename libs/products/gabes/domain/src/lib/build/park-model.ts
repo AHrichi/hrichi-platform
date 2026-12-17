@@ -18,9 +18,11 @@ import {
   WALL_MOUNT_KINDS,
 } from './climb-wall';
 import { fenceCorners } from './fence';
+import { canTurn, sizeOf, turnOf } from './element-shape';
 import {
   type CourseElement,
   type ElementKind,
+  type ElementSize,
   type Palm,
   type PlanPoint,
   SITE_KINDS,
@@ -69,6 +71,10 @@ export interface SpotItem {
   readonly roundPalm: boolean;
   /** Can be moved by dragging (it stands on its own). */
   readonly movable: boolean;
+  /** Which way it faces, degrees counter-clockwise (0: front to the south). */
+  readonly turnDeg: number;
+  /** A building's or gate's size, when its kind has one. */
+  readonly size: ElementSize | null;
 }
 
 /** A game from one end to another: a zip line, a bridge… */
@@ -265,6 +271,8 @@ export function parkModel(
       deckM: e.kind === 'tower' || e.kind === 'platform' ? deckOf(e.id) : null,
       roundPalm,
       movable: !!e.at,
+      turnDeg: canTurn({ kind: e.kind, at: e.at }) ? turnOf(e) : 0,
+      size: sizeOf(e),
     });
   }
   return { items, bounds: boundsOf(items) };

@@ -374,6 +374,15 @@ export interface PlanPoint {
 }
 
 /** A platform, cable, bridge or anchor of the course. */
+/** A building's or gate's size, m. */
+export interface ElementSize {
+  /** Along its front. */
+  readonly widthM: number;
+  /** From front to back. */
+  readonly depthM: number;
+  readonly heightM: number;
+}
+
 export interface CourseElement {
   readonly id: string;
   /** The code painted on site, e.g. "A-03". */
@@ -405,6 +414,13 @@ export interface CourseElement {
   readonly wall?: ClimbWall;
   /** A paintball field's layout (`paintball.ts`). */
   readonly field?: PaintballField;
+  /** A building's or a gate's size, set by the owner (`element-shape.ts`). */
+  readonly size?: ElementSize | null;
+  /**
+   * Which way it faces, degrees counter-clockwise from its front facing
+   * south; only for what stands on its own (`canTurn`).
+   */
+  readonly turnDeg?: number;
   /** How it is fixed, palm by palm (as built, typed by the owner). */
   readonly attachments?: readonly Attachment[];
   /** A fence that comes back to its start: it encloses an area. */
