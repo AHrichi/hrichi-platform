@@ -1,0 +1,169 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  isApproved,
+  knotById,
+  tutorialsForKnot,
+} from '@ah/products/gabes/domain';
+import { AhBadge, AhButton } from '@ah/ui';
+import { map } from 'rxjs';
+import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
+import { VideoCard } from '../shared/video-card';
+import { pictureUrl, picturesFor } from './knot-pictures';
+
+/**
+ * One knot: what it is for, when, how to tie it, pictures of it tied and in
+ * use, what to check and what never to do, then videos. A draft in each
+ * language until the owner approves it there (same record as the guides).
+ */
+@Component({
+  selector: 'ga-knot-screen',
+  imports: [AhBadge, AhButton, RouterLink, VideoCard],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @let t = i18n.t();
+    @let k = t.knots;
+    @let s = t.safety;
+    <p>
+      <a routerLink="/build/knots">← {{ t.nav.knots }}</a>
+    </p>
+    @if (knot(); as x) {
+      <div class="head">
+        <h1>{{ i18n.local(x.name) }}</h1>
+        @if (approved()) {
+          <ah-badge variant="success" [dot]="true">{{ s.approved }}</ah-badge>
+        } @else {
+          <ah-badge variant="warning" [dot]="true">{{ s.draft }}</ah-badge>
+        }
+      </div>
+      <p class="lead">{{ i18n.local(x.use) }}</p>
+      <p class="rule">{{ k.note }}</p>
+
+      <section class="panel">
+        <h2>{{ k.when }}</h2>
+        <ul class="facts">
+          @for (w of x.when; track $index) {
+            <li>{{ i18n.local(w) }}</li>
+          }
+        </ul>
+      </section>
+      <section class="panel">
+        <h2>{{ k.steps }}</h2>
+        <ol>
+          @for (st of x.steps; track $index) {
+            <li>{{ i18n.local(st) }}</li>
+          }
+        </ol>
+      </section>
+      @if (pictures().length > 0) {
+        <section class="panel">
+          <h2>{{ k.pictures }}</h2>
+          <ul class="gallery">
+            @for (p of pictures(); track p.file) {
+              <li>
+                <figure>
+                  <img
+                    [src]="url(p)"
+                    [alt]="i18n.local(p.caption)"
+                    [width]="p.width"
+                    [height]="p.height"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>
+                    <strong>{{ k.kinds[p.kind] }}:</strong>
+                    {{ i18n.local(p.caption) }}
+                    <span class="credit">
+                      <br />{{ p.author }} · {{ p.licence }} ·
+                      <a
+                        [href]="p.source"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >{{ k.source }}</a
+                      >
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <section class="panel">
+        <h2>{{ k.check }}</h2>
+        <ul class="facts">
+          @for (c of x.check; track $index) {
+            <li>{{ i18n.local(c) }}</li>
+          }
+        </ul>
+      </section>
+      <section class="panel" data-tone="bad">
+        <h2>{{ k.never }}</h2>
+        <ul class="facts">
+          @for (n of x.never; track $index) {
+            <li>{{ i18n.local(n) }}</li>
+          }
+        </ul>
+      </section>
+      @if (videos().length > 0) {
+        <section class="panel">
+          <h2>{{ k.videos }}</h2>
+          <p class="muted">{{ t.howto.note }}</p>
+          <ul class="video-list">
+            @for (v of videos(); track v.youtubeId) {
+              <li><ga-video [video]="v" /></li>
+            }
+          </ul>
+        </section>
+      }
+      @if (!approved()) {
+        <div class="actions">
+          <button ahButton type="button" (click)="approve()">
+            {{ s.approve }}
+          </button>
+        </div>
+      }
+    }
+  `,
+  styleUrls: ['../build.scss', './knots.scss'],
+})
+export class KnotScreen {
+  protected readonly i18n = inject(BuildI18n);
+  private readonly store = inject(BuildStore);
+  private readonly id = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('knotId') ?? '')),
+    { initialValue: '' },
+  );
+
+  protected readonly knot = computed(() => knotById(this.id()) ?? null);
+  protected readonly pictures = computed(() => picturesFor(this.id()));
+  protected readonly url = pictureUrl;
+  protected readonly videos = computed(() => {
+    const lang = this.i18n.lang();
+    const list = tutorialsForKnot(this.id());
+    return [
+      ...list.filter((v) => v.lang === lang),
+      ...list.filter((v) => v.lang !== lang),
+    ];
+  });
+  protected readonly approved = computed(() =>
+    isApproved(this.store.state().approvals, this.id(), this.i18n.lang()),
+  );
+
+  protected async approve(): Promise<void> {
+    const x = this.knot();
+    if (!x) return;
+    await this.store.record('guide.approved', {
+      guideId: x.id,
+      lang: this.i18n.lang(),
+      at: new Date().toISOString(),
+    });
+  }
+}

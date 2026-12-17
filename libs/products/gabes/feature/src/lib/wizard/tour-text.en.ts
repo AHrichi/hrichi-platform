@@ -223,6 +223,10 @@ export const TOUR_EN = {
       title: 'How-to videos',
       body: 'Short videos on using the tools and staying safe at height, by topic. Videos in your language come first.',
     },
+    'build-knots': {
+      title: 'Knots for rescue',
+      body: 'The knots for rescue on the course and for the build: when to use each, how to tie and check it, with pictures and videos. Your training and the park’s rescue plan come first.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',

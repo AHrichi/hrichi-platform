@@ -153,7 +153,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'في الاستعمال: معلّقة بكارابين.',
     },
     title: 'Alpine butterfly loop.jpg',
-    author: 'Mark A. Taff. http://www.MarkTaff.com',
+    author: 'Mark A. Taff',
     licence: 'CC BY-SA 3.0 us',
     source: 'https://commons.wikimedia.org/wiki/File:Alpine_butterfly_loop.jpg',
   },
@@ -169,7 +169,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'كل طرف يلتفّ لفّتين حول الحبل الآخر ويعود داخلهما، ثم تنزلق العقدتان وتلتصقان.',
     },
     title: "Double Fisherman's knot.svg",
-    author: 'Unknown',
+    author: 'Unknown author',
     licence: 'Public domain',
     source:
       'https://commons.wikimedia.org/wiki/File:Double_Fisherman%27s_knot.svg',
@@ -220,7 +220,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: '1. الحلقة خلف الحبل.',
     },
     title: 'Prusikhowto1.saa.jpeg',
-    author: 'The original uploader was Stewartadcock at English Wikipedia.',
+    author: 'Stewart Adcock',
     licence: 'CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:Prusikhowto1.saa.jpeg',
   },
@@ -236,7 +236,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: '2. ثلاث لفّات مرتّبة.',
     },
     title: 'Prusikhowto4.jpeg',
-    author: 'Stewartadcock at English Wikipedia',
+    author: 'Stewart Adcock',
     licence: 'CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:Prusikhowto4.jpeg',
   },
@@ -252,7 +252,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: '3. ادفع العقدة نفسها لتنزلق؛ اسحب الحلقة فتمسك.',
     },
     title: 'Prusikhowto6.saa.jpeg',
-    author: 'Original uploader was User:Stewartadcock at en.wikipedia',
+    author: 'Stewart Adcock',
     licence: 'CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:Prusikhowto6.saa.jpeg',
   },
@@ -301,7 +301,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'بلفّتين وثلاث وأربع: كلما زادت اللفّات زاد الإمساك.',
     },
     title: 'KlemheistKnot2-4X.jpg',
-    author: 'StromBer 13:33, 21. Mär. 2008 (CET)',
+    author: 'StromBer',
     licence: 'CC BY-SA 2.0 de',
     source: 'https://commons.wikimedia.org/wiki/File:KlemheistKnot2-4X.jpg',
   },
@@ -317,7 +317,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'عقدة مونتر على كارابين كمّثري مقفل.',
     },
     title: 'HMS complete.jpg',
-    author: 'The original uploader was Mark in the wiki at German Wikipedia.',
+    author: 'Mark (German Wikipedia)',
     licence: 'Public domain',
     source: 'https://commons.wikimedia.org/wiki/File:HMS_complete.jpg',
   },
@@ -333,7 +333,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'في الاستعمال عند نقطة تثبيت.',
     },
     title: 'HMS-D.JPG',
-    author: 'User:StromBer',
+    author: 'StromBer',
     licence: 'CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:HMS-D.JPG',
   },
@@ -381,7 +381,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'عقدة الوتد حول قضيب: لفّتان متقاطعتان على شكل X.',
     },
     title: 'Webeleinenstek1.svg',
-    author: 'Hella / User:LittlePete / User:Warddr',
+    author: 'Hella, LittlePete, Warddr',
     licence: 'CC BY-SA 3.0',
     source: 'https://commons.wikimedia.org/wiki/File:Webeleinenstek1.svg',
   },
@@ -463,7 +463,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'مرتخية: الطرف الثاني يتتبّع العقدة البسيطة الأولى.',
     },
     title: 'Water-knot-webbing-loose-ABOK-296.jpg',
-    author: 'David J. Fred (Dfred)',
+    author: 'David J. Fred',
     licence: 'CC BY-SA 2.5',
     source:
       'https://commons.wikimedia.org/wiki/File:Water-knot-webbing-loose-ABOK-296.jpg',
@@ -480,7 +480,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'مشدودة بأطراف حرّة طويلة.',
     },
     title: 'Water-knot-webbing-tight-ABOK-296.jpg',
-    author: 'David J. Fred (Dfred)',
+    author: 'David J. Fred',
     licence: 'CC BY-SA 2.5',
     source:
       'https://commons.wikimedia.org/wiki/File:Water-knot-webbing-tight-ABOK-296.jpg',
@@ -562,7 +562,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'مع إنهاء يوسيميتي: يصعد الطرف بجانب الجزء الثابت.',
     },
     title: 'Yosemitebowline.jpg',
-    author: 'Nodurosul at en.wikipedia',
+    author: 'Nodurosul (English Wikipedia)',
     licence: 'Public domain',
     source: 'https://commons.wikimedia.org/wiki/File:Yosemitebowline.jpg',
   },
@@ -578,7 +578,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'لفّتان حول القضيب ثم نصفا عقدة حول الجزء الثابت.',
     },
     title: 'Round turn and two half hitches.png',
-    author: 'Unknown',
+    author: 'Unknown author',
     licence: 'CC BY-SA 3.0',
     source:
       'https://commons.wikimedia.org/wiki/File:Round_turn_and_two_half_hitches.png',
@@ -624,7 +624,7 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
       ar: 'حول جذع.',
     },
     title: 'Zimmermannsknoten.jpg',
-    author: 'de:User:Markus Bärlocher',
+    author: 'Markus Bärlocher',
     licence: 'Public domain',
     source: 'https://commons.wikimedia.org/wiki/File:Zimmermannsknoten.jpg',
   },
@@ -691,3 +691,11 @@ export const KNOT_PICTURES: readonly KnotPicture[] = [
     source: 'https://commons.wikimedia.org/wiki/File:Seilspanner.jpg',
   },
 ];
+
+export function picturesFor(knotId: string): readonly KnotPicture[] {
+  return KNOT_PICTURES.filter((p) => p.knot === knotId);
+}
+
+export function pictureUrl(p: KnotPicture): string {
+  return `/knot-pictures/${p.file}.jpg`;
+}

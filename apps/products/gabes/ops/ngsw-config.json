@@ -38,6 +38,14 @@
       }
     },
     {
+      "name": "knot-pictures",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/knot-pictures/**"]
+      }
+    },
+    {
       "name": "tour-videos",
       "installMode": "lazy",
       "updateMode": "lazy",

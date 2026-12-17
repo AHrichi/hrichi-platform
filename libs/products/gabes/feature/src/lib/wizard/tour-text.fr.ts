@@ -224,6 +224,10 @@ export const TOUR_FR: TourText = {
       title: 'Vidéos pratiques',
       body: 'De courtes vidéos sur l’usage des outils et la sécurité en hauteur, par thème. Les vidéos dans votre langue d’abord.',
     },
+    'build-knots': {
+      title: 'Nœuds pour le secours',
+      body: 'Les nœuds du secours sur le parcours et du chantier : quand utiliser chacun, comment le faire et le vérifier, avec photos et vidéos. Votre formation et le plan de secours du parc passent en premier.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',
