@@ -40,6 +40,7 @@
     </div>
     @if (store.canManage()) {
       <section class="panel tray-panel" [attr.aria-label]="s.pb.tray">
+        <h2 class="ah-visually-hidden">{{ s.pb.tray }}</h2>
         <p class="muted hint">{{ s.view.tray }}</p>
         <ga-drop-tray
           [items]="trayItems()"
@@ -160,7 +161,7 @@
                 type="button"
                 class="text-button"
                 [attr.aria-pressed]="x.id === selectedId()"
-                (click)="selectedId.set(x.id)"
+                (click)="picked({ id: x.id })"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path [attr.d]="x.icon" />

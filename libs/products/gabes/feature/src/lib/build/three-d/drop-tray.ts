@@ -111,7 +111,8 @@ export class DropTray {
     if (ev.button !== 0) return;
     const el = ev.currentTarget as HTMLElement;
     el.setPointerCapture?.(ev.pointerId);
-    const row = el.closest('ul');
+    // The chip's row, or on a phone the whole tray, may scroll sideways.
+    const rows = [el.closest('ul'), el.closest('ga-drop-tray')];
     this.ghost.set({
       item,
       x: ev.clientX,
@@ -119,7 +120,7 @@ export class DropTray {
       startX: ev.clientX,
       startY: ev.clientY,
       dragging: false,
-      scrolls: !!row && row.scrollWidth > row.clientWidth + 1,
+      scrolls: rows.some((r) => !!r && r.scrollWidth > r.clientWidth + 1),
     });
   }
 

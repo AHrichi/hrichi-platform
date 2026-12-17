@@ -45,6 +45,7 @@
       </div>
       @if (canEdit()) {
         <section class="panel tray-panel" [attr.aria-label]="p.tray">
+          <h2 class="ah-visually-hidden">{{ p.tray }}</h2>
           <p class="muted hint">{{ si.s().view.tray }}</p>
           <ga-drop-tray
             [items]="trayItems()"

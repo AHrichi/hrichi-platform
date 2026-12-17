@@ -72,6 +72,27 @@
   .hint {
     margin-block-end: var(--space-2);
   }
+
+  // On a phone or tablet the tray stays in reach under the 3D view, so a
+  // piece can be dragged straight onto it.
+  @media (max-width: 59.99rem) {
+    position: sticky;
+    inset-block-end: var(--space-2);
+    z-index: 5;
+    padding: var(--space-2);
+    box-shadow: var(--shadow-overlay);
+
+    .hint {
+      display: none;
+    }
+  }
+
+  // Above the phone's bottom bar.
+  @media (max-width: 47.99rem) {
+    inset-block-end: calc(
+      var(--build-bar, 4rem) + env(safe-area-inset-bottom) + var(--space-2)
+    );
+  }
 }
 
 .side {

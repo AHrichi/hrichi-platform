@@ -72,6 +72,13 @@ canvas {
     font-size: var(--font-size-400);
     line-height: 1;
   }
+
+  // Turning and zoom keep together at the far side.
+  .group {
+    display: flex;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+  }
 }
 
 .help {

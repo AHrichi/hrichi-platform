@@ -93,6 +93,12 @@ interface Entry {
 }
 
 const TAP_PX = 6;
+/**
+ * How near a press must be to a piece to take it, when it misses every
+ * mesh: from above a 2.4 m wall is a few pixels wide, under a finger.
+ */
+const NEAR_PX: Readonly<Record<string, number>> = { mouse: 10, pen: 12 };
+const NEAR_TOUCH_PX = 24;
 
 /**
  * The park's 3D view (ADR-0037, 3D addendum). The page owns the data; the
@@ -352,14 +358,78 @@ export function createParkScene(
     return hit ? { x: hit.x, y: -hit.z } : null;
   }
 
-  function pickAt(clientX: number, clientY: number): string | null {
+  function pickAt(
+    clientX: number,
+    clientY: number,
+    pointerType: string | null = 'mouse',
+  ): string | null {
     if (!ray(clientX, clientY)) return null;
     const hits = raycaster.intersectObjects(content.children, true);
     for (const h of hits) {
       const id = h.object.userData['pickId'] as string | undefined;
       if (id && id !== '__ground') return id;
     }
-    return null;
+    if (pointerType === null) return null;
+    return nearOnScreen(
+      clientX,
+      clientY,
+      NEAR_PX[pointerType] ?? NEAR_TOUCH_PX,
+    );
+  }
+
+  const box = new Box3();
+  const corner = new Vector3();
+
+  /** The piece whose outline on screen is nearest, within `tolerance`. */
+  function nearOnScreen(
+    clientX: number,
+    clientY: number,
+    tolerance: number,
+  ): string | null {
+    const r = canvas.getBoundingClientRect();
+    let best: string | null = null;
+    let bestD = tolerance;
+    let bestArea = Infinity;
+    for (const [id, e] of entries) {
+      if (id === '__ground') continue;
+      box.setFromObject(e.object);
+      if (box.isEmpty()) continue;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let seen = false;
+      for (let i = 0; i < 8; i++) {
+        corner
+          .set(
+            i & 1 ? box.max.x : box.min.x,
+            i & 2 ? box.max.y : box.min.y,
+            i & 4 ? box.max.z : box.min.z,
+          )
+          .project(camera);
+        if (corner.z > 1) continue; // behind the camera
+        seen = true;
+        const sx = r.left + ((corner.x + 1) / 2) * r.width;
+        const sy = r.top + ((1 - corner.y) / 2) * r.height;
+        minX = Math.min(minX, sx);
+        maxX = Math.max(maxX, sx);
+        minY = Math.min(minY, sy);
+        maxY = Math.max(maxY, sy);
+      }
+      if (!seen) continue;
+      const d = Math.hypot(
+        Math.max(minX - clientX, 0, clientX - maxX),
+        Math.max(minY - clientY, 0, clientY - maxY),
+      );
+      const area = (maxX - minX) * (maxY - minY);
+      // Nearest first; of those it's inside, the smallest.
+      if (d < bestD || (d === bestD && area < bestArea)) {
+        best = id;
+        bestD = d;
+        bestArea = area;
+      }
+    }
+    return best;
   }
 
   type Gesture =
@@ -398,7 +468,7 @@ export function createParkScene(
     if (pointers.size === 2) return startTwoFinger();
     if (pointers.size > 2) return;
     downAt = { x: ev.clientX, y: ev.clientY };
-    downPick = pickAt(ev.clientX, ev.clientY);
+    downPick = pickAt(ev.clientX, ev.clientY, ev.pointerType);
     const panning = ev.button === 2 || ev.shiftKey || ev.button === 1;
     if (!panning && downPick && handlers.movable(downPick)) {
       const g = groundAt(ev.clientX, ev.clientY);
@@ -427,8 +497,8 @@ export function createParkScene(
 
   function onMove(ev: PointerEvent): void {
     if (!pointers.has(ev.pointerId)) {
-      // Hovering: say what can be dragged.
-      const id = pickAt(ev.clientX, ev.clientY);
+      // Hovering: say what can be dragged (meshes only: this runs a lot).
+      const id = pickAt(ev.clientX, ev.clientY, null);
       canvas.style.cursor =
         id && handlers.movable(id) ? 'grab' : id ? 'pointer' : '';
       return;

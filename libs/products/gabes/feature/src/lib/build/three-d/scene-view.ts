@@ -88,38 +88,40 @@ let nextId = 0;
             {{ v.low }}
           </button>
           <button type="button" (click)="fit()">{{ v.fit }}</button>
-          <button
-            type="button"
-            class="icon"
-            [attr.aria-label]="v.turnLeft"
-            (click)="orbit(0.3)"
-          >
-            ⟲
-          </button>
-          <button
-            type="button"
-            class="icon"
-            [attr.aria-label]="v.turnRight"
-            (click)="orbit(-0.3)"
-          >
-            ⟳
-          </button>
-          <button
-            type="button"
-            class="icon"
-            [attr.aria-label]="v.zoomOut"
-            (click)="zoom(1.25)"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            class="icon"
-            [attr.aria-label]="v.zoomIn"
-            (click)="zoom(0.8)"
-          >
-            +
-          </button>
+          <span class="group">
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="v.turnLeft"
+              (click)="orbit(0.3)"
+            >
+              ⟲
+            </button>
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="v.turnRight"
+              (click)="orbit(-0.3)"
+            >
+              ⟳
+            </button>
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="v.zoomOut"
+              (click)="zoom(1.25)"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              class="icon"
+              [attr.aria-label]="v.zoomIn"
+              (click)="zoom(0.8)"
+            >
+              +
+            </button>
+          </span>
         </div>
       }
     </div>
