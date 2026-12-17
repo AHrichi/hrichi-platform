@@ -180,6 +180,10 @@ export const TOUR_FR: TourText = {
       title: 'Le plan du site',
       body: 'Palmiers, éléments et équipements du site sur une seule carte : placez-les au GPS ou à la main, et voyez le tracé du parcours.',
     },
+    'build-park-3d': {
+      title: 'Le parc en 3D',
+      body: 'Tout le plan du site en volume : palmiers, tours, lignes, bâtiments, murs d’escalade et terrains de paintball. Glissez de nouveaux éléments au sol, déplacez ce qui tient seul, et touchez un élément pour ouvrir sa page.',
+    },
     'build-palms': {
       title: 'Palmiers',
       body: 'Chaque palmier servant d’ancrage : ses mesures, la traction de chaque câble et sa validation.',
@@ -231,6 +235,10 @@ export const TOUR_FR: TourText = {
     'build-walls': {
       title: 'Murs d’escalade',
       body: 'Dessinez un mur d’escalade : fixez sa taille, touchez pour poser des prises sur la grille d’inserts, créez des voies en couleurs, dessinez vos propres formes. Il se fixe sur une tour ou tient seul n’importe où sur le plan, avec vérifications et liste de matériaux.',
+    },
+    'build-paintball': {
+      title: 'Terrains de paintball',
+      body: 'Aménagez un terrain de paintball en 3D : des murs avec porte, fenêtre ou meurtrière, assemblés en pièces et en couloirs, puis bunkers, tours, drapeaux et départ de chaque équipe. Les bouts de murs qui se touchent s’assemblent, et les murs assemblés bougent ensemble.',
     },
     'signs-open': {
       title: 'Le créateur de panneaux',

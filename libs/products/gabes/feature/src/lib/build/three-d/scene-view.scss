@@ -1,0 +1,81 @@
+// The 3D view: the canvas fills its frame; the view buttons sit over its
+// top edge; the help line sits under it.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  block-size: var(--ga-scene-height, min(68vh, 40rem));
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  // The page takes every touch: turning, moving pieces, pinching.
+  touch-action: none;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width, 3px) solid
+      var(--color-focus-ring, var(--color-accent-default));
+    outline-offset: calc(-1 * var(--focus-ring-width, 3px));
+  }
+}
+
+.state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.bar {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  pointer-events: none;
+
+  button {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-200);
+    cursor: pointer;
+    pointer-events: auto;
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-accent-default);
+      background: var(--color-accent-subtle);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  .icon {
+    font-size: var(--font-size-400);
+    line-height: 1;
+  }
+}
+
+.help {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}

@@ -67,6 +67,7 @@ import {
   mountWall,
   WALL_PLAN_GAP_M,
 } from '@ah/products/gabes/domain/howto';
+import { fieldFromTemplate } from '@ah/products/gabes/domain/scene';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
@@ -1084,6 +1085,9 @@ export class PlanScreen {
       ...(fix && free ? { lat: fix.lat, lon: fix.lon } : {}),
       ...(kind === 'fence' ? { corners: [] } : {}),
       ...(wall ? { wall: defaultWall() } : {}),
+      ...(kind === 'paintball-field'
+        ? { field: fieldFromTemplate('empty') }
+        : {}),
       plan: [],
       note: '',
       photoIds: [],

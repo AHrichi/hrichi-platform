@@ -179,6 +179,10 @@ export const TOUR_EN = {
       title: 'The site plan',
       body: 'The palms, elements and site features on one map: place them by GPS or by hand, and see how the course runs.',
     },
+    'build-park-3d': {
+      title: 'The park in 3D',
+      body: 'Everything on the site plan standing up: palms, towers, lines, buildings, climbing walls and paintball fields. Drag new things onto the ground, move what stands on its own, and tap anything to open its page.',
+    },
     'build-palms': {
       title: 'Palms',
       body: 'Each palm used as an anchor: its measurements, the pull of every cable on it, and its sign-off.',
@@ -230,6 +234,10 @@ export const TOUR_EN = {
     'build-walls': {
       title: 'Climbing walls',
       body: 'Design a climbing wall: set its size, tap to put holds on the T-nut grid, make routes in colours, draw shapes of your own. It sits on a tower or stands anywhere on the plan, with checks and a materials list.',
+    },
+    'build-paintball': {
+      title: 'Paintball fields',
+      body: 'Lay out a paintball field in 3D: walls with a door, a window or a shooting slot, joined into rooms and corridors, then bunkers, towers, flags and each team’s start. Wall ends that meet join, and joined walls move together.',
     },
     'signs-open': {
       title: 'The sign designer',

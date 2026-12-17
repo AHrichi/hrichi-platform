@@ -786,6 +786,16 @@ export const SIGN_FR: SignCopy = {
         'Attendez que la plateforme soit libre.',
       ],
     },
+    'element-paintball-field': {
+      title: '{code} Terrain de paintball',
+      body: 'Masque sur le visage de l’entrée à la sortie.',
+      steps: [
+        'Gardez le masque dans le filet, même quand la partie s’arrête.',
+        'Bouchon de canon et sécurité hors du terrain.',
+        'Pas de tir à moins de 5 m : dites « rends-toi ».',
+        'Touché ? Main levée, criez « touché » et sortez par le côté.',
+      ],
+    },
     'element-climbing-wall': {
       title: '{code} Mur d’escalade',
       body: 'Un grimpeur par ligne de corde.',

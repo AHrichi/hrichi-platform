@@ -1,0 +1,610 @@
+@let p = si.s().pb;
+<p class="crumbs">
+  <a routerLink="/build/paintball">{{ p.back }}</a>
+  <a routerLink="/build/park-3d">{{ p.park3d }}</a>
+</p>
+@if (!element() || !isField()) {
+  <p class="panel">{{ p.notFound }}</p>
+} @else if (draft(); as d) {
+  @let e = element()!;
+  <div class="head">
+    <h1>
+      <span class="code">{{ e.code }}</span>
+      {{ name() || p.untitled }}
+    </h1>
+    <span class="save-state" role="status">
+      @if (!saving()) {
+        {{ p.saved }}
+      }
+    </span>
+  </div>
+  @if (!store.canManage()) {
+    <p class="rule">{{ p.readOnly }}</p>
+  }
+
+  <div class="editor">
+    <section class="stage" [attr.aria-label]="si.s().view.label">
+      <ga-scene-view
+        [content]="content()"
+        [label]="si.s().view.label + ': ' + (name() || p.untitled)"
+        [selected]="selectedId()"
+        [marked]="marked()"
+        [movable]="movable"
+        [dragTo]="dragTo"
+        (picked)="picked($event)"
+        (dropped)="dropped($event)"
+        (keyed)="keyed($event)"
+      />
+      <div class="message-row">
+        <p class="message" role="status">{{ message() }}</p>
+        @if (canUndo() && canEdit()) {
+          <button type="button" class="text-button" (click)="undo()">
+            {{ p.undo }}
+          </button>
+        }
+      </div>
+      @if (canEdit()) {
+        <section class="panel tray-panel" [attr.aria-label]="p.tray">
+          <p class="muted hint">{{ si.s().view.tray }}</p>
+          <ga-drop-tray
+            [items]="trayItems()"
+            [groups]="trayGroups()"
+            (dropped)="trayDrop($event)"
+            (tapped)="trayTap($event)"
+          />
+        </section>
+      }
+    </section>
+
+    <div class="side">
+      <ah-tabs
+        [tabs]="tabs()"
+        [selectedId]="tab()"
+        (selectedIdChange)="tab.set($event)"
+        [ariaLabel]="p.title"
+      />
+      <div
+        class="panel tab-panel"
+        role="tabpanel"
+        [attr.aria-label]="p.tabs[tab()]"
+      >
+        @switch (tab()) {
+          @case ('piece') {
+            @if (selected(); as s) {
+              <h2>
+                <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="icons[s.kind]" />
+                </svg>
+                {{ p.kinds[s.kind] }}
+              </h2>
+              @if (isWall(s.kind)) {
+                <p class="muted">
+                  {{ joinedCount() > 0 ? p.joinedTo(joinedCount()) : p.alone }}
+                </p>
+                <div
+                  class="chips"
+                  role="group"
+                  [attr.aria-label]="p.groups.walls"
+                >
+                  @for (k of wallKinds; track k) {
+                    <button
+                      type="button"
+                      class="chip"
+                      [disabled]="!canEdit()"
+                      [attr.aria-pressed]="s.kind === k"
+                      (click)="setKind(k)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path [attr.d]="icons[k]" />
+                      </svg>
+                      {{ p.kinds[k] }}
+                    </button>
+                  }
+                </div>
+              }
+              <fieldset class="numbers" [disabled]="!canEdit()">
+                <ah-number-field
+                  [label]="isWall(s.kind) ? p.length : p.length"
+                  [unit]="p.m"
+                  [min]="
+                    isWall(s.kind) ? limits.wallLengthM.min : limits.propM.min
+                  "
+                  [max]="
+                    isWall(s.kind) ? limits.wallLengthM.max : limits.propM.max
+                  "
+                  [step]="0.1"
+                  [value]="s.lengthM"
+                  (valueChange)="setSize('lengthM', $event)"
+                />
+                <ah-number-field
+                  [label]="p.height"
+                  [unit]="p.m"
+                  [min]="
+                    isWall(s.kind) ? limits.wallHeightM.min : limits.propM.min
+                  "
+                  [max]="
+                    isWall(s.kind) ? limits.wallHeightM.max : limits.propM.max
+                  "
+                  [step]="0.1"
+                  [value]="s.heightM"
+                  (valueChange)="setSize('heightM', $event)"
+                />
+                <ah-number-field
+                  [label]="isWall(s.kind) ? p.depth : p.across"
+                  [unit]="p.m"
+                  [min]="
+                    isWall(s.kind) ? limits.wallDepthM.min : limits.propM.min
+                  "
+                  [max]="
+                    isWall(s.kind) ? limits.wallDepthM.max : limits.propM.max
+                  "
+                  [step]="isWall(s.kind) ? 0.01 : 0.1"
+                  [value]="s.depthM"
+                  (valueChange)="setSize('depthM', $event)"
+                />
+                <ah-number-field
+                  [label]="p.turn"
+                  [unit]="p.deg"
+                  [min]="0"
+                  [max]="359"
+                  [step]="15"
+                  [value]="s.turnDeg"
+                  (valueChange)="setTurn($event)"
+                />
+              </fieldset>
+
+              <div class="moves" role="group" [attr.aria-label]="p.move">
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.moves.left"
+                  (click)="nudge(-0.1, 0)"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.moves.up"
+                  (click)="nudge(0, 0.1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.moves.down"
+                  (click)="nudge(0, -0.1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.moves.right"
+                  (click)="nudge(0.1, 0)"
+                >
+                  →
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.turnLeft"
+                  (click)="turn(15)"
+                >
+                  ⟲
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [disabled]="!canEdit()"
+                  [attr.aria-label]="p.turnRight"
+                  (click)="turn(-15)"
+                >
+                  ⟳
+                </button>
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="!canEdit()"
+                  (click)="turn(90)"
+                >
+                  {{ p.quarter }}
+                </button>
+              </div>
+
+              @if (isWall(s.kind)) {
+                <h3>{{ p.material }}</h3>
+                <div class="chips" role="group" [attr.aria-label]="p.material">
+                  @for (m of materials; track m) {
+                    <button
+                      type="button"
+                      class="chip"
+                      [disabled]="!canEdit()"
+                      [attr.aria-pressed]="s.material === m"
+                      (click)="setMaterial(m)"
+                    >
+                      {{ p.materials[m] }}
+                    </button>
+                  }
+                </div>
+
+                <h3>{{ p.openings }}</h3>
+                @for (o of s.openings; track $index; let i = $index) {
+                  <fieldset class="opening" [disabled]="!canEdit()">
+                    <legend>{{ p.opening(i + 1) }}</legend>
+                    <div class="numbers">
+                      <ah-number-field
+                        [label]="p.width"
+                        [unit]="p.m"
+                        [min]="0.1"
+                        [max]="s.lengthM"
+                        [step]="0.05"
+                        [value]="o.widthM"
+                        (valueChange)="setOpening(i, 'widthM', $event)"
+                      />
+                      <ah-number-field
+                        [label]="p.height"
+                        [unit]="p.m"
+                        [min]="0.1"
+                        [max]="s.heightM"
+                        [step]="0.05"
+                        [value]="o.heightM"
+                        (valueChange)="setOpening(i, 'heightM', $event)"
+                      />
+                      <ah-number-field
+                        [label]="p.sill"
+                        [unit]="p.m"
+                        [min]="0"
+                        [max]="s.heightM"
+                        [step]="0.05"
+                        [value]="o.sillM"
+                        (valueChange)="setOpening(i, 'sillM', $event)"
+                      />
+                      <ah-number-field
+                        [label]="p.offset"
+                        [unit]="p.m"
+                        [signed]="true"
+                        [min]="-s.lengthM / 2"
+                        [max]="s.lengthM / 2"
+                        [step]="0.05"
+                        [value]="o.offsetM"
+                        (valueChange)="setOpening(i, 'offsetM', $event)"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      class="text-button"
+                      (click)="removeOpening(i)"
+                    >
+                      {{ p.removeOpening }}
+                    </button>
+                  </fieldset>
+                }
+                @if (s.openings.length < 4) {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="!canEdit()"
+                    (click)="addOpening()"
+                  >
+                    {{ p.addOpening }}
+                  </button>
+                }
+
+                <h3>{{ p.extend }}</h3>
+                @if (freeEndsOfSelected().length === 0) {
+                  <p class="muted">{{ p.endsTaken }}</p>
+                } @else {
+                  <label class="field">
+                    <span>{{ p.extendKind }}</span>
+                    <select
+                      [disabled]="!canEdit()"
+                      [value]="extendKind()"
+                      (change)="extendKind.set($any($event.target).value)"
+                    >
+                      @for (k of wallKinds; track k) {
+                        <option [value]="k">{{ p.kinds[k] }}</option>
+                      }
+                    </select>
+                  </label>
+                  @for (end of freeEndsOfSelected(); track end) {
+                    <div
+                      class="extend"
+                      role="group"
+                      [attr.aria-label]="p.ends[end]"
+                    >
+                      <span class="end">{{ p.ends[end] }}</span>
+                      @for (t of turns; track t) {
+                        <button
+                          type="button"
+                          class="text-button"
+                          [disabled]="!canEdit()"
+                          (click)="extend(end, t)"
+                        >
+                          {{ p.turns[t] }}
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              }
+
+              @if (isTeam(s.kind) && s.team) {
+                <ah-segmented-control
+                  [options]="teamOptions()"
+                  [value]="s.team"
+                  (valueChange)="setTeam($event)"
+                  [label]="p.team"
+                />
+              }
+
+              <div class="actions">
+                @if (isWall(s.kind) && joinedCount() > 0) {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    [disabled]="!canEdit()"
+                    (click)="unlink()"
+                  >
+                    {{ p.unlink }}
+                  </button>
+                }
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  [disabled]="!canEdit()"
+                  (click)="duplicate()"
+                >
+                  {{ p.duplicate }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  [disabled]="!canEdit()"
+                  (click)="remove()"
+                >
+                  {{ p.remove }}
+                </button>
+              </div>
+            } @else {
+              <p class="muted">{{ p.nothing }}</p>
+            }
+          }
+          @case ('field') {
+            <h2>{{ p.field.size }}</h2>
+            <label class="field">
+              <span>{{ p.name }}</span>
+              <input
+                type="text"
+                [disabled]="!canEdit()"
+                [value]="name()"
+                (input)="setName($any($event.target).value)"
+              />
+            </label>
+            <fieldset class="numbers" [disabled]="!canEdit()">
+              <ah-number-field
+                [label]="p.field.width"
+                [unit]="p.m"
+                [min]="limits.sizeM.min"
+                [max]="limits.sizeM.max"
+                [step]="1"
+                [value]="d.widthM"
+                (valueChange)="setField('widthM', $event)"
+              />
+              <ah-number-field
+                [label]="p.field.length"
+                [unit]="p.m"
+                [min]="limits.sizeM.min"
+                [max]="limits.sizeM.max"
+                [step]="1"
+                [value]="d.lengthM"
+                (valueChange)="setField('lengthM', $event)"
+              />
+              <ah-number-field
+                [label]="p.field.buffer"
+                [unit]="p.m"
+                [min]="limits.bufferM.min"
+                [max]="limits.bufferM.max"
+                [step]="0.5"
+                [value]="d.bufferM"
+                (valueChange)="setField('bufferM', $event)"
+              />
+              <ah-number-field
+                [label]="p.field.net"
+                [unit]="p.m"
+                [min]="limits.netHeightM.min"
+                [max]="limits.netHeightM.max"
+                [step]="0.5"
+                [value]="d.netHeightM"
+                (valueChange)="setField('netHeightM', $event)"
+              />
+              <ah-number-field
+                [label]="p.field.turn"
+                [unit]="p.deg"
+                [min]="0"
+                [max]="359"
+                [step]="5"
+                [value]="d.turnDeg"
+                (valueChange)="setField('turnDeg', $event)"
+              />
+            </fieldset>
+            <ah-segmented-control
+              [options]="styleOptions()"
+              [value]="d.style"
+              (valueChange)="setStyle($event)"
+              [label]="p.field.style"
+            />
+            @if (canEdit()) {
+              <div class="actions danger">
+                @if (!confirming()) {
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    (click)="confirming.set(true)"
+                  >
+                    {{ p.remove2 }}
+                  </button>
+                } @else {
+                  <p role="alert">{{ p.confirmDelete }}</p>
+                  <button
+                    ahButton="primary"
+                    type="button"
+                    (click)="deleteField()"
+                  >
+                    {{ p.remove2 }}
+                  </button>
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    (click)="confirming.set(false)"
+                  >
+                    {{ p.cancel }}
+                  </button>
+                }
+              </div>
+            }
+          }
+          @case ('checks') {
+            <p class="muted">{{ p.checksNote }}</p>
+            <ul class="check-list">
+              @for (c of checks(); track c.id) {
+                <li [attr.data-level]="c.level">
+                  <ah-badge
+                    [variant]="
+                      c.level === 'bad'
+                        ? 'danger'
+                        : c.level === 'warn'
+                          ? 'warning'
+                          : c.level === 'ok'
+                            ? 'success'
+                            : 'neutral'
+                    "
+                    [dot]="true"
+                    >{{ p.levels[c.level] }}</ah-badge
+                  >
+                  <div>
+                    <h3>{{ p.checks[c.id].title }}</h3>
+                    <p>
+                      @if (c.id === 'net-low' && c.level === 'ok') {
+                        {{ p.netOk(n(c.value ?? 0, 1)) }}
+                      } @else {
+                        {{ p.checks[c.id].body(c.value ?? 0) }}
+                      }
+                    </p>
+                    @if (c.pieceIds.length > 0) {
+                      <button
+                        type="button"
+                        class="text-button"
+                        (click)="showCheck(c)"
+                      >
+                        {{ p.selected }}: {{ p.pieces(c.pieceIds.length) }}
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+          @case ('materials') {
+            @if (list(); as m) {
+              <dl class="materials">
+                <div>
+                  <dt>{{ p.list.wall }}</dt>
+                  <dd>{{ p.metres(n(m.wallM, 1)) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.list.boards }}</dt>
+                  <dd>{{ m.boards }}</dd>
+                </div>
+                @if (m.pallets > 0) {
+                  <div>
+                    <dt>{{ p.list.pallets }}</dt>
+                    <dd>{{ m.pallets }}</dd>
+                  </div>
+                }
+                @if (m.meshM2 > 0) {
+                  <div>
+                    <dt>{{ p.list.mesh }}</dt>
+                    <dd>{{ p.m2(n(m.meshM2, 1)) }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>{{ p.list.posts }}</dt>
+                  <dd>{{ m.posts }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.list.rails }}</dt>
+                  <dd>{{ p.metres(n(m.railM, 1)) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.list.openings }}</dt>
+                  <dd>{{ m.openings }}</dd>
+                </div>
+                @if (m.drums > 0) {
+                  <div>
+                    <dt>{{ p.list.drums }}</dt>
+                    <dd>{{ m.drums }}</dd>
+                  </div>
+                }
+                @if (m.tyres > 0) {
+                  <div>
+                    <dt>{{ p.list.tyres }}</dt>
+                    <dd>{{ m.tyres }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>{{ p.list.net }}</dt>
+                  <dd>{{ p.m2(n(m.netM2, 0)) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.list.netPosts }}</dt>
+                  <dd>{{ m.netPosts }}</dd>
+                </div>
+              </dl>
+              @if (propList().length > 0) {
+                <h3>{{ p.list.props }}</h3>
+                <ul class="facts">
+                  @for (x of propList(); track x.kind) {
+                    <li>{{ p.kinds[x.kind] }} {{ p.each(x.n) }}</li>
+                  }
+                </ul>
+              }
+              <p class="muted">{{ p.listNote }}</p>
+            }
+          }
+        }
+      </div>
+
+      <section class="panel">
+        <ah-fold-section
+          [heading]="p.list3d + ' (' + d.pieces.length + ')'"
+          key="gabes-paintball-pieces"
+        >
+          <ul class="piece-list">
+            @for (x of pieceList(); track x.piece.id) {
+              <li>
+                <button
+                  type="button"
+                  class="text-button"
+                  [attr.aria-pressed]="x.piece.id === selectedId()"
+                  (click)="select(x.piece)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="icons[x.piece.kind]" />
+                  </svg>
+                  {{ x.label }}
+                </button>
+              </li>
+            }
+          </ul>
+        </ah-fold-section>
+      </section>
+    </div>
+  </div>
+}

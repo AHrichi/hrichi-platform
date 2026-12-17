@@ -52,6 +52,8 @@ export const BUILD_FR: BuildCopy = {
     howto: 'Vidéos pratiques',
     knots: 'Nœuds et matériel',
     walls: 'Murs d’escalade',
+    'park-3d': 'Parc en 3D',
+    paintball: 'Paintball',
     signs: 'Panneaux',
     more: 'Plus',
     short: { calc: 'Calculs' },
@@ -106,6 +108,8 @@ export const BUILD_FR: BuildCopy = {
       howto: 'Vidéos et modes d’emploi',
       knots: 'Nœuds, poulies, matériel et confusions',
       walls: (count: string) => `${count} murs d’escalade`,
+      park3d: 'Tout le parc, en volume',
+      paintball: (count: string) => `${count} terrains de paintball`,
       signs: 'Panneaux à dessiner et imprimer',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
@@ -332,6 +336,7 @@ export const BUILD_FR: BuildCopy = {
       kitchen: 'Cuisine',
       'meeting-room': 'Salle de conférence',
       'climbing-wall': 'Mur d’escalade',
+      'paintball-field': 'Terrain de paintball',
     },
     stages: {
       planned: 'Prévu',
@@ -2034,6 +2039,7 @@ export const BUILD_FR: BuildCopy = {
     openPalm: 'Ouvrir le palmier',
     openElements: 'Ouvrir dans Éléments',
     designWall: 'Dessiner ce mur',
+    designField: 'Aménager ce terrain',
     wallOnTower:
       'Sur sa tour : il bouge avec elle. Glissez-le sur une autre tour, ou ailleurs pour qu’il tienne seul.',
     wallOnItsOwn: 'Tient seul : faites-le glisser jusqu’à sa place.',

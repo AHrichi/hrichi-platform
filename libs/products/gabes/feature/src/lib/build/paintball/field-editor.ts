@@ -1,0 +1,639 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  deleteElement,
+  freeSpot,
+  type PlanPoint,
+} from '@ah/products/gabes/domain';
+import {
+  duplicatePiece,
+  EXTEND_TURNS,
+  type ExtendTurn,
+  extendWall,
+  FIELD_LIMITS,
+  FIELD_MAX_PIECES,
+  FIELD_STYLES,
+  type FieldCheck,
+  fieldChecks,
+  fieldMaterials,
+  type FieldPiece,
+  type FieldStyle,
+  fitOpening,
+  freeEnds,
+  isWall,
+  movePiece,
+  newPiece,
+  normalizeField,
+  type Opening,
+  type PaintballField,
+  type PieceKind,
+  pieceId,
+  PROP_KINDS,
+  removePiece,
+  shiftPieces,
+  stampTemplate,
+  STRUCTURE_TEMPLATES,
+  type StructureTemplateId,
+  structureOf,
+  type Team,
+  TURN_STEP_DEG,
+  turnPiece,
+  unlinkPiece,
+  updatePiece,
+  WALL_KINDS,
+  WALL_MATERIALS,
+  type WallEndName,
+  type WallKind,
+  type WallMaterial,
+} from '@ah/products/gabes/domain/scene';
+import {
+  AhBadge,
+  AhButton,
+  AhFoldSection,
+  AhNumberField,
+  AhSegmentedControl,
+  AhTabs,
+  type AhTabItem,
+} from '@ah/ui';
+import { map } from 'rxjs';
+import { BuildI18n } from '../build-i18n';
+import { BuildStore } from '../build-store';
+import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
+import type { DragPreview, SceneContent } from '../three-d/park-scene';
+import { SceneI18n } from '../three-d/scene-i18n';
+import { type SceneKey, SceneView } from '../three-d/scene-view';
+import { PIECE_ICONS, STRUCTURE_ICONS } from './piece-icons';
+
+type Tab = 'piece' | 'field' | 'checks' | 'materials';
+const TABS: readonly Tab[] = ['piece', 'field', 'checks', 'materials'];
+const SAVE_MS = 600;
+const NUDGE_M = 0.1;
+const UNDO_DEPTH = 30;
+const TEAM_KINDS: ReadonlySet<PieceKind> = new Set<PieceKind>([
+  'flag',
+  'start-box',
+]);
+
+/**
+ * One paintball field's designer (ADR-0037, paintball addendum): the
+ * field in 3D, with a tray of walls, cover and ready-made structures to
+ * drag onto it. Dragging a piece moves it and every wall joined to it; a
+ * wall end let go near another's joins them. The selected piece's sizes,
+ * holes, turn and joins are edited beside the view, with buttons for
+ * everything the pointer does. Changes save as they are made, on the
+ * field's element, so they sync like the rest of the park.
+ */
+@Component({
+  selector: 'ga-field-editor',
+  imports: [
+    AhBadge,
+    AhButton,
+    AhFoldSection,
+    AhNumberField,
+    AhSegmentedControl,
+    AhTabs,
+    DropTray,
+    RouterLink,
+    SceneView,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './field-editor.html',
+  styleUrls: ['../build.scss', './paintball.scss'],
+})
+export class FieldEditor {
+  protected readonly i18n = inject(BuildI18n);
+  protected readonly si = inject(SceneI18n);
+  protected readonly store = inject(BuildStore);
+  private readonly router = inject(Router);
+  private readonly view = viewChild(SceneView);
+  private readonly id = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('fieldId') ?? '')),
+    { initialValue: '' },
+  );
+
+  protected readonly element = computed(
+    () => this.store.state().elements.get(this.id()) ?? null,
+  );
+  protected readonly isField = computed(
+    () => this.element()?.kind === 'paintball-field',
+  );
+  protected readonly draft = signal<PaintballField | null>(null);
+  protected readonly name = signal('');
+  protected readonly saving = signal(false);
+  private loadedId = '';
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private history: PaintballField[] = [];
+  protected readonly canUndo = signal(false);
+
+  protected readonly tab = signal<Tab>('piece');
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly marked = signal<readonly string[]>([]);
+  protected readonly message = signal('');
+  protected readonly extendKind = signal<WallKind>('solid');
+  protected readonly confirming = signal(false);
+
+  protected readonly limits = FIELD_LIMITS;
+  protected readonly wallKinds = WALL_KINDS;
+  protected readonly materials = WALL_MATERIALS;
+  protected readonly turns = EXTEND_TURNS;
+  protected readonly icons = PIECE_ICONS;
+
+  protected readonly canEdit = computed(
+    () => this.store.canManage() && this.isField(),
+  );
+
+  protected readonly content = computed<SceneContent>(() => ({
+    mode: 'field',
+    field: this.draft() ?? normalizeField(null),
+  }));
+
+  protected readonly selected = computed(() => {
+    const id = this.selectedId();
+    return this.draft()?.pieces.find((p) => p.id === id) ?? null;
+  });
+  protected readonly joinedCount = computed(() => {
+    const d = this.draft();
+    const s = this.selected();
+    return d && s ? structureOf(d, s.id).size - 1 : 0;
+  });
+  protected readonly freeEndsOfSelected = computed<readonly WallEndName[]>(
+    () => {
+      const d = this.draft();
+      const s = this.selected();
+      if (!d || !s || !isWall(s.kind)) return [];
+      return freeEnds(d)
+        .filter((e) => e.pieceId === s.id)
+        .map((e) => e.end);
+    },
+  );
+
+  protected readonly checks = computed<readonly FieldCheck[]>(() => {
+    const d = this.draft();
+    return d ? fieldChecks(d) : [];
+  });
+  protected readonly list = computed(() => {
+    const d = this.draft();
+    return d ? fieldMaterials(d) : null;
+  });
+  protected readonly propList = computed(() => {
+    const m = this.list();
+    if (!m) return [];
+    return PROP_KINDS.filter((k) => (m.props[k] ?? 0) > 0).map((k) => ({
+      kind: k,
+      n: m.props[k] ?? 0,
+    }));
+  });
+
+  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
+    const p = this.si.s().pb;
+    const n = this.checks().filter(
+      (c) => c.level === 'bad' || c.level === 'warn',
+    ).length;
+    return TABS.map((id) => ({
+      id,
+      label: p.tabs[id],
+      ...(id === 'checks' && n > 0 ? { count: n } : {}),
+    }));
+  });
+
+  protected readonly trayGroups = computed<readonly TrayGroup[]>(() => {
+    const g = this.si.s().pb.groups;
+    return [
+      { id: 'walls', label: g.walls },
+      { id: 'build', label: g.build },
+      { id: 'cover', label: g.cover },
+      { id: 'teams', label: g.teams },
+    ];
+  });
+  protected readonly trayItems = computed<readonly TrayItem[]>(() => {
+    const p = this.si.s().pb;
+    const pieces: TrayItem[] = [...WALL_KINDS, ...PROP_KINDS].map((k) => ({
+      id: k,
+      label: p.kinds[k],
+      icon: PIECE_ICONS[k],
+      group: isWall(k) ? 'walls' : TEAM_KINDS.has(k) ? 'teams' : 'cover',
+    }));
+    const built: TrayItem[] = STRUCTURE_TEMPLATES.map((t) => ({
+      id: `tpl:${t}`,
+      label: p.structures[t],
+      icon: STRUCTURE_ICONS[t],
+      group: 'build',
+    }));
+    return [...pieces, ...built];
+  });
+
+  protected readonly styleOptions = computed(() => {
+    const p = this.si.s().pb;
+    return FIELD_STYLES.map((value) => ({ value, label: p.styles[value] }));
+  });
+  protected readonly teamOptions = computed(() => {
+    const p = this.si.s().pb;
+    return (['a', 'b'] as const).map((value) => ({
+      value,
+      label: p.teams[value],
+    }));
+  });
+
+  /** Both teams' pieces, then the rest, for the list under the view. */
+  protected readonly pieceList = computed(() => {
+    const p = this.si.s().pb;
+    return (this.draft()?.pieces ?? []).map((piece, i) => ({
+      piece,
+      label: `${i + 1}. ${p.kinds[piece.kind]}${piece.team ? ` (${p.teams[piece.team]})` : ''}`,
+    }));
+  });
+
+  protected readonly movable = (id: string) =>
+    this.canEdit() && !!this.draft()?.pieces.some((p) => p.id === id);
+
+  protected readonly dragTo = (
+    id: string,
+    to: PlanPoint,
+  ): DragPreview | null => {
+    const d = this.draft();
+    if (!d) return null;
+    const r = movePiece(d, id, to);
+    const moved = r.field.pieces.find((p) => p.id === id);
+    if (!moved) return null;
+    return {
+      ids: [...structureOf(d, id)],
+      at: { x: moved.x, y: moved.y },
+      snapped: !!r.joined,
+    };
+  };
+
+  constructor() {
+    effect(() => {
+      const e = this.element();
+      if (!e) return;
+      untracked(() => {
+        if (this.timer && this.loadedId === e.id) return;
+        if (this.loadedId !== e.id) {
+          this.selectedId.set(null);
+          this.history = [];
+          this.canUndo.set(false);
+        }
+        this.loadedId = e.id;
+        this.draft.set(normalizeField(e.field));
+        this.name.set(e.name);
+      });
+    });
+    effect((onCleanup) => {
+      if (!this.message()) return;
+      const t = setTimeout(() => this.message.set(''), 6000);
+      onCleanup(() => clearTimeout(t));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.timer) void this.flush();
+    });
+  }
+
+  // ------------------------------------------------------------ saving --
+
+  private change(next: PaintballField, remember = true): void {
+    if (!this.canEdit()) return;
+    const before = this.draft();
+    if (remember && before) {
+      this.history = [...this.history.slice(-(UNDO_DEPTH - 1)), before];
+      this.canUndo.set(true);
+    }
+    this.draft.set(next);
+    this.later();
+  }
+
+  private later(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.saving.set(true);
+    this.timer = setTimeout(() => void this.flush(), SAVE_MS);
+  }
+
+  private async flush(): Promise<void> {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    const e = this.element();
+    const field = this.draft();
+    if (!e || !field) return;
+    await this.store.record('element.saved', {
+      ...e,
+      name: this.name().trim(),
+      field,
+    });
+    this.saving.set(false);
+  }
+
+  protected undo(): void {
+    const last = this.history.at(-1);
+    if (!last) return;
+    this.history = this.history.slice(0, -1);
+    this.canUndo.set(this.history.length > 0);
+    this.change(last, false);
+    if (!last.pieces.some((p) => p.id === this.selectedId())) {
+      this.selectedId.set(null);
+    }
+  }
+
+  protected setName(value: string): void {
+    if (!this.canEdit()) return;
+    this.name.set(value);
+    this.later();
+  }
+
+  // ------------------------------------------------------------ adding --
+
+  protected trayDrop(ev: {
+    id: string;
+    clientX: number;
+    clientY: number;
+  }): void {
+    const at = this.view()?.groundAt(ev.clientX, ev.clientY);
+    if (at) this.add(ev.id, at);
+  }
+
+  protected trayTap(id: string): void {
+    const d = this.draft();
+    const centre = this.view()?.centre() ?? { x: 0, y: 0 };
+    const taken = (d?.pieces ?? []).map((p) => ({ x: p.x, y: p.y }));
+    this.add(id, freeSpot(centre, taken, 1.6), false);
+  }
+
+  /** Puts a piece or a ready-made structure on the field at `at`. */
+  private add(id: string, at: PlanPoint, snap = true): void {
+    const d = this.draft();
+    if (!d || !this.canEdit()) return;
+    const p = this.si.s().pb;
+    if (d.pieces.length >= FIELD_MAX_PIECES) {
+      this.message.set(p.tooMany(FIELD_MAX_PIECES));
+      return;
+    }
+    const spot = { x: round1(at.x), y: round1(at.y) };
+    if (id.startsWith('tpl:')) {
+      const t = id.slice(4) as StructureTemplateId;
+      const r = stampTemplate(d, t, spot);
+      this.change(r.field);
+      this.selectedId.set(r.ids[0] ?? null);
+      this.message.set(p.added(p.structures[t]));
+      this.tab.set('piece');
+      return;
+    }
+    const kind = id as PieceKind;
+    const team: Team | null = TEAM_KINDS.has(kind)
+      ? spot.y > 0
+        ? 'b'
+        : 'a'
+      : null;
+    const piece = newPiece(pieceId(d), kind, spot, 0, team);
+    const placed = { ...d, pieces: [...d.pieces, piece] };
+    const r = snap
+      ? movePiece(placed, piece.id, spot)
+      : { field: placed, joined: null };
+    this.change(r.field);
+    this.selectedId.set(piece.id);
+    this.tab.set('piece');
+    this.message.set(p.added(p.kinds[kind]) + (r.joined ? ' ' + p.joined : ''));
+  }
+
+  // --------------------------------------------------------- in the view --
+
+  protected picked(ev: { id: string | null }): void {
+    this.selectedId.set(ev.id);
+    this.marked.set([]);
+    if (ev.id) this.tab.set('piece');
+  }
+
+  protected dropped(ev: { id: string; at: PlanPoint }): void {
+    const d = this.draft();
+    if (!d) return;
+    const r = movePiece(d, ev.id, ev.at);
+    this.change(r.field);
+    this.selectedId.set(ev.id);
+    if (r.joined) this.message.set(this.si.s().pb.joined);
+  }
+
+  protected keyed(key: SceneKey): void {
+    const s = this.selected();
+    if (!s) return;
+    switch (key) {
+      case 'left':
+        return this.nudge(-NUDGE_M, 0);
+      case 'right':
+        return this.nudge(NUDGE_M, 0);
+      case 'up':
+        return this.nudge(0, NUDGE_M);
+      case 'down':
+        return this.nudge(0, -NUDGE_M);
+      case 'turn':
+        return this.turn(TURN_STEP_DEG);
+      case 'delete':
+        return this.remove();
+    }
+  }
+
+  // ---------------------------------------------------- the selected piece --
+
+  protected nudge(dx: number, dy: number): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    this.change(shiftPieces(d, structureOf(d, s.id), dx, dy));
+  }
+
+  protected turn(by: number): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    this.change(turnPiece(d, s.id, by));
+  }
+
+  protected setTurn(value: number | null): void {
+    const s = this.selected();
+    if (s && value !== null) this.turn(value - s.turnDeg);
+  }
+
+  protected setSize(
+    key: 'lengthM' | 'heightM' | 'depthM',
+    value: number | null,
+  ): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s || value === null) return;
+    this.change(updatePiece(d, { ...s, [key]: value }));
+  }
+
+  protected setMaterial(m: WallMaterial): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (d && s) this.change(updatePiece(d, { ...s, material: m }));
+  }
+
+  protected setTeam(team: Team): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (d && s) this.change(updatePiece(d, { ...s, team }));
+  }
+
+  protected setKind(kind: WallKind): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s || !isWall(s.kind)) return;
+    // A wall changed to another kind keeps its run, takes that kind's holes.
+    const ready = newPiece(s.id, kind, s, s.turnDeg);
+    this.change(
+      updatePiece(d, {
+        ...s,
+        kind,
+        openings: ready.openings.map((o) => fitOpening(o, s)),
+        heightM:
+          kind === 'half' ? ready.heightM : s.kind === 'half' ? 2 : s.heightM,
+        material:
+          kind === 'mesh'
+            ? 'mesh'
+            : s.material === 'mesh'
+              ? 'plywood'
+              : s.material,
+      }),
+    );
+  }
+
+  protected setOpening(
+    index: number,
+    key: keyof Opening,
+    value: number | null,
+  ): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s || value === null) return;
+    const openings = s.openings.map((o, i) =>
+      i === index ? { ...o, [key]: value } : o,
+    );
+    this.change(updatePiece(d, { ...s, openings }));
+  }
+
+  protected addOpening(): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s || s.openings.length >= 4) return;
+    const o = fitOpening(
+      { widthM: 0.8, heightM: 0.6, sillM: 1, offsetM: 0 },
+      s,
+    );
+    this.change(updatePiece(d, { ...s, openings: [...s.openings, o] }));
+  }
+
+  protected removeOpening(index: number): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    this.change(
+      updatePiece(d, {
+        ...s,
+        openings: s.openings.filter((_, i) => i !== index),
+      }),
+    );
+  }
+
+  protected unlink(): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    this.change(unlinkPiece(d, s.id));
+    this.message.set(this.si.s().pb.unlinked);
+  }
+
+  protected extend(end: WallEndName, turn: ExtendTurn): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    const r = extendWall(d, { pieceId: s.id, end }, this.extendKind(), turn);
+    if (!r) return;
+    this.change(r.field);
+    this.selectedId.set(r.piece.id);
+    const p = this.si.s().pb;
+    this.message.set(p.extended(p.kinds[r.piece.kind]));
+  }
+
+  protected duplicate(): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    const r = duplicatePiece(d, s.id);
+    this.change(r.field);
+    this.selectedId.set(r.ids[0] ?? s.id);
+    this.message.set(this.si.s().pb.duplicated);
+  }
+
+  protected remove(): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s) return;
+    this.change(removePiece(d, s.id));
+    this.selectedId.set(null);
+    const p = this.si.s().pb;
+    this.message.set(p.removed(p.kinds[s.kind]));
+  }
+
+  protected select(piece: FieldPiece): void {
+    this.selectedId.set(piece.id);
+    this.marked.set([]);
+    this.tab.set('piece');
+  }
+
+  protected showCheck(c: FieldCheck): void {
+    this.marked.set(c.pieceIds);
+    this.selectedId.set(c.pieceIds[0] ?? null);
+  }
+
+  // -------------------------------------------------------------- the field --
+
+  protected setField(
+    key: 'widthM' | 'lengthM' | 'bufferM' | 'netHeightM' | 'turnDeg',
+    value: number | null,
+  ): void {
+    const d = this.draft();
+    if (!d || value === null) return;
+    this.change(normalizeField({ ...d, [key]: value }));
+  }
+
+  protected setStyle(style: FieldStyle): void {
+    const d = this.draft();
+    if (d) this.change({ ...d, style });
+  }
+
+  protected async deleteField(): Promise<void> {
+    const e = this.element();
+    if (!e || !this.canEdit()) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    for (const changed of deleteElement(
+      e,
+      this.store.elements(),
+      new Date().toISOString(),
+    )) {
+      await this.store.record('element.saved', changed);
+    }
+    await this.router.navigate(['/build/paintball']);
+  }
+
+  protected n(v: number, digits = 2): string {
+    return this.i18n.n(v, digits);
+  }
+
+  protected isWall = isWall;
+  protected isTeam(kind: PieceKind): boolean {
+    return TEAM_KINDS.has(kind);
+  }
+}
+
+function round1(v: number): number {
+  return Math.round(v * 10) / 10;
+}

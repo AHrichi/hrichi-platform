@@ -1,5 +1,6 @@
 import type { Localized } from '../models';
 import type { ClimbWall } from './climb-wall';
+import type { PaintballField } from './paintball';
 
 /**
  * The construction module's vocabulary (ADR-0037): building the
@@ -248,6 +249,8 @@ export type ElementKind =
   | 'pole'
   /** A climbing wall: on a tower's side, or standing on its own. */
   | 'climbing-wall'
+  /** A paintball field: its netting, walls and bunkers (`paintball.ts`). */
+  | 'paintball-field'
   | 'ground-anchor'
   | 'other'
   // The site around the course: not games, nothing hangs on them.
@@ -275,6 +278,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'stairs',
   'pole',
   'climbing-wall',
+  'paintball-field',
   'ground-anchor',
   'other',
   'fence',
@@ -396,6 +400,8 @@ export interface CourseElement {
   readonly corners?: readonly PlanPoint[];
   /** A climbing wall's face and holds (`climb-wall.ts`). */
   readonly wall?: ClimbWall;
+  /** A paintball field's layout (`paintball.ts`). */
+  readonly field?: PaintballField;
   /** How it is fixed, palm by palm (as built, typed by the owner). */
   readonly attachments?: readonly Attachment[];
   /** A fence that comes back to its start: it encloses an area. */

@@ -772,6 +772,11 @@
                 {{ p.designWall }}
               </a>
             }
+            @if (e.kind === 'paintball-field') {
+              <a ahButton [routerLink]="['/build/paintball', e.id]">
+                {{ p.designField }}
+              </a>
+            }
             @if (!(e.kind === 'climbing-wall' && e.fromId && !e.at)) {
               <button
                 [ahButton]="

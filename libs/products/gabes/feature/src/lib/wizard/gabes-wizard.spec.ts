@@ -48,7 +48,7 @@ function markedTargets(): Set<string> {
   }
   // The build menu's links: 'build-rail-' + key, 'build-bar-' + key.
   const layout = readFileSync(join(root, 'build', 'build-layout.ts'), 'utf8');
-  const keys = [...layout.matchAll(/item\('([a-z]+)'\)/g)].map((m) => m[1]);
+  const keys = [...layout.matchAll(/item\('([a-z0-9-]+)'\)/g)].map((m) => m[1]);
   for (const key of keys) {
     ids.add(`build-rail-${key}`);
     ids.add(`build-bar-${key}`);
@@ -134,7 +134,7 @@ describe('the app tour (wizard)', () => {
     const tour = wizardTour(['build', 'safety'], OWNER);
     const ids = tour.steps.map((s) => s.id);
     expect(ids[0]).toBe('emergency');
-    expect(ids.at(-1)).toBe('build-walls');
+    expect(ids.at(-1)).toBe('build-paintball');
     expect(ids).not.toContain('welcome');
     // The words' own permissions field never reaches the tour.
     expect(tour.steps.every((s) => !('needs' in s))).toBe(true);
