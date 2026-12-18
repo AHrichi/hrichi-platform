@@ -8,8 +8,10 @@ import {
 import {
   allMaterials,
   currentSkill,
+  dueCards,
   formatWeekday,
   MILESTONES,
+  nextDue,
   parseDay,
   phaseOf,
   plural,
@@ -19,6 +21,7 @@ import {
   weekOf,
   WEEKS,
 } from '@ah/products/studytrack/domain';
+import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
@@ -30,6 +33,7 @@ import { SkillSelect } from '../ui/skill-select';
 
 export const TODAY_CARDS = [
   ['today:todays-plan', false],
+  ['today:review', false],
   ['today:study-from', false],
   ['today:log-a-study-session', false],
   ['today:to-do-today', false],
@@ -45,6 +49,7 @@ export const TODAY_CARDS = [
   imports: [
     AhButton,
     Check,
+    RouterLink,
     FoldAll,
     FoldCard,
     SkillMaterialsBlock,
@@ -137,6 +142,10 @@ export const TODAY_CARDS = [
     .logged {
       margin-block-start: var(--space-4);
     }
+
+    .review-line {
+      margin: 0 0 var(--space-3);
+    }
   `,
 })
 export class TodayScreen {
@@ -210,6 +219,24 @@ export class TodayScreen {
     return MILESTONES.map((m, i) => ({ ...m, i })).filter((m) =>
       on.has(m.skill),
     );
+  });
+
+  /** Cards due today (ADR-0038), at about 20 seconds a card. */
+  protected readonly review = computed(() => {
+    const cards = this.store.state().cards;
+    const today = this.model().todayIso;
+    const due = dueCards(cards, today).length;
+    return {
+      due,
+      cards: cards.length,
+      minutes: Math.max(1, Math.round((due * 20) / 60)),
+      next: nextDue(cards, today),
+      summary: due
+        ? `${plural(due, 'card')} due`
+        : cards.length
+          ? 'Nothing due'
+          : 'No cards yet',
+    };
   });
 
   protected readonly loggedToday = computed(() =>

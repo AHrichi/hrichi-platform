@@ -33,6 +33,9 @@ import {
   weekStart,
 } from '@ah/products/studytrack/domain';
 import { PreferencesStore } from '@ah/shared/state';
+import { AwayDialog, LockDialog } from '../library/focus-lock';
+import { RecallDialog } from '../library/recall-dialog';
+import { StudySession } from '../library/study-session';
 import { SessionBar } from '../library/study-panel';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
@@ -49,6 +52,8 @@ export const VIEWS = [
   { path: 'plan', label: 'Plan' },
   { path: 'progress', label: 'Progress' },
   { path: 'jobs', label: 'Jobs' },
+  // Last, so keys 1 to 6 open what they always did (ADR-0038).
+  { path: 'review', label: 'Review' },
 ] as const;
 
 const TOAST_MS = 6000;
@@ -60,7 +65,16 @@ const TOAST_MS = 6000;
  */
 @Component({
   selector: 'st-shell',
-  imports: [Metro, RouterLink, RouterLinkActive, RouterOutlet, SessionBar],
+  imports: [
+    AwayDialog,
+    LockDialog,
+    Metro,
+    RecallDialog,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    SessionBar,
+  ],
   providers: [provideStudySync()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study-shell.html',
@@ -73,6 +87,7 @@ export class StudyShell {
   protected readonly updates = inject(StudyUpdates);
   protected readonly preferences = inject(PreferencesStore);
   protected readonly sync = inject(SyncEngine);
+  private readonly session = inject(StudySession);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly views = VIEWS;
@@ -90,6 +105,25 @@ export class StudyShell {
   protected readonly reading = computed(() =>
     /^\/read\//.test(this.url().split(/[?#]/)[0]),
   );
+  /**
+   * The header and the tabs step aside: reading a book, or a locked
+   * session on its material's view (ADR-0038).
+   */
+  protected readonly bare = computed(
+    () =>
+      this.reading() ||
+      (this.session.locked() &&
+        /^\/(watch|study)\//.test(this.url().split(/[?#]/)[0])),
+  );
+  /** Review's own keys grade cards, so the view keys rest there. */
+  private readonly reviewing = computed(() =>
+    /^\/review(\/|$)/.test(this.url().split(/[?#]/)[0]),
+  );
+  /** Cards due today, on the Review tab. */
+  protected readonly due = computed(() => {
+    const today = this.store.model().todayIso;
+    return this.store.state().cards.filter((c) => c.due <= today).length;
+  });
   protected readonly looks = LOOKS;
   protected readonly f = F;
   private readonly themeMenu =
@@ -176,7 +210,7 @@ export class StudyShell {
     });
   }
 
-  /** Keys 1 to 6 open the views; Escape closes the theme menu. */
+  /** Keys 1 to 7 open the views; Escape closes the theme menu. */
   protected shortcut(event: KeyboardEvent): void {
     const menu = this.themeMenu()?.nativeElement;
     if (event.key === 'Escape' && menu?.open) {
@@ -193,7 +227,7 @@ export class StudyShell {
       return;
     }
     // The reader has its own keys, and the tabs are hidden.
-    if (this.reading()) return;
+    if (this.bare() || this.reviewing()) return;
     const view = VIEWS[Number(event.key) - 1];
     if (view) void this.router.navigate(['/', view.path]);
   }

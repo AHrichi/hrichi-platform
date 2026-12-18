@@ -6,9 +6,12 @@ import { allMaterials, type Material } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 import { studyLmBase } from './pdf';
 import { looksLikePdf, MAX_PDF_BYTES, StudyFiles } from './study-files';
+import { breakMs } from './focus';
+import { FocusLock, minutes } from './focus-lock';
 import {
   autoNote,
   clock,
+  FOCUS_KEY,
   hoursFor,
   SESSION_KEY,
   StudySession,
@@ -117,6 +120,14 @@ describe('the study session', () => {
       fromPage: 12,
       toPage: 40,
       note: '',
+      blockAt: 0,
+      blocks: 0,
+      breakEnd: null,
+      rang: false,
+      outside: false,
+      awayAt: null,
+      away: null,
+      locked: false,
     };
     expect(autoNote(base)).toBe('Read DDIA, pp. 12–40');
     expect(autoNote({ ...base, toPage: 12 })).toBe('Read DDIA, p. 12');
@@ -228,6 +239,202 @@ describe('the study session', () => {
     expect(fixture.nativeElement.textContent).toContain('Timing');
     button('Drop it and time this')?.click();
     expect(TestBed.inject(StudySession).isOn('fluent')).toBe(true);
+  });
+
+  it('runs Pomodoro blocks: a break after 25 minutes, counted from when it ended', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    session.setMode('pomodoro');
+    expect(JSON.parse(localStorage.getItem(FOCUS_KEY) ?? '')).toEqual({
+      mode: 'pomodoro',
+      sound: true,
+    });
+    session.start(material('ddia'), 'read');
+    vi.setSystemTime(new Date('2027-01-10T09:10:00'));
+    vi.advanceTimersByTime(1000);
+    expect(session.focusLine()).toBe('Block 1 · 14:59 left');
+
+    // A background tab ticks late: the block still ends at 25 minutes.
+    vi.setSystemTime(new Date('2027-01-10T09:25:40'));
+    vi.advanceTimersByTime(1000);
+    expect(session.running()).toBe(false);
+    expect(session.onBreak()).toBe(true);
+    expect(session.elapsed()).toBe(25 * 60_000);
+    expect(session.focusLine()).toBe('Break · 4:19 left');
+
+    vi.setSystemTime(new Date('2027-01-10T09:30:05'));
+    vi.advanceTimersByTime(1000);
+    expect(session.breakOver()).toBe(true);
+    expect(session.current()?.rang).toBe(true);
+    // Time on a break isn't study time.
+    expect(session.elapsed()).toBe(25 * 60_000);
+
+    session.resume();
+    expect(session.onBreak()).toBe(false);
+    expect(session.current()).toMatchObject({
+      blocks: 1,
+      blockAt: 25 * 60_000,
+    });
+    expect(session.focusLine()).toBe('Block 2 · 25:00 left');
+    expect(breakMs('pomodoro', 4, 0)).toBe(15 * 60_000);
+    expect(breakMs('deep', 1, 0)).toBe(10 * 60_000);
+  });
+
+  it('takes a Flowtime break a fifth as long as the work, 1 to 15 minutes', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    session.setMode('flow');
+    session.start(material('ddia'), 'read');
+    vi.setSystemTime(new Date('2027-01-10T09:40:00'));
+    vi.advanceTimersByTime(1000);
+    expect(session.focusLine()).toBe('Block 1 · 40:01');
+    session.takeBreak();
+    expect(session.breakLeft()).toBe(8 * 60_000);
+    expect(breakMs('flow', 1, 2 * 60_000)).toBe(60_000);
+    expect(breakMs('free', 1, 3 * 3_600_000)).toBe(15 * 60_000);
+  });
+
+  it('asks what was recalled before logging, and keeps it with the cards written', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    const store = TestBed.inject(StudyStore);
+    const ddia = material('ddia');
+    session.start(ddia, 'read');
+    session.wrapUp();
+    expect(session.wrapping()).toBe(false);
+    vi.setSystemTime(new Date('2027-01-10T09:30:00'));
+    vi.advanceTimersByTime(1000);
+    session.wrapUp();
+    expect(session.wrapping()).toBe(true);
+    expect(
+      session.log({
+        recall: '  Replication: leader, followers, lag  ',
+        cards: [
+          { q: 'What is replication lag?', a: 'Followers behind the leader' },
+          { q: '   ', a: 'dropped' },
+        ],
+      }),
+    ).toBe(true);
+    expect(session.wrapping()).toBe(false);
+    expect(store.state().logs.at(-1)?.r).toBe(
+      'Replication: leader, followers, lag',
+    );
+    expect(store.state().cards).toEqual([
+      expect.objectContaining({
+        s: ddia.skills[0],
+        q: 'What is replication lag?',
+        m: 'ddia',
+        due: '2027-01-11',
+        n: 0,
+      }),
+    ]);
+    expect(store.toast()?.text).toContain('1 card to review from tomorrow');
+  });
+
+  it('stops the timer where the learner left the app, and asks on return', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const at = (hm: string) => Date.parse(`2027-01-10T${hm}:00`);
+    vi.setSystemTime(at('09:00'));
+    const session = TestBed.inject(StudySession);
+    session.start(material('ddia'), 'read');
+    expect(session.outside()).toBe(false);
+
+    // A glance at a message: it counts.
+    session.left(at('09:10'));
+    session.back(at('09:10') + 40_000);
+    expect(session.running()).toBe(true);
+    expect(session.away()).toBeNull();
+
+    // Twelve minutes away: stopped at 09:20, and asked.
+    session.left(at('09:20'));
+    session.back(at('09:32'));
+    expect(session.running()).toBe(false);
+    expect(session.elapsed()).toBe(20 * 60_000);
+    expect(session.away()).toEqual({ at: at('09:20'), ms: 12 * 60_000 });
+    expect(minutes(12 * 60_000)).toBe('12 min');
+    expect(minutes(65 * 60_000)).toBe('1 h 5 min');
+
+    // "Yes, count it": the twelve minutes join, and the timer runs on.
+    vi.setSystemTime(at('09:32'));
+    session.answerAway('count');
+    expect(session.running()).toBe(true);
+    expect(session.elapsed()).toBe(32 * 60_000);
+
+    // "No, leave it out", and stop asking: studying outside the app.
+    session.left(at('09:40'));
+    session.back(at('09:50'));
+    vi.setSystemTime(at('09:50'));
+    session.answerAway('drop', true);
+    expect(session.elapsed()).toBe(40 * 60_000);
+    expect(session.outside()).toBe(true);
+    session.left(at('10:00'));
+    session.back(at('10:30'));
+    expect(session.running()).toBe(true);
+    expect(session.away()).toBeNull();
+  });
+
+  it('times a link in another tab on, and asks after a reload when left', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const now = Date.parse('2027-01-10T12:00:00');
+    vi.setSystemTime(now);
+    const session = TestBed.inject(StudySession);
+    session.start(material('fluent'), 'open');
+    expect(session.outside()).toBe(true);
+    session.discard();
+
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        id: 'fluent',
+        skill: 2,
+        title: 'Fluent Python',
+        kind: 'read',
+        banked: 0,
+        since: now - 30 * 60_000,
+        seen: now - 60_000,
+        awayAt: now - 20 * 60_000,
+        fromPage: null,
+        toPage: null,
+        note: '',
+      }),
+    );
+    TestBed.resetTestingModule();
+    const again = TestBed.inject(StudySession);
+    expect(again.running()).toBe(false);
+    expect(again.elapsed()).toBe(10 * 60_000);
+    expect(again.away()).toEqual({ at: now - 20 * 60_000, ms: 20 * 60_000 });
+    again.answerAway('stop');
+    expect(again.running()).toBe(false);
+    expect(again.away()).toBeNull();
+  });
+
+  it('locks focus: always asks about time away, and asks before leaving', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    const lock = TestBed.inject(FocusLock);
+    expect(lock.leave()).toBe(true);
+    session.start(material('fluent'), 'open');
+    session.lock();
+    expect(session.locked()).toBe(true);
+    expect(session.outside()).toBe(false);
+    session.setOutside(true);
+    expect(session.outside()).toBe(false);
+
+    const stay = lock.leave();
+    expect(lock.asking()).toBe(true);
+    lock.answer(false);
+    await expect(stay).resolves.toBe(false);
+    expect(session.locked()).toBe(true);
+
+    const go = lock.leave();
+    lock.answer(true);
+    await expect(go).resolves.toBe(true);
+    expect(session.locked()).toBe(false);
+    expect(lock.asking()).toBe(false);
   });
 
   it('ignores a stored session that is not one', () => {

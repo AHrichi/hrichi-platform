@@ -1,4 +1,5 @@
 import { isIsoDay } from './dates';
+import { type Card, normalizeCard } from './review';
 import { MATERIAL_TYPES, type MaterialType } from './materials.data';
 import {
   APPLICATION_STATUSES,
@@ -33,7 +34,15 @@ export interface LogEntry {
   n: string;
   /** When it was logged (ms). */
   at: number;
+  /**
+   * What the learner recalled before logging, book closed (ADR-0038).
+   * Left out when they wrote nothing, so older logs keep their shape.
+   */
+  r?: string;
 }
+
+/** The most a recall may hold. */
+export const RECALL_MAX = 1000;
 
 export interface Task {
   id: string;
@@ -100,6 +109,11 @@ export interface TrackState {
    * single-page tracker had no reader, so its backups restore with none.
    */
   pl: Record<string, number>;
+  /**
+   * Review cards with their schedule (ADR-0038). New here too: older
+   * backups restore with none.
+   */
+  cards: Card[];
   /** When anything last changed here (ms). */
   updated: number;
 }
@@ -125,6 +139,7 @@ export function blankState(): TrackState {
     myres: [],
     fp: {},
     pl: {},
+    cards: [],
     updated: 0,
   };
 }
@@ -219,7 +234,7 @@ export function normalizeLog(value: unknown): LogEntry | null {
   const s = Number(value['s']);
   if (!isId(value['id']) || !isIsoDay(value['d']) || !isSkill(s)) return null;
   if (!(h > 0 && h <= 24)) return null;
-  return {
+  const log: LogEntry = {
     id: value['id'],
     d: value['d'],
     s,
@@ -227,6 +242,9 @@ export function normalizeLog(value: unknown): LogEntry | null {
     n: text(value['n'], 500),
     at: Number(value['at']) || 0,
   };
+  const r = text(value['r'], RECALL_MAX).trim();
+  if (r) log.r = r;
+  return log;
 }
 
 export function normalizeTask(value: unknown): Task | null {
@@ -336,6 +354,7 @@ export function normalizeState(value: unknown): TrackState {
   state.pl = mapOf(value['pl'], (entry, key) =>
     isMaterialId(key) && isPage(entry) ? entry : undefined,
   );
+  state.cards = listOf(value['cards'], normalizeCard);
   state.updated = Number(value['updated']) || 0;
   return state;
 }

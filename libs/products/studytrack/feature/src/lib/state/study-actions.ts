@@ -1,24 +1,58 @@
 import { inject, Injectable } from '@angular/core';
 import {
+  ANSWER_MAX,
   type Application,
   type ApplicationStatus,
   blankState,
+  type Card,
   type Channel,
+  chapterCard,
   chaptersRead,
+  FLUENT_CHAPTERS,
   estimateOf,
   FLUENT_CORE,
+  type Grade,
   type Habit,
   isMaterialId,
+  MAX_CARDS,
+  newCard,
   isPage,
   isSafeUrl,
   type MaterialStatus,
   type MaterialType,
   newId,
+  plural,
   parseBackup,
+  QUESTION_MAX,
+  RECALL_MAX,
+  rateCard,
+  revisitCard,
+  revisitId,
+  chapterCardId,
   SKILLS,
   type Settings,
+  type TrackState,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from './study-store';
+
+/** A card the learner wrote, before it has an id and a schedule. */
+export interface DraftCard {
+  readonly q: string;
+  readonly a: string;
+}
+
+/** Adds `card` unless the tracker is full or has one with its id. */
+function addCard(state: TrackState, card: Card | null): boolean {
+  if (!card || state.cards.length >= MAX_CARDS) return false;
+  if (state.cards.some((c) => c.id === card.id)) return false;
+  state.cards.push(card);
+  return true;
+}
+
+/** Removes the card `id` if it was never reviewed: nothing is lost. */
+function dropUnreviewed(state: TrackState, id: string): void {
+  state.cards = state.cards.filter((c) => c.id !== id || c.n > 0);
+}
 
 /**
  * Everything the learner can do, each as one change to the tracker. The
@@ -41,28 +75,116 @@ export class StudyActions {
     day: string;
     note: string;
     finishes: boolean;
+    /** What the learner recalled, book closed (ADR-0038). */
+    recall?: string;
+    /** Questions they wrote to review later. */
+    cards?: readonly DraftCard[];
+    /** The material studied, for the cards. */
+    material?: string;
   }): boolean {
     if (!(entry.hours > 0 && entry.hours <= 24)) {
       this.store.say('Enter the hours you studied');
       return false;
     }
+    const today = this.today();
+    // The cards first, so the toast can say how many fit.
+    const cards = (entry.cards ?? [])
+      .map((draft) =>
+        newCard(
+          {
+            id: newId(),
+            skill: entry.skill,
+            q: draft.q,
+            a: draft.a,
+            m: entry.material,
+          },
+          today,
+        ),
+      )
+      .filter((card): card is Card => card !== null)
+      .slice(0, Math.max(0, MAX_CARDS - this.store.state().cards.length));
+    const refused = (entry.cards?.length ?? 0) > 0 && !cards.length;
     this.store.commit(
       (s) => {
+        const recall = (entry.recall ?? '').trim().slice(0, RECALL_MAX);
         s.logs.push({
           id: newId(),
-          d: entry.day || this.today(),
+          d: entry.day || today,
           s: entry.skill,
           h: entry.hours,
           n: entry.note.trim().slice(0, 500),
           at: Date.now(),
+          ...(recall ? { r: recall } : {}),
         });
-        if (entry.finishes) s.done[entry.skill] = entry.day || this.today();
+        if (entry.finishes) {
+          s.done[entry.skill] = entry.day || today;
+          addCard(s, revisitCard(entry.skill, today));
+        }
+        for (const card of cards) addCard(s, card);
       },
       // To the hundredth: the timer logs in steps of 0.05 h.
-      `Logged ${Math.round(entry.hours * 100) / 100} h on #${entry.skill}`,
+      `Logged ${Math.round(entry.hours * 100) / 100} h on #${entry.skill}` +
+        (cards.length
+          ? ` · ${plural(cards.length, 'card')} to review from tomorrow`
+          : refused && this.store.state().cards.length >= MAX_CARDS
+            ? ' · the cards are full: delete some to add more'
+            : ''),
       true,
     );
     return true;
+  }
+
+  // Review cards (ADR-0038)
+
+  /** Adds a card; false with a toast when it has no question. */
+  addCard(skill: number, q: string, a: string): boolean {
+    const card = newCard({ id: newId(), skill, q, a }, this.today());
+    if (!card) {
+      this.store.say('Write a question');
+      return false;
+    }
+    if (this.store.state().cards.length >= MAX_CARDS) {
+      this.store.say(`You have ${MAX_CARDS} cards: delete some to add more`);
+      return false;
+    }
+    this.store.commit((s) => {
+      addCard(s, card);
+    }, 'Card added: first review tomorrow');
+    return true;
+  }
+
+  editCard(id: string, q: string, a: string): boolean {
+    const question = q.trim().slice(0, QUESTION_MAX);
+    if (!question) {
+      this.store.say('Write a question');
+      return false;
+    }
+    this.store.commit((s) => {
+      const card = s.cards.find((c) => c.id === id);
+      if (!card) return;
+      card.q = question;
+      card.a = a.trim().slice(0, ANSWER_MAX);
+    }, 'Card saved');
+    return true;
+  }
+
+  deleteCard(id: string): void {
+    this.store.commit(
+      (s) => {
+        s.cards = s.cards.filter((c) => c.id !== id);
+      },
+      'Card deleted',
+      true,
+    );
+  }
+
+  /** Records an answer and schedules the card's next review. */
+  reviewCard(id: string, grade: Grade, sure: boolean | null): void {
+    const today = this.today();
+    this.store.commit((s) => {
+      const at = s.cards.findIndex((c) => c.id === id);
+      if (at >= 0) s.cards[at] = rateCard(s.cards[at], grade, today, sure);
+    });
   }
 
   /** Logs today's planned hours of a skill in one tap. */
@@ -158,6 +280,13 @@ export class StudyActions {
     this.store.commit((s) => {
       if (read) s.fp[chapter] = this.today();
       else delete s.fp[chapter];
+      // A chapter read is revisited from memory (ADR-0038).
+      const info = FLUENT_CHAPTERS.find((c) => c.n === chapter);
+      if (read && info && info.skill > 0) {
+        addCard(s, chapterCard(info, this.today()));
+      } else if (!read) {
+        dropUnreviewed(s, chapterCardId(chapter));
+      }
       const count = chaptersRead(s);
       if (count === FLUENT_CORE.length) s.res['fluent'] = 'done';
       else if (count) s.res['fluent'] = 'doing';
@@ -184,10 +313,18 @@ export class StudyActions {
     const done = !!this.store.state().done[skill];
     this.store.commit(
       (s) => {
-        if (done) delete s.done[skill];
-        else s.done[skill] = this.today();
+        if (done) {
+          delete s.done[skill];
+          dropUnreviewed(s, revisitId(skill));
+        } else {
+          s.done[skill] = this.today();
+          // A finished skill is revisited, not dropped (ADR-0038).
+          addCard(s, revisitCard(skill, this.today()));
+        }
       },
-      done ? `#${skill} reopened` : `#${skill} marked done`,
+      done
+        ? `#${skill} reopened`
+        : `#${skill} marked done · a review card is due tomorrow`,
       true,
     );
   }

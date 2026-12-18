@@ -4,6 +4,9 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SYNC_TRANSPORT } from '@ah/platform/sync';
 import { START } from '@ah/products/studytrack/domain';
+import { allMaterials } from '@ah/products/studytrack/domain';
+import { StudySession } from '../library/study-session';
+import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { StudyUpdates } from '../state/study-updates';
 import { STUDYTRACK_ROUTES } from '../studytrack.routes';
@@ -114,6 +117,85 @@ describe('Study Track screens', () => {
     expect(localStorage.getItem('studytrack.fold')).toContain(
       'today:todays-plan',
     );
+  });
+
+  it('reviews a due card: say, see the answer, grade, and the next is scheduled', async () => {
+    const harness = await open('/review');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(text(root)).toContain('No cards yet');
+
+    const store = TestBed.inject(StudyStore);
+    const actions = TestBed.inject(StudyActions);
+    actions.addCard(
+      1,
+      'What makes a class a sequence?',
+      '__len__ and __getitem__',
+    );
+    // Due tomorrow: move the day on.
+    store.today.set(START + 2);
+    await settle(harness);
+    expect(text(root.querySelector('.tabs'))).toContain('Review 1 due');
+    expect(text(root.querySelector('.question'))).toBe(
+      'What makes a class a sequence?',
+    );
+    expect(root.querySelector('.answer')).toBeNull();
+
+    // K: "I know it", which shows the answer.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+    await settle(harness);
+    expect(text(root.querySelector('.answer'))).toContain('__len__');
+    const grades = Array.from(
+      root.querySelectorAll('.grades button'),
+    ) as HTMLButtonElement[];
+    expect(grades.map((b) => text(b).trim())).toEqual([
+      'Again tomorrow',
+      'Hard 2 days',
+      'Good 3 days',
+      'Easy 16 days',
+    ]);
+    grades[2].click();
+    await settle(harness);
+    expect(store.state().cards[0]).toMatchObject({
+      n: 1,
+      ok: 1,
+      due: '2026-12-12',
+    });
+    expect(text(root)).toContain('Done for today: 1 card reviewed.');
+    expect(text(root.querySelector('.tabs'))).not.toContain('due');
+  });
+
+  it('opens the recall step on Log, and logs with what was recalled', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T09:00:00'));
+    const harness = await open('/today');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    const session = TestBed.inject(StudySession);
+    const fluent = allMaterials(TestBed.inject(StudyStore).state()).find(
+      (m) => m.id === 'fluent',
+    );
+    if (!fluent) throw new Error('no Fluent Python');
+    session.start(fluent, 'read');
+    vi.setSystemTime(new Date('2026-12-08T09:20:00'));
+    // The clock ticks on a real timer; pausing reads the time now.
+    session.pause();
+    session.wrapUp();
+    await settle(harness);
+    const dialog = root.querySelector('st-recall-dialog dialog');
+    expect(text(dialog)).toContain('What do you remember?');
+    const area = dialog?.querySelector('textarea') as HTMLTextAreaElement;
+    area.value = 'The data model: dunder methods';
+    area.dispatchEvent(new Event('input'));
+    await settle(harness);
+    const log = Array.from(dialog?.querySelectorAll('button') ?? []).find((b) =>
+      text(b).includes('Log 0.35 h'),
+    ) as HTMLButtonElement;
+    log.click();
+    await settle(harness);
+    expect(TestBed.inject(StudyStore).state().logs.at(-1)?.r).toBe(
+      'The data model: dunder methods',
+    );
+    expect(session.current()).toBeNull();
+    vi.useRealTimers();
   });
 
   it('shows device sync as off, with a way to turn it on', async () => {

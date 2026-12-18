@@ -171,6 +171,10 @@ test.describe('Study Track, the library', () => {
     await page.clock.fastForward('05:00');
     await expect(log).toHaveText(/Log 0\.1 h/);
     await log.click();
+    await page
+      .getByRole('dialog', { name: 'What do you remember?' })
+      .getByRole('button', { name: 'Log 0.1 h' })
+      .click();
     await expect(page.getByText('Logged 0.1 h on #1')).toBeVisible();
     await page.goto('/today');
     await expect(
@@ -347,9 +351,128 @@ test.describe('Study Track, the library', () => {
     await expect(bar).toContainText('Studying The Python Tutorial');
     await axe(page, 'today, with the timer bar');
     await bar.getByRole('button', { name: 'Log 0.15 h' }).click();
+    // Log asks what was recalled first (ADR-0038); it may stay empty.
+    await page
+      .getByRole('dialog', { name: 'What do you remember?' })
+      .getByRole('button', { name: 'Log 0.15 h' })
+      .click();
     await expect(page.getByText('Logged 0.15 h on #1')).toBeVisible();
     await expect(bar).toHaveCount(0);
     await expect(page.getByText('Studied The Python Tutorial')).toBeVisible();
+    expect(csp).toEqual([]);
+    await context.close();
+  });
+
+  test('focus blocks, the away check, the lock, recall and a card reviewed the next day', async ({
+    browser,
+  }) => {
+    const { context, page, csp } = await device(browser);
+    await page.route('https://docs.python.org/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Docs</title>' }),
+    );
+    await page.clock.install({ time: new Date('2026-12-08T09:00:00') });
+    await page.goto('/learn');
+    await page
+      .locator('st-material')
+      .getByRole('link', { name: 'The Python Tutorial', exact: true })
+      .first()
+      .click();
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('link', { name: /^Open docs\.python\.org/ }).click();
+    await (await popup).close();
+    await expect(page.getByRole('timer')).toBeVisible();
+
+    // A Pomodoro block ends at 25 minutes with a break.
+    await page
+      .getByRole('combobox', { name: 'Focus' })
+      .selectOption('pomodoro');
+    await expect(page.getByText('Block 1 · 25:00 left')).toBeVisible();
+    await page.clock.fastForward('25:01');
+    await expect(page.getByText(/Block done: take a break/)).toBeVisible();
+    await expect(page.getByText(/^Break · 4:5\d left$/)).toBeVisible();
+    await axe(page, 'study, on a break');
+    await page.getByRole('button', { name: 'Skip the break' }).click();
+    await expect(page.getByText(/^Block 2 · 2[45]:\d\d left$/)).toBeVisible();
+
+    // A link studied in another tab times on by default; turned off,
+    // leaving the app stops the timer, and coming back asks.
+    const keep = page.getByRole('checkbox', {
+      name: 'Keep timing when I leave the app',
+    });
+    await expect(keep).toBeChecked();
+    await keep.uncheck();
+    const visibility = (state: 'hidden' | 'visible') =>
+      page.evaluate((s) => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => s,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    await visibility('hidden');
+    await page.clock.fastForward('05:00');
+    await visibility('visible');
+    const away = page.getByRole('dialog', { name: 'Were you studying?' });
+    await expect(away).toContainText('for 5 min');
+    await axe(page, 'the away check');
+    await away.getByRole('button', { name: 'Yes, count 5 min' }).click();
+    await expect(away).toHaveCount(0);
+
+    // Locked: the tabs step aside and leaving asks first.
+    await page.getByRole('button', { name: 'Lock focus' }).click();
+    await expect(page.getByRole('navigation', { name: 'Views' })).toHaveCount(
+      0,
+    );
+    await page.goBack();
+    const leave = page.getByRole('dialog', {
+      name: 'Leave your focus session?',
+    });
+    await expect(leave).toBeVisible();
+    await axe(page, 'the lock');
+    await leave.getByRole('button', { name: 'Stay focused' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'The Python Tutorial' }),
+    ).toBeVisible();
+    await expect(leave).toHaveCount(0);
+    await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
+
+    // Log: recall from memory, and leave a question for tomorrow.
+    await page.getByRole('button', { name: /^Log \d/ }).click();
+    const recall = page.getByRole('dialog', { name: 'What do you remember?' });
+    await recall
+      .getByLabel('What you recall')
+      .fill('Lists are mutable, tuples are not; slices copy');
+    await recall
+      .getByLabel('Question', { exact: true })
+      .fill('What does a slice of a list return?');
+    await recall
+      .getByLabel('Answer', { exact: true })
+      .fill('A new list: a shallow copy');
+    await axe(page, 'the recall step');
+    await recall.getByRole('button', { name: /and 1 card$/ }).click();
+    await expect(
+      page.getByText(/1 card to review from tomorrow/),
+    ).toBeVisible();
+
+    // The next day, it's due on Review.
+    await page.clock.fastForward('24:00:00');
+    await page.goto('/review');
+    const tabs = page.getByRole('navigation', { name: 'Views' });
+    await expect(
+      tabs.getByRole('link', { name: /Review 1 due/ }),
+    ).toBeVisible();
+    await expect(page.locator('.question')).toHaveText(
+      'What does a slice of a list return?',
+    );
+    await axe(page, 'review, a card');
+    await page.getByRole('button', { name: 'I know it' }).click();
+    await expect(page.locator('.answer')).toContainText('A new list');
+    await axe(page, 'review, the answer');
+    await page.getByRole('button', { name: /^Good/ }).click();
+    await expect(
+      page.getByText(/Done for today: 1 card reviewed/),
+    ).toBeVisible();
     expect(csp).toEqual([]);
     await context.close();
   });

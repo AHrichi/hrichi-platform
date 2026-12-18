@@ -43,6 +43,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0035](0035-gabes-adventure.md)                | Gabes Adventure: a park ops app in this monorepo on Greenhouse's shape; RLS from the DB, offline events, demo first      |
 | [0036](0036-study-track-library.md)            | Study Track's library: PDFs kept on the device with a pdf.js reader, YouTube in the app, a hand-off to StudyLM           |
 | [0037](0037-gabes-build.md)                    | Building the courses: an offline event log, palms closed until a person signs them off, AI that only picks from a list   |
+| [0038](0038-study-track-study-methods.md)      | Study Track's study methods: recall before Log, FSRS review cards, focus blocks, an away check and a focus lock          |
 
 ## Proposed (written when the area is built)
 

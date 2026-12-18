@@ -8,3 +8,4 @@ export * from './lib/materials';
 export * from './lib/sync';
 export * from './lib/library';
 export * from './lib/reader';
+export * from './lib/review';

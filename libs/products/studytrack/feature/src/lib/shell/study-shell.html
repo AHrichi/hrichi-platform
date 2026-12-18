@@ -1,6 +1,6 @@
 <a class="ah-skip-link" href="#st-main">Skip to the content</a>
 
-@if (!reading()) {
+@if (!bare()) {
   <header class="top">
     <div class="tophead">
       <h1>Study track</h1>
@@ -118,8 +118,13 @@
         ariaCurrentWhenActive="page"
         [attr.aria-keyshortcuts]="i + 1"
         [attr.title]="view.label + ' (' + (i + 1) + ')'"
-        >{{ view.label }}</a
-      >
+        >{{ view.label }}
+        @if (view.path === 'review' && due()) {
+          <span class="due st-num"
+            >{{ due() }}<span class="ah-visually-hidden"> due</span></span
+          >
+        }
+      </a>
     }
   </nav>
 }
@@ -152,6 +157,10 @@
   <st-session-bar />
   <router-outlet />
 </main>
+
+<st-recall-dialog />
+<st-away-dialog />
+<st-lock-dialog />
 
 <div class="toast" [class.on]="!!store.toast()" role="status">
   @if (store.toast(); as toast) {
