@@ -177,15 +177,15 @@ export const TOUR_EN = {
     },
     'build-plan': {
       title: 'The site plan',
-      body: 'The palms, elements and site features on one map: place them by GPS or by hand, and see how the course runs.',
+      body: 'The palms, elements and site features on one map: place them by GPS or by hand, and see how the course runs. Undo and redo (the arrows under the north button, or Ctrl+Z and Ctrl+Y) stay on this phone for a week, even after a reload; a step someone else has changed since is left as it is.',
     },
     'build-park-3d': {
       title: 'The park in 3D',
-      body: 'Everything on the site plan standing up: palms, towers, lines, buildings, climbing walls and paintball fields. Drag new things onto the ground, move what stands on its own, and tap anything to open its page.',
+      body: 'Everything on the site plan standing up: palms, towers, lines, buildings, climbing walls and paintball fields. Drag new things onto the ground, move what stands on its own, and tap anything to open its page. It is drawn from what you record: each palm’s height, girth, lean and crown, the fixing height of each line, the size and turn of towers, platforms, stairs, buildings and gates. Tap a palm to correct its measurements here; what is only planned is see-through. Undo stays after a reload.',
     },
     'build-palms': {
       title: 'Palms',
-      body: 'Each palm used as an anchor: its measurements, the pull of every cable on it, and its sign-off.',
+      body: 'Each palm used as an anchor: its measurements, the pull of every cable on it, and its sign-off. Its height, girth, lean and crown also shape it in the park in 3D.',
     },
     'build-elements': {
       title: 'Course elements',
@@ -193,7 +193,7 @@ export const TOUR_EN = {
     },
     'build-calc': {
       title: 'Calculators',
-      body: 'Cable sag and tension, loads and more: drag the drawing or type the values. Every strength and factor is yours to enter, from a datasheet or the design.',
+      body: 'Cable sag and tension, loads and more: drag the drawing or type the values. Every strength and factor is yours to enter, from a datasheet or the design. The ground anchor calculator weighs a concrete block against a cable’s lift and drag, with your own friction and safety factor.',
     },
     'build-measure': {
       title: 'Measuring with the phone',
@@ -237,11 +237,11 @@ export const TOUR_EN = {
     },
     'build-paintball': {
       title: 'Paintball fields',
-      body: 'Lay out a paintball field in 3D: walls with a door, a window or a shooting slot, joined into rooms and corridors, then bunkers, towers, flags and each team’s start. Wall ends that meet join, and joined walls move together.',
+      body: 'Lay out a paintball field in 3D: walls with a door, a window or a shooting slot, joined into rooms and corridors, then bunkers, towers, flags and each team’s start. Wall ends that meet join, and joined walls move together. Undo and redo stay on this phone for a week, even after a reload.',
     },
     'build-houses': {
       title: 'Houses',
-      body: 'The same kit of walls builds a house: walls with doors and windows joined into rooms, inner walls set against the outer ones, a pitched or flat roof, then checks and a materials list. Each house also shows on the flat plan and in the park in 3D.',
+      body: 'The same kit of walls builds a house: walls with doors and windows joined into rooms, inner walls set against the outer ones, a pitched or flat roof, then checks and a materials list. Each house also shows on the flat plan and in the park in 3D. Undo and redo stay on this phone for a week, even after a reload.',
     },
     'signs-open': {
       title: 'The sign designer',

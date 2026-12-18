@@ -29,7 +29,7 @@ export const SCENE_EN = {
     turnLeft: 'Turn the view left',
     turnRight: 'Turn the view right',
     views: 'View',
-    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes.',
+    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes; the history stays on this phone for a week, even after a reload.',
     tray: 'Drag onto the 3D view, or tap to add it in the middle of the view.',
     dragging: (name: string) => `Drop ${name} on the ground`,
     history: 'Undo and redo',

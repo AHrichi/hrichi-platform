@@ -17,7 +17,7 @@ export const SCENE_FR: SceneCopy = {
     turnLeft: 'Tourner la vue à gauche',
     turnRight: 'Tourner la vue à droite',
     views: 'Vue',
-    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève, Ctrl+Z annule et Ctrl+Y rétablit.',
+    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève, Ctrl+Z annule et Ctrl+Y rétablit. L’historique reste sur ce téléphone une semaine, même après un rechargement.',
     tray: 'Glissez sur la vue 3D, ou touchez pour l’ajouter au milieu de la vue.',
     dragging: (name: string) => `Déposez ${name} au sol`,
     history: 'Annuler et rétablir',

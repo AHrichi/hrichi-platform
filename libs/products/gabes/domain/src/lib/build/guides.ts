@@ -1029,6 +1029,73 @@ export const GUIDES: readonly Guide[] = [
       ),
     ],
   },
+  {
+    id: 'guide-ground-anchor',
+    topic: 'fixing',
+    title: L(
+      'Setting a concrete ground anchor',
+      'Couler un ancrage au sol en béton',
+      'صبّ مرساة أرضية خرسانية',
+    ),
+    use: L(
+      'Hold a cable’s end in the ground with a concrete block (a deadman), on the surface or buried.',
+      'Tenir le bout d’un câble dans le sol avec un bloc de béton (corps mort), posé ou enterré.',
+      'تثبيت طرف كابل في الأرض بكتلة خرسانية (ثقل ميت)، على السطح أو مدفونة.',
+    ),
+    wear: [GLOVES, BOOTS, GLASSES],
+    before: [
+      MAKER,
+      L(
+        'The block’s size comes from the design: check it in Calculators, Ground anchor, with the cable’s pull and angle, the soil report’s friction and your safety factor.',
+        'La taille du bloc vient du projet : vérifiez-la dans Calculateurs, Ancrage au sol, avec la traction et l’angle du câble, le frottement de l’étude de sol et votre coefficient de sécurité.',
+        'مقاس الكتلة من التصميم: تحقّق منه في الحاسبات، مرساة أرضية، بشدّ الكابل وزاويته واحتكاك تقرير التربة ومعامل الأمان الخاص بك.',
+      ),
+      L(
+        'Ask for the buried pipes and cables before digging.',
+        'Demandez où passent les réseaux enterrés avant de creuser.',
+        'اسأل عن الأنابيب والكابلات المدفونة قبل الحفر.',
+      ),
+      L(
+        'The eye or rod, its size and how deep it goes into the block come from the engineer or the maker.',
+        'L’œil ou la tige, sa taille et sa longueur dans le bloc viennent de l’ingénieur ou du fabricant.',
+        'العروة أو القضيب ومقاسه وعمقه داخل الكتلة من المهندس أو الصانع.',
+      ),
+    ],
+    steps: [
+      L(
+        'Dig the hole to the size in the design, its long side along the cable.',
+        'Creusez le trou à la taille du projet, son grand côté dans l’axe du câble.',
+        'احفر الحفرة بالمقاس الذي في التصميم، وضلعها الطويل على امتداد الكابل.',
+      ),
+      L(
+        'Set the rod or eye so it points along the cable’s line and angle; tie it to the reinforcement.',
+        'Placez la tige ou l’œil dans l’axe et l’angle du câble ; attachez-le aux armatures.',
+        'ضع القضيب أو العروة على خط الكابل وزاويته، واربطه بحديد التسليح.',
+      ),
+      L(
+        'Pour and vibrate the concrete; make test cubes and note the pour on the element.',
+        'Coulez et vibrez le béton ; faites des cubes d’essai et notez la coulée sur l’élément.',
+        'اصبب الخرسانة ورجّها؛ اصنع مكعبات اختبار وسجّل الصبّ على العنصر.',
+      ),
+      L(
+        'Fill back over a buried block in layers, packed down, as thick as the design’s cover.',
+        'Remblayez un bloc enterré par couches compactées, sur l’épaisseur prévue.',
+        'ارْدم فوق الكتلة المدفونة على طبقات مدكوكة، بالسُمك الذي في التصميم.',
+      ),
+    ],
+    never: [
+      L(
+        'Never load it before the concrete has reached the strength the design asks for.',
+        'Ne le chargez jamais avant que le béton ait atteint la résistance du projet.',
+        'لا تحمّلها أبدًا قبل أن تبلغ الخرسانة المقاومة التي يطلبها التصميم.',
+      ),
+      L(
+        'Never count the soil over it if it may be dug away or washed out.',
+        'Ne comptez jamais la terre dessus si elle peut être creusée ou emportée par l’eau.',
+        'لا تحتسب التراب فوقها أبدًا إن كان قد يُحفر أو يجرفه الماء.',
+      ),
+    ],
+  },
 ];
 
 export function guideById(id: string): Guide | undefined {

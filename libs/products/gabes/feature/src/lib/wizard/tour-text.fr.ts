@@ -178,15 +178,15 @@ export const TOUR_FR: TourText = {
     },
     'build-plan': {
       title: 'Le plan du site',
-      body: 'Palmiers, éléments et équipements du site sur une seule carte : placez-les au GPS ou à la main, et voyez le tracé du parcours.',
+      body: 'Palmiers, éléments et équipements du site sur une seule carte : placez-les au GPS ou à la main, et voyez le tracé du parcours. Annuler et rétablir (les flèches sous le bouton nord, ou Ctrl+Z et Ctrl+Y) restent sur ce téléphone une semaine, même après un rechargement ; une étape changée depuis par quelqu’un d’autre est laissée telle quelle.',
     },
     'build-park-3d': {
       title: 'Le parc en 3D',
-      body: 'Tout le plan du site en volume : palmiers, tours, lignes, bâtiments, murs d’escalade et terrains de paintball. Glissez de nouveaux éléments au sol, déplacez ce qui tient seul, et touchez un élément pour ouvrir sa page.',
+      body: 'Tout le plan du site en volume : palmiers, tours, lignes, bâtiments, murs d’escalade et terrains de paintball. Glissez de nouveaux éléments au sol, déplacez ce qui tient seul, et touchez un élément pour ouvrir sa page. Il est dessiné d’après ce que vous notez : hauteur, tour de tronc, inclinaison et couronne de chaque palmier, hauteur de fixation de chaque ligne, taille et orientation des tours, plateformes, escaliers, bâtiments et portails. Touchez un palmier pour corriger ses mesures ici ; ce qui n’est que prévu est en transparence. L’annulation reste après un rechargement.',
     },
     'build-palms': {
       title: 'Palmiers',
-      body: 'Chaque palmier servant d’ancrage : ses mesures, la traction de chaque câble et sa validation.',
+      body: 'Chaque palmier servant d’ancrage : ses mesures, la traction de chaque câble et sa validation. Sa hauteur, son tour, son inclinaison et sa couronne le dessinent aussi dans le parc en 3D.',
     },
     'build-elements': {
       title: 'Éléments du parcours',
@@ -194,7 +194,7 @@ export const TOUR_FR: TourText = {
     },
     'build-calc': {
       title: 'Calculateurs',
-      body: 'Flèche et tension des câbles, charges et plus : faites glisser le dessin ou tapez les valeurs. Chaque résistance et coefficient vient de vous, d’une fiche technique ou du projet.',
+      body: 'Flèche et tension des câbles, charges et plus : faites glisser le dessin ou tapez les valeurs. Chaque résistance et coefficient vient de vous, d’une fiche technique ou du projet. Le calculateur d’ancrage au sol pèse un bloc de béton contre le soulèvement et la traction d’un câble, avec votre frottement et votre coefficient de sécurité.',
     },
     'build-measure': {
       title: 'Mesurer avec le téléphone',
@@ -238,11 +238,11 @@ export const TOUR_FR: TourText = {
     },
     'build-paintball': {
       title: 'Terrains de paintball',
-      body: 'Aménagez un terrain de paintball en 3D : des murs avec porte, fenêtre ou meurtrière, assemblés en pièces et en couloirs, puis bunkers, tours, drapeaux et départ de chaque équipe. Les bouts de murs qui se touchent s’assemblent, et les murs assemblés bougent ensemble.',
+      body: 'Aménagez un terrain de paintball en 3D : des murs avec porte, fenêtre ou meurtrière, assemblés en pièces et en couloirs, puis bunkers, tours, drapeaux et départ de chaque équipe. Les bouts de murs qui se touchent s’assemblent, et les murs assemblés bougent ensemble. Annuler et rétablir restent sur ce téléphone une semaine, même après un rechargement.',
     },
     'build-houses': {
       title: 'Maisons',
-      body: 'Le même kit de murs construit une maison : des murs avec portes et fenêtres assemblés en pièces, des cloisons posées contre les murs extérieurs, un toit à deux pans ou plat, puis des vérifications et une liste de matériaux. Chaque maison apparaît aussi sur le plan à plat et dans le parc en 3D.',
+      body: 'Le même kit de murs construit une maison : des murs avec portes et fenêtres assemblés en pièces, des cloisons posées contre les murs extérieurs, un toit à deux pans ou plat, puis des vérifications et une liste de matériaux. Chaque maison apparaît aussi sur le plan à plat et dans le parc en 3D. Annuler et rétablir restent sur ce téléphone une semaine, même après un rechargement.',
     },
     'signs-open': {
       title: 'Le créateur de panneaux',
