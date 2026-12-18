@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-09 (seventh session).
+Last updated 2026-12-18 (eighth session).
 
 **On `main`:**
 
@@ -13,18 +13,29 @@ Last updated 2026-12-09 (seventh session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `feat/studytrack-system-design`, in [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66), not merged:** system design as a fundamental (ADR-0034's amendment):
+- system design as a fundamental, from [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66) (merged 2026-12-09), described below.
+
+**On the branch `claude/study-track-features-d9dbc1`, pushed, no PR yet:** study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
+
+- **recall before Log:** Log opens "What do you remember?", kept on the log, and up to five questions to review;
+- **review cards on FSRS-5** (`domain/src/lib/review.ts`): a Review view and seventh tab with the due count, a Review card on Today, "I know it / Not sure" before the answer, Again/Hard/Good/Easy, cards synced as the new `card` kind;
+- **revisit cards** for each skill marked done (`rv<n>`) and each Fluent Python chapter ticked (`fp<n>`);
+- **focus modes** on the study timer: Free, Pomodoro 25 · 5 (15 after four), Deep 50 · 10, Flowtime; breaks, a chime and a buzz;
+- **the away check:** leaving the app for over a minute stops the timer where you left, and a dialog asks whether to count the time; "Keep timing when I leave the app" for a paper book or another tab (on by default for the Study view's links);
+- **focus lock:** full screen, no header or tabs, leaving the view or closing the tab asks first; the panel points to Android's screen pinning, since a web page can't block other apps.
+
+Don't open a PR or merge without the owner.
+
+PR #66's system design as a fundamental (ADR-0034's amendment):
 
 - a new skill, **#35 System design fundamentals**, 15 h, studied at the end of phase 1, after #8 and before #9. Its number is new, but `STUDY_ORDER` schedules skills phase by phase;
 - the owner's own System Design course (44 lessons, on the portfolio) as a material for #35 and #20;
 - three milestones for #35 and one more for #20, appended to `MILESTONES`;
 - #35 on the never-drop list. The plan's skills now add up to 900 h against the 885 h of the calendar.
 
-Don't open a PR or merge without the owner.
-
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/studytrack-system-design`, from `main` at `241c40c` (PR #65's merge). Only Study Track changes on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `claude/study-track-features-d9dbc1`, from `main` at `e6eeee0`. Study Track, `sync-edge` (through `STUDY_SYNC`) and the docs change on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -64,6 +75,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - **Your devices**, which is device sync.
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
 - **Jobs:** applications, the interview rate, and the odds of an offer by Gate 4.
+- **Review (ADR-0038):** today's cards one at a time (say whether you know it, see the answer, grade it), how it's going, add a card, and every card to edit or delete.
 
 ## 2. Status
 
@@ -82,7 +94,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**         |
 | Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
 | Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**         |
-| System design: skill #35, course, study order    | **Built, tested, in PR #66**          |
+| System design: skill #35, course, study order    | **Merged (PR #66)**                   |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Built, tested, on the branch**      |
+| Focus modes, away check, focus lock (ADR-0038)   | **Built, tested, on the branch**      |
 
 **Verified (2026-12-08):**
 
@@ -219,7 +233,34 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - E2e 12 of 12, with no retries.
 - The cost, from 9 December with an empty tracker: the projected end moves from 19 August (3 days early) to 24 August (2 days late), and the phase 1 gate from 4 to 9 February. Setting 26 hours a week in Plan absorbs it.
 
+**Verified in the eighth session (2026-12-18), study methods (ADR-0038):**
+
+- Unit tests:
+  - domain, 61 (adds 15): the FSRS schedule (90% at the stability, first intervals 1/2/3/16 days, growing gaps, Again < Hard < Good < Easy, a year's cap, the "sure" counts), the interleaved queue, the stats, cards and revisit cards, `normalizeCard`, the recall on a log, and the `card` record's sync, review and deletion. The sync fixture now holds the largest recall and card, in three-byte characters, under 8 KB;
+  - feature, 54 (adds 10): Pomodoro blocks ending at 25 minutes even on a late tick, break and its end, Flowtime breaks, the recall step logging recall and cards, the away check (a glance counts, 12 minutes away asks; count, leave out, stop; keep timing outside), a reload after leaving, the lock and its guard, revisit cards for skills and chapters, adding, editing and deleting cards, and the Review view through the router: K, then Good, then the next review.
+- E2e 13 of 13, with no retries on the last run. The new test covers:
+  - Pomodoro to a break and Skip the break;
+  - the away dialog after five minutes hidden;
+  - the lock hiding the tabs, Back asking, then Stay;
+  - the recall step with a question;
+  - the card due the next day on Review, I know it, then Good.
+
+  It runs axe on the break, the away dialog, the lock dialog, the recall step, and the card with and without its answer. Review joined the every-view axe and overflow pass, at 390 px light and 1280 px dark.
+
+- One real bug found by the tests and fixed: the toast was written before the change, so it always said the cards were full.
+- Lint, strict stylelint, `check:zoneless`, prettier, and the builds of Study Track, StudyLM and `sync-edge`. The initial bundle is 874 kB raw, 205 kB transferred.
+- In the browser pane at 375 px: seven tabs fit, and a due count sits on Review's corner with no sideways scroll (checked by placing a badge in the page; the tracker there wasn't changed). The study panel with focus and lock fits. Review at 1280 px, empty state.
+
 **Not verified yet:**
+
+- **Study methods (ADR-0038):**
+  - update every device before writing cards: an older version ignores `card` records and may not fetch them again after it updates (as with #35);
+  - the deployed `sync-edge` accepting `card` records and 8 KB logs (only the in-process `SyncService` was tried);
+  - the chime and the buzz on a real phone, and a block ending while the phone is locked (a background tab ticks late; the block still ends at its length, but the chime waits for the tab);
+  - full screen on a phone, and `beforeunload` there (mobile browsers often skip it);
+  - the away check on a real phone: switching apps fires `visibilitychange`, but a phone that kills the tab only asks on the next open;
+  - a review queue of hundreds of cards (all cards are listed in one fold on Review);
+  - Lighthouse on Review (not in `lighthouserc.json`).
 
 - **System design in the plan:**
   - a device still on the old version ignores #35's records (they fail its `isSkill` check) and may not fetch them again after it updates. Update both devices before logging #35.
@@ -269,6 +310,10 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
 | `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                 |
 | `…/domain/src/lib/reader.ts`                                        | Highlights, bookmarks, `findPattern`, `marksMarkdown`, page labels                      |
+| `…/domain/src/lib/review.ts`                                        | Cards, the FSRS-5 schedule, the due queue, stats, revisit cards (ADR-0038)              |
+| `…/feature/src/lib/library/focus.ts`, `focus-lock.ts`               | Focus modes, breaks, the chime; the lock guard, the away and lock dialogs               |
+| `…/feature/src/lib/library/recall-dialog.ts`                        | The recall step between Log and the log                                                 |
+| `…/feature/src/lib/screens/review.ts`                               | The Review view                                                                         |
 | `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
 | `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
 | `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
@@ -283,7 +328,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
 - PDFs never leave the device: no sync, no upload. The StudyLM link carries the skill's name, its domain and notes written from the plan (milestones, materials, the page you're on), never anything from a PDF.
-- The study session is device state in `localStorage`, like the theme; only its Log goes through `StudyStore.commit`.
+- The study session is device state in `localStorage`, like the theme; only its Log goes through `StudyStore.commit`. So are the focus mode and chime (`studytrack:focus`), the away check and the lock.
+- Cards hold only the learner's words, never text from a PDF (ADR-0036 and ADR-0038). At most 1,500, since a sync space holds 5,000 records.
+- Revisit cards have fixed ids (`rv<n>`, `fp<n>`): two devices make one. Undoing their cause removes them only while unreviewed.
 - The Watch view trusts player messages only from `https://www.youtube-nocookie.com` and from its own frame.
 - Nothing from a material is put into a page as HTML. YouTube links pass through `youtubeEmbed`, which rebuilds the player address from checked ids. That is the only reason `WatchScreen` may call `bypassSecurityTrustResourceUrl`.
 
@@ -301,21 +348,28 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66)** and decides whether to merge. Merging deploys Study Track only. Then, in the app, decide how to absorb the 15 hours: 26 hours a week, or a smaller estimate elsewhere.
-2. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
-3. **Try the reader with a real book**, on the laptop and the phone:
+1. **The owner tries the branch `claude/study-track-features-d9dbc1`** locally (`pnpm nx run product-studytrack:serve-static`, then `http://localhost:4316`) and decides whether to open a PR. Merging deploys Study Track and `sync-edge`. Update every device after the deploy, before writing cards.
+2. **On a real phone, after deploying:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
+3. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
+   - reminders when reviews are due (Web Push through the Worker, free);
+   - cards from highlights: they quote the book, so ADR-0036 needs the owner's call first;
+   - practice sessions (Parsons problems, worked examples, write it from a blank file) and a "built vs read" share on Progress;
+   - Review's list of all cards filtered by skill, once there are many.
+4. Absorb #35's 15 hours (PR #66): 26 hours a week in Plan, or a smaller estimate elsewhere.
+5. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
+6. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
    - read aloud for a page or two;
    - pinch to zoom on the phone;
    - search a long book, and time it.
-4. **Still open from library 2,** on the deployed app:
+7. **Still open from library 2,** on the deployed app:
    - a YouTube video picks up where you stopped (look at `WatchScreen.listen` if not);
    - the detailed notes give a better StudyLM roadmap.
-5. **Next ideas for the reader, if the owner wants them:**
+8. **Next ideas for the reader, if the owner wants them:**
    - ink (drawing) on a page;
    - a reading-time estimate per chapter;
    - syncing highlights and notes. They quote the book, so today they stay on the device (ADR-0036); syncing them would need the owner's decision.
-6. **The owner's calls** (unchanged):
+9. **The owner's calls** (unchanged):
    - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
    - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
    - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;

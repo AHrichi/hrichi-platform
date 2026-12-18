@@ -29,8 +29,8 @@ import { F } from '../ui/format';
 import { SkillSelect } from '../ui/skill-select';
 
 export const REVIEW_CARDS = [
-  ['review:add-a-card', true],
-  ['review:all-cards', true],
+  ['review:add-a-card', false],
+  ['review:all-cards', false],
 ] as const;
 
 /** `3` days as "3 days", `1` as "tomorrow". */
