@@ -34,6 +34,7 @@
       }
       @if (store.canManage()) {
         <ga-undo-bar
+          [words]="si.s().view"
           [canUndo]="history.canUndo()"
           [canRedo]="history.canRedo()"
           [undoLabel]="history.undoLabel()"

@@ -1920,7 +1920,6 @@ export const BUILD_FR: BuildCopy = {
     shifted: 'Placé juste à côté, pour ne rien recouvrir.',
     undo: 'Annuler',
     deleted: (code: string) => `${code} supprimé.`,
-    restored: 'Rétabli.',
     listening: (n: number, acc: string) =>
       `Écoute du GPS… ${n} mesures, dernière ± ${acc} m. Restez immobile.`,
     fixQuality: (acc: string, n: number) => `± ${acc} m sur ${n} relevé(s)`,
@@ -2039,6 +2038,20 @@ export const BUILD_FR: BuildCopy = {
     dragEnd: 'Glissez le bout de la ligne là où elle arrive',
     removeLast: 'Retirer le dernier palmier',
     unplace: 'Retirer de la carte',
+    edits: {
+      history: 'Annuler et rétablir',
+      undo: 'Annuler',
+      redo: 'Rétablir',
+      undoWhat: (what: string) => `Annuler : ${what}`,
+      redoWhat: (what: string) => `Rétablir : ${what}`,
+      undone: (what: string) => (what ? `Annulé : ${what}` : 'Annulé.'),
+      redone: (what: string) => (what ? `Rétabli : ${what}` : 'Rétabli.'),
+      moved: (code: string) => `${code} déplacé`,
+      placed: (code: string) => `${code} placé`,
+      turned: (code: string) => `${code} tourné`,
+      resized: (code: string) => `${code} redimensionné`,
+      deleted: (code: string) => `${code} supprimé`,
+    },
     shape: {
       turn: (deg: string) => `Tourné de ${deg}° : le point marque sa porte`,
       left: 'Tourner de 15° à gauche',

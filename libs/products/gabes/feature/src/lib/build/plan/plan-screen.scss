@@ -511,6 +511,16 @@
   }
 }
 
+// Undo and redo, over the map under the north button: arrows only, so
+// they leave the scale bar and the Add button clear.
+.map-undo {
+  position: absolute;
+  inset-block-start: calc(var(--space-2) * 2 + 2.25rem);
+  inset-inline-start: var(--space-2);
+  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-md);
+}
+
 .toast {
   position: absolute;
   inset-block-start: var(--space-2);

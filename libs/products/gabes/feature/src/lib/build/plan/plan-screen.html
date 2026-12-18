@@ -389,6 +389,19 @@
           </button>
         }
       </div>
+      @if (store.canManage()) {
+        <ga-undo-bar
+          class="map-undo"
+          [compact]="true"
+          [words]="p.edits"
+          [canUndo]="history.canUndo()"
+          [canRedo]="history.canRedo()"
+          [undoLabel]="history.undoLabel()"
+          [redoLabel]="history.redoLabel()"
+          (undo)="undoStep()"
+          (redo)="redoStep()"
+        />
+      }
       @if (layerMenu() && geo()) {
         <div class="layers" role="radiogroup" [attr.aria-label]="p.layers">
           @for (l of layers; track l) {
@@ -408,8 +421,8 @@
       @if (message()) {
         <p class="toast" role="status">
           {{ message() }}
-          @if (undo()?.text === message()) {
-            <button type="button" class="undo" (click)="undoDelete()">
+          @if (deletedText() === message() && history.canUndo()) {
+            <button type="button" class="undo" (click)="undoStep()">
               {{ p.undo }}
             </button>
           }

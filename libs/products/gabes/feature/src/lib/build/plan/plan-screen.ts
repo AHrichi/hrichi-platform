@@ -14,6 +14,8 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   blankPalm,
+  palmUsers as palmUsersOf,
+  withoutPalm,
   canTurn,
   connectLine,
   deleteElement,
@@ -89,7 +91,15 @@ import {
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
 import { AhButton, AhNumberField } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
-import { BuildStore, type PalmDeletion } from '../build-store';
+import { BuildStore } from '../build-store';
+import {
+  EditHistory,
+  historyStoreOf,
+  type Saver,
+  typingIn,
+  undoKey,
+} from '../shared/edit-history';
+import { UndoBar } from '../shared/undo-bar';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
 import { type Sighting, SightingTool } from '../shared/sighting';
 
@@ -204,7 +214,15 @@ const MARGIN_M = 6;
  */
 @Component({
   selector: 'ga-plan-screen',
-  imports: [AhButton, AhNumberField, KindIcon, RouterLink, SightingTool],
+  imports: [
+    AhButton,
+    AhNumberField,
+    KindIcon,
+    RouterLink,
+    SightingTool,
+    UndoBar,
+  ],
+  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-screen.html',
   styleUrls: ['../build.scss', './plan-screen.scss'],
@@ -255,12 +273,15 @@ export class PlanScreen {
       else if (state.palms.has(id)) this.selected.set({ type: 'palm', id });
     });
   });
-  /** What a delete took away, while its toast still offers to undo it. */
-  protected readonly undo = signal<{
-    readonly text: string;
-    readonly before: readonly CourseElement[];
-    readonly palm?: PalmDeletion;
-  } | null>(null);
+  /**
+   * Undo and redo for everything the plan changes (ADR-0037, undo
+   * addendum): each action is one step, whatever it saves.
+   */
+  protected readonly history = new EditHistory(historyStoreOf(this.store));
+  /** The step being recorded, while an action runs. */
+  private saver: Saver | null = null;
+  /** The toast that offers to undo a delete. */
+  protected readonly deletedText = signal<string | null>(null);
   /** Asking before a palm is deleted. */
   protected readonly confirmPalm = signal(false);
   /** The selected fence's corner picked on the map (0 = its start). */
@@ -694,13 +715,13 @@ export class PlanScreen {
   }
 
   protected async setClosed(e: CourseElement, closed: boolean): Promise<void> {
-    await this.store.record('element.saved', { ...e, closed });
+    await this.put('element.saved', { ...e, closed });
     const t = this.i18n.t().plan;
     this.message.set(closed ? t.fenceClosed(e.code) : t.fenceOpened(e.code));
   }
 
   protected async setFor(e: CourseElement, forId: string): Promise<void> {
-    await this.store.record('element.saved', { ...e, forId: forId || null });
+    await this.put('element.saved', { ...e, forId: forId || null });
   }
 
   /** Stops drawing, and shows what was drawn. */
@@ -731,7 +752,7 @@ export class PlanScreen {
     const i = this.corner();
     if (i === null) return;
     this.corner.set(null);
-    await this.store.record('element.saved', removeCornerAt(e, i));
+    await this.put('element.saved', removeCornerAt(e, i));
   }
 
   /** A new corner halfway to the next one, to drag where it goes. */
@@ -743,7 +764,7 @@ export class PlanScreen {
     const b = all[(i + 1) % all.length];
     if (i === all.length - 1 && !e.closed) return;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    await this.store.record('element.saved', insertCorner(e, i, mid));
+    await this.put('element.saved', insertCorner(e, i, mid));
     this.corner.set(i + 1);
   }
 
@@ -759,10 +780,7 @@ export class PlanScreen {
       return;
     }
     const fresh = this.store.state().elements.get(e.id) ?? e;
-    await this.store.record(
-      'element.saved',
-      moveCorner(fresh, i, toPlan(geo, fix)),
-    );
+    await this.put('element.saved', moveCorner(fresh, i, toPlan(geo, fix)));
     this.message.set(
       this.i18n.t().plan.cornerMoved(i + 1, this.i18n.n(fix.accuracyM, 0)),
     );
@@ -832,7 +850,7 @@ export class PlanScreen {
     if (!g?.line) return;
     const next = connectLine(g.element, to);
     if (!next) return;
-    await this.store.record('element.saved', next);
+    await this.put('element.saved', next);
     const code =
       to.type === 'palm'
         ? this.palmCode(to.id)
@@ -1075,6 +1093,14 @@ export class PlanScreen {
     point: PlanPoint,
     fix: { lat: number; lon: number } | null = null,
   ): Promise<void> {
+    await this.act('', () => this.placeNow(drop, point, fix));
+  }
+
+  private async placeNow(
+    drop: Drop,
+    point: PlanPoint,
+    fix: { lat: number; lon: number } | null,
+  ): Promise<void> {
     this.placing.set(null);
     const at = roundPoint(point);
     const keep = !!fix;
@@ -1085,7 +1111,7 @@ export class PlanScreen {
         nextPalmCode(this.store.palms()),
         { at: clear, lat: fix?.lat ?? null, lon: fix?.lon ?? null },
       );
-      await this.store.record('palm.saved', palm);
+      await this.put('palm.saved', palm);
       this.selected.set({ type: 'palm', id: palm.id });
       this.message.set(
         this.i18n.t().plan.palmAdded(palm.code) + this.shifted(at, clear),
@@ -1096,7 +1122,7 @@ export class PlanScreen {
       const palm = this.store.state().palms.get(drop.id);
       if (!palm) return;
       const clear = keep ? at : this.clearOf(at, palm.id);
-      await this.store.record('palm.saved', {
+      await this.put('palm.saved', {
         ...palm,
         at: clear,
         ...(fix ? { lat: fix.lat, lon: fix.lon } : {}),
@@ -1152,7 +1178,7 @@ export class PlanScreen {
       note: '',
       photoIds: [],
     };
-    await this.store.record('element.saved', element);
+    await this.put('element.saved', element);
     this.selected.set({ type: 'element', id: element.id });
     // A new line goes on to its end palm: the next palm tapped; a new
     // fence to its corners.
@@ -1182,7 +1208,7 @@ export class PlanScreen {
     for (const [id, at] of this.gps()) {
       const palm = this.store.state().palms.get(id);
       if (palm) {
-        await this.store.record('palm.saved', { ...palm, at: roundPoint(at) });
+        await this.put('palm.saved', { ...palm, at: roundPoint(at) });
       }
     }
     this.view.set(null);
@@ -1278,10 +1304,7 @@ export class PlanScreen {
       const before = e ? fenceCorners(e)[cd.index] : null;
       // A real drag moves the corner; a tap only picks it.
       if (e && cd.at && before && distanceBetween(before, cd.at) > 0.2) {
-        await this.store.record(
-          'element.saved',
-          moveCorner(e, cd.index, cd.at),
-        );
+        await this.put('element.saved', moveCorner(e, cd.index, cd.at));
       }
       return;
     }
@@ -1499,6 +1522,12 @@ export class PlanScreen {
   }
 
   private async commitMove(m: Move, avoid = true): Promise<void> {
+    await this.act(this.i18n.t().plan.edits.moved(this.codeOf(m.ref)), () =>
+      this.commitMoveNow(m, avoid),
+    );
+  }
+
+  private async commitMoveNow(m: Move, avoid: boolean): Promise<void> {
     const want = roundPoint(m.at);
     const at = avoid ? this.clearOf(want, m.ref.id) : want;
     if (m.ref.type === 'palm') {
@@ -1509,7 +1538,7 @@ export class PlanScreen {
       const geo = this.geo();
       const fix =
         palm && palm.lat !== null && geo ? toLatLon(geo, at) : undefined;
-      if (palm) await this.store.record('palm.saved', { ...palm, at, ...fix });
+      if (palm) await this.put('palm.saved', { ...palm, at, ...fix });
     } else {
       const element = this.store.state().elements.get(m.ref.id);
       if (!element) return;
@@ -1529,12 +1558,12 @@ export class PlanScreen {
           other.at &&
           distanceBetween(other.at, m.from) < 0.3
         ) {
-          await this.store.record('element.saved', { ...other, at });
+          await this.put('element.saved', { ...other, at });
         }
       }
       const geo = this.geo();
       const fix = element.lat != null && geo ? toLatLon(geo, at) : undefined;
-      await this.store.record('element.saved', { ...element, at, ...fix });
+      await this.put('element.saved', { ...element, at, ...fix });
     }
     this.selected.set(m.ref);
     this.message.set(this.i18n.t().plan.moved + this.shifted(want, at));
@@ -1564,7 +1593,7 @@ export class PlanScreen {
     if (element.kind === 'climbing-wall') {
       if (tower && WALL_MOUNT_KINDS.has(tower.kind)) {
         if (tower.id !== element.fromId) {
-          await this.store.record(
+          await this.put(
             'element.saved',
             mountWall(element, { towerId: tower.id }),
           );
@@ -1573,7 +1602,7 @@ export class PlanScreen {
         return;
       }
       const at = this.clearOf(roundPoint(drop), element.id);
-      await this.store.record('element.saved', mountWall(element, { at }));
+      await this.put('element.saved', mountWall(element, { at }));
       this.message.set(p.standsFree + this.shifted(drop, at));
       return;
     }
@@ -1583,7 +1612,7 @@ export class PlanScreen {
     }
     if (palm) {
       if (palm.id !== element.palmIds[0]) {
-        await this.store.record('element.saved', {
+        await this.put('element.saved', {
           ...element,
           palmIds: [palm.id],
         });
@@ -1596,7 +1625,7 @@ export class PlanScreen {
       return;
     }
     const at = this.clearOf(roundPoint(drop), element.id);
-    await this.store.record('element.saved', {
+    await this.put('element.saved', {
       ...element,
       palmIds: [],
       fromId: null,
@@ -1644,19 +1673,27 @@ export class PlanScreen {
     const palm = this.selectedPalm();
     this.confirmPalm.set(false);
     if (!palm) return;
-    const done = await this.store.deletePalm(palm);
     const t = this.i18n.t().plan;
-    if (!done) {
+    const users = palmUsersOf(palm, this.store.state().elements.values());
+    if (users.some((e) => e.stage === 'handed-over')) {
       this.message.set(t.palmHandedOver(palm.code));
       return;
     }
+    await this.act(t.edits.deleted(palm.code), async () => {
+      for (const e of users)
+        await this.put('element.saved', withoutPalm(e, palm.id));
+      await this.put('palm.saved', {
+        ...palm,
+        deletedAt: new Date().toISOString(),
+      });
+    });
     this.selected.set(null);
     this.more.set(false);
     const text =
-      done.elements.length > 0
-        ? t.palmDeletedFrom(palm.code, done.elements.length)
+      users.length > 0
+        ? t.palmDeletedFrom(palm.code, users.length)
         : t.palmDeleted(palm.code);
-    this.undo.set({ text, before: [], palm: done });
+    this.deletedText.set(text);
     this.message.set(text);
   }
 
@@ -1675,36 +1712,99 @@ export class PlanScreen {
   protected async deleteSelected(): Promise<void> {
     const game = this.selectedGame();
     if (!game || !this.canDelete(game.element)) return;
-    const all = this.store.elements();
-    const changed = deleteElement(game.element, all, new Date().toISOString());
-    const before = changed
-      .map((c) => all.find((e) => e.id === c.id))
-      .filter((e): e is CourseElement => !!e);
-    for (const c of changed) await this.store.record('element.saved', c);
+    const t = this.i18n.t().plan;
+    const changed = deleteElement(
+      game.element,
+      this.store.elements(),
+      new Date().toISOString(),
+    );
+    await this.act(t.edits.deleted(game.element.code), async () => {
+      for (const c of changed) await this.put('element.saved', c);
+    });
     this.selected.set(null);
     this.more.set(false);
     this.connecting.set(false);
-    const text = this.i18n.t().plan.deleted(game.element.code);
-    this.undo.set({ text, before });
+    const text = t.deleted(game.element.code);
+    this.deletedText.set(text);
     this.message.set(text);
   }
 
-  protected async undoDelete(): Promise<void> {
-    const u = this.undo();
-    if (!u) return;
-    this.undo.set(null);
-    if (u.palm) {
-      await this.store.restorePalm(u.palm);
-      this.selected.set({ type: 'palm', id: u.palm.palm.id });
-      this.message.set(this.i18n.t().plan.restored);
+  // ------------------------------------------------------- undo, redo --
+
+  /** Saves through the step being recorded, or as a step of its own. */
+  private put(kind: 'element.saved', data: CourseElement): Promise<void>;
+  private put(kind: 'palm.saved', data: Palm): Promise<void>;
+  private async put(
+    kind: 'element.saved' | 'palm.saved',
+    data: CourseElement | Palm,
+  ): Promise<void> {
+    const save = (s: Saver) =>
+      kind === 'element.saved'
+        ? s.element(data as CourseElement)
+        : s.palm(data as Palm);
+    if (this.saver) await save(this.saver);
+    else await this.history.track('', save);
+  }
+
+  /** Runs an action as one step of the history. */
+  private async act(label: string, run: () => Promise<void>): Promise<void> {
+    if (this.saver) {
+      await run();
       return;
     }
-    for (const e of u.before) {
-      await this.store.record('element.saved', { ...e, deletedAt: null });
-    }
-    const first = u.before[0];
-    if (first) this.selected.set({ type: 'element', id: first.id });
-    this.message.set(this.i18n.t().plan.restored);
+    await this.history.track(label, async (save) => {
+      this.saver = save;
+      try {
+        await run();
+      } finally {
+        this.saver = null;
+      }
+    });
+  }
+
+  protected async undoStep(): Promise<void> {
+    const label = await this.history.undo();
+    this.deletedText.set(null);
+    if (label !== null)
+      this.message.set(this.i18n.t().plan.edits.undone(label));
+    this.dropMissingSelection();
+  }
+
+  protected async redoStep(): Promise<void> {
+    const label = await this.history.redo();
+    this.deletedText.set(null);
+    if (label !== null)
+      this.message.set(this.i18n.t().plan.edits.redone(label));
+    this.dropMissingSelection();
+  }
+
+  private dropMissingSelection(): void {
+    const s = this.selected();
+    if (!s) return;
+    const state = this.store.state();
+    const there =
+      s.type === 'palm'
+        ? !!state.palms.get(s.id) && !state.palms.get(s.id)?.deletedAt
+        : !!state.elements.get(s.id) && !state.elements.get(s.id)?.deletedAt;
+    if (!there) this.selected.set(null);
+  }
+
+  /** Ctrl+Z and Ctrl+Y (⌘ on a Mac), outside a text field. */
+  protected onKey(ev: KeyboardEvent): void {
+    const k = undoKey(ev);
+    if (!k || typingIn(ev.target) || !this.store.canManage()) return;
+    ev.preventDefault();
+    void (k === 'undo' ? this.undoStep() : this.redoStep());
+  }
+
+  /** The code of what a ref names, for an undo step's label. */
+  private codeOf(ref: Ref): string {
+    const state = this.store.state();
+    return (
+      (ref.type === 'palm'
+        ? state.palms.get(ref.id)?.code
+        : state.elements.get(ref.id)?.code) ?? ''
+    );
   }
 
   /** A tap on a palm or game: select it, or join it to the line. */
@@ -1755,7 +1855,7 @@ export class PlanScreen {
   // --------------------------------------------- the side panel --
 
   protected async removeLastPalm(e: CourseElement): Promise<void> {
-    await this.store.record('element.saved', dropLastEnd(e));
+    await this.put('element.saved', dropLastEnd(e));
   }
 
   protected readonly turnOf = turnOf;
@@ -1773,7 +1873,9 @@ export class PlanScreen {
   protected async turnSelected(by: number): Promise<void> {
     const e = this.selectedGame()?.element;
     if (!e || !this.turnable(e)) return;
-    await this.store.record('element.saved', turnElement(e, by));
+    await this.act(this.i18n.t().plan.edits.turned(e.code), () =>
+      this.put('element.saved', turnElement(e, by)),
+    );
   }
 
   protected async resizeSelected(
@@ -1784,15 +1886,19 @@ export class PlanScreen {
     if (!e || value === null || !this.store.canManage()) return;
     const next = resizeElement(e, { [key]: value });
     if (JSON.stringify(next.size) === JSON.stringify(sizeOf(e))) return;
-    await this.store.record('element.saved', next);
+    await this.history.track(
+      this.i18n.t().plan.edits.resized(e.code),
+      (save) => save.element(next),
+      `size:${e.id}:${key}`,
+    );
   }
 
   protected async unplace(): Promise<void> {
     const palm = this.selectedPalm();
     const game = this.selectedGame();
-    if (palm) await this.store.record('palm.saved', { ...palm, at: null });
+    if (palm) await this.put('palm.saved', { ...palm, at: null });
     else if (game) {
-      await this.store.record('element.saved', {
+      await this.put('element.saved', {
         ...game.element,
         at: null,
         palmIds: game.line ? [] : game.element.palmIds,
@@ -1820,7 +1926,7 @@ export class PlanScreen {
       nextPalmCode(this.store.palms()),
       { at, lat: fix.lat, lon: fix.lon },
     );
-    await this.store.record('palm.saved', {
+    await this.put('palm.saved', {
       ...palm,
       accuracyM: fix.accuracyM,
       fixes: 1,
@@ -1850,7 +1956,7 @@ export class PlanScreen {
       this.store.elements(),
       palm.at ?? null,
     );
-    await this.store.record('palm.saved', {
+    await this.put('palm.saved', {
       ...palm,
       lat: fix.lat,
       lon: fix.lon,
@@ -1866,6 +1972,14 @@ export class PlanScreen {
    * itself, a line's or a fence's start.
    */
   protected async elementHere(): Promise<void> {
+    const game = this.selectedGame();
+    if (!game) return;
+    await this.act(this.i18n.t().plan.edits.placed(game.element.code), () =>
+      this.elementHereNow(),
+    );
+  }
+
+  private async elementHereNow(): Promise<void> {
     const game = this.selectedGame();
     if (!game) return;
     const taken = await this.fix();
@@ -1893,11 +2007,11 @@ export class PlanScreen {
           other.at &&
           distanceBetween(other.at, current) < 0.3
         ) {
-          await this.store.record('element.saved', { ...other, at: r.at });
+          await this.put('element.saved', { ...other, at: r.at });
         }
       }
     }
-    await this.store.record('element.saved', {
+    await this.put('element.saved', {
       ...e,
       at: r.at,
       lat: fix.lat,
@@ -1971,7 +2085,7 @@ export class PlanScreen {
     // where it's aimed.
     this.freeze();
     const next = e.at ? addCorner(e, p) : { ...e, at: roundPoint(p) };
-    await this.store.record('element.saved', next);
+    await this.put('element.saved', next);
     this.cursor.set(null);
     this.message.set(
       this.i18n.t().plan.cornerAdded(e.code, (next.corners?.length ?? 0) + 1),
@@ -1991,7 +2105,7 @@ export class PlanScreen {
   }
 
   protected async removeCorner(e: CourseElement): Promise<void> {
-    await this.store.record('element.saved', dropLastCorner(e));
+    await this.put('element.saved', dropLastCorner(e));
   }
 
   private async fix(): Promise<{
@@ -2044,7 +2158,7 @@ export class PlanScreen {
       return;
     }
     const at = roundPoint(fromSighting(from, s.distanceM, s.headingDeg));
-    await this.store.record('palm.saved', { ...palm, at });
+    await this.put('palm.saved', { ...palm, at });
     this.message.set(this.i18n.t().plan.sightPlaced(palm.code));
     this.sightTarget.set('');
   }
