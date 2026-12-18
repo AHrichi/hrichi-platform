@@ -39,6 +39,7 @@ import {
   houseRoofShape,
   lineShape,
   MeshKit,
+  ghostly,
   palmShape,
   pieceShape,
   placePiece,
@@ -250,31 +251,25 @@ export function createParkScene(
         })),
       ];
     }
-    const trunks = new Map(
-      c.park.items.flatMap((i) =>
-        i.type === 'palm' ? [[i.id, i.trunkM] as const] : [],
-      ),
-    );
     return c.park.items.map((item: ParkItem) => ({
       id: item.id,
       sig: JSON.stringify(item),
-      make: () => withLabel(shapeOf(item, trunks), item),
+      make: () => withLabel(planned(shapeOf(item), item), item),
       anchor: anchorOf(item),
     }));
   }
 
-  function shapeOf(
-    item: ParkItem,
-    trunks: ReadonlyMap<string, number>,
-  ): Object3D {
+  /** What is still only planned is drawn see-through. */
+  function planned(o: Object3D, item: ParkItem): Object3D {
+    return item.type !== 'palm' && item.planned ? ghostly(kit, o) : o;
+  }
+
+  function shapeOf(item: ParkItem): Object3D {
     switch (item.type) {
       case 'palm':
         return placeAt(palmShape(kit, item), item.at);
       case 'spot':
-        return placeAt(
-          spotShape(kit, item, nearestTrunk(item, trunks)),
-          item.at,
-        );
+        return placeAt(spotShape(kit, item), item.at);
       case 'line':
         return lineShape(kit, item);
       case 'fence':
@@ -284,15 +279,6 @@ export function createParkScene(
       case 'field':
         return fieldShape(kit, item);
     }
-  }
-
-  function nearestTrunk(
-    item: ParkItem,
-    trunks: ReadonlyMap<string, number>,
-  ): number {
-    // A trunk guard is built round its palm's trunk; any palm will do for
-    // its size when the exact one isn't known.
-    return item.type === 'spot' && trunks.size ? [...trunks.values()][0] : 0.4;
   }
 
   function withLabel(o: Object3D, item: ParkItem): Object3D {

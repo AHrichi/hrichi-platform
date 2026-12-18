@@ -4,10 +4,11 @@
  * it can be tested. Places are the site plan's (x east, y north, metres);
  * `z` is the height above the ground.
  *
- * Heights come from what was recorded (a palm's height, where a line is
- * fixed on it) and otherwise from plain defaults, so a sketch looks like a
- * park long before every height is measured. It is a picture to plan
- * with, not a survey.
+ * Heights and sizes come from what was recorded (a palm's height, girth,
+ * lean and crown, where a line is fixed on it, a tower's or a building's
+ * size and turn, each element's stage) and otherwise from plain defaults,
+ * so a sketch looks like a park long before every height is measured. It
+ * is a picture to plan with, not a survey.
  */
 
 import {
@@ -21,6 +22,7 @@ import { fenceCorners } from './fence';
 import { canTurn, sizeOf, turnOf } from './element-shape';
 import {
   type CourseElement,
+  type CrownState,
   type ElementKind,
   type ElementSize,
   type Palm,
@@ -53,8 +55,15 @@ export interface PalmItem {
   readonly code: string;
   readonly at: PlanPoint;
   readonly heightM: number;
-  /** Trunk diameter, m. */
+  /** Trunk diameter at its foot, m. */
   readonly trunkM: number;
+  /** The trunk's diameter where it was measured at the fixing, when it was. */
+  readonly girthAt: { readonly zM: number; readonly trunkM: number } | null;
+  /** How far it leans from upright, degrees (0: upright or not measured). */
+  readonly leanDeg: number;
+  /** The compass direction it leans towards, degrees (0 north, 90 east). */
+  readonly leanTowardDeg: number;
+  readonly crown: CrownState;
   readonly signed: boolean;
 }
 
@@ -73,8 +82,12 @@ export interface SpotItem {
   readonly movable: boolean;
   /** Which way it faces, degrees counter-clockwise (0: front to the south). */
   readonly turnDeg: number;
-  /** A building's or gate's size, when its kind has one. */
+  /** Its size, when its kind has one (`element-shape.ts`). */
   readonly size: ElementSize | null;
+  /** The foot of the palm it is built round, m across; null on its own. */
+  readonly palmTrunkM: number | null;
+  /** Still only planned: drawn see-through. */
+  readonly planned: boolean;
 }
 
 /** A game from one end to another: a zip line, a bridge… */
@@ -85,6 +98,7 @@ export interface LineItem {
   readonly kind: ElementKind;
   readonly points: readonly Point3[];
   readonly complete: boolean;
+  readonly planned: boolean;
 }
 
 export interface FenceItem {
@@ -93,6 +107,7 @@ export interface FenceItem {
   readonly code: string;
   readonly points: readonly PlanPoint[];
   readonly heightM: number;
+  readonly planned: boolean;
 }
 
 /** A climbing wall, its holds in their colours. */
@@ -115,6 +130,7 @@ export interface WallItem {
     colour: string;
   }[];
   readonly onTower: boolean;
+  readonly planned: boolean;
 }
 
 export interface FieldItem {
@@ -125,6 +141,7 @@ export interface FieldItem {
   readonly code: string;
   readonly at: PlanPoint;
   readonly field: PaintballField;
+  readonly planned: boolean;
 }
 
 export type ParkItem =
@@ -154,6 +171,8 @@ export const ZIP_END_M = 2.5;
 export const FENCE_M = 1.2;
 /** How far out from a tower's middle a wall on its side stands, m. */
 export const TOWER_HALF_M = 1.3;
+/** A lean beyond this is a typing slip, not a palm, degrees. */
+export const MAX_LEAN_DEG = 30;
 
 const FACE_DEG: Readonly<Record<WallFace, number>> = {
   e: 0,
@@ -173,6 +192,46 @@ function attachHeight(e: CourseElement, palmId: string): number | null {
   return a?.heightM ?? null;
 }
 
+const positive = (v: number | null | undefined): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+
+/** How much a palm leans, degrees, kept to what a palm can do. */
+export function leanOf(p: Pick<Palm, 'leanDeg'>): number {
+  const d = positive(p.leanDeg);
+  return d === null ? 0 : Math.min(MAX_LEAN_DEG, d);
+}
+
+/**
+ * Where a palm's trunk is at a height, on the plan: a leaning trunk is
+ * off its foot by the height times the lean's tangent, towards where it
+ * leans (compass degrees: 0 north, +y; 90 east, +x).
+ */
+export function trunkAt(
+  p: Pick<Palm, 'leanDeg' | 'leanTowardDeg'> & { at: PlanPoint },
+  zM: number,
+): PlanPoint {
+  const lean = leanOf(p);
+  if (lean === 0 || zM <= 0) return p.at;
+  const off = zM * Math.tan((lean * Math.PI) / 180);
+  const t = ((p.leanTowardDeg ?? 0) * Math.PI) / 180;
+  return {
+    x: Math.round((p.at.x + off * Math.sin(t)) * 100) / 100,
+    y: Math.round((p.at.y + off * Math.cos(t)) * 100) / 100,
+  };
+}
+
+/** A palm's trunk diameter from a circumference, m; null if not measured. */
+function diameterOf(cm: number | null | undefined): number | null {
+  const c = positive(cm);
+  return c !== null && c > 10 ? c / 100 / Math.PI : null;
+}
+
+/** Where an element is fixed on a palm: what was recorded, else the palm's. */
+function fixHeight(e: CourseElement, palm: Palm | undefined): number | null {
+  if (!palm) return null;
+  return attachHeight(e, palm.id) ?? positive(palm.attachHeightM);
+}
+
 /**
  * Everything on the plan, ready to draw in 3D. Elements and palms not on
  * the plan yet are left out; a line with an end not placed yet is drawn to
@@ -190,26 +249,33 @@ export function parkModel(
   const deckOf = (id: string): number | null => {
     const e = byId.get(id);
     if (!e) return null;
-    if (e.kind === 'tower') return TOWER_DECK_M;
+    if (e.kind === 'tower') return sizeOf(e)?.heightM ?? TOWER_DECK_M;
     if (e.kind === 'platform') {
       const palm = e.palmIds[0];
-      return (palm ? attachHeight(e, palm) : null) ?? PLATFORM_DECK_M;
+      return (palm ? fixHeight(e, palmMap.get(palm)) : null) ?? PLATFORM_DECK_M;
     }
     return 0;
   };
 
   for (const p of palms) {
     if (!p.at) continue;
+    const heightM = p.heightM && p.heightM > 1 ? p.heightM : PALM_HEIGHT_M;
+    const fixAt = positive(p.attachHeightM);
+    const fixTrunk = diameterOf(p.circumferenceAttachCm);
     items.push({
       type: 'palm',
       id: p.id,
       code: p.code,
       at: p.at,
-      heightM: p.heightM && p.heightM > 1 ? p.heightM : PALM_HEIGHT_M,
-      trunkM:
-        p.circumferenceBaseCm && p.circumferenceBaseCm > 10
-          ? p.circumferenceBaseCm / 100 / Math.PI
-          : PALM_TRUNK_M,
+      heightM,
+      trunkM: diameterOf(p.circumferenceBaseCm) ?? PALM_TRUNK_M,
+      girthAt:
+        fixAt !== null && fixTrunk !== null && fixAt < heightM
+          ? { zM: fixAt, trunkM: fixTrunk }
+          : null,
+      leanDeg: leanOf(p),
+      leanTowardDeg: p.leanTowardDeg ?? 0,
+      crown: p.crown ?? 'unknown',
       signed: signed.has(p.id),
     });
   }
@@ -224,6 +290,7 @@ export function parkModel(
           code: e.code,
           points,
           heightM: FENCE_M,
+          planned: e.stage === 'planned',
         });
       }
       continue;
@@ -237,6 +304,7 @@ export function parkModel(
         code: e.code,
         at: e.at,
         field: layoutOf(e),
+        planned: e.stage === 'planned',
       });
       continue;
     }
@@ -253,36 +321,57 @@ export function parkModel(
         id: e.id,
         code: e.code,
         kind: e.kind,
-        points: lineHeights(e, path.points, deckOf),
+        points: lineHeights(e, path.points, deckOf, (id) => palmMap.get(id)),
         complete: path.complete && path.points.length > 1,
+        planned: e.stage === 'planned',
       });
       continue;
     }
     const palmId = e.palmIds[0];
-    const at = e.at ?? (palmId ? palmMap.get(palmId)?.at : null);
+    const palm = palmId ? palmMap.get(palmId) : undefined;
+    const roundPalm = !e.at && !!palm?.at;
+    const deckM =
+      e.kind === 'tower' || e.kind === 'platform' ? deckOf(e.id) : null;
+    // Round a leaning palm, a platform sits where the trunk is at its deck.
+    const at =
+      e.at ??
+      (palm?.at
+        ? trunkAt(
+            { ...palm, at: palm.at },
+            e.kind === 'platform' ? (deckM ?? 0) : 0,
+          )
+        : null);
     if (!at) continue;
-    const roundPalm = !e.at && !!palmId;
     items.push({
       type: 'spot',
       id: e.id,
       code: e.code,
       kind: e.kind,
       at,
-      deckM: e.kind === 'tower' || e.kind === 'platform' ? deckOf(e.id) : null,
+      deckM,
       roundPalm,
       movable: !!e.at,
       turnDeg: canTurn({ kind: e.kind, at: e.at }) ? turnOf(e) : 0,
       size: sizeOf(e),
+      palmTrunkM: roundPalm
+        ? (diameterOf(palm?.circumferenceBaseCm) ?? PALM_TRUNK_M)
+        : null,
+      planned: e.stage === 'planned',
     });
   }
   return { items, bounds: boundsOf(items) };
 }
 
-/** Each point of a line, with its height. */
+/**
+ * Each point of a line, with its height: where it is fixed on each palm
+ * (the element's fixing, else the palm's measured fixing height), on a
+ * leaning palm where the trunk is at that height.
+ */
 export function lineHeights(
   e: CourseElement,
   points: readonly PlanPoint[],
   deckOf: (id: string) => number | null,
+  palmOf: (id: string) => Palm | undefined = () => undefined,
 ): Point3[] {
   const zip = e.kind === 'zipline';
   const ids: (string | null)[] = [];
@@ -293,7 +382,7 @@ export function lineHeights(
     const ref = ids[i];
     if (!ref) return null;
     const [kind, id] = [ref.slice(0, 1), ref.slice(2)];
-    if (kind === 'p') return attachHeight(e, id);
+    if (kind === 'p') return attachHeight(e, id) ?? fixHeight(e, palmOf(id));
     const deck = deckOf(id);
     if (deck === null) return null;
     return zip && i === 0 ? deck + ZIP_OVER_DECK_M : deck + (zip ? 1.5 : 0);
@@ -310,7 +399,10 @@ export function lineHeights(
         z = Math.max(ZIP_END_M, start - travelled * ZIP_SLOPE);
       } else z = out[i - 1].z;
     }
-    out.push({ x: points[i].x, y: points[i].y, z: Math.round(z * 100) / 100 });
+    const ref = ids[i];
+    const palm = ref?.startsWith('p:') ? palmOf(ref.slice(2)) : undefined;
+    const p = palm?.at ? trunkAt({ ...palm, at: palm.at }, z) : points[i];
+    out.push({ x: p.x, y: p.y, z: Math.round(z * 100) / 100 });
   }
   return out;
 }
@@ -326,7 +418,10 @@ function wallItem(
   const onTower = !e.at && !!tower && WALL_MOUNT_KINDS.has(tower.kind);
   const base = onTower ? spots.get(tower.id) : e.at;
   if (!base) return null;
-  const o = onTower ? towards(face, TOWER_HALF_M) : { x: 0, y: 0 };
+  // On the side of a tower of the size it was given.
+  const ts = tower ? sizeOf(tower) : null;
+  const half = ts ? Math.max(ts.widthM, ts.depthM) / 2 + 0.1 : TOWER_HALF_M;
+  const o = onTower ? towards(face, half) : { x: 0, y: 0 };
   const colours = new Map(
     (wall?.routes ?? []).map((r) => [r.id, ROUTE_COLOURS[r.colour]]),
   );
@@ -347,6 +442,7 @@ function wallItem(
       colour: (h.routeId && colours.get(h.routeId)) || LOOSE_HOLD_COLOUR,
     })),
     onTower,
+    planned: e.stage === 'planned',
   };
 }
 

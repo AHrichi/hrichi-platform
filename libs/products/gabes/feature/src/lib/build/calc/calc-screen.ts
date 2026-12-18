@@ -28,6 +28,7 @@ import {
   ropeWeightKgPerM,
   timberIssues,
   weldIssues,
+  anchorIssues,
   type CalculatorId,
   clipPositions,
   concrete,
@@ -44,6 +45,7 @@ import {
   DRY_VOLUME_FACTOR,
   SAND_KG_PER_M3,
   filletWeld,
+  groundAnchor,
   type FootingShape,
   knToKgf,
   specNumber,
@@ -78,6 +80,8 @@ import {
   type TimberKey,
   WELD_FIELDS,
   type WeldKey,
+  ANCHOR_FIELDS,
+  type AnchorKey,
 } from './calc-fields';
 import {
   CalcFieldsPanel,
@@ -92,6 +96,7 @@ import { CutDiagram } from './diagrams/cut-diagram';
 import { FootingDiagram } from './diagrams/footing-diagram';
 import { PalmDiagram } from './diagrams/palm-diagram';
 import { WeldDiagram } from './diagrams/weld-diagram';
+import { AnchorDiagram } from './diagrams/anchor-diagram';
 
 type Tab =
   | 'cable'
@@ -100,6 +105,7 @@ type Tab =
   | 'timber'
   | 'weld'
   | 'concrete'
+  | 'anchor'
   | 'cuts'
   | 'units';
 
@@ -110,6 +116,7 @@ const TABS: readonly Tab[] = [
   'timber',
   'weld',
   'concrete',
+  'anchor',
   'cuts',
   'units',
 ];
@@ -148,6 +155,7 @@ const TERMS = {
   ],
   weld: ['throat', 'fu', 'betaW', 'gammaM2'],
   concrete: ['mix', 'wc'],
+  anchor: ['uplift', 'friction', 'safety'],
   cuts: ['kerf', 'offcut'],
   units: [],
 } as const;
@@ -196,6 +204,7 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
     PalmDiagram,
     RouterLink,
     WeldDiagram,
+    AnchorDiagram,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calc-screen.html',
@@ -222,6 +231,10 @@ export class CalcScreen {
   protected readonly concreteForm = new CalcForm<ConcreteKey>(
     'concrete',
     CONCRETE_FIELDS,
+  );
+  protected readonly anchorForm = new CalcForm<AnchorKey>(
+    'anchor',
+    ANCHOR_FIELDS,
   );
   protected readonly cutForm = new CalcForm<CutKey>('cuts', CUT_FIELDS);
   protected readonly palmForm = new CalcForm<PalmKey>('palm', PALM_FIELDS);
@@ -262,6 +275,8 @@ export class CalcScreen {
         return this.weldForm;
       case 'concrete':
         return this.concreteForm;
+      case 'anchor':
+        return this.anchorForm;
       case 'cuts':
         return this.cutForm;
       case 'palm':
@@ -335,6 +350,8 @@ export class CalcScreen {
         return weldIssues(this.weldForm.values());
       case 'concrete':
         return concreteIssues(this.concreteForm.values());
+      case 'anchor':
+        return anchorIssues(this.anchorForm.values());
       case 'palm':
         return palmIssues(this.palmForm.values());
       default:
@@ -376,6 +393,17 @@ export class CalcScreen {
       case 'weld': {
         const { leg } = this.weldForm.values();
         if (leg) out['leg'] = c.notes.throat(this.n(leg * Math.SQRT1_2, 1));
+        break;
+      }
+      case 'anchor': {
+        const { length, width, height, concrete } = this.anchorForm.values();
+        if (length && width && height) {
+          const m3 = length * width * height;
+          out['height'] = c.notes.block(
+            this.n(m3, 2),
+            concrete ? this.n(m3 * concrete, 1) : '—',
+          );
+        }
         break;
       }
       case 'concrete': {
@@ -450,6 +478,12 @@ export class CalcScreen {
       this.tab.set('concrete');
     }
     if (query.get('tab') === 'concrete') this.tab.set('concrete');
+    // From a ground anchor's page: its calculator, saving to it.
+    if (query.get('tab') === 'anchor') {
+      this.tab.set('anchor');
+      const element = query.get('element');
+      if (element) this.elementId.set(element);
+    }
     // The calibrated compass's direction, from Measure: never typed.
     const raw = query.get('bearing');
     const bearing = raw === null ? Number.NaN : Number(raw);
@@ -485,6 +519,7 @@ export class CalcScreen {
     timber: 'M3 10l4-3h14l-4 3zM3 10h14v8H3zM17 10l4-3v8l-4 3z',
     weld: 'M3 19h18M6 19l6-7 6 7M12 12V4M9.5 6.5 12 4l2.5 2.5',
     concrete: 'M4 9h16v11H4zM4 9l3-4h10l3 4M9 14h6',
+    anchor: 'M2 12h20M5 15h8v5H5zM13 15 21 4M17 6.5l4-2.5-.5 4.5',
     cuts: 'M3 15h18M8 11v8M15 11v8M6 4l4 5M13 4l4 5',
     units: 'M4 8h14l-3-3M20 16H6l3 3',
   };
@@ -652,6 +687,50 @@ export class CalcScreen {
       gammaM2: f.get('gamma'),
     });
   });
+
+  protected readonly anchor = computed(() => {
+    const f = this.anchorForm;
+    if (f.missing().length > 0) return undefined;
+    return groundAnchor({
+      forceKn: f.get('force'),
+      angleDeg: f.get('angle'),
+      lengthM: f.get('length'),
+      widthM: f.get('width'),
+      heightM: f.get('height'),
+      coverM: f.get('cover', 0),
+      concreteKnM3: f.get('concrete'),
+      soilKnM3: f.get('soil', 0),
+      friction: f.get('friction'),
+      factor: f.get('factor'),
+    });
+  });
+
+  /**
+   * The cable calculator's pull at one end, as a ground anchor feels it:
+   * its force, and its angle above the horizontal (a cable pulling down
+   * doesn't lift the block: 0°).
+   */
+  protected readonly cablePulls = computed(() => {
+    const r = this.cable();
+    if (!r) return null;
+    const up = (p: { belowHorizontalDeg: number }) =>
+      Math.round(Math.min(90, Math.max(0, -p.belowHorizontalDeg)));
+    return {
+      low: { forceKn: round(r.low.forceKn), angleDeg: up(r.low) },
+      high: { forceKn: round(r.high.forceKn), angleDeg: up(r.high) },
+    };
+  });
+
+  protected useCablePull(end: 'low' | 'high'): void {
+    const p = this.cablePulls()?.[end];
+    if (!p) return;
+    this.anchorForm.patch({ force: p.forceKn, angle: p.angleDeg });
+    this.message.set(
+      this.i18n
+        .t()
+        .calc.anchor.fromCableSet(this.n(p.forceKn, 1), this.n(p.angleDeg, 0)),
+    );
+  }
 
   protected readonly concrete = computed(() => {
     const f = this.concreteForm;
@@ -884,6 +963,20 @@ export class CalcScreen {
         return this.concrete() === null
           ? { tone: 'bad', text: c.concrete.bad }
           : null;
+      case 'anchor': {
+        const r = this.anchor();
+        if (r === null) return { tone: 'bad', text: c.anchor.bad };
+        if (!r) return null;
+        const factor = this.n(this.anchorForm.get('factor'), 2);
+        const details = [c.anchor.notChecked];
+        return r.ok
+          ? { tone: 'ok', text: c.anchor.ok(factor), details }
+          : {
+              tone: 'bad',
+              text: c.anchor.notOk(factor, this.n(r.neededM3, 2)),
+              details,
+            };
+      }
       case 'cuts': {
         const r = this.cuts();
         if (r === null) return { tone: 'bad', text: c.cuts.bad };
@@ -1061,6 +1154,36 @@ export class CalcScreen {
           { label: m.resistance, value: this.n(r.resistanceKn, 1), unit: 'kN' },
           { label: m.throat, value: this.n(r.throatMm), unit: 'mm' },
           { label: m.strength, value: this.n(r.strengthMpa, 0), unit: 'N/mm²' },
+        ];
+      }
+      case 'anchor': {
+        const r = this.anchor();
+        if (!r) return [];
+        const m = c.anchor.metrics;
+        const want = this.anchorForm.get('factor');
+        const tone = (f: number | null): MetricCardVariant =>
+          f === null ? 'default' : f >= want ? 'success' : 'danger';
+        const factor = (f: number | null) => (f === null ? '—' : this.n(f, 2));
+        return [
+          {
+            label: m.uplift,
+            value: factor(r.upliftFactor),
+            hint: m.upliftHint(this.n(r.weightKn, 1), this.n(r.upliftKn, 1)),
+            variant: tone(r.upliftFactor),
+          },
+          {
+            label: m.sliding,
+            value: factor(r.slideFactor),
+            hint: m.slidingHint(this.n(r.slideKn, 1)),
+            variant: tone(r.slideFactor),
+          },
+          { label: m.weight, value: this.n(r.weightKn, 1), unit: 'kN' },
+          {
+            label: m.needed,
+            value: this.n(r.neededM3, 2),
+            unit: 'm³',
+            hint: m.neededHint(this.n(r.neededKn, 1)),
+          },
         ];
       }
       case 'concrete': {
@@ -1307,6 +1430,47 @@ export class CalcScreen {
           },
         ];
       }
+      case 'anchor': {
+        const s = c.anchor.steps;
+        const f = this.anchorForm.values();
+        const r = this.anchor();
+        return [
+          {
+            label: s.split,
+            math: r
+              ? `Fv = F sin α = ${n(f.force as number, 1)} × sin ${n(f.angle as number, 0)}° = ${n(r.upliftKn, 1)} kN · Fh = F cos α = ${n(r.slideKn, 1)} kN`
+              : 'Fv = F sin α · Fh = F cos α',
+          },
+          {
+            label: s.weight,
+            math: r
+              ? `W = L × B × H × γc + L × B × c × γs = ${n(r.blockKn, 1)} + ${n(r.soilKn, 1)} = ${n(r.weightKn, 1)} kN`
+              : 'W = L × B × H × γc + L × B × c × γs',
+          },
+          {
+            label: s.uplift,
+            math: r
+              ? r.upliftFactor === null
+                ? 'Fv = 0'
+                : `W / Fv = ${n(r.weightKn, 1)} / ${n(r.upliftKn, 1)} = ${n(r.upliftFactor)}`
+              : 'W / Fv ≥ FS',
+          },
+          {
+            label: s.sliding,
+            math: r
+              ? r.slideFactor === null
+                ? 'Fh = 0'
+                : `μ (W − Fv) / Fh = ${n(f.friction as number)} × (${n(r.weightKn, 1)} − ${n(r.upliftKn, 1)}) / ${n(r.slideKn, 1)} = ${n(r.slideFactor)}`
+              : 'μ (W − Fv) / Fh ≥ FS',
+          },
+          {
+            label: s.needed,
+            math: r
+              ? `W ≥ max(FS · Fv, Fv + FS · Fh / μ) = ${n(r.neededKn, 1)} kN → ${n(r.neededM3, 2)} m³`
+              : 'W ≥ max(FS · Fv, Fv + FS · Fh / μ)',
+          },
+        ];
+      }
       case 'concrete': {
         const s = c.concrete.steps;
         const r = this.concrete();
@@ -1407,6 +1571,7 @@ export class CalcScreen {
       clips: this.clipForm.asText(),
       timber: this.timberForm.asText(),
       weld: this.weldForm.asText(),
+      anchor: this.anchorForm.asText(),
       concrete: {
         ...concreteText,
         shape: this.shape(),
@@ -1438,6 +1603,21 @@ export class CalcScreen {
         capacityKn: est.capacityKn,
         criticalHeightM: est.criticalHeightM,
         ...(est.utilisation === null ? {} : { utilisation: est.utilisation }),
+      });
+    }
+    const a = this.anchor();
+    if (which === 'anchor' && a) {
+      Object.assign(results, {
+        upliftKn: round(a.upliftKn),
+        slideKn: round(a.slideKn),
+        weightKn: round(a.weightKn),
+        neededM3: round(a.neededM3),
+        ...(a.upliftFactor === null
+          ? {}
+          : { upliftFactor: round(a.upliftFactor) }),
+        ...(a.slideFactor === null
+          ? {}
+          : { slideFactor: round(a.slideFactor) }),
       });
     }
     const id = crypto.randomUUID();
@@ -1478,6 +1658,8 @@ export class CalcScreen {
         return !!this.weld();
       case 'concrete':
         return !!this.concrete();
+      case 'anchor':
+        return !!this.anchor();
       case 'cuts':
         return !!this.cuts();
       case 'palm':

@@ -74,6 +74,7 @@ function fakeStore(elements: CourseElement[] = [], palms: Palm[] = []) {
     palms: computed(() => [...ps().values()].filter((p) => !p.deletedAt)),
     palmStates: computed(() => new Map<string, string>()),
     canManage: signal(true),
+    who: signal<string | null>(null),
     start: async () => undefined,
     record: async (kind: string, data: CourseElement | Palm) => {
       saved.push({ kind, data });

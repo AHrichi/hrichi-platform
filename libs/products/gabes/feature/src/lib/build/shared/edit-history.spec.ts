@@ -3,8 +3,11 @@ import type { CourseElement, Palm } from '@ah/products/gabes/domain';
 import {
   EditHistory,
   type HistoryStore,
+  sameRecord,
   typingIn,
+  UNDO_KEEP_MS,
   undoKey,
+  type UndoShelf,
 } from './edit-history';
 
 function fakeStore() {
@@ -42,12 +45,12 @@ describe('EditHistory', () => {
     expect(h.canUndo()).toBe(true);
     expect(h.undoLabel()).toBe('Moved a');
 
-    expect(await h.undo()).toBe('Moved a');
+    expect(await h.undo()).toEqual({ label: 'Moved a', done: true });
     expect(elements.get('a')?.at?.x).toBe(0);
     expect(h.canUndo()).toBe(false);
     expect(h.canRedo()).toBe(true);
 
-    expect(await h.redo()).toBe('Moved a');
+    expect(await h.redo()).toEqual({ label: 'Moved a', done: true });
     expect(elements.get('a')?.at?.x).toBe(5);
     expect(h.canRedo()).toBe(false);
   });
@@ -96,6 +99,80 @@ describe('EditHistory', () => {
     const h = new EditHistory(store);
     await h.track('Nothing', async () => undefined);
     expect(h.canUndo()).toBe(false);
+  });
+});
+
+function fakeShelf(): UndoShelf & { kept: Map<string, string> } {
+  const kept = new Map<string, string>();
+  return {
+    kept,
+    load: (k) => kept.get(k) ?? null,
+    save: (k, v) => {
+      kept.set(k, v);
+      return true;
+    },
+  };
+}
+
+describe('EditHistory kept after a reload', () => {
+  it('brings the steps back for the same page and person', async () => {
+    const { store, elements } = fakeStore();
+    const shelf = fakeShelf();
+    await store.record('element.saved', el('a', 0));
+    const first = new EditHistory(store, 50, shelf);
+    first.attach('plan:me');
+    await first.track('Moved a', (save) => save.element(el('a', 5)));
+
+    // The page opens again: a new history, the same key.
+    const again = new EditHistory(store, 50, shelf);
+    again.attach('plan:me');
+    expect(again.canUndo()).toBe(true);
+    expect(again.undoLabel()).toBe('Moved a');
+    expect((await again.undo())?.done).toBe(true);
+    expect(elements.get('a')?.at?.x).toBe(0);
+
+    const other = new EditHistory(store, 50, shelf);
+    other.attach('plan:someone-else');
+    expect(other.canUndo()).toBe(false);
+  });
+
+  it('leaves alone what was changed since, and drops the step', async () => {
+    const { store, elements } = fakeStore();
+    await store.record('element.saved', el('a', 0));
+    const h = new EditHistory(store, 50, fakeShelf());
+    h.attach('plan:me');
+    await h.track('Moved b', (save) => save.element(el('b', 1)));
+    await h.track('Moved a first', (save) => save.element(el('a', 3)));
+    await h.track('Moved a', (save) => save.element(el('a', 5)));
+    // Another phone moves it again.
+    await store.record('element.saved', el('a', 9));
+    expect(await h.undo()).toEqual({ label: 'Moved a', done: false });
+    expect(elements.get('a')?.at?.x).toBe(9);
+    // The earlier step on a goes too; the one on b stays.
+    expect(h.undoLabel()).toBe('Moved b');
+    expect(h.canRedo()).toBe(false);
+  });
+
+  it('forgets steps older than a week, and anything unreadable', async () => {
+    const { store } = fakeStore();
+    const shelf = fakeShelf();
+    const h = new EditHistory(store, 50, shelf);
+    h.attach('k');
+    await h.track('Added b', (save) => save.element(el('b', 1)));
+    const later = new EditHistory(store, 50, shelf);
+    later.attach('k', Date.now() + UNDO_KEEP_MS + 1000);
+    expect(later.canUndo()).toBe(false);
+
+    shelf.kept.set('bad', '{"v":1,"past":[{"label":3}]}');
+    const bad = new EditHistory(store, 50, shelf);
+    bad.attach('bad');
+    expect(bad.canUndo()).toBe(false);
+  });
+
+  it('compares records whatever their field order, an empty field as none', () => {
+    expect(sameRecord({ a: 1, b: null }, { a: 1 })).toBe(true);
+    expect(sameRecord({ a: 1, c: [1, 2] }, { c: [1, 2], a: 1 })).toBe(true);
+    expect(sameRecord({ a: 1 }, { a: 2 })).toBe(false);
   });
 });
 

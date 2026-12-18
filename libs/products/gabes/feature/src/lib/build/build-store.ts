@@ -122,6 +122,10 @@ export class BuildStore {
   readonly canManage = computed(
     () => this.demo || this.session.can('build.manage'),
   );
+  /** Who uses this phone now, for what is kept on it (undo history). */
+  readonly who = computed<string | null>(
+    () => this.session.me()?.staffId ?? (this.demo ? 'demo' : null),
+  );
   /** Records two phones edited from the same version. */
   readonly conflicts = computed(() => conflicts(this.events()));
   private readonly latest = computed(() => latestSaves(this.events()));

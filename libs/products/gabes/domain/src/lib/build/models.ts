@@ -584,7 +584,14 @@ export interface Reading {
 // ------------------------------------------------------- calculations --
 
 export type CalculatorId =
-  'cable' | 'clips' | 'timber' | 'weld' | 'concrete' | 'cut-list' | 'palm';
+  | 'cable'
+  | 'clips'
+  | 'timber'
+  | 'weld'
+  | 'concrete'
+  | 'cut-list'
+  | 'palm'
+  | 'anchor';
 
 /** A calculator's inputs and results, saved to an element. */
 export interface SavedCalc {

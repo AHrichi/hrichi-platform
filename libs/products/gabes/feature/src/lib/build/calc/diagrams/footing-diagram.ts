@@ -29,7 +29,7 @@ const K = 62;
     @let d = i18n.t().calc.diagram;
     <svg
       viewBox="0 0 420 240"
-      role="img"
+      role="group"
       [attr.aria-label]="
         d.footing(i18n.n(count(), 0), i18n.n(size(), 2), i18n.n(depth(), 2))
       "

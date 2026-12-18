@@ -28,7 +28,7 @@ const K = 8;
     @let d = i18n.t().calc.diagram;
     <svg
       viewBox="0 0 420 220"
-      role="img"
+      role="group"
       [attr.aria-label]="d.weld(i18n.n(leg(), 1), i18n.n(throat(), 2))"
     >
       <!-- The plates -->

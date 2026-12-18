@@ -28,7 +28,7 @@ const TOP = 24;
     @let d = i18n.t().calc.diagram;
     <svg
       viewBox="0 0 420 240"
-      role="img"
+      role="group"
       [attr.aria-label]="d.palm(i18n.n(attach(), 1), i18n.n(baseCm(), 0))"
     >
       <rect class="ground" x="0" [attr.y]="GROUND" width="420" height="20" />

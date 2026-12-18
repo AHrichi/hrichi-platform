@@ -302,6 +302,46 @@ export const WELD_FIELDS: readonly FieldDef<WeldKey>[] = [
   { key: 'load', unit: 'kN', source: 'design' },
 ];
 
+export type AnchorKey =
+  | 'force'
+  | 'angle'
+  | 'length'
+  | 'width'
+  | 'height'
+  | 'cover'
+  | 'concrete'
+  | 'soil'
+  | 'friction'
+  | 'factor';
+
+export const ANCHOR_FIELDS: readonly FieldDef<AnchorKey>[] = [
+  { key: 'force', unit: 'kN', source: 'design', required: true },
+  {
+    key: 'angle',
+    unit: '°',
+    required: true,
+    ...site(0, 90, 1, 30, undefined, 'gauge'),
+  },
+  { key: 'length', unit: 'm', required: true, ...site(0.3, 4, 0.05, 1.2) },
+  { key: 'width', unit: 'm', required: true, ...site(0.3, 4, 0.05, 1) },
+  { key: 'height', unit: 'm', required: true, ...site(0.2, 3, 0.05, 0.8) },
+  { key: 'cover', unit: 'm', required: true, ...site(0, 2, 0.05, 0) },
+  {
+    key: 'concrete',
+    unit: 'kN/m³',
+    source: 'datasheet',
+    required: true,
+    // EN 1991-1-1, table A.1: normal-weight concrete, plain and reinforced.
+    picks: [
+      { value: 24, tag: 'EN 1991-1-1' },
+      { value: 25, tag: 'EN 1991-1-1' },
+    ],
+  },
+  { key: 'soil', unit: 'kN/m³', source: 'design' },
+  { key: 'friction', source: 'design', required: true },
+  { key: 'factor', source: 'design', required: true },
+];
+
 export type ConcreteKey =
   | 'count'
   | 'size'

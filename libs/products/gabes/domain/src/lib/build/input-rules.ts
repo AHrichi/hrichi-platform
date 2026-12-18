@@ -34,7 +34,11 @@ export type InputIssueId =
   | 'wider-higher'
   | 'attach-above-palm'
   | 'lean-too-big'
-  | 'deep-footing';
+  | 'deep-footing'
+  | 'angle-range'
+  | 'cover-needs-soil'
+  | 'friction-unusual'
+  | 'unit-weight-unusual';
 
 type Values = Readonly<Record<string, number | null | undefined>>;
 export type InputIssues = Readonly<Record<string, InputIssue>>;
@@ -130,6 +134,23 @@ export function weldIssues(v: Values): InputIssues {
   if (has(gamma) && gamma < 1) out['gamma'] = err('at-least-one');
   if (has(fu) && (fu < 300 || fu > 800))
     out['fu'] = warn('fu-unusual', 300, 800);
+  return out;
+}
+
+export function anchorIssues(v: Values): InputIssues {
+  const out: Record<string, InputIssue> = {};
+  const { angle, cover, soil, friction, concrete, factor } = v;
+  if (has(angle) && (angle < 0 || angle > 90))
+    out['angle'] = err('angle-range', 0, 90);
+  if (has(cover) && cover > 0 && !(has(soil) && soil > 0))
+    out['soil'] = err('cover-needs-soil');
+  if (has(friction) && (friction < 0.2 || friction > 0.8))
+    out['friction'] = warn('friction-unusual', 0.2, 0.8);
+  if (has(concrete) && (concrete < 20 || concrete > 26))
+    out['concrete'] = warn('unit-weight-unusual', 20, 26);
+  if (has(soil) && soil > 0 && (soil < 14 || soil > 22))
+    out['soil'] = warn('unit-weight-unusual', 14, 22);
+  if (has(factor) && factor < 1) out['factor'] = err('at-least-one');
   return out;
 }
 

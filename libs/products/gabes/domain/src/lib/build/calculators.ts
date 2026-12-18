@@ -185,6 +185,108 @@ export function filletWeld(i: WeldInputs): WeldResult | null {
   };
 }
 
+// ------------------------------------------------------- ground anchor --
+
+export interface GroundAnchorInputs {
+  /** The cable's pull on the anchor, kN (from the cable calculator). */
+  readonly forceKn: number;
+  /** The cable's angle above the horizontal where it leaves the anchor, °. */
+  readonly angleDeg: number;
+  /** The concrete block, m: along the cable, across it, and its height. */
+  readonly lengthM: number;
+  readonly widthM: number;
+  readonly heightM: number;
+  /** Soil over the block's top, m; 0 for a block on the surface. */
+  readonly coverM: number;
+  /** The concrete's unit weight, kN/m³. */
+  readonly concreteKnM3: number;
+  /** The soil's unit weight, kN/m³; needed only with a cover. */
+  readonly soilKnM3: number;
+  /** The friction factor between the block and the ground under it. */
+  readonly friction: number;
+  /** The safety factor wanted against lifting and against sliding. */
+  readonly factor: number;
+}
+
+export interface GroundAnchorResult {
+  /** What the cable lifts, kN: F · sin α. */
+  readonly upliftKn: number;
+  /** What the cable drags along the ground, kN: F · cos α. */
+  readonly slideKn: number;
+  readonly blockM3: number;
+  readonly blockKn: number;
+  /** The soil straight over the block, kN. */
+  readonly soilKn: number;
+  /** Everything holding it down, kN. */
+  readonly weightKn: number;
+  /** Weight over uplift; null when the cable doesn't lift. */
+  readonly upliftFactor: number | null;
+  /** Friction against the drag; null when the cable doesn't drag. */
+  readonly slideFactor: number | null;
+  /** The weight the wanted factor needs, kN, and that much concrete, m³. */
+  readonly neededKn: number;
+  readonly neededM3: number;
+  readonly ok: boolean;
+}
+
+/**
+ * A deadman: a concrete block, on the ground or buried, that a cable pulls
+ * up and along. It holds while its weight (and the soil straight over it)
+ * outweighs the lift, and while the friction under it, on what is left of
+ * its weight, outweighs the drag; each by the owner's factor. The soil in
+ * front of a buried block also pushes back, but that is left out (it is
+ * on the safe side). Overturning, the soil's bearing and the eye's
+ * fixing in the concrete aren't checked: those are the engineer's.
+ */
+export function groundAnchor(i: GroundAnchorInputs): GroundAnchorResult | null {
+  const positive = [
+    i.forceKn,
+    i.lengthM,
+    i.widthM,
+    i.heightM,
+    i.concreteKnM3,
+    i.friction,
+  ];
+  if (positive.some((v) => !(v > 0))) return null;
+  if (!(i.angleDeg >= 0 && i.angleDeg <= 90)) return null;
+  if (!(i.factor >= 1) || !(i.coverM >= 0) || !(i.soilKnM3 >= 0)) return null;
+  if (i.coverM > 0 && !(i.soilKnM3 > 0)) return null;
+  const a = (i.angleDeg * Math.PI) / 180;
+  const upliftKn = i.forceKn * Math.sin(a);
+  const slideKn = i.angleDeg === 90 ? 0 : i.forceKn * Math.cos(a);
+  const area = i.lengthM * i.widthM;
+  const blockM3 = area * i.heightM;
+  const blockKn = blockM3 * i.concreteKnM3;
+  const soilKn = area * i.coverM * i.soilKnM3;
+  const weightKn = blockKn + soilKn;
+  const upliftFactor = upliftKn > 1e-9 ? weightKn / upliftKn : null;
+  const slideFactor =
+    slideKn > 1e-9
+      ? (i.friction * Math.max(0, weightKn - upliftKn)) / slideKn
+      : null;
+  const neededKn = Math.max(
+    i.factor * upliftKn,
+    upliftKn + (i.factor * slideKn) / i.friction,
+  );
+  const neededM3 = Math.max(0, neededKn - soilKn) / i.concreteKnM3;
+  const ok =
+    (upliftFactor ?? Infinity) >= i.factor &&
+    (slideFactor ?? Infinity) >= i.factor;
+  return {
+    upliftKn,
+    slideKn,
+    blockM3,
+    blockKn,
+    soilKn,
+    weightKn,
+    upliftFactor,
+    slideFactor,
+    neededKn,
+    neededM3,
+    ok,
+  };
+}
+
 // ------------------------------------------------------------ concrete --
 
 export type FootingShape = 'round' | 'square';

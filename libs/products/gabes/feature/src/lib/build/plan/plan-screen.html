@@ -920,16 +920,18 @@
             @if (sizeOf(e); as z) {
               <fieldset class="shape-size">
                 <legend>{{ p.shape.size }}</legend>
-                <ah-number-field
-                  [label]="p.shape.width"
-                  [unit]="p.shape.m"
-                  [min]="sizeLimits.widthM.min"
-                  [max]="sizeLimits.widthM.max"
-                  [step]="0.1"
-                  [value]="z.widthM"
-                  (valueChange)="resizeSelected('widthM', $event)"
-                />
-                @if (!isGate(e)) {
+                @if (sets(e, 'widthM')) {
+                  <ah-number-field
+                    [label]="p.shape.width"
+                    [unit]="p.shape.m"
+                    [min]="sizeLimits.widthM.min"
+                    [max]="sizeLimits.widthM.max"
+                    [step]="0.1"
+                    [value]="z.widthM"
+                    (valueChange)="resizeSelected('widthM', $event)"
+                  />
+                }
+                @if (sets(e, 'depthM')) {
                   <ah-number-field
                     [label]="p.shape.depth"
                     [unit]="p.shape.m"
@@ -940,15 +942,17 @@
                     (valueChange)="resizeSelected('depthM', $event)"
                   />
                 }
-                <ah-number-field
-                  [label]="p.shape.height"
-                  [unit]="p.shape.m"
-                  [min]="sizeLimits.heightM.min"
-                  [max]="sizeLimits.heightM.max"
-                  [step]="0.1"
-                  [value]="z.heightM"
-                  (valueChange)="resizeSelected('heightM', $event)"
-                />
+                @if (sets(e, 'heightM')) {
+                  <ah-number-field
+                    [label]="p.shape.height"
+                    [unit]="p.shape.m"
+                    [min]="sizeLimits.heightM.min"
+                    [max]="sizeLimits.heightM.max"
+                    [step]="0.1"
+                    [value]="z.heightM"
+                    (valueChange)="resizeSelected('heightM', $event)"
+                  />
+                }
               </fieldset>
             }
             @if (e.at) {

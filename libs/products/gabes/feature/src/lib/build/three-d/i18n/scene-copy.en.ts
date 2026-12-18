@@ -29,7 +29,7 @@ export const SCENE_EN = {
     turnLeft: 'Turn the view left',
     turnRight: 'Turn the view right',
     views: 'View',
-    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes.',
+    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes; the history stays on this phone for a week, even after a reload.',
     tray: 'Drag onto the 3D view, or tap to add it in the middle of the view.',
     dragging: (name: string) => `Drop ${name} on the ground`,
     history: 'Undo and redo',
@@ -38,12 +38,14 @@ export const SCENE_EN = {
     undoWhat: (what: string) => `Undo: ${what}`,
     redoWhat: (what: string) => `Redo: ${what}`,
     undone: (what: string) => (what ? `Undone: ${what}` : 'Undone.'),
+    changedSince: (what: string) =>
+      `What “${what}” touched was changed since, on another phone or page: it was left as it is.`,
     redone: (what: string) => (what ? `Redone: ${what}` : 'Redone.'),
   },
   park: {
     title: 'The park in 3D',
     lead: 'Everything on the site plan, standing up: palms, towers, lines, buildings, fences, climbing walls, paintball fields and houses. Drag new things onto the ground and move what stands on its own.',
-    note: 'A picture to plan with, not a survey. Heights not measured yet use plain defaults: palms 9 m, tower decks 4 m.',
+    note: 'A picture to plan with, not a survey. It is drawn from what was recorded: each palm’s height, girth, lean and crown, where each line is fixed, each tower’s, building’s and gate’s size and turn. What isn’t measured yet uses plain defaults (palms 9 m, tower decks 4 m). See-through: still only planned.',
     groups: {
       palm: 'Palms',
       games: 'Games',
@@ -94,6 +96,20 @@ export const SCENE_EN = {
       n === 1
         ? '1 palm isn’t on the plan yet: drag it in from the tray.'
         : `${n} palms aren’t on the plan yet: drag them in from the tray.`,
+    anchorCalc: 'Work out this anchor',
+    measured: 'As measured',
+    palmSaved: (code: string) => `${code} updated.`,
+    crown: 'Crown',
+    leans: (deg: string, toward: string) => `leans ${deg}° toward ${toward}°`,
+    leansBy: (deg: string) => `leans ${deg}°`,
+    crownIs: (state: string) => `crown: ${state}`,
+    planned: 'Still only planned: drawn see-through.',
+    sizeNotes: {
+      tower: 'Height: its deck’s, where the lines start.',
+      platform: 'Its deck’s height comes from its fixing on the palm.',
+      stairs:
+        'Depth: how far they run along the ground; height: how high they climb.',
+    },
   },
   pb: {
     title: 'Paintball fields',

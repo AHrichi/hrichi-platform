@@ -17,7 +17,7 @@ export const SCENE_FR: SceneCopy = {
     turnLeft: 'Tourner la vue à gauche',
     turnRight: 'Tourner la vue à droite',
     views: 'Vue',
-    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève, Ctrl+Z annule et Ctrl+Y rétablit.',
+    keys: 'Touches sur la vue 3D : les flèches la tournent (avec une pièce choisie, elles la déplacent), + et − zooment, R tourne la pièce, Suppr l’enlève, Ctrl+Z annule et Ctrl+Y rétablit. L’historique reste sur ce téléphone une semaine, même après un rechargement.',
     tray: 'Glissez sur la vue 3D, ou touchez pour l’ajouter au milieu de la vue.',
     dragging: (name: string) => `Déposez ${name} au sol`,
     history: 'Annuler et rétablir',
@@ -26,12 +26,14 @@ export const SCENE_FR: SceneCopy = {
     undoWhat: (what: string) => `Annuler : ${what}`,
     redoWhat: (what: string) => `Rétablir : ${what}`,
     undone: (what: string) => (what ? `Annulé : ${what}` : 'Annulé.'),
+    changedSince: (what: string) =>
+      `Ce que « ${what} » touchait a changé depuis, sur un autre téléphone ou une autre page : rien n’a été touché.`,
     redone: (what: string) => (what ? `Rétabli : ${what}` : 'Rétabli.'),
   },
   park: {
     title: 'Le parc en 3D',
     lead: 'Tout ce qui est sur le plan du site, en volume : palmiers, tours, lignes, bâtiments, clôtures, murs d’escalade, terrains de paintball et maisons. Glissez de nouveaux éléments au sol et déplacez ce qui tient seul.',
-    note: 'Une image pour préparer, pas un relevé. Les hauteurs pas encore mesurées prennent des valeurs simples : palmiers 9 m, plateformes de tour 4 m.',
+    note: 'Une image pour préparer, pas un relevé. Elle est dessinée d’après ce qui a été noté : hauteur, tour de tronc, inclinaison et couronne de chaque palmier, hauteur de fixation de chaque ligne, taille et orientation des tours, bâtiments et portails. Ce qui n’est pas encore mesuré prend des valeurs simples (palmiers 9 m, plateformes de tour 4 m). En transparence : seulement prévu.',
     groups: {
       palm: 'Palmiers',
       games: 'Jeux',
@@ -82,6 +84,21 @@ export const SCENE_FR: SceneCopy = {
       n === 1
         ? '1 palmier n’est pas encore sur le plan : glissez-le depuis la barre.'
         : `${n} palmiers ne sont pas encore sur le plan : glissez-les depuis la barre.`,
+    anchorCalc: 'Calculer cet ancrage',
+    measured: 'Tel que mesuré',
+    palmSaved: (code: string) => `${code} mis à jour.`,
+    crown: 'Couronne',
+    leans: (deg: string, toward: string) => `penche de ${deg}° vers ${toward}°`,
+    leansBy: (deg: string) => `penche de ${deg}°`,
+    crownIs: (state: string) => `couronne : ${state}`,
+    planned: 'Seulement prévu : dessiné en transparence.',
+    sizeNotes: {
+      tower: 'Hauteur : celle de sa plateforme, d’où partent les lignes.',
+      platform:
+        'La hauteur de sa plateforme vient de sa fixation sur le palmier.',
+      stairs:
+        'Profondeur : la longueur au sol ; hauteur : la hauteur à monter.',
+    },
   },
   pb: {
     title: 'Terrains de paintball',
