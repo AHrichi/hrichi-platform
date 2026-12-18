@@ -84,6 +84,7 @@ export const SCENE_FR: SceneCopy = {
       n === 1
         ? '1 palmier n’est pas encore sur le plan : glissez-le depuis la barre.'
         : `${n} palmiers ne sont pas encore sur le plan : glissez-les depuis la barre.`,
+    anchorCalc: 'Calculer cet ancrage',
     measured: 'Tel que mesuré',
     palmSaved: (code: string) => `${code} mis à jour.`,
     crown: 'Couronne',

@@ -140,7 +140,7 @@ export const BUILD_EN = {
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
         `${count} palms, ${closed} not verified`,
-      calc: 'Cable, clips, timber, weld, concrete',
+      calc: 'Cable, clips, timber, weld, concrete, ground anchors',
       measure: 'Level, lean, height, camera, GPS',
       stock: (short: string) => `${short} below minimum`,
       library: (count: string) => `${count} items`,
@@ -510,6 +510,7 @@ export const BUILD_EN = {
       timber: 'Timber beam',
       weld: 'Fillet weld',
       concrete: 'Concrete',
+      anchor: 'Ground anchor',
       cuts: 'Cut list',
       units: 'Units',
     },
@@ -544,6 +545,7 @@ export const BUILD_EN = {
         `Estimated for ${type} Ø${mm} mm: ${kg} kg/m (EN 12385-4). The datasheet wins.`,
     },
     notes: {
+      block: (m3: string, kn: string) => `${m3} m³ of concrete, ${kn} kN.`,
       sagShare: (pct: string) => `${pct}% of the span.`,
       across: (cm: string) => `≈ ${cm} cm across.`,
       throat: (mm: string) => `Throat a ≈ ${mm} mm.`,
@@ -551,6 +553,14 @@ export const BUILD_EN = {
         `${one} m³ a hole, ${all} m³ in all.`,
     },
     issues: {
+      'angle-range': (lo: string, hi: string) =>
+        `Between ${lo}° (along the ground) and ${hi}° (straight up).`,
+      'cover-needs-soil': () =>
+        'With soil over the block, give the soil’s unit weight too.',
+      'friction-unusual': (lo: string, hi: string) =>
+        `Concrete on soil is usually ${lo} to ${hi}: check with the site’s soil report.`,
+      'unit-weight-unusual': (lo: string, hi: string) =>
+        `Usually ${lo} to ${hi} kN/m³: check the unit (not kg/m³).`,
       'below-own-ground': (max: string) =>
         `Must be less than ${max} m (the high anchor’s height plus how much lower the ground is), or the low anchor is under its own ground.`,
       'sag-too-deep': (max: string) =>
@@ -593,6 +603,48 @@ export const BUILD_EN = {
         `Deeper than ${max} m (6 times its width) is unusual: check the unit.`,
     } satisfies Record<InputIssueId, (...args: string[]) => string>,
     explain: {
+      anchor: {
+        force: {
+          what: 'How hard the cable pulls on the anchor, at its worst.',
+          how: 'From the cable calculator (the buttons above take it from there), or from the design.',
+        },
+        angle: {
+          what: 'How steeply the cable leaves the anchor: 0° along the ground, 90° straight up.',
+          how: 'With the phone’s inclinometer laid on the cable, or from the cable calculator.',
+        },
+        length: {
+          what: 'The block’s length along the cable.',
+          how: 'From the drawing, or a tape on the formwork.',
+        },
+        width: {
+          what: 'The block’s width across the cable.',
+          how: 'From the drawing, or a tape on the formwork.',
+        },
+        height: {
+          what: 'The block’s own height, top to bottom.',
+          how: 'From the drawing, or a tape on the formwork.',
+        },
+        cover: {
+          what: 'How much soil lies over the top of the block, once filled in; 0 for a block on the surface.',
+          how: 'From the drawing: the depth of the hole less the block’s height.',
+        },
+        concrete: {
+          what: 'What a cubic metre of the concrete weighs, in kN.',
+          how: 'EN 1991-1-1: 24 for plain concrete, 25 for reinforced. Tap one below.',
+        },
+        soil: {
+          what: 'What a cubic metre of the soil filled back over the block weighs, in kN.',
+          how: 'From the site’s soil report or the engineer; it depends on the soil and how well it is packed.',
+        },
+        friction: {
+          what: 'How well the block grips the ground under it against sliding.',
+          how: 'From the site’s soil report or the engineer. The app gives no value.',
+        },
+        factor: {
+          what: 'How many times over the block must hold the pull, against lifting and against sliding.',
+          how: 'From the course design or the engineer.',
+        },
+      },
       cable: {
         span: {
           what: 'The horizontal distance between the two anchors, in a straight line.',
@@ -837,6 +889,16 @@ export const BUILD_EN = {
       },
     },
     terms: {
+      uplift: {
+        word: 'Fv',
+        title: 'Uplift',
+        what: 'The part of the cable’s pull that lifts the block: the pull times the sine of its angle. The block’s weight, and the soil over it, hold it down.',
+      },
+      friction: {
+        word: 'μ',
+        title: 'Friction factor',
+        what: 'How much sideways force the ground under the block takes per kN pressing it down. The uplift presses it down less, so it slides more easily.',
+      },
       mbl: {
         word: 'MBL',
         title: 'Minimum breaking load',
@@ -954,6 +1016,11 @@ export const BUILD_EN = {
     notInLibrary:
       'This item has no weight or breaking load in the Library: enter them from its datasheet.',
     diagram: {
+      anchor: (l: string, h: string, c: string, a: string) =>
+        `A concrete block ${l} m long and ${h} m high under ${c} m of soil, its cable leaving at ${a}°.`,
+      lift: (kn: string) => `lift ${kn} kN`,
+      drag: (kn: string) => `drag ${kn} kN`,
+      dragAngle: 'Angle: drag the cable’s end',
       cable: (span: string, sag: string, high: string) =>
         `A line between two palms, ${span} m apart, the high anchor at ${high} m, sagging ${sag} m with the rider at mid-span.`,
       span: (m: string) => `span ${m} m`,
@@ -984,6 +1051,18 @@ export const BUILD_EN = {
       dragAttach: 'Attachment height: drag the fixing',
     },
     labels: {
+      anchor: {
+        force: 'Pull of the cable',
+        angle: 'Cable angle above the ground',
+        length: 'Block length, along the cable',
+        width: 'Block width',
+        height: 'Block height',
+        cover: 'Soil over the block',
+        concrete: 'Unit weight of the concrete',
+        soil: 'Unit weight of the soil over it',
+        friction: 'Friction factor under the block',
+        factor: 'Safety factor wanted',
+      },
       cable: {
         span: 'Span between anchors',
         high: 'High anchor height',
@@ -1057,6 +1136,12 @@ export const BUILD_EN = {
       },
     },
     hints: {
+      anchor: {
+        cover: '0 for a block on the surface.',
+        soil: 'Only with soil over the block.',
+        friction: 'From the soil report or the engineer.',
+        factor: 'From the course design or the engineer.',
+      },
       cable: {
         bearing:
           'Degrees from north; it gives the direction of the pull on each palm.',
@@ -1239,6 +1324,38 @@ export const BUILD_EN = {
         throat: 'Throat, the thinnest part',
         strength: 'Design shear strength (EN 1993-1-8, simplified)',
         resistance: 'Resistance of this length',
+      },
+    },
+    anchor: {
+      metrics: {
+        uplift: 'Against lifting',
+        upliftHint: (w: string, fv: string) =>
+          `${w} kN down against ${fv} kN up`,
+        sliding: 'Against sliding',
+        slidingHint: (fh: string) => `against ${fh} kN along the ground`,
+        weight: 'Holding it down',
+        needed: 'Concrete needed',
+        neededHint: (kn: string) => `${kn} kN of weight in all`,
+      },
+      ok: (factor: string) =>
+        `Holds against lifting and sliding, ${factor} times over or more.`,
+      notOk: (factor: string, m3: string) =>
+        `Not ${factor} times over: a block of about ${m3} m³ (or a longer one, buried deeper).`,
+      notChecked:
+        'Not checked here: the soil in front of a buried block pushing back (left out, on the safe side), tipping over, the ground bearing it, and the eye’s fixing in the concrete. Those are the engineer’s.',
+      bad: 'Check the values: sizes and factors above 0, the angle from 0 to 90°, a safety factor of at least 1.',
+      fromCableLow: 'Use the cable’s pull at its low end',
+      fromCableHigh: 'At its high end',
+      noCable:
+        'Work out the cable first to take its pull from there, or type it.',
+      fromCableSet: (kn: string, deg: string) =>
+        `From the cable calculator: ${kn} kN at ${deg}°.`,
+      steps: {
+        split: 'The pull, split into lift and drag',
+        weight: 'What holds it down: the block, and the soil over it',
+        uplift: 'Against lifting',
+        sliding: 'Against sliding: friction on what is left of the weight',
+        needed: 'The weight the safety factor needs',
       },
     },
     concrete: {

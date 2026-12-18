@@ -80,6 +80,14 @@
         <div class="actions">
           @let l = link(item);
           <a ahButton="secondary" [routerLink]="l.path">{{ l.label }}</a>
+          @if (item.type === 'spot' && item.kind === 'ground-anchor') {
+            <a
+              ahButton="ghost"
+              routerLink="/build/calc"
+              [queryParams]="{ tab: 'anchor', element: item.id }"
+              >{{ s.park.anchorCalc }}</a
+            >
+          }
           @if (store.canManage()) {
             @if (isLine(item)) {
               <button

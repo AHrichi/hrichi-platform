@@ -7,6 +7,7 @@ import {
   convert,
   cutList,
   filletWeld,
+  groundAnchor,
 } from './calculators';
 import {
   equipmentDraftForHandover,
@@ -607,5 +608,51 @@ describe('advice and handover', () => {
     const all = PERMIT_CHECKS.height.map((c) => c.id);
     expect(permitReady('height', all)).toBe(true);
     expect(permitReady('height', all.slice(1))).toBe(false);
+  });
+});
+
+describe('ground anchor', () => {
+  const base = {
+    forceKn: 20,
+    angleDeg: 30,
+    lengthM: 1.5,
+    widthM: 1,
+    heightM: 1,
+    coverM: 0,
+    concreteKnM3: 24,
+    soilKnM3: 0,
+    friction: 0.5,
+    factor: 1.5,
+  };
+
+  it('splits the pull into lift and drag, and weighs the block', () => {
+    const r = groundAnchor(base)!;
+    expect(r.upliftKn).toBeCloseTo(10, 6);
+    expect(r.slideKn).toBeCloseTo(17.32, 2);
+    expect(r.blockKn).toBeCloseTo(36, 6);
+    expect(r.upliftFactor).toBeCloseTo(3.6, 6);
+    // μ (W − Fv) / Fh = 0.5 × 26 / 17.32
+    expect(r.slideFactor).toBeCloseTo(0.75, 2);
+    expect(r.ok).toBe(false);
+    // Sliding decides: Fv + 1.5 Fh / μ = 10 + 51.96
+    expect(r.neededKn).toBeCloseTo(61.96, 1);
+    expect(r.neededM3).toBeCloseTo(2.58, 2);
+  });
+
+  it('counts the soil over a buried block, and needs its weight', () => {
+    const r = groundAnchor({ ...base, coverM: 0.5, soilKnM3: 18 })!;
+    expect(r.soilKn).toBeCloseTo(13.5, 6);
+    expect(r.weightKn).toBeCloseTo(49.5, 6);
+    expect(groundAnchor({ ...base, coverM: 0.5 })).toBeNull();
+  });
+
+  it('has no drag on a straight pull up, and refuses what can’t be', () => {
+    const up = groundAnchor({ ...base, angleDeg: 90 })!;
+    expect(up.slideFactor).toBeNull();
+    expect(up.upliftFactor).toBeCloseTo(1.8, 6);
+    expect(up.ok).toBe(true);
+    expect(groundAnchor({ ...base, angleDeg: 95 })).toBeNull();
+    expect(groundAnchor({ ...base, factor: 0.9 })).toBeNull();
+    expect(groundAnchor({ ...base, friction: 0 })).toBeNull();
   });
 });

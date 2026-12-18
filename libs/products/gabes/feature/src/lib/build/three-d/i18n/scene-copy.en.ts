@@ -96,6 +96,7 @@ export const SCENE_EN = {
       n === 1
         ? '1 palm isn’t on the plan yet: drag it in from the tray.'
         : `${n} palms aren’t on the plan yet: drag them in from the tray.`,
+    anchorCalc: 'Work out this anchor',
     measured: 'As measured',
     palmSaved: (code: string) => `${code} updated.`,
     crown: 'Crown',

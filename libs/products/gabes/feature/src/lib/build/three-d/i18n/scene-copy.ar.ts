@@ -82,6 +82,7 @@ export const SCENE_AR: SceneCopy = {
     length: (m: string) => `الطول ${m} م`,
     notPlaced: (n: number) =>
       `نخيل لم تُوضع على المخطط بعد: ${n}. اسحبها من الشريط.`,
+    anchorCalc: 'احسب هذه المرساة',
     measured: 'كما قيس',
     palmSaved: (code: string) => `حُدّثت ${code}.`,
     crown: 'التاج',

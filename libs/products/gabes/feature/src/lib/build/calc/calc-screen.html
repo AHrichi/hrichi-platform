@@ -122,6 +122,16 @@
               (depthChange)="concreteForm.set('depth', $event)"
             />
           }
+          @case ('anchor') {
+            <ga-anchor-diagram
+              [length]="anchorForm.get('length', 1.2)"
+              [height]="anchorForm.get('height', 0.8)"
+              [cover]="anchorForm.get('cover', 0)"
+              [angle]="anchorForm.get('angle', 30)"
+              [force]="anchorForm.values().force"
+              (angleChange)="anchorForm.set('angle', $event)"
+            />
+          }
           @case ('cuts') {
             @if (cuts(); as plan) {
               <ga-cut-diagram
@@ -320,6 +330,28 @@
               (valueChange)="shape.set($event)"
               [label]="c.concrete.shape"
             />
+          }
+          @if (tab() === 'anchor') {
+            @if (cablePulls(); as pulls) {
+              <div class="actions">
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  (click)="useCablePull('low')"
+                >
+                  {{ c.anchor.fromCableLow }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  (click)="useCablePull('high')"
+                >
+                  {{ c.anchor.fromCableHigh }}
+                </button>
+              </div>
+            } @else {
+              <p class="muted">{{ c.anchor.noCable }}</p>
+            }
           }
           @if (form(); as f) {
             <ga-calc-fields

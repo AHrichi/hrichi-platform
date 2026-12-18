@@ -116,7 +116,7 @@ export const BUILD_FR: BuildCopy = {
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `${count} palmiers, ${closed} non vérifiés`,
-      calc: 'Câble, serre-câbles, bois, soudure, béton',
+      calc: 'Câble, serre-câbles, bois, soudure, béton, ancrages au sol',
       measure: 'Niveau, inclinaison, hauteur, caméra, GPS',
       stock: (short: string) => `${short} sous le minimum`,
       library: (count: string) => `${count} articles`,
@@ -498,6 +498,7 @@ export const BUILD_FR: BuildCopy = {
       timber: 'Poutre bois',
       weld: 'Soudure d’angle',
       concrete: 'Béton',
+      anchor: 'Ancrage au sol',
       cuts: 'Liste de coupe',
       units: 'Unités',
     },
@@ -532,6 +533,7 @@ export const BUILD_FR: BuildCopy = {
         `Estimé pour ${type} Ø${mm} mm : ${kg} kg/m (EN 12385-4). La fiche technique prime.`,
     },
     notes: {
+      block: (m3: string, kn: string) => `${m3} m³ de béton, ${kn} kN.`,
       sagShare: (pct: string) => `${pct} % de la portée.`,
       across: (cm: string) => `≈ ${cm} cm de diamètre.`,
       throat: (mm: string) => `Gorge a ≈ ${mm} mm.`,
@@ -539,6 +541,14 @@ export const BUILD_FR: BuildCopy = {
         `${one} m³ par trou, ${all} m³ en tout.`,
     },
     issues: {
+      'angle-range': (lo: string, hi: string) =>
+        `Entre ${lo}° (le long du sol) et ${hi}° (tout droit vers le haut).`,
+      'cover-needs-soil': () =>
+        'Avec de la terre sur le bloc, donnez aussi le poids volumique de la terre.',
+      'friction-unusual': (lo: string, hi: string) =>
+        `Béton sur sol : en général de ${lo} à ${hi}. Vérifiez avec l’étude de sol.`,
+      'unit-weight-unusual': (lo: string, hi: string) =>
+        `En général de ${lo} à ${hi} kN/m³ : vérifiez l’unité (pas des kg/m³).`,
       'below-own-ground': (max: string) =>
         `Doit être inférieur à ${max} m (hauteur de l’ancrage haut plus la dénivelée du sol), sinon l’ancrage bas est sous son propre sol.`,
       'sag-too-deep': (max: string) =>
@@ -581,6 +591,48 @@ export const BUILD_FR: BuildCopy = {
         `Plus profond que ${max} m (6 fois sa largeur), c’est inhabituel : vérifiez l’unité.`,
     },
     explain: {
+      anchor: {
+        force: {
+          what: 'La traction du câble sur l’ancrage, au pire moment.',
+          how: 'Du calculateur de câble (les boutons ci-dessus la reprennent), ou du projet.',
+        },
+        angle: {
+          what: 'La pente du câble à la sortie de l’ancrage : 0° le long du sol, 90° tout droit vers le haut.',
+          how: 'Avec l’inclinomètre du téléphone posé sur le câble, ou du calculateur de câble.',
+        },
+        length: {
+          what: 'La longueur du bloc, dans l’axe du câble.',
+          how: 'Du plan, ou au mètre sur le coffrage.',
+        },
+        width: {
+          what: 'La largeur du bloc, en travers du câble.',
+          how: 'Du plan, ou au mètre sur le coffrage.',
+        },
+        height: {
+          what: 'La hauteur du bloc lui-même, du dessous au dessus.',
+          how: 'Du plan, ou au mètre sur le coffrage.',
+        },
+        cover: {
+          what: 'L’épaisseur de terre sur le dessus du bloc, une fois remblayé ; 0 pour un bloc posé en surface.',
+          how: 'Du plan : la profondeur du trou moins la hauteur du bloc.',
+        },
+        concrete: {
+          what: 'Le poids d’un mètre cube de ce béton, en kN.',
+          how: 'EN 1991-1-1 : 24 pour le béton non armé, 25 pour le béton armé. Touchez-en un ci-dessous.',
+        },
+        soil: {
+          what: 'Le poids d’un mètre cube de la terre remise sur le bloc, en kN.',
+          how: 'De l’étude de sol ou de l’ingénieur ; il dépend du sol et de son compactage.',
+        },
+        friction: {
+          what: 'L’adhérence du bloc sur le sol en dessous, contre le glissement.',
+          how: 'De l’étude de sol ou de l’ingénieur. L’application n’en donne aucune valeur.',
+        },
+        factor: {
+          what: 'Combien de fois le bloc doit tenir la traction, contre le soulèvement et contre le glissement.',
+          how: 'Du projet du parcours ou de l’ingénieur.',
+        },
+      },
       cable: {
         span: {
           what: 'La distance horizontale entre les deux ancrages, en ligne droite.',
@@ -825,6 +877,16 @@ export const BUILD_FR: BuildCopy = {
       },
     },
     terms: {
+      uplift: {
+        word: 'Fv',
+        title: 'Soulèvement',
+        what: 'La part de la traction du câble qui soulève le bloc : la traction fois le sinus de son angle. Le poids du bloc, et la terre dessus, le retiennent.',
+      },
+      friction: {
+        word: 'μ',
+        title: 'Coefficient de frottement',
+        what: 'L’effort de côté que le sol sous le bloc reprend par kN qui l’appuie. Le soulèvement l’appuie moins : il glisse plus facilement.',
+      },
       mbl: {
         word: 'CRM',
         title: 'Charge de rupture minimale',
@@ -942,6 +1004,11 @@ export const BUILD_FR: BuildCopy = {
     notInLibrary:
       'Cet article n’a ni poids ni charge de rupture dans la bibliothèque : saisissez-les depuis sa fiche.',
     diagram: {
+      anchor: (l: string, h: string, c: string, a: string) =>
+        `Un bloc de béton de ${l} m de long et ${h} m de haut sous ${c} m de terre, son câble sortant à ${a}°.`,
+      lift: (kn: string) => `soulève ${kn} kN`,
+      drag: (kn: string) => `tire ${kn} kN`,
+      dragAngle: 'Angle : faites glisser le bout du câble',
       cable: (span: string, sag: string, high: string) =>
         `Une ligne entre deux palmiers à ${span} m, l’ancrage haut à ${high} m, une flèche de ${sag} m avec le pratiquant au milieu.`,
       span: (m: string) => `portée ${m} m`,
@@ -972,6 +1039,18 @@ export const BUILD_FR: BuildCopy = {
       dragAttach: 'Hauteur de fixation : faites glisser la fixation',
     },
     labels: {
+      anchor: {
+        force: 'Traction du câble',
+        angle: 'Angle du câble au-dessus du sol',
+        length: 'Longueur du bloc, dans l’axe du câble',
+        width: 'Largeur du bloc',
+        height: 'Hauteur du bloc',
+        cover: 'Terre sur le bloc',
+        concrete: 'Poids volumique du béton',
+        soil: 'Poids volumique de la terre dessus',
+        friction: 'Coefficient de frottement sous le bloc',
+        factor: 'Coefficient de sécurité voulu',
+      },
       cable: {
         span: 'Portée entre ancrages',
         high: 'Hauteur de l’ancrage haut',
@@ -1045,6 +1124,12 @@ export const BUILD_FR: BuildCopy = {
       },
     },
     hints: {
+      anchor: {
+        cover: '0 pour un bloc posé en surface.',
+        soil: 'Seulement avec de la terre sur le bloc.',
+        friction: 'De l’étude de sol ou de l’ingénieur.',
+        factor: 'Du projet du parcours ou de l’ingénieur.',
+      },
       cable: {
         bearing:
           'En degrés depuis le nord ; donne la direction de la traction sur chaque palmier.',
@@ -1236,6 +1321,38 @@ export const BUILD_FR: BuildCopy = {
         throat: 'Gorge, la partie la plus mince',
         strength: 'Résistance au cisaillement (EN 1993-1-8, simplifiée)',
         resistance: 'Résistance de cette longueur',
+      },
+    },
+    anchor: {
+      metrics: {
+        uplift: 'Contre le soulèvement',
+        upliftHint: (w: string, fv: string) =>
+          `${w} kN vers le bas contre ${fv} kN vers le haut`,
+        sliding: 'Contre le glissement',
+        slidingHint: (fh: string) => `contre ${fh} kN le long du sol`,
+        weight: 'Ce qui le retient',
+        needed: 'Béton nécessaire',
+        neededHint: (kn: string) => `${kn} kN de poids en tout`,
+      },
+      ok: (factor: string) =>
+        `Tient contre le soulèvement et le glissement, au moins ${factor} fois.`,
+      notOk: (factor: string, m3: string) =>
+        `Pas ${factor} fois : un bloc d’environ ${m3} m³ (ou plus long, enterré plus profond).`,
+      notChecked:
+        'Pas vérifié ici : la poussée de la terre devant un bloc enterré (laissée de côté, par sécurité), le basculement, la portance du sol et la fixation de l’œil dans le béton. Cela relève de l’ingénieur.',
+      bad: 'Vérifiez les valeurs : tailles et coefficients au-dessus de 0, angle de 0 à 90°, coefficient de sécurité d’au moins 1.',
+      fromCableLow: 'Reprendre la traction du câble au point bas',
+      fromCableHigh: 'Au point haut',
+      noCable:
+        'Calculez d’abord le câble pour reprendre sa traction, ou tapez-la.',
+      fromCableSet: (kn: string, deg: string) =>
+        `Du calculateur de câble : ${kn} kN à ${deg}°.`,
+      steps: {
+        split: 'La traction, en soulèvement et en effort le long du sol',
+        weight: 'Ce qui le retient : le bloc, et la terre dessus',
+        uplift: 'Contre le soulèvement',
+        sliding: 'Contre le glissement : le frottement sur le poids qui reste',
+        needed: 'Le poids que demande le coefficient de sécurité',
       },
     },
     concrete: {
