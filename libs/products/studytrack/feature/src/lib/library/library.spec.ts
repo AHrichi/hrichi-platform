@@ -6,9 +6,11 @@ import { allMaterials, type Material } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 import { studyLmBase } from './pdf';
 import { looksLikePdf, MAX_PDF_BYTES, StudyFiles } from './study-files';
+import { breakMs } from './focus';
 import {
   autoNote,
   clock,
+  FOCUS_KEY,
   hoursFor,
   SESSION_KEY,
   StudySession,
@@ -117,6 +119,10 @@ describe('the study session', () => {
       fromPage: 12,
       toPage: 40,
       note: '',
+      blockAt: 0,
+      blocks: 0,
+      breakEnd: null,
+      rang: false,
     };
     expect(autoNote(base)).toBe('Read DDIA, pp. 12–40');
     expect(autoNote({ ...base, toPage: 12 })).toBe('Read DDIA, p. 12');
@@ -228,6 +234,99 @@ describe('the study session', () => {
     expect(fixture.nativeElement.textContent).toContain('Timing');
     button('Drop it and time this')?.click();
     expect(TestBed.inject(StudySession).isOn('fluent')).toBe(true);
+  });
+
+  it('runs Pomodoro blocks: a break after 25 minutes, counted from when it ended', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    session.setMode('pomodoro');
+    expect(JSON.parse(localStorage.getItem(FOCUS_KEY) ?? '')).toEqual({
+      mode: 'pomodoro',
+      sound: true,
+    });
+    session.start(material('ddia'), 'read');
+    vi.setSystemTime(new Date('2027-01-10T09:10:00'));
+    vi.advanceTimersByTime(1000);
+    expect(session.focusLine()).toBe('Block 1 · 14:59 left');
+
+    // A background tab ticks late: the block still ends at 25 minutes.
+    vi.setSystemTime(new Date('2027-01-10T09:25:40'));
+    vi.advanceTimersByTime(1000);
+    expect(session.running()).toBe(false);
+    expect(session.onBreak()).toBe(true);
+    expect(session.elapsed()).toBe(25 * 60_000);
+    expect(session.focusLine()).toBe('Break · 4:19 left');
+
+    vi.setSystemTime(new Date('2027-01-10T09:30:05'));
+    vi.advanceTimersByTime(1000);
+    expect(session.breakOver()).toBe(true);
+    expect(session.current()?.rang).toBe(true);
+    // Time on a break isn't study time.
+    expect(session.elapsed()).toBe(25 * 60_000);
+
+    session.resume();
+    expect(session.onBreak()).toBe(false);
+    expect(session.current()).toMatchObject({
+      blocks: 1,
+      blockAt: 25 * 60_000,
+    });
+    expect(session.focusLine()).toBe('Block 2 · 25:00 left');
+    expect(breakMs('pomodoro', 4, 0)).toBe(15 * 60_000);
+    expect(breakMs('deep', 1, 0)).toBe(10 * 60_000);
+  });
+
+  it('takes a Flowtime break a fifth as long as the work, 1 to 15 minutes', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    session.setMode('flow');
+    session.start(material('ddia'), 'read');
+    vi.setSystemTime(new Date('2027-01-10T09:40:00'));
+    vi.advanceTimersByTime(1000);
+    expect(session.focusLine()).toBe('Block 1 · 40:01');
+    session.takeBreak();
+    expect(session.breakLeft()).toBe(8 * 60_000);
+    expect(breakMs('flow', 1, 2 * 60_000)).toBe(60_000);
+    expect(breakMs('free', 1, 3 * 3_600_000)).toBe(15 * 60_000);
+  });
+
+  it('asks what was recalled before logging, and keeps it with the cards written', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    const store = TestBed.inject(StudyStore);
+    const ddia = material('ddia');
+    session.start(ddia, 'read');
+    session.wrapUp();
+    expect(session.wrapping()).toBe(false);
+    vi.setSystemTime(new Date('2027-01-10T09:30:00'));
+    vi.advanceTimersByTime(1000);
+    session.wrapUp();
+    expect(session.wrapping()).toBe(true);
+    expect(
+      session.log({
+        recall: '  Replication: leader, followers, lag  ',
+        cards: [
+          { q: 'What is replication lag?', a: 'Followers behind the leader' },
+          { q: '   ', a: 'dropped' },
+        ],
+      }),
+    ).toBe(true);
+    expect(session.wrapping()).toBe(false);
+    expect(store.state().logs.at(-1)?.r).toBe(
+      'Replication: leader, followers, lag',
+    );
+    expect(store.state().cards).toEqual([
+      expect.objectContaining({
+        s: ddia.skills[0],
+        q: 'What is replication lag?',
+        m: 'ddia',
+        due: '2027-01-11',
+        n: 0,
+      }),
+    ]);
+    expect(store.toast()?.text).toContain('1 card to review from tomorrow');
   });
 
   it('ignores a stored session that is not one', () => {

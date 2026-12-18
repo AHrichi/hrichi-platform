@@ -77,6 +77,35 @@
       </st-fold-card>
 
       <st-fold-card
+        class="o1"
+        heading="Review"
+        key="today:review"
+        [summary]="review().summary"
+      >
+        @let r = review();
+        @if (r.due) {
+          <p class="st-small review-line">
+            <b class="st-num">{{ f.plural(r.due, 'card') }}</b> to recall today,
+            about {{ r.minutes }} min. Recalling before you read on is the
+            strongest way to make it stick.
+          </p>
+          <a ahButton size="sm" routerLink="/review">Review now</a>
+        } @else if (r.cards) {
+          <p class="st-small st-muted review-line">
+            Nothing due today.
+            @if (r.next; as n) {
+              Next, {{ f.isoWeekday(n.day) }}: {{ f.plural(n.count, 'card') }}.
+            }
+          </p>
+        } @else {
+          <p class="st-small st-muted review-line">
+            No cards yet. When you log a timed session, write what you remember
+            and a question or two: they come back here on a spaced schedule.
+          </p>
+        }
+      </st-fold-card>
+
+      <st-fold-card
         class="o3"
         heading="Log a study session"
         key="today:log-a-study-session"

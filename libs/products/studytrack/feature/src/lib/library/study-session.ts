@@ -11,8 +11,16 @@ import {
   isPage,
   type Material,
 } from '@ah/products/studytrack/domain';
-import { StudyActions } from '../state/study-actions';
+import { type DraftCard, StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
+import {
+  blockMs,
+  breakMs,
+  chime,
+  type FocusMode,
+  focusSpec,
+  isFocusMode,
+} from './focus';
 
 /** How a material is studied in the app. */
 export type StudyKind = 'read' | 'watch' | 'open';
@@ -34,7 +42,18 @@ export interface StudySessionState {
   readonly toPage: number | null;
   /** What the learner typed for the log, if anything. */
   readonly note: string;
+  /** Study time (ms) when the current focus block started. */
+  readonly blockAt: number;
+  /** Focus blocks finished in this session. */
+  readonly blocks: number;
+  /** When the current break ends; null while not on a break. */
+  readonly breakEnd: number | null;
+  /** Whether the end of the break was announced. */
+  readonly rang: boolean;
 }
+
+/** The focus mode and the chime: device choices, like the theme. */
+export const FOCUS_KEY = 'studytrack:focus';
 
 export const SESSION_KEY = 'studytrack:session';
 /** Closed longer than this, a running session is paused where it was last seen. */
@@ -107,6 +126,10 @@ function restore(raw: string | null, now: number): StudySessionState | null {
       fromPage: isPage(v.fromPage) ? v.fromPage : null,
       toPage: isPage(v.toPage) ? v.toPage : null,
       note: typeof v.note === 'string' ? v.note.slice(0, 500) : '',
+      blockAt: Math.min(Math.max(0, Number(v.blockAt) || 0), banked),
+      blocks: Math.max(0, Math.floor(Number(v.blocks) || 0)),
+      breakEnd: typeof v.breakEnd === 'number' ? v.breakEnd : null,
+      rang: v.rang === true,
     };
   } catch {
     return null;
@@ -142,6 +165,44 @@ export class StudySession {
   readonly shown = computed(() => clock(this.elapsed()));
   readonly hours = computed(() => hoursFor(this.elapsed()));
   readonly canLog = computed(() => this.elapsed() >= MIN_MS);
+
+  // Focus blocks and breaks (ADR-0038).
+  private readonly focusPrefs = this.readFocus();
+  readonly mode = signal<FocusMode>(this.focusPrefs.mode);
+  readonly sound = signal(this.focusPrefs.sound);
+  readonly spec = computed(() => focusSpec(this.mode()));
+  /** Study time in the current block. */
+  readonly inBlock = computed(() =>
+    Math.max(0, this.elapsed() - (this.current()?.blockAt ?? 0)),
+  );
+  /** Time left in the block, for a mode with fixed blocks. */
+  readonly blockLeft = computed(() => {
+    const len = blockMs(this.mode());
+    return len === null ? null : Math.max(0, len - this.inBlock());
+  });
+  readonly onBreak = computed(() => this.current()?.breakEnd != null);
+  readonly breakLeft = computed(() => {
+    const end = this.current()?.breakEnd;
+    return end == null ? 0 : Math.max(0, end - this.now());
+  });
+  readonly breakOver = computed(() => this.onBreak() && !this.breakLeft());
+  /** Where the focus rhythm stands, in a few words; '' in Free mode. */
+  readonly focusLine = computed(() => {
+    const s = this.current();
+    if (!s) return '';
+    if (this.onBreak()) {
+      return this.breakOver()
+        ? 'Break over'
+        : `Break · ${clock(this.breakLeft())} left`;
+    }
+    const left = this.blockLeft();
+    const block = `Block ${s.blocks + 1}`;
+    if (left !== null) return `${block} · ${clock(left)} left`;
+    return this.mode() === 'flow' ? `${block} · ${clock(this.inBlock())}` : '';
+  });
+
+  /** Log asked: the recall step is open (ADR-0038). */
+  readonly wrapping = signal(false);
   readonly note = computed(() => {
     const s = this.current();
     return s ? autoNote(s) : '';
@@ -155,6 +216,7 @@ export class StudySession {
       if (s?.since != null && Date.now() - s.seen > 30_000) {
         this.update({ seen: Date.now() });
       }
+      this.focusTick();
     }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
@@ -188,6 +250,10 @@ export class StudySession {
       fromPage: page ?? null,
       toPage: page ?? null,
       note: '',
+      blockAt: 0,
+      blocks: 0,
+      breakEnd: null,
+      rang: false,
     });
     // Opening something for the first time puts it in progress.
     if (!this.store.state().res[material.id]) {
@@ -204,12 +270,97 @@ export class StudySession {
     this.update({ banked: s.banked + now - s.since, since: null, seen: now });
   }
 
+  /** Resumes the timer; on a break, ends it and starts the next block. */
   resume(): void {
     const s = this.current();
     if (!s || s.since !== null) return;
     const now = Date.now();
     this.now.set(now);
-    this.update({ since: now, seen: now });
+    if (s.breakEnd !== null) {
+      this.update({
+        since: now,
+        seen: now,
+        breakEnd: null,
+        rang: false,
+        blockAt: this.elapsed(),
+      });
+      return;
+    }
+    // A block that ran out while the app was closed starts afresh.
+    const len = blockMs(this.mode());
+    const fresh = len !== null && this.inBlock() >= len;
+    this.update({
+      since: now,
+      seen: now,
+      ...(fresh ? { blockAt: this.elapsed() } : {}),
+    });
+  }
+
+  /** Stops for a break now: its length follows the mode and the work done. */
+  takeBreak(): void {
+    const s = this.current();
+    if (!s || s.breakEnd !== null) return;
+    const now = Date.now();
+    this.now.set(now);
+    const banked = s.since === null ? s.banked : s.banked + now - s.since;
+    const blocks = s.blocks + 1;
+    this.update({
+      banked,
+      since: null,
+      seen: now,
+      blocks,
+      breakEnd: now + breakMs(this.mode(), blocks, banked - s.blockAt),
+      rang: false,
+    });
+  }
+
+  /** Picks the focus mode; a block under way starts again from now. */
+  setMode(mode: FocusMode): void {
+    if (!isFocusMode(mode)) return;
+    this.mode.set(mode);
+    this.saveFocus();
+    const s = this.current();
+    if (s && s.breakEnd === null) this.update({ blockAt: this.elapsed() });
+  }
+
+  setSound(on: boolean): void {
+    this.sound.set(on);
+    this.saveFocus();
+  }
+
+  /**
+   * Each second: a fixed block that has run its length stops for a break,
+   * counted from the moment it ended (a background tab ticks late), and a
+   * break that is over says so once.
+   */
+  private focusTick(): void {
+    const s = this.current();
+    if (!s) return;
+    const len = blockMs(this.mode());
+    if (s.since !== null && len !== null && this.inBlock() >= len) {
+      const now = Date.now();
+      const banked = Math.min(MAX_MS, s.blockAt + len);
+      const ended = now - (this.elapsed() - banked);
+      const blocks = s.blocks + 1;
+      this.update({
+        banked,
+        since: null,
+        seen: now,
+        blocks,
+        breakEnd: ended + breakMs(this.mode(), blocks, len),
+        rang: false,
+      });
+      this.ring();
+      return;
+    }
+    if (s.breakEnd !== null && !s.rang && Date.now() >= s.breakEnd) {
+      this.update({ rang: true });
+      this.ring();
+    }
+  }
+
+  private ring(): void {
+    if (this.sound()) chime(this.view);
   }
 
   /** The reader reports the page it shows. */
@@ -224,10 +375,19 @@ export class StudySession {
   }
 
   /**
-   * Logs the session on its skill and ends it. False when it is under a
-   * minute; the store says why when it refuses.
+   * Log, from a button: opens the recall step first, where the learner
+   * writes what they remember before the session is logged (ADR-0038).
    */
-  log(): boolean {
+  wrapUp(): void {
+    if (this.canLog()) this.wrapping.set(true);
+  }
+
+  /**
+   * Logs the session on its skill and ends it, with what the learner
+   * recalled and the cards they wrote. False when it is under a minute;
+   * the store says why when it refuses.
+   */
+  log(extra: { recall?: string; cards?: readonly DraftCard[] } = {}): boolean {
     const s = this.current();
     if (!s || !this.canLog()) return false;
     this.now.set(Date.now());
@@ -237,14 +397,21 @@ export class StudySession {
       day: this.store.model().todayIso,
       note: s.note.trim() || autoNote(s),
       finishes: false,
+      recall: extra.recall,
+      cards: extra.cards,
+      material: s.id,
     });
-    if (logged) this.write(null);
+    if (logged) {
+      this.write(null);
+      this.wrapping.set(false);
+    }
     return logged;
   }
 
   /** Ends the session without logging it. */
   discard(): void {
     this.write(null);
+    this.wrapping.set(false);
   }
 
   private update(change: Partial<StudySessionState>): void {
@@ -262,6 +429,31 @@ export class StudySession {
       }
     } catch {
       // Storage refused: the session lasts as long as the page.
+    }
+  }
+
+  private readFocus(): { mode: FocusMode; sound: boolean } {
+    try {
+      const v = JSON.parse(
+        this.view?.localStorage.getItem(FOCUS_KEY) ?? '{}',
+      ) as Record<string, unknown>;
+      return {
+        mode: isFocusMode(v['mode']) ? v['mode'] : 'free',
+        sound: v['sound'] !== false,
+      };
+    } catch {
+      return { mode: 'free', sound: true };
+    }
+  }
+
+  private saveFocus(): void {
+    try {
+      this.view?.localStorage.setItem(
+        FOCUS_KEY,
+        JSON.stringify({ mode: this.mode(), sound: this.sound() }),
+      );
+    } catch {
+      // Storage refused: the choice lasts as long as the page.
     }
   }
 

@@ -11,6 +11,7 @@ import {
   weekOf,
 } from './dates';
 import { applicationTarget, jobOdds } from './jobs';
+import { type Card, newCard } from './review';
 import {
   FLUENT_CHAPTERS,
   FLUENT_CORE,
@@ -378,6 +379,15 @@ function fullState(): TrackState {
   });
   state.fp['1'] = '2026-12-08';
   state.hist['2026-12-08'] = '2027-08-20';
+  // The largest a recall and a card may be, in three-byte characters.
+  state.logs[1].r = '字'.repeat(1000);
+  state.cards.push({
+    ...(newCard(
+      { id: 'c1', skill: 2, q: '字'.repeat(300), a: '字'.repeat(1000) },
+      '2026-12-08',
+      5,
+    ) as Card),
+  });
   return state;
 }
 

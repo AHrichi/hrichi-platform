@@ -1,5 +1,6 @@
 import type { SyncAppSpec } from '@ah/shared/sync';
 import { isIsoDay } from './dates';
+import { normalizeCard } from './review';
 import {
   defaultSettings,
   type Habit,
@@ -32,8 +33,8 @@ export const STUDY_SYNC = {
     estimate: { maxBytes: 256 },
     /** By skill: the day it was marked done. */
     done: { maxBytes: 256 },
-    /** By id: one study session. */
-    log: { maxBytes: 2_048 },
+    /** By id: one study session, with what was recalled (ADR-0038). */
+    log: { maxBytes: 8_192 },
     /** By id: one to-do, with its day. */
     task: { maxBytes: 1_024 },
     /** By index: the day a milestone was ticked. */
@@ -52,6 +53,8 @@ export const STUDY_SYNC = {
     history: { maxBytes: 256 },
     /** By material id: the page its PDF is open at (ADR-0036). */
     place: { maxBytes: 128 },
+    /** By id: one review card and its schedule (ADR-0038). */
+    card: { maxBytes: 8_192 },
   },
 } as const satisfies SyncAppSpec;
 
@@ -134,6 +137,9 @@ export function studyParts(state: TrackState): StudyPart[] {
   each('chapter', state.fp, day);
   each('history', state.hist, (end) => ({ end }));
   each('place', state.pl, (p) => ({ p }));
+  for (const card of state.cards) {
+    parts.push({ kind: 'card', key: card.id, data: card });
+  }
   return parts;
 }
 
@@ -299,6 +305,15 @@ export function applyParts(
           data === undefined
             ? null
             : normalizeApplication({ ...(data as Loose), id: key }),
+        );
+        break;
+      case 'card':
+        next.cards = upsert(
+          next.cards,
+          key,
+          data === undefined
+            ? null
+            : normalizeCard({ ...(data as Loose), id: key }),
         );
         break;
       case 'my-material':

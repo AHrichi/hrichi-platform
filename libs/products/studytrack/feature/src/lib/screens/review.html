@@ -1,0 +1,262 @@
+<section class="st-view" aria-labelledby="review-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="review-title">Review</h2>
+      <p class="st-sub">{{ sub() }}</p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  <div class="layout">
+    <div class="col">
+      <div class="st-card" aria-live="polite">
+        @if (card(); as c) {
+          <div class="meta st-small">
+            <span class="st-tag">{{ f.skill(c.s) }}</span>
+            <span class="st-muted st-num"
+              >Card {{ reviewed() + 1 }} of
+              {{ reviewed() + queue().length }}</span
+            >
+          </div>
+          <p class="question" id="review-q">{{ c.q }}</p>
+          @if (source(); as from) {
+            <p class="st-small st-muted ask">From {{ from }}</p>
+          }
+
+          @if (!revealed()) {
+            <p class="st-small ask">
+              Answer it in your head, or out loud, before you look. Then say
+              whether you know it.
+            </p>
+            <div class="row">
+              <button
+                ahButton
+                type="button"
+                aria-keyshortcuts="K"
+                (click)="say(true)"
+              >
+                I know it
+              </button>
+              <button
+                ahButton="secondary"
+                type="button"
+                aria-keyshortcuts="N"
+                (click)="say(false)"
+              >
+                Not sure
+              </button>
+            </div>
+          } @else {
+            <div class="answer" tabindex="-1" aria-labelledby="review-a-label">
+              <span class="ah-visually-hidden" id="review-a-label">Answer</span>
+              {{ c.a || 'No answer written. Check it against your notes.' }}
+            </div>
+            <p class="st-small ask">How did you do?</p>
+            @if (intervals(); as next) {
+              <div class="grades" role="group" aria-label="Grade your answer">
+                @for (g of grades; track g) {
+                  <button
+                    type="button"
+                    [class.again]="g === 1"
+                    [attr.aria-keyshortcuts]="g"
+                    (click)="grade(g)"
+                  >
+                    {{ gradeNames[g] }}
+                    <small>{{ inDays(next[g]) }}</small>
+                  </button>
+                }
+              </div>
+            }
+          }
+          <p class="st-small st-muted keys">
+            Keys: K I know it, N not sure, then 1 to 4.
+          </p>
+        } @else if (stats().cards) {
+          <p class="st-empty">
+            @if (reviewed()) {
+              Done for today: {{ f.plural(reviewed(), 'card') }} reviewed.
+            } @else {
+              Nothing to review today.
+            }
+            @if (next(); as n) {
+              Next, {{ f.isoWeekday(n.day) }}: {{ f.plural(n.count, 'card') }}.
+            }
+          </p>
+        } @else {
+          <p class="st-empty">
+            No cards yet. They come from the questions you write when you log a
+            session, from each skill you mark done, and from each Fluent Python
+            chapter you tick. You can add one below too.
+          </p>
+        }
+      </div>
+
+      <st-fold-card
+        heading="Add a card"
+        key="review:add-a-card"
+        summary="Your own question"
+      >
+        <form class="st-form" (submit)="$event.preventDefault(); add()">
+          <label class="st-field st-wide" for="card-skill">
+            Skill
+            <st-skill-select
+              selectId="card-skill"
+              [value]="skillValue()"
+              (picked)="addSkill.set($event)"
+            />
+          </label>
+          <label class="st-field st-wide">
+            Question
+            <input
+              type="text"
+              [attr.maxlength]="questionMax"
+              placeholder="One idea, asked so you have to recall it"
+              [value]="addQ()"
+              (input)="addQ.set(value($event))"
+            />
+          </label>
+          <label class="st-field st-wide">
+            Answer
+            <textarea
+              rows="3"
+              [attr.maxlength]="answerMax"
+              [value]="addA()"
+              (input)="addA.set(value($event))"
+            ></textarea>
+          </label>
+          <div class="st-wide">
+            <button ahButton type="submit" [disabled]="!addQ().trim()">
+              Add the card
+            </button>
+          </div>
+        </form>
+      </st-fold-card>
+    </div>
+
+    <div class="col">
+      @let st = stats();
+      <div class="st-card">
+        <h3 class="card-title">How it's going</h3>
+        <dl class="stats">
+          <div>
+            <dt>Due today</dt>
+            <dd class="st-num">{{ st.due }}</dd>
+          </div>
+          <div>
+            <dt>Reviews done</dt>
+            <dd class="st-num">{{ st.reviews }}</dd>
+          </div>
+          <div>
+            <dt>Remembered</dt>
+            <dd class="st-num">
+              {{ st.remembered === null ? '—' : f.pct(st.remembered) }}
+            </dd>
+          </div>
+          <div>
+            <dt>Right when sure</dt>
+            <dd class="st-num">
+              {{ st.rightWhenSure === null ? '—' : f.pct(st.rightWhenSure) }}
+            </dd>
+          </div>
+        </dl>
+        <p class="st-small st-muted why">
+          Aim near 90% remembered: much higher and the reviews come too often,
+          much lower and they come too late. "Right when sure" is how well you
+          judge what you know. Feeling sure while the answer is in sight is
+          easy, so it's asked before you look.
+        </p>
+        <p class="st-small st-muted why">
+          Cards from your sessions come back tomorrow, then about 3 days later,
+          then a week or two, then a month and more, while you keep knowing
+          them. Due cards of different skills take turns.
+          <a class="st-link" routerLink="/learn">Learn</a> has the materials to
+          check against.
+        </p>
+      </div>
+
+      <st-fold-card
+        heading="All cards"
+        key="review:all-cards"
+        [summary]="f.plural(st.cards, 'card')"
+      >
+        @if (all().length) {
+          <ul class="list">
+            @for (c of all(); track c.id) {
+              <li>
+                @if (editing() === c.id) {
+                  <div class="edit">
+                    <label class="st-field">
+                      Question
+                      <input
+                        type="text"
+                        [attr.maxlength]="questionMax"
+                        [value]="editQ()"
+                        (input)="editQ.set(value($event))"
+                      />
+                    </label>
+                    <label class="st-field">
+                      Answer
+                      <textarea
+                        rows="3"
+                        [attr.maxlength]="answerMax"
+                        [value]="editA()"
+                        (input)="editA.set(value($event))"
+                      ></textarea>
+                    </label>
+                    <div class="row">
+                      <button
+                        ahButton
+                        size="sm"
+                        type="button"
+                        (click)="saveEdit(c.id)"
+                      >
+                        Save
+                      </button>
+                      <button
+                        ahButton="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="editing.set(null)"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="item">
+                    <span class="q st-small">{{ c.q }}</span>
+                    <button
+                      class="st-x"
+                      type="button"
+                      [attr.aria-label]="'Delete the card: ' + c.q"
+                      (click)="remove(c.id)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div class="st-small st-muted">
+                    {{ f.skill(c.s) }} · {{ dueIn(c) }}
+                    @if (c.n) {
+                      · reviewed {{ c.n }}×
+                    }
+                    ·
+                    <button
+                      class="st-link textlink"
+                      type="button"
+                      [attr.aria-label]="'Edit the card: ' + c.q"
+                      (click)="startEdit(c)"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="st-empty">No cards yet.</p>
+        }
+      </st-fold-card>
+    </div>
+  </div>
+</section>

@@ -203,6 +203,51 @@ describe('StudyStore and StudyActions', () => {
     expect(store.state().res['fluent']).toBeUndefined();
   });
 
+  it('leaves review cards for finished skills and chapters read, and takes back unreviewed ones', () => {
+    const { store, actions } = setup();
+    const ids = () => store.state().cards.map((c) => c.id);
+    actions.toggleDone(3);
+    expect(ids()).toEqual(['rv3']);
+    expect(store.state().cards[0].due).toBe(isoDay(store.today() + 1));
+    expect(store.toast()?.text).toContain('a review card is due tomorrow');
+    // Done twice (another device, a restore): still one card.
+    actions.toggleDone(3);
+    expect(ids()).toEqual([]);
+    actions.toggleDone(3);
+    actions.reviewCard('rv3', 3, true);
+    expect(store.state().cards[0]).toMatchObject({ n: 1, ok: 1, bad: 0 });
+    // Reviewed once, reopening the skill keeps the card.
+    actions.toggleDone(3);
+    expect(ids()).toEqual(['rv3']);
+
+    const first = FLUENT_CORE[0];
+    actions.setChapter(first.n, true);
+    expect(ids()).toContain(`fp${first.n}`);
+    actions.setChapter(first.n, false);
+    expect(ids()).not.toContain(`fp${first.n}`);
+  });
+
+  it('adds, edits and deletes cards, with undo for the deletion', () => {
+    const { store, actions } = setup();
+    expect(actions.addCard(1, '   ', 'x')).toBe(false);
+    expect(actions.addCard(1, 'What does __slots__ save?', 'Memory')).toBe(
+      true,
+    );
+    const id = store.state().cards[0].id;
+    expect(actions.editCard(id, '', 'x')).toBe(false);
+    expect(
+      actions.editCard(id, 'What does __slots__ do?', 'Fixed fields'),
+    ).toBe(true);
+    expect(store.state().cards[0]).toMatchObject({
+      q: 'What does __slots__ do?',
+      a: 'Fixed fields',
+    });
+    actions.deleteCard(id);
+    expect(store.state().cards).toEqual([]);
+    store.undo();
+    expect(store.state().cards.map((c) => c.id)).toEqual([id]);
+  });
+
   it('keeps one study day at least', () => {
     const { store, actions } = setup();
     for (const i of [1, 2, 3, 4])

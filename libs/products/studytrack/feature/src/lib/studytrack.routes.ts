@@ -6,11 +6,15 @@ import { JobsScreen } from './screens/jobs';
 import { LearnScreen } from './screens/learn';
 import { PlanScreen } from './screens/plan';
 import { ProgressScreen } from './screens/progress';
+import { ReviewScreen } from './screens/review';
 import { TodayScreen } from './screens/today';
 import { WeekScreen } from './screens/week';
 import { StudyShell } from './shell/study-shell';
 
-/** Study Track's six views inside its shell (ADR-0034), and the library's three. */
+/**
+ * Study Track's views inside its shell (ADR-0034): six, and Review
+ * (ADR-0038); and the library's three.
+ */
 export const STUDYTRACK_ROUTES: Route[] = [
   {
     path: '',
@@ -27,6 +31,12 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Progress · Study Track',
       },
       { path: 'jobs', component: JobsScreen, title: 'Jobs · Study Track' },
+      // Cards to recall, on a spaced schedule (ADR-0038).
+      {
+        path: 'review',
+        component: ReviewScreen,
+        title: 'Review · Study Track',
+      },
       // A book's PDF and a YouTube course, studied in the app (ADR-0036).
       { path: 'read/:id', component: ReadScreen, title: 'Read · Study Track' },
       {
