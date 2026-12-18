@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-17)
 
-**Working branch: `claude/gabes-3d-ux`** (no PR yet; main merged in).
+**Working branch: `claude/gabes-3d-ux`** (PR #97, open; main merged in).
 It stops things moving by accident (in 3D and on the flat plan a drag
 moves only what is already selected; anything else turns or pans the
 view), adds **undo and redo** to the 3D park and the field and house
@@ -167,7 +167,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Look-alikes, folding     | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
 | Paintball, park in 3D    | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
 | Houses, fields on plan   | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
-| 3D undo, turns, sizes    | On `claude/gabes-3d-ux`, no PR yet: select-then-drag, undo/redo, turns, door swing, building and gate sizes                                  |
+| 3D undo, turns, sizes    | On `claude/gabes-3d-ux`, PR #97 open: select-then-drag, undo/redo, turns, door swing, building and gate sizes                                |
 | Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -313,7 +313,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Undo, turns, sizes, no accidental moves (branch `claude/gabes-3d-ux`, no PR yet):** open a PR once the owner agrees and see it through CI. After the deploy, signed in on the live site with a finger on a real phone: on `/build/park-3d` drag round the view over a tower without moving it, tap the tower and then drag it; add a kitchen, turn it so its door faces the path, make it 5 m wide, then undo and redo; on `/build/plan` pan over a palm without moving it; on a house door use the two flip buttons and look at the door in 3D. Have the builder say whether the size bounds and defaults fit real buildings.
+**Undo, turns, sizes, no accidental moves (branch `claude/gabes-3d-ux`, PR #97 open):** see it through CI and merge it once the owner agrees. After the deploy, signed in on the live site with a finger on a real phone: on `/build/park-3d` drag round the view over a tower without moving it, tap the tower and then drag it; add a kitchen, turn it so its door faces the path, make it 5 m wide, then undo and redo; on `/build/plan` pan over a palm without moving it; on a house door use the two flip buttons and look at the door in 3D. Have the builder say whether the size bounds and defaults fit real buildings.
 
 - **Verified (2026-12-17):** domain 411 tests (element shape 6: default and bounded sizes, gate depth fixed, turning, turned outline and door point, door hinge and swing and their flips, no hinge on a window), feature 165 (edit history 7: undo and redo a move, undo deletes an added thing and a new change drops redo, one step for several saves, quick edits of one field merged, no empty step, the keys, typing in a field left alone; copy parity in fr and ar), lint, ops build, stylelint, format, zoneless. Demo build at 4317: on the 3D park a toilet from the tray is selected with turn and size controls; a quarter turn and a 4.2 m width, then undo twice, bring back 2.6 m and 0°, and redo does them again with "Rétabli : WC-01 redimensionné."; on the flat plan a real mouse drag starting on the unselected toilet panned the map and left the toilet where it was, a click selected it, and its sheet turns it (90° → 270° with the about-turn) and shows its size, its outline drawn 6 m long and turned; in the two-room house the door's hinge and swing flip, undo and redo step through them, and in 3D the door stands ajar out of the selected wall. Phone 375 px in Arabic on the 3D park: right to left, no sideways scroll, undo bar and size fields fit. axe on the 3D park, the house designer and the plan with the toilet's sheet open: nothing new (the demo banner's `region`; on the plan, the zip line's and north button's `label-content-name-mismatch` are older).
 - **Not verified:** dragging a selected thing in the 3D view in the browser (the pane's synthetic drags don't reach the canvas's pointer capture; the rule is a two-line check in `onDown`); select-then-drag with a finger on a real touch screen; a door's swing seen from inside a room; the size bounds by a builder; the French and Arabic by fluent readers. The flat plan has no undo bar of its own yet (its delete keeps its older single undo). The demo browser's WC-01 sits inside PB-01 in that browser's local data only.
