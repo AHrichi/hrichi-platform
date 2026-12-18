@@ -29,7 +29,7 @@ const CABLE = 190;
     @let d = i18n.t().calc.diagram;
     <svg
       viewBox="0 0 420 240"
-      role="img"
+      role="group"
       [attr.aria-label]="
         d.anchor(
           i18n.n(length(), 2),

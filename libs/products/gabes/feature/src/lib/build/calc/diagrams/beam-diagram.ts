@@ -29,7 +29,7 @@ const BEAM_Y = 110;
     @let d = i18n.t().calc.diagram;
     <svg
       viewBox="0 0 420 220"
-      role="img"
+      role="group"
       [attr.aria-label]="
         d.beam(i18n.n(span(), 2), i18n.n(width(), 0), i18n.n(depth(), 0))
       "
