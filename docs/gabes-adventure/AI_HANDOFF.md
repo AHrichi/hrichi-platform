@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-18)
 
-**Working branch `claude/gabes-3d-data`** (from main `06e855f3`, pushed, no PR yet): the
+**Main after PR #101** (merged 2026-12-18, `c7de671f`; next work: branch from main): the
 **3D park drawn from what was recorded** (each palm's height, girth, lean and
 direction, crown and fixing height; sizes and turns for towers, platforms,
 stairs, ladders and poles; what is only planned see-through; palm
@@ -182,7 +182,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
 | 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
 | Plan undo and redo         | Done: the flat plan's changes are undo steps; arrows over the map; merged 2026-12-18 (PR #99)                                                |
-| 3D data, kept undo, anchor | Branch `claude/gabes-3d-data`, pushed, no PR: 3D from recorded palm and element data, undo kept after a reload, ground anchor calculator     |
+| 3D data, kept undo, anchor | Done: merged 2026-12-18 (PR #101): 3D from recorded palm and element data, undo kept after a reload, ground anchor calculator                |
 | Error tracking (24)        | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)      | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6)   | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -328,7 +328,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**3D from recorded data, undo kept, ground anchors (branch `claude/gabes-3d-data`, not merged):** open the PR when the owner asks, read `gh pr checks` once, merge. Then, signed in on a real phone: on `/build/park-3d` give a palm a lean and direction and see it lean that way; set a tower to 6 m and see its lines rise; reload and undo. Have an engineer read the ground anchor calculator (what it leaves out is said on the page) and the new how-to, and the owner approve the how-to per language.
+**3D from recorded data, undo kept, ground anchors (merged, PR #101, `c7de671f`):** after the deploy, signed in on a real phone: on `/build/park-3d` give a palm a lean and direction and see it lean that way; set a tower to 6 m and see its lines rise; reload and undo. Have an engineer read the ground anchor calculator (what it leaves out is said on the page) and the new how-to, and the owner approve the how-to per language.
 
 - **Verified (2026-12-18):** domain 422 tests (park model 6 new: palm lean and fixing height, platform on a leaning trunk, sizes for towers, stairs and ladders, planned items; ground anchor 3: lift and drag, weight, buried block needs the soil's weight, a straight pull up), feature 172 (edit history 11: kept after a reload, refused when changed since and the older steps on the same thing dropped, a week's limit, storage full; 3D shapes 3: lean direction, tower size, see-through), lint (no new warnings), ops demo build, stylelint, format, zoneless. Demo build at 4317: on the 3D park, palm P-01 given 12 m, 6° towards 90° and a dead crown from the side panel; after a reload, two undos took off the crown and the direction; after changing P-01's height on its own page, undo in 3D said it was changed since and saved nothing; T-01 set to 7 m showed "Plateforme à 7 m". A wall added in the PB-01 field designer was undone after a reload. Ground anchor tab: 20 kN at 30°, 1.2 × 1 × 0.8 m block at 24 kN/m³, μ 0.5, factor 1.5 gave lift 10 kN, drag 17.3 kN, 2.3 against lifting, 0.38 against sliding, "not 1.5: about 2.58 m³", all as by hand; the cable end moves with the arrow keys. Phone 375 px in Arabic: the calculator, 3D page and plan right to left with no sideways scroll. axe: all 9 calculator tabs clean (after making the handle diagrams groups), the 3D park with a palm, tower and house selected clean, the plan clean.
 - **Not verified:** the lean and crown seen closely in the 3D view (the demo palm is small in the browser pane; the direction is unit-tested); dragging the anchor diagram's cable end with a finger; the "From the cable" buttons with a saved cable calculation (none in the demo); undo kept on the flat plan after a reload in the browser (same `EditHistory` as the 3D page, unit-tested); a phone with storage full; the calculator by an engineer; the French and Arabic by fluent readers.
