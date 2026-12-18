@@ -101,6 +101,11 @@ export const WALL_MATERIALS: readonly WallMaterial[] = [
 ];
 
 /** A hole in a wall: a door, a window or a slot. */
+/** Which end of a doorway the door hangs from: towards the wall's start or end. */
+export type DoorHinge = 'start' | 'end';
+/** Which face of the wall the door opens to. */
+export type DoorSwing = 'front' | 'back';
+
 export interface Opening {
   readonly widthM: number;
   readonly heightM: number;
@@ -108,6 +113,21 @@ export interface Opening {
   readonly sillM: number;
   /** Its centre's distance from the wall's centre, along the wall. */
   readonly offsetM: number;
+  /** A door's hinge side and the face it opens to; doors only. */
+  readonly hinge?: DoorHinge;
+  readonly swing?: DoorSwing;
+}
+
+/** A doorway: an opening from the floor. */
+export function isDoorway(o: Pick<Opening, 'sillM'>): boolean {
+  return o.sillM < 0.05;
+}
+
+/** The other hinge side, or the other face: what a "flip" does. */
+export function flipDoor(o: Opening, what: 'hinge' | 'swing'): Opening {
+  return what === 'hinge'
+    ? { ...o, hinge: o.hinge === 'end' ? 'start' : 'end' }
+    : { ...o, swing: o.swing === 'back' ? 'front' : 'back' };
 }
 
 export type Team = 'a' | 'b';
@@ -441,7 +461,15 @@ export function fitOpening(
   );
   const reach = Math.max(0, wall.lengthM / 2 - rim - widthM / 2);
   const offsetM = round2(clamp(finite(o.offsetM, 0), -reach, reach));
-  return { widthM, heightM, sillM, offsetM };
+  if (!isDoorway({ sillM })) return { widthM, heightM, sillM, offsetM };
+  return {
+    widthM,
+    heightM,
+    sillM,
+    offsetM,
+    hinge: o.hinge === 'end' ? 'end' : 'start',
+    swing: o.swing === 'front' ? 'front' : 'back',
+  };
 }
 
 /** A piece with its sizes in bounds and its openings inside it. */

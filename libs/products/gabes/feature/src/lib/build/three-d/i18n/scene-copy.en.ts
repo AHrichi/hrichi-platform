@@ -15,7 +15,7 @@ import type {
 export const SCENE_EN = {
   view: {
     label: '3D view',
-    help: 'Drag an empty spot to turn the view, drag a piece to move it, pinch or scroll to zoom, two fingers or the right button to slide.',
+    help: 'Tap a piece to select it, then drag it to move it. Dragging anywhere else turns the view, so looking round never moves things. Pinch or scroll to zoom, two fingers or the right button to slide.',
     loading: 'Opening the 3D view…',
     off: 'This device can’t show 3D (WebGL 2 is off or missing). Everything can still be done from the lists on this page.',
     failed:
@@ -29,9 +29,16 @@ export const SCENE_EN = {
     turnLeft: 'Turn the view left',
     turnRight: 'Turn the view right',
     views: 'View',
-    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it.',
+    keys: 'Keys on the 3D view: arrows turn it (with a piece selected, they move the piece), + and − zoom, R turns the piece, Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes.',
     tray: 'Drag onto the 3D view, or tap to add it in the middle of the view.',
     dragging: (name: string) => `Drop ${name} on the ground`,
+    history: 'Undo and redo',
+    undo: 'Undo',
+    redo: 'Redo',
+    undoWhat: (what: string) => `Undo: ${what}`,
+    redoWhat: (what: string) => `Redo: ${what}`,
+    undone: (what: string) => (what ? `Undone: ${what}` : 'Undone.'),
+    redone: (what: string) => (what ? `Redone: ${what}` : 'Redone.'),
   },
   park: {
     title: 'The park in 3D',
@@ -64,8 +71,11 @@ export const SCENE_EN = {
     remove: 'Delete',
     removed: (code: string) => `${code} deleted.`,
     handedOver: 'Handed over: it can’t be deleted here.',
-    undo: 'Undo',
-    turnField: 'Turn it 15°',
+    turned: (code: string) => `${code} turned.`,
+    resized: (code: string) => `${code} resized.`,
+    facing: (deg: string) => `Turn: ${deg}°`,
+    size: 'Size',
+    depth: 'Depth',
     fixed: 'It moves with what it hangs on: move that instead.',
     empty:
       'Nothing on the plan yet. Drag a palm, a tower or a paintball field onto the ground to start.',
@@ -192,6 +202,16 @@ export const SCENE_EN = {
     turnLeft: 'Turn 15° left',
     turnRight: 'Turn 15° right',
     quarter: 'Quarter turn',
+    aboutTurn: 'Turn it round',
+    door: {
+      label: 'Door',
+      hingeStart: 'Hinged at the near end',
+      hingeEnd: 'Hinged at the far end',
+      opensFront: 'opens to the front',
+      opensBack: 'opens to the back',
+      flipHinge: 'Hinge on the other side',
+      flipSwing: 'Open the other way',
+    },
     move: 'Move 10 cm',
     moves: {
       left: 'Move left',

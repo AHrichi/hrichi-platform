@@ -30,7 +30,9 @@ import {
   type FieldPiece,
   type FieldStyle,
   fitOpening,
+  flipDoor,
   freeEnds,
+  isDoorway,
   isWall,
   type LayoutUse,
   layoutOf,
@@ -76,6 +78,8 @@ import { BuildStore } from '../build-store';
 import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { DragPreview, SceneContent } from '../three-d/park-scene';
 import { SceneI18n } from '../three-d/scene-i18n';
+import { UndoBar } from '../three-d/undo-bar';
+import { typingIn, undoKey } from '../shared/edit-history';
 import { type SceneKey, SceneView } from '../three-d/scene-view';
 import { PIECE_ICONS, STRUCTURE_ICONS } from './piece-icons';
 
@@ -114,7 +118,9 @@ const TEAM_KINDS: ReadonlySet<PieceKind> = new Set<PieceKind>([
     DropTray,
     RouterLink,
     SceneView,
+    UndoBar,
   ],
+  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './field-editor.html',
   styleUrls: ['../build.scss', './paintball.scss'],
@@ -176,8 +182,11 @@ export class FieldEditor {
   protected readonly saving = signal(false);
   private loadedId = '';
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Layouts to go back to, and (after an undo) forward to again. */
   private history: PaintballField[] = [];
+  private future: PaintballField[] = [];
   protected readonly canUndo = signal(false);
+  protected readonly canRedo = signal(false);
 
   protected readonly tab = signal<Tab>('piece');
   protected readonly selectedId = signal<string | null>(null);
@@ -338,7 +347,9 @@ export class FieldEditor {
         if (this.loadedId !== e.id) {
           this.selectedId.set(null);
           this.history = [];
+          this.future = [];
           this.canUndo.set(false);
+          this.canRedo.set(false);
         }
         this.loadedId = e.id;
         this.draft.set(layoutOf(e));
@@ -362,7 +373,9 @@ export class FieldEditor {
     const before = this.draft();
     if (remember && before) {
       this.history = [...this.history.slice(-(UNDO_DEPTH - 1)), before];
+      this.future = [];
       this.canUndo.set(true);
+      this.canRedo.set(false);
     }
     this.draft.set(next);
     this.later();
@@ -390,13 +403,39 @@ export class FieldEditor {
 
   protected undo(): void {
     const last = this.history.at(-1);
-    if (!last) return;
+    const now = this.draft();
+    if (!last || !now || !this.canEdit()) return;
     this.history = this.history.slice(0, -1);
+    this.future = [...this.future, now];
+    this.stepTo(last, this.si.s().view.undone(''));
+  }
+
+  protected redo(): void {
+    const next = this.future.at(-1);
+    const now = this.draft();
+    if (!next || !now || !this.canEdit()) return;
+    this.future = this.future.slice(0, -1);
+    this.history = [...this.history, now];
+    this.stepTo(next, this.si.s().view.redone(''));
+  }
+
+  private stepTo(field: PaintballField, said: string): void {
     this.canUndo.set(this.history.length > 0);
-    this.change(last, false);
-    if (!last.pieces.some((p) => p.id === this.selectedId())) {
+    this.canRedo.set(this.future.length > 0);
+    this.change(field, false);
+    this.message.set(said.trim());
+    if (!field.pieces.some((p) => p.id === this.selectedId())) {
       this.selectedId.set(null);
     }
+  }
+
+  /** Ctrl+Z and Ctrl+Y (⌘ on a Mac), outside a text field. */
+  protected onKey(ev: KeyboardEvent): void {
+    const k = undoKey(ev);
+    if (!k || typingIn(ev.target) || !this.canEdit()) return;
+    ev.preventDefault();
+    if (k === 'undo') this.undo();
+    else this.redo();
   }
 
   protected setName(value: string): void {
@@ -584,6 +623,19 @@ export class FieldEditor {
     );
     this.change(updatePiece(d, { ...s, openings }));
   }
+
+  /** Hangs a door from its other side, or makes it open the other way. */
+  protected flipOpening(index: number, what: 'hinge' | 'swing'): void {
+    const d = this.draft();
+    const s = this.selected();
+    if (!d || !s || !s.openings[index]) return;
+    const openings = s.openings.map((o, i) =>
+      i === index ? flipDoor(o, what) : o,
+    );
+    this.change(updatePiece(d, { ...s, openings }));
+  }
+
+  protected readonly isDoorway = isDoorway;
 
   protected addOpening(): void {
     const d = this.draft();

@@ -32,10 +32,15 @@
           {{ s.park.stopConnecting }}
         </button>
       }
-      @if (canUndo()) {
-        <button type="button" class="text-button" (click)="undo()">
-          {{ s.park.undo }}
-        </button>
+      @if (store.canManage()) {
+        <ga-undo-bar
+          [canUndo]="history.canUndo()"
+          [canRedo]="history.canRedo()"
+          [undoLabel]="history.undoLabel()"
+          [redoLabel]="history.redoLabel()"
+          (undo)="undo()"
+          (redo)="redo()"
+        />
       }
     </div>
     @if (store.canManage()) {
@@ -84,20 +89,74 @@
                 {{ s.park.connect }}
               </button>
             }
-            @if (item.type === 'field') {
-              <button
-                ahButton="secondary"
-                type="button"
-                (click)="turnField(15)"
-              >
-                {{ s.park.turnField }}
-              </button>
-            }
             <button ahButton="ghost" type="button" (click)="remove()">
               {{ s.park.remove }}
             </button>
           }
         </div>
+        @if (turnable()) {
+          <h3>{{ s.park.facing(i18n.n(facing(), 0)) }}</h3>
+          <div class="moves" role="group" [attr.aria-label]="s.pb.turn">
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.turnLeft"
+              [title]="s.pb.turnLeft"
+              (click)="turn(15)"
+            >
+              ⟲
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="s.pb.turnRight"
+              [title]="s.pb.turnRight"
+              (click)="turn(-15)"
+            >
+              ⟳
+            </button>
+            <button type="button" class="text-button" (click)="turn(90)">
+              {{ s.pb.quarter }}
+            </button>
+            <button type="button" class="text-button" (click)="turn(180)">
+              {{ s.pb.aboutTurn }}
+            </button>
+          </div>
+        }
+        @if (size(); as z) {
+          <fieldset class="numbers" [disabled]="!store.canManage()">
+            <legend>{{ s.park.size }}</legend>
+            <ah-number-field
+              [label]="s.pb.width"
+              [unit]="s.pb.m"
+              [min]="sizeLimits.widthM.min"
+              [max]="sizeLimits.widthM.max"
+              [step]="0.1"
+              [value]="z.widthM"
+              (valueChange)="setSize('widthM', $event)"
+            />
+            @if (!gate()) {
+              <ah-number-field
+                [label]="s.park.depth"
+                [unit]="s.pb.m"
+                [min]="sizeLimits.depthM.min"
+                [max]="sizeLimits.depthM.max"
+                [step]="0.1"
+                [value]="z.depthM"
+                (valueChange)="setSize('depthM', $event)"
+              />
+            }
+            <ah-number-field
+              [label]="s.pb.height"
+              [unit]="s.pb.m"
+              [min]="sizeLimits.heightM.min"
+              [max]="sizeLimits.heightM.max"
+              [step]="0.1"
+              [value]="z.heightM"
+              (valueChange)="setSize('heightM', $event)"
+            />
+          </fieldset>
+        }
         @if (movable(item.id)) {
           <div class="moves" role="group" [attr.aria-label]="s.pb.move">
             <button

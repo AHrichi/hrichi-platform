@@ -14,8 +14,17 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   blankPalm,
+  canTurn,
   connectLine,
   deleteElement,
+  frontOf,
+  GATE_KINDS,
+  resizeElement,
+  shapeOutline,
+  SIZE_LIMITS,
+  sizeOf,
+  turnElement,
+  turnOf,
   freeSpot,
   nudge,
   type CourseElement,
@@ -78,7 +87,7 @@ import {
   layoutOf,
 } from '@ah/products/gabes/domain/scene';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
-import { AhButton } from '@ah/ui';
+import { AhButton, AhNumberField } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore, type PalmDeletion } from '../build-store';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
@@ -162,6 +171,12 @@ interface Move {
   readonly startX: number;
   readonly startY: number;
   readonly moved: boolean;
+  /**
+   * It was selected when pressed, so a drag moves it. A drag that starts
+   * on anything else pans the map instead: looking round never moves
+   * things by accident.
+   */
+  readonly armed: boolean;
 }
 
 /** Games that run from one point to another. */
@@ -189,7 +204,7 @@ const MARGIN_M = 6;
  */
 @Component({
   selector: 'ga-plan-screen',
-  imports: [AhButton, KindIcon, RouterLink, SightingTool],
+  imports: [AhButton, AhNumberField, KindIcon, RouterLink, SightingTool],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-screen.html',
   styleUrls: ['../build.scss', './plan-screen.scss'],
@@ -503,6 +518,9 @@ export class PlanScreen {
           line,
           length: line ? pathLength(path.points) : null,
           spot,
+          // A building or gate drawn to its size, turned; its door marked.
+          outline: line ? null : shapeOutline(e, spot),
+          front: line ? null : frontOf(e, spot),
         },
       ];
     });
@@ -1198,6 +1216,7 @@ export class PlanScreen {
       startX: event.clientX,
       startY: event.clientY,
       moved: false,
+      armed: this.isSelected(ref) && this.store.canManage(),
     });
   }
 
@@ -1228,7 +1247,19 @@ export class PlanScreen {
         m.moved ||
         Math.hypot(event.clientX - m.startX, event.clientY - m.startY) >=
           TAP_PX;
-      if (!far || Number.isNaN(m.from.x)) return;
+      if (!far) return;
+      if (!m.armed || Number.isNaN(m.from.x)) {
+        // Not selected (or a line, tapped not dragged): the drag pans.
+        this.move.set(null);
+        this.pointers.set(event.pointerId, { x: m.startX, y: m.startY });
+        this.startGesture();
+        this.pointers.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+        this.applyGesture();
+        return;
+      }
       const at = this.toPlan(event.clientX, event.clientY);
       if (at) this.move.set({ ...m, at, moved: true });
       return;
@@ -1597,6 +1628,7 @@ export class PlanScreen {
         startX: 0,
         startY: 0,
         moved: true,
+        armed: true,
       },
       false,
     );
@@ -1724,6 +1756,35 @@ export class PlanScreen {
 
   protected async removeLastPalm(e: CourseElement): Promise<void> {
     await this.store.record('element.saved', dropLastEnd(e));
+  }
+
+  protected readonly turnOf = turnOf;
+  protected readonly sizeOf = sizeOf;
+  protected readonly sizeLimits = SIZE_LIMITS;
+  protected isGate(e: CourseElement): boolean {
+    return GATE_KINDS.has(e.kind);
+  }
+
+  /** Standing on its own, a game or site thing can be turned to face its path. */
+  protected turnable(e: CourseElement): boolean {
+    return this.store.canManage() && canTurn(e) && !LAYOUT_KINDS.has(e.kind);
+  }
+
+  protected async turnSelected(by: number): Promise<void> {
+    const e = this.selectedGame()?.element;
+    if (!e || !this.turnable(e)) return;
+    await this.store.record('element.saved', turnElement(e, by));
+  }
+
+  protected async resizeSelected(
+    key: 'widthM' | 'depthM' | 'heightM',
+    value: number | null,
+  ): Promise<void> {
+    const e = this.selectedGame()?.element;
+    if (!e || value === null || !this.store.canManage()) return;
+    const next = resizeElement(e, { [key]: value });
+    if (JSON.stringify(next.size) === JSON.stringify(sizeOf(e))) return;
+    await this.store.record('element.saved', next);
   }
 
   protected async unplace(): Promise<void> {

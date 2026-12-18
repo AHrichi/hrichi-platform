@@ -10,17 +10,26 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   blankPalm,
+  canTurn,
   connectLine,
   type CourseElement,
   deleteElement,
   type ElementKind,
   freeSpot,
   GAME_KINDS,
+  GATE_KINDS,
   LINE_KINDS,
   nextPalmCode,
+  palmUsers,
   type PlanPoint,
+  resizeElement,
   roundPoint,
   SITE_KINDS,
+  SIZE_LIMITS,
+  sizeOf,
+  turnElement,
+  turnOf,
+  withoutPalm,
 } from '@ah/products/gabes/domain';
 import { defaultWall } from '@ah/products/gabes/domain/howto';
 import {
@@ -31,6 +40,7 @@ import {
   HOUSE_TEMPLATES,
   type HouseTemplateId,
   houseFromTemplate,
+  LAYOUT_KINDS,
   layoutOf,
   moveElementTo,
   newHouse,
@@ -39,9 +49,16 @@ import {
   type ParkItem,
   parkModel,
 } from '@ah/products/gabes/domain/scene';
-import { AhButton, AhFoldSection } from '@ah/ui';
+import { AhButton, AhFoldSection, AhNumberField } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
-import { BuildStore, type PalmDeletion } from '../build-store';
+import { BuildStore } from '../build-store';
+import {
+  EditHistory,
+  historyStoreOf,
+  typingIn,
+  undoKey,
+} from '../shared/edit-history';
+import { UndoBar } from '../three-d/undo-bar';
 import { KIND_ICONS, PALM_ICON } from '../shared/kind-icon';
 import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { SceneContent } from '../three-d/park-scene';
@@ -49,11 +66,6 @@ import { SceneI18n } from '../three-d/scene-i18n';
 import { type SceneKey, SceneView } from '../three-d/scene-view';
 
 const NUDGE_M = 0.5;
-
-/** What the last delete took, to put back. */
-type Removed =
-  | { readonly type: 'palm'; readonly d: PalmDeletion }
-  | { readonly type: 'elements'; readonly before: readonly CourseElement[] };
 
 /**
  * The whole park in 3D (ADR-0037, 3D addendum): every palm, game,
@@ -65,7 +77,16 @@ type Removed =
  */
 @Component({
   selector: 'ga-park-3d-screen',
-  imports: [AhButton, AhFoldSection, DropTray, RouterLink, SceneView],
+  imports: [
+    AhButton,
+    AhFoldSection,
+    AhNumberField,
+    DropTray,
+    RouterLink,
+    SceneView,
+    UndoBar,
+  ],
+  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './park-3d-screen.html',
   styleUrls: ['../build.scss', '../paintball/paintball.scss'],
@@ -80,8 +101,8 @@ export class Park3dScreen {
   /** A line waiting for the palm or tower it goes to. */
   protected readonly connecting = signal<string | null>(null);
   protected readonly message = signal('');
-  private removed: Removed | null = null;
-  protected readonly canUndo = signal(false);
+  /** Undo and redo for everything this page changes. */
+  protected readonly history = new EditHistory(historyStoreOf(this.store));
 
   protected readonly model = computed(() => {
     const signed = new Set(
@@ -106,6 +127,27 @@ export class Park3dScreen {
     const id = this.selectedId();
     return id ? (this.store.state().elements.get(id) ?? null) : null;
   });
+  /** What the selected element can do: turn, and be sized. */
+  protected readonly turnable = computed(() => {
+    const e = this.selectedElement();
+    return (
+      !!e && this.store.canManage() && (LAYOUT_KINDS.has(e.kind) || canTurn(e))
+    );
+  });
+  protected readonly size = computed(() => {
+    const e = this.selectedElement();
+    return e ? sizeOf(e) : null;
+  });
+  protected readonly gate = computed(() => {
+    const e = this.selectedElement();
+    return !!e && GATE_KINDS.has(e.kind);
+  });
+  protected readonly facing = computed(() => {
+    const e = this.selectedElement();
+    if (!e) return 0;
+    return LAYOUT_KINDS.has(e.kind) ? layoutOf(e).turnDeg : turnOf(e);
+  });
+  protected readonly sizeLimits = SIZE_LIMITS;
   protected readonly unplaced = computed(() =>
     this.store.palms().filter((p) => !p.at),
   );
@@ -236,7 +278,7 @@ export class Park3dScreen {
         : blankPalm(crypto.randomUUID(), nextPalmCode(this.store.palms()), {
             at: spot,
           });
-      await this.store.record('palm.saved', palm);
+      await this.history.track(s.added(palm.code), (save) => save.palm(palm));
       this.selectedId.set(palm.id);
       this.message.set(s.added(palm.code) + this.shifted(at, spot));
       return;
@@ -262,7 +304,8 @@ export class Park3dScreen {
       const f = layoutOf(e);
       const gap = Math.max(f.widthM, f.lengthM) / 2 + f.bufferM;
       const spot = freeSpot(at, this.taken(), gap);
-      await this.store.record('element.saved', { ...e, at: roundPoint(spot) });
+      const placed = { ...e, at: roundPoint(spot) };
+      await this.history.track(s.added(e.code), (save) => save.element(placed));
       this.selectedId.set(e.id);
       this.message.set(s.added(e.code) + this.shifted(at, spot));
       return;
@@ -284,7 +327,7 @@ export class Park3dScreen {
       this.store.elements(),
       extra,
     );
-    await this.store.record('element.saved', e);
+    await this.history.track(s.added(e.code), (save) => save.element(e));
     this.selectedId.set(e.id);
     const placed = e.at;
     this.message.set(
@@ -333,7 +376,9 @@ export class Park3dScreen {
     const next = connectLine(line, target);
     this.connecting.set(null);
     if (!next) return;
-    await this.store.record('element.saved', next);
+    await this.history.track(s.connected(line.code, item.code), (save) =>
+      save.element(next),
+    );
     this.selectedId.set(line.id);
     this.message.set(s.connected(line.code, item.code));
   }
@@ -342,13 +387,17 @@ export class Park3dScreen {
     const s = this.si.s().park;
     const palm = this.store.state().palms.get(ev.id);
     if (palm) {
-      await this.store.record('palm.saved', { ...palm, at: roundPoint(ev.at) });
+      await this.history.track(s.moved(palm.code), (save) =>
+        save.palm({ ...palm, at: roundPoint(ev.at) }),
+      );
       this.message.set(s.moved(palm.code));
       return;
     }
     const e = this.store.state().elements.get(ev.id);
     if (!e) return;
-    await this.store.record('element.saved', moveElementTo(e, ev.at));
+    await this.history.track(s.moved(e.code), (save) =>
+      save.element(moveElementTo(e, ev.at)),
+    );
     this.selectedId.set(e.id);
     this.message.set(s.moved(e.code));
   }
@@ -361,7 +410,7 @@ export class Park3dScreen {
       return;
     }
     if (key === 'turn') {
-      void this.turnField(15);
+      void this.turn(15);
       return;
     }
     if (!this.movable(id)) {
@@ -387,15 +436,39 @@ export class Park3dScreen {
     await this.dropped({ id, at: { x: from.x + d.x, y: from.y + d.y } });
   }
 
-  protected async turnField(by: number): Promise<void> {
+  /** Turns the selected element (a field or house turns its layout). */
+  protected async turn(by: number): Promise<void> {
     const e = this.selectedElement();
-    if (!e || !this.store.canManage()) return;
-    if (e.kind !== 'paintball-field' && e.kind !== 'house') return;
-    const f = layoutOf(e);
-    await this.store.record('element.saved', {
-      ...e,
-      field: normalizeField({ ...f, turnDeg: f.turnDeg + by }),
-    });
+    if (!e || !this.turnable()) return;
+    const s = this.si.s().park;
+    const next = LAYOUT_KINDS.has(e.kind)
+      ? (() => {
+          const f = layoutOf(e);
+          return {
+            ...e,
+            field: normalizeField({ ...f, turnDeg: f.turnDeg + by }),
+          };
+        })()
+      : turnElement(e, by);
+    await this.history.track(s.turned(e.code), (save) => save.element(next));
+    this.message.set(s.turned(e.code));
+  }
+
+  /** Sets the selected building's or gate's size. */
+  protected async setSize(
+    key: 'widthM' | 'depthM' | 'heightM',
+    value: number | null,
+  ): Promise<void> {
+    const e = this.selectedElement();
+    if (!e || value === null || !this.store.canManage()) return;
+    const next = resizeElement(e, { [key]: value });
+    if (JSON.stringify(next.size) === JSON.stringify(sizeOf(e))) return;
+    const s = this.si.s().park;
+    await this.history.track(
+      s.resized(e.code),
+      (save) => save.element(next),
+      `size:${e.id}:${key}`,
+    );
   }
 
   protected startConnect(): void {
@@ -409,15 +482,18 @@ export class Park3dScreen {
     const id = this.selectedId();
     if (!id || !this.store.canManage()) return;
     const s = this.si.s().park;
+    const at = new Date().toISOString();
     const palm = this.store.state().palms.get(id);
     if (palm) {
-      const d = await this.store.deletePalm(palm);
-      if (!d) {
+      const users = palmUsers(palm, this.store.state().elements.values());
+      if (users.some((e) => e.stage === 'handed-over')) {
         this.message.set(s.handedOver);
         return;
       }
-      this.removed = { type: 'palm', d };
-      this.canUndo.set(true);
+      await this.history.track(s.removed(palm.code), async (save) => {
+        for (const e of users) await save.element(withoutPalm(e, palm.id));
+        await save.palm({ ...palm, deletedAt: at });
+      });
       this.selectedId.set(null);
       this.message.set(s.removed(palm.code));
       return;
@@ -428,26 +504,37 @@ export class Park3dScreen {
       this.message.set(s.handedOver);
       return;
     }
-    const all = this.store.elements();
-    const changed = deleteElement(e, all, new Date().toISOString());
-    const before = changed
-      .map((c) => this.store.state().elements.get(c.id))
-      .filter((x): x is CourseElement => !!x);
-    for (const c of changed) await this.store.record('element.saved', c);
-    this.removed = { type: 'elements', before };
-    this.canUndo.set(true);
+    const changed = deleteElement(e, this.store.elements(), at);
+    await this.history.track(s.removed(e.code), async (save) => {
+      for (const c of changed) await save.element(c);
+    });
     this.selectedId.set(null);
     this.message.set(s.removed(e.code));
   }
 
   protected async undo(): Promise<void> {
-    const r = this.removed;
-    this.removed = null;
-    this.canUndo.set(false);
-    if (!r) return;
-    if (r.type === 'palm') await this.store.restorePalm(r.d);
-    else for (const e of r.before) await this.store.record('element.saved', e);
-    this.message.set('');
+    const label = await this.history.undo();
+    if (label !== null) this.message.set(this.si.s().view.undone(label));
+    this.dropMissingSelection();
+  }
+
+  protected async redo(): Promise<void> {
+    const label = await this.history.redo();
+    if (label !== null) this.message.set(this.si.s().view.redone(label));
+    this.dropMissingSelection();
+  }
+
+  private dropMissingSelection(): void {
+    const id = this.selectedId();
+    if (id && !this.items().has(id)) this.selectedId.set(null);
+  }
+
+  /** Ctrl+Z and Ctrl+Y (⌘ on a Mac), outside a text field. */
+  protected onKey(ev: KeyboardEvent): void {
+    const k = undoKey(ev);
+    if (!k || typingIn(ev.target) || !this.store.canManage()) return;
+    ev.preventDefault();
+    void (k === 'undo' ? this.undo() : this.redo());
   }
 
   // ------------------------------------------------------------ words --

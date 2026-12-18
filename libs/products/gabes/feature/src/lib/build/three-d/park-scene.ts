@@ -106,9 +106,11 @@ const NEAR_TOUCH_PX = 24;
 /**
  * The park's 3D view (ADR-0037, 3D addendum). The page owns the data; the
  * scene draws it, rebuilding only what changed, and reports taps and
- * drags in plan metres. A drag on something movable moves it (and what
- * is joined to it); a drag on the ground turns the view, two fingers or
- * the right button pan, the wheel or a pinch zooms.
+ * drags in plan metres. A drag on something selected and movable moves
+ * it and what is joined to it. A first tap selects; a drag that starts on
+ * anything else, or on the ground, turns the view, so looking round never
+ * moves things by accident. Two fingers or the right button pan, the
+ * wheel or a pinch zooms.
  */
 export function createParkScene(
   canvas: HTMLCanvasElement,
@@ -243,7 +245,7 @@ export function createParkScene(
         ...f.pieces.map((p: FieldPiece) => ({
           id: p.id,
           sig: JSON.stringify(p),
-          make: () => placePiece(pieceShape(kit, p), p),
+          make: () => placePiece(pieceShape(kit, p, f.use === 'house'), p),
           anchor: { x: p.x, y: p.y },
         })),
       ];
@@ -469,6 +471,13 @@ export function createParkScene(
   let downAt = { x: 0, y: 0 };
   let downPick: string | null = null;
 
+  /** Selected, and allowed to move: a drag on it moves it. */
+  function armed(id: string): boolean {
+    return (
+      (id === selected || selectedAlso.includes(id)) && handlers.movable(id)
+    );
+  }
+
   function startTwoFinger(): void {
     const [a, b] = [...pointers.values()];
     cancelDrag();
@@ -487,7 +496,9 @@ export function createParkScene(
     downAt = { x: ev.clientX, y: ev.clientY };
     downPick = pickAt(ev.clientX, ev.clientY, ev.pointerType);
     const panning = ev.button === 2 || ev.shiftKey || ev.button === 1;
-    if (!panning && downPick && handlers.movable(downPick)) {
+    // Only what is already selected moves: a drag that starts on anything
+    // else looks round, so looking round never moves things by accident.
+    if (!panning && downPick && armed(downPick)) {
       const g = groundAt(ev.clientX, ev.clientY);
       const anchor = entries.get(downPick)?.anchor;
       if (g && anchor) {
@@ -516,8 +527,7 @@ export function createParkScene(
     if (!pointers.has(ev.pointerId)) {
       // Hovering: say what can be dragged (meshes only: this runs a lot).
       const id = pickAt(ev.clientX, ev.clientY, null);
-      canvas.style.cursor =
-        id && handlers.movable(id) ? 'grab' : id ? 'pointer' : '';
+      canvas.style.cursor = id && armed(id) ? 'grab' : id ? 'pointer' : '';
       return;
     }
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
