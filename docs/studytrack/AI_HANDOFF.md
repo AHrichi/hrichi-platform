@@ -15,7 +15,7 @@ All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hric
 
 - system design as a fundamental, from [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66) (merged 2026-12-09), described below.
 
-**On the branch `claude/study-track-features-d9dbc1`, pushed, no PR yet:** study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
+**On the branch `claude/study-track-features-d9dbc1`, in [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103), not merged:** study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
 - **recall before Log:** Log opens "What do you remember?", kept on the log, and up to five questions to review;
 - **review cards on FSRS-5** (`domain/src/lib/review.ts`): a Review view and seventh tab with the due count, a Review card on Today, "I know it / Not sure" before the answer, Again/Hard/Good/Easy, cards synced as the new `card` kind;
@@ -95,8 +95,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**         |
 | Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**         |
 | System design: skill #35, course, study order    | **Merged (PR #66)**                   |
-| Recall before Log, FSRS cards, Review (ADR-0038) | **Built, tested, on the branch**      |
-| Focus modes, away check, focus lock (ADR-0038)   | **Built, tested, on the branch**      |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Built, tested, in PR #103**         |
+| Focus modes, away check, focus lock (ADR-0038)   | **Built, tested, in PR #103**         |
 
 **Verified (2026-12-08):**
 
@@ -348,7 +348,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner tries the branch `claude/study-track-features-d9dbc1`** locally (`pnpm nx run product-studytrack:serve-static`, then `http://localhost:4316`) and decides whether to open a PR. Merging deploys Study Track and `sync-edge`. Update every device after the deploy, before writing cards.
+1. **The owner reviews [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103)**, trying it locally (`pnpm nx run product-studytrack:serve-static`, then `http://localhost:4316`), and decides whether to merge. Merging deploys Study Track and `sync-edge`. Update every device after the deploy, before writing cards.
 2. **On a real phone, after deploying:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
 3. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
    - reminders when reviews are due (Web Push through the Worker, free);
