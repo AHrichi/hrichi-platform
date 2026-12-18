@@ -1,22 +1,31 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  inject,
   input,
   output,
 } from '@angular/core';
-import { SceneI18n } from './scene-i18n';
+
+/** The bar's words, from the page's own copy. */
+export interface UndoWords {
+  readonly history: string;
+  readonly undo: string;
+  readonly redo: string;
+  undoWhat(what: string): string;
+  redoWhat(what: string): string;
+}
 
 /**
  * Undo and redo, side by side (ADR-0037, undo addendum): arrow buttons
  * with their words, each saying what it would take back or do again.
- * The keys are Ctrl+Z and Ctrl+Y (⌘ on a Mac).
+ * The keys are Ctrl+Z and Ctrl+Y (⌘ on a Mac). Its words come from the
+ * page, so the flat plan doesn't load the 3D pages' copy.
  */
 @Component({
   selector: 'ga-undo-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.compact]': 'compact()' },
   template: `
-    @let v = si.s().view;
+    @let v = words();
     <div class="bar" role="group" [attr.aria-label]="v.history">
       <button
         type="button"
@@ -47,6 +56,14 @@ import { SceneI18n } from './scene-i18n';
   styles: `
     :host {
       display: inline-block;
+    }
+    :host(.compact) .word {
+      display: none;
+    }
+    :host(.compact) button {
+      justify-content: center;
+      inline-size: 2.75rem;
+      padding-inline: 0;
     }
     .bar {
       display: inline-flex;
@@ -93,7 +110,9 @@ import { SceneI18n } from './scene-i18n';
   `,
 })
 export class UndoBar {
-  protected readonly si = inject(SceneI18n);
+  readonly words = input.required<UndoWords>();
+  /** Arrows only (the words stay as the buttons' names), for over a map. */
+  readonly compact = input(false);
   readonly canUndo = input(false);
   readonly canRedo = input(false);
   readonly undoLabel = input('');

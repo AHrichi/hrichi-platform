@@ -39,6 +39,7 @@
         <p class="message" role="status">{{ message() }}</p>
         @if (canEdit()) {
           <ga-undo-bar
+            [words]="si.s().view"
             [canUndo]="canUndo()"
             [canRedo]="canRedo()"
             (undo)="undo()"

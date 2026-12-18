@@ -78,7 +78,7 @@ import { BuildStore } from '../build-store';
 import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { DragPreview, SceneContent } from '../three-d/park-scene';
 import { SceneI18n } from '../three-d/scene-i18n';
-import { UndoBar } from '../three-d/undo-bar';
+import { UndoBar } from '../shared/undo-bar';
 import { typingIn, undoKey } from '../shared/edit-history';
 import { type SceneKey, SceneView } from '../three-d/scene-view';
 import { PIECE_ICONS, STRUCTURE_ICONS } from './piece-icons';

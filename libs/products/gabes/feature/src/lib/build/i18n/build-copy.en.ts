@@ -1909,7 +1909,6 @@ export const BUILD_EN = {
     shifted: 'Set beside it, so nothing is covered.',
     undo: 'Undo',
     deleted: (code: string) => `${code} deleted.`,
-    restored: 'Brought back.',
     listening: (n: number, acc: string) =>
       `Listening to the GPS… ${n} readings, last ± ${acc} m. Stand still.`,
     fixQuality: (acc: string, n: number) =>
@@ -2026,6 +2025,20 @@ export const BUILD_EN = {
     dragEnd: 'Drag the line’s end to where it goes',
     removeLast: 'Remove the last palm',
     unplace: 'Take off the map',
+    edits: {
+      history: 'Undo and redo',
+      undo: 'Undo',
+      redo: 'Redo',
+      undoWhat: (what: string) => `Undo: ${what}`,
+      redoWhat: (what: string) => `Redo: ${what}`,
+      undone: (what: string) => (what ? `Undone: ${what}` : 'Undone.'),
+      redone: (what: string) => (what ? `Redone: ${what}` : 'Redone.'),
+      moved: (code: string) => `${code} moved`,
+      placed: (code: string) => `${code} placed`,
+      turned: (code: string) => `${code} turned`,
+      resized: (code: string) => `${code} resized`,
+      deleted: (code: string) => `${code} deleted`,
+    },
     shape: {
       turn: (deg: string) => `Turned ${deg}°: the dot is its door`,
       left: 'Turn 15° left',

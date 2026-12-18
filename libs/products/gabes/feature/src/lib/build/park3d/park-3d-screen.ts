@@ -58,7 +58,7 @@ import {
   typingIn,
   undoKey,
 } from '../shared/edit-history';
-import { UndoBar } from '../three-d/undo-bar';
+import { UndoBar } from '../shared/undo-bar';
 import { KIND_ICONS, PALM_ICON } from '../shared/kind-icon';
 import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { SceneContent } from '../three-d/park-scene';

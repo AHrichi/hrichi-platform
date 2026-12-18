@@ -1847,7 +1847,6 @@ export const BUILD_AR: BuildCopy = {
     shifted: 'وُضع بجانبه حتى لا يغطي شيئًا.',
     undo: 'تراجع',
     deleted: (code: string) => `حُذف ${code}.`,
-    restored: 'أُعيد.',
     listening: (n: number, acc: string) =>
       `الاستماع إلى GPS… ${n} قراءات، الأخيرة ± ${acc} م. ابقَ ثابتًا.`,
     fixQuality: (acc: string, n: number) => `± ${acc} م من ${n} قياس`,
@@ -1960,6 +1959,20 @@ export const BUILD_AR: BuildCopy = {
     dragEnd: 'اسحب طرف الخط إلى حيث ينتهي',
     removeLast: 'احذف آخر نخلة',
     unplace: 'أزل من الخريطة',
+    edits: {
+      history: 'تراجع وإعادة',
+      undo: 'تراجع',
+      redo: 'إعادة',
+      undoWhat: (what: string) => `تراجع: ${what}`,
+      redoWhat: (what: string) => `إعادة: ${what}`,
+      undone: (what: string) => (what ? `تم التراجع: ${what}` : 'تم التراجع.'),
+      redone: (what: string) => (what ? `أُعيد: ${what}` : 'أُعيد.'),
+      moved: (code: string) => `تم نقل ${code}`,
+      placed: (code: string) => `تم وضع ${code}`,
+      turned: (code: string) => `تم تدوير ${code}`,
+      resized: (code: string) => `تم تغيير مقاس ${code}`,
+      deleted: (code: string) => `تم حذف ${code}`,
+    },
     shape: {
       turn: (deg: string) => `مُدار ${deg}°: النقطة تدل على بابه`,
       left: 'تدوير 15° يسارًا',
