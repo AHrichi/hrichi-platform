@@ -579,7 +579,10 @@ export class Park3dScreen {
 
   private said(r: StepOutcome | null, how: 'undone' | 'redone'): void {
     const v = this.si.s().view;
-    if (r) this.message.set(r.done ? v[how](r.label) : v.changedSince(r.label));
+    if (r)
+      this.message.set(
+        r.done ? v[how](r.label) : v.changedSince(r.label.replace(/\.$/, '')),
+      );
     this.dropMissingSelection();
   }
 
@@ -639,14 +642,15 @@ export class Park3dScreen {
       case 'palm': {
         const out = [s.park.high(n(item.heightM))];
         if (item.leanDeg > 0) {
+          const toward = this.store.state().palms.get(item.id)?.leanTowardDeg;
           out.push(
-            s.park.leans(n(item.leanDeg), this.i18n.n(item.leanTowardDeg, 0)),
+            toward === null || toward === undefined
+              ? s.park.leansBy(n(item.leanDeg))
+              : s.park.leans(n(item.leanDeg), this.i18n.n(toward, 0)),
           );
         }
         if (item.crown !== 'unknown') {
-          out.push(
-            `${s.park.crown}: ${this.i18n.t().palms.crowns[item.crown]}`,
-          );
+          out.push(s.park.crownIs(this.i18n.t().palms.crowns[item.crown]));
         }
         return out.join(' · ');
       }

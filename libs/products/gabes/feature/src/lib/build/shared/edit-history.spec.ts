@@ -141,12 +141,15 @@ describe('EditHistory kept after a reload', () => {
     await store.record('element.saved', el('a', 0));
     const h = new EditHistory(store, 50, fakeShelf());
     h.attach('plan:me');
+    await h.track('Moved b', (save) => save.element(el('b', 1)));
+    await h.track('Moved a first', (save) => save.element(el('a', 3)));
     await h.track('Moved a', (save) => save.element(el('a', 5)));
     // Another phone moves it again.
     await store.record('element.saved', el('a', 9));
     expect(await h.undo()).toEqual({ label: 'Moved a', done: false });
     expect(elements.get('a')?.at?.x).toBe(9);
-    expect(h.canUndo()).toBe(false);
+    // The earlier step on a goes too; the one on b stays.
+    expect(h.undoLabel()).toBe('Moved b');
     expect(h.canRedo()).toBe(false);
   });
 

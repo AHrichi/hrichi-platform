@@ -225,6 +225,8 @@ export class EditHistory {
     if (!step) return null;
     this.past = this.past.slice(0, -1);
     if (!this.unchanged(step, 'now')) {
+      // Earlier steps on the same things can't be undone either.
+      this.past = this.past.filter((s) => !touchesSame(s, step));
       this.sync();
       return { label: step.label, done: false };
     }
@@ -253,6 +255,7 @@ export class EditHistory {
     if (!step) return null;
     this.future = this.future.slice(0, -1);
     if (!this.unchanged(step, 'before')) {
+      this.future = this.future.filter((s) => !touchesSame(s, step));
       this.sync();
       return { label: step.label, done: false };
     }
@@ -308,6 +311,13 @@ export class EditHistory {
       past = past.slice(Math.ceil(past.length / 2));
     }
   }
+}
+
+/** Whether two steps change any one same palm or element. */
+function touchesSame(a: Step, b: Step): boolean {
+  for (const id of a.palms.keys()) if (b.palms.has(id)) return true;
+  for (const id of a.elements.keys()) if (b.elements.has(id)) return true;
+  return false;
 }
 
 /** A deleted record counts as not there. */

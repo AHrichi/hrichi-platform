@@ -101,6 +101,8 @@ export const SCENE_EN = {
     palmSaved: (code: string) => `${code} updated.`,
     crown: 'Crown',
     leans: (deg: string, toward: string) => `leans ${deg}° toward ${toward}°`,
+    leansBy: (deg: string) => `leans ${deg}°`,
+    crownIs: (state: string) => `crown: ${state}`,
     planned: 'Still only planned: drawn see-through.',
     sizeNotes: {
       tower: 'Height: its deck’s, where the lines start.',

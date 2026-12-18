@@ -1778,7 +1778,10 @@ export class PlanScreen {
   private said(r: StepOutcome | null, how: 'undone' | 'redone'): void {
     const e = this.i18n.t().plan.edits;
     this.deletedText.set(null);
-    if (r) this.message.set(r.done ? e[how](r.label) : e.changedSince(r.label));
+    if (r)
+      this.message.set(
+        r.done ? e[how](r.label) : e.changedSince(r.label.replace(/\.$/, '')),
+      );
     this.dropMissingSelection();
   }
 

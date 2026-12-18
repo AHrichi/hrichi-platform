@@ -87,6 +87,8 @@ export const SCENE_AR: SceneCopy = {
     palmSaved: (code: string) => `حُدّثت ${code}.`,
     crown: 'التاج',
     leans: (deg: string, toward: string) => `تميل ${deg}° نحو ${toward}°`,
+    leansBy: (deg: string) => `تميل ${deg}°`,
+    crownIs: (state: string) => `التاج: ${state}`,
     planned: 'مُخطَّط فقط: يُرسم شفافًا.',
     sizeNotes: {
       tower: 'الارتفاع: ارتفاع منصته، حيث تبدأ الخطوط.',

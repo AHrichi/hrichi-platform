@@ -89,6 +89,8 @@ export const SCENE_FR: SceneCopy = {
     palmSaved: (code: string) => `${code} mis à jour.`,
     crown: 'Couronne',
     leans: (deg: string, toward: string) => `penche de ${deg}° vers ${toward}°`,
+    leansBy: (deg: string) => `penche de ${deg}°`,
+    crownIs: (state: string) => `couronne : ${state}`,
     planned: 'Seulement prévu : dessiné en transparence.',
     sizeNotes: {
       tower: 'Hauteur : celle de sa plateforme, d’où partent les lignes.',
