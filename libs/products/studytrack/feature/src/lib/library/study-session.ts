@@ -50,7 +50,25 @@ export interface StudySessionState {
   readonly breakEnd: number | null;
   /** Whether the end of the break was announced. */
   readonly rang: boolean;
+  /**
+   * The learner studies outside the app too (a paper book, another tab):
+   * leaving Study Track doesn't stop the timer. On by default for a link
+   * studied in another tab, off for a book or a video in the app.
+   */
+  readonly outside: boolean;
+  /** When the learner left the app with the timer running; null while here. */
+  readonly awayAt: number | null;
+  /** Time away to ask about: the timer was stopped where they left. */
+  readonly away: { readonly at: number; readonly ms: number } | null;
+  /** Focus lock: the material fills the screen and leaving asks first. */
+  readonly locked: boolean;
 }
+
+/**
+ * Away for less than this, the timer runs on: a glance at a message
+ * isn't worth a question.
+ */
+export const AWAY_GRACE_MS = 60_000;
 
 /** The focus mode and the chime: device choices, like the theme. */
 export const FOCUS_KEY = 'studytrack:focus';
@@ -110,8 +128,22 @@ function restore(raw: string | null, now: number): StudySessionState | null {
     let banked = Math.max(0, Number(v.banked) || 0);
     let since = typeof v.since === 'number' ? v.since : null;
     const seen = Number(v.seen) || now;
-    // The app was closed with the timer running: stop it where it was last seen.
-    if (since !== null && now - seen > AWAY_MS) {
+    const kind = v.kind as StudyKind;
+    const outside =
+      typeof v.outside === 'boolean' ? v.outside : kind === 'open';
+    const awayAt = typeof v.awayAt === 'number' ? v.awayAt : null;
+    let away =
+      v.away && typeof v.away.at === 'number' && typeof v.away.ms === 'number'
+        ? { at: v.away.at, ms: Math.max(0, v.away.ms) }
+        : null;
+    if (since !== null && awayAt !== null && !outside && awayAt >= since) {
+      // The app was left, then closed: stop where it was left, and ask.
+      banked += awayAt - since;
+      since = null;
+      if (now - awayAt >= AWAY_GRACE_MS)
+        away = { at: awayAt, ms: now - awayAt };
+    } else if (since !== null && now - seen > AWAY_MS) {
+      // The app was closed with the timer running: stop it where it was last seen.
       banked += Math.max(0, seen - since);
       since = null;
     }
@@ -119,7 +151,7 @@ function restore(raw: string | null, now: number): StudySessionState | null {
       id: v.id,
       skill: v.skill as number,
       title: v.title.slice(0, 200),
-      kind: v.kind as StudyKind,
+      kind,
       banked: Math.min(banked, MAX_MS),
       since,
       seen: since === null ? seen : now,
@@ -130,6 +162,10 @@ function restore(raw: string | null, now: number): StudySessionState | null {
       blocks: Math.max(0, Math.floor(Number(v.blocks) || 0)),
       breakEnd: typeof v.breakEnd === 'number' ? v.breakEnd : null,
       rang: v.rang === true,
+      outside,
+      awayAt: null,
+      away,
+      locked: v.locked === true,
     };
   } catch {
     return null;
@@ -203,6 +239,10 @@ export class StudySession {
 
   /** Log asked: the recall step is open (ADR-0038). */
   readonly wrapping = signal(false);
+  /** Time away waiting for an answer: counted or not (ADR-0038). */
+  readonly away = computed(() => this.current()?.away ?? null);
+  readonly locked = computed(() => this.current()?.locked === true);
+  readonly outside = computed(() => this.current()?.outside === true);
   readonly note = computed(() => {
     const s = this.current();
     return s ? autoNote(s) : '';
@@ -218,7 +258,103 @@ export class StudySession {
       }
       this.focusTick();
     }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+    const document = inject(DOCUMENT);
+    const onVisibility = () =>
+      document.visibilityState === 'hidden' ? this.left() : this.back();
+    // Locked, closing the tab or reloading asks first.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!this.locked()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    this.view?.addEventListener('beforeunload', onUnload);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisibility);
+      this.view?.removeEventListener('beforeunload', onUnload);
+    });
+  }
+
+  /** The app went out of sight: note when, unless studying outside it. */
+  left(now = Date.now()): void {
+    const s = this.current();
+    if (!s || s.since === null || s.outside || s.awayAt !== null) return;
+    this.update({ awayAt: now });
+  }
+
+  /**
+   * The app is back. A short absence counts; a longer one stops the timer
+   * where the learner left and asks whether they were studying.
+   */
+  back(now = Date.now()): void {
+    const s = this.current();
+    if (!s || s.awayAt === null) return;
+    this.now.set(now);
+    const ms = now - s.awayAt;
+    if (s.since === null || ms < AWAY_GRACE_MS) {
+      this.update({ awayAt: null });
+      return;
+    }
+    this.update({
+      banked: Math.min(MAX_MS, s.banked + Math.max(0, s.awayAt - s.since)),
+      since: null,
+      seen: now,
+      awayAt: null,
+      away: { at: s.awayAt, ms },
+    });
+  }
+
+  /**
+   * The answer about the time away: `count` adds it (they were studying),
+   * `drop` leaves it out and times on from now, `stop` leaves the timer
+   * paused. `outside` stops asking for the rest of the session.
+   */
+  answerAway(answer: 'count' | 'drop' | 'stop', outside = false): void {
+    const s = this.current();
+    if (!s?.away) return;
+    const now = Date.now();
+    this.now.set(now);
+    const banked =
+      answer === 'count' ? Math.min(MAX_MS, s.banked + s.away.ms) : s.banked;
+    this.update({
+      banked,
+      away: null,
+      outside: outside && !s.locked ? true : s.outside,
+      ...(answer === 'stop' ? {} : { since: now, seen: now }),
+    });
+  }
+
+  /** Whether leaving the app stops the timer; locked, it always does. */
+  setOutside(on: boolean): void {
+    const s = this.current();
+    if (s && !s.locked) this.update({ outside: on });
+  }
+
+  /**
+   * Focus lock: the session's view fills the screen, the rest of the app
+   * steps aside, leaving it or closing the tab asks first, and time away
+   * is always asked about. A web page can't block other apps; the phone's
+   * screen pinning can.
+   */
+  lock(): void {
+    const s = this.current();
+    if (!s) return;
+    this.update({ locked: true, outside: false });
+    const root = this.view?.document.documentElement;
+    if (root?.requestFullscreen && !this.view?.document.fullscreenElement) {
+      root.requestFullscreen().catch(() => undefined);
+    }
+  }
+
+  unlock(): void {
+    const s = this.current();
+    if (!s?.locked) return;
+    this.update({ locked: false });
+    const doc = this.view?.document;
+    if (doc?.fullscreenElement && doc.exitFullscreen) {
+      doc.exitFullscreen().catch(() => undefined);
+    }
   }
 
   /** Whether `id` is the material being timed. */
@@ -254,6 +390,10 @@ export class StudySession {
       blocks: 0,
       breakEnd: null,
       rang: false,
+      outside: kind === 'open',
+      awayAt: null,
+      away: null,
+      locked: false,
     });
     // Opening something for the first time puts it in progress.
     if (!this.store.state().res[material.id]) {
@@ -274,6 +414,11 @@ export class StudySession {
   resume(): void {
     const s = this.current();
     if (!s || s.since !== null) return;
+    // Resuming past the question about time away leaves that time out.
+    if (s.away) {
+      this.answerAway('drop');
+      return;
+    }
     const now = Date.now();
     this.now.set(now);
     if (s.breakEnd !== null) {
@@ -402,6 +547,7 @@ export class StudySession {
       material: s.id,
     });
     if (logged) {
+      this.unlock();
       this.write(null);
       this.wrapping.set(false);
     }
@@ -410,6 +556,7 @@ export class StudySession {
 
   /** Ends the session without logging it. */
   discard(): void {
+    this.unlock();
     this.write(null);
     this.wrapping.set(false);
   }

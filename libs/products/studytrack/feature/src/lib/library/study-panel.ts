@@ -239,6 +239,49 @@ let focusLines = 0;
         </button>
       </div>
       <st-focus-line />
+      <div class="lockline">
+        <label class="st-check st-small">
+          <input
+            type="checkbox"
+            [checked]="session.outside()"
+            [disabled]="session.locked()"
+            (change)="setOutside($event)"
+          />
+          <span>Keep timing when I leave the app</span>
+        </label>
+        @if (session.locked()) {
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="session.unlock()"
+          >
+            Unlock
+          </button>
+        } @else {
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="session.lock()"
+          >
+            Lock focus
+          </button>
+        }
+      </div>
+      <p class="st-small st-muted lockhint">
+        @if (session.locked()) {
+          Locked: full screen, leaving this view asks first, and time away is
+          asked about. A web page can't block other apps: on Android, pin this
+          screen (Settings › Security › App pinning) to stay in it.
+        } @else if (session.outside()) {
+          Leaving Study Track won't stop the timer: for a paper book or another
+          tab.
+        } @else {
+          Leave Study Track for more than a minute and the timer stops there;
+          you're asked on return.
+        }
+      </p>
       <label class="note st-small">
         <span class="st-muted">Note for the log</span>
         <input
@@ -320,8 +363,20 @@ let focusLines = 0;
     }
 
     .other,
-    .paused {
+    .paused,
+    .lockhint {
       margin: 0;
+    }
+
+    .lockline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+      align-items: center;
+
+      .st-check {
+        padding-block: 0;
+      }
     }
   `,
 })
@@ -348,6 +403,10 @@ export class StudyPanel {
 
   protected setNote(event: Event): void {
     this.session.setNote((event.target as HTMLInputElement).value);
+  }
+
+  protected setOutside(event: Event): void {
+    this.session.setOutside((event.target as HTMLInputElement).checked);
   }
 }
 

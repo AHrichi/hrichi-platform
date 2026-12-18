@@ -1,4 +1,5 @@
 import type { Route } from '@angular/router';
+import { focusLockGuard } from './library/focus-lock';
 import { ReadScreen } from './library/read-screen';
 import { StudyScreen } from './library/study-screen';
 import { WatchScreen } from './library/watch-screen';
@@ -38,17 +39,25 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Review · Study Track',
       },
       // A book's PDF and a YouTube course, studied in the app (ADR-0036).
-      { path: 'read/:id', component: ReadScreen, title: 'Read · Study Track' },
+      // A locked session asks before its view is left (ADR-0038).
+      {
+        path: 'read/:id',
+        component: ReadScreen,
+        title: 'Read · Study Track',
+        canDeactivate: [focusLockGuard],
+      },
       {
         path: 'watch/:id',
         component: WatchScreen,
         title: 'Watch · Study Track',
+        canDeactivate: [focusLockGuard],
       },
       // Any other material: its link, the timer and the notes for it.
       {
         path: 'study/:id',
         component: StudyScreen,
         title: 'Study · Study Track',
+        canDeactivate: [focusLockGuard],
       },
       { path: '**', redirectTo: 'today' },
     ],

@@ -278,6 +278,7 @@ test.describe('Study Track, on one device', () => {
         'plan',
         'progress',
         'jobs',
+        'review',
       ]) {
         await page.goto(`/${view}`);
         await expect(page.locator('h2').first()).toBeVisible();
