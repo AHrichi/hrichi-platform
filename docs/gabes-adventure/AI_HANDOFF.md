@@ -1,6 +1,15 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-17)
+## 0. Where things stand (2026-12-18)
+
+**Working branch `claude/gabes-3d-data`** (from main `06e855f3`, pushed, no PR yet): the
+**3D park drawn from what was recorded** (each palm's height, girth, lean and
+direction, crown and fixing height; sizes and turns for towers, platforms,
+stairs, ladders and poles; what is only planned see-through; palm
+measurements editable from the 3D page), **undo kept for a week after a
+reload** (3D park, flat plan, field and house designer; refused if the thing
+was changed since), a **ground anchor calculator**, and the tour, build
+guide and a new ground anchor how-to updated (ADR-0037, last addendum).
 
 **Main after PR #99** (merged 2026-12-18, `014addc9`; next work: branch from main): the
 **flat plan gets the same undo and redo** as the 3D park (arrows over the
@@ -148,43 +157,44 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                     | State                                                                                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture review      | Done: [`architecture-review.md`](architecture-review.md)                                                                                     |
-| Owner's plan file        | **None exists.** [`features.md`](features.md) is the starting scope                                                                          |
-| Feature list             | Agreed (priorities confirmed 2026-11-30)                                                                                                     |
-| Repo                     | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                        |
-| Scaffolding              | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                           |
-| Feature 7                | Done: opening and closing checklists, offline outbox, admin editor                                                                           |
-| Board inputs             | Done: gust reading (12), today's rota (13), clearing a fault                                                                                 |
-| Go-live code             | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                         |
-| Activity editor          | Done: add, edit, archive; wind limit only from the venue                                                                                     |
-| Gabes look               | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                     |
-| Equipment, inspections   | Done: features 10 and 11; a blocking inspection closes its activity                                                                          |
-| Incidents (feature 9)    | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                           |
-| Qualifications (3)       | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                              |
-| Emergency plan (14)      | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                               |
-| Movie nights (18)        | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                      |
-| System health (22)       | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                             |
-| Audit log (23)           | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
-| Knots & gear, walls      | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
-| Look-alikes, folding     | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
-| Paintball, park in 3D    | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
-| Houses, fields on plan   | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
-| 3D undo, turns, sizes    | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
-| Plan undo and redo       | Done: the flat plan's changes are undo steps; arrows over the map; merged 2026-12-18 (PR #99)                                                |
-| Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
-| Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
-| Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
-| Ride counts (16)         | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                   |
-| Dashboard (20)           | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet   |
-| Renumbering (2026-12-08) | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                           |
-| Construction (`/build`)  | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only          |
-| Deploy                   | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                         |
-| App tour (wizard)        | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
-| Knots                    | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                         |
-| Sign designer            | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
-| Hosted project           | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
+| Step                       | State                                                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture review        | Done: [`architecture-review.md`](architecture-review.md)                                                                                     |
+| Owner's plan file          | **None exists.** [`features.md`](features.md) is the starting scope                                                                          |
+| Feature list               | Agreed (priorities confirmed 2026-11-30)                                                                                                     |
+| Repo                       | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                        |
+| Scaffolding                | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                           |
+| Feature 7                  | Done: opening and closing checklists, offline outbox, admin editor                                                                           |
+| Board inputs               | Done: gust reading (12), today's rota (13), clearing a fault                                                                                 |
+| Go-live code               | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                         |
+| Activity editor            | Done: add, edit, archive; wind limit only from the venue                                                                                     |
+| Gabes look                 | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                     |
+| Equipment, inspections     | Done: features 10 and 11; a blocking inspection closes its activity                                                                          |
+| Incidents (feature 9)      | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                           |
+| Qualifications (3)         | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                              |
+| Emergency plan (14)        | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                               |
+| Movie nights (18)          | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                      |
+| System health (22)         | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                             |
+| Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
+| Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
+| Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
+| Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
+| Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
+| 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
+| Plan undo and redo         | Done: the flat plan's changes are undo steps; arrows over the map; merged 2026-12-18 (PR #99)                                                |
+| 3D data, kept undo, anchor | Branch `claude/gabes-3d-data`, pushed, no PR: 3D from recorded palm and element data, undo kept after a reload, ground anchor calculator     |
+| Error tracking (24)        | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
+| Weather forecast (12)      | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
+| Prices, hours, texts (6)   | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
+| Ride counts (16)           | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                   |
+| Dashboard (20)             | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet   |
+| Renumbering (2026-12-08)   | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                           |
+| Construction (`/build`)    | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only          |
+| Deploy                     | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                         |
+| App tour (wizard)          | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
+| Knots                      | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                         |
+| Sign designer              | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
+| Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
 
 **Verified (2026-11-30):**
 
@@ -317,6 +327,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**3D from recorded data, undo kept, ground anchors (branch `claude/gabes-3d-data`, not merged):** open the PR when the owner asks, read `gh pr checks` once, merge. Then, signed in on a real phone: on `/build/park-3d` give a palm a lean and direction and see it lean that way; set a tower to 6 m and see its lines rise; reload and undo. Have an engineer read the ground anchor calculator (what it leaves out is said on the page) and the new how-to, and the owner approve the how-to per language.
+
+- **Verified (2026-12-18):** domain 422 tests (park model 6 new: palm lean and fixing height, platform on a leaning trunk, sizes for towers, stairs and ladders, planned items; ground anchor 3: lift and drag, weight, buried block needs the soil's weight, a straight pull up), feature 172 (edit history 11: kept after a reload, refused when changed since and the older steps on the same thing dropped, a week's limit, storage full; 3D shapes 3: lean direction, tower size, see-through), lint (no new warnings), ops demo build, stylelint, format, zoneless. Demo build at 4317: on the 3D park, palm P-01 given 12 m, 6° towards 90° and a dead crown from the side panel; after a reload, two undos took off the crown and the direction; after changing P-01's height on its own page, undo in 3D said it was changed since and saved nothing; T-01 set to 7 m showed "Plateforme à 7 m". A wall added in the PB-01 field designer was undone after a reload. Ground anchor tab: 20 kN at 30°, 1.2 × 1 × 0.8 m block at 24 kN/m³, μ 0.5, factor 1.5 gave lift 10 kN, drag 17.3 kN, 2.3 against lifting, 0.38 against sliding, "not 1.5: about 2.58 m³", all as by hand; the cable end moves with the arrow keys. Phone 375 px in Arabic: the calculator, 3D page and plan right to left with no sideways scroll. axe: all 9 calculator tabs clean (after making the handle diagrams groups), the 3D park with a palm, tower and house selected clean, the plan clean.
+- **Not verified:** the lean and crown seen closely in the 3D view (the demo palm is small in the browser pane; the direction is unit-tested); dragging the anchor diagram's cable end with a finger; the "From the cable" buttons with a saved cable calculation (none in the demo); undo kept on the flat plan after a reload in the browser (same `EditHistory` as the 3D page, unit-tested); a phone with storage full; the calculator by an engineer; the French and Arabic by fluent readers.
 
 **Undo and redo on the flat plan (live, PR #99):** after the deploy, signed in on a real phone: on `/build/plan` move a palm, drop a game from the tray, delete one, and step back and forth with the arrows under the north button.
 
