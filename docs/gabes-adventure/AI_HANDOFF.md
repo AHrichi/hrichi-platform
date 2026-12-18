@@ -2,7 +2,11 @@
 
 ## 0. Where things stand (2026-12-17)
 
-**Main after PR #97** (merged 2026-12-18, `fec354d7`; next work: branch from main).
+**Working branch: `claude/gabes-plan-undo`** (PR open, see §6): the
+**flat plan gets the same undo and redo** as the 3D park (arrows over the
+map under the north button, Ctrl+Z / Ctrl+Y; every plan change is a step).
+
+Before it, **main after PR #97** (merged 2026-12-18, `fec354d7`).
 It stops things moving by accident (in 3D and on the flat plan a drag
 moves only what is already selected; anything else turns or pans the
 view), adds **undo and redo** to the 3D park and the field and house
@@ -168,6 +172,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Paintball, park in 3D    | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
 | Houses, fields on plan   | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
 | 3D undo, turns, sizes    | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
+| Plan undo and redo       | On `claude/gabes-plan-undo`, PR open: the flat plan's changes are undo steps; arrows over the map                                            |
 | Error tracking (24)      | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
 | Weather forecast (12)    | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
 | Prices, hours, texts (6) | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
@@ -312,6 +317,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Undo and redo on the flat plan (branch `claude/gabes-plan-undo`, PR open):** see it through CI and merge it once the owner agrees. After the deploy, signed in on a real phone: on `/build/plan` move a palm, drop a game from the tray, delete one, and step back and forth with the arrows under the north button.
+
+- **Verified (2026-12-18):** feature 165 tests, lint, ops build, stylelint, format, zoneless. Demo build at 4317, desktop: CW-01 selected and dragged off its tower ("Il tient seul maintenant."), the arrow undo put it back on the tower, Ctrl+Y moved it again; "Supprimer ce jeu" then the toast's Annuler brought CW-01 back, redo deleted it again, undo restored it; deleting palm P-01 (confirmed) unhooked Z-01 and one undo put both back. Phone 375 px in Arabic: right to left, arrows under the north button and mirrored, no sideways scroll. axe on the plan: nothing new (the zip line's and north button's `label-content-name-mismatch`, the demo banner's `region`).
+- **Not verified:** with a finger on a real phone; the GPS and sighting saves as steps (same `put` path, not clicked through); undo across two phones editing at once (each phone's history is its own; an undo saves its own "before" over the other's later change).
 
 **Undo, turns, sizes, no accidental moves (merged, PR #97):** after the deploy, signed in on the live site with a finger on a real phone: on `/build/park-3d` drag round the view over a tower without moving it, tap the tower and then drag it; add a kitchen, turn it so its door faces the path, make it 5 m wide, then undo and redo; on `/build/plan` pan over a palm without moving it; on a house door use the two flip buttons and look at the door in 3D. Have the builder say whether the size bounds and defaults fit real buildings.
 
