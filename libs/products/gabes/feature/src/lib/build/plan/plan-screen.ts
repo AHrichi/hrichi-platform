@@ -20,10 +20,11 @@ import {
   connectLine,
   deleteElement,
   frontOf,
-  GATE_KINDS,
   resizeElement,
   shapeOutline,
   SIZE_LIMITS,
+  type SizeDim,
+  sizeDims,
   sizeOf,
   turnElement,
   turnOf,
@@ -98,6 +99,8 @@ import {
   type Saver,
   typingIn,
   undoKey,
+  undoShelfKey,
+  type StepOutcome,
 } from '../shared/edit-history';
 import { UndoBar } from '../shared/undo-bar';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
@@ -342,6 +345,8 @@ export class PlanScreen {
   private readonly pxWidth = signal(0);
 
   constructor() {
+    // The history stays on the phone, for this person: still there after a reload.
+    effect(() => this.history.attach(undoShelfKey('plan', this.store.who())));
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       this.measureTop();
@@ -1763,18 +1768,17 @@ export class PlanScreen {
   }
 
   protected async undoStep(): Promise<void> {
-    const label = await this.history.undo();
-    this.deletedText.set(null);
-    if (label !== null)
-      this.message.set(this.i18n.t().plan.edits.undone(label));
-    this.dropMissingSelection();
+    this.said(await this.history.undo(), 'undone');
   }
 
   protected async redoStep(): Promise<void> {
-    const label = await this.history.redo();
+    this.said(await this.history.redo(), 'redone');
+  }
+
+  private said(r: StepOutcome | null, how: 'undone' | 'redone'): void {
+    const e = this.i18n.t().plan.edits;
     this.deletedText.set(null);
-    if (label !== null)
-      this.message.set(this.i18n.t().plan.edits.redone(label));
+    if (r) this.message.set(r.done ? e[how](r.label) : e.changedSince(r.label));
     this.dropMissingSelection();
   }
 
@@ -1861,8 +1865,9 @@ export class PlanScreen {
   protected readonly turnOf = turnOf;
   protected readonly sizeOf = sizeOf;
   protected readonly sizeLimits = SIZE_LIMITS;
-  protected isGate(e: CourseElement): boolean {
-    return GATE_KINDS.has(e.kind);
+  /** Whether the owner sets this side of its size (`sizeDims`). */
+  protected sets(e: CourseElement, dim: SizeDim): boolean {
+    return sizeDims(e.kind).includes(dim);
   }
 
   /** Standing on its own, a game or site thing can be turned to face its path. */

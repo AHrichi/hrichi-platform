@@ -18,6 +18,7 @@ import {
   TorusGeometry,
   TubeGeometry,
   Vector3,
+  Quaternion,
   ConeGeometry,
   RingGeometry,
   Group,
@@ -64,6 +65,8 @@ type MaterialName =
   | 'net'
   | 'trunk'
   | 'frond'
+  | 'frondThin'
+  | 'frondDead'
   | 'rubber'
   | 'drum'
   | 'drumAlt'
@@ -96,6 +99,8 @@ const COLOURS: Readonly<Record<MaterialName, [number, number?]>> = {
   net: [0x1f2a24, 0.22],
   trunk: [0x8a6a48],
   frond: [0x3f7d3a],
+  frondThin: [0x8a9f55],
+  frondDead: [0x8b6b3d],
   rubber: [0x262626],
   drum: [0x2f6fdb],
   drumAlt: [0xe07b2a],
@@ -118,6 +123,7 @@ const COLOURS: Readonly<Record<MaterialName, [number, number?]>> = {
 export class MeshKit {
   private readonly materials = new Map<string, MeshStandardMaterial>();
   private readonly labels = new Map<string, CanvasTexture>();
+  private readonly ghosts = new Map<string, MeshStandardMaterial>();
 
   constructor(readonly shadows: boolean) {}
 
@@ -154,6 +160,20 @@ export class MeshKit {
       this.materials.set(key, mat);
     }
     return mat;
+  }
+
+  /** A material seen through: what is still only planned. */
+  ghost(of: Material): Material {
+    if (!(of instanceof MeshStandardMaterial)) return of;
+    let g = this.ghosts.get(of.uuid);
+    if (!g) {
+      g = of.clone();
+      g.transparent = true;
+      g.opacity = Math.min(of.opacity, 0.5);
+      g.depthWrite = false;
+      this.ghosts.set(of.uuid, g);
+    }
+    return g;
   }
 
   /** A mesh that casts and takes shadows when the device can afford them. */
@@ -207,6 +227,8 @@ export class MeshKit {
   dispose(): void {
     this.materials.forEach((m) => m.dispose());
     this.labels.forEach((t) => t.dispose());
+    this.ghosts.forEach((m) => m.dispose());
+    this.ghosts.clear();
     this.materials.clear();
     this.labels.clear();
   }
@@ -250,25 +272,89 @@ const at = (o: Object3D, x: number, y: number, z: number) => {
 
 // ------------------------------------------------------------- palms --
 
+/** Draws something see-through, as still only planned. */
+export function ghostly(kit: MeshKit, o: Object3D): Object3D {
+  o.traverse((c) => {
+    const m = c as Mesh;
+    if (!m.isMesh || c.userData['ownMaterial']) return;
+    m.material = Array.isArray(m.material)
+      ? m.material.map((x) => kit.ghost(x))
+      : kit.ghost(m.material);
+    m.castShadow = false;
+  });
+  return o;
+}
+
+/**
+ * A palm as recorded: its height, its trunk's girth at the foot and at the
+ * fixing, its lean towards the direction measured, and its crown (thin
+ * fronds for a thin crown, brown for a dead one).
+ */
 export function palmShape(kit: MeshKit, p: PalmItem): Object3D {
   const g = new Group();
+  const tree = new Group();
   const r = p.trunkM / 2;
-  const trunk = kit.mesh(
-    new CylinderGeometry(r * 0.75, r, p.heightM, 10),
-    kit.m('trunk'),
-  );
-  g.add(at(trunk, 0, p.heightM / 2, 0));
-  for (let i = 0; i < 9; i++) {
-    const frond = kit.mesh(new ConeGeometry(0.35, 3.6, 4), kit.m('frond'));
+  const h = p.heightM;
+  if (p.girthAt) {
+    const rf = p.girthAt.trunkM / 2;
+    const z = p.girthAt.zM;
+    tree.add(
+      at(
+        kit.mesh(new CylinderGeometry(rf, r, z, 10), kit.m('trunk')),
+        0,
+        z / 2,
+        0,
+      ),
+    );
+    tree.add(
+      at(
+        kit.mesh(
+          new CylinderGeometry(rf * 0.85, rf, h - z, 10),
+          kit.m('trunk'),
+        ),
+        0,
+        z + (h - z) / 2,
+        0,
+      ),
+    );
+  } else {
+    tree.add(
+      at(
+        kit.mesh(new CylinderGeometry(r * 0.75, r, h, 10), kit.m('trunk')),
+        0,
+        h / 2,
+        0,
+      ),
+    );
+  }
+  const crown =
+    p.crown === 'dead'
+      ? 'frondDead'
+      : p.crown === 'thin'
+        ? 'frondThin'
+        : 'frond';
+  const fronds = p.crown === 'thin' ? 5 : p.crown === 'dead' ? 6 : 9;
+  const droop = p.crown === 'dead' ? 0.9 : 0.35;
+  for (let i = 0; i < fronds; i++) {
+    const frond = kit.mesh(new ConeGeometry(0.35, 3.6, 4), kit.m(crown));
     const holder = new Object3D();
-    holder.rotation.y = (i / 9) * Math.PI * 2;
+    holder.rotation.y = (i / fronds) * Math.PI * 2;
     frond.position.set(0, 0, 1.6);
-    frond.rotation.x = Math.PI / 2 + 0.35 + (i % 2) * 0.25;
+    frond.rotation.x = Math.PI / 2 + droop + (i % 2) * 0.25;
     frond.scale.set(1, 1, 0.25);
     holder.add(frond);
-    holder.position.y = p.heightM;
-    g.add(holder);
+    holder.position.y = h;
+    tree.add(holder);
   }
+  if (p.leanDeg > 0) {
+    // Tilt the trunk from its foot towards the compass direction it leans.
+    const t = p.leanTowardDeg * RAD;
+    const axis = new Vector3(-Math.cos(t), 0, -Math.sin(t)).normalize();
+    tree.quaternion.copy(
+      new Quaternion().setFromAxisAngle(axis, p.leanDeg * RAD),
+    );
+  }
+  g.add(tree);
   const ring = kit.mesh(
     new RingGeometry(r + 0.15, r + 0.4, 24),
     kit.m(p.signed ? 'signedRing' : 'unsignedRing'),
@@ -281,35 +367,37 @@ export function palmShape(kit: MeshKit, p: PalmItem): Object3D {
 
 // ------------------------------------------------------------ spots --
 
-function deckWithRail(kit: MeshKit, size: number, deck: number): Group {
+function deckWithRail(kit: MeshKit, w: number, d: number, deck: number): Group {
   const g = new Group();
-  g.add(at(kit.box(size, 0.12, size, 'wood'), 0, deck, 0));
-  const h = size / 2;
+  g.add(at(kit.box(w, 0.12, d, 'wood'), 0, deck, 0));
+  const hw = w / 2;
+  const hd = d / 2;
   for (const [x, z] of [
-    [-h, -h],
-    [h, -h],
-    [h, h],
-    [-h, h],
+    [-hw, -hd],
+    [hw, -hd],
+    [hw, hd],
+    [-hw, hd],
   ]) {
     g.add(at(kit.box(0.08, 1.1, 0.08, 'darkWood'), x, deck + 0.55, z));
   }
-  for (const [x, z, w, d] of [
-    [0, -h, size, 0.06],
-    [0, h, size, 0.06],
-    [-h, 0, 0.06, size],
-    [h, 0, 0.06, size],
+  for (const [x, z, rw, rd] of [
+    [0, -hd, w, 0.06],
+    [0, hd, w, 0.06],
+    [-hw, 0, 0.06, d],
+    [hw, 0, 0.06, d],
   ]) {
-    g.add(at(kit.box(w, 0.06, d, 'darkWood'), x, deck + 1.08, z));
+    g.add(at(kit.box(rw, 0.06, rd, 'darkWood'), x, deck + 1.08, z));
   }
   return g;
 }
 
-function ladder(kit: MeshKit, height: number): Group {
+function ladder(kit: MeshKit, height: number, width = 0.5): Group {
   const g = new Group();
-  g.add(at(kit.box(0.06, height, 0.06, 'steel'), -0.22, height / 2, 0));
-  g.add(at(kit.box(0.06, height, 0.06, 'steel'), 0.22, height / 2, 0));
+  const x = Math.max(0.1, width / 2 - 0.03);
+  g.add(at(kit.box(0.06, height, 0.06, 'steel'), -x, height / 2, 0));
+  g.add(at(kit.box(0.06, height, 0.06, 'steel'), x, height / 2, 0));
   for (let y = 0.3; y < height; y += 0.3) {
-    g.add(at(kit.box(0.44, 0.04, 0.04, 'steel'), 0, y, 0));
+    g.add(at(kit.box(2 * x, 0.04, 0.04, 'steel'), 0, y, 0));
   }
   return g;
 }
@@ -347,87 +435,113 @@ function building(
   return g;
 }
 
-export function spotShape(
-  kit: MeshKit,
-  s: SpotItem,
-  palmTrunkM = 0.4,
-): Object3D {
+export function spotShape(kit: MeshKit, s: SpotItem): Object3D {
   const g = new Group();
   switch (s.kind) {
     case 'tower': {
-      const deck = s.deckM ?? 4;
-      for (const [x, z] of [
-        [-1.1, -1.1],
-        [1.1, -1.1],
-        [1.1, 1.1],
-        [-1.1, 1.1],
+      const z = s.size ?? TOWER;
+      const deck = s.deckM ?? z.heightM;
+      const px = z.widthM / 2 - 0.1;
+      const pz = z.depthM / 2 - 0.1;
+      for (const [x, y] of [
+        [-px, -pz],
+        [px, -pz],
+        [px, pz],
+        [-px, pz],
       ]) {
-        g.add(at(kit.box(0.16, deck, 0.16, 'darkWood'), x, deck / 2, z));
+        g.add(at(kit.box(0.16, deck, 0.16, 'darkWood'), x, deck / 2, y));
       }
       // Cross braces on two sides.
-      for (const side of [-1.1, 1.1]) {
-        const brace = kit.box(0.08, Math.hypot(2.2, deck), 0.08, 'wood');
+      for (const side of [-pz, pz]) {
+        const brace = kit.box(0.08, Math.hypot(2 * px, deck), 0.08, 'wood');
         brace.position.set(0, deck / 2, side);
-        brace.rotation.z = Math.atan2(2.2, deck);
+        brace.rotation.z = Math.atan2(2 * px, deck);
         g.add(brace);
       }
-      g.add(deckWithRail(kit, 2.4, deck));
+      g.add(deckWithRail(kit, z.widthM, z.depthM, deck));
+      // Its ladder is its front.
       const l = ladder(kit, deck);
-      l.position.set(0, 0, 1.35);
+      l.position.set(0, 0, z.depthM / 2 + 0.15);
       l.rotation.x = -0.08;
       g.add(l);
       break;
     }
     case 'platform': {
       const deck = s.deckM ?? 4;
-      const ring = kit.mesh(
-        new CylinderGeometry(1.5, 1.5, 0.12, 8),
-        kit.m('wood'),
-      );
+      const z = s.size ?? PLATFORM;
+      const rx = z.widthM / 2;
+      const rz = z.depthM / 2;
+      const ring = kit.mesh(new CylinderGeometry(1, 1, 0.12, 8), kit.m('wood'));
+      ring.scale.set(rx, 1, rz);
       g.add(at(ring, 0, deck, 0));
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         g.add(
           at(
             kit.box(0.06, 1.1, 0.06, 'darkWood'),
-            Math.cos(a) * 1.45,
+            Math.cos(a) * (rx - 0.05),
             deck + 0.55,
-            Math.sin(a) * 1.45,
+            Math.sin(a) * (rz - 0.05),
           ),
         );
       }
       if (!s.roundPalm) {
-        for (const [x, z] of [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
+        const px = Math.max(0.2, rx - 0.5);
+        const pz = Math.max(0.2, rz - 0.5);
+        for (const [x, y] of [
+          [-px, -pz],
+          [px, -pz],
+          [px, pz],
+          [-px, pz],
         ]) {
-          g.add(at(kit.box(0.14, deck, 0.14, 'darkWood'), x, deck / 2, z));
+          g.add(at(kit.box(0.14, deck, 0.14, 'darkWood'), x, deck / 2, y));
         }
       }
       break;
     }
     case 'ladder': {
-      const l = ladder(kit, 3.5);
+      const z = s.size ?? LADDER;
+      const l = ladder(kit, z.heightM, z.widthM);
       l.rotation.x = -0.25;
       g.add(l);
       break;
     }
     case 'stairs': {
-      for (let i = 0; i < 12; i++) {
-        g.add(at(kit.box(1, 0.06, 0.32, 'wood'), 0, 0.25 + i * 0.28, -i * 0.3));
+      // Their foot is their front (+z); they climb towards the back.
+      const z = s.size ?? STAIRS;
+      const n = Math.max(3, Math.round(z.heightM / 0.25));
+      const rise = z.heightM / n;
+      const run = z.depthM / n;
+      for (let i = 0; i < n; i++) {
+        g.add(
+          at(
+            kit.box(z.widthM, 0.06, run + 0.04, 'wood'),
+            0,
+            (i + 1) * rise,
+            z.depthM / 2 - (i + 0.5) * run,
+          ),
+        );
       }
-      g.add(at(kit.box(0.06, 1, 4, 'darkWood'), -0.5, 2, -1.7));
-      g.add(at(kit.box(0.06, 1, 4, 'darkWood'), 0.5, 2, -1.7));
+      const len = Math.hypot(z.depthM, z.heightM);
+      for (const x of [-z.widthM / 2, z.widthM / 2]) {
+        const side = kit.box(0.06, 0.25, len, 'darkWood');
+        side.position.set(x, z.heightM / 2, 0);
+        side.rotation.x = Math.atan2(z.heightM, z.depthM);
+        g.add(side);
+        const rail = kit.box(0.05, 0.05, len, 'darkWood');
+        rail.position.set(x, z.heightM / 2 + 1, 0);
+        rail.rotation.x = Math.atan2(z.heightM, z.depthM);
+        g.add(rail);
+      }
       break;
     }
     case 'pole': {
+      const h = (s.size ?? POLE).heightM;
       g.add(
         at(
-          kit.mesh(new CylinderGeometry(0.15, 0.2, 8, 10), kit.m('trunk')),
+          kit.mesh(new CylinderGeometry(0.15, 0.2, h, 10), kit.m('trunk')),
           0,
-          4,
+          h / 2,
           0,
         ),
       );
@@ -435,7 +549,7 @@ export function spotShape(
         at(
           kit.mesh(new CylinderGeometry(0.35, 0.35, 0.08, 12), kit.m('wood')),
           0,
-          8,
+          h,
           0,
         ),
       );
@@ -451,7 +565,7 @@ export function spotShape(
       break;
     }
     case 'trunk-guard': {
-      const r = palmTrunkM / 2 + 0.12;
+      const r = (s.palmTrunkM ?? 0.4) / 2 + 0.12;
       for (let i = 0; i < 14; i++) {
         const a = (i / 14) * Math.PI * 2;
         const slat = kit.box(0.08, 1.6, 0.03, 'wood');
@@ -540,6 +654,11 @@ export function spotShape(
   return g;
 }
 
+const TOWER = SIZE_DEFAULTS.tower;
+const PLATFORM = SIZE_DEFAULTS.platform;
+const LADDER = SIZE_DEFAULTS.ladder;
+const STAIRS = SIZE_DEFAULTS.stairs;
+const POLE = SIZE_DEFAULTS.pole;
 const MAIN_GATE = SIZE_DEFAULTS['main-gate'];
 const SIDE_GATE = SIZE_DEFAULTS['side-gate'];
 const BUILDINGS = {

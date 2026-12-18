@@ -1,8 +1,10 @@
 /**
- * How big a building or a gate is, and which way it faces (ADR-0037,
- * sizes and turns addendum). A toilet block, a kitchen or a gate is not
- * one size: the owner sets its width, depth and height, and turns it so
- * its door faces the path. Anything standing on its own can be turned.
+ * How big a building, a gate or a game's structure is, and which way it
+ * faces (ADR-0037, sizes and turns addendum, and the 3D data addendum). A
+ * toilet block, a kitchen, a gate or a tower is not one size: the owner
+ * sets its width, depth and height (only the ones its kind has), and
+ * turns it so its door or its ladder faces the path. Anything standing on
+ * its own can be turned. The 3D park and the plan draw it at that size.
  *
  * Plan axes: x east, y north, metres; a turn is degrees counter-clockwise
  * seen from above, 0 with its front (its door) facing south, towards the
@@ -18,7 +20,16 @@ import type {
 
 /** The kinds whose size the owner sets. */
 export type SizedKind =
-  'toilet' | 'kitchen' | 'meeting-room' | 'main-gate' | 'side-gate';
+  | 'toilet'
+  | 'kitchen'
+  | 'meeting-room'
+  | 'main-gate'
+  | 'side-gate'
+  | 'tower'
+  | 'platform'
+  | 'stairs'
+  | 'ladder'
+  | 'pole';
 
 export const SIZED_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'toilet',
@@ -26,7 +37,34 @@ export const SIZED_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'meeting-room',
   'main-gate',
   'side-gate',
+  'tower',
+  'platform',
+  'stairs',
+  'ladder',
+  'pole',
 ]);
+
+/** One side of a size. */
+export type SizeDim = 'widthM' | 'depthM' | 'heightM';
+
+/**
+ * Which sides of each kind the owner sets; the others keep their default.
+ * A tower's height is its deck's; a platform's deck height comes from its
+ * fixing on the palm, so only its deck is sized; stairs' depth is how far
+ * they run along the ground, their height how high they climb.
+ */
+export const SIZE_DIMS: Readonly<Record<SizedKind, readonly SizeDim[]>> = {
+  toilet: ['widthM', 'depthM', 'heightM'],
+  kitchen: ['widthM', 'depthM', 'heightM'],
+  'meeting-room': ['widthM', 'depthM', 'heightM'],
+  'main-gate': ['widthM', 'heightM'],
+  'side-gate': ['widthM', 'heightM'],
+  tower: ['widthM', 'depthM', 'heightM'],
+  platform: ['widthM', 'depthM'],
+  stairs: ['widthM', 'depthM', 'heightM'],
+  ladder: ['widthM', 'heightM'],
+  pole: ['heightM'],
+};
 
 /** What each sized kind is until the owner says otherwise, m. */
 export const SIZE_DEFAULTS: Readonly<Record<SizedKind, ElementSize>> = {
@@ -35,14 +73,31 @@ export const SIZE_DEFAULTS: Readonly<Record<SizedKind, ElementSize>> = {
   'meeting-room': { widthM: 6, depthM: 4.5, heightM: 3 },
   'main-gate': { widthM: 5, depthM: 0.5, heightM: 3.2 },
   'side-gate': { widthM: 1.2, depthM: 0.2, heightM: 1.6 },
+  tower: { widthM: 2.4, depthM: 2.4, heightM: 4 },
+  platform: { widthM: 3, depthM: 3, heightM: 4 },
+  stairs: { widthM: 1, depthM: 3.6, heightM: 3.4 },
+  ladder: { widthM: 0.5, depthM: 0.2, heightM: 3.5 },
+  pole: { widthM: 0.35, depthM: 0.35, heightM: 8 },
 };
 
-/** The bounds of each size, m: a gate has no depth to set. */
+/** The bounds of each size, m (only the sides a kind has can be set). */
 export const SIZE_LIMITS = {
-  widthM: { min: 0.8, max: 30 },
+  widthM: { min: 0.3, max: 30 },
   depthM: { min: 0.2, max: 30 },
-  heightM: { min: 1.5, max: 8 },
+  heightM: { min: 1.5, max: 15 },
 } as const;
+
+/** Kinds with a front: a door, a gate's leaves, a ladder or the stairs' foot. */
+const FRONT_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
+  'toilet',
+  'kitchen',
+  'meeting-room',
+  'main-gate',
+  'side-gate',
+  'tower',
+  'stairs',
+  'ladder',
+]);
 
 /** Gates: width and height only. */
 export const GATE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
@@ -77,26 +132,32 @@ export function facingDeg(deg: unknown): number {
   return r === 360 ? 0 : r;
 }
 
-/** A size in its bounds, from what was saved or the kind's default. */
+/**
+ * A size in its bounds, from what was saved or the kind's default; a side
+ * its kind doesn't set keeps the default.
+ */
 export function normalizeSize(
   kind: SizedKind,
   s: Partial<ElementSize> | null | undefined,
 ): ElementSize {
   const d = SIZE_DEFAULTS[kind];
-  const lim = SIZE_LIMITS;
+  const dims = SIZE_DIMS[kind];
+  const side = (k: SizeDim): number =>
+    dims.includes(k)
+      ? round2(
+          clamp(finite(s?.[k], d[k]), SIZE_LIMITS[k].min, SIZE_LIMITS[k].max),
+        )
+      : d[k];
   return {
-    widthM: round2(
-      clamp(finite(s?.widthM, d.widthM), lim.widthM.min, lim.widthM.max),
-    ),
-    depthM: GATE_KINDS.has(kind)
-      ? d.depthM
-      : round2(
-          clamp(finite(s?.depthM, d.depthM), lim.depthM.min, lim.depthM.max),
-        ),
-    heightM: round2(
-      clamp(finite(s?.heightM, d.heightM), lim.heightM.min, lim.heightM.max),
-    ),
+    widthM: side('widthM'),
+    depthM: side('depthM'),
+    heightM: side('heightM'),
   };
+}
+
+/** The sides of an element's size the owner sets (none for most kinds). */
+export function sizeDims(kind: ElementKind): readonly SizeDim[] {
+  return SIZED_KINDS.has(kind) ? SIZE_DIMS[kind as SizedKind] : [];
 }
 
 /** An element's size, if its kind has one. */
@@ -168,7 +229,7 @@ export function frontOf(
   at: PlanPoint,
 ): PlanPoint | null {
   const s = sizeOf(e);
-  if (!s) return null;
+  if (!s || !FRONT_KINDS.has(e.kind)) return null;
   const a = (turnOf(e) * Math.PI) / 180;
   const hd = s.depthM / 2;
   return {

@@ -79,7 +79,14 @@ import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { DragPreview, SceneContent } from '../three-d/park-scene';
 import { SceneI18n } from '../three-d/scene-i18n';
 import { UndoBar } from '../shared/undo-bar';
-import { typingIn, undoKey } from '../shared/edit-history';
+import {
+  localShelf,
+  sameRecord,
+  UNDO_KEEP_MS,
+  typingIn,
+  undoKey,
+  undoShelfKey,
+} from '../shared/edit-history';
 import { type SceneKey, SceneView } from '../three-d/scene-view';
 import { PIECE_ICONS, STRUCTURE_ICONS } from './piece-icons';
 
@@ -344,7 +351,8 @@ export class FieldEditor {
       if (!e) return;
       untracked(() => {
         if (this.timer && this.loadedId === e.id) return;
-        if (this.loadedId !== e.id) {
+        const fresh = this.loadedId !== e.id;
+        if (fresh) {
           this.selectedId.set(null);
           this.history = [];
           this.future = [];
@@ -353,6 +361,7 @@ export class FieldEditor {
         }
         this.loadedId = e.id;
         this.draft.set(layoutOf(e));
+        if (fresh) this.bringBack(e.id);
         this.name.set(e.name);
       });
     });
@@ -379,6 +388,70 @@ export class FieldEditor {
     }
     this.draft.set(next);
     this.later();
+    this.keep();
+  }
+
+  // ------------------------------------------ kept after a reload --
+
+  private readonly shelf = localShelf();
+
+  private shelfKey(): string | null {
+    return undoShelfKey(`field:${this.loadedId}`, this.store.who());
+  }
+
+  /** Keeps this layout's undo history on the phone. */
+  private keep(): void {
+    const key = this.shelfKey();
+    const now = this.draft();
+    if (!key || !this.shelf || !now) return;
+    this.shelf.save(
+      key,
+      JSON.stringify({
+        v: 1,
+        at: Date.now(),
+        now,
+        history: this.history,
+        future: this.future,
+      }),
+    );
+  }
+
+  /**
+   * Brings back the history kept for this layout, if the layout is still
+   * as it was left (nobody changed it since) and it is under a week old.
+   */
+  private bringBack(id: string): void {
+    const key = undoShelfKey(`field:${id}`, this.store.who());
+    const text = key && this.shelf ? this.shelf.load(key) : null;
+    if (!text) return;
+    try {
+      const kept = JSON.parse(text) as {
+        v?: number;
+        at?: number;
+        now?: unknown;
+        history?: unknown;
+        future?: unknown;
+      };
+      const fresh =
+        kept.v === 1 &&
+        typeof kept.at === 'number' &&
+        Date.now() - kept.at < UNDO_KEEP_MS &&
+        Array.isArray(kept.history) &&
+        Array.isArray(kept.future) &&
+        sameRecord(kept.now, this.draft());
+      if (!fresh) return;
+      const ok = (x: unknown[]) =>
+        x
+          .filter((f) => typeof f === 'object' && f !== null)
+          .map((f) => normalizeField(f as PaintballField))
+          .slice(-UNDO_DEPTH);
+      this.history = ok(kept.history as unknown[]);
+      this.future = ok(kept.future as unknown[]);
+      this.canUndo.set(this.history.length > 0);
+      this.canRedo.set(this.future.length > 0);
+    } catch {
+      // Not readable: start afresh.
+    }
   }
 
   private later(): void {

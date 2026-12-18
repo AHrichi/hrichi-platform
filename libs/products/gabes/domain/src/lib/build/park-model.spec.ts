@@ -8,6 +8,7 @@ import {
   parkModel,
   PALM_HEIGHT_M,
   TOWER_DECK_M,
+  trunkAt,
   ZIP_END_M,
 } from './park-model';
 import { blankPalm } from './site-plan';
@@ -161,5 +162,113 @@ describe('dropping into the 3D park', () => {
       { x: 14, y: 1 },
       { x: 14, y: 4 },
     ]);
+  });
+});
+
+describe('the park in 3D, from what was recorded', () => {
+  it('draws a palm with its lean, crown and girth at the fixing', () => {
+    const m = parkModel(
+      [
+        palm('p1', 0, 0, {
+          heightM: 10,
+          circumferenceBaseCm: 157,
+          circumferenceAttachCm: 126,
+          attachHeightM: 5,
+          leanDeg: 4,
+          leanTowardDeg: 90,
+          crown: 'thin',
+        }),
+      ],
+      [],
+    );
+    const p = m.items[0];
+    if (p.type !== 'palm') throw new Error('not a palm');
+    expect(p.trunkM).toBeCloseTo(0.5, 2);
+    expect(p.girthAt?.zM).toBe(5);
+    expect(p.girthAt?.trunkM).toBeCloseTo(0.4, 2);
+    expect(p.leanDeg).toBe(4);
+    expect(p.crown).toBe('thin');
+    // Leaning east: 5 m up, the trunk is tan(4°) × 5 m east of its foot.
+    const at5 = trunkAt(
+      { at: { x: 0, y: 0 }, leanDeg: 4, leanTowardDeg: 90 },
+      5,
+    );
+    expect(at5.x).toBeCloseTo(0.35, 2);
+    expect(at5.y).toBeCloseTo(0, 2);
+  });
+
+  it('keeps a lean to what a palm can do', () => {
+    const m = parkModel([palm('p1', 0, 0, { leanDeg: 80 })], []);
+    expect(m.items[0].type === 'palm' && m.items[0].leanDeg).toBe(30);
+  });
+
+  it('fixes a line at the palm’s measured fixing height, on its leaning trunk', () => {
+    const bridge = element({ id: 'b', kind: 'bridge', palmIds: ['p1', 'p2'] });
+    const m = parkModel(
+      [
+        palm('p1', 0, 0, { attachHeightM: 6, leanDeg: 5, leanTowardDeg: 0 }),
+        palm('p2', 10, 0, { attachHeightM: 5 }),
+      ],
+      [bridge],
+    );
+    const line = m.items.find((i) => i.id === 'b');
+    if (line?.type !== 'line') throw new Error('not a line');
+    expect(line.points[0].z).toBe(6);
+    expect(line.points[1].z).toBe(5);
+    // Leaning north: the fixing is north of the foot.
+    expect(line.points[0].y).toBeCloseTo(6 * Math.tan((5 * Math.PI) / 180), 2);
+    expect(line.points[1]).toMatchObject({ x: 10, y: 0 });
+  });
+
+  it('puts a platform at its palm’s fixing height, round the leaning trunk', () => {
+    const deck = element({ id: 'd', kind: 'platform', palmIds: ['p1'] });
+    const m = parkModel(
+      [palm('p1', 0, 0, { attachHeightM: 7, leanDeg: 3, leanTowardDeg: 180 })],
+      [deck],
+    );
+    const s = m.items.find((i) => i.id === 'd');
+    if (s?.type !== 'spot') throw new Error('not a spot');
+    expect(s.deckM).toBe(7);
+    expect(s.roundPalm).toBe(true);
+    expect(s.palmTrunkM).toBeGreaterThan(0);
+    expect(s.at.y).toBeLessThan(0);
+    expect(s.size).toMatchObject({ widthM: 3, depthM: 3 });
+  });
+
+  it('gives a tower the deck height it was given, and its lines start there', () => {
+    const tower = element({
+      id: 't',
+      kind: 'tower',
+      at: { x: 0, y: 0 },
+      size: { widthM: 3, depthM: 3, heightM: 7 },
+    });
+    const bridge = element({
+      id: 'b',
+      kind: 'bridge',
+      fromId: 't',
+      palmIds: ['p1'],
+    });
+    const m = parkModel([palm('p1', 10, 0)], [tower, bridge]);
+    const t = m.items.find((i) => i.id === 't');
+    const b = m.items.find((i) => i.id === 'b');
+    expect(t?.type === 'spot' && t.deckM).toBe(7);
+    expect(b?.type === 'line' && b.points[0].z).toBe(7);
+  });
+
+  it('marks what is still only planned', () => {
+    const m = parkModel(
+      [],
+      [
+        element({ id: 'a', kind: 'toilet', at: { x: 0, y: 0 } }),
+        element({
+          id: 'b',
+          kind: 'toilet',
+          at: { x: 9, y: 0 },
+          stage: 'built',
+        }),
+      ],
+    );
+    const planned = m.items.map((i) => i.type !== 'palm' && i.planned);
+    expect(planned).toEqual([true, false]);
   });
 });

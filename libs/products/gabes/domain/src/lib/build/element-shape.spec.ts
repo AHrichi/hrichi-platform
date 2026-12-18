@@ -7,6 +7,7 @@ import {
   resizeElement,
   SIZE_DEFAULTS,
   shapeOutline,
+  sizeDims,
   sizeOf,
   turnElement,
   turnOf,
@@ -29,7 +30,28 @@ const el = (over: Partial<CourseElement>): CourseElement =>
 describe('building sizes and turns', () => {
   it('gives a building its kind’s size until the owner sets one', () => {
     expect(sizeOf(el({}))).toEqual(SIZE_DEFAULTS.toilet);
-    expect(sizeOf(el({ kind: 'tower' }))).toBeNull();
+    expect(sizeOf(el({ kind: 'tower' }))).toEqual(SIZE_DEFAULTS.tower);
+    expect(sizeOf(el({ kind: 'zipline' }))).toBeNull();
+  });
+
+  it('sets only the sides a kind has', () => {
+    expect(sizeDims('pole')).toEqual(['heightM']);
+    expect(sizeDims('platform')).toEqual(['widthM', 'depthM']);
+    expect(sizeDims('bridge')).toEqual([]);
+    const pole = resizeElement(el({ kind: 'pole' }), {
+      widthM: 3,
+      heightM: 11,
+    });
+    expect(pole.size).toEqual({ widthM: 0.35, depthM: 0.35, heightM: 11 });
+    const tower = resizeElement(el({ kind: 'tower' }), { heightM: 40 });
+    expect(tower.size?.heightM).toBe(15);
+  });
+
+  it('marks a front only where there is one', () => {
+    const at = { x: 0, y: 0 };
+    expect(frontOf(el({ kind: 'tower' }), at)).not.toBeNull();
+    expect(frontOf(el({ kind: 'pole' }), at)).toBeNull();
+    expect(frontOf(el({ kind: 'platform' }), at)).toBeNull();
   });
 
   it('keeps a size within its bounds, and a gate’s depth fixed', () => {

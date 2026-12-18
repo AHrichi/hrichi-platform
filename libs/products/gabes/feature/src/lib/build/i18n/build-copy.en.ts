@@ -2032,6 +2032,8 @@ export const BUILD_EN = {
       undoWhat: (what: string) => `Undo: ${what}`,
       redoWhat: (what: string) => `Redo: ${what}`,
       undone: (what: string) => (what ? `Undone: ${what}` : 'Undone.'),
+      changedSince: (what: string) =>
+        `What “${what}” touched was changed since, on another phone or page: it was left as it is.`,
       redone: (what: string) => (what ? `Redone: ${what}` : 'Redone.'),
       moved: (code: string) => `${code} moved`,
       placed: (code: string) => `${code} placed`,

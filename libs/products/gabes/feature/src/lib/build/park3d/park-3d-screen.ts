@@ -15,17 +15,21 @@ import {
   type CourseElement,
   deleteElement,
   type ElementKind,
+  CROWN_STATES,
+  type CrownState,
   freeSpot,
   GAME_KINDS,
-  GATE_KINDS,
   LINE_KINDS,
   nextPalmCode,
+  type Palm,
   palmUsers,
   type PlanPoint,
   resizeElement,
   roundPoint,
   SITE_KINDS,
   SIZE_LIMITS,
+  type SizeDim,
+  sizeDims,
   sizeOf,
   turnElement,
   turnOf,
@@ -57,6 +61,8 @@ import {
   historyStoreOf,
   typingIn,
   undoKey,
+  undoShelfKey,
+  type StepOutcome,
 } from '../shared/edit-history';
 import { UndoBar } from '../shared/undo-bar';
 import { KIND_ICONS, PALM_ICON } from '../shared/kind-icon';
@@ -138,10 +144,33 @@ export class Park3dScreen {
     const e = this.selectedElement();
     return e ? sizeOf(e) : null;
   });
-  protected readonly gate = computed(() => {
+  /** Which sides of its size the selected element's kind sets. */
+  protected readonly dims = computed<readonly SizeDim[]>(() => {
     const e = this.selectedElement();
-    return !!e && GATE_KINDS.has(e.kind);
+    return e ? sizeDims(e.kind) : [];
   });
+  protected readonly sizeNote = computed(() => {
+    const e = this.selectedElement();
+    const n = this.si.s().park.sizeNotes;
+    return e &&
+      (e.kind === 'tower' || e.kind === 'platform' || e.kind === 'stairs')
+      ? n[e.kind]
+      : '';
+  });
+  protected readonly selectedPalm = computed(() => {
+    const id = this.selectedId();
+    return id ? (this.store.state().palms.get(id) ?? null) : null;
+  });
+  protected readonly crowns = CROWN_STATES;
+  /** A palm's measurements, as the palm page has them. */
+  protected readonly palmNumbers = [
+    { key: 'heightM', label: 'height', max: 40, step: 0.1 },
+    { key: 'circumferenceBaseCm', label: 'circBase', max: 600, step: 1 },
+    { key: 'circumferenceAttachCm', label: 'circAttach', max: 600, step: 1 },
+    { key: 'attachHeightM', label: 'attachHeight', max: 30, step: 0.1 },
+    { key: 'leanDeg', label: 'lean', max: 30, step: 0.5 },
+    { key: 'leanTowardDeg', label: 'leanToward', max: 359, step: 5 },
+  ] as const;
   protected readonly facing = computed(() => {
     const e = this.selectedElement();
     if (!e) return 0;
@@ -235,6 +264,10 @@ export class Park3dScreen {
   protected readonly dragTo = () => null;
 
   constructor() {
+    // The history stays on the phone, for this person: still there after a reload.
+    effect(() =>
+      this.history.attach(undoShelfKey('park-3d', this.store.who())),
+    );
     effect((onCleanup) => {
       if (!this.message()) return;
       const t = setTimeout(() => this.message.set(''), 6000);
@@ -471,6 +504,30 @@ export class Park3dScreen {
     );
   }
 
+  /** Sets one of the selected palm's measurements (empty: not measured). */
+  protected async setPalm(
+    key: (typeof this.palmNumbers)[number]['key'],
+    value: number | null,
+  ): Promise<void> {
+    const p = this.selectedPalm();
+    if (!p || !this.store.canManage() || p[key] === value) return;
+    const next: Palm = { ...p, [key]: value };
+    const said = this.si.s().park.palmSaved(p.code);
+    await this.history.track(
+      said,
+      (save) => save.palm(next),
+      `palm:${p.id}:${key}`,
+    );
+  }
+
+  protected async setCrown(crown: CrownState): Promise<void> {
+    const p = this.selectedPalm();
+    if (!p || !this.store.canManage() || p.crown === crown) return;
+    const said = this.si.s().park.palmSaved(p.code);
+    await this.history.track(said, (save) => save.palm({ ...p, crown }));
+    this.message.set(said);
+  }
+
   protected startConnect(): void {
     const e = this.selectedElement();
     if (!e || !LINE_KINDS.has(e.kind)) return;
@@ -513,14 +570,16 @@ export class Park3dScreen {
   }
 
   protected async undo(): Promise<void> {
-    const label = await this.history.undo();
-    if (label !== null) this.message.set(this.si.s().view.undone(label));
-    this.dropMissingSelection();
+    this.said(await this.history.undo(), 'undone');
   }
 
   protected async redo(): Promise<void> {
-    const label = await this.history.redo();
-    if (label !== null) this.message.set(this.si.s().view.redone(label));
+    this.said(await this.history.redo(), 'redone');
+  }
+
+  private said(r: StepOutcome | null, how: 'undone' | 'redone'): void {
+    const v = this.si.s().view;
+    if (r) this.message.set(r.done ? v[how](r.label) : v.changedSince(r.label));
     this.dropMissingSelection();
   }
 
@@ -577,8 +636,20 @@ export class Park3dScreen {
     const s = this.si.s();
     const n = (v: number) => this.i18n.n(v, 1);
     switch (item.type) {
-      case 'palm':
-        return s.park.high(n(item.heightM));
+      case 'palm': {
+        const out = [s.park.high(n(item.heightM))];
+        if (item.leanDeg > 0) {
+          out.push(
+            s.park.leans(n(item.leanDeg), this.i18n.n(item.leanTowardDeg, 0)),
+          );
+        }
+        if (item.crown !== 'unknown') {
+          out.push(
+            `${s.park.crown}: ${this.i18n.t().palms.crowns[item.crown]}`,
+          );
+        }
+        return out.join(' · ');
+      }
       case 'spot':
         return item.deckM !== null ? s.park.deck(n(item.deckM)) : '';
       case 'line': {

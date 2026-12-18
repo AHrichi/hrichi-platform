@@ -2045,6 +2045,8 @@ export const BUILD_FR: BuildCopy = {
       undoWhat: (what: string) => `Annuler : ${what}`,
       redoWhat: (what: string) => `Rétablir : ${what}`,
       undone: (what: string) => (what ? `Annulé : ${what}` : 'Annulé.'),
+      changedSince: (what: string) =>
+        `Ce que « ${what} » touchait a changé depuis, sur un autre téléphone ou une autre page : rien n’a été touché.`,
       redone: (what: string) => (what ? `Rétabli : ${what}` : 'Rétabli.'),
       moved: (code: string) => `${code} déplacé`,
       placed: (code: string) => `${code} placé`,

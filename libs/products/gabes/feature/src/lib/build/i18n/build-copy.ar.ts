@@ -1966,6 +1966,8 @@ export const BUILD_AR: BuildCopy = {
       undoWhat: (what: string) => `تراجع: ${what}`,
       redoWhat: (what: string) => `إعادة: ${what}`,
       undone: (what: string) => (what ? `تم التراجع: ${what}` : 'تم التراجع.'),
+      changedSince: (what: string) =>
+        `ما شمله «${what}» تغيّر منذ ذلك الحين، على هاتف أو صفحة أخرى: تُرك كما هو.`,
       redone: (what: string) => (what ? `أُعيد: ${what}` : 'أُعيد.'),
       moved: (code: string) => `تم نقل ${code}`,
       placed: (code: string) => `تم وضع ${code}`,

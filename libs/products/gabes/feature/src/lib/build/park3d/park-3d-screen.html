@@ -124,19 +124,27 @@
             </button>
           </div>
         }
+        @if (item.type !== 'palm' && item.planned) {
+          <p class="muted">{{ s.park.planned }}</p>
+        }
         @if (size(); as z) {
           <fieldset class="numbers" [disabled]="!store.canManage()">
             <legend>{{ s.park.size }}</legend>
-            <ah-number-field
-              [label]="s.pb.width"
-              [unit]="s.pb.m"
-              [min]="sizeLimits.widthM.min"
-              [max]="sizeLimits.widthM.max"
-              [step]="0.1"
-              [value]="z.widthM"
-              (valueChange)="setSize('widthM', $event)"
-            />
-            @if (!gate()) {
+            @if (sizeNote(); as note) {
+              <p class="muted hint">{{ note }}</p>
+            }
+            @if (dims().includes('widthM')) {
+              <ah-number-field
+                [label]="s.pb.width"
+                [unit]="s.pb.m"
+                [min]="sizeLimits.widthM.min"
+                [max]="sizeLimits.widthM.max"
+                [step]="0.1"
+                [value]="z.widthM"
+                (valueChange)="setSize('widthM', $event)"
+              />
+            }
+            @if (dims().includes('depthM')) {
               <ah-number-field
                 [label]="s.park.depth"
                 [unit]="s.pb.m"
@@ -147,16 +155,48 @@
                 (valueChange)="setSize('depthM', $event)"
               />
             }
-            <ah-number-field
-              [label]="s.pb.height"
-              [unit]="s.pb.m"
-              [min]="sizeLimits.heightM.min"
-              [max]="sizeLimits.heightM.max"
-              [step]="0.1"
-              [value]="z.heightM"
-              (valueChange)="setSize('heightM', $event)"
-            />
+            @if (dims().includes('heightM')) {
+              <ah-number-field
+                [label]="s.pb.height"
+                [unit]="s.pb.m"
+                [min]="sizeLimits.heightM.min"
+                [max]="sizeLimits.heightM.max"
+                [step]="0.1"
+                [value]="z.heightM"
+                (valueChange)="setSize('heightM', $event)"
+              />
+            }
           </fieldset>
+        }
+        @if (selectedPalm(); as p) {
+          @let pc = i18n.t().palms;
+          <fieldset class="numbers" [disabled]="!store.canManage()">
+            <legend>{{ s.park.measured }}</legend>
+            @for (f of palmNumbers; track f.key) {
+              <ah-number-field
+                [label]="pc[f.label]"
+                [min]="0"
+                [max]="f.max"
+                [step]="f.step"
+                [value]="p[f.key]"
+                (valueChange)="setPalm(f.key, $event)"
+              />
+            }
+          </fieldset>
+          <div class="moves" role="group" [attr.aria-label]="s.park.crown">
+            <span class="muted">{{ s.park.crown }}</span>
+            @for (c of crowns; track c) {
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-pressed]="p.crown === c"
+                [disabled]="!store.canManage()"
+                (click)="setCrown(c)"
+              >
+                {{ pc.crowns[c] }}
+              </button>
+            }
+          </div>
         }
         @if (movable(item.id)) {
           <div class="moves" role="group" [attr.aria-label]="s.pb.move">

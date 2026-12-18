@@ -26,12 +26,14 @@ export const SCENE_FR: SceneCopy = {
     undoWhat: (what: string) => `Annuler : ${what}`,
     redoWhat: (what: string) => `Rétablir : ${what}`,
     undone: (what: string) => (what ? `Annulé : ${what}` : 'Annulé.'),
+    changedSince: (what: string) =>
+      `Ce que « ${what} » touchait a changé depuis, sur un autre téléphone ou une autre page : rien n’a été touché.`,
     redone: (what: string) => (what ? `Rétabli : ${what}` : 'Rétabli.'),
   },
   park: {
     title: 'Le parc en 3D',
     lead: 'Tout ce qui est sur le plan du site, en volume : palmiers, tours, lignes, bâtiments, clôtures, murs d’escalade, terrains de paintball et maisons. Glissez de nouveaux éléments au sol et déplacez ce qui tient seul.',
-    note: 'Une image pour préparer, pas un relevé. Les hauteurs pas encore mesurées prennent des valeurs simples : palmiers 9 m, plateformes de tour 4 m.',
+    note: 'Une image pour préparer, pas un relevé. Elle est dessinée d’après ce qui a été noté : hauteur, tour de tronc, inclinaison et couronne de chaque palmier, hauteur de fixation de chaque ligne, taille et orientation des tours, bâtiments et portails. Ce qui n’est pas encore mesuré prend des valeurs simples (palmiers 9 m, plateformes de tour 4 m). En transparence : seulement prévu.',
     groups: {
       palm: 'Palmiers',
       games: 'Jeux',
@@ -82,6 +84,18 @@ export const SCENE_FR: SceneCopy = {
       n === 1
         ? '1 palmier n’est pas encore sur le plan : glissez-le depuis la barre.'
         : `${n} palmiers ne sont pas encore sur le plan : glissez-les depuis la barre.`,
+    measured: 'Tel que mesuré',
+    palmSaved: (code: string) => `${code} mis à jour.`,
+    crown: 'Couronne',
+    leans: (deg: string, toward: string) => `penche de ${deg}° vers ${toward}°`,
+    planned: 'Seulement prévu : dessiné en transparence.',
+    sizeNotes: {
+      tower: 'Hauteur : celle de sa plateforme, d’où partent les lignes.',
+      platform:
+        'La hauteur de sa plateforme vient de sa fixation sur le palmier.',
+      stairs:
+        'Profondeur : la longueur au sol ; hauteur : la hauteur à monter.',
+    },
   },
   pb: {
     title: 'Terrains de paintball',
