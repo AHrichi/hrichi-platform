@@ -46,6 +46,7 @@ import {
   type Qualification,
   type QualificationKind,
   type Role,
+  type RoleAccess,
   type StaffMember,
   type WindReading,
 } from '@ah/products/gabes/domain';
@@ -1145,6 +1146,82 @@ export class SupabaseParkRemote implements ParkRemote {
     )) as unknown[];
     // RLS hides a row it won't let you change: zero rows means "not allowed".
     if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async rolePermissions(): Promise<readonly RoleAccess[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('role_permission').select('role_id, permission'),
+    )) as { role_id: string; permission: AppPermission }[];
+    const byRole = new Map<string, AppPermission[]>();
+    for (const r of rows) {
+      byRole.set(r.role_id, [...(byRole.get(r.role_id) ?? []), r.permission]);
+    }
+    return [...byRole].map(([roleId, permissions]) => ({
+      roleId,
+      permissions,
+    }));
+  }
+
+  async setStaffRole(staffId: string, roleId: string): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('staff')
+        .update({ role_id: roleId })
+        .eq('user_id', staffId)
+        .select('user_id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async setRolePermission(
+    roleId: string,
+    permission: AppPermission,
+    granted: boolean,
+  ): Promise<void> {
+    const db = await this.client();
+    const table = db.from('role_permission');
+    await callPostgrest(
+      granted
+        ? table.upsert(
+            { role_id: roleId, permission },
+            { onConflict: 'role_id,permission', ignoreDuplicates: true },
+          )
+        : table.delete().eq('role_id', roleId).eq('permission', permission),
+    );
+  }
+
+  async createRole(id: string, name: Localized): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(db.from('role').insert({ id, name, locked: false }));
+  }
+
+  async renameRole(id: string, name: Localized): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('role').update({ name }).eq('id', id).select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async deleteRole(id: string): Promise<void> {
+    const db = await this.client();
+    try {
+      const rows = (await callPostgrest(
+        db.from('role').delete().eq('id', id).select('id'),
+      )) as unknown[];
+      if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+    } catch (error) {
+      // Someone still holds it: staff.role_id refers to it.
+      if (
+        error instanceof RemoteError &&
+        /foreign key|23503/i.test(error.message)
+      ) {
+        throw new RemoteError('rejected', 'role-in-use');
+      }
+      throw error;
+    }
   }
 
   /** The `staff-accounts` Edge Function, as the signed-in person. */
