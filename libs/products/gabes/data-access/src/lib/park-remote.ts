@@ -26,7 +26,9 @@ import type {
   Price,
   ErrorReport,
   Me,
+  AppPermission,
   Role,
+  RoleAccess,
   StaffMember,
   CheckEvent,
   ChecklistItem,
@@ -226,6 +228,22 @@ export interface ParkRemote {
   resetPassword(staffId: string): Promise<Credentials>;
   /** Deactivating takes their rights away at their next request. */
   setStaffActive(staffId: string, active: boolean): Promise<void>;
+  /** What each role may do. Needs an active member of staff. */
+  rolePermissions(): Promise<readonly RoleAccess[]>;
+  /** Moves someone to another role; their rights change at their next request. */
+  setStaffRole(staffId: string, roleId: string): Promise<void>;
+  /** Gives a role a permission, or takes it away. Never the locked role. */
+  setRolePermission(
+    roleId: string,
+    permission: AppPermission,
+    granted: boolean,
+  ): Promise<void>;
+  /** A new role, with no permissions yet. */
+  createRole(id: string, name: Localized): Promise<void>;
+  /** A role's name in each language. */
+  renameRole(id: string, name: Localized): Promise<void>;
+  /** Deletes a role nobody holds (`role-in-use` otherwise). Never the locked role. */
+  deleteRole(id: string): Promise<void>;
   /** Replaces one activity's checklist of one kind, in this order. */
   saveChecklist(
     activityId: string,

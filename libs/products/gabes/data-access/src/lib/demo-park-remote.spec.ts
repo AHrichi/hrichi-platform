@@ -31,4 +31,49 @@ describe('DemoParkRemote', () => {
     expect(checks).toHaveLength(before + 1);
     expect(checks.at(-1)?.note).toBe('Brake block worn');
   });
+
+  it('changes roles and what they may do, as the database allows', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const [owner, second] = await remote.staffList();
+    await remote.setStaffRole(second?.id ?? '', 'supervisor');
+    expect((await remote.staffList())[1]?.roleId).toBe('supervisor');
+    // The last active owner can't be moved to another role.
+    await expect(
+      remote.setStaffRole(owner?.id ?? '', 'operator'),
+    ).rejects.toThrow('last-owner');
+
+    await remote.setRolePermission('operator', 'drills.record', true);
+    await remote.setRolePermission('operator', 'wind.record', false);
+    const operator = (await remote.rolePermissions()).find(
+      (a) => a.roleId === 'operator',
+    );
+    expect(operator?.permissions).toEqual(['checks.record', 'drills.record']);
+    await expect(
+      remote.setRolePermission('owner', 'staff.manage', false),
+    ).rejects.toThrow('locked');
+  });
+
+  it('makes, renames and deletes roles nobody holds', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const name = { ar: 'الصندوق', fr: 'Caisse', en: 'Ticket desk' };
+    await remote.createRole('ticket-desk', name);
+    await expect(remote.createRole('ticket-desk', name)).rejects.toThrow(
+      'role-taken',
+    );
+    await remote.renameRole('ticket-desk', { ...name, en: 'Tickets' });
+    expect(
+      (await remote.roles()).find((r) => r.id === 'ticket-desk')?.name.en,
+    ).toBe('Tickets');
+    const [, second] = await remote.staffList();
+    await remote.setStaffRole(second?.id ?? '', 'ticket-desk');
+    await expect(remote.deleteRole('ticket-desk')).rejects.toThrow(
+      'role-in-use',
+    );
+    await remote.setStaffRole(second?.id ?? '', 'operator');
+    await remote.deleteRole('ticket-desk');
+    expect((await remote.roles()).map((r) => r.id)).not.toContain(
+      'ticket-desk',
+    );
+    await expect(remote.deleteRole('owner')).rejects.toThrow('locked');
+  });
 });

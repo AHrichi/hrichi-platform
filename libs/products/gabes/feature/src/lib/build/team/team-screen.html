@@ -1,0 +1,312 @@
+@let t = team.t();
+@let p = t.people;
+@let r = t.roles;
+<h1>{{ t.title }}</h1>
+<p class="lead">{{ t.lead }}</p>
+<p class="note">{{ t.takesEffect }}</p>
+
+@if (pending(); as ask) {
+  <div
+    #confirmBox
+    class="panel confirm"
+    data-tone="warn"
+    role="alertdialog"
+    aria-modal="false"
+    aria-labelledby="team-confirm-text"
+    tabindex="-1"
+    (keydown.escape)="cancel()"
+  >
+    <p id="team-confirm-text">{{ ask.text }}</p>
+    <div class="actions">
+      <button
+        ahButton="secondary"
+        class="danger"
+        type="button"
+        (click)="confirm()"
+      >
+        {{ t.confirm.yes }}
+      </button>
+      <button ahButton="ghost" type="button" (click)="cancel()">
+        {{ t.confirm.cancel }}
+      </button>
+    </div>
+  </div>
+}
+
+<div class="status" aria-live="polite">
+  @if (problem()) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+  }
+  @if (message()) {
+    <p class="message">{{ message() }}</p>
+  }
+</div>
+
+@if (handOver(); as h) {
+  @let ho = t.handOver;
+  <section class="panel handover" data-tone="warn" aria-labelledby="handover">
+    <h2 id="handover">{{ ho.title(h.fullName) }}</h2>
+    <p class="muted">{{ ho.lead }}</p>
+    <dl class="secret">
+      <div>
+        <dt>{{ ho.signInName }}</dt>
+        <dd dir="ltr">{{ h.signInName }}</dd>
+      </div>
+      <div>
+        <dt>{{ ho.password }}</dt>
+        <dd dir="ltr">{{ h.temporaryPassword }}</dd>
+      </div>
+    </dl>
+    <button ahButton type="button" (click)="handOver.set(null)">
+      {{ ho.done }}
+    </button>
+  </section>
+}
+
+<ah-fold-section
+  [heading]="p.title"
+  key="gabes-team-people"
+  headingId="team-people"
+>
+  <span fold-meta class="muted small">
+    {{ p.count(i18n.n(activeCount(), 0), i18n.n(staff().length, 0)) }}
+  </span>
+  @if (loaded() && staff().length === 0) {
+    <p class="muted">{{ p.none }}</p>
+  }
+  <ul class="people">
+    @for (m of staff(); track m.id) {
+      <li class="person" [class.off]="!m.active">
+        <div class="who">
+          <strong dir="auto">{{ m.fullName }}</strong>
+          @if (isMe(m)) {
+            <span class="tag">{{ p.you }}</span>
+          }
+          <span class="tag" [attr.data-state]="m.active ? 'on' : 'off'">
+            {{ m.active ? p.active : p.inactive }}
+          </span>
+          @if (m.signInName) {
+            <span class="muted small">{{ p.signsInAs(m.signInName) }}</span>
+          }
+        </div>
+        <select
+          class="role-of"
+          [attr.aria-label]="p.role(m.fullName)"
+          [disabled]="busy()"
+          (change)="changeRole(m, $event)"
+        >
+          @for (role of roles(); track role.id) {
+            <option [value]="role.id" [selected]="role.id === m.roleId">
+              {{ i18n.local(role.name) }}
+            </option>
+          }
+        </select>
+        <div class="row-actions">
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            [disabled]="busy() || !m.active"
+            (click)="reset(m)"
+          >
+            {{ p.reset }}
+          </button>
+          @if (!isMe(m)) {
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="busy()"
+              (click)="setActive(m, !m.active)"
+            >
+              {{ m.active ? p.deactivate : p.reactivate }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+</ah-fold-section>
+
+<ah-fold-section
+  [heading]="t.add.title"
+  key="gabes-team-add"
+  headingId="team-add"
+>
+  <form class="panel add" (submit)="create($event)" novalidate>
+    <p class="muted">{{ t.add.lead }}</p>
+    <div class="grid">
+      <div class="field">
+        <label for="team-full-name">{{ t.add.fullName }}</label>
+        <input
+          id="team-full-name"
+          autocomplete="off"
+          [value]="fullName()"
+          (input)="fullName.set(value($event))"
+        />
+      </div>
+      <div class="field">
+        <label for="team-sign-in">{{ t.add.signInName }}</label>
+        <input
+          id="team-sign-in"
+          dir="ltr"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="team-sign-in-hint"
+          [value]="signInName()"
+          (input)="signInName.set(value($event))"
+        />
+        <span id="team-sign-in-hint" class="muted small">{{
+          t.add.signInHint
+        }}</span>
+      </div>
+      <div class="field">
+        <label for="team-new-role">{{ t.add.role }}</label>
+        <select id="team-new-role" (change)="newRoleOf.set(value($event))">
+          @for (role of roles(); track role.id) {
+            <option
+              [value]="role.id"
+              [selected]="role.id === (newRoleOf() || 'operator')"
+            >
+              {{ i18n.local(role.name) }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">
+        {{ t.add.create }}
+      </button>
+    </div>
+  </form>
+</ah-fold-section>
+
+<ah-fold-section
+  [heading]="r.title"
+  key="gabes-team-roles"
+  headingId="team-roles"
+>
+  <div class="role-pick" role="group" [attr.aria-label]="r.pick">
+    @for (each of roles(); track each.id) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="each.id === pickedId()"
+        (click)="pick(each.id)"
+      >
+        <span>{{ i18n.local(each.name) }}</span>
+        <span class="count">{{ i18n.n(membersOf(each.id), 0) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (role(); as role) {
+    <section class="panel role" aria-labelledby="team-role-name">
+      <div class="role-head">
+        <h3 id="team-role-name">{{ i18n.local(role.name) }}</h3>
+        <span class="muted small">
+          {{ r.members(i18n.n(roleMembers().length, 0)) }} ·
+          {{ r.count(i18n.n(allowedCount(role.id), 0), i18n.n(total, 0)) }}
+        </span>
+      </div>
+      @if (role.locked) {
+        <p class="rule">{{ r.locked }}</p>
+      }
+
+      @for (g of groups; track g.id) {
+        <fieldset class="perm-group">
+          <legend>{{ r.groups[g.id] }}</legend>
+          @for (perm of g.permissions; track perm) {
+            <ah-switch
+              [label]="r.names[perm]"
+              [hint]="r.hints[perm]"
+              [checked]="allows(role.id, perm)"
+              [disabled]="role.locked || busy()"
+              (changed)="toggle(perm, $event)"
+            />
+          }
+        </fieldset>
+      }
+
+      @if (!role.locked) {
+        <form class="rename" (submit)="rename($event)" novalidate>
+          <h4>{{ r.edit }}</h4>
+          <div class="grid">
+            @for (l of langs; track l) {
+              <div class="field">
+                <label [attr.for]="'team-rename-' + l">{{ r.nameIn[l] }}</label>
+                <input
+                  [id]="'team-rename-' + l"
+                  [attr.dir]="l === 'ar' ? 'rtl' : 'ltr'"
+                  [attr.lang]="l"
+                  [value]="draftName()[l]"
+                  (input)="setDraft(l, $event)"
+                />
+              </div>
+            }
+          </div>
+          <div class="actions">
+            <button ahButton="secondary" type="submit" [disabled]="busy()">
+              {{ r.rename }}
+            </button>
+            <button
+              ahButton="ghost"
+              type="button"
+              class="danger"
+              [disabled]="busy() || roleMembers().length > 0"
+              [attr.aria-describedby]="
+                roleMembers().length > 0 ? 'team-remove-blocked' : null
+              "
+              (click)="removeRole()"
+            >
+              {{ r.remove }}
+            </button>
+          </div>
+          @if (roleMembers().length > 0) {
+            <p id="team-remove-blocked" class="muted small">
+              {{ r.removeBlocked(i18n.n(roleMembers().length, 0)) }}
+            </p>
+          }
+        </form>
+      }
+    </section>
+  }
+
+  <form class="panel new-role" (submit)="createRole($event)" novalidate>
+    <h3>{{ r.newRole }}</h3>
+    <div class="grid">
+      @for (l of langs; track l) {
+        <div class="field">
+          <label [attr.for]="'team-new-' + l">{{ r.nameIn[l] }}</label>
+          <input
+            [id]="'team-new-' + l"
+            [attr.dir]="l === 'ar' ? 'rtl' : 'ltr'"
+            [attr.lang]="l"
+            [value]="newName()[l]"
+            (input)="setNew(l, $event)"
+          />
+        </div>
+      }
+      <div class="field">
+        <label for="team-start-from">{{ r.startFrom }}</label>
+        <select id="team-start-from" (change)="startFrom.set(value($event))">
+          <option value="" [selected]="startFrom() === ''">
+            {{ r.startEmpty }}
+          </option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.id" [selected]="startFrom() === role.id">
+              {{ i18n.local(role.name) }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="busy()">
+        {{ r.create }}
+      </button>
+    </div>
+  </form>
+</ah-fold-section>

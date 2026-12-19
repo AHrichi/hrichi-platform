@@ -1,0 +1,134 @@
+import type { TeamCopy } from './team-copy.en';
+
+export const TEAM_FR: TeamCopy = {
+  title: 'Équipe et accès',
+  lead: 'Qui peut se connecter, quel rôle a chaque personne, et ce que chaque rôle peut faire. La base de données vérifie chaque changement.',
+  takesEffect:
+    'Les changements s’appliquent tout de suite sur le serveur. Les menus de la personne suivent à la prochaine ouverture de son application.',
+  needsSignal: 'Cette page a besoin d’une connexion.',
+  tabs: { people: 'Personnes', add: 'Ajouter une personne', roles: 'Rôles' },
+  people: {
+    title: 'Personnes',
+    count: (active: string, all: string) => `${active} actives sur ${all}`,
+    you: 'Vous',
+    active: 'Active',
+    inactive: 'Désactivée',
+    signsInAs: (name: string) => `Se connecte comme ${name}`,
+    role: (name: string) => `Rôle de ${name}`,
+    reset: 'Nouveau mot de passe à usage unique',
+    deactivate: 'Désactiver',
+    reactivate: 'Réactiver',
+    none: 'Personne pour l’instant. Ajoutez la première personne ci-dessous.',
+  },
+  add: {
+    title: 'Ajouter une personne',
+    lead: 'Pas besoin d’e-mail : elle se connecte avec un nom et un mot de passe à usage unique que vous lui remettez en main propre.',
+    fullName: 'Nom complet',
+    signInName: 'Nom de connexion',
+    signInHint:
+      'Lettres latines, chiffres, points ou tirets, de 2 à 31. Par exemple : ines.k',
+    role: 'Rôle',
+    create: 'Créer le compte',
+    missingName: 'Écrivez le nom complet.',
+    invalidName:
+      'Utilisez de 2 à 31 lettres latines, chiffres, points ou tirets.',
+    taken: 'Ce nom de connexion est déjà pris.',
+  },
+  handOver: {
+    title: (name: string) => `À remettre à ${name} en main propre`,
+    lead: 'Il ne s’affiche qu’une fois. La personne choisit son propre mot de passe à la première connexion, et celui-ci cesse de fonctionner.',
+    signInName: 'Nom de connexion',
+    password: 'Mot de passe à usage unique',
+    done: 'C’est fait, je l’ai remis',
+  },
+  roles: {
+    title: 'Les rôles et ce qu’ils peuvent faire',
+    pick: 'Rôle',
+    members: (n: string) => `${n} personnes`,
+    locked:
+      'Le rôle de propriétaire est verrouillé : il garde toujours toutes les permissions et au moins une personne active.',
+    groups: {
+      safety: 'Contrôles de sécurité',
+      running: 'Faire tourner le parc',
+      records: 'Matériel et registres',
+      build: 'Construction',
+      admin: 'Administration',
+    },
+    names: {
+      'checks.record': 'Enregistrer les contrôles',
+      'checks.clear': 'Lever les contrôles échoués',
+      'wind.record': 'Relever le vent',
+      'drills.record': 'Enregistrer les exercices',
+      'activities.manage': 'Gérer les activités',
+      'rota.manage': 'Établir le planning',
+      'screenings.manage': 'Gérer les soirées cinéma',
+      'equipment.manage': 'Gérer le matériel',
+      'inspections.manage': 'Gérer les inspections',
+      'incidents.manage': 'Gérer les incidents',
+      'qualifications.manage': 'Gérer les qualifications',
+      'build.manage': 'Diriger le chantier',
+      'build.record': 'Saisir sur le chantier',
+      'staff.manage': 'Gérer l’équipe',
+    },
+    hints: {
+      'checks.record': 'Listes d’ouverture, de fermeture et de la journée',
+      'checks.clear': 'Rouvrir une activité une fois son défaut réparé',
+      'wind.record':
+        'Rafales qui mettent en pause les activités sensibles au vent',
+      'drills.record': 'Exercices d’urgence dans le registre des exercices',
+      'activities.manage':
+        'Activités, listes de contrôle, infos du parc et plan d’urgence',
+      'rota.manage': 'Qui tient quel poste chaque jour',
+      'screenings.manage': 'Films, horaires, capacité et licences',
+      'equipment.manage': 'Le registre du matériel et ses vérifications',
+      'inspections.manage': 'Plans et rapports d’inspection',
+      'incidents.manage':
+        'Lire tous les rapports, ajouter des notes, les clore',
+      'qualifications.manage':
+        'Certificats du personnel et leur date d’expiration',
+      'build.manage':
+        'Toute la construction : plan, palmiers, validations, stock',
+      'build.record':
+        'Équipe de construction : journal, relevés et photos, sans décisions',
+      'staff.manage':
+        'Comptes, rôles, permissions, tableau de bord et journal d’audit',
+    },
+    count: (on: string, all: string) => `${on} sur ${all} autorisées`,
+    newRole: 'Nouveau rôle',
+    nameIn: {
+      ar: 'Nom en arabe',
+      fr: 'Nom en français',
+      en: 'Nom en anglais',
+    },
+    startFrom: 'Partir des permissions de',
+    startEmpty: 'Aucune permission',
+    create: 'Créer le rôle',
+    rename: 'Enregistrer le nom',
+    renamed: 'Nom enregistré.',
+    created: (name: string) => `Rôle « ${name} » créé.`,
+    remove: 'Supprimer ce rôle',
+    removeBlocked: (n: string) =>
+      `${n} personnes ont ce rôle. Passez-les d’abord à un autre rôle.`,
+    removed: (name: string) => `Rôle « ${name} » supprimé.`,
+    nameMissing: 'Donnez au rôle un nom en arabe, en français et en anglais.',
+    edit: 'Nom de ce rôle',
+  },
+  confirm: {
+    loseAccess:
+      'Cela vous retire votre propre accès à cette page, et vous ne pourrez pas l’annuler vous-même.',
+    remove: (name: string) =>
+      `Supprimer le rôle « ${name} » ? Ses permissions partent avec lui.`,
+    yes: 'Oui, le faire',
+    cancel: 'Annuler',
+  },
+  errors: {
+    offline: 'Pas de réseau. Rien n’a changé ; réessayez avec une connexion.',
+    lastOwner: 'Le parc garde toujours un propriétaire actif.',
+    notAllowed: 'Vous n’avez pas le droit de faire cela.',
+    locked: 'Le rôle de propriétaire ne peut pas être modifié.',
+    roleInUse: 'Quelqu’un a encore ce rôle.',
+    roleTaken: 'Un rôle de ce nom existe déjà.',
+    failed: 'Cela n’a pas marché. Réessayez.',
+  },
+  saved: 'Enregistré.',
+};

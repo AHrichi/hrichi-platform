@@ -44,7 +44,9 @@ import {
   type Credentials,
   type Me,
   normalizeSignInName,
+  type AppPermission,
   type Role,
+  type RoleAccess,
   type StaffMember,
   type ChecklistItem,
   type ChecklistKind,
@@ -78,6 +80,11 @@ export class DemoParkRemote implements ParkRemote {
   private online = true;
   private nextItem = 0;
   private members: StaffMember[];
+  private demoRoles: Role[] = DEMO_ROLES.map((r) => ({ ...r }));
+  private access: RoleAccess[] = DEMO_ACCESS.map((a) => ({
+    ...a,
+    permissions: [...a.permissions],
+  }));
   private settings: ActivitySetting[];
   private kept: ParkRegister;
   private nextId = 0;
@@ -696,7 +703,87 @@ export class DemoParkRemote implements ParkRemote {
   }
 
   async roles(): Promise<readonly Role[]> {
-    return DEMO_ROLES;
+    return this.demoRoles;
+  }
+
+  async rolePermissions(): Promise<readonly RoleAccess[]> {
+    return this.access;
+  }
+
+  async setStaffRole(staffId: string, roleId: string): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (!this.demoRoles.some((r) => r.id === roleId)) {
+      throw new RemoteError('rejected', 'not-found');
+    }
+    const target = this.members.find((m) => m.id === staffId);
+    const locked = this.demoRoles.find((r) => r.id === target?.roleId)?.locked;
+    const others = this.members.some(
+      (m) => m.id !== staffId && m.active && m.roleId === target?.roleId,
+    );
+    if (target?.active && locked && roleId !== target.roleId && !others) {
+      // As the database's guard does: one active owner always remains.
+      throw new RemoteError('rejected', 'last-owner');
+    }
+    this.members = this.members.map((m) =>
+      m.id === staffId ? { ...m, roleId } : m,
+    );
+  }
+
+  async setRolePermission(
+    roleId: string,
+    permission: AppPermission,
+    granted: boolean,
+  ): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.refuseLocked(roleId);
+    this.access = this.access.map((a) =>
+      a.roleId !== roleId
+        ? a
+        : {
+            ...a,
+            permissions: granted
+              ? [...new Set([...a.permissions, permission])]
+              : a.permissions.filter((p) => p !== permission),
+          },
+    );
+  }
+
+  async createRole(id: string, name: Localized): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    if (this.demoRoles.some((r) => r.id === id)) {
+      throw new RemoteError('rejected', 'role-taken');
+    }
+    this.demoRoles = [...this.demoRoles, { id, name, locked: false }];
+    this.access = [...this.access, { roleId: id, permissions: [] }];
+  }
+
+  async renameRole(id: string, name: Localized): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.demoRoles = this.demoRoles.map((r) =>
+      r.id === id ? { ...r, name } : r,
+    );
+  }
+
+  async deleteRole(id: string): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.refuseLocked(id);
+    if (this.members.some((m) => m.roleId === id)) {
+      throw new RemoteError('rejected', 'role-in-use');
+    }
+    this.demoRoles = this.demoRoles.filter((r) => r.id !== id);
+    this.access = this.access.filter((a) => a.roleId !== id);
+  }
+
+  /** As the database's guard: the locked role keeps every permission. */
+  private refuseLocked(roleId: string): void {
+    if (this.demoRoles.find((r) => r.id === roleId)?.locked) {
+      throw new RemoteError('rejected', 'locked');
+    }
   }
 
   async createStaff(input: NewStaff): Promise<Credentials> {
@@ -789,4 +876,24 @@ const DEMO_ROLES: readonly Role[] = [
     name: { ar: 'المشغّل', fr: 'Opérateur', en: 'Operator' },
     locked: false,
   },
+  {
+    id: 'builder',
+    name: {
+      ar: 'عامل البناء',
+      fr: 'Équipe de construction',
+      en: 'Building crew',
+    },
+    locked: false,
+  },
+];
+
+/** What each demo role may do: the database's seed, and the crew role. */
+const DEMO_ACCESS: readonly RoleAccess[] = [
+  { roleId: 'owner', permissions: ALL_PERMISSIONS },
+  {
+    roleId: 'supervisor',
+    permissions: ['checks.record', 'checks.clear', 'wind.record'],
+  },
+  { roleId: 'operator', permissions: ['checks.record', 'wind.record'] },
+  { roleId: 'builder', permissions: ['build.record'] },
 ];

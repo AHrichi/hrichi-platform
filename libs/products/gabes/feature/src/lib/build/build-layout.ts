@@ -17,6 +17,7 @@ import {
 } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { filter, map } from 'rxjs';
+import type { AppPermission } from '@ah/products/gabes/domain';
 import { ParkSession } from '../park/park-session';
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
@@ -42,13 +43,23 @@ export type NavKey =
   | 'park-3d'
   | 'paintball'
   | 'houses'
-  | 'signs';
+  | 'signs'
+  | 'team';
 
 export interface NavItem {
   readonly key: NavKey;
   readonly path: string;
   readonly icon: BuildIconName;
 }
+
+/**
+ * Pages only some people may open: their menu entries and overview tiles
+ * are left out for everyone else (the route's guard and the database
+ * refuse them anyway).
+ */
+export const NAV_NEEDS: Partial<Record<NavKey, AppPermission>> = {
+  team: 'staff.manage',
+};
 
 const item = (key: NavKey, icon: BuildIconName = key as BuildIconName) => ({
   key,
@@ -80,6 +91,7 @@ export const SECONDARY: readonly NavItem[] = [
   item('paintball'),
   item('houses'),
   item('signs'),
+  item('team'),
 ];
 
 /**
@@ -109,6 +121,7 @@ export const SIDE_MENU: readonly NavItem[] = [
   item('paintball'),
   item('houses'),
   item('signs'),
+  item('team'),
 ];
 
 @Component({
@@ -130,9 +143,14 @@ export class BuildLayout {
   protected readonly session = inject(ParkSession);
   private readonly router = inject(Router);
 
-  protected readonly all = SIDE_MENU;
+  /** The menus, without what this person may not open. */
+  private readonly mayOpen = (i: NavItem) => {
+    const need = NAV_NEEDS[i.key];
+    return !need || this.session.can(need);
+  };
+  protected readonly all = computed(() => SIDE_MENU.filter(this.mayOpen));
   protected readonly primary = PRIMARY;
-  protected readonly secondary = SECONDARY;
+  protected readonly secondary = computed(() => SECONDARY.filter(this.mayOpen));
   protected readonly moreOpen = signal(false);
   protected readonly signOutRefused = signal(false);
   private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');

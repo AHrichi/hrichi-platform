@@ -2,7 +2,7 @@
 @let a = i18n.app.t().app;
 <div class="frame">
   <nav class="rail" data-tour="build-rail" [attr.aria-label]="n.label">
-    @for (link of all; track link.key) {
+    @for (link of all(); track link.key) {
       <a
         [attr.data-tour]="'build-rail-' + link.key"
         [routerLink]="link.path"
@@ -80,7 +80,7 @@
     (keydown.escape)="closeMore()"
   >
     <div class="sheet-grid">
-      @for (link of secondary; track link.key) {
+      @for (link of secondary(); track link.key) {
         <a
           [routerLink]="link.path"
           routerLinkActive="active"

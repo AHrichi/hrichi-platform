@@ -1,0 +1,20 @@
+<button
+  type="button"
+  role="switch"
+  class="ah-switch"
+  [attr.aria-checked]="checked()"
+  [attr.aria-labelledby]="labelId"
+  [attr.aria-describedby]="hint() ? hintId : null"
+  [disabled]="disabled()"
+  (click)="toggle()"
+>
+  <span class="ah-switch-text">
+    <span class="ah-switch-label" [id]="labelId">{{ label() }}</span>
+    @if (hint()) {
+      <span class="ah-switch-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </span>
+  <span class="ah-switch-track" aria-hidden="true">
+    <span class="ah-switch-thumb"></span>
+  </span>
+</button>

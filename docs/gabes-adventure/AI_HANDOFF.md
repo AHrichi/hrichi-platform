@@ -1,8 +1,16 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-18)
+## 0. Where things stand (2026-12-19)
 
-**Main after PR #101** (merged 2026-12-18, `c7de671f`; next work: branch from main): the
+**Branch `feat/gabes-users-permissions`** (from main `9e6535f4`, PR open; not
+merged yet): **Team and access** at `/build/team` for whoever holds
+`staff.manage` (the owner): everyone's role and active state, new accounts
+with a one-time password, and roles with a switch per permission, new
+roles, renaming and deleting; a new `ah-switch` in `@ah/ui`; menus and
+overview tiles hide pages a person may not open; overview counts worded
+without plurals (ADR-0037, last addendum). No migration.
+
+**Main after PR #101** (merged 2026-12-18, `c7de671f`): the
 **3D park drawn from what was recorded** (each palm's height, girth, lean and
 direction, crown and fixing height; sizes and turns for towers, platforms,
 stairs, ladders and poles; what is only planned see-through; palm
@@ -178,6 +186,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
 | Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
+| Team and access            | Branch `feat/gabes-users-permissions`: `/build/team`, roles and permissions with switches, no migration (PR open)                            |
 | Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
 | Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
 | 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
@@ -327,6 +336,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Team and access (branch `feat/gabes-users-permissions`, PR open):** merge it after review and CI; after the deploy, signed in as the owner on the live site: open `/build/team` from the side menu, add a test person with a role, hand over the one-time password and sign in as them on another phone, switch one permission off on their role and check their menus follow after a reload, then deactivate them. Have a fluent reader check the Arabic and French permission names.
+
+- **Verified (2026-12-19):** design-system 130 tests (switch 3: flips, shows only what the page keeps, locked), domain 429 (roles and access 7: role ids, names, last owner, own access), data-access 26 (demo remote roles and permissions 2), feature 180 (team page 8: list and move a person, last owner kept, owner locked and switching another role's permission, a new account's one-time password, a role from another's permissions then deleted, a second tap before losing one's own access, Arabic, copy for every permission; build-sync, tour and copy parity updated), lint (no new warnings), ops production build (first download 1.11 MB; the page loads only on its route), stylelint, format, zoneless, Storybook baselines regenerated in Docker. Demo-park build at 4318: in Arabic the page lists the six demo people right to left; a switch on the supervisor role flipped and said "حُفظ."; axe on the page clean; on a 375 px phone in English no sideways scroll, and Team and access sits in the More sheet with its icon; the overview's tile and reworded counts show.
+- **Not verified:** against the hosted database (the RLS and triggers are the ones the Staff screen already uses, but these six calls were not run there); the second-tap confirm and the one-time password in the browser (spec only); a person's menus changing on their own phone; the French and Arabic by fluent readers.
 
 **3D from recorded data, undo kept, ground anchors (merged, PR #101, `c7de671f`):** after the deploy, signed in on a real phone: on `/build/park-3d` give a palm a lean and direction and see it lean that way; set a tower to 6 m and see its lines rise; reload and undo. Have an engineer read the ground anchor calculator (what it leaves out is said on the page) and the new how-to, and the owner approve the how-to per language.
 
