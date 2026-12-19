@@ -311,7 +311,7 @@
 <ul class="levels">
   @for (r of shownLevels(); track r.item.id) {
     <li [class.low]="r.low" [class.below]="r.total < 0">
-      <a class="pic" [routerLink]="['/build/library', r.item.id]">
+      <a class="pic" [routerLink]="['/guides/library', r.item.id]">
         <ga-material-pic
           [itemId]="r.item.id"
           [shape]="r.item.shape"
@@ -320,7 +320,7 @@
         />
       </a>
       <div class="info">
-        <a [routerLink]="['/build/library', r.item.id]">{{
+        <a [routerLink]="['/guides/library', r.item.id]">{{
           i18n.local(r.item.name)
         }}</a>
         <strong class="qty">
@@ -358,7 +358,7 @@
   <ul class="levels">
     @for (line of store.shopping(); track line.item.id) {
       <li class="low">
-        <a class="pic" [routerLink]="['/build/library', line.item.id]">
+        <a class="pic" [routerLink]="['/guides/library', line.item.id]">
           <ga-material-pic
             [itemId]="line.item.id"
             [shape]="line.item.shape"
@@ -366,7 +366,7 @@
           />
         </a>
         <div class="info">
-          <a [routerLink]="['/build/library', line.item.id]">{{
+          <a [routerLink]="['/guides/library', line.item.id]">{{
             i18n.local(line.item.name)
           }}</a>
           <span class="small warn-text">

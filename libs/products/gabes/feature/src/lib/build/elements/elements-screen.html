@@ -259,7 +259,7 @@
         <p class="palms">
           <span class="muted small">{{ e.palms }}:</span>
           @for (p of el.palmIds; track p) {
-            <a [routerLink]="['/build/palms', p]">
+            <a [routerLink]="['/site/palms', p]">
               <ah-badge
                 [variant]="palmOk(p) ? 'success' : 'danger'"
                 [dot]="true"
@@ -356,7 +356,7 @@
           <a
             ahButton="ghost"
             size="sm"
-            [routerLink]="['/build/elements', el.id, 'file']"
+            [routerLink]="['/site/elements', el.id, 'file']"
           >
             {{ e.file }}
           </a>
@@ -364,7 +364,7 @@
             <a
               ahButton="ghost"
               size="sm"
-              routerLink="/build/plan"
+              routerLink="/site/plan"
               [queryParams]="{ select: el.id }"
               >{{ e.showOnPlan }}</a
             >

@@ -1,11 +1,6 @@
 import { inject } from '@angular/core';
-import {
-  type CanActivateChildFn,
-  type CanActivateFn,
-  Router,
-} from '@angular/router';
+import { type CanActivateFn, Router } from '@angular/router';
 import type { AppPermission } from '@ah/products/gabes/domain';
-import { GABES_FOCUS } from './focus';
 import { ParkSession } from './park-session';
 
 // Each guard injects what it needs before its first `await`: `inject()`
@@ -71,18 +66,12 @@ export const choosingPassword: CanActivateFn = async () => {
 };
 
 /**
- * While the app is for building (`GABES_FOCUS`), whoever may build sees only
- * `/build`: every other screen sends them there. Others keep the park's.
+ * The work pages, for whoever may build (the owner or the crew). Anyone
+ * else signed in sees a page saying to ask the owner.
  */
-export const buildFocus: CanActivateChildFn = async (_route, state) => {
-  const focus = inject(GABES_FOCUS);
+export const mayWork: CanActivateFn = async () => {
   const session = inject(ParkSession);
   const router = inject(Router);
-  if (focus !== 'build' || state.url.startsWith('/build')) return true;
-  // The owner makes the crew's accounts on the staff screen.
-  if (state.url.startsWith('/admin/staff')) return true;
-  // The app tour is for everyone.
-  if (state.url.startsWith('/tour')) return true;
   await session.start();
-  return canBuild(session) ? router.parseUrl('/build') : true;
+  return canBuild(session) || router.parseUrl('/no-access');
 };

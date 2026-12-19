@@ -17,113 +17,21 @@ import {
 } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { filter, map } from 'rxjs';
-import type { AppPermission } from '@ah/products/gabes/domain';
 import { ParkSession } from '../park/park-session';
+import { AREAS, areaOf, type NavItem, pagesIn } from './app-areas';
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
-import { BuildIcon, type BuildIconName } from './shared/build-icon';
+import { BuildIcon } from './shared/build-icon';
 
-export type NavKey =
-  | 'home'
-  | 'guide'
-  | 'library'
-  | 'stock'
-  | 'plan'
-  | 'elements'
-  | 'palms'
-  | 'calc'
-  | 'measure'
-  | 'tests'
-  | 'diary'
-  | 'weather'
-  | 'safety'
-  | 'howto'
-  | 'knots'
-  | 'walls'
-  | 'park-3d'
-  | 'paintball'
-  | 'houses'
-  | 'signs'
-  | 'team';
-
-export interface NavItem {
-  readonly key: NavKey;
-  readonly path: string;
-  readonly icon: BuildIconName;
-}
+export type { NavItem, NavKey } from './app-areas';
 
 /**
- * Pages only some people may open: their menu entries and overview tiles
- * are left out for everyone else (the route's guard and the database
- * refuse them anyway).
+ * The app's frame (ADR-0039). On a tablet or desktop, the side menu: each
+ * area with its pages under it. On a phone, the four areas in a bar within
+ * reach of a thumb, each opening its own page of tiles, and a Menu for the
+ * account (the team, who is signed in, sign-out). Both come from
+ * `app-areas.ts`.
  */
-export const NAV_NEEDS: Partial<Record<NavKey, AppPermission>> = {
-  team: 'staff.manage',
-};
-
-const item = (key: NavKey, icon: BuildIconName = key as BuildIconName) => ({
-  key,
-  icon,
-  path: key === 'home' ? '/build' : `/build/${key}`,
-});
-
-/** On a phone: these five in the bottom bar, the rest under "More". */
-export const PRIMARY: readonly NavItem[] = [
-  item('home'),
-  item('plan'),
-  item('palms'),
-  item('calc'),
-  item('measure'),
-];
-export const SECONDARY: readonly NavItem[] = [
-  item('guide'),
-  item('elements'),
-  item('diary'),
-  item('stock'),
-  item('tests'),
-  item('library'),
-  item('weather'),
-  item('safety'),
-  item('howto'),
-  item('knots'),
-  item('walls'),
-  item('park-3d'),
-  item('paintball'),
-  item('houses'),
-  item('signs'),
-  item('team'),
-];
-
-/**
- * The construction module's frame. On a desktop or tablet, a menu down the
- * side; on a phone, a bar at the bottom within reach of a thumb, and the rest
- * under "More". The account (who is signed in, sign-out) lives here too.
- */
-/** The side menu, in the order of the work. */
-export const SIDE_MENU: readonly NavItem[] = [
-  item('home'),
-  item('guide'),
-  item('plan'),
-  item('park-3d'),
-  item('elements'),
-  item('palms'),
-  item('calc'),
-  item('measure'),
-  item('tests'),
-  item('diary'),
-  item('stock'),
-  item('library'),
-  item('weather'),
-  item('safety'),
-  item('howto'),
-  item('knots'),
-  item('walls'),
-  item('paintball'),
-  item('houses'),
-  item('signs'),
-  item('team'),
-];
-
 @Component({
   selector: 'ga-build-layout',
   imports: [
@@ -144,13 +52,17 @@ export class BuildLayout {
   private readonly router = inject(Router);
 
   /** The menus, without what this person may not open. */
-  private readonly mayOpen = (i: NavItem) => {
-    const need = NAV_NEEDS[i.key];
-    return !need || this.session.can(need);
-  };
-  protected readonly all = computed(() => SIDE_MENU.filter(this.mayOpen));
-  protected readonly primary = PRIMARY;
-  protected readonly secondary = computed(() => SECONDARY.filter(this.mayOpen));
+  private readonly mayOpen = (i: NavItem) =>
+    !i.needs || this.session.can(i.needs);
+  protected readonly areas = computed(() =>
+    AREAS.map((area) => ({
+      ...area,
+      pages: pagesIn(area.key).filter(this.mayOpen),
+    })),
+  );
+  protected readonly accountPages = computed(() =>
+    pagesIn('account').filter(this.mayOpen),
+  );
   protected readonly moreOpen = signal(false);
   protected readonly signOutRefused = signal(false);
   private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
@@ -163,17 +75,13 @@ export class BuildLayout {
     ),
     { initialValue: this.router.url },
   );
-  /** "More" lights up while one of its screens is open. */
-  protected readonly inSecondary = computed(() =>
-    SECONDARY.some((i) => this.url().startsWith(i.path)),
-  );
+  /** The area the page on screen is in: its tab is lit. */
+  protected readonly current = computed(() => areaOf(this.url()));
+  /** The Menu lights up while one of its pages is open. */
+  protected readonly inMenu = computed(() => this.current() === 'account');
 
   constructor() {
     void this.store.start();
-  }
-
-  protected exact(path: string): boolean {
-    return path === '/build';
   }
 
   protected toggleMore(trigger: HTMLElement): void {

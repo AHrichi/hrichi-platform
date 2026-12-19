@@ -406,7 +406,7 @@ export class SignEditor {
     void this.store.save(d);
     if (!this.saved()) {
       this.saved.set(true);
-      this.location.replaceState(`/build/signs/${d.id}`);
+      this.location.replaceState(`/site/signs/${d.id}`);
     }
   }
 

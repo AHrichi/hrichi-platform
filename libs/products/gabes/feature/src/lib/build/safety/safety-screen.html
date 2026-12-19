@@ -3,7 +3,7 @@
 <h1>{{ s.title }}</h1>
 <p class="lead">{{ s.lead }}</p>
 <p class="see-also">
-  <a routerLink="/build/knots">{{ t.knots.seeKnots }}</a>
+  <a routerLink="/guides/knots">{{ t.knots.seeKnots }}</a>
 </p>
 
 <nav class="tabs" [attr.aria-label]="s.title">
@@ -83,7 +83,7 @@
         </ol>
         <a
           ahButton="secondary"
-          [routerLink]="['/build/safety', 'guide-rescue']"
+          [routerLink]="['/guides/safety', 'guide-rescue']"
         >
           {{ s.emergency.rescueGuide }}
         </a>
@@ -401,7 +401,7 @@
       <ul class="cards">
         @for (g of guidesOf(k); track g.id) {
           <li>
-            <a class="card" [routerLink]="['/build/safety', g.id]">
+            <a class="card" [routerLink]="['/guides/safety', g.id]">
               <span class="head">
                 <strong>{{ i18n.local(g.title) }}</strong>
                 @if (approved(g.id)) {

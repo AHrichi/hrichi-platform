@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let h = t.home;
 <header class="top">
-  <h1>{{ h.title }}</h1>
+  <h1>{{ t.areas.today.title }}</h1>
   <div class="sync" role="status">
     @if (store.pending() > 0) {
       <span class="dot waiting" aria-hidden="true"></span>
@@ -26,7 +26,7 @@
 </header>
 
 @let gd = guide();
-<a class="guide-card" routerLink="/build/guide">
+<a class="guide-card" routerLink="/guides/build">
   <ga-icon name="guide" />
   <span>
     <strong>{{ t.guide.cardTitle }}</strong>
@@ -66,7 +66,7 @@
       <ul class="todo">
         @if (closedElements() > 0) {
           <li>
-            <a routerLink="/build/elements" data-tone="danger">
+            <a routerLink="/site/elements" data-tone="danger">
               <ga-icon name="elements" />
               <span>{{ h.elementsClosed(i18n.n(closedElements(), 0)) }}</span>
             </a>
@@ -74,7 +74,7 @@
         }
         @if (upkeepSoon() > 0) {
           <li>
-            <a routerLink="/build/elements" data-tone="warning">
+            <a routerLink="/site/elements" data-tone="warning">
               <ga-icon name="elements" />
               <span>{{ h.upkeepSoon(i18n.n(upkeepSoon(), 0)) }}</span>
             </a>
@@ -82,7 +82,7 @@
         }
         @if (store.conflicts().length > 0) {
           <li>
-            <a routerLink="/build/diary" data-tone="warning">
+            <a routerLink="/today/diary" data-tone="warning">
               <ga-icon name="sync" />
               <span>{{
                 h.conflicts(i18n.n(store.conflicts().length, 0))
@@ -93,7 +93,7 @@
         @if (poursDue() > 0) {
           <li>
             <a
-              routerLink="/build/tests"
+              routerLink="/site/tests"
               [queryParams]="{ tab: 'pours' }"
               data-tone="warning"
             >
@@ -104,7 +104,7 @@
         }
         @if (inspectToday() > 0) {
           <li>
-            <a routerLink="/build/elements" data-tone="warning">
+            <a routerLink="/site/elements" data-tone="warning">
               <ga-icon name="elements" />
               <span>{{ h.inspectToday(i18n.n(inspectToday(), 0)) }}</span>
             </a>
@@ -112,7 +112,7 @@
         }
         @if (palmsClosed() > 0) {
           <li>
-            <a routerLink="/build/palms" data-tone="danger">
+            <a routerLink="/site/palms" data-tone="danger">
               <ga-icon name="palms" />
               <span>{{ h.palmsClosed(i18n.n(palmsClosed(), 0)) }}</span>
             </a>
@@ -120,7 +120,7 @@
         }
         @if (store.shopping().length > 0) {
           <li>
-            <a routerLink="/build/stock" data-tone="warning">
+            <a routerLink="/tools/stock" data-tone="warning">
               <ga-icon name="stock" />
               <span>{{
                 h.shortItems(i18n.n(store.shopping().length, 0))
@@ -130,7 +130,7 @@
         }
         @if (drafts() > 0) {
           <li>
-            <a routerLink="/build/safety" data-tone="warning">
+            <a routerLink="/guides/safety" data-tone="warning">
               <ga-icon name="safety" />
               <span>{{ h.drafts(i18n.n(drafts(), 0)) }}</span>
             </a>
@@ -149,12 +149,21 @@
   </section>
 }
 
-<nav class="tiles" [attr.aria-label]="h.tilesLabel">
-  @for (tile of tiles(); track tile.key) {
-    <a class="tile" [routerLink]="'/build/' + tile.key">
-      <ga-icon [name]="tile.key" />
-      <strong>{{ t.nav[tile.key] }}</strong>
-      <span>{{ tile.fact }}</span>
+<ga-page-tiles [pages]="todayPages" [label]="t.areas.today.title" />
+
+<nav class="areas" [attr.aria-label]="t.nav.areasLabel">
+  @for (area of areas; track area.key) {
+    @let ar = t.areas[area.key];
+    <a
+      class="area"
+      [routerLink]="area.path"
+      [attr.data-tour]="'area-' + area.key"
+    >
+      <ga-icon [name]="area.icon" />
+      <span>
+        <strong>{{ ar.title }}</strong>
+        <span>{{ ar.lead }}</span>
+      </span>
     </a>
   }
 </nav>

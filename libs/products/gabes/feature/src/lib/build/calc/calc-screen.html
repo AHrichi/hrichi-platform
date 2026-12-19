@@ -283,7 +283,7 @@
             </div>
             <a
               class="phone-link"
-              routerLink="/build/measure"
+              routerLink="/tools/measure"
               [queryParams]="{ tab: 'compass' }"
               >{{ c.bearingWithPhone }}</a
             >
@@ -307,19 +307,19 @@
           @if (tab() === 'concrete') {
             <p class="see-also">
               <a
-                [routerLink]="['/build/tests']"
+                [routerLink]="['/site/tests']"
                 [queryParams]="{ tab: 'moisture', material: 'sand' }"
                 >{{ t.tests.links.measureSand }}</a
               >
               ·
               <a
-                [routerLink]="['/build/tests']"
+                [routerLink]="['/site/tests']"
                 [queryParams]="{ tab: 'slump' }"
                 >{{ t.tests.links.slumpIt }}</a
               >
               ·
               <a
-                [routerLink]="['/build/tests']"
+                [routerLink]="['/site/tests']"
                 [queryParams]="{ test: 'test-cubes' }"
                 >{{ t.tests.links.cubes }}</a
               >

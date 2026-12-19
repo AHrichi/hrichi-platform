@@ -27,14 +27,14 @@ import { guideSteps, LOCATED_KEY, phoneReadiness, stored } from './guide-state';
 
 /** Where each step's work is done. */
 const STEP_LINK: Record<GuideStepId, string> = {
-  phone: '/build/measure',
-  walk: '/build/palms',
-  plan: '/build/plan',
-  cables: '/build/calc',
-  palms: '/build/palms',
-  stock: '/build/stock',
-  safety: '/build/safety',
-  build: '/build/elements',
+  phone: '/tools/measure',
+  walk: '/site/palms',
+  plan: '/site/plan',
+  cables: '/tools/calc',
+  palms: '/site/palms',
+  stock: '/tools/stock',
+  safety: '/guides/safety',
+  build: '/site/elements',
 };
 
 /**

@@ -9,6 +9,7 @@ import {
   wizardTour,
   type WizardViewer,
 } from './gabes-wizard';
+import { AREAS, PAGES } from '../build/app-areas';
 import { TOUR_TEXT } from './tour-text';
 
 const as = (
@@ -46,13 +47,13 @@ function markedTargets(): Set<string> {
       ids.add(m[1] as string);
     }
   }
-  // The build menu's links: 'build-rail-' + key, 'build-bar-' + key.
-  const layout = readFileSync(join(root, 'build', 'build-layout.ts'), 'utf8');
-  const keys = [...layout.matchAll(/item\('([a-z0-9-]+)'\)/g)].map((m) => m[1]);
-  for (const key of keys) {
-    ids.add(`build-rail-${key}`);
-    ids.add(`build-bar-${key}`);
+  // The menus' links, from the app's map: 'build-rail-' + page or area
+  // (side menu), 'build-bar-' + area (phone).
+  for (const area of AREAS) {
+    ids.add(`build-rail-${area.key}`);
+    ids.add(`build-bar-${area.key}`);
   }
+  for (const page of PAGES) ids.add(`build-rail-${page.key}`);
   return ids;
 }
 
@@ -103,7 +104,11 @@ describe('the app tour (wizard)', () => {
       'incidents',
       'planning',
       'admin',
-      'build',
+      'today',
+      'site',
+      'guides',
+      'tools',
+      'team',
       'signs',
     ]);
     const operator = chaptersFor(OPERATOR);
@@ -124,14 +129,21 @@ describe('the app tour (wizard)', () => {
     ]);
   });
 
-  it('keeps to the construction screens in the build-only app', () => {
+  it('keeps to the areas in this version, without the team for the crew', () => {
     const chapters = chaptersFor(BUILDER);
-    expect(chapters.map((c) => c.id)).toEqual(['basics', 'build', 'signs']);
+    expect(chapters.map((c) => c.id)).toEqual([
+      'basics',
+      'today',
+      'site',
+      'guides',
+      'tools',
+      'signs',
+    ]);
     expect(chapters[0]?.steps.map((s) => s.id)).not.toContain('board');
   });
 
   it('takes the chosen parts in the app’s order, whatever order they were picked in', () => {
-    const tour = wizardTour(['build', 'safety'], OWNER);
+    const tour = wizardTour(['team', 'safety'], OWNER);
     const ids = tour.steps.map((s) => s.id);
     expect(ids[0]).toBe('emergency');
     expect(ids.at(-1)).toBe('build-team');

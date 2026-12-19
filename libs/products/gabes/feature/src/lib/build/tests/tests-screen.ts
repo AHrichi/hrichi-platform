@@ -155,15 +155,15 @@ export class TestsScreen {
   } {
     switch (l.to) {
       case 'calc':
-        return { path: ['/build/calc'], query: { tab: l.tab } };
+        return { path: ['/tools/calc'], query: { tab: l.tab } };
       case 'measure':
-        return { path: ['/build/measure'], query: { tab: l.tab } };
+        return { path: ['/tools/measure'], query: { tab: l.tab } };
       case 'weather':
-        return { path: ['/build/weather'], query: { task: l.task } };
+        return { path: ['/tools/weather'], query: { task: l.task } };
       case 'library':
-        return { path: ['/build/library', l.id], query: {} };
+        return { path: ['/guides/library', l.id], query: {} };
       case 'safety':
-        return { path: ['/build/safety', l.id], query: {} };
+        return { path: ['/guides/safety', l.id], query: {} };
     }
   }
 
@@ -189,7 +189,7 @@ export class TestsScreen {
   protected useMoisture(): void {
     const m = this.moisture();
     if (m === null) return;
-    void this.router.navigate(['/build/calc'], {
+    void this.router.navigate(['/tools/calc'], {
       queryParams: { tab: 'concrete', moisture: m },
     });
   }

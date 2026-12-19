@@ -182,7 +182,7 @@ export class FieldEditor {
   });
   /** Where the crumbs lead back to. */
   protected readonly listLink = computed(() =>
-    this.house() ? '/build/houses' : '/build/paintball',
+    this.house() ? '/site/houses' : '/site/paintball',
   );
   protected readonly draft = signal<PaintballField | null>(null);
   protected readonly name = signal('');

@@ -75,7 +75,7 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
           <li>
             <a
               class="card wall-card"
-              [routerLink]="['/build/walls', x.element.id]"
+              [routerLink]="['/site/walls', x.element.id]"
             >
               <ga-wall-drawing [wall]="x.wall" [label]="w.drawing" />
               <div>
@@ -265,6 +265,6 @@ export class WallsScreen {
     );
     await this.store.record('element.saved', element);
     this.message.set(this.wi.w().created(element.code));
-    await this.router.navigate(['/build/walls', element.id]);
+    await this.router.navigate(['/site/walls', element.id]);
   }
 }

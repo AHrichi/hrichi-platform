@@ -678,15 +678,15 @@ export class Park3dScreen {
     const o = this.si.s().park.open;
     switch (item.type) {
       case 'palm':
-        return { path: ['/build/palms', item.id], label: o.palm };
+        return { path: ['/site/palms', item.id], label: o.palm };
       case 'wall':
-        return { path: ['/build/walls', item.id], label: o.wall };
+        return { path: ['/site/walls', item.id], label: o.wall };
       case 'field':
         return item.kind === 'house'
-          ? { path: ['/build/houses', item.id], label: o.house }
-          : { path: ['/build/paintball', item.id], label: o.field };
+          ? { path: ['/site/houses', item.id], label: o.house }
+          : { path: ['/site/paintball', item.id], label: o.field };
       default:
-        return { path: ['/build/elements', item.id, 'file'], label: o.element };
+        return { path: ['/site/elements', item.id, 'file'], label: o.element };
     }
   }
 

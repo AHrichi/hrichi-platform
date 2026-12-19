@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let p = t.palms;
 <p>
-  <a routerLink="/build/palms">← {{ t.nav.palms }}</a>
+  <a routerLink="/site/palms">← {{ t.nav.palms }}</a>
 </p>
 @if (palm(); as palm) {
   @if (editing()) {
@@ -149,7 +149,7 @@
           <p class="muted">{{ p.estimateLimits }}</p>
           <a
             ahButton="secondary"
-            routerLink="/build/calc"
+            routerLink="/tools/calc"
             [queryParams]="{ palm: palm.id }"
             >{{ p.workOut }}</a
           >

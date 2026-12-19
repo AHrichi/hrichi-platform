@@ -67,7 +67,11 @@ describe('the tour page', () => {
       'Incidents',
       'Setting up the park',
       'Running the app',
-      'Construction',
+      'Today',
+      'Site',
+      'Guides',
+      'Tools',
+      'Team and access',
       'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
@@ -141,9 +145,17 @@ describe('the tour page', () => {
     expect(root.textContent).toContain('Every part is new again');
   });
 
-  it('in the build-only app, keeps to the basics and the construction screens', async () => {
+  it('in this version, keeps to the basics and the areas', async () => {
     const { root } = await open('build');
-    expect(names(root)).toEqual(['The basics', 'Construction', 'Signs']);
+    expect(names(root)).toEqual([
+      'The basics',
+      'Today',
+      'Site',
+      'Guides',
+      'Tools',
+      'Team and access',
+      'Signs',
+    ]);
   });
 });
 

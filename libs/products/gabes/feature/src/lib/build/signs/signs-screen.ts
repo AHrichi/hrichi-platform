@@ -111,7 +111,7 @@ export class SignsScreen {
   }
 
   protected entryLink(entry: GalleryEntry): string[] {
-    return ['/build/signs/new', entry.template.id];
+    return ['/site/signs/new', entry.template.id];
   }
 
   protected entryQuery(entry: GalleryEntry): Record<string, string> {
@@ -168,6 +168,6 @@ export class SignsScreen {
       updatedAt: now,
     };
     await this.store.save(design);
-    await this.router.navigate(['/build/signs', design.id]);
+    await this.router.navigate(['/site/signs', design.id]);
   }
 }

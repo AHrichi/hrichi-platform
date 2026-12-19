@@ -18,9 +18,9 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhButton, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
-import { NAV_NEEDS, type NavKey } from '../build-layout';
+import { HUBS, pagesIn } from '../app-areas';
+import { PageTiles } from '../area/page-tiles';
 import { BuildStore } from '../build-store';
-import { ParkSession } from '../../park/park-session';
 import { BuildIcon } from '../shared/build-icon';
 import {
   guideSteps,
@@ -30,35 +30,13 @@ import {
 } from '../guide/guide-state';
 
 /**
- * The build's overview: is this phone ready to work with no signal, what
- * is waiting to be sent, what needs attention, and the way into each part.
+ * Today (ADR-0039): is this phone ready to work with no signal, what is
+ * waiting to be sent, what needs attention, today's pages, and the way into
+ * each area.
  */
-/** One tile per part of the work, in its order (the guide has its card). */
-export const HOME_TILES = [
-  'plan',
-  'elements',
-  'palms',
-  'calc',
-  'measure',
-  'tests',
-  'diary',
-  'stock',
-  'library',
-  'weather',
-  'safety',
-  'howto',
-  'knots',
-  'walls',
-  'park-3d',
-  'paintball',
-  'houses',
-  'signs',
-  'team',
-] as const satisfies readonly NavKey[];
-
 @Component({
   selector: 'ga-build-home',
-  imports: [AhFoldSection, AhButton, BuildIcon, RouterLink],
+  imports: [AhFoldSection, AhButton, BuildIcon, PageTiles, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-home.html',
   styleUrls: ['../build.scss', './build-home.scss'],
@@ -66,8 +44,10 @@ export const HOME_TILES = [
 export class BuildHome {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
-  private readonly session = inject(ParkSession);
   protected readonly stages = ELEMENT_STAGES;
+  /** Today's own pages, and a way into each of the other areas. */
+  protected readonly todayPages = pagesIn('today');
+  protected readonly areas = HUBS;
 
   protected readonly installed = signal(
     typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller,
@@ -92,17 +72,6 @@ export class BuildHome {
 
   protected readonly progress = computed(() => progress(this.store.elements()));
   protected readonly total = computed(() => this.store.elements().length);
-  protected readonly walls = computed(
-    () =>
-      this.store.elements().filter((e) => e.kind === 'climbing-wall').length,
-  );
-  protected readonly fields = computed(
-    () =>
-      this.store.elements().filter((e) => e.kind === 'paintball-field').length,
-  );
-  protected readonly houses = computed(
-    () => this.store.elements().filter((e) => e.kind === 'house').length,
-  );
   private readonly inspectionViews = computed(() => {
     const now = new Date();
     const all = this.store.inspections();
@@ -138,38 +107,6 @@ export class BuildHome {
           !isApproved(this.store.state().approvals, g.id, this.i18n.lang()),
       ).length,
   );
-
-  /** One tile per part of the work, each with what is in it now. */
-  protected readonly tiles = computed(() => {
-    const f = this.i18n.t().home.facts;
-    const n = (v: number) => this.i18n.n(v, 0);
-    const facts: Record<(typeof HOME_TILES)[number], string> = {
-      plan: f.plan,
-      elements: f.elements(n(this.total())),
-      palms: f.palms(n(this.store.palms().length), n(this.palmsClosed())),
-      calc: f.calc,
-      measure: f.measure,
-      tests: f.tests,
-      diary: f.diary,
-      stock: f.stock(n(this.store.shopping().length)),
-      library: f.library(n(this.store.items().length)),
-      weather: f.weather,
-      safety: f.safety(n(this.drafts())),
-      howto: f.howto,
-      knots: f.knots,
-      walls: f.walls(n(this.walls())),
-      'park-3d': f.park3d,
-      paintball: f.paintball(n(this.fields())),
-      houses: f.houses(n(this.houses())),
-      signs: f.signs,
-      team: f.team,
-    };
-    // A tile for a page the person can't open is left out.
-    return HOME_TILES.filter((key) => {
-      const need = NAV_NEEDS[key];
-      return !need || this.session.can(need);
-    }).map((key) => ({ key, fact: facts[key] }));
-  });
 
   constructor() {
     void navigator.storage?.persisted?.().then((p) => this.persisted.set(p));

@@ -30,9 +30,25 @@ export const TOUR_FR: TourText = {
       title: 'Gérer l’app',
       body: 'Tableau de bord, équipe, état du système et journal.',
     },
-    build: {
+    today: {
+      title: 'Aujourd’hui',
+      body: 'Ce qu’il faut faire maintenant, ce qui attend d’être envoyé, et le journal de chantier.',
+    },
+    site: {
       title: 'Chantier',
-      body: 'Tous les écrans du chantier, du guide au journal.',
+      body: 'Ce qu’on construit : le plan, le parc en 3D, les éléments, les palmiers, les essais et les outils de conception.',
+    },
+    guides: {
+      title: 'Guides',
+      body: 'Comment faire chaque travail : commencer ici, les vidéos, les guides de sécurité, les nœuds et le matériel, et la bibliothèque.',
+    },
+    tools: {
+      title: 'Outils',
+      body: 'Les calculateurs, mesurer avec le téléphone, le stock et la météo.',
+    },
+    team: {
+      title: 'Équipe et accès',
+      body: 'Qui se connecte, son rôle, et ce que chaque rôle peut faire.',
     },
     signs: {
       title: 'Panneaux',
@@ -54,7 +70,7 @@ export const TOUR_FR: TourText = {
     },
     menu: {
       title: 'Se repérer',
-      body: 'Chaque écran que vous pouvez utiliser est dans ce menu. Vous ne voyez que ce que votre rôle permet ; demandez au propriétaire s’il vous manque quelque chose.',
+      body: 'L’app a quatre espaces : Aujourd’hui, Chantier, Guides et Outils. Sur un téléphone, ce sont les onglets du bas ; chacun ouvre une page avec une tuile pour tout ce qu’il contient. Vous ne voyez que ce que votre rôle permet ; demandez au propriétaire s’il vous manque quelque chose.',
     },
     offline: {
       title: 'Marche sans réseau',
@@ -169,11 +185,11 @@ export const TOUR_FR: TourText = {
       body: 'Qui a changé quoi, et quand, écrit par la base de données elle-même. Personne ne peut modifier ni supprimer une entrée.',
     },
     'build-home': {
-      title: 'Construire les parcours',
-      body: 'La vue d’ensemble du chantier : ce qui est dû, ce qui attend d’être envoyé, et si l’app est prête à marcher sans réseau sur ce téléphone.',
+      title: 'Aujourd’hui',
+      body: 'Là où l’app s’ouvre : ce qui demande votre attention, ce qui attend d’être envoyé, si ce téléphone est prêt à marcher sans réseau, et l’entrée de chaque espace.',
     },
     'build-guide': {
-      title: 'Le guide du chantier',
+      title: 'Commencer ici',
       body: 'Le chantier en huit étapes, d’un téléphone prêt pour le terrain à un parcours livré. Chaque étape se coche d’elle-même d’après ce que vous enregistrez.',
     },
     'build-plan': {

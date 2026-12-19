@@ -2,17 +2,54 @@
 @let a = i18n.app.t().app;
 <div class="frame">
   <nav class="rail" data-tour="build-rail" [attr.aria-label]="n.label">
-    @for (link of all(); track link.key) {
-      <a
-        [attr.data-tour]="'build-rail-' + link.key"
-        [routerLink]="link.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: exact(link.path) }"
-        ariaCurrentWhenActive="page"
-      >
-        <ga-icon [name]="link.icon" />
-        <span>{{ n[link.key] }}</span>
-      </a>
+    @for (area of areas(); track area.key) {
+      <div class="group">
+        <a
+          class="area"
+          [attr.data-tour]="'build-rail-' + area.key"
+          [routerLink]="area.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          <ga-icon [name]="area.icon" />
+          <span>{{ i18n.t().areas[area.key].title }}</span>
+        </a>
+        @if (area.pages.length) {
+          <ul>
+            @for (link of area.pages; track link.key) {
+              <li>
+                <a
+                  [attr.data-tour]="'build-rail-' + link.key"
+                  [routerLink]="link.path"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <ga-icon [name]="link.icon" />
+                  <span>{{ n[link.key] }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    @if (accountPages().length) {
+      <ul class="account-pages">
+        @for (link of accountPages(); track link.key) {
+          <li>
+            <a
+              [attr.data-tour]="'build-rail-' + link.key"
+              [routerLink]="link.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+            >
+              <ga-icon [name]="link.icon" />
+              <span>{{ n[link.key] }}</span>
+            </a>
+          </li>
+        }
+      </ul>
     }
     <ng-container *ngTemplateOutlet="account" />
   </nav>
@@ -39,32 +76,29 @@
 </div>
 
 <nav class="bottom" data-tour="build-bar" [attr.aria-label]="n.label">
-  @for (link of primary; track link.key) {
+  @for (area of areas(); track area.key) {
     <a
-      [attr.data-tour]="'build-bar-' + link.key"
-      [routerLink]="link.path"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: exact(link.path) }"
-      ariaCurrentWhenActive="page"
+      [attr.data-tour]="'build-bar-' + area.key"
+      [routerLink]="area.path"
+      [class.active]="current() === area.key"
+      [attr.aria-current]="current() === area.key ? 'true' : null"
       (click)="closeMore()"
     >
-      <ga-icon [name]="link.icon" />
-      <span class="label">{{
-        link.key === 'calc' ? n.short.calc : n[link.key]
-      }}</span>
+      <ga-icon [name]="area.icon" />
+      <span class="label">{{ i18n.t().areas[area.key].title }}</span>
     </a>
   }
   <button
     #moreButton
     type="button"
     data-tour="build-more"
-    [class.active]="inSecondary()"
+    [class.active]="inMenu()"
     [attr.aria-expanded]="moreOpen()"
     aria-controls="build-more"
     (click)="toggleMore(moreButton)"
   >
     <ga-icon name="more" />
-    <span class="label">{{ n.more }}</span>
+    <span class="label">{{ n.menu }}</span>
   </button>
 </nav>
 
@@ -76,22 +110,24 @@
     class="sheet"
     tabindex="-1"
     role="dialog"
-    [attr.aria-label]="n.more"
+    [attr.aria-label]="n.menu"
     (keydown.escape)="closeMore()"
   >
-    <div class="sheet-grid">
-      @for (link of secondary(); track link.key) {
-        <a
-          [routerLink]="link.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="closeMore()"
-        >
-          <ga-icon [name]="link.icon" />
-          <span>{{ n[link.key] }}</span>
-        </a>
-      }
-    </div>
+    @if (accountPages().length) {
+      <div class="sheet-grid">
+        @for (link of accountPages(); track link.key) {
+          <a
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMore()"
+          >
+            <ga-icon [name]="link.icon" />
+            <span>{{ n[link.key] }}</span>
+          </a>
+        }
+      </div>
+    }
     <ng-container *ngTemplateOutlet="account" />
   </div>
 }

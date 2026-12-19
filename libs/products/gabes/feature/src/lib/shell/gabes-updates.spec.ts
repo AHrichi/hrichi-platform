@@ -68,10 +68,10 @@ describe('GabesUpdates', () => {
     worker.versionUpdates.next({
       type: 'VERSION_READY',
     } as unknown as VersionEvent);
-    events.next(new NavigationStart(1, '/build/plan'));
+    events.next(new NavigationStart(1, '/site/plan'));
     await Promise.resolve();
     await Promise.resolve();
-    expect(window.location.assign).toHaveBeenCalledWith('/build/plan');
+    expect(window.location.assign).toHaveBeenCalledWith('/site/plan');
   });
 
   it('can be put off, and says when the cached copy is broken', () => {

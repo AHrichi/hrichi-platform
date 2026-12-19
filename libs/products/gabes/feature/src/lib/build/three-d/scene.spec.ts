@@ -123,15 +123,15 @@ async function open(url: string, store: ReturnType<typeof fakeStore>) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
-        { path: 'build/paintball', component: PaintballScreen },
-        { path: 'build/paintball/:fieldId', component: FieldEditor },
-        { path: 'build/park-3d', component: Park3dScreen },
+        { path: 'site/paintball', component: PaintballScreen },
+        { path: 'site/paintball/:fieldId', component: FieldEditor },
+        { path: 'site/park-3d', component: Park3dScreen },
         {
-          path: 'build/houses',
+          path: 'site/houses',
           component: PaintballScreen,
           data: { use: 'house' },
         },
-        { path: 'build/houses/:fieldId', component: FieldEditor },
+        { path: 'site/houses/:fieldId', component: FieldEditor },
       ]),
       { provide: BuildStore, useValue: store },
     ],
@@ -151,7 +151,7 @@ afterEach(() => {
 describe('paintball fields', () => {
   it('starts a field from a template and opens its designer', async () => {
     const store = fakeStore();
-    const { harness, root } = await open('/build/paintball', store);
+    const { harness, root } = await open('/site/paintball', store);
     expect(root.querySelector('h1')?.textContent).toContain('Paintball');
     button(root, SCENE_EN.pb.start).click();
     await until(harness, () => store.saved.length > 0);
@@ -164,7 +164,7 @@ describe('paintball fields', () => {
   it('adds a door wall, extends it and lists what to buy', async () => {
     const el = newPaintballField('f1', [], [], 'empty', { x: 0, y: 0 });
     const store = fakeStore([el]);
-    const { harness, root } = await open('/build/paintball/f1', store);
+    const { harness, root } = await open('/site/paintball/f1', store);
     await until(harness, () => root.querySelector('ga-drop-tray') !== null);
     // No WebGL here: the page says so and works from its lists.
     expect(root.querySelector('ga-scene-view')?.textContent).toContain(
@@ -201,7 +201,7 @@ describe('paintball fields', () => {
   });
 
   it('says so when the field is not there', async () => {
-    const { root } = await open('/build/paintball/nope', fakeStore());
+    const { root } = await open('/site/paintball/nope', fakeStore());
     expect(root.textContent).toContain(SCENE_EN.pb.notFound);
   });
 });
@@ -209,7 +209,7 @@ describe('paintball fields', () => {
 describe('houses', () => {
   it('starts a cabin from a template on the houses page', async () => {
     const store = fakeStore();
-    const { harness, root } = await open('/build/houses', store);
+    const { harness, root } = await open('/site/houses', store);
     expect(root.querySelector('h1')?.textContent).toContain(
       SCENE_EN.house.title,
     );
@@ -228,7 +228,7 @@ describe('houses', () => {
   it('builds with walls only, and lists the roof and floor', async () => {
     const el = newHouse('h1', [], [], 'house-cabin', { x: 0, y: 0 });
     const store = fakeStore([el]);
-    const { harness, root } = await open('/build/houses/h1', store);
+    const { harness, root } = await open('/site/houses/h1', store);
     await until(harness, () => root.querySelector('ga-drop-tray') !== null);
     const tray = root.querySelector('ga-drop-tray')?.textContent ?? '';
     // Walls and rooms; no bunkers, flags or start boxes in a house.
@@ -261,7 +261,7 @@ describe('the park in 3D', () => {
   it('lists the park and adds a palm from the tray', async () => {
     const palm = blankPalm('p1', 'P-01', { at: { x: 4, y: 2 } });
     const store = fakeStore([], [palm]);
-    const { harness, root } = await open('/build/park-3d', store);
+    const { harness, root } = await open('/site/park-3d', store);
     expect(root.querySelector('h1')?.textContent).toContain(
       SCENE_EN.park.title,
     );

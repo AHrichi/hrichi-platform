@@ -35,9 +35,9 @@ export const BUILD_AR: BuildCopy = {
     unknown: 'غير متأكد',
   },
   nav: {
-    label: 'البناء',
-    home: 'نظرة عامة',
-    guide: 'الدليل',
+    label: 'القائمة الرئيسية',
+    home: 'اليوم',
+    guide: 'ابدأ من هنا',
     library: 'المكتبة',
     stock: 'المخزون',
     elements: 'العناصر',
@@ -57,8 +57,30 @@ export const BUILD_AR: BuildCopy = {
     houses: 'المنازل',
     signs: 'اللافتات',
     team: 'الفريق والصلاحيات',
-    more: 'المزيد',
-    short: { calc: 'حساب' },
+    menu: 'القائمة',
+    areasLabel: 'الأقسام',
+  },
+  areas: {
+    today: {
+      title: 'اليوم',
+      lead: 'ما يجب فعله الآن، وما ينتظر الإرسال.',
+    },
+    site: {
+      title: 'الموقع',
+      lead: 'ما يُبنى: المخطط والحديقة 3D والعناصر والنخيل والاختبارات وأدوات التصميم.',
+    },
+    guides: {
+      title: 'الأدلة',
+      lead: 'كيف يُنجز كل عمل خطوة بخطوة: مسار «ابدأ من هنا» والفيديوهات وأدلة السلامة والعقد والمعدّات وكل مادة.',
+    },
+    tools: {
+      title: 'الأدوات',
+      lead: 'مساعدة في الحساب والقياس والمخزون وقراءة الطقس.',
+    },
+  },
+  noAccess: {
+    title: 'لا شيء لك هنا بعد',
+    body: 'حسابك يعمل، لكن ليس له بعد دور يفتح صفحات التطبيق. اطلب من المالك أن يعطيك دورًا في «الفريق والصلاحيات».',
   },
   home: {
     title: 'بناء المسار',
@@ -79,19 +101,21 @@ export const BUILD_AR: BuildCopy = {
     syncOffline: 'لا توجد شبكة: يبقى على الهاتف ويُرسل لاحقًا.',
     syncAuth: 'سجّل الدخول من جديد للإرسال.',
     syncServer: 'لم يرد الخادم. ستعاد المحاولة.',
-    rejected: (count: string) => `رفض الخادم ${count}: راجعها في صفحة الحالة.`,
+    rejected: (count: string) =>
+      `رفضها الخادم: ${count}. راجعها في صفحة الحالة.`,
     progressTitle: 'العناصر',
     attention: 'يحتاج انتباهك',
-    elementsClosed: (count: string) => `${count} مغلقة بسبب فحص فيه عيب`,
-    poursDue: (count: string) => `${count} صبّات: مكعبات للكسر أو القراءة`,
-    inspectToday: (count: string) => `${count} عناصر مفتوحة للفحص قبل الافتتاح`,
-    upkeepSoon: (count: string) => `${count} فحوص صيانة خلال 3 أيام`,
-    conflicts: (count: string) => `${count} سجلات عُدّلت على هاتفين`,
+    elementsClosed: (count: string) => `مغلقة بسبب فحص فيه عيب: ${count}`,
+    poursDue: (count: string) => `صبّات فيها مكعبات للكسر أو القراءة: ${count}`,
+    inspectToday: (count: string) =>
+      `عناصر مفتوحة للفحص قبل الافتتاح: ${count}`,
+    upkeepSoon: (count: string) => `فحوص صيانة خلال 3 أيام: ${count}`,
+    conflicts: (count: string) => `سجلات عُدّلت على هاتفين: ${count}`,
     palmsClosed: (count: string) =>
-      `${count} نخلات غير معتمدة: العناصر المثبتة عليها تبقى مغلقة.`,
-    shortItems: (count: string) => `${count} مواد تحت الحد الأدنى للمخزون.`,
+      `نخيل غير معتمد: ${count}. العناصر المثبتة عليه تبقى مغلقة.`,
+    shortItems: (count: string) => `مواد تحت الحد الأدنى للمخزون: ${count}`,
     nothing: 'لا شيء ينتظرك.',
-    drafts: (count: string) => `${count} دليل سلامة للقراءة والموافقة.`,
+    drafts: (count: string) => `أدلة سلامة للقراءة والموافقة: ${count}`,
     tilesLabel: 'كل أجزاء الورشة',
     facts: {
       plan: 'النخيل والألعاب والموقع، بمقياس رسم',
@@ -1824,7 +1848,7 @@ export const BUILD_AR: BuildCopy = {
     done: 'أُنجزت',
     nothingYet: 'لا شيء بعد',
     count: (done: string, total: string) => `${done} من ${total}`,
-    cardTitle: 'الدليل',
+    cardTitle: 'ابدأ من هنا',
     cardNext: (i: string, total: string, title: string) =>
       `الخطوة ${i} من ${total}: ${title}`,
     cardDone: 'أُنجزت كل الخطوات.',

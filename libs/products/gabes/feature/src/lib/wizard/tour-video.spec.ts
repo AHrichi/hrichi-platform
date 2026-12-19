@@ -66,7 +66,7 @@ describe('help for the page on screen', () => {
     expect(tour.step()?.id).toBe('inspections');
     tour.close('skipped');
     // The longest matching screen: the plan, not the build's home.
-    expect(wizard.startHere('/build/plan?layer=palms')).toBe(true);
+    expect(wizard.startHere('/site/plan?layer=palms')).toBe(true);
     expect(tour.step()?.id).toBe('build-plan');
     tour.close('skipped');
     expect(wizard.startHere('/incidents/abc')).toBe(true);

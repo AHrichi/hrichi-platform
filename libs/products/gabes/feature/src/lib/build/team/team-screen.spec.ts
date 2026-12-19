@@ -57,13 +57,13 @@ async function open(me?: (r: DemoParkRemote) => Promise<Me>, lang = 'en') {
   const who = me ? await me(remote) : await remote.me();
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([{ path: 'build/team', component: TeamScreen }]),
+      provideRouter([{ path: 'team', component: TeamScreen }]),
       { provide: PARK_REMOTE, useValue: remote },
       { provide: ParkSession, useValue: { me: signal(who) } },
     ],
   });
   TestBed.inject(PreferencesStore).setLanguage(lang as 'en' | 'ar');
-  const harness = await RouterTestingHarness.create('/build/team');
+  const harness = await RouterTestingHarness.create('/team');
   const root = harness.routeNativeElement as HTMLElement;
   await until(harness, () => root.querySelectorAll('.person').length > 0);
   return { harness, root };

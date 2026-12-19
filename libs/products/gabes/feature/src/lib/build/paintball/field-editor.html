@@ -1,7 +1,7 @@
 @let p = copy();
 <p class="crumbs">
   <a [routerLink]="listLink()">{{ p.back }}</a>
-  <a routerLink="/build/park-3d">{{ p.park3d }}</a>
+  <a routerLink="/site/park-3d">{{ p.park3d }}</a>
 </p>
 @if (!element() || !isField()) {
   <p class="panel">{{ p.notFound }}</p>

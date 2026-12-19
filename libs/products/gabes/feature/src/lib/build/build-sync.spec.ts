@@ -1,49 +1,64 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../wizard/gabes-wizard';
-import { PRIMARY, SECONDARY, SIDE_MENU } from './build-layout';
+import { AREAS, movedFrom, PAGES } from './app-areas';
 import { BUILD_ROUTES } from './build.routes';
 import { BUILD_AR } from './i18n/build-copy.ar';
 import { BUILD_EN } from './i18n/build-copy.en';
 import { BUILD_FR } from './i18n/build-copy.fr';
-import { HOME_TILES } from './home/build-home';
 
-/** The construction pages, from the routes: every top-level path. */
-function pages(): string[] {
-  const shell = BUILD_ROUTES.find((r) => r.children);
-  return (shell?.children ?? [])
+/** The app's pages, from the routes: every path with no parameter. */
+function routed(): string[] {
+  const frame = BUILD_ROUTES.find((r) => r.children);
+  return (frame?.children ?? [])
     .map((r) => r.path ?? '')
-    .filter((p) => p !== '' && !p.includes('/'));
+    .filter((p) => p !== '' && !p.includes(':') && !p.includes('/new'));
 }
 
-describe('the construction pages stay in step', () => {
-  it('are all in the side menu and in the phone’s menus', () => {
-    const side = SIDE_MENU.map((i) => i.path);
-    const phone = [...PRIMARY, ...SECONDARY].map((i) => i.path);
-    for (const p of pages()) {
-      expect(side, p).toContain(`/build/${p}`);
-      expect(phone, p).toContain(`/build/${p}`);
+const COPIES = [BUILD_EN, BUILD_FR, BUILD_AR];
+
+describe('the app’s map and its pages stay in step (ADR-0039)', () => {
+  it('has a route for every page and area, and a page or area for every route', () => {
+    const paths = routed().map((p) => `/${p}`);
+    for (const p of PAGES) expect(paths, p.key).toContain(p.path);
+    for (const a of AREAS) expect(paths, a.key).toContain(a.path);
+    const known = [...PAGES.map((p) => p.path), ...AREAS.map((a) => a.path)];
+    for (const path of paths) expect(known, path).toContain(path);
+  });
+
+  it('puts every page in its area’s address', () => {
+    for (const p of PAGES.filter((p) => p.area !== 'account')) {
+      expect(p.path.startsWith(`/${p.area}`), p.key).toBe(true);
     }
   });
 
-  it('each have a tile on the overview, except the guide (its own card)', () => {
-    for (const p of pages().filter((p) => p !== 'guide')) {
-      expect(HOME_TILES as readonly string[], p).toContain(p);
-    }
-  });
-
-  it('each have a step in the tour', () => {
+  it('gives each page a step in the tour', () => {
     const routes = CHAPTERS.flatMap((c) => c.steps).map(
-      (s) => s.route?.path ?? '',
+      (s) => `/${s.route?.path ?? ''}`,
     );
-    for (const p of pages()) expect(routes, p).toContain(`build/${p}`);
+    for (const p of PAGES) expect(routes, p.key).toContain(p.path);
   });
 
-  it('are named in every language', () => {
-    for (const p of pages()) {
-      for (const copy of [BUILD_EN, BUILD_FR, BUILD_AR]) {
-        const name = (copy.nav as Record<string, string>)[p];
-        expect(name?.trim().length, p).toBeGreaterThan(0);
+  it('names every page and area in every language', () => {
+    for (const copy of COPIES) {
+      for (const p of PAGES) {
+        expect(copy.nav[p.key].trim().length, p.key).toBeGreaterThan(0);
+      }
+      for (const a of AREAS) {
+        expect(copy.areas[a.key].title.trim().length, a.key).toBeGreaterThan(0);
+        expect(copy.areas[a.key].lead.trim().length, a.key).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('sends an address from before the areas to where its page now is', () => {
+    expect(movedFrom([])).toBe('/today');
+    expect(movedFrom(['palms', 'P-01'])).toBe('/site/palms/P-01');
+    expect(movedFrom(['guide'])).toBe('/guides/build');
+    expect(movedFrom(['calc'])).toBe('/tools/calc');
+    expect(movedFrom(['team'])).toBe('/team');
+    expect(movedFrom(['elements', 'E-1', 'file'])).toBe(
+      '/site/elements/E-1/file',
+    );
+    expect(movedFrom(['nothing-here'])).toBe('/today');
   });
 });

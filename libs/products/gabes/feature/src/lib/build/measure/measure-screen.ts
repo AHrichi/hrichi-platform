@@ -503,7 +503,7 @@ export class MeasureScreen {
   protected toCableBearing(): void {
     const h = this.heading();
     if (h === null) return;
-    void this.router.navigate(['/build/calc'], {
+    void this.router.navigate(['/tools/calc'], {
       queryParams: { bearing: Math.round(h) % 360 },
     });
   }
@@ -529,7 +529,7 @@ export class MeasureScreen {
   }
 
   protected toCable(spanM: number): void {
-    void this.router.navigate(['/build/calc'], {
+    void this.router.navigate(['/tools/calc'], {
       queryParams: { span: Math.round(spanM * 10) / 10 },
     });
   }

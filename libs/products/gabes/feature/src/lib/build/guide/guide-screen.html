@@ -83,7 +83,7 @@
                 >
                   {{ locating() ? t.plan.locating : g.phone.testGps }}
                 </button>
-                <a ahButton="secondary" routerLink="/build/measure">
+                <a ahButton="secondary" routerLink="/tools/measure">
                   {{ g.phone.setEye }}
                 </a>
               </div>
@@ -120,7 +120,7 @@
                       </button>
                       <a
                         ahButton="secondary"
-                        [routerLink]="['/build/palms', wp.id]"
+                        [routerLink]="['/site/palms', wp.id]"
                       >
                         {{ g.morePalm }}
                       </a>
@@ -132,7 +132,7 @@
                   <ul class="rows">
                     @for (w of walkList(); track w.palm.id) {
                       <li>
-                        <a [routerLink]="['/build/palms', w.palm.id]">{{
+                        <a [routerLink]="['/site/palms', w.palm.id]">{{
                           w.palm.code
                         }}</a>
                         <span class="muted">{{ walkGaps(w.gaps) }}</span>
@@ -171,7 +171,7 @@
                     @for (r of palmRows(); track r.palm.id) {
                       <tr>
                         <th scope="row">
-                          <a [routerLink]="['/build/palms', r.palm.id]">{{
+                          <a [routerLink]="['/site/palms', r.palm.id]">{{
                             r.palm.code
                           }}</a>
                         </th>
