@@ -2,8 +2,8 @@
 
 ## 0. Where things stand (2026-12-19)
 
-**Branch `feat/gabes-guides-hub`** (from `feat/gabes-app-structure`, PR
-open; not merged yet): **phase 2, the guides hub** (ADR-0040). `/guides`
+**Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
+from main): **phase 2, the guides hub** (ADR-0040). `/guides`
 searches all 68 guides (29 safety guides, 39 knot and gear cards with steps)
 by any word in Arabic, French or English, offers the guide left half done
 on this phone, and keeps a tile per kind. `/guides/do/:id` walks any of them:
@@ -371,7 +371,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Guides hub (branch `feat/gabes-guides-hub`, ADR-0040, PR open):** merge it after #105 and CI. After the deploy, on a real phone: search a word in each language, open a guide, tick, put the phone to sleep mid-guide and come back to the same step; check the screen stays on while the runner is open. Then **phase 3, tasks**: ask the owner first (it needs a new event kind on the server, `task.saved`, and a migration): who does what, when, where, with which guide (a procedure id), opened from Today and done with the runner.
+**Guides hub (live, PR #106, ADR-0040):** checked live (signed in as the owner, Arabic): "echelle" found the ladder guide and the torque wrench guide; the ladder guide's runner opened with five ticks and Start held, no draft note (approved in Arabic). Still to do on a real phone: search a word in each language, open a guide, tick, put the phone to sleep mid-guide and come back to the same step; check the screen stays on while the runner is open. Then **phase 3, tasks**: asked on 2026-12-19, not answered yet; ask the owner again first (it needs a new event kind on the server, `task.saved`, and a migration): who does what, when, where, with which guide (a procedure id), opened from Today and done with the runner.
 
 - **Verified (2026-12-19):** design-system 133 tests (check item 3: named with its hint and ticks, shows what the page keeps, disabled), domain 434 (procedures 5: every guide and card with steps once, search folding, words in any language with title first, the stages there and back, no checks skipped), feature 195 (hub and runner 7: search by a French word and the empty result, Start only once all ticked then each step to done with focus on the heading, checks after for a knot, the step kept after a reload and carry-on on the hub, an unknown id, links from the guide and knot pages, copy parity), lint (no new warnings), ops build (first download 1.08 MB), stylelint, format, zoneless. Demo build at 4317: phone 375 px in Arabic, "سلم" found "استعمال السلّم" (draft badge), the runner's five ticks held Start until all ticked, step 1 of 3 in large type with focus on it, reload came back at step 2 of 3, the hub offered to carry on there; no sideways scroll; axe on the hub and on both runner stages only the demo banner's `region`. Desktop English: "knot" found 12.
 - **Not verified:** a real phone (gloves, the wake lock, sleeping mid-guide); the search's Arabic folding read by a fluent reader with real crew words; the knot runner in the browser (spec only).
