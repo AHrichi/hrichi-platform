@@ -1,0 +1,45 @@
+import type { GuidesCopy } from './guides-copy.en';
+
+export const GUIDES_AR: GuidesCopy = {
+  hub: {
+    search: 'ابحث عن دليل',
+    searchHint: 'كلمة بأي لغة: سلم، échelle، ladder.',
+    found: (count: string) => `الأدلة الموجودة: ${count}`,
+    none: 'لا يوجد دليل فيه كل هذه الكلمات. جرّب كلمة واحدة.',
+    carryOn: 'أكمل من حيث توقفت',
+    stepOf: (step: string, total: string) => `الخطوة ${step} من ${total}`,
+    ready: 'التحضير',
+    checking: 'فحص العمل',
+    pages: 'كل أنواع الأدلة',
+    draft: 'مسودة',
+  },
+  kinds: {
+    safety: 'دليل سلامة',
+    knot: 'عقدة',
+    gear: 'معدّات',
+  },
+  run: {
+    back: 'الأدلة',
+    progress: 'مدى التقدم',
+    notFound: 'لا يوجد دليل في هذا العنوان.',
+    draft: 'لم يوافق عليه المالك بهذه اللغة بعد: اتبعه مع شخص يعرف هذا العمل.',
+    ready: 'استعد',
+    readyLead: 'أشّر على كل نقطة عند إنجازها.',
+    wear: 'البس',
+    never: 'لا تفعل أبدًا',
+    start: 'ابدأ',
+    left: (count: string) => `بقي للتأشير: ${count}`,
+    step: (step: string, total: string) => `الخطوة ${step} من ${total}`,
+    previous: 'رجوع',
+    next: 'الخطوة التالية',
+    lastStep: 'أُنجزت آخر خطوة',
+    check: 'افحصه قبل أن تعتمد عليه',
+    finish: 'تم',
+    done: 'تم',
+    doneBody: (time: string) =>
+      `أُنجزت كل الخطوات على الساعة ${time}. يحفظ هذا الهاتف ذلك؛ وسيراه الفريق عندما تأتي المهام.`,
+    again: 'أعد من البداية',
+    card: 'البطاقة كاملة',
+    awake: 'تبقى الشاشة مضاءة ما دام الدليل مفتوحًا.',
+  },
+};

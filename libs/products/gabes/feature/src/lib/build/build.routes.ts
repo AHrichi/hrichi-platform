@@ -44,12 +44,23 @@ export const BUILD_ROUTES: Routes = [
         loadComponent: () =>
           import('./home/build-home').then((m) => m.BuildHome),
       },
-      ...(['site', 'guides', 'tools'] as const).map((area) => ({
+      ...(['site', 'tools'] as const).map((area) => ({
         path: area,
         data: { area },
         loadComponent: () =>
           import('./area/area-screen').then((m) => m.AreaScreen),
       })),
+      {
+        // The guides hub: search, carry on, and the kinds (ADR-0040).
+        path: 'guides',
+        loadComponent: () =>
+          import('./guides-hub/guides-hub').then((m) => m.GuidesHub),
+      },
+      {
+        path: 'guides/do/:id',
+        loadComponent: () =>
+          import('./guides-hub/guide-runner').then((m) => m.GuideRunner),
+      },
       {
         path: 'guides/library',
         loadComponent: () =>

@@ -54,6 +54,11 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         }
       </div>
       <p class="lead">{{ i18n.local(x.use) }}</p>
+      @if (x.steps.length > 0) {
+        <p class="actions run-it">
+          <a ahButton [routerLink]="['/guides/do', x.id]">{{ s.stepByStep }}</a>
+        </p>
+      }
       <p class="rule">{{ k.note }}</p>
 
       <section class="panel">

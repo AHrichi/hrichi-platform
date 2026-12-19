@@ -1,0 +1,53 @@
+@let c = i18n.t();
+@let area = i18n.build.t().areas.guides;
+<h1>{{ area.title }}</h1>
+<p class="lead">{{ area.lead }}</p>
+
+<div class="find" role="search" data-tour="guides-search">
+  <label for="guide-search">{{ c.hub.search }}</label>
+  <input
+    id="guide-search"
+    type="search"
+    autocomplete="off"
+    enterkeyhint="search"
+    aria-describedby="guide-search-hint"
+    [value]="query()"
+    (input)="search($any($event.target).value)"
+  />
+  <p id="guide-search-hint" class="muted hint">{{ c.hub.searchHint }}</p>
+</div>
+
+@if (searching()) {
+  <p class="muted count" role="status">
+    {{ results().length > 0 ? c.hub.found(n(results().length)) : c.hub.none }}
+  </p>
+  <ul class="results">
+    @for (p of results(); track p.id) {
+      <li>
+        <a class="result" [routerLink]="['/guides/do', p.id]">
+          <span class="tags">
+            <span class="kind" [attr.data-kind]="p.kind">{{
+              c.kinds[p.kind]
+            }}</span>
+            @if (draft(p)) {
+              <ah-badge variant="warning" [dot]="true">{{
+                c.hub.draft
+              }}</ah-badge>
+            }
+          </span>
+          <strong>{{ local(p.title) }}</strong>
+          <span class="muted">{{ local(p.use) }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  @if (carryOn(); as run) {
+    <a class="carry-on" [routerLink]="['/guides/do', run.guide.id]">
+      <span class="muted">{{ c.hub.carryOn }}</span>
+      <strong>{{ local(run.guide.title) }}</strong>
+      <span>{{ run.where }}</span>
+    </a>
+  }
+  <ga-page-tiles [pages]="pages" [label]="c.hub.pages" />
+}

@@ -42,6 +42,9 @@ import { VideoCard } from '../shared/video-card';
         }
       </div>
       <p class="lead">{{ i18n.local(g.use) }}</p>
+      <p class="actions run-it">
+        <a ahButton [routerLink]="['/guides/do', g.id]">{{ s.stepByStep }}</a>
+      </p>
       @if (g.id === 'guide-rescue') {
         <p class="see-also">
           <a routerLink="/guides/knots">{{ t.knots.seeKnots }}</a>

@@ -2439,6 +2439,7 @@ export const BUILD_AR: BuildCopy = {
     related: 'فيديوهات',
   },
   safety: {
+    stepByStep: 'نفّذه خطوة بخطوة',
     title: 'السلامة',
     lead: 'كيف تُستعمل الأدوات، وتصاريح الأعمال الساخنة والعمل على ارتفاع.',
     guides: 'الأدلة',

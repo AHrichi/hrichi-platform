@@ -2516,6 +2516,7 @@ export const BUILD_EN = {
     related: 'Videos',
   },
   safety: {
+    stepByStep: 'Do it step by step',
     title: 'Safety',
     lead: 'How to use the tools, and the permits for hot work and work at height.',
     guides: 'Guides',
