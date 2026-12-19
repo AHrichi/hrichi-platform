@@ -13,11 +13,13 @@ screen stays on, drafts say so. New in `@ah/ui`: `ah-check-item`. Nothing is
 recorded on the server: that is phase 3 (tasks), which needs a new event
 kind and the owner's go-ahead.
 
-PR #104 (Team and access) merged 2026-12-19 (`671fec71`); PR #105 (areas)
-set to merge when CI passes.
+PR #104 (Team and access) and PR #105 (areas) merged 2026-12-19 and
+**live** (deploy run 50459627539, after a re-run for the portfolio's
+Lighthouse timing): on the live site, signed in as the owner, `/` opens
+Today with the four areas and Team in the account menu, and `/build/palms`
+lands on `/site/palms`.
 
-**Branch `feat/gabes-app-structure`** (from `feat/gabes-users-permissions`,
-PR open; not merged yet): **the app rebuilt in four areas** (ADR-0039), on
+**PR #105, merged and live 2026-12-19**: **the app rebuilt in four areas** (ADR-0039), on
 the owner's word that the park's 19 features aren't what the team wants
 now and the build pages and Team stay, reorganised. **Today** (`/today`,
 what needs attention, start here, the diary), **Site** (`/site/...`: plan,
@@ -374,7 +376,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Verified (2026-12-19):** design-system 133 tests (check item 3: named with its hint and ticks, shows what the page keeps, disabled), domain 434 (procedures 5: every guide and card with steps once, search folding, words in any language with title first, the stages there and back, no checks skipped), feature 195 (hub and runner 7: search by a French word and the empty result, Start only once all ticked then each step to done with focus on the heading, checks after for a knot, the step kept after a reload and carry-on on the hub, an unknown id, links from the guide and knot pages, copy parity), lint (no new warnings), ops build (first download 1.08 MB), stylelint, format, zoneless. Demo build at 4317: phone 375 px in Arabic, "سلم" found "استعمال السلّم" (draft badge), the runner's five ticks held Start until all ticked, step 1 of 3 in large type with focus on it, reload came back at step 2 of 3, the hub offered to carry on there; no sideways scroll; axe on the hub and on both runner stages only the demo banner's `region`. Desktop English: "knot" found 12.
 - **Not verified:** a real phone (gloves, the wake lock, sleeping mid-guide); the search's Arabic folding read by a fluent reader with real crew words; the knot runner in the browser (spec only).
 
-**App areas (branch `feat/gabes-app-structure`, ADR-0039, PR open):** merge it after #104 and CI. After the deploy, on the live site signed in as the owner: the app opens on Today; each area's tab on a phone; an old link such as `/build/palms/P-01` lands on `/site/palms/P-01`; `/team` from the Menu. Then record the tour's videos again from the demo-park build (`node tools/scripts/gabes-tour-videos.mjs --chapters today,site,guides,tools,team`); the old construction chapter's videos were removed. Then phase 2 (the owner's plan): one guides hub where every guide is steps with checks, photos and what to bring, so anyone can do any task; ask the owner which guides come first.
+**App areas (live, PR #105, ADR-0039):** checked live on desktop (Today, the four area groups, Team, `/build/palms` → `/site/palms`); still to do on a real phone: each area's tab and `/team` from the Menu. Then record the tour's videos again from the demo-park build (`node tools/scripts/gabes-tour-videos.mjs --chapters today,site,guides,tools,team`); the old construction chapter's videos were removed. Then phase 2 (the owner's plan): one guides hub where every guide is steps with checks, photos and what to bring, so anyone can do any task; ask the owner which guides come first.
 
 - **Verified (2026-12-19):** domain 429 tests, feature 188 (frame 7: opens on Today with four areas and Menu, side menu groups and Team last, an area page's tiles, `/build/calc?tab=anchor` to `/tools/calc?tab=anchor`, park screens switched off, Team hidden and refused for the crew, no-access page; build-sync 5: routes and the map agree both ways, each page under its area, a tour step per page, names in three languages, old addresses), lint (no new warnings), ops build (first download 1.07 MB, was 1.11 MB), stylelint, format, zoneless. Demo build at 4317: desktop English and French, side menu groups with each area's pages; tablet 768 px, `/build/palms` redirected to `/site/palms` with Palms lit; phone 375 px Arabic, right to left, four area tabs and Menu, Site lit, no sideways scroll, the Menu focuses Team and access; `/emergency` goes to Today. axe on Today, Site, Guides, Tools and the open Menu: only the demo banner's `region`.
 - **Not verified:** against the hosted project (sign-in, no-access with a real account with no role); a real phone; the tour walked through end to end in the browser (its targets are checked by the wizard spec); the Arabic and French area names by fluent readers.
