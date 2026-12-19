@@ -2533,6 +2533,7 @@ export const BUILD_FR: BuildCopy = {
     related: 'Vidéos',
   },
   safety: {
+    stepByStep: 'Le faire étape par étape',
     title: 'Sécurité',
     lead: 'Comment utiliser les outils, et les permis pour le travail à chaud et en hauteur.',
     guides: 'Guides',

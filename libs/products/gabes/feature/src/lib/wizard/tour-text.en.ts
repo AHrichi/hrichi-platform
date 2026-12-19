@@ -187,6 +187,10 @@ export const TOUR_EN = {
       title: 'Today',
       body: 'Where the app opens: what needs attention now, what waits to be sent, whether this phone is ready to work with no signal, and the way into each area.',
     },
+    'guides-search': {
+      title: 'Find a guide',
+      body: 'Type a word in Arabic, French or English: every safety guide and knot card comes up, and each one opens step by step: what to wear, the checks before, one step at a time, the checks after. The phone keeps your place.',
+    },
     'build-guide': {
       title: 'Start here',
       body: 'The build in eight steps, from a phone ready for the field to a course handed over. Each step ticks itself from what you record.',

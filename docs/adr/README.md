@@ -45,6 +45,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0037](0037-gabes-build.md)                    | Building the courses: an offline event log, palms closed until a person signs them off, AI that only picks from a list   |
 | [0038](0038-study-track-study-methods.md)      | Study Track's study methods: recall before Log, FSRS review cards, focus blocks, an away check and a focus lock          |
 | [0039](0039-gabes-app-areas.md)                | Gabes Adventure: one app in four areas (Today, Site, Guides, Tools) built from one map; park screens switched off        |
+| [0040](0040-gabes-guides-hub.md)               | Gabes Adventure: one guides hub (search in three languages) and a step runner for any guide                              |
 
 ## Proposed (written when the area is built)
 

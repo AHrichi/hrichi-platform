@@ -75,7 +75,7 @@ describe('the tour page', () => {
       'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
-      /57 steps, about 19 min/,
+      /58 steps, about 20 min/,
     );
   });
 

@@ -188,6 +188,10 @@ export const TOUR_FR: TourText = {
       title: 'Aujourd’hui',
       body: 'Là où l’app s’ouvre : ce qui demande votre attention, ce qui attend d’être envoyé, si ce téléphone est prêt à marcher sans réseau, et l’entrée de chaque espace.',
     },
+    'guides-search': {
+      title: 'Trouver un guide',
+      body: 'Tapez un mot en arabe, en français ou en anglais : chaque guide de sécurité et chaque fiche de nœud s’affiche, et chacun s’ouvre étape par étape : quoi porter, les vérifications avant, une étape à la fois, les vérifications après. Le téléphone garde votre place.',
+    },
     'build-guide': {
       title: 'Commencer ici',
       body: 'Le chantier en huit étapes, d’un téléphone prêt pour le terrain à un parcours livré. Chaque étape se coche d’elle-même d’après ce que vous enregistrez.',

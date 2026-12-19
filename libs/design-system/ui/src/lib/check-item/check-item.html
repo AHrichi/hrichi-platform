@@ -1,0 +1,23 @@
+<label class="ah-check-item" [for]="inputId" [class.is-checked]="checked()">
+  <input
+    #box
+    type="checkbox"
+    class="ah-check-item-box"
+    [id]="inputId"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    [attr.aria-describedby]="hint() ? hintId : null"
+    (change)="flip(box)"
+  />
+  <span class="ah-check-item-mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  </span>
+  <span class="ah-check-item-text">
+    <span class="ah-check-item-label">{{ label() }}</span>
+    @if (hint()) {
+      <span class="ah-check-item-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </span>
+</label>

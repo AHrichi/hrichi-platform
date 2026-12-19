@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+
+.ah-check-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-block-size: 3rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  cursor: pointer;
+
+  &:has(.ah-check-item-box:focus-visible) {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:has(.ah-check-item-box:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &.is-checked {
+    border-color: var(--color-success-default);
+    background: var(--color-success-subtle);
+  }
+}
+
+// The real checkbox stays in place for screen readers and the keyboard;
+// the mark drawn beside it is what the eye sees.
+.ah-check-item-box {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.ah-check-item-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+
+  svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: var(--color-neutral-0);
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+  }
+
+  .is-checked & {
+    border-color: var(--color-success-default);
+    background: var(--color-success-default);
+
+    svg {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+.ah-check-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.ah-check-item-label {
+  overflow-wrap: anywhere;
+}
+
+.ah-check-item-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  line-height: var(--font-line-height-normal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ah-check-item-mark svg {
+    transition: stroke-dashoffset var(--motion-duration-base)
+      var(--motion-easing-standard);
+  }
+
+  .ah-check-item {
+    transition: background-color var(--motion-duration-fast)
+      var(--motion-easing-standard);
+  }
+}

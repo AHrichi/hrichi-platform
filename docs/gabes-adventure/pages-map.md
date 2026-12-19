@@ -1,6 +1,6 @@
 # Gabes Adventure: the pages map (front end)
 
-The app's pages as of 2026-12-19, after the move to areas ([ADR-0039](../adr/0039-gabes-app-areas.md)). The menus are made from one list, `libs/products/gabes/feature/src/lib/build/app-areas.ts`, so this map and that file must agree (`build-sync.spec.ts` checks the routes against it).
+The app's pages as of 2026-12-19, after the move to areas ([ADR-0039](../adr/0039-gabes-app-areas.md)) and the guides hub ([ADR-0040](../adr/0040-gabes-guides-hub.md)). The menus are made from one list, `libs/products/gabes/feature/src/lib/build/app-areas.ts`, so this map and that file must agree (`build-sync.spec.ts` checks the routes against it).
 
 ```mermaid
 flowchart LR
@@ -16,6 +16,7 @@ flowchart LR
   end
   today --> diary["Site diary"]
   site --> plan["Plan"] & p3d["Park in 3D"] & elements["Elements"] & palms["Palms"] & tests["Tests"] & walls["Climbing walls"] & paintball["Paintball"] & houses["Houses"] & signs["Signs"]
+  guides --> run["Step by step"]
   guides --> start["Start here"] & howto["How-to videos"] & safety["Safety"] & knots["Knots & gear"] & library["Library"]
   tools --> calc["Calculators"] & measure["Measure"] & stock["Stock"] & weather["Weather"]
 ```
@@ -29,48 +30,48 @@ flowchart LR
 
 ## The pages
 
-| Area        | Page            | Address                                                         | What it is for                                                  |
-| ----------- | --------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| —           | Sign in         | `/sign-in`                                                      | Email and password                                              |
-| —           | Password        | `/password`                                                     | Set a new password after a one-time one                         |
-| —           | Tour            | `/tour`                                                         | The app's tour, whole or a chapter per area                     |
-| —           | No access       | `/no-access`                                                    | Signed in without a role                                        |
-| **Today**   | Today           | `/today`                                                        | Needs attention, start here, progress, offline state, the areas |
-| Today       | Site diary      | `/today/diary`                                                  | A page a day: crew, weather, notes                              |
-| **Site**    | Site            | `/site`                                                         | A tile per page below                                           |
-| Site        | Plan            | `/site/plan`                                                    | Palms, games, fields and houses to scale, on the map            |
-| Site        | Park in 3D      | `/site/park-3d`                                                 | The whole park in volume, from what was recorded                |
-| Site        | Elements        | `/site/elements`                                                | Every game and its stage                                        |
-| Site        | Element file    | `/site/elements/:id/file`                                       | One element's file: inspections, upkeep, records                |
-| Site        | Palms           | `/site/palms`, `/site/palms/:id`                                | Each anchor palm: measurements, pulls, sign-off                 |
-| Site        | Tests           | `/site/tests`                                                   | Pours, cable tension, inspections                               |
-| Site        | Climbing walls  | `/site/walls`, `/site/walls/:wallId`                            | Wall designer and hold library                                  |
-| Site        | Paintball       | `/site/paintball`, `/site/paintball/:fieldId`                   | Field designer in 3D                                            |
-| Site        | Houses          | `/site/houses`, `/site/houses/:fieldId`                         | House designer from the wall kit                                |
-| Site        | Signs           | `/site/signs`, `/site/signs/new/:templateId`, `/site/signs/:id` | Sign designer, print to scale                                   |
-| **Guides**  | Guides          | `/guides`                                                       | A tile per page below                                           |
-| Guides      | Start here      | `/guides/build`                                                 | The build walk, 8 steps, for a new phone                        |
-| Guides      | How-to videos   | `/guides/howto`                                                 | 39 checked videos by topic                                      |
-| Guides      | Safety          | `/guides/safety`, `/guides/safety/:guideId`                     | Guides, emergency, permits, talks                               |
-| Guides      | Knots & gear    | `/guides/knots`, `/guides/knots/:knotId`                        | Knot and gear cards, look-alikes                                |
-| Guides      | Library         | `/guides/library`, `/guides/library/:id`                        | Materials with pictures                                         |
-| **Tools**   | Tools           | `/tools`                                                        | A tile per page below                                           |
-| Tools       | Calculators     | `/tools/calc`                                                   | Cable, clamps, timber, welds, concrete, anchors, palm (`?tab=`) |
-| Tools       | Measure         | `/tools/measure`                                                | Level, slope, height, camera, GPS                               |
-| Tools       | Stock           | `/tools/stock`                                                  | Levels, deliveries, below minimum                               |
-| Tools       | Weather         | `/tools/weather`                                                | The forecast against the work's limits                          |
-| **Account** | Team and access | `/team`                                                         | People, roles, a switch per permission                          |
+| Area        | Page            | Address                                                         | What it is for                                                                       |
+| ----------- | --------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| —           | Sign in         | `/sign-in`                                                      | Email and password                                                                   |
+| —           | Password        | `/password`                                                     | Set a new password after a one-time one                                              |
+| —           | Tour            | `/tour`                                                         | The app's tour, whole or a chapter per area                                          |
+| —           | No access       | `/no-access`                                                    | Signed in without a role                                                             |
+| **Today**   | Today           | `/today`                                                        | Needs attention, start here, progress, offline state, the areas                      |
+| Today       | Site diary      | `/today/diary`                                                  | A page a day: crew, weather, notes                                                   |
+| **Site**    | Site            | `/site`                                                         | A tile per page below                                                                |
+| Site        | Plan            | `/site/plan`                                                    | Palms, games, fields and houses to scale, on the map                                 |
+| Site        | Park in 3D      | `/site/park-3d`                                                 | The whole park in volume, from what was recorded                                     |
+| Site        | Elements        | `/site/elements`                                                | Every game and its stage                                                             |
+| Site        | Element file    | `/site/elements/:id/file`                                       | One element's file: inspections, upkeep, records                                     |
+| Site        | Palms           | `/site/palms`, `/site/palms/:id`                                | Each anchor palm: measurements, pulls, sign-off                                      |
+| Site        | Tests           | `/site/tests`                                                   | Pours, cable tension, inspections                                                    |
+| Site        | Climbing walls  | `/site/walls`, `/site/walls/:wallId`                            | Wall designer and hold library                                                       |
+| Site        | Paintball       | `/site/paintball`, `/site/paintball/:fieldId`                   | Field designer in 3D                                                                 |
+| Site        | Houses          | `/site/houses`, `/site/houses/:fieldId`                         | House designer from the wall kit                                                     |
+| Site        | Signs           | `/site/signs`, `/site/signs/new/:templateId`, `/site/signs/:id` | Sign designer, print to scale                                                        |
+| **Guides**  | Guides          | `/guides`                                                       | Search every guide in any language, carry on the one left half done, a tile per kind |
+| Guides      | Step by step    | `/guides/do/:id`                                                | Any safety guide or knot card: get ready, one step at a time, checks, done           |
+| Guides      | Start here      | `/guides/build`                                                 | The build walk, 8 steps, for a new phone                                             |
+| Guides      | How-to videos   | `/guides/howto`                                                 | 39 checked videos by topic                                                           |
+| Guides      | Safety          | `/guides/safety`, `/guides/safety/:guideId`                     | Guides, emergency, permits, talks                                                    |
+| Guides      | Knots & gear    | `/guides/knots`, `/guides/knots/:knotId`                        | Knot and gear cards, look-alikes                                                     |
+| Guides      | Library         | `/guides/library`, `/guides/library/:id`                        | Materials with pictures                                                              |
+| **Tools**   | Tools           | `/tools`                                                        | A tile per page below                                                                |
+| Tools       | Calculators     | `/tools/calc`                                                   | Cable, clamps, timber, welds, concrete, anchors, palm (`?tab=`)                      |
+| Tools       | Measure         | `/tools/measure`                                                | Level, slope, height, camera, GPS                                                    |
+| Tools       | Stock           | `/tools/stock`                                                  | Levels, deliveries, below minimum                                                    |
+| Tools       | Weather         | `/tools/weather`                                                | The forecast against the work's limits                                               |
+| **Account** | Team and access | `/team`                                                         | People, roles, a switch per permission                                               |
 
 Any older `/build/...` address redirects to the page's place above, with its query: `/build/palms/P-01` opens `/site/palms/P-01`.
 
 ## Coming next (the owner's plan)
 
-| Phase | Where                       | What                                                                                                                                           |
-| ----- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2     | `/guides`, `/guides/do/:id` | One guides hub: search every guide; any guide done step by step, with what to wear, the checks before, one step at a time and the checks after |
-| 3     | `/today/tasks` (planned)    | Tasks: who does what, when, where, with which guide. Needs a new kind of record on the server: the owner decides first                         |
-| 4     | Today, tasks                | Conflict checks: the same person, place, tool or material twice; the wrong order; weather; a missing permit                                    |
-| 5     | Each in an area             | The park's features back, one at a time                                                                                                        |
+| Phase | Where                    | What                                                                                                                   |
+| ----- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 3     | `/today/tasks` (planned) | Tasks: who does what, when, where, with which guide. Needs a new kind of record on the server: the owner decides first |
+| 4     | Today, tasks             | Conflict checks: the same person, place, tool or material twice; the wrong order; weather; a missing permit            |
+| 5     | Each in an area          | The park's features back, one at a time                                                                                |
 
 ## Switched off in this version
 

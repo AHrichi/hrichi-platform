@@ -273,6 +273,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
     needs: BUILD_ANY,
     steps: [
       {
+        id: 'guides-search',
+        targets: ['guides-search'],
+        route: { path: 'guides' },
+      },
+      {
         id: 'build-guide',
         targets: build('guide'),
         route: { path: 'guides/build' },

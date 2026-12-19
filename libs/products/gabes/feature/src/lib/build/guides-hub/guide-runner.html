@@ -1,0 +1,138 @@
+@let c = i18n.t();
+<p>
+  <a routerLink="/guides">← {{ c.run.back }}</a>
+</p>
+@if (guide(); as g) {
+  <header class="run-head">
+    <span class="kind" [attr.data-kind]="g.kind">{{ c.kinds[g.kind] }}</span>
+    <h1>{{ local(g.title) }}</h1>
+    <p class="lead">{{ local(g.use) }}</p>
+    <ah-progress-bar
+      [value]="progress()"
+      [label]="c.run.progress"
+      size="sm"
+      [variant]="stage().at === 'done' ? 'success' : 'primary'"
+    />
+  </header>
+
+  @if (draft()) {
+    <p class="rule" role="note">{{ c.run.draft }}</p>
+  }
+
+  @switch (stage().at) {
+    @case ('ready') {
+      <section class="stage" aria-labelledby="stage-title">
+        <h2 id="stage-title" tabindex="-1" #stageTitle>{{ c.run.ready }}</h2>
+        @if (ready().length > 0) {
+          <p class="muted">{{ c.run.readyLead }}</p>
+          <ul class="ticks">
+            @for (x of ready(); track $index) {
+              <li>
+                <ah-check-item
+                  [label]="local(x)"
+                  [hint]="$index < g.wear.length ? c.run.wear : undefined"
+                  [checked]="ticked().has($index)"
+                  (changed)="tick($index, $event)"
+                />
+              </li>
+            }
+          </ul>
+        }
+        @if (g.never.length > 0) {
+          <section class="panel" data-tone="bad" aria-labelledby="never-title">
+            <h3 id="never-title">{{ c.run.never }}</h3>
+            <ul class="facts">
+              @for (x of g.never; track $index) {
+                <li>{{ local(x) }}</li>
+              }
+            </ul>
+          </section>
+        }
+        <div class="actions bar">
+          <button
+            ahButton
+            type="button"
+            [disabled]="readyLeft() > 0"
+            (click)="next()"
+          >
+            {{ c.run.start }}
+          </button>
+          @if (readyLeft() > 0) {
+            <span class="muted left" aria-live="polite">{{
+              c.run.left(n(readyLeft()))
+            }}</span>
+          }
+        </div>
+        <p class="muted small">{{ c.run.awake }}</p>
+      </section>
+    }
+    @case ('step') {
+      @let s = stage();
+      @if (s.at === 'step') {
+        <section class="stage" aria-labelledby="stage-title">
+          <h2 id="stage-title" tabindex="-1" #stageTitle>
+            {{ c.run.step(n(s.index + 1), n(g.steps.length)) }}
+          </h2>
+          <p class="step-text">{{ local(g.steps[s.index]) }}</p>
+          <div class="actions bar">
+            <button ahButton variant="secondary" type="button" (click)="back()">
+              {{ c.run.previous }}
+            </button>
+            <button ahButton type="button" (click)="next()">
+              {{ s.index + 1 < g.steps.length ? c.run.next : c.run.lastStep }}
+            </button>
+          </div>
+        </section>
+      }
+    }
+    @case ('check') {
+      <section class="stage" aria-labelledby="stage-title">
+        <h2 id="stage-title" tabindex="-1" #stageTitle>{{ c.run.check }}</h2>
+        <ul class="ticks">
+          @for (x of g.check; track $index) {
+            <li>
+              <ah-check-item
+                [label]="local(x)"
+                [checked]="checked().has($index)"
+                (changed)="check($index, $event)"
+              />
+            </li>
+          }
+        </ul>
+        <div class="actions bar">
+          <button ahButton variant="secondary" type="button" (click)="back()">
+            {{ c.run.previous }}
+          </button>
+          <button
+            ahButton
+            type="button"
+            [disabled]="checkLeft() > 0"
+            (click)="next()"
+          >
+            {{ c.run.finish }}
+          </button>
+          @if (checkLeft() > 0) {
+            <span class="muted left" aria-live="polite">{{
+              c.run.left(n(checkLeft()))
+            }}</span>
+          }
+        </div>
+      </section>
+    }
+    @case ('done') {
+      <section class="stage done" aria-labelledby="stage-title">
+        <h2 id="stage-title" tabindex="-1" #stageTitle>{{ c.run.done }}</h2>
+        <p>{{ c.run.doneBody(doneTime()) }}</p>
+        <div class="actions bar">
+          <a ahButton routerLink="/guides">{{ c.run.back }}</a>
+          <button ahButton variant="secondary" type="button" (click)="again()">
+            {{ c.run.again }}
+          </button>
+          <a ahButton variant="ghost" [routerLink]="g.page">{{ c.run.card }}</a>
+        </div>
+      </section>
+    }
+  }
+} @else {
+  <h1>{{ c.run.notFound }}</h1>
+}

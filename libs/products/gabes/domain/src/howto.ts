@@ -7,3 +7,4 @@ export * from './lib/build/knots';
 export * from './lib/build/knots-gear';
 export * from './lib/build/climb-wall';
 export * from './lib/build/climb-wall-library';
+export * from './lib/build/procedures';
