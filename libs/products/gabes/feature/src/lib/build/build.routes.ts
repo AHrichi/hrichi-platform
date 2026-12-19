@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { allowedTo } from '../park/guards';
 import { BuildLayout } from './build-layout';
 
 /**
@@ -164,6 +165,13 @@ export const BUILD_ROUTES: Routes = [
         path: 'safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),
+      },
+      {
+        // Team and access (team addendum): the owner's, as on the server.
+        path: 'team',
+        canActivate: [allowedTo('staff.manage')],
+        loadComponent: () =>
+          import('./team/team-screen').then((m) => m.TeamScreen),
       },
       {
         path: 'safety/:guideId',

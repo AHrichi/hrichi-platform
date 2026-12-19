@@ -18,8 +18,9 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhButton, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
-import type { NavKey } from '../build-layout';
+import { NAV_NEEDS, type NavKey } from '../build-layout';
 import { BuildStore } from '../build-store';
+import { ParkSession } from '../../park/park-session';
 import { BuildIcon } from '../shared/build-icon';
 import {
   guideSteps,
@@ -52,6 +53,7 @@ export const HOME_TILES = [
   'paintball',
   'houses',
   'signs',
+  'team',
 ] as const satisfies readonly NavKey[];
 
 @Component({
@@ -64,6 +66,7 @@ export const HOME_TILES = [
 export class BuildHome {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
+  private readonly session = inject(ParkSession);
   protected readonly stages = ELEMENT_STAGES;
 
   protected readonly installed = signal(
@@ -159,8 +162,13 @@ export class BuildHome {
       paintball: f.paintball(n(this.fields())),
       houses: f.houses(n(this.houses())),
       signs: f.signs,
+      team: f.team,
     };
-    return HOME_TILES.map((key) => ({ key, fact: facts[key] }));
+    // A tile for a page the person can't open is left out.
+    return HOME_TILES.filter((key) => {
+      const need = NAV_NEEDS[key];
+      return !need || this.session.can(need);
+    }).map((key) => ({ key, fact: facts[key] }));
   });
 
   constructor() {

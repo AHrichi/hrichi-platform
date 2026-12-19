@@ -244,6 +244,10 @@ export const TOUR_FR: TourText = {
       title: 'Maisons',
       body: 'Le même kit de murs construit une maison : des murs avec portes et fenêtres assemblés en pièces, des cloisons posées contre les murs extérieurs, un toit à deux pans ou plat, puis des vérifications et une liste de matériaux. Chaque maison apparaît aussi sur le plan à plat et dans le parc en 3D. Annuler et rétablir restent sur ce téléphone une semaine, même après un rechargement.',
     },
+    'build-team': {
+      title: 'Équipe et accès',
+      body: 'Qui se connecte et ce que chaque rôle peut faire. Ajoutez une personne avec un mot de passe à usage unique remis en main propre, changez quelqu’un de rôle ou désactivez-le. Chaque rôle a un interrupteur par permission ; le rôle de propriétaire est verrouillé et les garde toutes. La base de données vérifie chaque changement et le consigne.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',

@@ -243,6 +243,10 @@ export const TOUR_EN = {
       title: 'Houses',
       body: 'The same kit of walls builds a house: walls with doors and windows joined into rooms, inner walls set against the outer ones, a pitched or flat roof, then checks and a materials list. Each house also shows on the flat plan and in the park in 3D. Undo and redo stay on this phone for a week, even after a reload.',
     },
+    'build-team': {
+      title: 'Team and access',
+      body: 'Who signs in and what each role may do. Add a person with a one-time password you hand over in person, move someone to another role, or deactivate them. Each role has a switch per permission; the owner role is locked and keeps them all. The database checks every change and logs it.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',
