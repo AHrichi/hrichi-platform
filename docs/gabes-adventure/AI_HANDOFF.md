@@ -2,6 +2,20 @@
 
 ## 0. Where things stand (2026-12-19)
 
+**Branch `feat/gabes-guides-hub`** (from `feat/gabes-app-structure`, PR
+open; not merged yet): **phase 2, the guides hub** (ADR-0040). `/guides`
+searches all 68 guides (29 safety guides, 39 knot and gear cards with steps)
+by any word in Arabic, French or English, offers the guide left half done
+on this phone, and keeps a tile per kind. `/guides/do/:id` walks any of them:
+tick what to wear and the checks before, one step at a time in large type,
+the checks after, done; the phone keeps the place (`gabes.guides.runs`), the
+screen stays on, drafts say so. New in `@ah/ui`: `ah-check-item`. Nothing is
+recorded on the server: that is phase 3 (tasks), which needs a new event
+kind and the owner's go-ahead.
+
+PR #104 (Team and access) merged 2026-12-19 (`671fec71`); PR #105 (areas)
+set to merge when CI passes.
+
 **Branch `feat/gabes-app-structure`** (from `feat/gabes-users-permissions`,
 PR open; not merged yet): **the app rebuilt in four areas** (ADR-0039), on
 the owner's word that the park's 19 features aren't what the team wants
@@ -18,8 +32,7 @@ deleted. Next phases (owner's plan): 2, one guides hub with steps; 3, tasks
 (needs a new event kind: ask the owner first); 4, conflict checks; 5, park
 features back one at a time.
 
-**Branch `feat/gabes-users-permissions`** (from main `9e6535f4`, PR #104
-open; not merged yet): **Team and access** at `/build/team` (`/team` after
+**PR #104, merged 2026-12-19** (`671fec71`): **Team and access** at `/build/team` (`/team` after
 ADR-0039) for whoever holds
 `staff.manage` (the owner): everyone's role and active state, new accounts
 with a one-time password, and roles with a switch per permission, new
@@ -203,8 +216,9 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
 | Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
+| Guides hub (ADR-0040)      | Branch `feat/gabes-guides-hub`: search in three languages, step runner for 68 guides, place kept on the phone (PR open)                      |
 | App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)             |
-| Team and access            | Branch `feat/gabes-users-permissions`: `/build/team`, roles and permissions with switches, no migration (PR open)                            |
+| Team and access            | Done: `/team`, roles and permissions with switches, no migration; merged 2026-12-19 (PR #104)                                                |
 | Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
 | Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
 | 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
@@ -354,6 +368,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Guides hub (branch `feat/gabes-guides-hub`, ADR-0040, PR open):** merge it after #105 and CI. After the deploy, on a real phone: search a word in each language, open a guide, tick, put the phone to sleep mid-guide and come back to the same step; check the screen stays on while the runner is open. Then **phase 3, tasks**: ask the owner first (it needs a new event kind on the server, `task.saved`, and a migration): who does what, when, where, with which guide (a procedure id), opened from Today and done with the runner.
+
+- **Verified (2026-12-19):** design-system 133 tests (check item 3: named with its hint and ticks, shows what the page keeps, disabled), domain 434 (procedures 5: every guide and card with steps once, search folding, words in any language with title first, the stages there and back, no checks skipped), feature 195 (hub and runner 7: search by a French word and the empty result, Start only once all ticked then each step to done with focus on the heading, checks after for a knot, the step kept after a reload and carry-on on the hub, an unknown id, links from the guide and knot pages, copy parity), lint (no new warnings), ops build (first download 1.08 MB), stylelint, format, zoneless. Demo build at 4317: phone 375 px in Arabic, "سلم" found "استعمال السلّم" (draft badge), the runner's five ticks held Start until all ticked, step 1 of 3 in large type with focus on it, reload came back at step 2 of 3, the hub offered to carry on there; no sideways scroll; axe on the hub and on both runner stages only the demo banner's `region`. Desktop English: "knot" found 12.
+- **Not verified:** a real phone (gloves, the wake lock, sleeping mid-guide); the search's Arabic folding read by a fluent reader with real crew words; the knot runner in the browser (spec only).
 
 **App areas (branch `feat/gabes-app-structure`, ADR-0039, PR open):** merge it after #104 and CI. After the deploy, on the live site signed in as the owner: the app opens on Today; each area's tab on a phone; an old link such as `/build/palms/P-01` lands on `/site/palms/P-01`; `/team` from the Menu. Then record the tour's videos again from the demo-park build (`node tools/scripts/gabes-tour-videos.mjs --chapters today,site,guides,tools,team`); the old construction chapter's videos were removed. Then phase 2 (the owner's plan): one guides hub where every guide is steps with checks, photos and what to bring, so anyone can do any task; ask the owner which guides come first.
 
