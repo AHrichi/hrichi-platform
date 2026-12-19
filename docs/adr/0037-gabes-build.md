@@ -188,3 +188,7 @@ The owner signs in, lands on `/build` (the build-focused app hides `/admin/staff
 - **Menus follow permissions.** `NAV_NEEDS` lists pages only some people may open (now just `team`); the side menu, the phone's More sheet and the overview tiles leave them out for everyone else. The tour has a `build-team` step for those with `staff.manage`.
 - **A new control in `@ah/ui`: `ah-switch`**, a `role="switch"` button with label and hint, controlled (it shows what `checked` says, and a flip only asks through `changed`, so a page can ask first or be refused without the switch showing a state that wasn't kept). Stories and screenshot baselines in Storybook.
 - **Overview counts** no longer read "1 paintball fields": each count is worded so it needs no plural ("1 designed", "12 recorded, 3 not verified", "In the library: 38"); the copy test requires each line to take only the text it shows.
+
+## Addendum (2026-12-19): moved into the app's areas
+
+[ADR-0039](0039-gabes-app-areas.md) takes the construction module out of `/build`: its pages now sit in the app's four areas (Today, Site, Guides, Tools) and Team and access at `/team`, all listed in `build/app-areas.ts`. Every `/build/...` address redirects to its new place. The module's code, data and permissions are unchanged.
