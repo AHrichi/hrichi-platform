@@ -22,6 +22,8 @@ export * from './lib/accordion-item/accordion-item';
 export { AccordionItem as AhAccordionItem } from './lib/accordion-item/accordion-item';
 export * from './lib/fold-section/fold-section';
 export { FoldSection as AhFoldSection } from './lib/fold-section/fold-section';
+export * from './lib/check-item/check-item';
+export { CheckItem as AhCheckItem } from './lib/check-item/check-item';
 export * from './lib/switch/switch';
 export { Switch as AhSwitch } from './lib/switch/switch';
 export * from './lib/tabs/tabs';
