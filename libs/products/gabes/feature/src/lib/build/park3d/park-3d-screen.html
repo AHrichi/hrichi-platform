@@ -1,7 +1,7 @@
 @let s = si.s();
 <div class="head">
   <h1>{{ s.park.title }}</h1>
-  <a routerLink="/build/plan">{{ s.park.plan }}</a>
+  <a routerLink="/site/plan">{{ s.park.plan }}</a>
 </div>
 <p class="lead">{{ s.park.lead }}</p>
 <p class="muted">{{ s.park.note }}</p>
@@ -83,7 +83,7 @@
           @if (item.type === 'spot' && item.kind === 'ground-anchor') {
             <a
               ahButton="ghost"
-              routerLink="/build/calc"
+              routerLink="/tools/calc"
               [queryParams]="{ tab: 'anchor', element: item.id }"
               >{{ s.park.anchorCalc }}</a
             >

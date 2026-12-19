@@ -3,7 +3,7 @@
 @if (file(); as d) {
   @let el = d.element;
   <div class="toolbar no-print">
-    <a ahButton="ghost" size="sm" routerLink="/build/elements">
+    <a ahButton="ghost" size="sm" routerLink="/site/elements">
       {{ f.back }}
     </a>
     <button ahButton size="sm" type="button" (click)="print()">
@@ -339,5 +339,5 @@
   </article>
 } @else {
   <p class="muted">{{ f.notFound }}</p>
-  <a ahButton="ghost" size="sm" routerLink="/build/elements">{{ f.back }}</a>
+  <a ahButton="ghost" size="sm" routerLink="/site/elements">{{ f.back }}</a>
 }

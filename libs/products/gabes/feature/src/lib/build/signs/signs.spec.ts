@@ -48,9 +48,9 @@ async function open(url: string, lang: 'en' | 'ar' = 'en') {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
-        { path: 'build/signs', component: SignsScreen },
-        { path: 'build/signs/new/:templateId', component: SignEditor },
-        { path: 'build/signs/:id', component: SignEditor },
+        { path: 'site/signs', component: SignsScreen },
+        { path: 'site/signs/new/:templateId', component: SignEditor },
+        { path: 'site/signs/:id', component: SignEditor },
       ]),
       { provide: SIGN_DATABASE, useValue: db },
       // The board and the course log aren't what these tests are about.
@@ -86,7 +86,7 @@ afterEach(async () => {
 
 describe('signs screen', () => {
   it('offers a template for every kind of sign, then for each game', async () => {
-    const { harness, root } = await open('/build/signs');
+    const { harness, root } = await open('/site/signs');
     await until(harness, () => root.querySelector('.mine .empty') !== null);
     expect(root.querySelector('h1')?.textContent).toContain('Signs');
     expect(root.textContent).toContain('No signs yet');
@@ -101,7 +101,7 @@ describe('signs screen', () => {
   });
 
   it('finds templates by name', async () => {
-    const { harness, root } = await open('/build/signs');
+    const { harness, root } = await open('/site/signs');
     type(
       root.querySelector('input[type="search"]') as HTMLInputElement,
       'first aid',
@@ -118,7 +118,7 @@ describe('signs screen', () => {
 
 describe('sign editor', () => {
   it('opens a template as a draft and keeps it on the first change', async () => {
-    const { harness, root } = await open('/build/signs/new/rules-board');
+    const { harness, root } = await open('/site/signs/new/rules-board');
     const store = TestBed.inject(SignStore);
     expect(root.querySelector('svg[role="img"]')).not.toBeNull();
     expect(root.textContent).toContain('Not saved yet');
@@ -139,7 +139,7 @@ describe('sign editor', () => {
   });
 
   it('opens the part of the sign that is tapped, and shows the norm checks', async () => {
-    const { harness, root } = await open('/build/signs/new/no-smoking');
+    const { harness, root } = await open('/site/signs/new/no-smoking');
     const pick = root.querySelector<HTMLButtonElement>(
       'button.pick[aria-label="Change the symbols"]',
     );
@@ -158,7 +158,7 @@ describe('sign editor', () => {
   });
 
   it('writes Arabic right to left', async () => {
-    const { root } = await open('/build/signs/new/how-to', 'ar');
+    const { root } = await open('/site/signs/new/how-to', 'ar');
     const title = root.querySelector('#sf-title') as HTMLInputElement;
     expect(title.getAttribute('dir')).toBe('rtl');
     expect(title.value.length).toBeGreaterThan(0);
@@ -167,7 +167,7 @@ describe('sign editor', () => {
   });
 
   it('says so when the sign is not on this phone', async () => {
-    const { root } = await open('/build/signs/sign-nowhere');
+    const { root } = await open('/site/signs/sign-nowhere');
     expect(root.querySelector('[role="alert"]')?.textContent).toContain(
       'isn’t on this phone',
     );
@@ -198,7 +198,7 @@ describe('sign files', () => {
   });
 
   it('reads back a design file it wrote, and refuses anything else', async () => {
-    const { harness } = await open('/build/signs/new/first-aid');
+    const { harness } = await open('/site/signs/new/first-aid');
     const store = TestBed.inject(SignStore);
     const editor = harness.routeDebugElement?.componentInstance as {
       design: () => SignDesign;

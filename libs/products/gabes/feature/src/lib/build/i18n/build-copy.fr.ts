@@ -35,9 +35,9 @@ export const BUILD_FR: BuildCopy = {
     unknown: 'Pas sûr',
   },
   nav: {
-    label: 'Chantier',
-    home: 'Vue d’ensemble',
-    guide: 'Guide',
+    label: 'Menu principal',
+    home: 'Aujourd’hui',
+    guide: 'Commencer ici',
     library: 'Bibliothèque',
     stock: 'Stock',
     elements: 'Éléments',
@@ -57,8 +57,30 @@ export const BUILD_FR: BuildCopy = {
     houses: 'Maisons',
     signs: 'Panneaux',
     team: 'Équipe et accès',
-    more: 'Plus',
-    short: { calc: 'Calculs' },
+    menu: 'Menu',
+    areasLabel: 'Espaces',
+  },
+  areas: {
+    today: {
+      title: 'Aujourd’hui',
+      lead: 'Ce qu’il faut faire maintenant, et ce qui attend d’être envoyé.',
+    },
+    site: {
+      title: 'Chantier',
+      lead: 'Ce qu’on construit : le plan, le parc en 3D, les éléments, les palmiers, les essais et les outils de conception.',
+    },
+    guides: {
+      title: 'Guides',
+      lead: 'Comment faire chaque travail, pas à pas : le parcours « commencer ici », les vidéos, les guides de sécurité, les nœuds et le matériel, et chaque matériau.',
+    },
+    tools: {
+      title: 'Outils',
+      lead: 'De l’aide pour calculer, mesurer, tenir le stock et lire la météo.',
+    },
+  },
+  noAccess: {
+    title: 'Rien à faire ici pour l’instant',
+    body: 'Votre compte fonctionne, mais il n’a encore aucun rôle qui ouvre les pages de l’application. Demandez au propriétaire de vous en donner un dans Équipe et accès.',
   },
   home: {
     title: 'Construire le parcours',
@@ -83,25 +105,26 @@ export const BUILD_FR: BuildCopy = {
     syncAuth: 'Reconnectez-vous pour envoyer.',
     syncServer: 'Le serveur n’a pas répondu. Nouvel essai plus tard.',
     rejected: (count: string) =>
-      `${count} refusés par le serveur : voir dans Santé.`,
+      `Refusés par le serveur : ${count}. Voir dans Santé.`,
     progressTitle: 'Éléments',
     attention: 'À traiter',
     elementsClosed: (count: string) =>
-      `${count} fermés par une inspection en défaut`,
+      `Fermés par une inspection en défaut : ${count}`,
     poursDue: (count: string) =>
-      `${count} coulages : cubes à écraser ou à lire`,
+      `Coulages avec cubes à écraser ou à lire : ${count}`,
     inspectToday: (count: string) =>
-      `${count} éléments ouverts à vérifier avant l’ouverture`,
+      `Éléments ouverts à vérifier avant l’ouverture : ${count}`,
     upkeepSoon: (count: string) =>
-      `${count} contrôles d’entretien dans les 3 jours`,
+      `Contrôles d’entretien dans les 3 jours : ${count}`,
     conflicts: (count: string) =>
-      `${count} fiches modifiées sur deux téléphones`,
+      `Fiches modifiées sur deux téléphones : ${count}`,
     palmsClosed: (count: string) =>
-      `${count} palmiers non vérifiés : les éléments qui y sont fixés restent fermés.`,
-    shortItems: (count: string) => `${count} articles sous leur stock minimum.`,
+      `Palmiers non vérifiés : ${count}. Les éléments qui y sont fixés restent fermés.`,
+    shortItems: (count: string) =>
+      `Articles sous leur stock minimum : ${count}`,
     nothing: 'Rien ne vous attend.',
     drafts: (count: string) =>
-      `${count} guides de sécurité à lire et approuver.`,
+      `Guides de sécurité à lire et approuver : ${count}`,
     tilesLabel: 'Toutes les parties du chantier',
     facts: {
       plan: 'Palmiers, jeux et site, à l’échelle',
@@ -1897,7 +1920,7 @@ export const BUILD_FR: BuildCopy = {
     done: 'Fait',
     nothingYet: 'Rien pour l’instant',
     count: (done: string, total: string) => `${done} sur ${total}`,
-    cardTitle: 'Guide',
+    cardTitle: 'Commencer ici',
     cardNext: (i: string, total: string, title: string) =>
       `Étape ${i} sur ${total} : ${title}`,
     cardDone: 'Toutes les étapes sont faites.',

@@ -75,7 +75,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         <li>
           <a
             class="card knot-card"
-            [routerLink]="['/build/knots', x.id]"
+            [routerLink]="['/guides/knots', x.id]"
             [attr.data-tone]="x.group === 'rescue' ? 'bad' : null"
           >
             @if (x.compare?.[0]; as first) {

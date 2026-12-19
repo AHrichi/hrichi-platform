@@ -58,7 +58,7 @@ import { FieldDrawing } from './field-drawing';
 
     <div class="toolbar">
       <h2>{{ p.title }}</h2>
-      <a routerLink="/build/park-3d">{{ si.s().pb.park3d }}</a>
+      <a routerLink="/site/park-3d">{{ si.s().pb.park3d }}</a>
     </div>
     @if (fields().length === 0) {
       <section class="panel">
@@ -119,7 +119,7 @@ export class PaintballScreen {
     this.house() ? this.si.s().house : this.si.s().pb,
   );
   protected readonly base = computed(() =>
-    this.house() ? '/build/houses' : '/build/paintball',
+    this.house() ? '/site/houses' : '/site/paintball',
   );
 
   protected readonly templates = computed(() => {

@@ -117,6 +117,6 @@ export class LibraryScreen {
 
   protected added(id: string | null): void {
     this.adding.set(false);
-    if (id) void this.router.navigate(['/build/library', id]);
+    if (id) void this.router.navigate(['/guides/library', id]);
   }
 }

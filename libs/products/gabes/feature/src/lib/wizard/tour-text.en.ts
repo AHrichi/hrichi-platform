@@ -29,9 +29,25 @@ export const TOUR_EN = {
       title: 'Running the app',
       body: 'The dashboard, staff, system health and the audit log.',
     },
-    build: {
-      title: 'Construction',
-      body: 'Every screen of the build, from the guide to the site diary.',
+    today: {
+      title: 'Today',
+      body: 'What needs doing now, what waits to be sent, and the site diary.',
+    },
+    site: {
+      title: 'Site',
+      body: 'What is being built: the plan, the park in 3D, elements, palms, tests and the designers.',
+    },
+    guides: {
+      title: 'Guides',
+      body: 'How to do each job: start here, videos, safety guides, knots and gear, and the library.',
+    },
+    tools: {
+      title: 'Tools',
+      body: 'The calculators, measuring with the phone, stock and the weather.',
+    },
+    team: {
+      title: 'Team and access',
+      body: 'Who signs in, their roles, and what each role may do.',
     },
     signs: {
       title: 'Signs',
@@ -53,7 +69,7 @@ export const TOUR_EN = {
     },
     menu: {
       title: 'Finding your way',
-      body: 'Every screen you may use is in this menu. You only see what your role allows; ask the owner if something you need is missing.',
+      body: 'The app has four areas: Today, Site, Guides and Tools. On a phone they are the tabs at the bottom; each opens a page with a tile for everything in it. You only see what your role allows; ask the owner if something you need is missing.',
     },
     offline: {
       title: 'Works with no signal',
@@ -168,11 +184,11 @@ export const TOUR_EN = {
       body: 'Who changed what, and when, written by the database itself. Nobody can edit or remove an entry.',
     },
     'build-home': {
-      title: 'Building the courses',
-      body: 'The overview of the build: what is due, what waits to be sent, and whether the app is ready to work with no signal on this phone.',
+      title: 'Today',
+      body: 'Where the app opens: what needs attention now, what waits to be sent, whether this phone is ready to work with no signal, and the way into each area.',
     },
     'build-guide': {
-      title: 'The build guide',
+      title: 'Start here',
       body: 'The build in eight steps, from a phone ready for the field to a course handed over. Each step ticks itself from what you record.',
     },
     'build-plan': {

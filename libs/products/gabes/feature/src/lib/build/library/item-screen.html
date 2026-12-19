@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let l = t.library;
 <p>
-  <a routerLink="/build/library">← {{ t.nav.library }}</a>
+  <a routerLink="/guides/library">← {{ t.nav.library }}</a>
 </p>
 @if (item(); as it) {
   @if (editing()) {
@@ -90,7 +90,7 @@
           <ul class="facts">
             @for (g of guides(); track g.id) {
               <li>
-                <a [routerLink]="['/build/safety', g.id]">{{
+                <a [routerLink]="['/guides/safety', g.id]">{{
                   i18n.local(g.title)
                 }}</a>
               </li>
@@ -107,7 +107,7 @@
             @for (x of tests(); track x.id) {
               <li>
                 <a
-                  [routerLink]="['/build/tests']"
+                  [routerLink]="['/site/tests']"
                   [queryParams]="{ test: x.id }"
                   >{{ i18n.local(x.title) }}</a
                 >

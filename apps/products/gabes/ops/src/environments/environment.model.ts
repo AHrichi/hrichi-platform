@@ -7,6 +7,6 @@ import type {
 export interface OpsEnvironment {
   /** Null: the demo park, no server and no sign-in. */
   supabase: GabesSupabaseConfig | null;
-  /** `build` while the courses are being built: the owner sees only `/build`. */
+  /** `build`: the app in its areas (ADR-0039). `park` brings back the park's screens (the recording demo). */
   focus: GabesFocus;
 }

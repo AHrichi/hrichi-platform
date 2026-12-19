@@ -41,7 +41,12 @@ const ALL_CHAPTERS = [
   'incidents',
   'planning',
   'admin',
-  'build',
+  // The app's areas (ADR-0039).
+  'today',
+  'site',
+  'guides',
+  'tools',
+  'team',
   'signs',
 ];
 const SIZE = { width: 390, height: 844 };

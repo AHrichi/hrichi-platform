@@ -136,12 +136,14 @@
     }
   }
   <p class="see-also">
-    <a [routerLink]="['/build/safety', 'guide-tensioning']">{{
+    <a [routerLink]="['/guides/safety', 'guide-tensioning']">{{
       x.guideLink
     }}</a>
     ·
-    <a [routerLink]="['/build/library', 'lib-dynamometer']">{{ x.dynoLink }}</a>
+    <a [routerLink]="['/guides/library', 'lib-dynamometer']">{{
+      x.dynoLink
+    }}</a>
     ·
-    <a routerLink="/build/calc">{{ x.calcLink }}</a>
+    <a routerLink="/tools/calc">{{ x.calcLink }}</a>
   </p>
 </section>

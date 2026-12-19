@@ -2147,7 +2147,7 @@ export class PlanScreen {
   }
 
   protected toCable(lengthM: number): void {
-    void this.router.navigate(['/build/calc'], {
+    void this.router.navigate(['/tools/calc'], {
       queryParams: { span: Math.round(lengthM * 10) / 10 },
     });
   }

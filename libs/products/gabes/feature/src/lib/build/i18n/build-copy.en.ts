@@ -66,9 +66,9 @@ export const BUILD_EN = {
     unknown: 'Not sure',
   },
   nav: {
-    label: 'Construction',
-    home: 'Overview',
-    guide: 'Guide',
+    label: 'Main menu',
+    home: 'Today',
+    guide: 'Start here',
     library: 'Library',
     stock: 'Stock',
     elements: 'Elements',
@@ -88,9 +88,31 @@ export const BUILD_EN = {
     houses: 'Houses',
     signs: 'Signs',
     team: 'Team and access',
-    more: 'More',
-    /** Shorter names for the phone's bottom bar. */
-    short: { calc: 'Calc' },
+    menu: 'Menu',
+    areasLabel: 'Areas',
+  },
+  /** The app's areas (ADR-0039): their names and what each is for. */
+  areas: {
+    today: {
+      title: 'Today',
+      lead: 'What needs doing now, and what is waiting to be sent.',
+    },
+    site: {
+      title: 'Site',
+      lead: 'What is being built: the plan, the park in 3D, elements, palms, tests and the designers.',
+    },
+    guides: {
+      title: 'Guides',
+      lead: 'How to do each job, step by step: the start-here walk, videos, safety guides, knots and gear, and every material.',
+    },
+    tools: {
+      title: 'Tools',
+      lead: 'Help to calculate, measure, keep stock and read the weather.',
+    },
+  },
+  noAccess: {
+    title: 'Nothing to do here yet',
+    body: 'Your account works, but it has no role that opens the app’s pages yet. Ask the owner to give you one in Team and access.',
   },
   home: {
     title: 'Building the course',
@@ -112,20 +134,21 @@ export const BUILD_EN = {
     syncAuth: 'Sign in again to send.',
     syncServer: 'The server didn’t answer. It will try again.',
     rejected: (count: string) =>
-      `${count} refused by the server: see them in Health.`,
+      `Refused by the server: ${count}. See them in Health.`,
     progressTitle: 'Elements',
     attention: 'Needs attention',
-    elementsClosed: (count: string) => `${count} closed by a failed inspection`,
-    poursDue: (count: string) => `${count} pours need cubes crushed or read`,
+    elementsClosed: (count: string) =>
+      `Closed by a failed inspection: ${count}`,
+    poursDue: (count: string) => `Pours with cubes to crush or read: ${count}`,
     inspectToday: (count: string) =>
-      `${count} open elements to check before opening`,
-    upkeepSoon: (count: string) => `${count} upkeep checks due within 3 days`,
-    conflicts: (count: string) => `${count} records edited on two phones`,
+      `Open elements to check before opening: ${count}`,
+    upkeepSoon: (count: string) => `Upkeep checks due within 3 days: ${count}`,
+    conflicts: (count: string) => `Records edited on two phones: ${count}`,
     palmsClosed: (count: string) =>
-      `${count} palms not verified: elements on them stay closed.`,
-    shortItems: (count: string) => `${count} items below their minimum stock.`,
+      `Palms not verified: ${count}. Elements on them stay closed.`,
+    shortItems: (count: string) => `Items below their minimum stock: ${count}`,
     nothing: 'Nothing waiting on you.',
-    drafts: (count: string) => `${count} safety guides to read and approve.`,
+    drafts: (count: string) => `Safety guides to read and approve: ${count}`,
     tilesLabel: 'Every part of the work',
     facts: {
       plan: 'Palms, games and the site, to scale',
@@ -1886,7 +1909,7 @@ export const BUILD_EN = {
     done: 'Done',
     nothingYet: 'Nothing yet',
     count: (done: string, total: string) => `${done} of ${total}`,
-    cardTitle: 'Guide',
+    cardTitle: 'Start here',
     cardNext: (i: string, total: string, title: string) =>
       `Step ${i} of ${total}: ${title}`,
     cardDone: 'Every step is done.',

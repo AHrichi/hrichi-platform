@@ -2,8 +2,25 @@
 
 ## 0. Where things stand (2026-12-19)
 
-**Branch `feat/gabes-users-permissions`** (from main `9e6535f4`, PR open; not
-merged yet): **Team and access** at `/build/team` for whoever holds
+**Branch `feat/gabes-app-structure`** (from `feat/gabes-users-permissions`,
+PR open; not merged yet): **the app rebuilt in four areas** (ADR-0039), on
+the owner's word that the park's 19 features aren't what the team wants
+now and the build pages and Team stay, reorganised. **Today** (`/today`,
+what needs attention, start here, the diary), **Site** (`/site/...`: plan,
+3D, elements, palms, tests, walls, paintball, houses, signs), **Guides**
+(`/guides/...`: start here, how-tos, safety, knots, library), **Tools**
+(`/tools/...`: calculators, measure, stock, weather), and **Team and
+access** at `/team` in the account menu. One map, `build/app-areas.ts`,
+makes the side menu, the phone bar (four areas and Menu), the area pages
+and the tour's targets; every old `/build/...` address redirects. The park's
+screens are switched off (`park/park.routes.ts`, focus `park` only), not
+deleted. Next phases (owner's plan): 2, one guides hub with steps; 3, tasks
+(needs a new event kind: ask the owner first); 4, conflict checks; 5, park
+features back one at a time.
+
+**Branch `feat/gabes-users-permissions`** (from main `9e6535f4`, PR #104
+open; not merged yet): **Team and access** at `/build/team` (`/team` after
+ADR-0039) for whoever holds
 `staff.manage` (the owner): everyone's role and active state, new accounts
 with a one-time password, and roles with a switch per permission, new
 roles, renaming and deleting; a new `ah-switch` in `@ah/ui`; menus and
@@ -186,6 +203,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
 | Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
 | Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
+| App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)             |
 | Team and access            | Branch `feat/gabes-users-permissions`: `/build/team`, roles and permissions with switches, no migration (PR open)                            |
 | Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
 | Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
@@ -336,6 +354,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**App areas (branch `feat/gabes-app-structure`, ADR-0039, PR open):** merge it after #104 and CI. After the deploy, on the live site signed in as the owner: the app opens on Today; each area's tab on a phone; an old link such as `/build/palms/P-01` lands on `/site/palms/P-01`; `/team` from the Menu. Then record the tour's videos again from the demo-park build (`node tools/scripts/gabes-tour-videos.mjs --chapters today,site,guides,tools,team`); the old construction chapter's videos were removed. Then phase 2 (the owner's plan): one guides hub where every guide is steps with checks, photos and what to bring, so anyone can do any task; ask the owner which guides come first.
+
+- **Verified (2026-12-19):** domain 429 tests, feature 188 (frame 7: opens on Today with four areas and Menu, side menu groups and Team last, an area page's tiles, `/build/calc?tab=anchor` to `/tools/calc?tab=anchor`, park screens switched off, Team hidden and refused for the crew, no-access page; build-sync 5: routes and the map agree both ways, each page under its area, a tour step per page, names in three languages, old addresses), lint (no new warnings), ops build (first download 1.07 MB, was 1.11 MB), stylelint, format, zoneless. Demo build at 4317: desktop English and French, side menu groups with each area's pages; tablet 768 px, `/build/palms` redirected to `/site/palms` with Palms lit; phone 375 px Arabic, right to left, four area tabs and Menu, Site lit, no sideways scroll, the Menu focuses Team and access; `/emergency` goes to Today. axe on Today, Site, Guides, Tools and the open Menu: only the demo banner's `region`.
+- **Not verified:** against the hosted project (sign-in, no-access with a real account with no role); a real phone; the tour walked through end to end in the browser (its targets are checked by the wizard spec); the Arabic and French area names by fluent readers.
 
 **Team and access (branch `feat/gabes-users-permissions`, PR open):** merge it after review and CI; after the deploy, signed in as the owner on the live site: open `/build/team` from the side menu, add a test person with a role, hand over the one-time password and sign in as them on another phone, switch one permission off on their role and check their menus follow after a reload, then deactivate them. Have a fluent reader check the Arabic and French permission names.
 

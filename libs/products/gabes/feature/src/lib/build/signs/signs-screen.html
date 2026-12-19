@@ -34,7 +34,7 @@
     <ul class="designs">
       @for (d of store.designs(); track d.id) {
         <li class="design">
-          <a class="open" [routerLink]="['/build/signs', d.id]">
+          <a class="open" [routerLink]="['/site/signs', d.id]">
             <ga-sign-thumb [design]="d" />
             <span class="name">{{ d.name }}</span>
             <span class="meta">

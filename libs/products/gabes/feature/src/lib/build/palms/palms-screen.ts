@@ -49,7 +49,7 @@ export const PALM_TONE: Record<PalmState, BadgeVariant> = {
         <li>
           <a
             class="card"
-            [routerLink]="['/build/palms', palm.id]"
+            [routerLink]="['/site/palms', palm.id]"
             [attr.data-tone]="v?.status?.state === 'signed' ? 'ok' : 'bad'"
           >
             <span class="head">
@@ -84,6 +84,6 @@ export class PalmsScreen {
 
   protected added(id: string | null): void {
     this.adding.set(false);
-    if (id) void this.router.navigate(['/build/palms', id]);
+    if (id) void this.router.navigate(['/site/palms', id]);
   }
 }

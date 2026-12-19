@@ -1,88 +1,122 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import {
+  Router,
+  type Routes,
+  type UrlMatcher,
+  type UrlSegment,
+} from '@angular/router';
 import { allowedTo } from '../park/guards';
+import { movedFrom } from './app-areas';
 import { BuildLayout } from './build-layout';
 
+/** `/build` and everything under it: the addresses before the areas. */
+const before: UrlMatcher = (segments: UrlSegment[]) =>
+  segments[0]?.path === 'build'
+    ? {
+        consumed: segments,
+        posParams: {},
+      }
+    : null;
+
 /**
- * The construction module (ADR-0037), lazy as a whole. The service worker
- * prefetches every chunk, so it opens with no signal once installed.
+ * The app's pages, by area (ADR-0039; the construction module of ADR-0037).
+ * Lazy as a whole; the service worker prefetches every chunk, so it opens
+ * with no signal once installed. The addresses follow `app-areas.ts`.
  */
 export const BUILD_ROUTES: Routes = [
+  {
+    // An old `/build/...` link goes to where that page now is, with its
+    // query and fragment.
+    matcher: before,
+    redirectTo: ({ url, queryParams, fragment }) =>
+      inject(Router).createUrlTree(
+        [movedFrom(url.slice(1).map((s) => s.path))],
+        { queryParams, fragment: fragment ?? undefined },
+      ),
+  },
   {
     path: '',
     component: BuildLayout,
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'today' },
       {
-        path: '',
+        path: 'today',
         loadComponent: () =>
           import('./home/build-home').then((m) => m.BuildHome),
       },
+      ...(['site', 'guides', 'tools'] as const).map((area) => ({
+        path: area,
+        data: { area },
+        loadComponent: () =>
+          import('./area/area-screen').then((m) => m.AreaScreen),
+      })),
       {
-        path: 'library',
+        path: 'guides/library',
         loadComponent: () =>
           import('./library/library-screen').then((m) => m.LibraryScreen),
       },
       {
-        path: 'library/:id',
+        path: 'guides/library/:id',
         loadComponent: () =>
           import('./library/item-screen').then((m) => m.ItemScreen),
       },
       {
-        path: 'stock',
+        path: 'tools/stock',
         loadComponent: () =>
           import('./stock/stock-screen').then((m) => m.StockScreen),
       },
       {
-        path: 'guide',
+        path: 'guides/build',
         loadComponent: () =>
           import('./guide/guide-screen').then((m) => m.GuideScreen),
       },
       {
-        path: 'plan',
+        path: 'site/plan',
         loadComponent: () =>
           import('./plan/plan-screen').then((m) => m.PlanScreen),
       },
       {
-        path: 'elements',
+        path: 'site/elements',
         loadComponent: () =>
           import('./elements/elements-screen').then((m) => m.ElementsScreen),
       },
       {
-        path: 'elements/:id/file',
+        path: 'site/elements/:id/file',
         loadComponent: () =>
           import('./file/element-file-screen').then((m) => m.ElementFileScreen),
       },
       {
-        path: 'diary',
+        path: 'today/diary',
         loadComponent: () =>
           import('./diary/diary-screen').then((m) => m.DiaryScreen),
       },
       {
-        path: 'palms',
+        path: 'site/palms',
         loadComponent: () =>
           import('./palms/palms-screen').then((m) => m.PalmsScreen),
       },
       {
-        path: 'palms/:id',
+        path: 'site/palms/:id',
         loadComponent: () =>
           import('./palms/palm-screen').then((m) => m.PalmScreen),
       },
       {
-        path: 'calc',
+        path: 'tools/calc',
         loadComponent: () =>
           import('./calc/calc-screen').then((m) => m.CalcScreen),
       },
       {
-        path: 'measure',
+        path: 'tools/measure',
         loadComponent: () =>
           import('./measure/measure-screen').then((m) => m.MeasureScreen),
       },
       {
-        path: 'tests',
+        path: 'site/tests',
         loadComponent: () =>
           import('./tests/tests-screen').then((m) => m.TestsScreen),
       },
       {
-        path: 'weather',
+        path: 'tools/weather',
         loadComponent: () =>
           import('./weather/build-weather-screen').then(
             (m) => m.BuildWeatherScreen,
@@ -91,78 +125,78 @@ export const BUILD_ROUTES: Routes = [
       {
         // The sign designer (ADR-0035, signs addendum): its words, the
         // pictograms and the PDF library load only here.
-        path: 'signs',
+        path: 'site/signs',
         loadComponent: () =>
           import('./signs/signs-screen').then((m) => m.SignsScreen),
       },
       {
-        path: 'signs/new/:templateId',
+        path: 'site/signs/new/:templateId',
         loadComponent: () =>
           import('./signs/sign-editor').then((m) => m.SignEditor),
       },
       {
-        path: 'signs/:id',
+        path: 'site/signs/:id',
         loadComponent: () =>
           import('./signs/sign-editor').then((m) => m.SignEditor),
       },
       {
-        path: 'howto',
+        path: 'guides/howto',
         loadComponent: () =>
           import('./howto/howto-screen').then((m) => m.HowtoScreen),
       },
       {
-        path: 'knots',
+        path: 'guides/knots',
         loadComponent: () =>
           import('./knots/knots-screen').then((m) => m.KnotsScreen),
       },
       {
-        path: 'knots/:knotId',
+        path: 'guides/knots/:knotId',
         loadComponent: () =>
           import('./knots/knot-screen').then((m) => m.KnotScreen),
       },
       {
         // The climbing walls (ADR-0037, climbing wall addendum): their
         // designer and the hold library load only here.
-        path: 'walls',
+        path: 'site/walls',
         loadComponent: () =>
           import('./walls/walls-screen').then((m) => m.WallsScreen),
       },
       {
-        path: 'walls/:wallId',
+        path: 'site/walls/:wallId',
         loadComponent: () =>
           import('./walls/wall-editor').then((m) => m.WallEditor),
       },
       {
         // The park in 3D and the paintball fields (ADR-0037, 3D addendum):
         // three.js and their words load only here.
-        path: 'park-3d',
+        path: 'site/park-3d',
         loadComponent: () =>
           import('./park3d/park-3d-screen').then((m) => m.Park3dScreen),
       },
       {
-        path: 'paintball',
+        path: 'site/paintball',
         loadComponent: () =>
           import('./paintball/paintball-screen').then((m) => m.PaintballScreen),
       },
       {
-        path: 'paintball/:fieldId',
+        path: 'site/paintball/:fieldId',
         loadComponent: () =>
           import('./paintball/field-editor').then((m) => m.FieldEditor),
       },
       {
         // Houses from the same kit of walls (ADR-0037, house addendum).
-        path: 'houses',
+        path: 'site/houses',
         data: { use: 'house' },
         loadComponent: () =>
           import('./paintball/paintball-screen').then((m) => m.PaintballScreen),
       },
       {
-        path: 'houses/:fieldId',
+        path: 'site/houses/:fieldId',
         loadComponent: () =>
           import('./paintball/field-editor').then((m) => m.FieldEditor),
       },
       {
-        path: 'safety',
+        path: 'guides/safety',
         loadComponent: () =>
           import('./safety/safety-screen').then((m) => m.SafetyScreen),
       },
@@ -174,7 +208,7 @@ export const BUILD_ROUTES: Routes = [
           import('./team/team-screen').then((m) => m.TeamScreen),
       },
       {
-        path: 'safety/:guideId',
+        path: 'guides/safety/:guideId',
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),
       },

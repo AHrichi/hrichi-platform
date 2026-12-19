@@ -3,7 +3,7 @@
 <h1>{{ l.title }}</h1>
 <p class="lead">{{ l.lead }}</p>
 <p class="see-also">
-  <a routerLink="/build/tests">{{ t.tests.links.fromLibrary }}</a>
+  <a routerLink="/site/tests">{{ t.tests.links.fromLibrary }}</a>
 </p>
 
 <div class="toolbar">
@@ -143,7 +143,7 @@
       <a
         class="item"
         [class.low]="item.minStock !== null && qty < item.minStock"
-        [routerLink]="['/build/library', item.id]"
+        [routerLink]="['/guides/library', item.id]"
       >
         <ga-material-pic
           [itemId]="item.id"

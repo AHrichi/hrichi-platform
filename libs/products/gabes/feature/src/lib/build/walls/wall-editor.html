@@ -1,6 +1,6 @@
 @let w = wi.w();
 <p>
-  <a routerLink="/build/walls">{{ w.back }}</a>
+  <a routerLink="/site/walls">{{ w.back }}</a>
 </p>
 @if (!element() || !isWall()) {
   <p class="panel">{{ w.notFound }}</p>
@@ -298,9 +298,7 @@
             }
             <p class="muted small">
               {{ w.holds(d.holds.length) }} / {{ maxHolds }} ·
-              <a routerLink="/build/walls" fragment="library">{{
-                w.library
-              }}</a>
+              <a routerLink="/site/walls" fragment="library">{{ w.library }}</a>
             </p>
           }
           @case ('routes') {
@@ -703,7 +701,7 @@
             <div class="actions">
               <a
                 ahButton="secondary"
-                routerLink="/build/plan"
+                routerLink="/site/plan"
                 [queryParams]="{ select: e.id }"
               >
                 {{ w.showOnPlan }}

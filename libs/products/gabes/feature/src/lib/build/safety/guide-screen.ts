@@ -30,7 +30,7 @@ import { VideoCard } from '../shared/video-card';
     @let t = i18n.t();
     @let s = t.safety;
     <p>
-      <a routerLink="/build/safety">← {{ t.nav.safety }}</a>
+      <a routerLink="/guides/safety">← {{ t.nav.safety }}</a>
     </p>
     @if (guide(); as g) {
       <div class="head">
@@ -44,7 +44,7 @@ import { VideoCard } from '../shared/video-card';
       <p class="lead">{{ i18n.local(g.use) }}</p>
       @if (g.id === 'guide-rescue') {
         <p class="see-also">
-          <a routerLink="/build/knots">{{ t.knots.seeKnots }}</a>
+          <a routerLink="/guides/knots">{{ t.knots.seeKnots }}</a>
         </p>
       }
       @if (!approved()) {
@@ -93,7 +93,7 @@ import { VideoCard } from '../shared/video-card';
               @for (x of tests(); track x.id) {
                 <li>
                   <a
-                    [routerLink]="['/build/tests']"
+                    [routerLink]="['/site/tests']"
                     [queryParams]="{ test: x.id }"
                     >{{ i18n.local(x.title) }}</a
                   >
