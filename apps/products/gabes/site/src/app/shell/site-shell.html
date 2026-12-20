@@ -1,0 +1,156 @@
+<a class="skip" href="#main">{{ ui().skip }}</a>
+
+@if (banner()) {
+  <p class="banner" role="note">{{ banner() }}</p>
+}
+
+<header class="header" [class.open]="menuOpen()">
+  <div class="wrap bar">
+    <a class="brand" [routerLink]="path('home')" (click)="closeMenu()">
+      @if (c().logoUrl) {
+        <img class="logo" [src]="c().logoUrl" alt="" width="40" height="40" />
+      } @else {
+        <gs-park-mark />
+      }
+      <span>{{ c().brandName }}</span>
+    </a>
+
+    <nav class="nav" [attr.aria-label]="ui().nav.menu">
+      <a [routerLink]="path('activities')" routerLinkActive="on">{{ ui().nav.activities }}</a>
+      <a [routerLink]="path('cinema')" routerLinkActive="on">{{ ui().nav.cinema }}</a>
+      @if (firstOffer(); as o) {
+        <a [routerLink]="path('offer', o.slug)" routerLinkActive="on">{{ t(o.name) }}</a>
+      }
+      <a [routerLink]="path('info')" routerLinkActive="on">{{ ui().nav.info }}</a>
+    </nav>
+
+    <div class="tools">
+      <div class="langs" role="group" [attr.aria-label]="ui().nav.language">
+        @for (l of langs; track l) {
+          <a
+            [routerLink]="other(l).split('?')[0]"
+            queryParamsHandling="preserve"
+            [attr.hreflang]="l"
+            [attr.lang]="l"
+            [attr.aria-current]="l === lang() ? 'true' : null"
+            [attr.title]="langNames[l]"
+            [class.on]="l === lang()"
+            >{{ langShort[l] }}</a
+          >
+        }
+      </div>
+      <a class="btn small book" [routerLink]="path('book')">{{ ui().nav.book }}</a>
+      <button
+        type="button"
+        class="burger"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="site-menu"
+        (click)="toggleMenu()"
+      >
+        <gs-icon [name]="menuOpen() ? 'close' : 'menu'" />
+        <span class="sr-only">{{ menuOpen() ? ui().nav.close : ui().nav.menu }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="site-menu" class="sheet" [attr.hidden]="menuOpen() ? null : ''">
+    <nav class="wrap sheet-nav" [attr.aria-label]="ui().nav.menu">
+      <a [routerLink]="path('home')">{{ ui().nav.home }}</a>
+      <a [routerLink]="path('activities')">{{ ui().nav.activities }}</a>
+      <ul class="sheet-sub">
+        @for (a of activities(); track a.slug) {
+          <li><a [routerLink]="path('activity', a.slug)">{{ t(a.name) }}</a></li>
+        }
+      </ul>
+      <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+      @for (o of offers(); track o.slug) {
+        <a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a>
+      }
+      <a [routerLink]="path('info')">{{ ui().nav.info }}</a>
+      <a class="btn" [routerLink]="path('book')">{{ ui().nav.book }}</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <div class="wrap cols">
+    <div class="about">
+      <a class="brand" [routerLink]="path('home')">
+        <gs-park-mark />
+        <span>{{ c().brandName }}</span>
+      </a>
+      <p>{{ t(c().texts.tagline) }}</p>
+      @if (t(c().contact.address)) {
+        <p class="addr"><gs-icon name="pin" /> {{ t(c().contact.address) }}</p>
+      }
+    </div>
+    <div>
+      <h2 class="foot-h">{{ ui().nav.activities }}</h2>
+      <ul>
+        @for (a of activities(); track a.slug) {
+          <li><a [routerLink]="path('activity', a.slug)">{{ t(a.name) }}</a></li>
+        }
+      </ul>
+    </div>
+    <div>
+      <h2 class="foot-h">{{ ui().footer.explore }}</h2>
+      <ul>
+        @for (o of offers(); track o.slug) {
+          <li><a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a></li>
+        }
+        <li><a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a></li>
+        <li><a [routerLink]="path('info')">{{ ui().nav.info }}</a></li>
+        <li><a [routerLink]="path('book')">{{ ui().nav.book }}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="foot-h">{{ ui().footer.contact }}</h2>
+      <ul class="contact">
+        @if (c().contact.phone) {
+          <li><a [href]="phoneHref()"><gs-icon name="phone" /> <bdi>{{ c().contact.phone }}</bdi></a></li>
+        }
+        @if (whatsapp()) {
+          <li><a [href]="'https://wa.me/' + whatsapp()" rel="noopener" target="_blank"><gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}</a></li>
+        }
+        @if (c().contact.email) {
+          <li><a [href]="'mailto:' + c().contact.email"><gs-icon name="mail" /> <bdi>{{ c().contact.email }}</bdi></a></li>
+        }
+      </ul>
+      <div class="social" [attr.aria-label]="ui().footer.follow" role="group">
+        @if (c().contact.instagram) {
+          <a [href]="c().contact.instagram" rel="noopener me" target="_blank" aria-label="Instagram"><gs-icon name="instagram" /></a>
+        }
+        @if (c().contact.facebook) {
+          <a [href]="c().contact.facebook" rel="noopener me" target="_blank" aria-label="Facebook"><gs-icon name="facebook" /></a>
+        }
+        @if (c().contact.tiktok) {
+          <a [href]="c().contact.tiktok" rel="noopener me" target="_blank" aria-label="TikTok"><gs-icon name="tiktok" /></a>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="wrap legal">
+    <span>{{ ui().footer.rights(year, c().brandName) }}</span>
+    <span class="langs-foot">
+      @for (l of langs; track l) {
+        <a [routerLink]="other(l).split('?')[0]" [attr.hreflang]="l" [attr.lang]="l">{{ langNames[l] }}</a>
+      }
+    </span>
+  </div>
+</footer>
+
+@if (whatsapp()) {
+  <a
+    class="wa-fab no-print"
+    [href]="'https://wa.me/' + whatsapp()"
+    target="_blank"
+    rel="noopener"
+    [attr.aria-label]="ui().common.whatsapp"
+  >
+    <gs-icon name="whatsapp" />
+  </a>
+}

@@ -38,7 +38,7 @@ export const MAX_NAME = 80;
 export const MAX_NOTE = 600;
 /** How far ahead a request may be for: half a year. */
 export const MAX_DAYS_AHEAD = 183;
-export const MAX_ACTIVITIES = 12;
+export const MAX_REQUEST_ACTIVITIES = 12;
 
 export interface ReservationDraft {
   readonly kind: VisitKind | null;
@@ -102,7 +102,7 @@ export function reservationProblems(
   if (
     d.name.trim().length > MAX_NAME ||
     d.note.trim().length > MAX_NOTE ||
-    d.activities.length > MAX_ACTIVITIES
+    d.activities.length > MAX_REQUEST_ACTIVITIES
   ) {
     out.push('too-long');
   }

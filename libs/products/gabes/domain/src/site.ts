@@ -7,3 +7,11 @@ export * from './lib/site/site-content';
 export * from './lib/site/default-content';
 export * from './lib/site/site-seo';
 export * from './lib/site/public-site';
+export type { Lang, Localized } from './lib/models';
+export type {
+  OpeningException,
+  OpeningPeriod,
+  Price,
+  Weekday,
+} from './lib/park-info';
+export { hoursOn, weekdayOf } from './lib/park-info';

@@ -1,0 +1,494 @@
+/*
+ * Gabès Adventure's public site (ADR-0041). The design system's tokens
+ * (data-look="gabes": paper, night, amber) give the base; the season sets
+ * --accent, --on-accent and --glow on <html> (see site-shell.ts), so a
+ * theme recolours every button and link at once.
+ */
+
+:root {
+  --accent: #b4460f;
+  --on-accent: #fff;
+  --glow: #ffd27a;
+  --ink: #24152c;
+  --sand: #fbf3e4;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgb(36 21 44 / 6%), 0 12px 32px -12px rgb(36 21 44 / 22%);
+  --shadow-lift: 0 2px 4px rgb(36 21 44 / 8%), 0 22px 48px -16px rgb(36 21 44 / 32%);
+  --wrap: min(1180px, 100% - 2.5rem);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --header-h: 64px;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 12px);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--sand);
+  color: var(--ink);
+  font-family: var(--font-family-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[dir='rtl'] body {
+  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
+  line-height: 1.75;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+img,
+svg {
+  max-inline-size: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  margin: 0 0 0.5em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+:lang(fr) h1,
+:lang(en) h1,
+:lang(fr) h2,
+:lang(en) h2 {
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: clamp(2.2rem, 1.3rem + 4.2vw, 4.6rem);
+}
+
+h2 {
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.7rem);
+}
+
+h3 {
+  font-size: 1.3rem;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  inline-size: var(--wrap);
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: clamp(3.5rem, 2rem + 6vw, 7rem);
+}
+
+.section-head {
+  max-inline-size: 46rem;
+  margin-block-end: 2.25rem;
+}
+
+.section-head p {
+  font-size: 1.15rem;
+  color: rgb(36 21 44 / 72%);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-block-end: 0.75rem;
+}
+
+[dir='rtl'] .eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.95rem;
+}
+
+.eyebrow::before {
+  content: '';
+  inline-size: 1.75rem;
+  block-size: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-block-size: 48px;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    background 160ms;
+  box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--btn-bg) 80%, #000);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn.ghost {
+  --btn-bg: transparent;
+  --btn-fg: currentColor;
+  border-color: currentColor;
+  box-shadow: none;
+}
+
+.btn.light {
+  --btn-bg: #fff;
+  --btn-fg: var(--ink);
+}
+
+.btn.wa {
+  --btn-bg: #1f8f4e;
+  --btn-fg: #fff;
+}
+
+.btn.small {
+  min-block-size: 40px;
+  padding: 0.45rem 1rem;
+  font-size: 0.92rem;
+}
+
+.btn svg {
+  inline-size: 1.2em;
+  block-size: 1.2em;
+  flex: none;
+}
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.link-arrow::after {
+  content: '→';
+  transition: transform 160ms var(--ease);
+}
+
+[dir='rtl'] .link-arrow::after {
+  content: '←';
+}
+
+.link-arrow:hover::after {
+  transform: translateX(4px);
+}
+
+[dir='rtl'] .link-arrow:hover::after {
+  transform: translateX(-4px);
+}
+
+/* -------------------------------------------------------------- chips */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(36 21 44 / 7%);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------- forms */
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field > span {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.field small {
+  color: rgb(36 21 44 / 65%);
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 0.7rem 0.95rem;
+  border: 2px solid rgb(36 21 44 / 16%);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  transition: border-color 140ms;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 20%, transparent);
+}
+
+.input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+textarea.input {
+  min-block-size: 110px;
+  resize: vertical;
+}
+
+.error-text {
+  color: #b3261e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.check input {
+  inline-size: 22px;
+  block-size: 22px;
+  margin-block-start: 0.15rem;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* -------------------------------------------------------- page parts */
+
+.narrow {
+  inline-size: min(760px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+.two {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pad {
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* Cards: a grid, or one row that scrolls sideways (the owner's choice). */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+}
+
+.cards > li.wide {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .cards > li.wide {
+    grid-column: span 2;
+  }
+}
+
+.cards.rail {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: min(78vw, 320px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-block: 0.5rem 1.25rem;
+  margin-inline: calc((100vw - 100%) / -2);
+  padding-inline: calc((100vw - 100%) / 2);
+  scroll-padding-inline: calc((100vw - 100%) / 2);
+  scrollbar-width: thin;
+}
+
+.cards.rail > li {
+  scroll-snap-align: start;
+}
+
+/* The top of an inner page: crumbs, title, one line. */
+.page-head {
+  position: relative;
+  padding-block: clamp(2rem, 1rem + 5vw, 4.5rem) clamp(1.5rem, 1rem + 3vw, 3rem);
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--glow) 35%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sky-1, #f0b36b) 22%, var(--sand)), var(--sand));
+}
+
+.page-head h1 {
+  font-size: clamp(2.1rem, 1.4rem + 3.2vw, 3.6rem);
+  margin-block: 0.25rem 0.75rem;
+}
+
+.page-head .lead {
+  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.3rem);
+  max-inline-size: 44rem;
+  color: rgb(36 21 44 / 78%);
+  margin: 0;
+}
+
+.crumbs ol {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgb(36 21 44 / 65%);
+}
+
+.crumbs li + li::before {
+  content: '/';
+  margin-inline-end: 0.35rem;
+  opacity: 0.5;
+}
+
+.crumbs a {
+  color: inherit;
+}
+
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.75rem, 4vw, 3rem);
+  border-radius: var(--radius);
+  color: #fff;
+  background:
+    radial-gradient(90% 140% at 100% 0%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 55%),
+    linear-gradient(135deg, var(--sky-0, #2b1d3a), color-mix(in oklab, var(--accent) 70%, var(--sky-0, #2b1d3a)));
+}
+
+.band h2 {
+  margin: 0 0 0.35rem;
+}
+
+.band p {
+  margin: 0;
+  opacity: 0.88;
+  max-inline-size: 40rem;
+}
+
+.notice {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--glow) 25%, #fff);
+  border-inline-start: 4px solid var(--accent);
+}
+
+@media print {
+  .header,
+  .footer,
+  .banner,
+  .skip,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

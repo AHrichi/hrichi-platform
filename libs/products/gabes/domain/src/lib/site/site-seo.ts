@@ -31,16 +31,25 @@ export type SitePage =
 
 /** The words in the address, per language. Arabic keeps the French ones. */
 export const PATH_WORDS: Readonly<
-  Record<'activities' | 'cinema' | 'book' | 'info' | 'ticket', Readonly<Record<Lang, string>>>
+  Record<
+    'activities' | 'cinema' | 'seats' | 'book' | 'info' | 'ticket',
+    Readonly<Record<Lang, string>>
+  >
 > = {
   activities: { fr: 'activites', ar: 'activites', en: 'activities' },
   cinema: { fr: 'cinema', ar: 'cinema', en: 'cinema' },
+  seats: { fr: 'places', ar: 'places', en: 'seats' },
   book: { fr: 'reserver', ar: 'reserver', en: 'book' },
   info: { fr: 'infos-pratiques', ar: 'infos-pratiques', en: 'visit' },
   ticket: { fr: 'billet', ar: 'billet', en: 'ticket' },
 };
 
-/** A page's path, from the site root, with no trailing slash. */
+/**
+ * A page's path, from the site root, with no trailing slash. Seat picking
+ * and tickets are one prerendered page each, told which screening or
+ * ticket by the query: the site is static, with no server to answer
+ * `/cinema/<any id>`.
+ */
 export function pathOf(lang: Lang, page: SitePage, id?: string): string {
   const w = (k: keyof typeof PATH_WORDS) => PATH_WORDS[k][lang];
   switch (page) {
@@ -55,13 +64,13 @@ export function pathOf(lang: Lang, page: SitePage, id?: string): string {
     case 'cinema':
       return `/${lang}/${w('cinema')}`;
     case 'seats':
-      return `/${lang}/${w('cinema')}/${id ?? ''}`;
+      return `/${lang}/${w('cinema')}/${w('seats')}${id ? `?s=${encodeURIComponent(id)}` : ''}`;
     case 'book':
       return `/${lang}/${w('book')}`;
     case 'info':
       return `/${lang}/${w('info')}`;
     case 'ticket':
-      return `/${lang}/${w('ticket')}/${id ?? ''}`;
+      return `/${lang}/${w('ticket')}${id ? `?code=${encodeURIComponent(id)}` : ''}`;
   }
 }
 

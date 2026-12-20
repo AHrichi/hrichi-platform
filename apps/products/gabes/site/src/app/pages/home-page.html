@@ -1,0 +1,247 @@
+@for (id of sections(); track id) {
+  @switch (id) {
+    @case ('hero') {
+      <section class="hero" [attr.data-style]="hero()" aria-labelledby="hero-title">
+        <div class="hero-art">
+          @if (store.heroImage(); as img) {
+            <img
+              class="hero-photo"
+              [src]="img.url"
+              [alt]="t(img.alt)"
+              fetchpriority="high"
+              decoding="async"
+              width="1600"
+              height="900"
+            />
+          } @else {
+            <gs-season-sky [look]="store.look()" />
+          }
+        </div>
+        <div class="wrap hero-text">
+          @if (store.greeting(); as g) {
+            <p class="greeting">{{ g }}</p>
+          }
+          <p class="tagline">{{ t(c().texts.tagline) }}</p>
+          <h1 id="hero-title">{{ t(c().texts.heroTitle) }}</h1>
+          <p class="lead">{{ t(c().texts.heroSubtitle) }}</p>
+          <div class="cta">
+            <a class="btn" [routerLink]="path('book')">{{ t(c().texts.heroCta) }}</a>
+            <a class="btn light" [routerLink]="path('activities')">{{ ui().common.allActivities }}</a>
+          </div>
+        </div>
+        @if (hero() === 'cinematic') {
+          <a class="scroll" href="#activities">
+            <span class="sr-only">{{ ui().home.scroll }}</span>
+            <span class="mouse" aria-hidden="true"></span>
+          </a>
+        }
+      </section>
+    }
+
+    @case ('activities') {
+      <section id="activities" class="section" aria-labelledby="activities-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="activities-title">{{ t(c().texts.activitiesTitle) }}</h2>
+            <p>{{ t(c().texts.activitiesIntro) }}</p>
+          </header>
+          <ul class="cards" [class.rail]="rail()">
+            @for (x of activities(); track x.a.slug; let i = $index) {
+              <li [class.wide]="!rail() && x.a.featured && i === 0">
+                <gs-site-card
+                  [lang]="lang()"
+                  [name]="t(x.a.name)"
+                  [short]="t(x.a.short)"
+                  [link]="path('activity', x.a.slug)"
+                  [image]="x.a.image"
+                  [art]="x.a.kind"
+                  [chips]="x.chips"
+                  [big]="x.a.featured && i === 0"
+                />
+              </li>
+            }
+          </ul>
+          <p class="more"><a class="link-arrow" [routerLink]="path('activities')">{{ ui().common.allActivities }}</a></p>
+        </div>
+      </section>
+    }
+
+    @case ('cinema') {
+      <section class="section cinema" aria-labelledby="cinema-title">
+        <div class="wrap cinema-grid">
+          <div class="cinema-text">
+            <p class="eyebrow">{{ ui().nav.cinema }}</p>
+            <h2 id="cinema-title">{{ t(c().texts.cinemaTitle) }}</h2>
+            <p>{{ t(c().texts.cinemaIntro) }}</p>
+            <a class="btn" [routerLink]="path('cinema')">{{ ui().home.seeProgramme }}</a>
+          </div>
+          <div class="nights">
+            @for (n of nights(); track n.s.id) {
+              <a class="night" [routerLink]="link('seats', n.s.id).path" [queryParams]="link('seats', n.s.id).query">
+                <span class="when"><strong>{{ n.when.day }}</strong> · <bdi>{{ n.when.time }}</bdi></span>
+                <span class="title">{{ n.s.title }}</span>
+                <span class="state" [class.out]="!n.s.bookable || n.s.capacityLeft <= 0">
+                  @if (!n.s.bookable) {
+                    {{ ui().cinema.notOpen }}
+                  } @else if (n.s.capacityLeft <= 0) {
+                    {{ ui().cinema.soldOut }}
+                  } @else {
+                    {{ ui().cinema.pickSeats }}
+                  }
+                </span>
+              </a>
+            } @empty {
+              <div class="screen-art" aria-hidden="true">
+                <span class="beam"></span>
+                <span class="screen"></span>
+                <span class="row r1"></span>
+                <span class="row r2"></span>
+                <span class="row r3"></span>
+              </div>
+              <p class="no-nights">{{ ui().home.noNights }}</p>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @case ('offers') {
+      <section class="section offers" aria-labelledby="offers-title">
+        <div class="wrap">
+          <header class="section-head">
+            <h2 id="offers-title">{{ t(c().texts.offersTitle) }}</h2>
+            <p>{{ t(c().texts.offersIntro) }}</p>
+          </header>
+          <ul class="cards" [class.rail]="rail()">
+            @for (o of offers(); track o.slug) {
+              <li>
+                <gs-site-card
+                  [lang]="lang()"
+                  [name]="t(o.name)"
+                  [short]="t(o.short)"
+                  [link]="path('offer', o.slug)"
+                  [image]="o.image"
+                  [art]="art(o)"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+
+    @case ('why') {
+      @if (c().why.length) {
+        <section class="section why" aria-labelledby="why-title">
+          <div class="wrap">
+            <h2 id="why-title">{{ t(c().texts.whyTitle) }}</h2>
+            <ol class="why-list">
+              @for (w of c().why; track $index) {
+                <li>
+                  <h3>{{ t(w.title) }}</h3>
+                  <p>{{ t(w.body) }}</p>
+                </li>
+              }
+            </ol>
+          </div>
+        </section>
+      }
+    }
+
+    @case ('gallery') {
+      @if (c().gallery.length) {
+        <section class="section" aria-labelledby="gallery-title">
+          <div class="wrap">
+            <h2 id="gallery-title">{{ t(c().texts.galleryTitle) }}</h2>
+            <ul class="gallery">
+              @for (g of c().gallery; track g.url) {
+                <li>
+                  <img [src]="g.url" [alt]="t(g.alt)" loading="lazy" decoding="async" width="600" height="600" />
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    }
+
+    @case ('hours') {
+      <section class="section" aria-labelledby="hours-title">
+        <div class="wrap two">
+          <div>
+            <h2 id="hours-title">{{ t(c().texts.hoursTitle) }}</h2>
+            @if (t(c().texts.hoursNote); as note) {
+              <p>{{ note }}</p>
+            }
+            <a class="link-arrow" [routerLink]="path('info')">{{ ui().nav.info }}</a>
+          </div>
+          <gs-hours-table class="card pad" [lang]="lang()" />
+        </div>
+      </section>
+    }
+
+    @case ('faq') {
+      @if (c().faq.length) {
+        <section class="section" aria-labelledby="faq-title">
+          <div class="wrap narrow">
+            <h2 id="faq-title">{{ t(c().texts.faqTitle) }}</h2>
+            <gs-faq-list [lang]="lang()" [faq]="c().faq" />
+          </div>
+        </section>
+      }
+    }
+
+    @case ('location') {
+      <section class="section location" aria-labelledby="location-title">
+        <div class="wrap two">
+          <div>
+            <h2 id="location-title">{{ t(c().texts.locationTitle) }}</h2>
+            @if (t(c().contact.address); as address) {
+              <address class="address">
+                <gs-icon name="pin" />
+                <span>{{ address }}</span>
+              </address>
+            }
+            <div class="cta">
+              <a class="btn" [href]="directions()" target="_blank" rel="noopener">
+                <gs-icon name="pin" /> {{ ui().common.directions }}
+              </a>
+              @if (whatsapp()) {
+                <a class="btn wa" [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener">
+                  <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
+                </a>
+              }
+              @if (c().contact.phone) {
+                <a class="btn ghost" [href]="phoneHref()">
+                  <gs-icon name="phone" /> {{ ui().common.call }}
+                </a>
+              }
+            </div>
+          </div>
+          <a class="map-card" [href]="directions()" target="_blank" rel="noopener" [attr.aria-label]="ui().common.directions">
+            <svg viewBox="0 0 400 260" aria-hidden="true">
+              <rect width="400" height="260" fill="#f3e6cc" />
+              <path d="M0 200 C 90 170 140 220 230 190 S 360 150 400 170 V260 H0Z" fill="#9cc7d8" />
+              <path d="M30 40 L 370 220" stroke="#fff" stroke-width="14" stroke-linecap="round" />
+              <path d="M60 230 L 320 30" stroke="#fff" stroke-width="9" stroke-linecap="round" />
+              <circle cx="205" cy="128" r="46" fill="var(--accent)" opacity="0.15" />
+              <path d="M205 150s22-20 22-38a22 22 0 1 0-44 0c0 18 22 38 22 38Z" fill="var(--accent)" />
+              <circle cx="205" cy="112" r="8" fill="#fff" />
+            </svg>
+            <span>{{ c().brandName }} · Gabès</span>
+          </a>
+        </div>
+      </section>
+    }
+  }
+}
+
+<section class="section book-band" aria-labelledby="book-title">
+  <div class="wrap band">
+    <div>
+      <h2 id="book-title">{{ t(c().texts.bookTitle) }}</h2>
+      <p>{{ t(c().texts.bookIntro) }}</p>
+    </div>
+    <a class="btn light" [routerLink]="path('book')">{{ ui().nav.book }}</a>
+  </div>
+</section>

@@ -1,0 +1,151 @@
+import {
+  type CinemaTicket,
+  DEFAULT_SITE_CONTENT,
+  EMPTY_PUBLIC_SITE,
+  isTicketCode,
+  peopleOf,
+  type PublicScreening,
+  type PublicSite,
+  selectionProblem,
+  selectionTotal,
+  TICKET_ALPHABET,
+} from '@ah/products/gabes/domain/site';
+import { type Booked, type BookSeats, SiteError, type SiteApi } from './site-api';
+
+/**
+ * The demo build: no server. DEMO PLACEHOLDERS: made-up movie nights; the
+ * seats and tickets a visitor books are kept in this browser only, so the
+ * whole booking can be tried and recorded for the tour.
+ */
+interface DemoBooking extends CinemaTicket {
+  readonly screeningId: string;
+}
+
+const KEY = 'gabes-site.demo-bookings';
+
+function demoScreenings(now: Date): PublicScreening[] {
+  const at = (days: number) => {
+    const d = new Date(now.getTime() + days * 86_400_000);
+    d.setUTCHours(20, 0, 0, 0); // 21:00 in Gabès
+    return d.toISOString();
+  };
+  const L = (fr: string, ar: string, en: string) => ({ fr, ar, en });
+  return [
+    {
+      id: 'demo-night-1',
+      title: 'Démo · Soirée sous les étoiles',
+      startsAt: at(3),
+      synopsis: L(
+        'Une soirée de démonstration : le vrai programme est publié par l’équipe.',
+        'سهرة تجريبية: ينشر الفريق البرنامج الحقيقي.',
+        'A demo night: the team publishes the real programme.',
+      ),
+      posterUrl: null,
+      seating: null,
+      capacityLeft: 80,
+      bookable: true,
+    },
+    {
+      id: 'demo-night-2',
+      title: 'Démo · Nuit du film d’aventure',
+      startsAt: at(10),
+      synopsis: null,
+      posterUrl: null,
+      seating: null,
+      capacityLeft: 80,
+      bookable: true,
+    },
+  ];
+}
+
+export class DemoSiteApi implements SiteApi {
+  private readonly started = new Date();
+
+  async publicSite(): Promise<PublicSite | null> {
+    const screenings = demoScreenings(this.started).map((s) => ({
+      ...s,
+      capacityLeft: s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
+    }));
+    return { ...EMPTY_PUBLIC_SITE, screenings };
+  }
+
+  async takenSeats(screeningId: string): Promise<string[]> {
+    // A few taken already, so the plan looks like a real night.
+    const seeded = ['deck:B4', 'deck:B5', 'deck:C7', 'front:A3', 'vip:A2'];
+    return [...seeded, ...this.bookings(screeningId).flatMap((b) => b.seats)];
+  }
+
+  async bookSeats(b: BookSeats): Promise<Booked> {
+    const show = demoScreenings(this.started).find((s) => s.id === b.screeningId);
+    if (!show) throw new SiteError('closed');
+    const plan = DEFAULT_SITE_CONTENT.cinema;
+    const taken = new Set(await this.takenSeats(b.screeningId));
+    const left = (await this.publicSite())?.screenings.find((s) => s.id === show.id)
+      ?.capacityLeft ?? 0;
+    const problem = selectionProblem(plan, taken, b.seats, left);
+    if (problem === 'taken') throw new SiteError('taken');
+    if (problem === 'over-capacity') throw new SiteError('full');
+    if (problem) throw new SiteError('bad');
+    const code = Array.from(
+      crypto.getRandomValues(new Uint8Array(8)),
+      (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+    ).join('');
+    const booking: DemoBooking = {
+      code,
+      screeningId: show.id,
+      screeningTitle: show.title,
+      startsAt: show.startsAt,
+      seats: [...b.seats],
+      people: peopleOf(plan, b.seats),
+      totalMillimes: selectionTotal(plan, b.seats),
+      name: b.name,
+      status: 'booked',
+    };
+    this.save([...this.all(), booking]);
+    return { code, people: booking.people, totalMillimes: booking.totalMillimes };
+  }
+
+  async requestReservation(): Promise<string> {
+    return Array.from(
+      crypto.getRandomValues(new Uint8Array(8)),
+      (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+    ).join('');
+  }
+
+  async ticket(code: string): Promise<CinemaTicket | null> {
+    if (!isTicketCode(code)) return null;
+    const found = this.all().find((b) => b.code === code);
+    if (!found) return null;
+    return {
+      code: found.code,
+      screeningTitle: found.screeningTitle,
+      startsAt: found.startsAt,
+      seats: found.seats,
+      people: found.people,
+      totalMillimes: found.totalMillimes,
+      name: found.name,
+      status: found.status,
+    };
+  }
+
+  private bookings(screeningId: string): DemoBooking[] {
+    return this.all().filter((b) => b.screeningId === screeningId);
+  }
+
+  private all(): DemoBooking[] {
+    try {
+      const raw = globalThis.localStorage?.getItem(KEY);
+      return raw ? (JSON.parse(raw) as DemoBooking[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private save(list: DemoBooking[]): void {
+    try {
+      globalThis.localStorage?.setItem(KEY, JSON.stringify(list));
+    } catch {
+      // Not kept: the ticket still shows now.
+    }
+  }
+}

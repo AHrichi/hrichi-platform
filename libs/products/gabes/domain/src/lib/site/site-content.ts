@@ -1,6 +1,11 @@
 import type { Lang, Localized } from '../models';
-import type { SeatingPlan } from './cinema';
-import { planProblems } from './cinema';
+import {
+  type CinemaZone,
+  planProblems,
+  type SeatingPlan,
+  ZONE_KINDS,
+  type ZoneKind,
+} from './cinema';
 import {
   isSeasonId,
   MAX_SEASON_WINDOWS,
@@ -628,7 +633,7 @@ function readSections(
 
 export function readPlan(raw: unknown, base: SeatingPlan): SeatingPlan {
   if (!isObject(raw) || !Array.isArray(raw['zones'])) return base;
-  const zones = raw['zones'].filter(isObject).map((z) => ({
+  const zones = raw['zones'].filter(isObject).map((z): CinemaZone => ({
     id: str(z['id'], ''),
     name: {
       ar: str(isObject(z['name']) ? z['name']['ar'] : '', ''),
@@ -640,11 +645,7 @@ export function readPlan(raw: unknown, base: SeatingPlan): SeatingPlan {
       fr: str(isObject(z['blurb']) ? z['blurb']['fr'] : '', ''),
       en: str(isObject(z['blurb']) ? z['blurb']['en'] : '', ''),
     },
-    kind: (['beanbag', 'deckchair', 'daybed', 'chair'] as const).includes(
-      z['kind'] as never,
-    )
-      ? (z['kind'] as 'beanbag')
-      : 'chair',
+    kind: ZONE_KINDS.includes(z['kind'] as ZoneKind) ? (z['kind'] as ZoneKind) : 'chair',
     priceMillimes:
       typeof z['priceMillimes'] === 'number' ? z['priceMillimes'] : null,
     rows: typeof z['rows'] === 'number' ? z['rows'] : 1,
