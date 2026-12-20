@@ -1,6 +1,10 @@
 import { FLUENT_CHAPTERS } from './materials.data';
 import {
   type Card,
+  GRADES,
+  type Grade,
+  isDue,
+  MAX_INTERVAL,
   chapterCard,
   dueCards,
   intervalFor,
@@ -236,5 +240,149 @@ describe('cards and recall in the tracker', () => {
       { kind: 'card', key: 'a', data: { s: 99, q: 'q', due: DAY } },
     ]);
     expect(bad.cards).toEqual([]);
+  });
+});
+
+const gapDays = (from: string, to: string) =>
+  (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
+describe('the schedule on the calendar', () => {
+  it('counts whole calendar days over month ends, leap days and the new year', () => {
+    expect(
+      newCard({ id: 'a', skill: 1, q: 'q', a: '' }, '2026-12-31')?.due,
+    ).toBe('2027-01-01');
+    expect(
+      newCard({ id: 'a', skill: 1, q: 'q', a: '' }, '2028-02-28')?.due,
+    ).toBe('2028-02-29');
+    expect(
+      newCard({ id: 'a', skill: 1, q: 'q', a: '' }, '2027-02-28')?.due,
+    ).toBe('2027-03-01');
+    const c = newCard(
+      { id: 'a', skill: 1, q: 'q', a: '' },
+      '2028-02-27',
+    ) as Card;
+    const good = rateCard(c, 3, '2028-02-28');
+    expect(good.due).toBe('2028-03-02'); // 3 days, through 29 February
+    const late = rateCard(good, 3, '2028-03-31');
+    expect(gapDays(late.last, late.due)).toBe(
+      nextIntervals(good, '2028-03-31')[3],
+    );
+  });
+
+  it('is due on its day and not before', () => {
+    const c = { ...card('a'), due: '2027-03-01' };
+    expect(isDue(c, '2027-02-28')).toBe(false);
+    expect(isDue(c, '2027-03-01')).toBe(true);
+    expect(isDue(c, '2027-03-02')).toBe(true);
+    expect(dueCards([c], '2027-02-28')).toEqual([]);
+    expect(reviewStats([c], '2027-03-01').due).toBe(1);
+  });
+
+  it('brings Again back tomorrow, whatever the stability', () => {
+    let c = card('a');
+    for (let i = 0; i < 5; i++) c = rateCard(c, 4, c.due);
+    const forgot = rateCard(c, 1, c.due);
+    expect(gapDays(forgot.last, forgot.due)).toBe(1);
+    expect(forgot.st).toBeLessThan(c.st);
+  });
+
+  it('remembers a card recalled late better than one recalled on time', () => {
+    const reviewed = rateCard(card('a'), 3, '2026-12-11'); // due 14 Dec
+    const onTime = rateCard(reviewed, 3, reviewed.due);
+    const late = rateCard(reviewed, 3, '2026-12-24');
+    expect(late.st).toBeGreaterThan(onTime.st);
+  });
+
+  it('changes stability only a little when reviewed again the same day', () => {
+    const reviewed = rateCard(card('a'), 3, '2026-12-11');
+    const again = rateCard(reviewed, 3, '2026-12-11');
+    expect(again.st).toBeGreaterThan(reviewed.st);
+    expect(again.st).toBeLessThan(reviewed.st * 2);
+    expect(rateCard(reviewed, 1, '2026-12-11').st).toBeLessThan(reviewed.st);
+    expect(again.n).toBe(2);
+  });
+
+  it('keeps Again < Hard < Good < Easy within a year, even at the cap', () => {
+    const strong: Card = {
+      ...card('a'),
+      st: 5000,
+      df: 1,
+      n: 20,
+      last: '2027-01-01',
+      due: '2027-06-01',
+    };
+    const next = nextIntervals(strong, '2027-06-01');
+    for (const g of GRADES) expect(next[g]).toBeLessThanOrEqual(MAX_INTERVAL);
+    expect(next[1]).toBe(1);
+    expect(next[2]).toBeLessThan(next[3]);
+    expect(next[3]).toBeLessThan(next[4]);
+    expect(next[4]).toBe(MAX_INTERVAL);
+    const good = rateCard(strong, 3, '2027-06-01');
+    expect(gapDays(good.last, good.due)).toBeLessThanOrEqual(MAX_INTERVAL);
+  });
+
+  it('keeps stability and difficulty in range after many answers', () => {
+    let c = card('a');
+    const grades: Grade[] = [1, 1, 2, 4, 1, 3, 4, 4, 1, 2, 3, 1];
+    for (const g of grades) {
+      c = rateCard(c, g, c.due);
+      expect(c.st).toBeGreaterThanOrEqual(0.1);
+      expect(c.df).toBeGreaterThanOrEqual(1);
+      expect(c.df).toBeLessThanOrEqual(10);
+    }
+    expect(c).toMatchObject({ n: grades.length, l: 5 });
+  });
+
+  it('orders ties by skill, then by when the card was made', () => {
+    const cards = [
+      { ...card('b2', 2), due: DAY, at: 2 },
+      { ...card('a', 1), due: DAY, at: 5 },
+      { ...card('b1', 2), due: DAY, at: 1 },
+    ];
+    expect(dueCards(cards, DAY).map((c) => c.id)).toEqual(['a', 'b1', 'b2']);
+    expect(
+      nextDue(
+        [
+          { ...card('x'), due: '2027-01-02' },
+          { ...card('y'), due: '2027-01-02' },
+        ],
+        DAY,
+      ),
+    ).toEqual({ day: '2027-01-02', count: 2 });
+  });
+});
+
+describe('normalizing cards', () => {
+  it('refuses arrays, bad ids and blank questions', () => {
+    expect(normalizeCard([])).toBeNull();
+    expect(normalizeCard({ id: '', s: 1, q: 'q', due: DAY })).toBeNull();
+    expect(
+      normalizeCard({ id: 'x'.repeat(65), s: 1, q: 'q', due: DAY }),
+    ).toBeNull();
+    expect(normalizeCard({ id: 'x', s: 1, q: '   ', due: DAY })).toBeNull();
+    expect(
+      normalizeCard({ id: 'x', s: 1, q: 'q', due: '2027-02-29' }),
+    ).toBeNull();
+  });
+
+  it('gives a never-reviewed card no difficulty, and a reviewed one a default', () => {
+    expect(normalizeCard({ id: 'x', s: 1, q: 'q', due: DAY, df: 7 })?.df).toBe(
+      0,
+    );
+    expect(normalizeCard({ id: 'x', s: 1, q: 'q', due: DAY, st: 3 })?.df).toBe(
+      5,
+    );
+    expect(
+      normalizeCard({ id: 'x', s: 1, q: 'q', due: DAY, st: Number.NaN })?.st,
+    ).toBe(0);
+  });
+
+  it('survives a round trip unchanged', () => {
+    const c = rateCard(
+      rateCard(card('a'), 3, '2026-12-11', true),
+      2,
+      '2026-12-14',
+    );
+    expect(normalizeCard(JSON.parse(JSON.stringify(c)))).toEqual(c);
   });
 });
