@@ -88,6 +88,8 @@ export const BUILD_EN = {
     houses: 'Houses',
     signs: 'Signs',
     team: 'Team and access',
+    website: 'Public website',
+    requests: 'Requests and tickets',
     menu: 'Menu',
     areasLabel: 'Areas',
   },
@@ -162,6 +164,8 @@ export const BUILD_EN = {
       houses: (count: string) => `${count} designed`,
       signs: 'Signs to design and print',
       team: 'Who signs in, and what each role may do',
+      website: 'Texts, photos, seasons, layout: what visitors see',
+      requests: 'What visitors asked for, and their cinema tickets',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
         `${count} recorded, ${closed} not verified`,

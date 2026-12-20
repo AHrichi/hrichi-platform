@@ -72,10 +72,11 @@ describe('the tour page', () => {
       'Guides',
       'Tools',
       'Team and access',
+      'The public website',
       'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
-      /58 steps, about 20 min/,
+      /60 steps, about 20 min/,
     );
   });
 
@@ -154,6 +155,7 @@ describe('the tour page', () => {
       'Guides',
       'Tools',
       'Team and access',
+      'The public website',
       'Signs',
     ]);
   });

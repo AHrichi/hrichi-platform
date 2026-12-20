@@ -1,0 +1,653 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  type ActivitySetting,
+  type Localized,
+  parkDay,
+} from '@ah/products/gabes/domain';
+import {
+  activeSeason,
+  blankActivity,
+  blankOffer,
+  CARD_STYLES,
+  type CardStyle,
+  type ContentProblem,
+  contentProblems,
+  DEFAULT_SITE_CONTENT,
+  HERO_STYLES,
+  type HeroStyle,
+  isSlug,
+  MAX_ACTIVITIES,
+  MAX_FAQ,
+  MAX_GALLERY,
+  MAX_OFFERS,
+  MAX_SEASON_WINDOWS,
+  MAX_WHY,
+  MAX_ZONES,
+  planCapacity,
+  planProblems,
+  SEASON_IDS,
+  type SeasonId,
+  SEASONS,
+  seasonWindowProblem,
+  type SiteContent,
+  type SiteImage,
+  type SiteTexts,
+  SITE_ACTIVITY_KINDS,
+  SITE_URL,
+  suggestedWindows,
+  ZONE_KINDS,
+} from '@ah/products/gabes/domain/site';
+import type {
+  SiteEdition,
+  SiteScreening,
+} from '@ah/products/gabes/data-access';
+import {
+  AhButton,
+  AhFoldSection,
+  AhSegmentedControl,
+  AhSwitch,
+  AhTabs,
+  type AhTabItem,
+} from '@ah/ui';
+import { PARK_REMOTE } from '../../park/park-remote.token';
+import { ImageField } from './image-field';
+import { LocField } from './loc-field';
+import { SITE_ADMIN } from './site-admin.token';
+import { WebsiteI18n } from './website-i18n';
+
+type Tab =
+  | 'theme'
+  | 'layout'
+  | 'texts'
+  | 'activities'
+  | 'offers'
+  | 'faq'
+  | 'contact'
+  | 'cinema';
+
+const TABS: readonly Tab[] = [
+  'theme',
+  'layout',
+  'texts',
+  'activities',
+  'offers',
+  'faq',
+  'contact',
+  'cinema',
+];
+
+/** Plain JSON, deeply writable: what an edit may change in its copy. */
+type Draft<T> = T extends readonly (infer U)[]
+  ? Draft<U>[]
+  : T extends object
+    ? { -readonly [K in keyof T]: Draft<T[K]> }
+    : T;
+
+const EMPTY: Localized = { ar: '', fr: '', en: '' };
+
+/** The texts, in the order the home page shows them; long ones get a box. */
+const TEXT_KEYS: readonly {
+  key: keyof SiteTexts;
+  long: boolean;
+  required: boolean;
+}[] = [
+  { key: 'banner', long: false, required: false },
+  { key: 'tagline', long: false, required: false },
+  { key: 'heroTitle', long: false, required: true },
+  { key: 'heroSubtitle', long: true, required: false },
+  { key: 'heroCta', long: false, required: true },
+  { key: 'activitiesTitle', long: false, required: true },
+  { key: 'activitiesIntro', long: true, required: false },
+  { key: 'cinemaTitle', long: false, required: true },
+  { key: 'cinemaIntro', long: true, required: false },
+  { key: 'offersTitle', long: false, required: true },
+  { key: 'offersIntro', long: true, required: false },
+  { key: 'whyTitle', long: false, required: true },
+  { key: 'galleryTitle', long: false, required: true },
+  { key: 'hoursTitle', long: false, required: true },
+  { key: 'hoursNote', long: true, required: false },
+  { key: 'faqTitle', long: false, required: true },
+  { key: 'locationTitle', long: false, required: true },
+  { key: 'bookTitle', long: false, required: true },
+  { key: 'bookIntro', long: true, required: false },
+];
+
+/** Which tab a problem's place is on. */
+function tabOf(at: string): Tab {
+  const head = at.split('.')[0];
+  switch (head) {
+    case 'theme':
+      return 'theme';
+    case 'texts':
+      return 'texts';
+    case 'activities':
+      return 'activities';
+    case 'offers':
+      return 'offers';
+    case 'faq':
+    case 'why':
+      return 'faq';
+    case 'contact':
+    case 'seo':
+      return 'contact';
+    case 'cinema':
+      return 'cinema';
+    default:
+      return 'layout';
+  }
+}
+
+/** The demo keeps photos as `blob:` addresses; they pass the checks there. */
+function forChecks(c: SiteContent): SiteContent {
+  return JSON.parse(
+    JSON.stringify(c).replace(/"blob:[^"]*"/g, '"/demo-photo.jpg"'),
+  ) as SiteContent;
+}
+
+function dinarsOf(millimes: number | null): string {
+  return millimes === null ? '' : String(millimes / 1000);
+}
+
+/**
+ * The public website from the team's side (ADR-0041): everything a
+ * visitor sees, in the three languages, saved as a draft and published in
+ * one step. The database keeps the draft and the published copy and checks
+ * `site.manage`; the page says beforehand what would stop a publish.
+ */
+@Component({
+  selector: 'ga-website-screen',
+  imports: [
+    AhButton,
+    AhFoldSection,
+    AhSegmentedControl,
+    AhSwitch,
+    AhTabs,
+    ImageField,
+    LocField,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './website-screen.html',
+  styleUrls: ['../build.scss', './website-screen.scss'],
+})
+export class WebsiteScreen {
+  protected readonly copy = inject(WebsiteI18n);
+  private readonly remote = inject(SITE_ADMIN);
+  private readonly park = inject(PARK_REMOTE);
+
+  protected readonly siteUrl = SITE_URL;
+  protected readonly seasonIds = SEASON_IDS;
+  protected readonly seasons = SEASONS;
+  protected readonly textKeys = TEXT_KEYS;
+  protected readonly activityKinds = SITE_ACTIVITY_KINDS;
+  protected readonly zoneKinds = ZONE_KINDS;
+  protected readonly limits = {
+    activities: MAX_ACTIVITIES,
+    offers: MAX_OFFERS,
+    gallery: MAX_GALLERY,
+    faq: MAX_FAQ,
+    why: MAX_WHY,
+    windows: MAX_SEASON_WINDOWS,
+    zones: MAX_ZONES,
+  };
+
+  protected readonly tab = signal<Tab>('theme');
+  protected readonly content = signal<SiteContent>(DEFAULT_SITE_CONTENT);
+  private readonly saved = signal<SiteContent>(DEFAULT_SITE_CONTENT);
+  protected readonly edition = signal<SiteEdition | null>(null);
+  protected readonly loaded = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly problem = signal('');
+  protected readonly message = signal('');
+  protected readonly justPublished = signal(false);
+  protected readonly activities = signal<readonly ActivitySetting[]>([]);
+  protected readonly newSlug = signal('');
+  protected readonly newOfferSlug = signal('');
+
+  // Movie nights, loaded with the cinema tab.
+  protected readonly nights = signal<readonly SiteScreening[] | null>(null);
+  protected readonly nightEdits = signal<
+    Readonly<Record<string, SiteScreening>>
+  >({});
+  protected readonly nightMessage = signal('');
+
+  protected readonly today = parkDay(new Date());
+  protected readonly dirty = computed(() => this.content() !== this.saved());
+
+  protected readonly problems = computed<readonly ContentProblem[]>(() => {
+    const c = this.content();
+    return contentProblems(this.remote.demo ? forChecks(c) : c);
+  });
+
+  /** One line per kind of problem and tab, so the list stays short. */
+  protected readonly problemLines = computed(() => {
+    const seen = new Map<
+      string,
+      { tab: Tab; kind: ContentProblem['kind']; count: number }
+    >();
+    for (const p of this.problems()) {
+      const tab = tabOf(p.at);
+      const key = `${tab}:${p.kind}`;
+      const line = seen.get(key);
+      if (line) line.count += 1;
+      else seen.set(key, { tab, kind: p.kind, count: 1 });
+    }
+    return [...seen.values()];
+  });
+
+  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
+    const names = this.tabNames();
+    const counts = new Map<Tab, number>();
+    for (const p of this.problems()) {
+      const t = tabOf(p.at);
+      counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return TABS.map((id) => ({
+      id,
+      label: names[id],
+      count: counts.get(id) || undefined,
+    }));
+  });
+
+  protected readonly tabNames = computed<Readonly<Record<Tab, string>>>(
+    () => this.copy.t().tabs,
+  );
+
+  protected readonly modeOptions = computed(() => [
+    { value: 'auto' as const, label: this.copy.t().theme.auto },
+    { value: 'fixed' as const, label: this.copy.t().theme.fixed },
+  ]);
+  protected readonly heroOptions = computed(() =>
+    HERO_STYLES.map((value) => ({
+      value,
+      label: this.copy.t().layout.heroStyles[value],
+    })),
+  );
+  protected readonly cardOptions = computed(() =>
+    CARD_STYLES.map((value) => ({
+      value,
+      label: this.copy.t().layout.cardStyles[value],
+    })),
+  );
+
+  protected readonly showing = computed(() =>
+    activeSeason(this.content().theme, this.today),
+  );
+
+  protected readonly zoneProblems = computed(() =>
+    planProblems(this.content().cinema),
+  );
+
+  protected readonly capacity = computed(() => {
+    const plan = this.content().cinema;
+    const seats = plan.zones.reduce((n, z) => n + z.rows * z.perRow, 0);
+    return { seats, people: planCapacity(plan) };
+  });
+
+  /** Next year's dates are worth suggesting from October. */
+  protected readonly suggestYear = (() => {
+    const [y, m] = this.today.split('-').map(Number);
+    return m >= 10 ? y + 1 : y;
+  })();
+
+  constructor() {
+    void this.load();
+  }
+
+  // ------------------------------------------------------------ helpers --
+
+  protected local(l: Localized): string {
+    return this.copy.build.local(l);
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  /** A whole number from a box, or null when it's empty. */
+  protected numberOf(event: Event): number | null {
+    const raw = this.value(event).trim().replace(',', '.');
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  protected dinars(millimes: number | null): string {
+    return dinarsOf(millimes);
+  }
+
+  protected edit(change: (draft: Draft<SiteContent>) => void): void {
+    const draft = structuredClone(this.content()) as Draft<SiteContent>;
+    change(draft);
+    this.content.set(draft as SiteContent);
+    this.message.set('');
+    this.justPublished.set(false);
+  }
+
+  /** Sets one value, by its place: `texts.heroTitle`, `activities.2.visible`. */
+  protected setAt(path: string, value: unknown): void {
+    this.edit((d) => {
+      const keys = path.split('.');
+      const last = keys.pop() ?? '';
+      let node = d as unknown as Record<string, unknown>;
+      for (const k of keys) node = node[k] as Record<string, unknown>;
+      node[last] = value;
+    });
+  }
+
+  private listAt(d: Draft<SiteContent>, path: string): unknown[] {
+    let node: unknown = d;
+    for (const k of path.split('.'))
+      node = (node as Record<string, unknown>)[k];
+    return node as unknown[];
+  }
+
+  protected addTo(path: string, item: unknown): void {
+    this.edit((d) => this.listAt(d, path).push(structuredClone(item)));
+  }
+
+  protected removeAt(path: string, index: number): void {
+    this.edit((d) => this.listAt(d, path).splice(index, 1));
+  }
+
+  protected moveIn(path: string, index: number, step: -1 | 1): void {
+    this.edit((d) => {
+      const list = this.listAt(d, path);
+      const to = index + step;
+      if (to < 0 || to >= list.length) return;
+      const [item] = list.splice(index, 1);
+      list.splice(to, 0, item);
+    });
+  }
+
+  protected readonly emptyText = EMPTY;
+  protected readonly blankFaq = { q: EMPTY, a: EMPTY };
+  protected readonly blankWhy = { title: EMPTY, body: EMPTY };
+
+  protected setTab(id: Tab): void {
+    this.tab.set(id);
+    if (id === 'cinema' && this.nights() === null) void this.loadNights();
+  }
+
+  protected slugOf(text: string): string {
+    return text
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60);
+  }
+
+  protected slugTaken(slug: string): boolean {
+    const c = this.content();
+    return (
+      c.activities.some((a) => a.slug === slug) ||
+      c.offers.some((o) => o.slug === slug)
+    );
+  }
+
+  // ---------------------------------------------------------------- theme --
+
+  protected setMode(mode: 'auto' | 'fixed'): void {
+    this.edit((d) => (d.theme.mode = mode));
+  }
+
+  protected setFixed(season: SeasonId): void {
+    this.edit((d) => {
+      d.theme.fixed = season;
+      d.theme.mode = 'fixed';
+    });
+  }
+
+  protected windowProblem(i: number): string {
+    const w = this.content().theme.windows[i];
+    const p = w ? seasonWindowProblem(w) : null;
+    return p ? this.copy.t().theme.windowProblems[p] : '';
+  }
+
+  protected addWindow(): void {
+    this.edit((d) =>
+      d.theme.windows.push({
+        season: 'summer',
+        from: this.today,
+        to: this.today,
+      }),
+    );
+  }
+
+  /** Adds the year's suggested dates that aren't there yet. */
+  protected suggest(): void {
+    this.edit((d) => {
+      const have = new Set(
+        d.theme.windows.map((w) => `${w.season}:${w.from.slice(0, 4)}`),
+      );
+      for (const w of suggestedWindows(this.suggestYear)) {
+        if (!have.has(`${w.season}:${w.from.slice(0, 4)}`))
+          d.theme.windows.push({ ...w });
+      }
+      d.theme.windows.sort((a, b) => a.from.localeCompare(b.from));
+      d.theme.windows.splice(MAX_SEASON_WINDOWS);
+    });
+  }
+
+  protected greetingOf(season: SeasonId): Localized {
+    return this.content().theme.greetings[season] ?? EMPTY;
+  }
+
+  protected heroOf(season: SeasonId): SiteImage | null {
+    const url = this.content().theme.heroImages[season];
+    return url ? { url, alt: EMPTY } : null;
+  }
+
+  protected setSeasonHero(season: SeasonId, image: SiteImage | null): void {
+    this.edit((d) => {
+      if (image) d.theme.heroImages[season] = image.url;
+      else delete d.theme.heroImages[season];
+    });
+  }
+
+  protected setGreeting(season: SeasonId, text: Localized): void {
+    this.edit((d) => {
+      if (text.ar.trim() || text.fr.trim() || text.en.trim()) {
+        d.theme.greetings[season] = text;
+      } else {
+        delete d.theme.greetings[season];
+      }
+    });
+  }
+
+  // --------------------------------------------------------------- layout --
+
+  protected setHero(style: HeroStyle): void {
+    this.edit((d) => (d.layout.hero = style));
+  }
+
+  protected setCards(style: CardStyle): void {
+    this.edit((d) => (d.layout.cards = style));
+  }
+
+  protected logo(): SiteImage | null {
+    const url = this.content().logoUrl;
+    return url ? { url, alt: EMPTY } : null;
+  }
+
+  protected shareImage(): SiteImage | null {
+    const url = this.content().seo.shareImage;
+    return url ? { url, alt: EMPTY } : null;
+  }
+
+  // ----------------------------------------------------------- activities --
+
+  protected addActivity(): void {
+    const slug = this.slugOf(this.newSlug());
+    if (!isSlug(slug) || this.slugTaken(slug)) return;
+    this.edit((d) =>
+      d.activities.push(
+        blankActivity(slug) as Draft<SiteContent>['activities'][number],
+      ),
+    );
+    this.newSlug.set('');
+  }
+
+  protected addOffer(): void {
+    const slug = this.slugOf(this.newOfferSlug());
+    if (!isSlug(slug) || this.slugTaken(slug)) return;
+    this.edit((d) =>
+      d.offers.push(blankOffer(slug) as Draft<SiteContent>['offers'][number]),
+    );
+    this.newOfferSlug.set('');
+  }
+
+  protected parkActivityName(id: string): string {
+    const a = this.activities().find((x) => x.id === id);
+    return a ? this.local(a.name) : id;
+  }
+
+  // --------------------------------------------------------------- cinema --
+
+  protected addZone(): void {
+    this.edit((d) => {
+      const n = d.cinema.zones.length + 1;
+      d.cinema.zones.push({
+        id: `zone-${n}`,
+        name: { ...EMPTY },
+        blurb: { ...EMPTY },
+        kind: 'chair',
+        priceMillimes: null,
+        rows: 3,
+        perRow: 8,
+        seatsPer: 1,
+        color: '#4b7bd8',
+      });
+    });
+  }
+
+  protected setPrice(i: number, event: Event): void {
+    const dt = this.numberOf(event);
+    this.setAt(
+      `cinema.zones.${i}.priceMillimes`,
+      dt === null ? null : Math.round(dt * 1000),
+    );
+  }
+
+  protected night(id: string): SiteScreening | null {
+    return (
+      this.nightEdits()[id] ?? this.nights()?.find((n) => n.id === id) ?? null
+    );
+  }
+
+  protected editNight(id: string, change: Partial<SiteScreening>): void {
+    const base = this.night(id);
+    if (!base) return;
+    this.nightEdits.update((m) => ({ ...m, [id]: { ...base, ...change } }));
+    this.nightMessage.set('');
+  }
+
+  protected nightPoster(id: string): SiteImage | null {
+    const url = this.night(id)?.posterUrl;
+    return url ? { url, alt: EMPTY } : null;
+  }
+
+  protected async saveNight(id: string): Promise<void> {
+    const n = this.night(id);
+    if (!n) return;
+    await this.run(async () => {
+      await this.remote.setScreeningPublic(id, {
+        published: n.published,
+        posterUrl: n.posterUrl,
+        synopsis: n.synopsis,
+      });
+      this.nights.update(
+        (all) => all?.map((x) => (x.id === id ? n : x)) ?? null,
+      );
+      this.nightEdits.update((m) => {
+        const rest = { ...m };
+        delete rest[id];
+        return rest;
+      });
+      this.nightMessage.set(this.copy.t().nights.savedNight);
+    });
+  }
+
+  protected nightWhen(n: SiteScreening): string {
+    return this.copy.when(n.startsAt);
+  }
+
+  // ------------------------------------------------------- save, publish --
+
+  protected undo(): void {
+    this.content.set(this.saved());
+    this.message.set('');
+  }
+
+  protected async save(): Promise<void> {
+    await this.run(async () => {
+      const c = this.content();
+      await this.remote.saveDraft(c);
+      this.saved.set(c);
+      this.edition.set(await this.remote.edition());
+      this.message.set(this.copy.t().status.saved);
+    });
+  }
+
+  protected async publish(): Promise<void> {
+    if (this.problems().length) {
+      this.problem.set(this.copy.t().problemsTitle);
+      return;
+    }
+    await this.run(async () => {
+      const c = this.content();
+      const version = await this.remote.publish(c);
+      this.saved.set(c);
+      this.edition.set(await this.remote.edition());
+      this.message.set(this.copy.t().status.publishedNow(String(version)));
+      this.justPublished.set(true);
+    });
+  }
+
+  private async run(work: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.problem.set('');
+    try {
+      await work();
+    } catch (error) {
+      this.problem.set(this.copy.failure(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const edition = await this.remote.edition();
+      this.edition.set(edition);
+      this.content.set(edition.draft);
+      this.saved.set(edition.draft);
+    } catch (error) {
+      this.problem.set(this.copy.failure(error));
+    } finally {
+      this.loaded.set(true);
+    }
+    try {
+      this.activities.set(await this.park.activitySettings());
+    } catch {
+      // Linking to the park's activities is a nicety; the page works without.
+    }
+  }
+
+  private async loadNights(): Promise<void> {
+    try {
+      this.nights.set(await this.remote.screenings());
+    } catch (error) {
+      this.nights.set([]);
+      this.problem.set(this.copy.failure(error));
+    }
+  }
+}

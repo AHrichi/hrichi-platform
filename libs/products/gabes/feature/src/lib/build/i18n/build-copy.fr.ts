@@ -57,6 +57,8 @@ export const BUILD_FR: BuildCopy = {
     houses: 'Maisons',
     signs: 'Panneaux',
     team: 'Équipe et accès',
+    website: 'Site web',
+    requests: 'Demandes et billets',
     menu: 'Menu',
     areasLabel: 'Espaces',
   },
@@ -138,6 +140,9 @@ export const BUILD_FR: BuildCopy = {
       houses: (count: string) => `Dessinées : ${count}`,
       signs: 'Panneaux à dessiner et imprimer',
       team: 'Qui se connecte, et ce que chaque rôle peut faire',
+      website:
+        'Textes, photos, saisons, mise en page : ce que voient les visiteurs',
+      requests: 'Ce que les visiteurs ont demandé, et leurs billets de cinéma',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `Relevés : ${count}, non vérifiés : ${closed}`,

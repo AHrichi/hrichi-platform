@@ -57,6 +57,8 @@ export const BUILD_AR: BuildCopy = {
     houses: 'المنازل',
     signs: 'اللافتات',
     team: 'الفريق والصلاحيات',
+    website: 'الموقع الإلكتروني',
+    requests: 'الطلبات والتذاكر',
     menu: 'القائمة',
     areasLabel: 'الأقسام',
   },
@@ -129,6 +131,8 @@ export const BUILD_AR: BuildCopy = {
       houses: (count: string) => `المصمَّمة: ${count}`,
       signs: 'لافتات للتصميم والطباعة',
       team: 'من يدخل، وما يحقّ لكل دور',
+      website: 'النصوص والصور والمواسم والترتيب: ما يراه الزوّار',
+      requests: 'ما طلبه الزوّار، وتذاكر السينما',
       elements: (count: string) => `${count} على المسار`,
       palms: (count: string, closed: string) =>
         `${count} نخلة، ${closed} غير مُتحقَّق منها`,

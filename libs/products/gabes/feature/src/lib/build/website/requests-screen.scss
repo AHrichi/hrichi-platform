@@ -1,0 +1,135 @@
+// Requests and tickets (ADR-0041).
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.tabpanel {
+  padding-block-start: var(--space-4);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-inline-start: var(--space-1) solid var(--color-accent-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.card[data-status='confirmed'],
+.card[data-status='used'] {
+  border-inline-start-color: var(--color-success-default);
+}
+
+.card[data-status='declined'],
+.card[data-status='cancelled'] {
+  border-inline-start-color: var(--color-danger-default);
+  opacity: 0.85;
+}
+
+.card[data-status='done'] {
+  border-inline-start-color: var(--color-border-default);
+}
+
+.top {
+  display: flex;
+  gap: var(--space-3);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.top p {
+  margin: 0 0 var(--space-1);
+}
+
+.who {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ref {
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  font-family: var(--font-family-mono, monospace);
+  font-size: var(--font-size-200);
+  letter-spacing: 0.08em;
+}
+
+.acts {
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+.status {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-accent-subtle);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+}
+
+.status[data-status='confirmed'],
+.status[data-status='used'] {
+  background: var(--color-success-subtle);
+}
+
+.status[data-status='declined'],
+.status[data-status='cancelled'] {
+  background: var(--color-danger-subtle);
+}
+
+blockquote {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--color-border-default);
+  background: var(--color-bg-canvas);
+  white-space: pre-line;
+}
+
+.label {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.muted-line {
+  margin: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.wa {
+  background: #1f8f4e;
+  border-color: #1f8f4e;
+  color: #fff;
+}
+
+.danger {
+  color: var(--color-danger-default);
+}
+
+.night h2 {
+  margin-block-start: var(--space-4);
+}

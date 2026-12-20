@@ -49,6 +49,10 @@ export const TOUR_EN = {
       title: 'Team and access',
       body: 'Who signs in, their roles, and what each role may do.',
     },
+    website: {
+      title: 'The public website',
+      body: 'What visitors see on the park’s website, and what they ask for on it.',
+    },
     signs: {
       title: 'Signs',
       body: 'Design the park’s signs: templates, the norms checked live, print at the real size.',
@@ -266,6 +270,14 @@ export const TOUR_EN = {
     'build-team': {
       title: 'Team and access',
       body: 'Who signs in and what each role may do. Add a person with a one-time password you hand over in person, move someone to another role, or deactivate them. Each role has a switch per permission; the owner role is locked and keeps them all. The database checks every change and logs it.',
+    },
+    'build-website': {
+      title: 'The public website',
+      body: 'Everything visitors see: texts in three languages, photos, the order of the home page, the season’s look (New Year, Ramadan, Eid, the Mawlid…), activities, offers and the cinema plan. Save a draft as you go; Publish puts it online once nothing is missing.',
+    },
+    'build-requests': {
+      title: 'Requests and tickets',
+      body: 'Booking requests from the website and the cinema seats people booked. Answer on WhatsApp with one tap: the message is ready in the visitor’s language. Then mark it confirmed, declined or done.',
     },
     'signs-open': {
       title: 'The sign designer',

@@ -1,0 +1,560 @@
+import type {
+  BookingStatus,
+  CardStyle,
+  ContentProblemKind,
+  DaySlot,
+  HeroStyle,
+  RequestStatus,
+  SectionId,
+  SiteActivityKind,
+  SiteTexts,
+  VisitKind,
+  ZoneKind,
+  ZoneProblem,
+} from '@ah/products/gabes/domain/site';
+
+/** The words of the Website and Requests pages (ADR-0041). */
+export interface WebsiteCopy {
+  readonly title: string;
+  readonly lead: string;
+  readonly view: string;
+  readonly tabs: Readonly<
+    Record<
+      | 'theme'
+      | 'layout'
+      | 'texts'
+      | 'activities'
+      | 'offers'
+      | 'faq'
+      | 'contact'
+      | 'cinema',
+      string
+    >
+  >;
+  readonly status: {
+    readonly never: string;
+    readonly published: (version: string, when: string) => string;
+    readonly draftSaved: (when: string) => string;
+    readonly unsaved: string;
+    readonly saved: string;
+    readonly publishedNow: (version: string) => string;
+    readonly rebuildNote: string;
+  };
+  readonly save: string;
+  readonly publish: string;
+  readonly saving: string;
+  readonly undo: string;
+  readonly problemsTitle: string;
+  readonly problems: Readonly<Record<ContentProblemKind, string>>;
+  readonly zoneProblems: Readonly<Record<ZoneProblem, string>>;
+  readonly langs: {
+    readonly ar: string;
+    readonly fr: string;
+    readonly en: string;
+  };
+  readonly missing: string;
+  readonly add: string;
+  readonly remove: string;
+  readonly up: string;
+  readonly down: string;
+  readonly image: {
+    readonly choose: string;
+    readonly replace: string;
+    readonly remove: string;
+    readonly uploading: string;
+    readonly alt: string;
+    readonly altHint: string;
+    readonly none: string;
+    readonly failed: string;
+  };
+  readonly theme: {
+    readonly title: string;
+    readonly lead: string;
+    readonly mode: string;
+    readonly auto: string;
+    readonly autoHint: string;
+    readonly fixed: string;
+    readonly fixedHint: string;
+    readonly now: (name: string) => string;
+    readonly windows: string;
+    readonly windowsLead: string;
+    readonly season: string;
+    readonly from: string;
+    readonly to: string;
+    readonly suggest: (year: string) => string;
+    readonly suggestNote: string;
+    readonly greeting: string;
+    readonly greetingHint: string;
+    readonly heroImage: string;
+    readonly windowProblems: Readonly<
+      Record<'bad-date' | 'backwards' | 'too-long', string>
+    >;
+  };
+  readonly layout: {
+    readonly title: string;
+    readonly lead: string;
+    readonly hero: string;
+    readonly heroStyles: Readonly<Record<HeroStyle, string>>;
+    readonly cards: string;
+    readonly cardStyles: Readonly<Record<CardStyle, string>>;
+    readonly sections: Readonly<Record<SectionId, string>>;
+    readonly shown: string;
+  };
+  readonly brand: {
+    readonly title: string;
+    readonly name: string;
+    readonly logo: string;
+    readonly heroImage: string;
+    readonly gallery: string;
+    readonly galleryLead: string;
+  };
+  readonly texts: {
+    readonly title: string;
+    readonly lead: string;
+    readonly names: Readonly<Record<keyof SiteTexts, string>>;
+    readonly bannerHint: string;
+  };
+  readonly activities: {
+    readonly title: string;
+    readonly lead: string;
+    readonly slug: string;
+    readonly slugHint: string;
+    readonly newSlug: string;
+    readonly kind: string;
+    readonly kinds: Readonly<Record<SiteActivityKind, string>>;
+    readonly link: string;
+    readonly linkHint: string;
+    readonly noLink: string;
+    readonly name: string;
+    readonly short: string;
+    readonly body: string;
+    readonly bodyHint: string;
+    readonly minAge: string;
+    readonly minHeight: string;
+    readonly duration: string;
+    readonly keywords: string;
+    readonly keywordsHint: string;
+    readonly visible: string;
+    readonly featured: string;
+    readonly hidden: string;
+  };
+  readonly offers: {
+    readonly title: string;
+    readonly lead: string;
+    readonly points: string;
+    readonly pointsHint: string;
+  };
+  readonly why: {
+    readonly title: string;
+    readonly itemTitle: string;
+    readonly itemBody: string;
+  };
+  readonly faq: {
+    readonly title: string;
+    readonly q: string;
+    readonly a: string;
+  };
+  readonly contact: {
+    readonly title: string;
+    readonly phone: string;
+    readonly whatsapp: string;
+    readonly whatsappHint: string;
+    readonly email: string;
+    readonly instagram: string;
+    readonly facebook: string;
+    readonly tiktok: string;
+    readonly address: string;
+    readonly maps: string;
+    readonly mapsHint: string;
+    readonly lat: string;
+    readonly lng: string;
+  };
+  readonly seo: {
+    readonly title: string;
+    readonly lead: string;
+    readonly pageTitle: string;
+    readonly description: string;
+    readonly descriptionHint: string;
+    readonly keywords: string;
+    readonly keywordsHint: string;
+    readonly shareImage: string;
+    readonly preview: string;
+  };
+  readonly cinema: {
+    readonly title: string;
+    readonly lead: string;
+    readonly zone: string;
+    readonly id: string;
+    readonly name: string;
+    readonly blurb: string;
+    readonly kind: string;
+    readonly kinds: Readonly<Record<ZoneKind, string>>;
+    readonly price: string;
+    readonly priceHint: string;
+    readonly rows: string;
+    readonly perRow: string;
+    readonly seatsPer: string;
+    readonly color: string;
+    readonly capacity: (seats: string, people: string) => string;
+  };
+  readonly nights: {
+    readonly title: string;
+    readonly lead: string;
+    readonly none: string;
+    readonly published: string;
+    readonly publishedHint: string;
+    readonly noLicence: string;
+    readonly cancelled: string;
+    readonly booked: (people: string, capacity: string) => string;
+    readonly poster: string;
+    readonly synopsis: string;
+    readonly saveNight: string;
+    readonly savedNight: string;
+  };
+  readonly requests: {
+    readonly title: string;
+    readonly lead: string;
+    readonly tabRequests: string;
+    readonly tabBookings: string;
+    readonly filterAll: string;
+    readonly none: string;
+    readonly people: (n: string) => string;
+    readonly kinds: Readonly<Record<VisitKind, string>>;
+    readonly slots: Readonly<Record<DaySlot, string>>;
+    readonly statuses: Readonly<Record<RequestStatus, string>>;
+    readonly bookingStatuses: Readonly<Record<BookingStatus, string>>;
+    readonly note: string;
+    readonly staffNote: string;
+    readonly whatsapp: string;
+    readonly call: string;
+    readonly replyConfirm: (name: string, day: string) => string;
+    readonly replyAsk: (name: string) => string;
+    readonly received: (when: string) => string;
+    readonly seats: string;
+    readonly code: string;
+    readonly night: string;
+    readonly cancel: string;
+    readonly restore: string;
+    readonly markUsed: string;
+    readonly saveNote: string;
+    readonly refresh: string;
+    readonly lang: string;
+  };
+  readonly errors: {
+    readonly offline: string;
+    readonly auth: string;
+    readonly rejected: string;
+    readonly server: string;
+  };
+}
+
+export const WEBSITE_EN: WebsiteCopy = {
+  title: 'Public website',
+  lead: 'What visitors see on the park’s website: texts, photos, the order of the home page, the season’s look, the activities and offers, the movie nights. Save a draft as you go; Publish puts it online.',
+  view: 'Open the website',
+  tabs: {
+    theme: 'Seasons',
+    layout: 'Layout and photos',
+    texts: 'Texts',
+    activities: 'Activities',
+    offers: 'Offers',
+    faq: 'Questions',
+    contact: 'Contact and search',
+    cinema: 'Cinema',
+  },
+  status: {
+    never: 'Nothing published yet: the website shows its built-in texts.',
+    published: (v, when) => `Version ${v} online since ${when}.`,
+    draftSaved: (when) => `Draft saved ${when}.`,
+    unsaved: 'Changes not saved yet.',
+    saved: 'Draft saved.',
+    publishedNow: (v) => `Published: version ${v}.`,
+    rebuildNote:
+      'Visitors see it at once; search engines read it after the next site build.',
+  },
+  save: 'Save draft',
+  publish: 'Publish',
+  saving: 'Saving…',
+  undo: 'Undo changes',
+  problemsTitle: 'To fix before publishing',
+  problems: {
+    'missing-text': 'A text is missing in one language',
+    'too-long': 'A text is too long',
+    'bad-slug': 'An address word is not valid (a–z, 0–9, dashes)',
+    'duplicate-slug': 'Two pages have the same address',
+    'bad-image': 'A photo address is not valid',
+    'bad-number': 'A number is not valid',
+    'too-many': 'Too many items in a list',
+    'bad-season': 'A season’s dates are not valid',
+    'bad-contact': 'A contact detail is not valid',
+    'bad-cinema': 'The seating plan has a problem',
+  },
+  zoneProblems: {
+    'missing-name': 'Every zone needs a name in the three languages.',
+    'bad-id': 'A zone’s code: lower case letters, digits, dashes.',
+    'bad-size':
+      'Rows 1–12, seats per row 1–24, people per seat 1–4, at most 6 zones.',
+    'bad-price': 'A price is not valid.',
+    'duplicate-id': 'Two zones have the same code.',
+  },
+  langs: { ar: 'العربية', fr: 'Français', en: 'English' },
+  missing: 'missing',
+  add: 'Add',
+  remove: 'Remove',
+  up: 'Move up',
+  down: 'Move down',
+  image: {
+    choose: 'Choose a photo',
+    replace: 'Replace',
+    remove: 'Remove the photo',
+    uploading: 'Sending the photo…',
+    alt: 'What the photo shows',
+    altHint: 'Read aloud to blind visitors and by search engines.',
+    none: 'No photo: the drawing shows instead.',
+    failed: 'The photo could not be sent.',
+  },
+  theme: {
+    title: 'Seasons and themes',
+    lead: 'The website takes the season’s colours, decoration and greeting: New Year, Ramadan, Eid, the Mawlid, summer…',
+    mode: 'How the theme is chosen',
+    auto: 'By the calendar',
+    autoHint: 'The season whose dates hold today; the usual look otherwise.',
+    fixed: 'Always one theme',
+    fixedHint: 'The one picked below, whatever the date.',
+    now: (name) => `Showing now: ${name}`,
+    windows: 'Dates',
+    windowsLead:
+      'When each season shows. A shorter one wins when two overlap (Eid inside summer).',
+    season: 'Season',
+    from: 'From',
+    to: 'To',
+    suggest: (year) => `Suggest the dates for ${year}`,
+    suggestNote:
+      'Hijri dates are estimates: check them against the official announcement and adjust a day if needed.',
+    greeting: 'Greeting',
+    greetingHint: 'Empty: the built-in greeting.',
+    heroImage: 'Its own top photo',
+    windowProblems: {
+      'bad-date': 'A date is missing.',
+      backwards: 'Ends before it starts.',
+      'too-long': 'Longer than 100 days.',
+    },
+  },
+  layout: {
+    title: 'Home page layout',
+    lead: 'Which parts show, in which order, and how.',
+    hero: 'Top of the page',
+    heroStyles: {
+      cinematic: 'Full screen',
+      split: 'Text and photo',
+      centered: 'Centred',
+    },
+    cards: 'Activity cards',
+    cardStyles: { grid: 'Grid', rail: 'One row that scrolls' },
+    sections: {
+      hero: 'Top (title and photo)',
+      activities: 'Activities',
+      cinema: 'Movie nights',
+      offers: 'Groups and offers',
+      why: 'Why us',
+      gallery: 'Photos',
+      hours: 'Hours',
+      faq: 'Questions',
+      location: 'How to find us',
+    },
+    shown: 'Shown',
+  },
+  brand: {
+    title: 'Name and photos',
+    name: 'Park name',
+    logo: 'Logo',
+    heroImage: 'Top photo',
+    gallery: 'Photos',
+    galleryLead: 'Real photos of the park, as many as you like (at most 40).',
+  },
+  texts: {
+    title: 'Texts',
+    lead: 'The words on the home page, in the three languages.',
+    names: {
+      tagline: 'Tagline',
+      heroTitle: 'Big title',
+      heroSubtitle: 'Line under the title',
+      heroCta: 'Main button',
+      activitiesTitle: 'Activities: title',
+      activitiesIntro: 'Activities: introduction',
+      cinemaTitle: 'Cinema: title',
+      cinemaIntro: 'Cinema: introduction',
+      offersTitle: 'Groups: title',
+      offersIntro: 'Groups: introduction',
+      whyTitle: 'Why us: title',
+      galleryTitle: 'Photos: title',
+      hoursTitle: 'Hours: title',
+      hoursNote: 'Hours: note',
+      faqTitle: 'Questions: title',
+      locationTitle: 'How to find us: title',
+      bookTitle: 'Booking: title',
+      bookIntro: 'Booking: introduction',
+      banner: 'Banner at the very top',
+    },
+    bannerHint: 'Empty: no banner. For news: “Closed on Friday for the wind”.',
+  },
+  activities: {
+    title: 'Activities',
+    lead: 'Each has its own page that search engines find. Prices come from the park’s price list when the activity is linked.',
+    slug: 'Address',
+    slugHint: 'In the link: /fr/activites/<address>. Lower case, no spaces.',
+    newSlug: 'New activity’s address',
+    kind: 'Drawing',
+    kinds: {
+      ropes: 'Ropes course',
+      zipline: 'Zipline',
+      climbing: 'Climbing',
+      archery: 'Archery',
+      paintball: 'Paintball',
+      'mini-golf': 'Mini golf',
+      cinema: 'Cinema',
+      other: 'Other',
+    },
+    link: 'Linked to the park’s activity',
+    linkHint: 'For its prices.',
+    noLink: 'Not linked',
+    name: 'Name',
+    short: 'One line',
+    body: 'Description',
+    bodyHint: 'An empty line starts a new paragraph.',
+    minAge: 'Minimum age',
+    minHeight: 'Minimum height (cm)',
+    duration: 'Duration (minutes)',
+    keywords: 'Search words',
+    keywordsHint:
+      'What people type to find it, with commas: zipline Gabès, tyrolienne Tunisie…',
+    visible: 'On the website',
+    featured: 'Put first',
+    hidden: 'hidden',
+  },
+  offers: {
+    title: 'Groups and offers',
+    lead: 'Team building, birthdays, schools… each has its own page.',
+    points: 'What’s included',
+    pointsHint: 'One per line.',
+  },
+  why: { title: 'Why us', itemTitle: 'Title', itemBody: 'Text' },
+  faq: { title: 'Questions', q: 'Question', a: 'Answer' },
+  contact: {
+    title: 'Contact',
+    phone: 'Phone',
+    whatsapp: 'WhatsApp number',
+    whatsappHint: 'With the country: +216…',
+    email: 'Email',
+    instagram: 'Instagram link',
+    facebook: 'Facebook link',
+    tiktok: 'TikTok link',
+    address: 'Address',
+    maps: 'Google Maps link',
+    mapsHint: 'The gate on Google Maps, Share, Copy link.',
+    lat: 'Latitude',
+    lng: 'Longitude',
+  },
+  seo: {
+    title: 'Search engines',
+    lead: 'What Google shows for the home page. Each activity and offer has its own from its texts and search words.',
+    pageTitle: 'Title in the results',
+    description: 'Description in the results',
+    descriptionHint: 'About 150 characters.',
+    keywords: 'Search words for the whole site',
+    keywordsHint: 'parc aventure Gabès, team building Tunisie, accrobranche…',
+    shareImage: 'Picture when the link is shared',
+    preview: 'Preview',
+  },
+  cinema: {
+    title: 'Cinema seating plan',
+    lead: 'The zones visitors pick from, front to back. A night can have its own plan later.',
+    zone: 'Zone',
+    id: 'Code',
+    name: 'Name',
+    blurb: 'What it is like',
+    kind: 'Seats',
+    kinds: {
+      beanbag: 'Bean bags',
+      deckchair: 'Deckchairs',
+      daybed: 'Daybeds',
+      chair: 'Chairs',
+    },
+    price: 'Price per seat (DT)',
+    priceHint: 'Empty: paid at the gate.',
+    rows: 'Rows',
+    perRow: 'Seats per row',
+    seatsPer: 'People per seat',
+    color: 'Colour',
+    capacity: (seats, people) => `${seats} seats, ${people} people`,
+  },
+  nights: {
+    title: 'Movie nights on the website',
+    lead: 'The nights come from the Screenings page. Put one on the website to open its booking.',
+    none: 'No movie night coming. Add one on the Screenings page.',
+    published: 'On the website, booking open',
+    publishedHint: 'Booking needs the screening licence.',
+    noLicence: 'No licence yet: booking stays closed.',
+    cancelled: 'Cancelled',
+    booked: (p, c) => `${p} of ${c} places booked`,
+    poster: 'Poster',
+    synopsis: 'Story',
+    saveNight: 'Save this night',
+    savedNight: 'Night saved.',
+  },
+  requests: {
+    title: 'Requests and tickets',
+    lead: 'What visitors asked for on the website, and the cinema seats they booked. Answer on WhatsApp, then mark it.',
+    tabRequests: 'Requests',
+    tabBookings: 'Cinema tickets',
+    filterAll: 'All',
+    none: 'Nothing here.',
+    people: (n) => `${n} people`,
+    kinds: {
+      family: 'Family',
+      friends: 'Friends',
+      'team-building': 'Team building',
+      birthday: 'Birthday',
+      school: 'School or camp',
+      other: 'Other',
+    },
+    slots: {
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+      any: 'Any time',
+    },
+    statuses: {
+      new: 'New',
+      confirmed: 'Confirmed',
+      declined: 'Declined',
+      done: 'Done',
+    },
+    bookingStatuses: { booked: 'Valid', cancelled: 'Cancelled', used: 'Used' },
+    note: 'Their message',
+    staffNote: 'Team note',
+    whatsapp: 'Answer on WhatsApp',
+    call: 'Call',
+    replyConfirm: (name, day) =>
+      `Hello ${name}, this is Gabès Adventure. Your visit on ${day} is confirmed. See you soon!`,
+    replyAsk: (name) =>
+      `Hello ${name}, this is Gabès Adventure, about your booking request.`,
+    received: (when) => `Received ${when}`,
+    seats: 'Seats',
+    code: 'Ticket',
+    night: 'Night',
+    cancel: 'Cancel the ticket',
+    restore: 'Make it valid again',
+    markUsed: 'Mark as used',
+    saveNote: 'Save the note',
+    refresh: 'Refresh',
+    lang: 'Language',
+  },
+  errors: {
+    offline: 'No connection. Try again when the phone has signal.',
+    auth: 'Your session has ended: sign in again.',
+    rejected:
+      'The server refused it: you may not have the right, or something is not valid.',
+    server: 'The server had a problem. Try again in a moment.',
+  },
+};

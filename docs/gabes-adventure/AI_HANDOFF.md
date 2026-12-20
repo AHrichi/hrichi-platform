@@ -1,6 +1,20 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-19)
+## 0. Where things stand (2026-12-20)
+
+**Branch `feat/gabes-public-site`** (from main at `718166f6`, pushed, **no PR**): **the public website** ([ADR-0041](../adr/0041-gabes-public-site.md)).
+
+- **The site:** a new app, `apps/products/gabes/site` (`product-gabes-site`, port 4319), prerendered in fr, ar and en. It has:
+  - the home page in the owner's section order and the season's look;
+  - a page per activity and per offer;
+  - the cinema programme and the seat booking adapted from the owner's reel (the cinema from above → a zone → seats → a ticket with a QR code);
+  - a ticket page, a booking-request form and a practical-info page;
+  - hreflang, canonical links, JSON-LD, a sitemap and robots.
+- **Run from the team app:** two new pages in the account menu.
+  - **Public website** (`/website`, `site.manage`): seasons (New Year, Ramadan, Eid, the Mawlid…), layout and photos, texts, activities, offers, questions, contact and SEO, the cinema plan and the nights. Save a draft, then publish; publishing stays off while anything is missing in a language.
+  - **Requests and tickets** (`/requests`, `bookings.manage`): WhatsApp replies in the visitor's language, statuses, the tickets by night.
+- **Database:** migrations `20261220120000_site_permissions.sql` and `20261220120100_public_site.sql`. They are **not pushed to the hosted project**: that needs the owner.
+- **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
 from main): **phase 2, the guides hub** (ADR-0040). `/guides`
@@ -370,6 +384,29 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Public website (branch `feat/gabes-public-site`, ADR-0041):** with the owner, in this order:
+
+1. Push the two migrations.
+2. Put real content in the Public website page and publish: contact details, WhatsApp, prices linked from the park's activities, photos, the Hijri dates for 2027 once announced.
+3. Decide the retention term for visitors' data, then schedule `private.forget_old_visitors`.
+4. Pick a domain: change `SITE_URL` in `domain/src/lib/site/site-seo.ts`, then submit the sitemap in Google Search Console.
+5. Open the PR. Publishing shows at once for visitors, but search engines need a site build after each publish: consider a scheduled CI build.
+
+- **Verified (2026-12-20):**
+  - Tests: domain 454, data-access 30 (site admin 4: safe photo names, the demo's draft and versions, marking requests and tickets), feature 204 (website and requests 9, plus build-sync, wizard, tour and frame updated for the two pages), supabase 92 on PGlite (public site 10).
+  - Lint: no new warnings. Format: done.
+  - Builds: site demo build (56 pages prerendered) and ops demo build.
+  - Site demo build at 4319: home with no console errors; the full seat flow on desktop (zone, a taken seat refused, details checked, ticket with QR, ticket page); a phone in Arabic, right to left; the booking form's presets from `?k=&a=`.
+  - Ops demo build at 4320, in French and Arabic: the Website page; a fixed season, published as version 1; the activities editor; the cinema plan and the nights. The Requests page: a request confirmed; WhatsApp links in French and in Arabic, each in its visitor's language.
+- **Not verified:**
+  - against the hosted database;
+  - a photo upload to `site-media` (demo only: `blob:` addresses);
+  - the booking form actually sent;
+  - the site on a real phone;
+  - Lighthouse on the site;
+  - the Arabic and French by fluent readers;
+  - the 2027 Hijri dates (estimates).
 
 **Guides hub (live, PR #106, ADR-0040):** checked live (signed in as the owner, Arabic): "echelle" found the ladder guide and the torque wrench guide; the ladder guide's runner opened with five ticks and Start held, no draft note (approved in Arabic). Still to do on a real phone: search a word in each language, open a guide, tick, put the phone to sleep mid-guide and come back to the same step; check the screen stays on while the runner is open. Then **phase 3, tasks**: asked on 2026-12-19, not answered yet; ask the owner again first (it needs a new event kind on the server, `task.saved`, and a migration): who does what, when, where, with which guide (a procedure id), opened from Today and done with the runner.
 

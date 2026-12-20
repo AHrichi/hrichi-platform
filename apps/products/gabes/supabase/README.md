@@ -14,6 +14,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
 | `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
 | `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                      |
+| `migrations/…_site_permissions.sql`, `…_public_site.sql`  | The public website (ADR-0041): `site_content`, `site-media`, cinema bookings and seats, booking requests         |
 | `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
 | `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                            |
 | `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                |
@@ -70,6 +71,15 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `screening` holds each show: film, start, capacity, screening licence. Owners and supervisors plan them (`screenings.manage`); a show is cancelled, never deleted.
 - `door_count` is append-only: +1 or −1, made on the phone with its id, recorded as yourself with `checks.record`.
 - **A trigger refuses a count** when the show is cancelled, has no licence, isn't today (park time), would go past capacity, or would go below zero (`door-closed: …`). It locks the screening's row first, so two phones at two doors can't overfill it. A resend of a count already stored passes, so `on conflict do nothing` keeps it once.
+
+## The public website
+
+- `site_content` holds two rows, `draft` and `published`; `save_site_draft()` and `publish_site()` need `site.manage`, and each publish is logged in `site_publish_log` with its version. Visitors read only the published copy, through `public_site()`: no table is open to `anon`.
+- `site-media` is a public bucket for the site's photos (JPEG, PNG, WebP, AVIF; no SVG; 5 MB); only `site.manage` may upload or delete.
+- A screening is shown on the site when `published` is set (`screenings.manage`), with its poster, story and an optional seating plan of its own.
+- `book_seats()` is the only way in for visitors: it takes the seats in one transaction (`cinema_seat`'s key is the seat, so a seat is sold once), checks the night is published, not cancelled, licensed and not past, and caps a phone at 6 bookings a day. It returns the ticket code. `get_ticket()` reads a ticket by its code. Cancelling a booking frees its seats (a trigger).
+- `request_reservation()` stores a visitor's request: 5 a day per phone, 300 a day for the park. The team reads and answers them with `bookings.manage`; who answered, and when, is stamped by a trigger.
+- `private.forget_old_visitors()` deletes old requests and bookings. It is **not scheduled**: the owner decides how long to keep them.
 
 ## Incidents
 

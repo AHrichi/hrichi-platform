@@ -38,7 +38,9 @@ export type NavKey =
   | 'measure'
   | 'stock'
   | 'weather'
-  | 'team';
+  | 'team'
+  | 'website'
+  | 'requests';
 
 export interface Area {
   readonly key: MenuArea;
@@ -121,6 +123,8 @@ export const PAGES: readonly NavItem[] = [
   page('tools', 'stock'),
   page('tools', 'weather'),
 
+  page('account', 'website', { needs: 'site.manage' }),
+  page('account', 'requests', { needs: 'bookings.manage' }),
   page('account', 'team', { needs: 'staff.manage' }),
 ];
 
