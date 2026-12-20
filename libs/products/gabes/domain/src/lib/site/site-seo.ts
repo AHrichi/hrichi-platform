@@ -97,11 +97,16 @@ export function indexedPaths(c: SiteContent): string[] {
   const out: string[] = [];
   for (const lang of SITE_LANGS) {
     out.push(pathOf(lang, 'home'), pathOf(lang, 'activities'));
-    for (const a of shownActivities(c)) out.push(pathOf(lang, 'activity', a.slug));
+    for (const a of shownActivities(c))
+      out.push(pathOf(lang, 'activity', a.slug));
     for (const o of c.offers.filter((o) => o.visible)) {
       out.push(pathOf(lang, 'offer', o.slug));
     }
-    out.push(pathOf(lang, 'cinema'), pathOf(lang, 'book'), pathOf(lang, 'info'));
+    out.push(
+      pathOf(lang, 'cinema'),
+      pathOf(lang, 'book'),
+      pathOf(lang, 'info'),
+    );
   }
   return out;
 }
@@ -152,7 +157,11 @@ export function parkJsonLd(
   if (k.email) data['email'] = k.email;
   if (sameAs.length) data['sameAs'] = sameAs;
   if (k.lat !== null && k.lng !== null) {
-    data['geo'] = { '@type': 'GeoCoordinates', latitude: k.lat, longitude: k.lng };
+    data['geo'] = {
+      '@type': 'GeoCoordinates',
+      latitude: k.lat,
+      longitude: k.lng,
+    };
   }
   if (k.mapsUrl) data['hasMap'] = k.mapsUrl;
   const image = c.seo.shareImage || c.heroImage?.url;
@@ -193,7 +202,11 @@ export function activityJsonLd(
     inLanguage: lang,
     keywords: text(a.keywords, lang),
     isPartOf: { '@id': `${SITE_URL}/#park` },
-    address: { '@type': 'PostalAddress', addressLocality: 'Gabès', addressCountry: 'TN' },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Gabès',
+      addressCountry: 'TN',
+    },
   };
   if (a.image) data['image'] = absolute(a.image.url);
   if (fromMillimes !== null) {
@@ -240,7 +253,11 @@ export function screeningsJsonLd(
     location: {
       '@type': 'Place',
       name: c.brandName,
-      address: { '@type': 'PostalAddress', addressLocality: 'Gabès', addressCountry: 'TN' },
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Gabès',
+        addressCountry: 'TN',
+      },
     },
     offers: {
       '@type': 'Offer',
@@ -295,9 +312,12 @@ export function priceFrom(
 
 /** `25.500 DT`, `25 DT` in the reader's way. */
 export function formatDinars(millimes: number, lang: Lang): string {
-  const n = new Intl.NumberFormat(lang === 'ar' ? 'ar-TN-u-nu-latn' : `${lang}-TN`, {
-    minimumFractionDigits: millimes % 1000 ? 3 : 0,
-    maximumFractionDigits: 3,
-  }).format(millimes / 1000);
+  const n = new Intl.NumberFormat(
+    lang === 'ar' ? 'ar-TN-u-nu-latn' : `${lang}-TN`,
+    {
+      minimumFractionDigits: millimes % 1000 ? 3 : 0,
+      maximumFractionDigits: 3,
+    },
+  ).format(millimes / 1000);
   return lang === 'ar' ? `${n} د.ت` : `${n} DT`;
 }

@@ -92,7 +92,11 @@ export interface UiCopy {
     readonly zoneKinds: Readonly<Record<ZoneKind, string>>;
     readonly problems: Readonly<Record<SelectionProblem, string>>;
     readonly notFound: string;
-    readonly legend: { readonly free: string; readonly taken: string; readonly chosen: string };
+    readonly legend: {
+      readonly free: string;
+      readonly taken: string;
+      readonly chosen: string;
+    };
   };
   readonly ticket: {
     readonly title: string;
@@ -139,7 +143,11 @@ export interface UiCopy {
     readonly explore: string;
     readonly rights: (year: number, name: string) => string;
   };
-  readonly notFound: { readonly title: string; readonly body: string; readonly home: string };
+  readonly notFound: {
+    readonly title: string;
+    readonly body: string;
+    readonly home: string;
+  };
   readonly crumbs: { readonly home: string; readonly label: string };
 }
 
@@ -165,7 +173,8 @@ const FR: UiCopy = {
     from: (p) => `dès ${p}`,
     minAge: (n) => `dès ${n} ans`,
     minHeight: (n) => `taille min. ${n} cm`,
-    duration: (m) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} h` : `${m} min`),
+    duration: (m) =>
+      m >= 60 ? `${Math.round((m / 60) * 10) / 10} h` : `${m} min`,
     whatsapp: 'WhatsApp',
     call: 'Appeler',
     directions: 'Itinéraire',
@@ -188,10 +197,19 @@ const FR: UiCopy = {
     closed: 'Fermé',
     special: 'Jours particuliers',
     prices: 'Tarifs',
-    noHours: 'Les horaires seront publiés très bientôt. Appelez-nous ou écrivez-nous.',
+    noHours:
+      'Les horaires seront publiés très bientôt. Appelez-nous ou écrivez-nous.',
     noPrices: 'Les tarifs sont donnés sur demande.',
     wholePark: 'Parc',
-    days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
+    days: [
+      'Lundi',
+      'Mardi',
+      'Mercredi',
+      'Jeudi',
+      'Vendredi',
+      'Samedi',
+      'Dimanche',
+    ],
   },
   cinema: {
     programme: 'Programme',
@@ -232,7 +250,8 @@ const FR: UiCopy = {
       'too-many': 'Huit places au plus par réservation.',
       'unknown-seat': 'Cette place n’existe pas.',
       taken: 'Une de vos places vient d’être prise. Choisissez-en une autre.',
-      'over-capacity': 'Il ne reste pas assez de places pour autant de personnes.',
+      'over-capacity':
+        'Il ne reste pas assez de places pour autant de personnes.',
     },
     notFound: 'Cette séance n’est pas (ou plus) au programme.',
     legend: { free: 'Libre', taken: 'Prise', chosen: 'Votre choix' },
@@ -279,7 +298,12 @@ const FR: UiCopy = {
       school: 'École / colonie',
       other: 'Autre',
     },
-    slots: { morning: 'Matin', afternoon: 'Après-midi', evening: 'Soirée', any: 'Peu importe' },
+    slots: {
+      morning: 'Matin',
+      afternoon: 'Après-midi',
+      evening: 'Soirée',
+      any: 'Peu importe',
+    },
     problems: {
       'missing-kind': 'Dites-nous avec qui vous venez.',
       'bad-day': 'Choisissez une date.',
@@ -287,13 +311,15 @@ const FR: UiCopy = {
       'too-far': 'Réservations jusqu’à six mois à l’avance.',
       'bad-people': 'Indiquez combien vous serez (1 à 500).',
       'missing-name': 'Votre nom, s’il vous plaît.',
-      'bad-phone': 'Un numéro tunisien à 8 chiffres, ou avec l’indicatif (+33…).',
+      'bad-phone':
+        'Un numéro tunisien à 8 chiffres, ou avec l’indicatif (+33…).',
       'too-long': 'Le message est trop long.',
       'no-consent': 'Cochez la case pour que nous puissions vous répondre.',
     },
     fallback:
       'La réservation en ligne n’est pas disponible pour le moment. Envoyez-nous votre demande sur WhatsApp :',
-    whatsappMessage: (s) => `Bonjour Gabès Adventure ! Je voudrais réserver : ${s}`,
+    whatsappMessage: (s) =>
+      `Bonjour Gabès Adventure ! Je voudrais réserver : ${s}`,
   },
   errors: {
     offline: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
@@ -301,7 +327,8 @@ const FR: UiCopy = {
     closed: 'La réservation est fermée pour cette séance.',
     taken: 'Une de vos places vient d’être prise.',
     full: 'La séance est complète.',
-    limit: 'Vous avez déjà fait plusieurs réservations aujourd’hui. Contactez-nous.',
+    limit:
+      'Vous avez déjà fait plusieurs réservations aujourd’hui. Contactez-nous.',
     bad: 'Quelque chose ne va pas dans la demande. Vérifiez et réessayez.',
   },
   footer: {
@@ -340,7 +367,8 @@ const EN: UiCopy = {
     from: (p) => `from ${p}`,
     minAge: (n) => `age ${n}+`,
     minHeight: (n) => `min. height ${n} cm`,
-    duration: (m) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} h` : `${m} min`),
+    duration: (m) =>
+      m >= 60 ? `${Math.round((m / 60) * 10) / 10} h` : `${m} min`,
     whatsapp: 'WhatsApp',
     call: 'Call',
     directions: 'Directions',
@@ -366,7 +394,15 @@ const EN: UiCopy = {
     noHours: 'Opening hours are coming soon. Call or message us.',
     noPrices: 'Prices on request.',
     wholePark: 'Park',
-    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    days: [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ],
   },
   cinema: {
     programme: 'Programme',
@@ -392,10 +428,16 @@ const EN: UiCopy = {
     yourName: 'Your name',
     yourPhone: 'Phone (WhatsApp)',
     phoneHint: 'So we can tell you if the night changes.',
-    consent: 'I agree that Gabès Adventure keeps my name and number for this booking.',
+    consent:
+      'I agree that Gabès Adventure keeps my name and number for this booking.',
     getTicket: 'Get my ticket',
     booking: 'Booking…',
-    zoneKinds: { beanbag: 'Bean bag', deckchair: 'Deckchair', daybed: 'Daybed for two', chair: 'Chair' },
+    zoneKinds: {
+      beanbag: 'Bean bag',
+      deckchair: 'Deckchair',
+      daybed: 'Daybed for two',
+      chair: 'Chair',
+    },
     problems: {
       empty: 'Pick at least one seat.',
       'too-many': 'Eight seats at most per booking.',
@@ -432,7 +474,8 @@ const EN: UiCopy = {
     phone: 'Phone (WhatsApp)',
     note: 'A message?',
     notePlaceholder: 'Children’s ages, meals, special needs…',
-    consent: 'I agree that Gabès Adventure keeps these details to answer my request.',
+    consent:
+      'I agree that Gabès Adventure keeps these details to answer my request.',
     send: 'Send my request',
     sending: 'Sending…',
     sent: 'Request sent!',
@@ -447,7 +490,12 @@ const EN: UiCopy = {
       school: 'School / camp',
       other: 'Other',
     },
-    slots: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', any: 'Any time' },
+    slots: {
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      evening: 'Evening',
+      any: 'Any time',
+    },
     problems: {
       'missing-kind': 'Tell us who you’re coming with.',
       'bad-day': 'Pick a date.',
@@ -455,11 +503,13 @@ const EN: UiCopy = {
       'too-far': 'Bookings up to six months ahead.',
       'bad-people': 'How many will you be (1 to 500)?',
       'missing-name': 'Your name, please.',
-      'bad-phone': 'An 8-digit Tunisian number, or one with its country code (+44…).',
+      'bad-phone':
+        'An 8-digit Tunisian number, or one with its country code (+44…).',
       'too-long': 'The message is too long.',
       'no-consent': 'Tick the box so we can answer you.',
     },
-    fallback: 'Online booking isn’t available right now. Send us your request on WhatsApp:',
+    fallback:
+      'Online booking isn’t available right now. Send us your request on WhatsApp:',
     whatsappMessage: (s) => `Hello Gabès Adventure! I would like to book: ${s}`,
   },
   errors: {
@@ -507,7 +557,8 @@ const AR: UiCopy = {
     from: (p) => `ابتداءً من ${p}`,
     minAge: (n) => `من ${n} سنوات`,
     minHeight: (n) => `الطول الأدنى ${n} سم`,
-    duration: (m) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} ساعة` : `${m} دقيقة`),
+    duration: (m) =>
+      m >= 60 ? `${Math.round((m / 60) * 10) / 10} ساعة` : `${m} دقيقة`,
     whatsapp: 'واتساب',
     call: 'اتصل',
     directions: 'الاتجاهات',
@@ -533,7 +584,15 @@ const AR: UiCopy = {
     noHours: 'ستُنشر أوقات العمل قريبًا. اتصلوا بنا أو راسلونا.',
     noPrices: 'الأسعار عند الطلب.',
     wholePark: 'المنتزه',
-    days: ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'],
+    days: [
+      'الإثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ],
   },
   cinema: {
     programme: 'البرنامج',
@@ -562,7 +621,12 @@ const AR: UiCopy = {
     consent: 'أوافق على أن تحتفظ Gabès Adventure باسمي ورقمي لهذا الحجز.',
     getTicket: 'احصل على تذكرتي',
     booking: 'جارٍ الحجز…',
-    zoneKinds: { beanbag: 'بوف', deckchair: 'كرسي استلقاء', daybed: 'سرير لشخصين', chair: 'كرسي' },
+    zoneKinds: {
+      beanbag: 'بوف',
+      deckchair: 'كرسي استلقاء',
+      daybed: 'سرير لشخصين',
+      chair: 'كرسي',
+    },
     problems: {
       empty: 'اختر مقعدًا واحدًا على الأقل.',
       'too-many': 'ثمانية مقاعد على الأكثر في الحجز الواحد.',
@@ -603,7 +667,8 @@ const AR: UiCopy = {
     send: 'أرسل طلبي',
     sending: 'جارٍ الإرسال…',
     sent: 'تم إرسال الطلب!',
-    sentBody: (ref) => `شكرًا! سيتصل بك فريقنا أو يراسلك على واتساب للتأكيد. رقم طلبك: ${ref}.`,
+    sentBody: (ref) =>
+      `شكرًا! سيتصل بك فريقنا أو يراسلك على واتساب للتأكيد. رقم طلبك: ${ref}.`,
     alsoWhatsapp: 'راسلنا أيضًا على واتساب',
     kinds: {
       family: 'مع العائلة',
@@ -613,7 +678,12 @@ const AR: UiCopy = {
       school: 'مدرسة / مخيم',
       other: 'أخرى',
     },
-    slots: { morning: 'صباحًا', afternoon: 'بعد الظهر', evening: 'مساءً', any: 'لا يهم' },
+    slots: {
+      morning: 'صباحًا',
+      afternoon: 'بعد الظهر',
+      evening: 'مساءً',
+      any: 'لا يهم',
+    },
     problems: {
       'missing-kind': 'أخبرنا مع من ستأتي.',
       'bad-day': 'اختر تاريخًا.',
@@ -660,7 +730,11 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = {
   en: 'English',
 };
 
-export const LANG_SHORT: Readonly<Record<Lang, string>> = { fr: 'FR', ar: 'ع', en: 'EN' };
+export const LANG_SHORT: Readonly<Record<Lang, string>> = {
+  fr: 'FR',
+  ar: 'ع',
+  en: 'EN',
+};
 
 /** Arabic keeps Latin digits, as the platform's other apps do (ADR-0018). */
 export const LOCALES: Readonly<Record<Lang, string>> = {

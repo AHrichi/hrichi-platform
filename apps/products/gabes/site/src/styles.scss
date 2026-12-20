@@ -14,7 +14,8 @@
   --radius: 18px;
   --radius-sm: 12px;
   --shadow: 0 1px 2px rgb(36 21 44 / 6%), 0 12px 32px -12px rgb(36 21 44 / 22%);
-  --shadow-lift: 0 2px 4px rgb(36 21 44 / 8%), 0 22px 48px -16px rgb(36 21 44 / 32%);
+  --shadow-lift:
+    0 2px 4px rgb(36 21 44 / 8%), 0 22px 48px -16px rgb(36 21 44 / 32%);
   --wrap: min(1180px, 100% - 2.5rem);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --header-h: 64px;
@@ -45,7 +46,9 @@ body {
 }
 
 [dir='rtl'] body {
-  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro', system-ui, sans-serif;
+  font-family:
+    'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Geeza Pro',
+    system-ui, sans-serif;
   line-height: 1.75;
 }
 
@@ -412,8 +415,16 @@ textarea.input {
   position: relative;
   padding-block: clamp(2rem, 1rem + 5vw, 4.5rem) clamp(1.5rem, 1rem + 3vw, 3rem);
   background:
-    radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--glow) 35%, transparent), transparent 60%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sky-1, #f0b36b) 22%, var(--sand)), var(--sand));
+    radial-gradient(
+      120% 90% at 85% 0%,
+      color-mix(in oklab, var(--glow) 35%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--sky-1, #f0b36b) 22%, var(--sand)),
+      var(--sand)
+    );
 }
 
 .page-head h1 {
@@ -459,8 +470,16 @@ textarea.input {
   border-radius: var(--radius);
   color: #fff;
   background:
-    radial-gradient(90% 140% at 100% 0%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 55%),
-    linear-gradient(135deg, var(--sky-0, #2b1d3a), color-mix(in oklab, var(--accent) 70%, var(--sky-0, #2b1d3a)));
+    radial-gradient(
+      90% 140% at 100% 0%,
+      color-mix(in oklab, var(--glow) 55%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      var(--sky-0, #2b1d3a),
+      color-mix(in oklab, var(--accent) 70%, var(--sky-0, #2b1d3a))
+    );
 }
 
 .band h2 {

@@ -91,8 +91,10 @@ export const TEAM_EN = {
       'qualifications.manage': 'Staff certificates and when they expire',
       'build.manage': 'All of construction: plan, palms, sign-offs, stock',
       'build.record': 'Building crew: diary, readings and photos, no decisions',
-      'site.manage': 'Texts, photos, theme and layout of the public site; publish',
-      'bookings.manage': 'Visitors’ requests and movie bookings: confirm, decline, check in',
+      'site.manage':
+        'Texts, photos, theme and layout of the public site; publish',
+      'bookings.manage':
+        'Visitors’ requests and movie bookings: confirm, decline, check in',
       'staff.manage': 'Accounts, roles, permissions, dashboard and audit log',
     } satisfies Record<AppPermission, string>,
     count: (on: string, all: string) => `${on} of ${all} allowed`,

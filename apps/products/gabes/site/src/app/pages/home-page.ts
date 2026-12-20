@@ -56,13 +56,18 @@ export class HomePage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly sections = computed(() => visibleSections(this.c().layout));
+  protected readonly sections = computed(() =>
+    visibleSections(this.c().layout),
+  );
   protected readonly hero = computed(() => this.c().layout.hero);
   protected readonly rail = computed(() => this.c().layout.cards === 'rail');
 
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
-  protected readonly path = (page: SitePage, id?: string) => pathOf(this.lang(), page, id);
-  protected readonly link = (page: SitePage, id?: string) => linkOf(pathOf(this.lang(), page, id));
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
+  protected readonly path = (page: SitePage, id?: string) =>
+    pathOf(this.lang(), page, id);
+  protected readonly link = (page: SitePage, id?: string) =>
+    linkOf(pathOf(this.lang(), page, id));
 
   protected readonly activities = computed(() =>
     shownActivities(this.c()).map((a) => ({
@@ -70,7 +75,9 @@ export class HomePage {
       chips: activityChips(a, this.lang(), this.store.site().prices),
     })),
   );
-  protected readonly offers = computed(() => this.c().offers.filter((o) => o.visible));
+  protected readonly offers = computed(() =>
+    this.c().offers.filter((o) => o.visible),
+  );
   protected readonly art = offerArt;
 
   protected readonly nights = computed(() =>
@@ -81,7 +88,9 @@ export class HomePage {
   );
 
   protected readonly directions = computed(() => directionsOf(this.c()));
-  protected readonly whatsapp = computed(() => this.c().contact.whatsapp.replace(/\D/g, ''));
+  protected readonly whatsapp = computed(() =>
+    this.c().contact.whatsapp.replace(/\D/g, ''),
+  );
   protected readonly phoneHref = computed(
     () => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`,
   );
@@ -98,7 +107,9 @@ export class HomePage {
         brand: c.brandName,
         title: text(c.seo.title, lang) || `${c.brandName} · ${tagline}`,
         fullTitle: true,
-        description: describe(text(c.seo.description, lang) || text(c.texts.heroSubtitle, lang)),
+        description: describe(
+          text(c.seo.description, lang) || text(c.texts.heroSubtitle, lang),
+        ),
         keywords: keywordsOf(c, lang),
         image: c.seo.shareImage || c.heroImage?.url || null,
         jsonLd: [

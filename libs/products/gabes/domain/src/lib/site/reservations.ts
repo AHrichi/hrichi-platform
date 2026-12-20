@@ -8,12 +8,7 @@ import type { Lang } from '../models';
  * (feature 31 decided later).
  */
 export type VisitKind =
-  | 'family'
-  | 'friends'
-  | 'team-building'
-  | 'birthday'
-  | 'school'
-  | 'other';
+  'family' | 'friends' | 'team-building' | 'birthday' | 'school' | 'other';
 
 export const VISIT_KINDS: readonly VisitKind[] = [
   'family',

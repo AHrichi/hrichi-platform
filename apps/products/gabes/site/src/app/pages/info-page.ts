@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   breadcrumbJsonLd,
@@ -44,7 +51,12 @@ import { describe, directionsOf, IN_GABES, keywordsOf } from './page-kit';
               <h3>{{ g.title }}</h3>
               <ul class="prices">
                 @for (p of g.prices; track $index) {
-                  <li><span>{{ p.name }}</span><strong><bdi>{{ p.amount }}</bdi></strong></li>
+                  <li>
+                    <span>{{ p.name }}</span
+                    ><strong
+                      ><bdi>{{ p.amount }}</bdi></strong
+                    >
+                  </li>
                 }
               </ul>
             }
@@ -64,12 +76,22 @@ import { describe, directionsOf, IN_GABES, keywordsOf } from './page-kit';
             <address><gs-icon name="pin" /> {{ address }}</address>
           }
           <div class="cta">
-            <a class="btn" [href]="directions()" target="_blank" rel="noopener"><gs-icon name="pin" /> {{ ui().common.directions }}</a>
+            <a class="btn" [href]="directions()" target="_blank" rel="noopener"
+              ><gs-icon name="pin" /> {{ ui().common.directions }}</a
+            >
             @if (whatsapp()) {
-              <a class="btn wa" [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener"><gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}</a>
+              <a
+                class="btn wa"
+                [href]="'https://wa.me/' + whatsapp()"
+                target="_blank"
+                rel="noopener"
+                ><gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}</a
+              >
             }
             @if (c().contact.phone) {
-              <a class="btn ghost" [href]="phoneHref()"><gs-icon name="phone" /> <bdi>{{ c().contact.phone }}</bdi></a>
+              <a class="btn ghost" [href]="phoneHref()"
+                ><gs-icon name="phone" /> <bdi>{{ c().contact.phone }}</bdi></a
+              >
             }
           </div>
         </div>
@@ -83,19 +105,61 @@ import { describe, directionsOf, IN_GABES, keywordsOf } from './page-kit';
     </section>
   `,
   styles: `
-    .first { padding-block-start: 2rem; }
-    h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.35rem; margin: 0 0 1rem; }
-    h2 gs-icon { color: var(--accent); }
-    h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; color: rgb(36 21 44 / 70%); }
-    .prices { list-style: none; padding: 0; margin: 0 0 1rem; }
-    .prices li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem;
-      border-block-end: 1px dashed rgb(36 21 44 / 15%); }
-    .muted { color: rgb(36 21 44 / 65%); }
-    .card .btn { margin-block-start: 1rem; }
-    .where { background: #fff; }
-    address { display: flex; gap: .5rem; font-style: normal; font-size: 1.1rem; margin-block-end: 1.25rem; }
-    address gs-icon { color: var(--accent); flex: none; }
-    .cta { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .first {
+      padding-block-start: 2rem;
+    }
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.35rem;
+      margin: 0 0 1rem;
+    }
+    h2 gs-icon {
+      color: var(--accent);
+    }
+    h3 {
+      font-size: 1rem;
+      margin: 1.1rem 0 0.4rem;
+      color: rgb(36 21 44 / 70%);
+    }
+    .prices {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1rem;
+    }
+    .prices li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.5rem;
+      border-block-end: 1px dashed rgb(36 21 44 / 15%);
+    }
+    .muted {
+      color: rgb(36 21 44 / 65%);
+    }
+    .card .btn {
+      margin-block-start: 1rem;
+    }
+    .where {
+      background: #fff;
+    }
+    address {
+      display: flex;
+      gap: 0.5rem;
+      font-style: normal;
+      font-size: 1.1rem;
+      margin-block-end: 1.25rem;
+    }
+    address gs-icon {
+      color: var(--accent);
+      flex: none;
+    }
+    .cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
   `,
 })
 export class InfoPage {
@@ -106,10 +170,13 @@ export class InfoPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
   protected readonly bookPath = computed(() => pathOf(this.lang(), 'book'));
   protected readonly directions = computed(() => directionsOf(this.c()));
-  protected readonly whatsapp = computed(() => this.c().contact.whatsapp.replace(/\D/g, ''));
+  protected readonly whatsapp = computed(() =>
+    this.c().contact.whatsapp.replace(/\D/g, ''),
+  );
   protected readonly phoneHref = computed(
     () => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`,
   );
@@ -123,12 +190,20 @@ export class InfoPage {
         .activities.filter((a) => a.activityId)
         .map((a) => [a.activityId as string, text(a.name, lang)]),
     );
-    const out = new Map<string, { title: string; prices: { name: string; amount: string }[] }>();
+    const out = new Map<
+      string,
+      { title: string; prices: { name: string; amount: string }[] }
+    >();
     for (const p of prices) {
       const title =
-        p.activityId === null ? this.ui().hours.wholePark : (named.get(p.activityId) ?? '');
+        p.activityId === null
+          ? this.ui().hours.wholePark
+          : (named.get(p.activityId) ?? '');
       const g = out.get(title) ?? { title, prices: [] };
-      g.prices.push({ name: text(p.name, lang), amount: formatDinars(p.amountMillimes, lang) });
+      g.prices.push({
+        name: text(p.name, lang),
+        amount: formatDinars(p.amountMillimes, lang),
+      });
       out.set(title, g);
     }
     return [...out.values()];

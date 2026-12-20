@@ -59,7 +59,9 @@ export const SITE_API = new InjectionToken<SiteApi>('SITE_API');
 export function siteApiFor(
   supabase: { readonly url: string; readonly anonKey: string } | null,
 ): SiteApi {
-  return supabase ? new LiveSiteApi(supabase.url, supabase.anonKey) : new DemoSiteApi();
+  return supabase
+    ? new LiveSiteApi(supabase.url, supabase.anonKey)
+    : new DemoSiteApi();
 }
 
 /** The server's refusal, from the message its functions raise. */

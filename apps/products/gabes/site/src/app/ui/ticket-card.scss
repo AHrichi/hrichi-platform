@@ -6,7 +6,7 @@
 
 .ticket {
   display: grid;
-  
+
   overflow: hidden;
   border-radius: 22px;
   background: #fff;
@@ -34,7 +34,11 @@
   padding: 1.75rem;
   color: #fff;
   background:
-    radial-gradient(80% 90% at 100% 0%, color-mix(in oklab, var(--glow) 50%, transparent), transparent 60%),
+    radial-gradient(
+      80% 90% at 100% 0%,
+      color-mix(in oklab, var(--glow) 50%, transparent),
+      transparent 60%
+    ),
     linear-gradient(160deg, var(--sky-0, #2b1d3a), var(--night));
 }
 

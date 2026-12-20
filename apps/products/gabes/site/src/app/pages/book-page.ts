@@ -75,7 +75,8 @@ export class BookPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
   protected readonly kinds = VISIT_KINDS;
   protected readonly slots = DAY_SLOTS;
   protected readonly kindArt = KIND_ART;
@@ -97,7 +98,9 @@ export class BookPage {
 
   protected readonly activities = computed(() => shownActivities(this.c()));
   protected readonly today = computed(() => this.store.today());
-  protected readonly lastDay = computed(() => addDays(this.today(), MAX_DAYS_AHEAD));
+  protected readonly lastDay = computed(() =>
+    addDays(this.today(), MAX_DAYS_AHEAD),
+  );
 
   protected readonly draft = computed<ReservationDraft>(() => ({
     kind: this.kind(),
@@ -110,8 +113,12 @@ export class BookPage {
     note: this.note(),
     consent: this.consent(),
   }));
-  protected readonly problems = computed(() => reservationProblems(this.draft(), this.today()));
-  protected readonly shown = computed(() => (this.tried() ? this.problems() : []));
+  protected readonly problems = computed(() =>
+    reservationProblems(this.draft(), this.today()),
+  );
+  protected readonly shown = computed(() =>
+    this.tried() ? this.problems() : [],
+  );
   protected readonly has = (p: string) => this.shown().includes(p as never);
 
   /** The request in one line, for WhatsApp. */
@@ -134,7 +141,10 @@ export class BookPage {
       .join(' · ');
   });
   protected readonly whatsapp = computed(() =>
-    whatsAppLink(this.c().contact.whatsapp, this.ui().book.whatsappMessage(this.summary())),
+    whatsAppLink(
+      this.c().contact.whatsapp,
+      this.ui().book.whatsappMessage(this.summary()),
+    ),
   );
 
   protected readonly trail = computed(() => [
@@ -148,10 +158,15 @@ export class BookPage {
       const a = this.a();
       const k = this.k();
       untracked(() => {
-        if (a && this.activities().some((x) => x.slug === a) && !this.chosen().includes(a)) {
+        if (
+          a &&
+          this.activities().some((x) => x.slug === a) &&
+          !this.chosen().includes(a)
+        ) {
           this.chosen.update((list) => [...list, a]);
         }
-        if (k && (VISIT_KINDS as readonly string[]).includes(k)) this.kind.set(k as VisitKind);
+        if (k && (VISIT_KINDS as readonly string[]).includes(k))
+          this.kind.set(k as VisitKind);
       });
     });
     effect(() => {
@@ -185,17 +200,21 @@ export class BookPage {
     if (this.problems().length || this.sending()) {
       // Take the visitor to the first thing to fix.
       queueMicrotask(() =>
-        document.querySelector<HTMLElement>('[aria-invalid="true"], .problem')?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        }),
+        document
+          .querySelector<HTMLElement>('[aria-invalid="true"], .problem')
+          ?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          }),
       );
       return;
     }
     this.sending.set(true);
     this.error.set(null);
     try {
-      const ref = await this.api.requestReservation(reservationInput(this.draft(), this.lang()));
+      const ref = await this.api.requestReservation(
+        reservationInput(this.draft(), this.lang()),
+      );
       this.sentRef.set(ref);
       queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
     } catch (e) {

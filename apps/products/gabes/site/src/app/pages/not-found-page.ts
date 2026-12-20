@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import type { Lang } from '@ah/products/gabes/domain/site';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';

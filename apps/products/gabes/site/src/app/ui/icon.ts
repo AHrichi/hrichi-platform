@@ -43,20 +43,51 @@ const PATHS: Readonly<Record<IconName, string>> = {
 };
 
 /** Filled shapes; the rest are drawn as lines. */
-const FILLED = new Set<IconName>(['whatsapp', 'phone', 'pin', 'instagram', 'facebook', 'tiktok']);
+const FILLED = new Set<IconName>([
+  'whatsapp',
+  'phone',
+  'pin',
+  'instagram',
+  'facebook',
+  'tiktok',
+]);
 
 @Component({
   selector: 'gs-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `:host { display: inline-flex; inline-size: 1.25em; block-size: 1.25em; flex: none; }
-    svg { inline-size: 100%; block-size: 100%; }
-    :host-context([dir='rtl']) .flip { transform: scaleX(-1); }`,
+  styles: `
+    :host {
+      display: inline-flex;
+      inline-size: 1.25em;
+      block-size: 1.25em;
+      flex: none;
+    }
+    svg {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    :host-context([dir='rtl']) .flip {
+      transform: scaleX(-1);
+    }
+  `,
   template: `
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" [class.flip]="name() === 'back'">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      [class.flip]="name() === 'back'"
+    >
       @if (filled()) {
         <path [attr.d]="d()" fill="currentColor" fill-rule="evenodd" />
       } @else {
-        <path [attr.d]="d()" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          [attr.d]="d()"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       }
     </svg>
   `,

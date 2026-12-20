@@ -280,7 +280,8 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     for (const lang of LANGS) {
       const v = l?.[lang]?.trim() ?? '';
       if (!v) out.push({ kind: 'missing-text', at: `${at}.${lang}` });
-      else if (v.length > max) out.push({ kind: 'too-long', at: `${at}.${lang}` });
+      else if (v.length > max)
+        out.push({ kind: 'too-long', at: `${at}.${lang}` });
     }
   };
   const may = (l: Localized, at: string, max: number) => {
@@ -334,7 +335,11 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     'bookIntro',
     'banner',
   ] as const) {
-    may(t[k], `texts.${k}`, k === 'tagline' || k === 'banner' ? MAX_LINE : MAX_SHORT * 2);
+    may(
+      t[k],
+      `texts.${k}`,
+      k === 'tagline' || k === 'banner' ? MAX_LINE : MAX_SHORT * 2,
+    );
   }
   image(c.heroImage, 'heroImage');
 
@@ -352,7 +357,8 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     if (items.length > max) out.push({ kind: 'too-many', at });
     const seen = new Set<string>();
     items.forEach((it, i) => {
-      if (!isSlug(it.slug)) out.push({ kind: 'bad-slug', at: `${at}.${i}.slug` });
+      if (!isSlug(it.slug))
+        out.push({ kind: 'bad-slug', at: `${at}.${i}.slug` });
       else if (seen.has(it.slug)) {
         out.push({ kind: 'duplicate-slug', at: `${at}.${i}.slug` });
       }
@@ -389,7 +395,8 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     }
   });
 
-  if (c.gallery.length > MAX_GALLERY) out.push({ kind: 'too-many', at: 'gallery' });
+  if (c.gallery.length > MAX_GALLERY)
+    out.push({ kind: 'too-many', at: 'gallery' });
   c.gallery.forEach((g, i) => image(g, `gallery.${i}`));
   if (c.faq.length > MAX_FAQ) out.push({ kind: 'too-many', at: 'faq' });
   c.faq.forEach((f, i) => {
@@ -427,12 +434,14 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     out.push({ kind: 'bad-image', at: 'seo.shareImage' });
   }
 
-  if (!isSeasonId(c.theme.fixed)) out.push({ kind: 'bad-season', at: 'theme.fixed' });
+  if (!isSeasonId(c.theme.fixed))
+    out.push({ kind: 'bad-season', at: 'theme.fixed' });
   if (c.theme.windows.length > MAX_SEASON_WINDOWS) {
     out.push({ kind: 'too-many', at: 'theme.windows' });
   }
   c.theme.windows.forEach((w, i) => {
-    if (seasonWindowProblem(w)) out.push({ kind: 'bad-season', at: `theme.windows.${i}` });
+    if (seasonWindowProblem(w))
+      out.push({ kind: 'bad-season', at: `theme.windows.${i}` });
   });
   for (const [season, url] of Object.entries(c.theme.heroImages)) {
     if (url && !isImageUrl(url)) {
@@ -440,7 +449,8 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     }
   }
 
-  if (planProblems(c.cinema).length) out.push({ kind: 'bad-cinema', at: 'cinema' });
+  if (planProblems(c.cinema).length)
+    out.push({ kind: 'bad-cinema', at: 'cinema' });
   return out;
 }
 
@@ -480,13 +490,11 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
 
   const theme = isObject(raw['theme']) ? raw['theme'] : {};
   const windows = Array.isArray(theme['windows'])
-    ? theme['windows']
-        .filter(isObject)
-        .map((w) => ({
-          season: isSeasonId(w['season']) ? w['season'] : ('none' as SeasonId),
-          from: str(w['from'], ''),
-          to: str(w['to'], ''),
-        }))
+    ? theme['windows'].filter(isObject).map((w) => ({
+        season: isSeasonId(w['season']) ? w['season'] : ('none' as SeasonId),
+        from: str(w['from'], ''),
+        to: str(w['to'], ''),
+      }))
     : base.theme.windows;
   const greetings: Partial<Record<SeasonId, Localized>> = {};
   if (isObject(theme['greetings'])) {
@@ -504,8 +512,7 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
   const activities = Array.isArray(raw['activities'])
     ? raw['activities'].filter(isObject).map((a): SiteActivity => {
         const d =
-          base.activities.find((b) => b.slug === a['slug']) ??
-          BLANK_ACTIVITY;
+          base.activities.find((b) => b.slug === a['slug']) ?? BLANK_ACTIVITY;
         return {
           slug: str(a['slug'], d.slug),
           kind: (SITE_ACTIVITY_KINDS as readonly unknown[]).includes(a['kind'])
@@ -520,8 +527,10 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
           body: loc(a['body'], d.body),
           image: 'image' in a ? img(a['image']) : d.image,
           minAge: 'minAge' in a ? num(a['minAge']) : d.minAge,
-          minHeightCm: 'minHeightCm' in a ? num(a['minHeightCm']) : d.minHeightCm,
-          durationMin: 'durationMin' in a ? num(a['durationMin']) : d.durationMin,
+          minHeightCm:
+            'minHeightCm' in a ? num(a['minHeightCm']) : d.minHeightCm,
+          durationMin:
+            'durationMin' in a ? num(a['durationMin']) : d.durationMin,
           keywords: loc(a['keywords'], d.keywords),
           visible: bool(a['visible'], true),
           featured: bool(a['featured'], false),
@@ -554,11 +563,20 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
     brandName: str(raw['brandName'], base.brandName),
     logoUrl: str(raw['logoUrl'], base.logoUrl),
     theme: {
-      mode: theme['mode'] === 'fixed' ? 'fixed' : theme['mode'] === 'auto' ? 'auto' : base.theme.mode,
+      mode:
+        theme['mode'] === 'fixed'
+          ? 'fixed'
+          : theme['mode'] === 'auto'
+            ? 'auto'
+            : base.theme.mode,
       fixed: isSeasonId(theme['fixed']) ? theme['fixed'] : base.theme.fixed,
       windows,
-      greetings: isObject(theme['greetings']) ? greetings : base.theme.greetings,
-      heroImages: isObject(theme['heroImages']) ? heroImages : base.theme.heroImages,
+      greetings: isObject(theme['greetings'])
+        ? greetings
+        : base.theme.greetings,
+      heroImages: isObject(theme['heroImages'])
+        ? heroImages
+        : base.theme.heroImages,
     },
     layout: {
       sections,
@@ -645,7 +663,9 @@ export function readPlan(raw: unknown, base: SeatingPlan): SeatingPlan {
       fr: str(isObject(z['blurb']) ? z['blurb']['fr'] : '', ''),
       en: str(isObject(z['blurb']) ? z['blurb']['en'] : '', ''),
     },
-    kind: ZONE_KINDS.includes(z['kind'] as ZoneKind) ? (z['kind'] as ZoneKind) : 'chair',
+    kind: ZONE_KINDS.includes(z['kind'] as ZoneKind)
+      ? (z['kind'] as ZoneKind)
+      : 'chair',
     priceMillimes:
       typeof z['priceMillimes'] === 'number' ? z['priceMillimes'] : null,
     rows: typeof z['rows'] === 'number' ? z['rows'] : 1,
@@ -710,5 +730,8 @@ export function visibleSections(layout: SiteLayout): SectionId[] {
 /** The activities shown, featured first, in the owner's order otherwise. */
 export function shownActivities(c: SiteContent): SiteActivity[] {
   const shown = c.activities.filter((a) => a.visible);
-  return [...shown.filter((a) => a.featured), ...shown.filter((a) => !a.featured)];
+  return [
+    ...shown.filter((a) => a.featured),
+    ...shown.filter((a) => !a.featured),
+  ];
 }

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   breadcrumbJsonLd,
@@ -13,7 +20,13 @@ import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
 import { PageMetaService } from '../seo/page-meta';
 import { PageHead } from '../ui/page-head';
-import { describe, IN_GABES, keywordsOf, linkOf, screeningWhen } from './page-kit';
+import {
+  describe,
+  IN_GABES,
+  keywordsOf,
+  linkOf,
+  screeningWhen,
+} from './page-kit';
 
 /** The open-air cinema: the coming nights and the places to sit. */
 @Component({
@@ -41,13 +54,23 @@ import { describe, IN_GABES, keywordsOf, linkOf, screeningWhen } from './page-ki
             <li class="night">
               <div class="poster" [class.blank]="!n.s.posterUrl">
                 @if (n.s.posterUrl) {
-                  <img [src]="n.s.posterUrl" [alt]="n.s.title" loading="lazy" width="400" height="600" />
+                  <img
+                    [src]="n.s.posterUrl"
+                    [alt]="n.s.title"
+                    loading="lazy"
+                    width="400"
+                    height="600"
+                  />
                 } @else {
                   <span aria-hidden="true">{{ n.s.title.charAt(0) }}</span>
                 }
               </div>
               <div class="info">
-                <p class="when"><time [attr.datetime]="n.s.startsAt">{{ n.when.day }} · <bdi>{{ n.when.time }}</bdi></time></p>
+                <p class="when">
+                  <time [attr.datetime]="n.s.startsAt"
+                    >{{ n.when.day }} · <bdi>{{ n.when.time }}</bdi></time
+                  >
+                </p>
                 <h3>{{ n.s.title }}</h3>
                 @if (t(n.s.synopsis); as syn) {
                   <p class="syn">{{ syn }}</p>
@@ -58,9 +81,16 @@ import { describe, IN_GABES, keywordsOf, linkOf, screeningWhen } from './page-ki
                   } @else if (n.s.capacityLeft <= 0) {
                     <span class="chip out">{{ ui().cinema.soldOut }}</span>
                   } @else {
-                    <a class="btn" [routerLink]="n.link.path" [queryParams]="n.link.query">{{ ui().cinema.pickSeats }}</a>
+                    <a
+                      class="btn"
+                      [routerLink]="n.link.path"
+                      [queryParams]="n.link.query"
+                      >{{ ui().cinema.pickSeats }}</a
+                    >
                     @if (n.s.capacityLeft <= 20) {
-                      <span class="left">{{ ui().cinema.left(n.s.capacityLeft) }}</span>
+                      <span class="left">{{
+                        ui().cinema.left(n.s.capacityLeft)
+                      }}</span>
                     }
                   }
                 </div>
@@ -81,7 +111,11 @@ import { describe, IN_GABES, keywordsOf, linkOf, screeningWhen } from './page-ki
         <ul class="zones">
           @for (z of zones(); track z.id) {
             <li class="zone" [style.--zone]="z.color">
-              <span class="zone-kind" [attr.data-kind]="z.kind" aria-hidden="true"></span>
+              <span
+                class="zone-kind"
+                [attr.data-kind]="z.kind"
+                aria-hidden="true"
+              ></span>
               <h3>{{ t(z.name) }}</h3>
               <p>{{ t(z.blurb) }}</p>
               <p class="price">
@@ -109,7 +143,8 @@ export class CinemaPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
 
   protected readonly nights = computed(() =>
     this.store.site().screenings.map((s) => ({
@@ -121,7 +156,10 @@ export class CinemaPage {
   protected readonly zones = computed(() =>
     this.c().cinema.zones.map((z) => ({
       ...z,
-      price: z.priceMillimes === null ? null : formatDinars(z.priceMillimes, this.lang()),
+      price:
+        z.priceMillimes === null
+          ? null
+          : formatDinars(z.priceMillimes, this.lang()),
     })),
   );
   protected readonly trail = computed(() => [

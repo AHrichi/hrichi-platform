@@ -93,7 +93,11 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
   'eid-al-adha': {
     id: 'eid-al-adha',
     name: L('عيد الأضحى', 'Aïd el-Kebir', 'Eid al-Adha'),
-    greeting: L('عيد أضحى مبارك', 'Aïd el-Kebir Mabrouk', 'Eid al-Adha Mubarak'),
+    greeting: L(
+      'عيد أضحى مبارك',
+      'Aïd el-Kebir Mabrouk',
+      'Eid al-Adha Mubarak',
+    ),
     decor: 'crescent',
     sky: ['#0f3a2e', '#2f7a52', '#e3c26b'],
     accent: '#1f6b45',
@@ -103,7 +107,11 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
   'hijri-new-year': {
     id: 'hijri-new-year',
     name: L('رأس السنة الهجرية', 'Nouvel An de l’Hégire', 'Islamic New Year'),
-    greeting: L('سنة هجرية سعيدة', 'Bonne année de l’Hégire', 'Happy Islamic New Year'),
+    greeting: L(
+      'سنة هجرية سعيدة',
+      'Bonne année de l’Hégire',
+      'Happy Islamic New Year',
+    ),
     decor: 'crescent',
     sky: ['#06263a', '#0f5e6e', '#7cc3b8'],
     accent: '#0b6a73',
@@ -123,7 +131,11 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
   independence: {
     id: 'independence',
     name: L('عيد الاستقلال', 'Fête de l’Indépendance', 'Independence Day'),
-    greeting: L('عيد استقلال سعيد', 'Bonne fête de l’Indépendance', 'Happy Independence Day'),
+    greeting: L(
+      'عيد استقلال سعيد',
+      'Bonne fête de l’Indépendance',
+      'Happy Independence Day',
+    ),
     decor: 'flag',
     sky: ['#5a0b12', '#c8102e', '#f6d2d2'],
     accent: '#b30d28',
@@ -133,7 +145,11 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
   summer: {
     id: 'summer',
     name: L('الصيف', 'Été', 'Summer'),
-    greeting: L('صيف مغامرات!', 'Un été d’aventures !', 'A summer of adventure!'),
+    greeting: L(
+      'صيف مغامرات!',
+      'Un été d’aventures !',
+      'A summer of adventure!',
+    ),
     decor: 'waves',
     sky: ['#0a4f8a', '#1f9bd1', '#ffd36b'],
     accent: '#0b6aa8',

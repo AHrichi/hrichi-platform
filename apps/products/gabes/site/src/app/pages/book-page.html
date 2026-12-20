@@ -9,7 +9,9 @@
   <div class="narrow">
     @if (sentRef(); as ref) {
       <div class="sent card pad" role="status">
-        <span class="sent-mark" aria-hidden="true"><gs-icon name="check" /></span>
+        <span class="sent-mark" aria-hidden="true"
+          ><gs-icon name="check"
+        /></span>
         <h2>{{ ui().book.sent }}</h2>
         <p>{{ ui().book.sentBody(ref) }}</p>
         @if (whatsapp(); as wa) {
@@ -26,7 +28,13 @@
           <div class="kinds">
             @for (k of kinds; track k) {
               <label class="kind" [class.on]="kind() === k">
-                <input type="radio" name="kind" [value]="k" [checked]="kind() === k" (change)="kind.set(k)" />
+                <input
+                  type="radio"
+                  name="kind"
+                  [value]="k"
+                  [checked]="kind() === k"
+                  (change)="kind.set(k)"
+                />
                 <gs-activity-art [kind]="kindArt[k]" />
                 <span>{{ ui().book.kinds[k] }}</span>
               </label>
@@ -72,7 +80,9 @@
                 [max]="lastDay()"
                 [value]="day()"
                 (input)="day.set($any($event.target).value)"
-                [attr.aria-invalid]="has('bad-day') || has('past-day') || has('too-far')"
+                [attr.aria-invalid]="
+                  has('bad-day') || has('past-day') || has('too-far')
+                "
               />
               @for (p of ['bad-day', 'past-day', 'too-far']; track p) {
                 @if (has(p)) {
@@ -83,7 +93,14 @@
             <div class="field">
               <span id="people-label">{{ ui().book.people }}</span>
               <div class="stepper" role="group" aria-labelledby="people-label">
-                <button type="button" class="round" (click)="bump(-1)" aria-label="−1">−</button>
+                <button
+                  type="button"
+                  class="round"
+                  (click)="bump(-1)"
+                  aria-label="−1"
+                >
+                  −
+                </button>
                 <input
                   class="input"
                   inputmode="numeric"
@@ -93,19 +110,38 @@
                   (input)="people.set($any($event.target).value)"
                   [attr.aria-invalid]="has('bad-people')"
                 />
-                <button type="button" class="round" (click)="bump(1)" aria-label="+1">+</button>
+                <button
+                  type="button"
+                  class="round"
+                  (click)="bump(1)"
+                  aria-label="+1"
+                >
+                  +
+                </button>
               </div>
               @if (has('bad-people')) {
-                <small class="error-text">{{ ui().book.problems['bad-people'] }}</small>
+                <small class="error-text">{{
+                  ui().book.problems['bad-people']
+                }}</small>
               }
             </div>
           </div>
           <div class="field">
             <span id="slot-label">{{ ui().book.slot }}</span>
-            <div class="segments" role="radiogroup" aria-labelledby="slot-label">
+            <div
+              class="segments"
+              role="radiogroup"
+              aria-labelledby="slot-label"
+            >
               @for (s of slots; track s) {
                 <label class="seg" [class.on]="slot() === s">
-                  <input type="radio" name="slot" [value]="s" [checked]="slot() === s" (change)="slot.set(s)" />
+                  <input
+                    type="radio"
+                    name="slot"
+                    [value]="s"
+                    [checked]="slot() === s"
+                    (change)="slot.set(s)"
+                  />
                   {{ ui().book.slots[s] }}
                 </label>
               }
@@ -129,7 +165,9 @@
                 [attr.aria-invalid]="has('missing-name')"
               />
               @if (has('missing-name')) {
-                <small class="error-text">{{ ui().book.problems['missing-name'] }}</small>
+                <small class="error-text">{{
+                  ui().book.problems['missing-name']
+                }}</small>
               }
             </label>
             <label class="field">
@@ -146,7 +184,9 @@
                 [attr.aria-invalid]="has('bad-phone')"
               />
               @if (has('bad-phone')) {
-                <small class="error-text">{{ ui().book.problems['bad-phone'] }}</small>
+                <small class="error-text">{{
+                  ui().book.problems['bad-phone']
+                }}</small>
               }
             </label>
           </div>
@@ -162,15 +202,23 @@
               (input)="note.set($any($event.target).value)"
             ></textarea>
             @if (has('too-long')) {
-              <small class="error-text">{{ ui().book.problems['too-long'] }}</small>
+              <small class="error-text">{{
+                ui().book.problems['too-long']
+              }}</small>
             }
           </label>
           <label class="check" [class.problem]="has('no-consent')">
-            <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
+            <input
+              type="checkbox"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
             <span>{{ ui().book.consent }}</span>
           </label>
           @if (has('no-consent')) {
-            <small class="error-text">{{ ui().book.problems['no-consent'] }}</small>
+            <small class="error-text">{{
+              ui().book.problems['no-consent']
+            }}</small>
           }
         </fieldset>
 
@@ -194,7 +242,9 @@
             {{ sending() ? ui().book.sending : ui().book.send }}
           </button>
           @if (whatsapp(); as wa) {
-            <a class="link-arrow" [href]="wa" target="_blank" rel="noopener">{{ ui().book.alsoWhatsapp }}</a>
+            <a class="link-arrow" [href]="wa" target="_blank" rel="noopener">{{
+              ui().book.alsoWhatsapp
+            }}</a>
           }
         </div>
       </form>

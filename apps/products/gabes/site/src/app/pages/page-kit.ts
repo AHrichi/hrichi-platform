@@ -1,4 +1,10 @@
-import type { Lang, Price, SiteActivity, SiteContent, SiteOffer } from '@ah/products/gabes/domain/site';
+import type {
+  Lang,
+  Price,
+  SiteActivity,
+  SiteContent,
+  SiteOffer,
+} from '@ah/products/gabes/domain/site';
 import { formatDinars, priceFrom, text } from '@ah/products/gabes/domain/site';
 
 import { LOCALES, UI } from '../i18n/ui-copy';
@@ -34,18 +40,28 @@ export function describe(...parts: string[]): string {
   return s.length > 160 ? `${s.slice(0, 157).trimEnd()}…` : s;
 }
 
-export function keywordsOf(c: SiteContent, lang: Lang, ...own: string[]): string {
+export function keywordsOf(
+  c: SiteContent,
+  lang: Lang,
+  ...own: string[]
+): string {
   return [...own, text(c.seo.keywords, lang)].filter(Boolean).join(', ');
 }
 
 /** A path with a query (`/fr/billet?code=X`) as routerLink wants it. */
-export function linkOf(path: string): { path: string; query: Record<string, string> } {
+export function linkOf(path: string): {
+  path: string;
+  query: Record<string, string>;
+} {
   const [p = '', q = ''] = path.split('?');
   return { path: p, query: Object.fromEntries(new URLSearchParams(q)) };
 }
 
 /** "samedi 3 juillet · 21:00", at the park's time. */
-export function screeningWhen(startsAt: string, lang: Lang): { day: string; time: string } {
+export function screeningWhen(
+  startsAt: string,
+  lang: Lang,
+): { day: string; time: string } {
   const d = new Date(startsAt);
   const locale = LOCALES[lang];
   return {
@@ -87,7 +103,9 @@ const MY_TICKETS = 'gabes-site.my-tickets';
 export function myTickets(): string[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(MY_TICKETS) ?? '[]');
-    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 10) : [];
+    return Array.isArray(raw)
+      ? raw.filter((x): x is string => typeof x === 'string').slice(0, 10)
+      : [];
   } catch {
     return [];
   }
@@ -95,7 +113,12 @@ export function myTickets(): string[] {
 
 export function rememberTicket(code: string): void {
   try {
-    localStorage.setItem(MY_TICKETS, JSON.stringify([code, ...myTickets().filter((c) => c !== code)].slice(0, 10)));
+    localStorage.setItem(
+      MY_TICKETS,
+      JSON.stringify(
+        [code, ...myTickets().filter((c) => c !== code)].slice(0, 10),
+      ),
+    );
   } catch {
     // Private mode: the ticket's address still works.
   }

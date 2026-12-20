@@ -7,7 +7,9 @@
       <div class="show">
         <h1>{{ sc.title }}</h1>
         @if (when(); as w) {
-          <p class="when"><gs-icon name="calendar" /> {{ w.day }} · <bdi>{{ w.time }}</bdi></p>
+          <p class="when">
+            <gs-icon name="calendar" /> {{ w.day }} · <bdi>{{ w.time }}</bdi>
+          </p>
         }
       </div>
       <ol class="steps" aria-hidden="true">
@@ -35,9 +37,14 @@
       <p>{{ ui().cinema.notFound }}</p>
       <a class="btn" [routerLink]="cinemaPath()">{{ ui().cinema.programme }}</a>
     </div>
-  } @else if (step() !== 'done' && (!screening()!.bookable || screening()!.capacityLeft <= 0)) {
+  } @else if (
+    step() !== 'done' &&
+    (!screening()!.bookable || screening()!.capacityLeft <= 0)
+  ) {
     <div class="wrap message">
-      <p>{{ screening()!.bookable ? ui().cinema.soldOut : ui().cinema.notOpen }}</p>
+      <p>
+        {{ screening()!.bookable ? ui().cinema.soldOut : ui().cinema.notOpen }}
+      </p>
       <a class="btn" [routerLink]="cinemaPath()">{{ ui().cinema.programme }}</a>
     </div>
   } @else {
@@ -52,7 +59,10 @@
             <strong>{{ ui().cinema.pickZone }}</strong>
             <span>{{ ui().cinema.pickZoneHint }}</span>
           </p>
-          <div class="world" [style.transform-origin]="'50% ' + (focused()?.centerY ?? 50) + '%'">
+          <div
+            class="world"
+            [style.transform-origin]="'50% ' + (focused()?.centerY ?? 50) + '%'"
+          >
             <div class="screen3d" aria-hidden="true">
               <span>{{ ui().cinema.screen }}</span>
             </div>
@@ -73,13 +83,21 @@
                   <span class="dots" aria-hidden="true">
                     @for (row of z.rows; track row.letter) {
                       @for (seat of row.seats; track seat.id) {
-                        <i [class.t]="seat.taken" [class.c]="isChosen(seat.id)"></i>
+                        <i
+                          [class.t]="seat.taken"
+                          [class.c]="isChosen(seat.id)"
+                        ></i>
                       }
                     }
                   </span>
                   <span class="tile-label">
                     <strong>{{ t(z.zone.name) }}</strong>
-                    <span>{{ ui().cinema.free(z.free) }}@if (z.price) { · {{ z.price }}}</span>
+                    <span
+                      >{{ ui().cinema.free(z.free) }}
+                      @if (z.price) {
+                        · {{ z.price }}
+                      }
+                    </span>
                   </span>
                 </button>
               }
@@ -89,12 +107,24 @@
 
         <!-- Inside one zone. -->
         @if (step() === 'zone' && focused(); as z) {
-          <div class="zone-view" [style.--zone]="z.zone.color" [attr.data-kind]="z.zone.kind">
+          <div
+            class="zone-view"
+            [style.--zone]="z.zone.color"
+            [attr.data-kind]="z.zone.kind"
+          >
             <div class="zone-head">
-              <button type="button" class="btn small ghost" (click)="backToMap()">
+              <button
+                type="button"
+                class="btn small ghost"
+                (click)="backToMap()"
+              >
                 <gs-icon name="back" /> {{ ui().cinema.backToMap }}
               </button>
-              <div class="zone-switch" role="group" [attr.aria-label]="ui().cinema.pickZone">
+              <div
+                class="zone-switch"
+                role="group"
+                [attr.aria-label]="ui().cinema.pickZone"
+              >
                 @for (o of zones(); track o.zone.id) {
                   <button
                     type="button"
@@ -113,7 +143,9 @@
               <h2>{{ t(z.zone.name) }}</h2>
               <p>{{ t(z.zone.blurb) }}</p>
               <p class="zone-price">
-                <span class="kind">{{ ui().cinema.zoneKinds[z.zone.kind] }}</span>
+                <span class="kind">{{
+                  ui().cinema.zoneKinds[z.zone.kind]
+                }}</span>
                 @if (z.price) {
                   <strong>{{ ui().cinema.perSeat(z.price) }}</strong>
                   @if (z.zone.seatsPer > 1) {
@@ -125,7 +157,9 @@
               </p>
             </div>
 
-            <div class="screen-bar" aria-hidden="true"><span>{{ ui().cinema.screen }}</span></div>
+            <div class="screen-bar" aria-hidden="true">
+              <span>{{ ui().cinema.screen }}</span>
+            </div>
 
             <div class="grid-scroll">
               <div
@@ -138,7 +172,9 @@
               >
                 @for (row of z.rows; track row.letter; let r = $index) {
                   <div class="seat-row">
-                    <span class="row-letter" aria-hidden="true">{{ row.letter }}</span>
+                    <span class="row-letter" aria-hidden="true">{{
+                      row.letter
+                    }}</span>
                     @for (seat of row.seats; track seat.id; let n = $index) {
                       <button
                         type="button"
@@ -163,15 +199,23 @@
 
             <ul class="legend">
               <li><i class="seat-mini"></i> {{ ui().cinema.legend.free }}</li>
-              <li><i class="seat-mini taken"></i> {{ ui().cinema.legend.taken }}</li>
-              <li><i class="seat-mini chosen"></i> {{ ui().cinema.legend.chosen }}</li>
+              <li>
+                <i class="seat-mini taken"></i> {{ ui().cinema.legend.taken }}
+              </li>
+              <li>
+                <i class="seat-mini chosen"></i> {{ ui().cinema.legend.chosen }}
+              </li>
             </ul>
           </div>
         }
       </div>
 
       @if (step() === 'zone') {
-        <div class="summary" role="region" [attr.aria-label]="ui().cinema.yourSeats">
+        <div
+          class="summary"
+          role="region"
+          [attr.aria-label]="ui().cinema.yourSeats"
+        >
           <div class="wrap summary-in">
             <div class="picked">
               <strong>{{ ui().cinema.yourSeats }}</strong>
@@ -179,7 +223,11 @@
                 <ul class="picked-list">
                   @for (x of chosen(); track x.id) {
                     <li>
-                      <button type="button" class="pchip" (click)="toggle(x.id)">
+                      <button
+                        type="button"
+                        class="pchip"
+                        (click)="toggle(x.id)"
+                      >
                         {{ x.label }} <span aria-hidden="true">×</span>
                       </button>
                     </li>
@@ -189,7 +237,9 @@
                 <span class="muted">{{ ui().cinema.none }}</span>
               }
               @if (selection().length && problem(); as p) {
-                <p class="error-text" role="alert">{{ ui().cinema.problems[p] }}</p>
+                <p class="error-text" role="alert">
+                  {{ ui().cinema.problems[p] }}
+                </p>
               }
               @if (error(); as e) {
                 <p class="error-text" role="alert">{{ ui().errors[e] }}</p>
@@ -198,9 +248,16 @@
             <div class="sum-total">
               @if (selection().length) {
                 <span>{{ ui().cinema.people(people()) }}</span>
-                <strong><bdi>{{ totalText() }}</bdi></strong>
+                <strong
+                  ><bdi>{{ totalText() }}</bdi></strong
+                >
               }
-              <button type="button" class="btn" [disabled]="!!problem()" (click)="toDetails()">
+              <button
+                type="button"
+                class="btn"
+                [disabled]="!!problem()"
+                (click)="toDetails()"
+              >
                 {{ ui().cinema.continue }}
               </button>
             </div>
@@ -220,13 +277,23 @@
           </ul>
           <p class="recap-total">
             <span>{{ ui().cinema.people(people()) }}</span>
-            <strong><bdi>{{ totalText() }}</bdi></strong>
+            <strong
+              ><bdi>{{ totalText() }}</bdi></strong
+            >
           </p>
-          <button type="button" class="btn small ghost" (click)="step.set('zone')">
+          <button
+            type="button"
+            class="btn small ghost"
+            (click)="step.set('zone')"
+          >
             <gs-icon name="back" /> {{ ui().common.back }}
           </button>
         </aside>
-        <form class="card pad form" (submit)="$event.preventDefault(); book()" novalidate>
+        <form
+          class="card pad form"
+          (submit)="$event.preventDefault(); book()"
+          novalidate
+        >
           <label class="field">
             <span>{{ ui().cinema.yourName }}</span>
             <input
@@ -236,10 +303,14 @@
               maxlength="80"
               [value]="name()"
               (input)="name.set($any($event.target).value)"
-              [attr.aria-invalid]="tried() && detailsProblems().includes('name')"
+              [attr.aria-invalid]="
+                tried() && detailsProblems().includes('name')
+              "
             />
             @if (tried() && detailsProblems().includes('name')) {
-              <small class="error-text">{{ ui().book.problems['missing-name'] }}</small>
+              <small class="error-text">{{
+                ui().book.problems['missing-name']
+              }}</small>
             }
           </label>
           <label class="field">
@@ -253,25 +324,36 @@
               dir="ltr"
               [value]="phone()"
               (input)="phone.set($any($event.target).value)"
-              [attr.aria-invalid]="tried() && detailsProblems().includes('phone')"
+              [attr.aria-invalid]="
+                tried() && detailsProblems().includes('phone')
+              "
             />
             <small>{{ ui().cinema.phoneHint }}</small>
             @if (tried() && detailsProblems().includes('phone')) {
-              <small class="error-text">{{ ui().book.problems['bad-phone'] }}</small>
+              <small class="error-text">{{
+                ui().book.problems['bad-phone']
+              }}</small>
             }
           </label>
           <label class="check">
-            <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
+            <input
+              type="checkbox"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
             <span>{{ ui().cinema.consent }}</span>
           </label>
           @if (tried() && detailsProblems().includes('consent')) {
-            <small class="error-text">{{ ui().book.problems['no-consent'] }}</small>
+            <small class="error-text">{{
+              ui().book.problems['no-consent']
+            }}</small>
           }
           @if (error(); as e) {
             <p class="error-text" role="alert">{{ ui().errors[e] }}</p>
           }
           <button type="submit" class="btn big" [disabled]="sending()">
-            <gs-icon name="ticket" /> {{ sending() ? ui().cinema.booking : ui().cinema.getTicket }}
+            <gs-icon name="ticket" />
+            {{ sending() ? ui().cinema.booking : ui().cinema.getTicket }}
           </button>
         </form>
       </div>
@@ -285,7 +367,9 @@
           [title]="screening()!.title"
           [when]="when() ? when()!.day + ' · ' + when()!.time : ''"
           [seats]="seatLabels()"
-          [total]="b.totalMillimes === null ? ui().common.payOnSite : totalText()"
+          [total]="
+            b.totalMillimes === null ? ui().common.payOnSite : totalText()
+          "
           [people]="b.people"
           [name]="name().trim()"
           [code]="b.code"
@@ -294,10 +378,16 @@
         <p class="save">{{ ui().ticket.saveHint }}</p>
         <div class="done-cta no-print">
           @if (ticketLink(); as l) {
-            <a class="btn" [routerLink]="l.path" [queryParams]="l.query"><gs-icon name="ticket" /> {{ ui().ticket.title }}</a>
+            <a class="btn" [routerLink]="l.path" [queryParams]="l.query"
+              ><gs-icon name="ticket" /> {{ ui().ticket.title }}</a
+            >
           }
-          <a class="btn wa" [href]="shareLink()" target="_blank" rel="noopener"><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a>
-          <button type="button" class="btn ghost" (click)="print()">{{ ui().ticket.print }}</button>
+          <a class="btn wa" [href]="shareLink()" target="_blank" rel="noopener"
+            ><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a
+          >
+          <button type="button" class="btn ghost" (click)="print()">
+            {{ ui().ticket.print }}
+          </button>
         </div>
       </div>
     }

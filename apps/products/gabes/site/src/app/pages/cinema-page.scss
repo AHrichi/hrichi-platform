@@ -61,7 +61,11 @@
   font-weight: 900;
   color: #fff;
   background:
-    radial-gradient(80% 60% at 50% 20%, color-mix(in oklab, var(--glow) 70%, transparent), transparent),
+    radial-gradient(
+      80% 60% at 50% 20%,
+      color-mix(in oklab, var(--glow) 70%, transparent),
+      transparent
+    ),
     linear-gradient(180deg, #2b1d3a, #120a22);
 }
 

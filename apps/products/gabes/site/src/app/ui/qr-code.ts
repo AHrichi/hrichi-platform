@@ -36,13 +36,24 @@ export function qrPath(text: string): { size: number; d: string } {
       [attr.viewBox]="'0 0 ' + path().size + ' ' + path().size"
       shape-rendering="crispEdges"
     >
-      <rect [attr.width]="path().size" [attr.height]="path().size" fill="#fff" />
+      <rect
+        [attr.width]="path().size"
+        [attr.height]="path().size"
+        fill="#fff"
+      />
       <path [attr.d]="path().d" fill="#111" />
     </svg>
   `,
   styles: `
-    :host { display: block; }
-    svg { display: block; inline-size: 100%; block-size: auto; border-radius: 12px; }
+    :host {
+      display: block;
+    }
+    svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      border-radius: 12px;
+    }
   `,
 })
 export class QrCode {

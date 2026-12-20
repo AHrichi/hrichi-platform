@@ -47,13 +47,17 @@ export class SiteStore {
    * then the real day, so a season that started since the build shows.
    */
   readonly today = signal(
-    (this.browser && inject(DOCUMENT).documentElement.getAttribute('data-day')) || parkToday(),
+    (this.browser &&
+      inject(DOCUMENT).documentElement.getAttribute('data-day')) ||
+      parkToday(),
   );
   /** True once the browser has heard from the server (or given up). */
   readonly live = signal(false);
 
   readonly content = computed(() => this.site().content);
-  readonly season = computed(() => activeSeason(this.content().theme, this.today()));
+  readonly season = computed(() =>
+    activeSeason(this.content().theme, this.today()),
+  );
   readonly look = computed(() => SEASONS[this.season()]);
   readonly greeting = computed(() =>
     seasonGreeting(this.content().theme, this.season(), this.lang()),
@@ -61,7 +65,10 @@ export class SiteStore {
   readonly heroImage = computed(() => {
     const own = this.content().theme.heroImages[this.season()];
     return own
-      ? { url: own, alt: this.content().heroImage?.alt ?? { ar: '', fr: '', en: '' } }
+      ? {
+          url: own,
+          alt: this.content().heroImage?.alt ?? { ar: '', fr: '', en: '' },
+        }
       : this.content().heroImage;
   });
 
@@ -74,7 +81,13 @@ export class SiteStore {
         // Nothing published yet: keep the built-in content, take the nights.
         this.site.set(
           fresh.version === 0
-            ? { ...this.site(), screenings: fresh.screenings, week: fresh.week, prices: fresh.prices, exceptions: fresh.exceptions }
+            ? {
+                ...this.site(),
+                screenings: fresh.screenings,
+                week: fresh.week,
+                prices: fresh.prices,
+                exceptions: fresh.exceptions,
+              }
             : fresh,
         );
       }

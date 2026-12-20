@@ -32,7 +32,12 @@ import {
   text,
   zoneFree,
 } from '@ah/products/gabes/domain/site';
-import { type Booked, SITE_API, SiteError, type SiteErrorKind } from '../data/site-api';
+import {
+  type Booked,
+  SITE_API,
+  SiteError,
+  type SiteErrorKind,
+} from '../data/site-api';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
 import { PageMetaService } from '../seo/page-meta';
@@ -96,7 +101,8 @@ export class SeatsPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
   protected readonly cinemaPath = computed(() => pathOf(this.lang(), 'cinema'));
   protected readonly max = MAX_SEATS_PER_BOOKING;
 
@@ -115,7 +121,8 @@ export class SeatsPage {
     const zs = this.plan().zones;
     const taken = this.taken();
     const gap = 1.2;
-    const total = zs.reduce((s, z) => s + z.rows, 0) + gap * Math.max(0, zs.length - 1);
+    const total =
+      zs.reduce((s, z) => s + z.rows, 0) + gap * Math.max(0, zs.length - 1);
     let at = 0;
     return zs.map((zone) => {
       const centerY = ((at + zone.rows / 2) / total) * 100;
@@ -124,7 +131,10 @@ export class SeatsPage {
       return {
         zone,
         free: zoneFree(zone, taken),
-        price: zone.priceMillimes === null ? null : formatDinars(zone.priceMillimes, this.lang()),
+        price:
+          zone.priceMillimes === null
+            ? null
+            : formatDinars(zone.priceMillimes, this.lang()),
         centerY,
         rows: Array.from({ length: zone.rows }, (_, r) => ({
           letter: rowLetter(r),
@@ -139,11 +149,17 @@ export class SeatsPage {
     () => this.zones().find((z) => z.zone.id === this.zoneId()) ?? null,
   );
 
-  protected readonly people = computed(() => peopleOf(this.plan(), this.selection()));
-  protected readonly total = computed(() => selectionTotal(this.plan(), this.selection()));
+  protected readonly people = computed(() =>
+    peopleOf(this.plan(), this.selection()),
+  );
+  protected readonly total = computed(() =>
+    selectionTotal(this.plan(), this.selection()),
+  );
   protected readonly totalText = computed(() => {
     const t = this.total();
-    return t === null ? this.ui().common.payOnSite : formatDinars(t, this.lang());
+    return t === null
+      ? this.ui().common.payOnSite
+      : formatDinars(t, this.lang());
   });
   protected readonly problem = computed(() =>
     selectionProblem(
@@ -158,11 +174,15 @@ export class SeatsPage {
       const s = findSeat(this.plan(), id);
       return {
         id,
-        label: s ? `${this.t(s.zone.name)} · ${rowLetter(s.row)}${s.n + 1}` : id,
+        label: s
+          ? `${this.t(s.zone.name)} · ${rowLetter(s.row)}${s.n + 1}`
+          : id,
       };
     }),
   );
-  protected readonly seatLabels = computed(() => this.chosen().map((x) => x.label));
+  protected readonly seatLabels = computed(() =>
+    this.chosen().map((x) => x.label),
+  );
   protected readonly detailsProblems = computed(() => {
     const out: ('name' | 'phone' | 'consent')[] = [];
     if (!this.name().trim() || this.name().trim().length > 80) out.push('name');
@@ -194,7 +214,9 @@ export class SeatsPage {
         lang,
         page: 'seats',
         brand: this.c().brandName,
-        title: sc ? `${UI[lang].cinema.pickSeats} · ${sc.title}` : UI[lang].cinema.pickSeats,
+        title: sc
+          ? `${UI[lang].cinema.pickSeats} · ${sc.title}`
+          : UI[lang].cinema.pickSeats,
         description: text(this.c().texts.cinemaIntro, lang),
         noindex: true,
       });
@@ -302,7 +324,13 @@ export class SeatsPage {
   protected async book(): Promise<void> {
     this.tried.set(true);
     const sc = this.screening();
-    if (!sc || this.detailsProblems().length || this.problem() || this.sending()) return;
+    if (
+      !sc ||
+      this.detailsProblems().length ||
+      this.problem() ||
+      this.sending()
+    )
+      return;
     this.sending.set(true);
     this.error.set(null);
     try {

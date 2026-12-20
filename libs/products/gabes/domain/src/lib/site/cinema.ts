@@ -90,19 +90,12 @@ export function planCapacity(plan: SeatingPlan): number {
   return plan.zones.reduce((s, z) => s + z.rows * z.perRow * z.seatsPer, 0);
 }
 
-export function zoneFree(
-  zone: CinemaZone,
-  taken: ReadonlySet<string>,
-): number {
+export function zoneFree(zone: CinemaZone, taken: ReadonlySet<string>): number {
   return seatsOf(zone).filter((s) => !taken.has(s.id)).length;
 }
 
 export type SelectionProblem =
-  | 'empty'
-  | 'too-many'
-  | 'unknown-seat'
-  | 'taken'
-  | 'over-capacity';
+  'empty' | 'too-many' | 'unknown-seat' | 'taken' | 'over-capacity';
 
 /**
  * Why these seats can't be booked, or null. `capacityLeft` is the venue's

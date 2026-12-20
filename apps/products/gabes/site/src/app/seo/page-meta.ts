@@ -54,7 +54,10 @@ export class PageMetaService {
     this.name('description', p.description);
     if (p.keywords) this.name('keywords', p.keywords);
     else this.meta.removeTag('name="keywords"');
-    this.name('robots', p.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
+    this.name(
+      'robots',
+      p.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+    );
     this.property('og:type', 'website');
     this.property('og:site_name', p.brand);
     this.property('og:title', full);

@@ -41,9 +41,15 @@ export interface Crumb {
     </header>
   `,
   styles: `
-    :host { display: block; }
-    .crumbs { margin-block-end: 1rem; }
-    .eyebrow { margin-block-start: 0.5rem; }
+    :host {
+      display: block;
+    }
+    .crumbs {
+      margin-block-end: 1rem;
+    }
+    .eyebrow {
+      margin-block-start: 0.5rem;
+    }
   `,
 })
 export class PageHead {

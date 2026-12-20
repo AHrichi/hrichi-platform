@@ -1,5 +1,9 @@
 import type { Route, Routes } from '@angular/router';
-import { type Lang, PATH_WORDS, SITE_LANGS } from '@ah/products/gabes/domain/site';
+import {
+  type Lang,
+  PATH_WORDS,
+  SITE_LANGS,
+} from '@ah/products/gabes/domain/site';
 import { SiteShell } from './shell/site-shell';
 
 /**
@@ -14,38 +18,50 @@ function pagesIn(lang: Lang): Route {
     component: SiteShell,
     data: { lang },
     children: [
-      { path: '', loadComponent: () => import('./pages/home-page').then((m) => m.HomePage) },
+      {
+        path: '',
+        loadComponent: () =>
+          import('./pages/home-page').then((m) => m.HomePage),
+      },
       {
         path: w('activities'),
-        loadComponent: () => import('./pages/activities-page').then((m) => m.ActivitiesPage),
+        loadComponent: () =>
+          import('./pages/activities-page').then((m) => m.ActivitiesPage),
       },
       {
         path: `${w('activities')}/:slug`,
-        loadComponent: () => import('./pages/activity-page').then((m) => m.ActivityPage),
+        loadComponent: () =>
+          import('./pages/activity-page').then((m) => m.ActivityPage),
       },
       {
         path: w('cinema'),
-        loadComponent: () => import('./pages/cinema-page').then((m) => m.CinemaPage),
+        loadComponent: () =>
+          import('./pages/cinema-page').then((m) => m.CinemaPage),
       },
       {
         path: `${w('cinema')}/${w('seats')}`,
-        loadComponent: () => import('./pages/seats-page').then((m) => m.SeatsPage),
+        loadComponent: () =>
+          import('./pages/seats-page').then((m) => m.SeatsPage),
       },
       {
         path: w('book'),
-        loadComponent: () => import('./pages/book-page').then((m) => m.BookPage),
+        loadComponent: () =>
+          import('./pages/book-page').then((m) => m.BookPage),
       },
       {
         path: w('info'),
-        loadComponent: () => import('./pages/info-page').then((m) => m.InfoPage),
+        loadComponent: () =>
+          import('./pages/info-page').then((m) => m.InfoPage),
       },
       {
         path: w('ticket'),
-        loadComponent: () => import('./pages/ticket-page').then((m) => m.TicketPage),
+        loadComponent: () =>
+          import('./pages/ticket-page').then((m) => m.TicketPage),
       },
       {
         path: ':offerSlug',
-        loadComponent: () => import('./pages/offer-page').then((m) => m.OfferPage),
+        loadComponent: () =>
+          import('./pages/offer-page').then((m) => m.OfferPage),
       },
     ],
   };
@@ -61,7 +77,8 @@ export const appRoutes: Routes = [
     children: [
       {
         path: '**',
-        loadComponent: () => import('./pages/not-found-page').then((m) => m.NotFoundPage),
+        loadComponent: () =>
+          import('./pages/not-found-page').then((m) => m.NotFoundPage),
       },
     ],
   })),

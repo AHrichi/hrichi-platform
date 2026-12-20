@@ -79,8 +79,16 @@ const LANTERNS = [
           <stop offset="1" [attr.stop-color]="look().glow" stop-opacity="0" />
         </radialGradient>
         <linearGradient id="gs-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" [attr.stop-color]="look().sky[2]" stop-opacity="0.75" />
-          <stop offset="1" [attr.stop-color]="look().sky[0]" stop-opacity="0.9" />
+          <stop
+            offset="0"
+            [attr.stop-color]="look().sky[2]"
+            stop-opacity="0.75"
+          />
+          <stop
+            offset="1"
+            [attr.stop-color]="look().sky[0]"
+            stop-opacity="0.9"
+          />
         </linearGradient>
       </defs>
 
@@ -108,12 +116,23 @@ const LANTERNS = [
           <circle cx="26" cy="-14" r="56" [attr.fill]="look().sky[0]" />
         </g>
       } @else {
-        <circle cx="1010" cy="500" r="108" [attr.fill]="look().glow" class="sun" />
+        <circle
+          cx="1010"
+          cy="500"
+          r="108"
+          [attr.fill]="look().glow"
+          class="sun"
+        />
       }
 
       <!-- sea -->
       <rect y="560" width="1440" height="70" fill="url(#gs-sea)" />
-      <g class="shimmer" [attr.stroke]="look().glow" stroke-opacity="0.55" stroke-linecap="round">
+      <g
+        class="shimmer"
+        [attr.stroke]="look().glow"
+        stroke-opacity="0.55"
+        stroke-linecap="round"
+      >
         <line x1="900" y1="580" x2="1120" y2="580" stroke-width="3" />
         <line x1="940" y1="596" x2="1080" y2="596" stroke-width="2" />
         <line x1="970" y1="610" x2="1050" y2="610" stroke-width="2" />
@@ -127,25 +146,44 @@ const LANTERNS = [
 
       <!-- zipline: tower, cable, rider -->
       <g class="ground">
-        <path d="M232 640 L252 470 L284 470 L304 640 Z M240 600 H296 M246 550 H290 M250 510 H286" stroke-width="5" class="tower" />
+        <path
+          d="M232 640 L252 470 L284 470 L304 640 Z M240 600 H296 M246 550 H290 M250 510 H286"
+          stroke-width="5"
+          class="tower"
+        />
         <rect x="236" y="458" width="64" height="14" rx="2" />
       </g>
       <line x1="268" y1="462" x2="1240" y2="560" class="cable" />
       <g class="rider">
         <line x1="0" y1="0" x2="0" y2="30" class="cable" />
         <circle cx="0" cy="38" r="8" class="ground-fill" />
-        <path d="M-9 46 Q0 70 -6 88 M9 46 Q4 70 10 86 M-12 52 L12 52" class="limbs" />
+        <path
+          d="M-9 46 Q0 70 -6 88 M9 46 Q4 70 10 86 M-12 52 L12 52"
+          class="limbs"
+        />
       </g>
 
       <!-- palms -->
       @for (p of palms; track $index) {
         <g [attr.transform]="palmAt(p)" class="ground-fill">
-          <path d="M-6 0 C -10 -60, 6 -120, 12 -170 L 22 -170 C 18 -120, 6 -60, 8 0 Z" />
-          <path d="M17 -172 C -20 -200, -70 -190, -96 -150 C -60 -170, -26 -172, 17 -166 Z" />
-          <path d="M17 -172 C 50 -205, 100 -196, 122 -154 C 90 -174, 56 -176, 17 -166 Z" />
-          <path d="M17 -174 C -6 -220, -46 -236, -78 -226 C -40 -214, -14 -200, 15 -168 Z" />
-          <path d="M17 -174 C 40 -222, 82 -236, 108 -222 C 72 -212, 44 -198, 19 -168 Z" />
-          <path d="M17 -176 C 14 -214, 26 -246, 44 -258 C 34 -230, 30 -204, 21 -170 Z" />
+          <path
+            d="M-6 0 C -10 -60, 6 -120, 12 -170 L 22 -170 C 18 -120, 6 -60, 8 0 Z"
+          />
+          <path
+            d="M17 -172 C -20 -200, -70 -190, -96 -150 C -60 -170, -26 -172, 17 -166 Z"
+          />
+          <path
+            d="M17 -172 C 50 -205, 100 -196, 122 -154 C 90 -174, 56 -176, 17 -166 Z"
+          />
+          <path
+            d="M17 -174 C -6 -220, -46 -236, -78 -226 C -40 -214, -14 -200, 15 -168 Z"
+          />
+          <path
+            d="M17 -174 C 40 -222, 82 -236, 108 -222 C 72 -212, 44 -198, 19 -168 Z"
+          />
+          <path
+            d="M17 -176 C 14 -214, 26 -246, 44 -258 C 34 -230, 30 -204, 21 -170 Z"
+          />
         </g>
       }
 
@@ -153,7 +191,11 @@ const LANTERNS = [
       @switch (look().decor) {
         @case ('fireworks') {
           @for (b of bursts; track $index) {
-            <g class="burst" [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'" [style.animation-delay.s]="b.d">
+            <g
+              class="burst"
+              [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'"
+              [style.animation-delay.s]="b.d"
+            >
               @for (a of rays; track $index) {
                 <line
                   [attr.x1]="cos(a) * 14"
@@ -171,13 +213,38 @@ const LANTERNS = [
         }
         @case ('lanterns') {
           @for (l of lanterns; track $index) {
-            <g class="lantern" [attr.transform]="'translate(' + l.x + ' 0)'" [style.animation-delay.s]="l.d">
-              <line x1="0" y1="0" x2="0" [attr.y2]="l.len" [attr.stroke]="look().glow" stroke-opacity="0.6" stroke-width="2" />
-              <g [attr.transform]="'translate(0 ' + l.len + ') scale(' + l.s + ')'">
+            <g
+              class="lantern"
+              [attr.transform]="'translate(' + l.x + ' 0)'"
+              [style.animation-delay.s]="l.d"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                [attr.y2]="l.len"
+                [attr.stroke]="look().glow"
+                stroke-opacity="0.6"
+                stroke-width="2"
+              />
+              <g
+                [attr.transform]="
+                  'translate(0 ' + l.len + ') scale(' + l.s + ')'
+                "
+              >
                 <circle cy="40" r="46" fill="url(#gs-glow)" />
                 <path d="M-6 0 H6 L10 8 H-10 Z" [attr.fill]="look().glow" />
-                <path d="M-18 10 H18 L24 26 L18 64 H-18 L-24 26 Z" [attr.fill]="look().accent" [attr.stroke]="look().glow" stroke-width="2.5" />
-                <path d="M-10 18 H10 L13 30 L10 56 H-10 L-13 30 Z" [attr.fill]="look().glow" opacity="0.85" />
+                <path
+                  d="M-18 10 H18 L24 26 L18 64 H-18 L-24 26 Z"
+                  [attr.fill]="look().accent"
+                  [attr.stroke]="look().glow"
+                  stroke-width="2.5"
+                />
+                <path
+                  d="M-10 18 H10 L13 30 L10 56 H-10 L-13 30 Z"
+                  [attr.fill]="look().glow"
+                  opacity="0.85"
+                />
                 <path d="M-14 66 H14 L8 76 H-8 Z" [attr.fill]="look().glow" />
               </g>
             </g>
@@ -187,7 +254,9 @@ const LANTERNS = [
           @for (s of sparkles; track $index) {
             <path
               class="sparkle"
-              [attr.transform]="'translate(' + s.x + ' ' + s.y + ') scale(' + s.s + ')'"
+              [attr.transform]="
+                'translate(' + s.x + ' ' + s.y + ') scale(' + s.s + ')'
+              "
               d="M0 -24 L5 -5 L24 0 L5 5 L0 24 L-5 5 L-24 0 L-5 -5 Z"
               [attr.fill]="look().glow"
               [style.animation-delay.s]="s.d"
@@ -209,11 +278,23 @@ const LANTERNS = [
           </g>
         }
         @case ('pattern') {
-          <g class="pattern" [attr.stroke]="look().glow" fill="none" stroke-width="2" opacity="0.35">
+          <g
+            class="pattern"
+            [attr.stroke]="look().glow"
+            fill="none"
+            stroke-width="2"
+            opacity="0.35"
+          >
             @for (x of patternXs; track x) {
               <g [attr.transform]="'translate(' + x + ' 70)'">
                 <rect x="-30" y="-30" width="60" height="60" />
-                <rect x="-30" y="-30" width="60" height="60" transform="rotate(45)" />
+                <rect
+                  x="-30"
+                  y="-30"
+                  width="60"
+                  height="60"
+                  transform="rotate(45)"
+                />
                 <circle r="12" />
               </g>
             }
@@ -221,9 +302,19 @@ const LANTERNS = [
         }
         @case ('flag') {
           <g class="flag" transform="translate(240 120)">
-            <line x1="0" y1="0" x2="0" y2="250" stroke="#f4f4f4" stroke-width="6" />
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="250"
+              stroke="#f4f4f4"
+              stroke-width="6"
+            />
             <g transform="translate(3 4)">
-              <path d="M0 0 C 60 -14, 120 14, 180 0 V 120 C 120 134, 60 106, 0 120 Z" fill="#e70013" />
+              <path
+                d="M0 0 C 60 -14, 120 14, 180 0 V 120 C 120 134, 60 106, 0 120 Z"
+                fill="#e70013"
+              />
               <circle cx="90" cy="60" r="30" fill="#fff" />
               <circle cx="94" cy="60" r="22.5" fill="#e70013" />
               <circle cx="100" cy="60" r="18" fill="#fff" />
@@ -236,9 +327,20 @@ const LANTERNS = [
           </g>
         }
         @case ('waves') {
-          <g class="waves" fill="none" [attr.stroke]="look().glow" stroke-width="4" stroke-linecap="round" opacity="0.7">
-            <path d="M0 586 Q 60 572 120 586 T 240 586 T 360 586 T 480 586 T 600 586 T 720 586 T 840 586 T 960 586 T 1080 586 T 1200 586 T 1320 586 T 1440 586 T 1560 586" />
-            <path d="M-60 606 Q 0 592 60 606 T 180 606 T 300 606 T 420 606 T 540 606 T 660 606 T 780 606 T 900 606 T 1020 606 T 1140 606 T 1260 606 T 1380 606 T 1500 606" />
+          <g
+            class="waves"
+            fill="none"
+            [attr.stroke]="look().glow"
+            stroke-width="4"
+            stroke-linecap="round"
+            opacity="0.7"
+          >
+            <path
+              d="M0 586 Q 60 572 120 586 T 240 586 T 360 586 T 480 586 T 600 586 T 720 586 T 840 586 T 960 586 T 1080 586 T 1200 586 T 1320 586 T 1440 586 T 1560 586"
+            />
+            <path
+              d="M-60 606 Q 0 592 60 606 T 180 606 T 300 606 T 420 606 T 540 606 T 660 606 T 780 606 T 900 606 T 1020 606 T 1140 606 T 1260 606 T 1380 606 T 1500 606"
+            />
           </g>
         }
       }
@@ -261,7 +363,10 @@ export class SeasonSky {
     { x: 1340, y: 250, s: 0.7, d: 1.2 },
     { x: 380, y: 270, s: 0.6, d: 2 },
   ];
-  protected readonly patternXs = Array.from({ length: 12 }, (_, i) => 60 + i * 120);
+  protected readonly patternXs = Array.from(
+    { length: 12 },
+    (_, i) => 60 + i * 120,
+  );
 
   protected readonly night = computed(() =>
     ['fireworks', 'lanterns', 'crescent'].includes(this.look().decor),

@@ -62,9 +62,15 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
         />
         <p class="save">{{ ui().ticket.saveHint }}</p>
         <div class="cta no-print">
-          <a class="btn wa" [href]="share()" target="_blank" rel="noopener"><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a>
-          <button type="button" class="btn ghost" (click)="print()">{{ ui().ticket.print }}</button>
-          <a class="btn ghost" [routerLink]="cinema()">{{ ui().cinema.programme }}</a>
+          <a class="btn wa" [href]="share()" target="_blank" rel="noopener"
+            ><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a
+          >
+          <button type="button" class="btn ghost" (click)="print()">
+            {{ ui().ticket.print }}
+          </button>
+          <a class="btn ghost" [routerLink]="cinema()">{{
+            ui().cinema.programme
+          }}</a>
         </div>
       } @else {
         <h1>{{ ui().ticket.lookup }}</h1>
@@ -75,7 +81,10 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
         } @else if (error(); as e) {
           <p class="notice" role="alert">{{ ui().errors[e] }}</p>
         }
-        <form class="lookup card pad" (submit)="$event.preventDefault(); lookup()">
+        <form
+          class="lookup card pad"
+          (submit)="$event.preventDefault(); lookup()"
+        >
           <label class="field">
             <span>{{ ui().ticket.code }}</span>
             <input
@@ -90,13 +99,17 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
               (input)="typed.set($any($event.target).value)"
             />
           </label>
-          <button class="btn" type="submit" [disabled]="!validTyped()">{{ ui().ticket.lookupButton }}</button>
+          <button class="btn" type="submit" [disabled]="!validTyped()">
+            {{ ui().ticket.lookupButton }}
+          </button>
         </form>
         @if (mine().length) {
           <ul class="mine">
             @for (m of mine(); track m) {
               <li>
-                <a [routerLink]="here()" [queryParams]="{ code: m }"><gs-icon name="ticket" /> <bdi dir="ltr">{{ m }}</bdi></a>
+                <a [routerLink]="here()" [queryParams]="{ code: m }"
+                  ><gs-icon name="ticket" /> <bdi dir="ltr">{{ m }}</bdi></a
+                >
               </li>
             }
           </ul>
@@ -105,17 +118,67 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
     </section>
   `,
   styles: `
-    .page { padding-block: 2rem 4rem; display: grid; justify-items: center; gap: 1rem; }
-    h1 { text-align: center; }
-    .muted { color: rgb(36 21 44 / 60%); }
-    .save { margin: 0; color: rgb(36 21 44 / 70%); text-align: center; }
-    .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
-    .lookup { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; inline-size: min(520px, 100%); }
-    .lookup .field { flex: 1; min-inline-size: 12rem; }
-    .code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .2em; text-transform: uppercase; font-size: 1.3rem; }
-    .mine { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
-    .mine a { display: inline-flex; gap: .4rem; align-items: center; padding: .45rem .9rem; border-radius: 999px;
-      background: #fff; box-shadow: var(--shadow); text-decoration: none; font-weight: 700; letter-spacing: .1em; }
+    .page {
+      padding-block: 2rem 4rem;
+      display: grid;
+      justify-items: center;
+      gap: 1rem;
+    }
+    h1 {
+      text-align: center;
+    }
+    .muted {
+      color: rgb(36 21 44 / 60%);
+    }
+    .save {
+      margin: 0;
+      color: rgb(36 21 44 / 70%);
+      text-align: center;
+    }
+    .cta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    .lookup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: end;
+      inline-size: min(520px, 100%);
+    }
+    .lookup .field {
+      flex: 1;
+      min-inline-size: 12rem;
+    }
+    .code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-size: 1.3rem;
+    }
+    .mine {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .mine a {
+      display: inline-flex;
+      gap: 0.4rem;
+      align-items: center;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
   `,
 })
 export class TicketPage {
@@ -139,7 +202,9 @@ export class TicketPage {
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly here = computed(() => pathOf(this.lang(), 'ticket'));
   protected readonly cinema = computed(() => pathOf(this.lang(), 'cinema'));
-  protected readonly validTyped = computed(() => isTicketCode(this.clean(this.typed())));
+  protected readonly validTyped = computed(() =>
+    isTicketCode(this.clean(this.typed())),
+  );
 
   protected readonly when = computed(() => {
     const tk = this.ticket();
@@ -153,12 +218,16 @@ export class TicketPage {
     const plan = this.store.content().cinema;
     return tk.seats.map((id) => {
       const s = findSeat(plan, id);
-      return s ? `${text(s.zone.name, this.lang())} · ${rowLetter(s.row)}${s.n + 1}` : id;
+      return s
+        ? `${text(s.zone.name, this.lang())} · ${rowLetter(s.row)}${s.n + 1}`
+        : id;
     });
   });
   protected readonly total = computed(() => {
     const t = this.ticket()?.totalMillimes ?? null;
-    return t === null ? this.ui().common.payOnSite : formatDinars(t, this.lang());
+    return t === null
+      ? this.ui().common.payOnSite
+      : formatDinars(t, this.lang());
   });
   protected readonly url = computed(() =>
     absolute(pathOf(this.lang(), 'ticket', this.ticket()?.code)),

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   breadcrumbJsonLd,
@@ -46,7 +53,15 @@ export function visitKindOf(o: SiteOffer): VisitKind {
  */
 @Component({
   selector: 'gs-offer-page',
-  imports: [RouterLink, PageHead, SiteCard, ActivityArt, Icon, NotFoundBlock, FaqList],
+  imports: [
+    RouterLink,
+    PageHead,
+    SiteCard,
+    ActivityArt,
+    Icon,
+    NotFoundBlock,
+    FaqList,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './detail-page.scss',
   template: `
@@ -63,7 +78,13 @@ export function visitKindOf(o: SiteOffer): VisitKind {
           <div class="main">
             <figure class="media">
               @if (o.image; as img) {
-                <img [src]="img.url" [alt]="t(img.alt) || t(o.name)" width="1200" height="750" fetchpriority="high" />
+                <img
+                  [src]="img.url"
+                  [alt]="t(img.alt) || t(o.name)"
+                  width="1200"
+                  height="750"
+                  fetchpriority="high"
+                />
               } @else {
                 <gs-activity-art [kind]="art(o)" />
               }
@@ -79,12 +100,19 @@ export function visitKindOf(o: SiteOffer): VisitKind {
               <h2>{{ ui().common.included }}</h2>
               <ul class="points">
                 @for (p of points(); track $index) {
-                  <li><gs-icon name="check" /> <span>{{ p }}</span></li>
+                  <li>
+                    <gs-icon name="check" /> <span>{{ p }}</span>
+                  </li>
                 }
               </ul>
             }
             <div class="side-cta">
-              <a class="btn" [routerLink]="bookPath()" [queryParams]="bookQuery()">{{ ui().common.askQuote }}</a>
+              <a
+                class="btn"
+                [routerLink]="bookPath()"
+                [queryParams]="bookQuery()"
+                >{{ ui().common.askQuote }}</a
+              >
               @if (whatsapp(); as wa) {
                 <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
                   <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
@@ -136,15 +164,24 @@ export class OfferPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
   protected readonly art = offerArt;
 
   protected readonly offer = computed(
-    () => this.c().offers.find((o) => o.visible && o.slug === this.offerSlug()) ?? null,
+    () =>
+      this.c().offers.find((o) => o.visible && o.slug === this.offerSlug()) ??
+      null,
   );
-  protected readonly body = computed(() => paragraphs(this.t(this.offer()?.body)));
-  protected readonly points = computed(() => lines(this.t(this.offer()?.points)));
-  protected readonly activities = computed(() => shownActivities(this.c()).slice(0, 6));
+  protected readonly body = computed(() =>
+    paragraphs(this.t(this.offer()?.body)),
+  );
+  protected readonly points = computed(() =>
+    lines(this.t(this.offer()?.points)),
+  );
+  protected readonly activities = computed(() =>
+    shownActivities(this.c()).slice(0, 6),
+  );
   protected readonly bookPath = computed(() => pathOf(this.lang(), 'book'));
   protected readonly bookQuery = computed(() => {
     const o = this.offer();
@@ -153,17 +190,23 @@ export class OfferPage {
   protected readonly whatsapp = computed(() => {
     const o = this.offer();
     return o
-      ? whatsAppLink(this.c().contact.whatsapp, this.ui().book.whatsappMessage(this.t(o.name)))
+      ? whatsAppLink(
+          this.c().contact.whatsapp,
+          this.ui().book.whatsappMessage(this.t(o.name)),
+        )
       : null;
   });
-  protected readonly activityPath = (slug: string) => pathOf(this.lang(), 'activity', slug);
+  protected readonly activityPath = (slug: string) =>
+    pathOf(this.lang(), 'activity', slug);
 
   protected readonly trail = computed(() => {
     const lang = this.lang();
     const o = this.offer();
     return [
       { name: this.ui().crumbs.home, path: pathOf(lang, 'home') },
-      ...(o ? [{ name: this.t(o.name), path: pathOf(lang, 'offer', o.slug) }] : []),
+      ...(o
+        ? [{ name: this.t(o.name), path: pathOf(lang, 'offer', o.slug) }]
+        : []),
     ];
   });
 
@@ -189,10 +232,17 @@ export class OfferPage {
         id: o.slug,
         brand: c.brandName,
         title: `${text(o.name, lang)} ${IN_GABES[lang]}`,
-        description: describe(text(o.short, lang), paragraphs(text(o.body, lang))[0] ?? ''),
+        description: describe(
+          text(o.short, lang),
+          paragraphs(text(o.body, lang))[0] ?? '',
+        ),
         keywords: keywordsOf(c, lang, text(o.keywords, lang)),
         image: o.image?.url ?? null,
-        jsonLd: [offerJsonLd(c, o, lang), breadcrumbJsonLd(this.trail()), faqJsonLd(c, lang)],
+        jsonLd: [
+          offerJsonLd(c, o, lang),
+          breadcrumbJsonLd(this.trail()),
+          faqJsonLd(c, lang),
+        ],
       });
     });
   }

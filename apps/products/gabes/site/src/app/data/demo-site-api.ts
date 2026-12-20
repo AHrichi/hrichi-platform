@@ -10,7 +10,12 @@ import {
   selectionTotal,
   TICKET_ALPHABET,
 } from '@ah/products/gabes/domain/site';
-import { type Booked, type BookSeats, SiteError, type SiteApi } from './site-api';
+import {
+  type Booked,
+  type BookSeats,
+  SiteError,
+  type SiteApi,
+} from './site-api';
 
 /**
  * The demo build: no server. DEMO PLACEHOLDERS: made-up movie nights; the
@@ -64,7 +69,8 @@ export class DemoSiteApi implements SiteApi {
   async publicSite(): Promise<PublicSite | null> {
     const screenings = demoScreenings(this.started).map((s) => ({
       ...s,
-      capacityLeft: s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
+      capacityLeft:
+        s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
     }));
     return { ...EMPTY_PUBLIC_SITE, screenings };
   }
@@ -76,12 +82,15 @@ export class DemoSiteApi implements SiteApi {
   }
 
   async bookSeats(b: BookSeats): Promise<Booked> {
-    const show = demoScreenings(this.started).find((s) => s.id === b.screeningId);
+    const show = demoScreenings(this.started).find(
+      (s) => s.id === b.screeningId,
+    );
     if (!show) throw new SiteError('closed');
     const plan = DEFAULT_SITE_CONTENT.cinema;
     const taken = new Set(await this.takenSeats(b.screeningId));
-    const left = (await this.publicSite())?.screenings.find((s) => s.id === show.id)
-      ?.capacityLeft ?? 0;
+    const left =
+      (await this.publicSite())?.screenings.find((s) => s.id === show.id)
+        ?.capacityLeft ?? 0;
     const problem = selectionProblem(plan, taken, b.seats, left);
     if (problem === 'taken') throw new SiteError('taken');
     if (problem === 'over-capacity') throw new SiteError('full');
@@ -102,7 +111,11 @@ export class DemoSiteApi implements SiteApi {
       status: 'booked',
     };
     this.save([...this.all(), booking]);
-    return { code, people: booking.people, totalMillimes: booking.totalMillimes };
+    return {
+      code,
+      people: booking.people,
+      totalMillimes: booking.totalMillimes,
+    };
   }
 
   async requestReservation(): Promise<string> {

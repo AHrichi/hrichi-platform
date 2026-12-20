@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import {
   hoursOn,
   type Lang,
@@ -16,7 +22,11 @@ import { LOCALES, UI } from '../i18n/ui-copy';
   template: `
     @if (rows().length) {
       <table class="hours">
-        <caption class="sr-only">{{ ui().week }}</caption>
+        <caption class="sr-only">
+          {{
+            ui().week
+          }}
+        </caption>
         <tbody>
           @for (r of rows(); track r.day) {
             <tr [class.today]="r.today">
@@ -53,19 +63,60 @@ import { LOCALES, UI } from '../i18n/ui-copy';
     }
   `,
   styles: `
-    :host { display: block; }
-    .hours { inline-size: 100%; border-collapse: collapse; }
-    th, td { padding: 0.65rem 0.25rem; text-align: start; border-block-end: 1px solid rgb(36 21 44 / 9%); }
-    th { font-weight: 600; }
-    td { text-align: end; font-variant-numeric: tabular-nums; }
-    .period + .period::before { content: ' · '; opacity: .5; }
-    .closed { color: rgb(36 21 44 / 55%); }
-    .today th, .today td { color: var(--accent); font-weight: 800; }
-    .special-h { font-size: 1rem; margin-block: 1.25rem 0.5rem; }
-    .special { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
-    .special li { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .special em { color: rgb(36 21 44 / 65%); }
-    .none { color: rgb(36 21 44 / 70%); }
+    :host {
+      display: block;
+    }
+    .hours {
+      inline-size: 100%;
+      border-collapse: collapse;
+    }
+    th,
+    td {
+      padding: 0.65rem 0.25rem;
+      text-align: start;
+      border-block-end: 1px solid rgb(36 21 44 / 9%);
+    }
+    th {
+      font-weight: 600;
+    }
+    td {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+    .period + .period::before {
+      content: ' · ';
+      opacity: 0.5;
+    }
+    .closed {
+      color: rgb(36 21 44 / 55%);
+    }
+    .today th,
+    .today td {
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .special-h {
+      font-size: 1rem;
+      margin-block: 1.25rem 0.5rem;
+    }
+    .special {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.4rem;
+    }
+    .special li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .special em {
+      color: rgb(36 21 44 / 65%);
+    }
+    .none {
+      color: rgb(36 21 44 / 70%);
+    }
   `,
 })
 export class HoursTable {

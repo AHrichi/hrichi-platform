@@ -28,7 +28,10 @@ function routesIn(lang: Lang): ServerRoute[] {
         shownActivities(site.content).map((a) => ({ slug: a.slug })),
     },
     { path: `${lang}/${w('cinema')}`, renderMode: RenderMode.Prerender },
-    { path: `${lang}/${w('cinema')}/${w('seats')}`, renderMode: RenderMode.Prerender },
+    {
+      path: `${lang}/${w('cinema')}/${w('seats')}`,
+      renderMode: RenderMode.Prerender,
+    },
     { path: `${lang}/${w('book')}`, renderMode: RenderMode.Prerender },
     { path: `${lang}/${w('info')}`, renderMode: RenderMode.Prerender },
     { path: `${lang}/${w('ticket')}`, renderMode: RenderMode.Prerender },
@@ -36,7 +39,9 @@ function routesIn(lang: Lang): ServerRoute[] {
       path: `${lang}/:offerSlug`,
       renderMode: RenderMode.Prerender,
       getPrerenderParams: async () =>
-        site.content.offers.filter((o) => o.visible).map((o) => ({ offerSlug: o.slug })),
+        site.content.offers
+          .filter((o) => o.visible)
+          .map((o) => ({ offerSlug: o.slug })),
     },
   ];
 }

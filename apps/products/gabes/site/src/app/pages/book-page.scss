@@ -24,7 +24,9 @@
 }
 
 .step.problem {
-  box-shadow: var(--shadow), 0 0 0 2px #c0392b;
+  box-shadow:
+    var(--shadow),
+    0 0 0 2px #c0392b;
 }
 
 legend {

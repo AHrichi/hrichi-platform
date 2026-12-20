@@ -64,24 +64,25 @@ export function readPublicSite(raw: unknown): PublicSite {
       .filter((p) => typeof p['amountMillimes'] === 'number')
       .map((p) => ({
         id: s(p['id']),
-        activityId: typeof p['activityId'] === 'string' ? p['activityId'] : null,
+        activityId:
+          typeof p['activityId'] === 'string' ? p['activityId'] : null,
         name: loc(p['name']) ?? { ar: '', fr: '', en: '' },
         amountMillimes: p['amountMillimes'] as number,
       })),
     screenings: arr(raw['screenings'])
-      .filter((x) => typeof x['id'] === 'string' && typeof x['startsAt'] === 'string')
-      .map(
-        (x): PublicScreening => ({
-          id: s(x['id']),
-          title: s(x['title']),
-          startsAt: s(x['startsAt']),
-          synopsis: loc(x['synopsis']),
-          posterUrl: typeof x['posterUrl'] === 'string' ? x['posterUrl'] : null,
-          seating: x['seating'] ? readPlan(x['seating'], { zones: [] }) : null,
-          capacityLeft:
-            typeof x['capacityLeft'] === 'number' ? x['capacityLeft'] : 0,
-          bookable: x['bookable'] === true,
-        }),
-      ),
+      .filter(
+        (x) => typeof x['id'] === 'string' && typeof x['startsAt'] === 'string',
+      )
+      .map((x): PublicScreening => ({
+        id: s(x['id']),
+        title: s(x['title']),
+        startsAt: s(x['startsAt']),
+        synopsis: loc(x['synopsis']),
+        posterUrl: typeof x['posterUrl'] === 'string' ? x['posterUrl'] : null,
+        seating: x['seating'] ? readPlan(x['seating'], { zones: [] }) : null,
+        capacityLeft:
+          typeof x['capacityLeft'] === 'number' ? x['capacityLeft'] : 0,
+        bookable: x['bookable'] === true,
+      })),
   };
 }

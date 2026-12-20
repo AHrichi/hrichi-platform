@@ -1,7 +1,11 @@
 @for (id of sections(); track id) {
   @switch (id) {
     @case ('hero') {
-      <section class="hero" [attr.data-style]="hero()" aria-labelledby="hero-title">
+      <section
+        class="hero"
+        [attr.data-style]="hero()"
+        aria-labelledby="hero-title"
+      >
         <div class="hero-art">
           @if (store.heroImage(); as img) {
             <img
@@ -25,8 +29,12 @@
           <h1 id="hero-title">{{ t(c().texts.heroTitle) }}</h1>
           <p class="lead">{{ t(c().texts.heroSubtitle) }}</p>
           <div class="cta">
-            <a class="btn" [routerLink]="path('book')">{{ t(c().texts.heroCta) }}</a>
-            <a class="btn light" [routerLink]="path('activities')">{{ ui().common.allActivities }}</a>
+            <a class="btn" [routerLink]="path('book')">{{
+              t(c().texts.heroCta)
+            }}</a>
+            <a class="btn light" [routerLink]="path('activities')">{{
+              ui().common.allActivities
+            }}</a>
           </div>
         </div>
         @if (hero() === 'cinematic') {
@@ -39,7 +47,11 @@
     }
 
     @case ('activities') {
-      <section id="activities" class="section" aria-labelledby="activities-title">
+      <section
+        id="activities"
+        class="section"
+        aria-labelledby="activities-title"
+      >
         <div class="wrap">
           <header class="section-head">
             <h2 id="activities-title">{{ t(c().texts.activitiesTitle) }}</h2>
@@ -61,7 +73,11 @@
               </li>
             }
           </ul>
-          <p class="more"><a class="link-arrow" [routerLink]="path('activities')">{{ ui().common.allActivities }}</a></p>
+          <p class="more">
+            <a class="link-arrow" [routerLink]="path('activities')">{{
+              ui().common.allActivities
+            }}</a>
+          </p>
         </div>
       </section>
     }
@@ -73,14 +89,26 @@
             <p class="eyebrow">{{ ui().nav.cinema }}</p>
             <h2 id="cinema-title">{{ t(c().texts.cinemaTitle) }}</h2>
             <p>{{ t(c().texts.cinemaIntro) }}</p>
-            <a class="btn" [routerLink]="path('cinema')">{{ ui().home.seeProgramme }}</a>
+            <a class="btn" [routerLink]="path('cinema')">{{
+              ui().home.seeProgramme
+            }}</a>
           </div>
           <div class="nights">
             @for (n of nights(); track n.s.id) {
-              <a class="night" [routerLink]="link('seats', n.s.id).path" [queryParams]="link('seats', n.s.id).query">
-                <span class="when"><strong>{{ n.when.day }}</strong> · <bdi>{{ n.when.time }}</bdi></span>
+              <a
+                class="night"
+                [routerLink]="link('seats', n.s.id).path"
+                [queryParams]="link('seats', n.s.id).query"
+              >
+                <span class="when"
+                  ><strong>{{ n.when.day }}</strong> ·
+                  <bdi>{{ n.when.time }}</bdi></span
+                >
                 <span class="title">{{ n.s.title }}</span>
-                <span class="state" [class.out]="!n.s.bookable || n.s.capacityLeft <= 0">
+                <span
+                  class="state"
+                  [class.out]="!n.s.bookable || n.s.capacityLeft <= 0"
+                >
                   @if (!n.s.bookable) {
                     {{ ui().cinema.notOpen }}
                   } @else if (n.s.capacityLeft <= 0) {
@@ -156,7 +184,14 @@
             <ul class="gallery">
               @for (g of c().gallery; track g.url) {
                 <li>
-                  <img [src]="g.url" [alt]="t(g.alt)" loading="lazy" decoding="async" width="600" height="600" />
+                  <img
+                    [src]="g.url"
+                    [alt]="t(g.alt)"
+                    loading="lazy"
+                    decoding="async"
+                    width="600"
+                    height="600"
+                  />
                 </li>
               }
             </ul>
@@ -173,7 +208,9 @@
             @if (t(c().texts.hoursNote); as note) {
               <p>{{ note }}</p>
             }
-            <a class="link-arrow" [routerLink]="path('info')">{{ ui().nav.info }}</a>
+            <a class="link-arrow" [routerLink]="path('info')">{{
+              ui().nav.info
+            }}</a>
           </div>
           <gs-hours-table class="card pad" [lang]="lang()" />
         </div>
@@ -203,11 +240,21 @@
               </address>
             }
             <div class="cta">
-              <a class="btn" [href]="directions()" target="_blank" rel="noopener">
+              <a
+                class="btn"
+                [href]="directions()"
+                target="_blank"
+                rel="noopener"
+              >
                 <gs-icon name="pin" /> {{ ui().common.directions }}
               </a>
               @if (whatsapp()) {
-                <a class="btn wa" [href]="'https://wa.me/' + whatsapp()" target="_blank" rel="noopener">
+                <a
+                  class="btn wa"
+                  [href]="'https://wa.me/' + whatsapp()"
+                  target="_blank"
+                  rel="noopener"
+                >
                   <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
                 </a>
               }
@@ -218,14 +265,42 @@
               }
             </div>
           </div>
-          <a class="map-card" [href]="directions()" target="_blank" rel="noopener" [attr.aria-label]="ui().common.directions">
+          <a
+            class="map-card"
+            [href]="directions()"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="ui().common.directions"
+          >
             <svg viewBox="0 0 400 260" aria-hidden="true">
               <rect width="400" height="260" fill="#f3e6cc" />
-              <path d="M0 200 C 90 170 140 220 230 190 S 360 150 400 170 V260 H0Z" fill="#9cc7d8" />
-              <path d="M30 40 L 370 220" stroke="#fff" stroke-width="14" stroke-linecap="round" />
-              <path d="M60 230 L 320 30" stroke="#fff" stroke-width="9" stroke-linecap="round" />
-              <circle cx="205" cy="128" r="46" fill="var(--accent)" opacity="0.15" />
-              <path d="M205 150s22-20 22-38a22 22 0 1 0-44 0c0 18 22 38 22 38Z" fill="var(--accent)" />
+              <path
+                d="M0 200 C 90 170 140 220 230 190 S 360 150 400 170 V260 H0Z"
+                fill="#9cc7d8"
+              />
+              <path
+                d="M30 40 L 370 220"
+                stroke="#fff"
+                stroke-width="14"
+                stroke-linecap="round"
+              />
+              <path
+                d="M60 230 L 320 30"
+                stroke="#fff"
+                stroke-width="9"
+                stroke-linecap="round"
+              />
+              <circle
+                cx="205"
+                cy="128"
+                r="46"
+                fill="var(--accent)"
+                opacity="0.15"
+              />
+              <path
+                d="M205 150s22-20 22-38a22 22 0 1 0-44 0c0 18 22 38 22 38Z"
+                fill="var(--accent)"
+              />
               <circle cx="205" cy="112" r="8" fill="#fff" />
             </svg>
             <span>{{ c().brandName }} · Gabès</span>

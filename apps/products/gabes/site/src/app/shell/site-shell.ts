@@ -40,7 +40,9 @@ export function swapLang(url: string, to: Lang): string {
   const parts = rest.map((part, i) => {
     const w = words.find((x) => x[from as Lang] === part);
     // The first word, and "places" after "cinema", are translated.
-    return w && (i === 0 || rest[0] === PATH_WORDS.cinema[from as Lang]) ? w[to] : part;
+    return w && (i === 0 || rest[0] === PATH_WORDS.cinema[from as Lang])
+      ? w[to]
+      : part;
   });
   const out = ['', to, ...parts].join('/');
   return query ? `${out}?${query}` : out;
@@ -75,17 +77,24 @@ export class SiteShell {
   protected readonly langShort = LANG_SHORT;
   protected readonly year = new Date().getFullYear();
 
-  protected readonly t = (l: Parameters<typeof text>[0]) => text(l, this.lang());
+  protected readonly t = (l: Parameters<typeof text>[0]) =>
+    text(l, this.lang());
   protected readonly path = (page: Parameters<typeof pathOf>[1], id?: string) =>
     pathOf(this.lang(), page, id);
   protected readonly other = (to: Lang) => swapLang(this.url(), to);
 
   protected readonly activities = computed(() => shownActivities(this.c()));
-  protected readonly offers = computed(() => this.c().offers.filter((o) => o.visible));
+  protected readonly offers = computed(() =>
+    this.c().offers.filter((o) => o.visible),
+  );
   protected readonly firstOffer = computed(() => this.offers()[0] ?? null);
   protected readonly banner = computed(() => this.t(this.c().texts.banner));
-  protected readonly whatsapp = computed(() => this.c().contact.whatsapp.replace(/\D/g, ''));
-  protected readonly phoneHref = computed(() => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`);
+  protected readonly whatsapp = computed(() =>
+    this.c().contact.whatsapp.replace(/\D/g, ''),
+  );
+  protected readonly phoneHref = computed(
+    () => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`,
+  );
 
   constructor() {
     effect(() => {
@@ -103,7 +112,9 @@ export class SiteShell {
       html.style.setProperty('--sky-0', look.sky[0]);
       html.style.setProperty('--sky-1', look.sky[1]);
       html.style.setProperty('--sky-2', look.sky[2]);
-      this.doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', look.sky[0]);
+      this.doc
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', look.sky[0]);
     });
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
@@ -118,7 +129,8 @@ export class SiteShell {
 
   protected toggleMenu(): void {
     this.menuOpen.update((v) => !v);
-    if (this.browser) this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
+    if (this.browser)
+      this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
   }
 
   protected closeMenu(): void {

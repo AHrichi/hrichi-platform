@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import {
   absolute,
   breadcrumbJsonLd,
@@ -72,8 +79,12 @@ import { activityChips, describe, keywordsOf, offerArt } from './page-kit';
     }
   `,
   styles: `
-    .section:first-of-type { padding-block-start: 2rem; }
-    .groups { background: #fff; }
+    .section:first-of-type {
+      padding-block-start: 2rem;
+    }
+    .groups {
+      background: #fff;
+    }
   `,
 })
 export class ActivitiesPage {
@@ -84,9 +95,12 @@ export class ActivitiesPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
-  protected readonly path = (slug: string) => pathOf(this.lang(), 'activity', slug);
-  protected readonly offerPath = (slug: string) => pathOf(this.lang(), 'offer', slug);
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
+  protected readonly path = (slug: string) =>
+    pathOf(this.lang(), 'activity', slug);
+  protected readonly offerPath = (slug: string) =>
+    pathOf(this.lang(), 'offer', slug);
   protected readonly art = offerArt;
 
   protected readonly activities = computed(() =>
@@ -95,7 +109,9 @@ export class ActivitiesPage {
       chips: activityChips(a, this.lang(), this.store.site().prices),
     })),
   );
-  protected readonly offers = computed(() => this.c().offers.filter((o) => o.visible));
+  protected readonly offers = computed(() =>
+    this.c().offers.filter((o) => o.visible),
+  );
   protected readonly trail = computed(() => [
     { name: this.ui().crumbs.home, path: pathOf(this.lang(), 'home') },
     { name: this.ui().nav.activities, path: pathOf(this.lang(), 'activities') },
@@ -115,7 +131,11 @@ export class ActivitiesPage {
           text(c.texts.activitiesIntro, lang),
           list.map((a) => text(a.name, lang)).join(', '),
         ),
-        keywords: keywordsOf(c, lang, ...list.map((a) => text(a.keywords, lang))),
+        keywords: keywordsOf(
+          c,
+          lang,
+          ...list.map((a) => text(a.keywords, lang)),
+        ),
         jsonLd: [
           breadcrumbJsonLd(this.trail()),
           {

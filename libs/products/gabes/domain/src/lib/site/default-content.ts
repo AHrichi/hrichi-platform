@@ -314,7 +314,11 @@ export const DEFAULT_OFFERS: readonly SiteOffer[] = [
   }),
   offer({
     slug: 'groupes-et-familles',
-    name: L('Groupes et familles', 'المجموعات والعائلات', 'Groups and families'),
+    name: L(
+      'Groupes et familles',
+      'المجموعات والعائلات',
+      'Groups and families',
+    ),
     short: L(
       'Une journée en plein air pour tous les âges.',
       'يوم في الهواء الطلق لكل الأعمار.',
@@ -400,7 +404,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'شركات، أعياد ميلاد، مدارس وعائلات: يوم مصمم لكم.',
       'Companies, birthdays, schools and families: a day made for you.',
     ),
-    whyTitle: L('Pourquoi Gabès Adventure', 'لماذا Gabès Adventure', 'Why Gabès Adventure'),
+    whyTitle: L(
+      'Pourquoi Gabès Adventure',
+      'لماذا Gabès Adventure',
+      'Why Gabès Adventure',
+    ),
     galleryTitle: L('En images', 'بالصور', 'In pictures'),
     hoursTitle: L('Horaires et tarifs', 'الأوقات والأسعار', 'Hours and prices'),
     hoursNote: L(
@@ -469,7 +477,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       ),
     },
     {
-      q: L('Que se passe-t-il s’il y a du vent ?', 'ماذا يحدث إذا كانت هناك رياح؟', 'What if it is windy?'),
+      q: L(
+        'Que se passe-t-il s’il y a du vent ?',
+        'ماذا يحدث إذا كانت هناك رياح؟',
+        'What if it is windy?',
+      ),
       a: L(
         'La tyrolienne et le tir à l’arc ferment quand le vent dépasse la limite fixée. Nous vous prévenons et vous proposons une autre date.',
         'يُغلق الزيبلاين والرماية عندما تتجاوز الرياح الحد المسموح. نعلمكم ونقترح عليكم تاريخًا آخر.',
@@ -500,7 +512,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     instagram: 'https://www.instagram.com/adventuresgabes/',
     facebook: '',
     tiktok: '',
-    address: L('Oasis de Gabès, Tunisie', 'واحة قابس، تونس', 'Gabès oasis, Tunisia'),
+    address: L(
+      'Oasis de Gabès, Tunisie',
+      'واحة قابس، تونس',
+      'Gabès oasis, Tunisia',
+    ),
     mapsUrl: '',
     lat: null,
     lng: null,

@@ -132,23 +132,32 @@ async function screenings(s: Session) {
 }
 
 const book = (seats: string[], phone = '+21622123456') =>
-  [`select public.book_seats($1, $2::text[], 'Salma', $3, 'fr') as r`, [SHOW, seats, phone]] as const;
+  [
+    `select public.book_seats($1, $2::text[], 'Salma', $3, 'fr') as r`,
+    [SHOW, seats, phone],
+  ] as const;
 
 describe('the website content', () => {
   it('is edited and published by the owner only', async () => {
     await scenario(async (s) => {
       await s.as(OPERATOR);
-      expect(await s.error('select public.publish_site($1::jsonb)', [content])).toMatch(
-        /Not allowed/,
-      );
+      expect(
+        await s.error('select public.publish_site($1::jsonb)', [content]),
+      ).toMatch(/Not allowed/);
       await s.as(null);
-      expect(await s.error('select public.save_site_draft($1::jsonb)', [content])).toMatch(
-        /permission denied/,
-      );
+      expect(
+        await s.error('select public.save_site_draft($1::jsonb)', [content]),
+      ).toMatch(/permission denied/);
       await s.as(OWNER);
       await s.rows('select public.save_site_draft($1::jsonb)', [content]);
-      const [first] = await s.rows<{ v: number }>('select public.publish_site($1::jsonb) as v', [content]);
-      const [second] = await s.rows<{ v: number }>('select public.publish_site($1::jsonb) as v', [content]);
+      const [first] = await s.rows<{ v: number }>(
+        'select public.publish_site($1::jsonb) as v',
+        [content],
+      );
+      const [second] = await s.rows<{ v: number }>(
+        'select public.publish_site($1::jsonb) as v',
+        [content],
+      );
       expect(first?.v).toBe(1);
       expect(second?.v).toBe(2);
     });
@@ -157,16 +166,29 @@ describe('the website content', () => {
   it('is read by anyone, with no team data in it', async () => {
     await scenario(async (s) => {
       await screenings(s);
-      for (const table of ['site_content', 'cinema_booking', 'cinema_seat', 'reservation_request']) {
-        expect(await s.error(`select * from public.${table}`)).toMatch(/permission denied/);
+      for (const table of [
+        'site_content',
+        'cinema_booking',
+        'cinema_seat',
+        'reservation_request',
+      ]) {
+        expect(await s.error(`select * from public.${table}`)).toMatch(
+          /permission denied/,
+        );
       }
       const [row] = await s.rows<{ site: Record<string, unknown> }>(
         'select public.public_site() as site',
       );
       const site = row!.site;
       expect(site['version']).toBe(1);
-      expect((site['content'] as { brandName: string }).brandName).toBe('Gabès Adventure');
-      const shows = site['screenings'] as { id: string; capacityLeft: number; bookable: boolean }[];
+      expect((site['content'] as { brandName: string }).brandName).toBe(
+        'Gabès Adventure',
+      );
+      const shows = site['screenings'] as {
+        id: string;
+        capacityLeft: number;
+        bookable: boolean;
+      }[];
       expect(shows.map((x) => x.id)).toEqual([SHOW]);
       expect(shows[0]).toMatchObject({ capacityLeft: 10, bookable: true });
       expect(JSON.stringify(site)).not.toMatch(/LIC-1/);
@@ -178,17 +200,27 @@ describe('booking movie seats', () => {
   it('books seats and gives a ticket only its code opens', async () => {
     await scenario(async (s) => {
       await screenings(s);
-      const [row] = await s.rows<{ r: { code: string; people: number; totalMillimes: null } }>(...book(['deck:A1', 'vip:A1']));
+      const [row] = await s.rows<{
+        r: { code: string; people: number; totalMillimes: null };
+      }>(...book(['deck:A1', 'vip:A1']));
       expect(row!.r.code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
       expect(row!.r.people).toBe(3);
       expect(row!.r.totalMillimes).toBeNull();
-      const [taken] = await s.rows<{ t: string[] }>('select public.taken_seats($1) as t', [SHOW]);
-      expect(taken!.t).toEqual(['deck:A1', 'vip:A1']);
-      const [ticket] = await s.rows<{ t: { name: string; seats: string[] } | null }>(
-        'select public.get_ticket($1) as t', [row!.r.code],
+      const [taken] = await s.rows<{ t: string[] }>(
+        'select public.taken_seats($1) as t',
+        [SHOW],
       );
-      expect(ticket!.t).toMatchObject({ name: 'Salma', seats: ['deck:A1', 'vip:A1'] });
-      const [none] = await s.rows<{ t: unknown }>("select public.get_ticket('AAAAAAAA') as t");
+      expect(taken!.t).toEqual(['deck:A1', 'vip:A1']);
+      const [ticket] = await s.rows<{
+        t: { name: string; seats: string[] } | null;
+      }>('select public.get_ticket($1) as t', [row!.r.code]);
+      expect(ticket!.t).toMatchObject({
+        name: 'Salma',
+        seats: ['deck:A1', 'vip:A1'],
+      });
+      const [none] = await s.rows<{ t: unknown }>(
+        "select public.get_ticket('AAAAAAAA') as t",
+      );
       expect(none!.t).toBeNull();
     });
   });
@@ -197,8 +229,13 @@ describe('booking movie seats', () => {
     await scenario(async (s) => {
       await screenings(s);
       await s.rows(...book(['deck:A1']));
-      expect(await s.error(...book(['deck:A1', 'deck:A2'], '+21698765432'))).toMatch(/seat-taken/);
-      const [taken] = await s.rows<{ t: string[] }>('select public.taken_seats($1) as t', [SHOW]);
+      expect(
+        await s.error(...book(['deck:A1', 'deck:A2'], '+21698765432')),
+      ).toMatch(/seat-taken/);
+      const [taken] = await s.rows<{ t: string[] }>(
+        'select public.taken_seats($1) as t',
+        [SHOW],
+      );
       expect(taken!.t).toEqual(['deck:A1']);
     });
   });
@@ -206,7 +243,14 @@ describe('booking movie seats', () => {
   it('refuses seats the plan does not have, or spelt another way', async () => {
     await scenario(async (s) => {
       await screenings(s);
-      for (const seats of [['deck:A01'], ['deck:Z1'], ['vip:A7'], ['nope:A1'], ['deck:A1', 'deck:A1'], []]) {
+      for (const seats of [
+        ['deck:A01'],
+        ['deck:Z1'],
+        ['vip:A7'],
+        ['nope:A1'],
+        ['deck:A1', 'deck:A1'],
+        [],
+      ]) {
         expect(await s.error(...book(seats))).toMatch(/bad-seats/);
       }
     });
@@ -217,7 +261,9 @@ describe('booking movie seats', () => {
       await screenings(s);
       // Capacity 10: four daybeds (8 people) fit, two more people don't.
       await s.rows(...book(['vip:A1', 'vip:A2', 'vip:A3', 'vip:A4']));
-      expect(await s.error(...book(['vip:A5', 'deck:A1'], '+21611111111'))).toMatch(/full/);
+      expect(
+        await s.error(...book(['vip:A5', 'deck:A1'], '+21611111111')),
+      ).toMatch(/full/);
       await s.rows(...book(['deck:A1']));
       expect(await s.error(...book(['deck:A2']))).toMatch(/too-many-bookings/);
     });
@@ -227,42 +273,55 @@ describe('booking movie seats', () => {
     await scenario(async (s) => {
       await screenings(s);
       expect(
-        await s.error(`select public.book_seats($1, '{deck:A1}', 'X', '+21622123456', 'fr')`, [DRAFT_SHOW]),
+        await s.error(
+          `select public.book_seats($1, '{deck:A1}', 'X', '+21622123456', 'fr')`,
+          [DRAFT_SHOW],
+        ),
       ).toMatch(/booking-closed/);
       const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
       await s.as(OPERATOR);
       expect(
-        await s.count(`update public.cinema_booking set status = 'cancelled' where code = $1`, [row!.r.code]),
+        await s.count(
+          `update public.cinema_booking set status = 'cancelled' where code = $1`,
+          [row!.r.code],
+        ),
       ).toBe(0);
       await s.as(SUPERVISOR);
       expect(
-        await s.count(`update public.cinema_booking set status = 'cancelled' where code = $1`, [row!.r.code]),
+        await s.count(
+          `update public.cinema_booking set status = 'cancelled' where code = $1`,
+          [row!.r.code],
+        ),
       ).toBe(1);
       await s.as(null);
-      const [taken] = await s.rows<{ t: string[] }>('select public.taken_seats($1) as t', [SHOW]);
+      const [taken] = await s.rows<{ t: string[] }>(
+        'select public.taken_seats($1) as t',
+        [SHOW],
+      );
       expect(taken!.t).toEqual([]);
     });
   });
 });
 
 describe('visitors’ requests', () => {
-  const request = (over: Record<string, unknown> = {}) => [
-    'select public.request_reservation($1::jsonb) as ref',
+  const request = (over: Record<string, unknown> = {}) =>
     [
-      JSON.stringify({
-        kind: 'team-building',
-        activities: ['tyrolienne', 'paintball'],
-        day: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
-        slot: 'morning',
-        people: 25,
-        name: 'Salma',
-        phone: '+21622123456',
-        note: 'Company outing',
-        lang: 'fr',
-        ...over,
-      }),
-    ],
-  ] as const;
+      'select public.request_reservation($1::jsonb) as ref',
+      [
+        JSON.stringify({
+          kind: 'team-building',
+          activities: ['tyrolienne', 'paintball'],
+          day: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
+          slot: 'morning',
+          people: 25,
+          name: 'Salma',
+          phone: '+21622123456',
+          note: 'Company outing',
+          lang: 'fr',
+          ...over,
+        }),
+      ],
+    ] as const;
 
   it('takes a request from anyone and shows it to the bookings team only', async () => {
     await scenario(async (s) => {
@@ -270,32 +329,44 @@ describe('visitors’ requests', () => {
       const [row] = await s.rows<{ ref: string }>(...request());
       expect(row!.ref).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
       await s.as(OPERATOR);
-      expect(await s.rows('select ref from public.reservation_request')).toEqual([]);
+      expect(
+        await s.rows('select ref from public.reservation_request'),
+      ).toEqual([]);
       await s.as(SUPERVISOR);
       const [seen] = await s.rows<{ ref: string; status: string }>(
         'select ref, status from public.reservation_request',
       );
       expect(seen).toEqual({ ref: row!.ref, status: 'new' });
       expect(
-        await s.count(`update public.reservation_request set status = 'confirmed'`),
+        await s.count(
+          `update public.reservation_request set status = 'confirmed'`,
+        ),
       ).toBe(1);
       const [stamped] = await s.rows<{ handled_by: string }>(
         'select handled_by from public.reservation_request',
       );
       expect(stamped!.handled_by).toBe(SUPERVISOR);
-      expect(await s.error(`update public.reservation_request set name = 'X'`)).toMatch(
-        /permission denied/,
-      );
+      expect(
+        await s.error(`update public.reservation_request set name = 'X'`),
+      ).toMatch(/permission denied/);
     });
   });
 
   it('refuses a past day, a bad request and too many from one phone', async () => {
     await scenario(async (s) => {
       await s.as(null);
-      expect(await s.error(...request({ day: '2020-01-01' }))).toMatch(/bad-day/);
-      expect(await s.error(...request({ kind: 'party' }))).toMatch(/bad-request/);
-      expect(await s.error(...request({ phone: '22123456' }))).toMatch(/bad-request/);
-      expect(await s.error(...request({ activities: ['<script>'] }))).toMatch(/bad-request/);
+      expect(await s.error(...request({ day: '2020-01-01' }))).toMatch(
+        /bad-day/,
+      );
+      expect(await s.error(...request({ kind: 'party' }))).toMatch(
+        /bad-request/,
+      );
+      expect(await s.error(...request({ phone: '22123456' }))).toMatch(
+        /bad-request/,
+      );
+      expect(await s.error(...request({ activities: ['<script>'] }))).toMatch(
+        /bad-request/,
+      );
       for (let i = 0; i < 5; i++) await s.rows(...request());
       expect(await s.error(...request())).toMatch(/too-many-requests/);
     });
@@ -307,11 +378,15 @@ describe('the website’s permissions', () => {
     await scenario(async (s) => {
       await s.as(OPERATOR);
       expect(
-        await s.error(`insert into storage.objects (bucket_id, name) values ('site-media', 'hero.jpg')`),
+        await s.error(
+          `insert into storage.objects (bucket_id, name) values ('site-media', 'hero.jpg')`,
+        ),
       ).toMatch(/row-level security/);
       await s.as(OWNER);
       expect(
-        await s.count(`insert into storage.objects (bucket_id, name) values ('site-media', 'hero.jpg')`),
+        await s.count(
+          `insert into storage.objects (bucket_id, name) values ('site-media', 'hero.jpg')`,
+        ),
       ).toBe(1);
       void FORMER;
       void STRANGER;

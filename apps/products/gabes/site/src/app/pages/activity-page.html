@@ -19,7 +19,13 @@
       <div class="main">
         <figure class="media">
           @if (a.image; as img) {
-            <img [src]="img.url" [alt]="t(img.alt) || t(a.name)" width="1200" height="750" fetchpriority="high" />
+            <img
+              [src]="img.url"
+              [alt]="t(img.alt) || t(a.name)"
+              width="1200"
+              height="750"
+              fetchpriority="high"
+            />
           } @else {
             <gs-activity-art [kind]="a.kind" />
           }
@@ -35,27 +41,46 @@
         <h2>{{ ui().common.facts }}</h2>
         <dl class="facts">
           @if (a.minAge !== null) {
-            <div><dt>{{ ui().common.minAge(a.minAge) }}</dt></div>
+            <div>
+              <dt>{{ ui().common.minAge(a.minAge) }}</dt>
+            </div>
           }
           @if (a.minHeightCm !== null) {
-            <div><dt>{{ ui().common.minHeight(a.minHeightCm) }}</dt></div>
+            <div>
+              <dt>{{ ui().common.minHeight(a.minHeightCm) }}</dt>
+            </div>
           }
           @if (a.durationMin !== null) {
-            <div><dt><gs-icon name="clock" /> {{ ui().common.duration(a.durationMin) }}</dt></div>
+            <div>
+              <dt>
+                <gs-icon name="clock" />
+                {{ ui().common.duration(a.durationMin) }}
+              </dt>
+            </div>
           }
         </dl>
         <h3>{{ ui().hours.prices }}</h3>
         @if (prices().length) {
           <ul class="prices">
             @for (p of prices(); track $index) {
-              <li><span>{{ p.name }}</span><strong><bdi>{{ p.amount }}</bdi></strong></li>
+              <li>
+                <span>{{ p.name }}</span
+                ><strong
+                  ><bdi>{{ p.amount }}</bdi></strong
+                >
+              </li>
             }
           </ul>
         } @else {
           <p class="muted">{{ ui().hours.noPrices }}</p>
         }
         <div class="side-cta">
-          <a class="btn" [routerLink]="bookPath()" [queryParams]="bookQuery()">{{ ui().common.bookThis }}</a>
+          <a
+            class="btn"
+            [routerLink]="bookPath()"
+            [queryParams]="bookQuery()"
+            >{{ ui().common.bookThis }}</a
+          >
           @if (whatsapp(); as wa) {
             <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
               <gs-icon name="whatsapp" /> {{ ui().common.askUs }}

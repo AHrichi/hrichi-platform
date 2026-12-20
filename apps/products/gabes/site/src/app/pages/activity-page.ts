@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   activityJsonLd,
@@ -40,12 +47,15 @@ export class ActivityPage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly t = (l: Localized | null | undefined) => text(l, this.lang());
+  protected readonly t = (l: Localized | null | undefined) =>
+    text(l, this.lang());
 
   protected readonly activity = computed(
     () => shownActivities(this.c()).find((a) => a.slug === this.slug()) ?? null,
   );
-  protected readonly body = computed(() => paragraphs(this.t(this.activity()?.body)));
+  protected readonly body = computed(() =>
+    paragraphs(this.t(this.activity()?.body)),
+  );
   protected readonly chips = computed(() => {
     const a = this.activity();
     return a ? activityChips(a, this.lang(), this.store.site().prices) : [];
@@ -56,7 +66,10 @@ export class ActivityPage {
     return this.store
       .site()
       .prices.filter((p) => p.activityId === id)
-      .map((p) => ({ name: this.t(p.name), amount: formatDinars(p.amountMillimes, this.lang()) }));
+      .map((p) => ({
+        name: this.t(p.name),
+        amount: formatDinars(p.amountMillimes, this.lang()),
+      }));
   });
   protected readonly related = computed(() =>
     shownActivities(this.c())
@@ -74,7 +87,8 @@ export class ActivityPage {
         )
       : null;
   });
-  protected readonly path = (slug: string) => pathOf(this.lang(), 'activity', slug);
+  protected readonly path = (slug: string) =>
+    pathOf(this.lang(), 'activity', slug);
 
   protected readonly trail = computed(() => {
     const lang = this.lang();
@@ -82,7 +96,9 @@ export class ActivityPage {
     return [
       { name: this.ui().crumbs.home, path: pathOf(lang, 'home') },
       { name: this.ui().nav.activities, path: pathOf(lang, 'activities') },
-      ...(a ? [{ name: this.t(a.name), path: pathOf(lang, 'activity', a.slug) }] : []),
+      ...(a
+        ? [{ name: this.t(a.name), path: pathOf(lang, 'activity', a.slug) }]
+        : []),
     ];
   });
 
@@ -102,17 +118,25 @@ export class ActivityPage {
         });
         return;
       }
-      const from = a.activityId ? priceFrom(this.store.site().prices, a.activityId) : null;
+      const from = a.activityId
+        ? priceFrom(this.store.site().prices, a.activityId)
+        : null;
       this.meta.set({
         lang,
         page: 'activity',
         id: a.slug,
         brand: c.brandName,
         title: `${text(a.name, lang)} ${IN_GABES[lang]}`,
-        description: describe(text(a.short, lang), paragraphs(text(a.body, lang))[0] ?? ''),
+        description: describe(
+          text(a.short, lang),
+          paragraphs(text(a.body, lang))[0] ?? '',
+        ),
         keywords: keywordsOf(c, lang, text(a.keywords, lang)),
         image: a.image?.url ?? null,
-        jsonLd: [activityJsonLd(c, a, lang, from), breadcrumbJsonLd(this.trail())],
+        jsonLd: [
+          activityJsonLd(c, a, lang, from),
+          breadcrumbJsonLd(this.trail()),
+        ],
       });
     });
   }

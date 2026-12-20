@@ -25,7 +25,11 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(0 0 0 / 0%) 30%, rgb(16 8 24 / 62%) 100%);
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0%) 30%,
+    rgb(16 8 24 / 62%) 100%
+  );
 }
 
 .hero-photo {
@@ -224,7 +228,11 @@ h1 {
 .cinema {
   color: #fff;
   background:
-    radial-gradient(60% 80% at 80% 10%, color-mix(in oklab, var(--glow) 30%, transparent), transparent 65%),
+    radial-gradient(
+      60% 80% at 80% 10%,
+      color-mix(in oklab, var(--glow) 30%, transparent),
+      transparent 65%
+    ),
     linear-gradient(180deg, #1b1030, #2b1d3a);
 }
 
@@ -264,7 +272,9 @@ h1 {
   border: 1px solid rgb(255 255 255 / 14%);
   text-decoration: none;
   color: inherit;
-  transition: background 200ms var(--ease), transform 200ms var(--ease);
+  transition:
+    background 200ms var(--ease),
+    transform 200ms var(--ease);
 }
 
 .night:hover {
@@ -310,7 +320,11 @@ h1 {
   inset-block-start: 14%;
   block-size: 34%;
   border-radius: 6px;
-  background: linear-gradient(135deg, #fff, color-mix(in oklab, var(--glow) 60%, #fff));
+  background: linear-gradient(
+    135deg,
+    #fff,
+    color-mix(in oklab, var(--glow) 60%, #fff)
+  );
   box-shadow: 0 0 60px color-mix(in oklab, var(--glow) 70%, transparent);
   animation: flicker 5s ease-in-out infinite;
 }
@@ -322,7 +336,12 @@ h1 {
   inline-size: 70%;
   block-size: 90%;
   translate: -50% 0;
-  background: conic-gradient(from 160deg at 50% 100%, transparent 0deg, rgb(255 255 255 / 10%) 20deg, transparent 40deg);
+  background: conic-gradient(
+    from 160deg at 50% 100%,
+    transparent 0deg,
+    rgb(255 255 255 / 10%) 20deg,
+    transparent 40deg
+  );
 }
 
 .row {
@@ -330,7 +349,11 @@ h1 {
   inset-inline: 12%;
   block-size: 12px;
   border-radius: 6px;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 18px, transparent 18px 26px);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 18px,
+    transparent 18px 26px
+  );
   opacity: 0.85;
 }
 
