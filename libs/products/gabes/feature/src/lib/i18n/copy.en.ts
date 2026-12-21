@@ -833,6 +833,12 @@ export const EN = {
     licenceNote: 'About the licence (optional)',
     save: 'Save the movie night',
     cancelEdit: 'Cancel',
+    onSite: 'Put it on the website',
+    onSiteHint:
+      'Visitors see it on the Cinema page. Booking opens once it has a licence. Poster, story and trailer: Website page, Cinema tab.',
+    onSiteBadge: 'On the website',
+    offSiteBadge: 'Not on the website',
+    siteDetails: 'Poster, story, trailer',
     saved: (title: string) => `Saved: ${title}.`,
     edit: (title: string) => `Edit: ${title}`,
     cancelShow: (title: string) => `Cancel the screening: ${title}`,

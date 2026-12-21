@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
@@ -57,6 +59,7 @@ export class OpenDayPage {
 
   protected readonly store = inject(SiteStore);
   private readonly api = inject(SITE_API);
+  private readonly injector = inject(Injector);
   private readonly meta = inject(PageMetaService);
 
   protected readonly ui = computed(() => UI[this.lang()]);
@@ -173,7 +176,9 @@ export class OpenDayPage {
       );
       rememberRequest(r.ref);
       this.done.set({ ref: r.ref, people: r.people });
-      queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      afterNextRender(() => window.scrollTo({ top: 0, behavior: 'smooth' }), {
+        injector: this.injector,
+      });
     } catch (e) {
       this.error.set(e instanceof SiteError ? e.kind : 'offline');
     } finally {

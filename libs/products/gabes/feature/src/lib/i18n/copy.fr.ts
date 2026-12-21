@@ -846,6 +846,12 @@ export const FR: GabesCopy = {
     licenceNote: 'À propos de la licence (facultatif)',
     save: 'Enregistrer la soirée',
     cancelEdit: 'Annuler',
+    onSite: 'Mettre sur le site',
+    onSiteHint:
+      'Les visiteurs la voient sur la page Cinéma. La réservation s’ouvre quand elle a une licence. Affiche, histoire et bande-annonce : page Site web, onglet Cinéma.',
+    onSiteBadge: 'Sur le site',
+    offSiteBadge: 'Pas sur le site',
+    siteDetails: 'Affiche, histoire, bande-annonce',
     saved: (title: string) => `Enregistrée : ${title}.`,
     edit: (title: string) => `Modifier : ${title}`,
     cancelShow: (title: string) => `Annuler la séance : ${title}`,

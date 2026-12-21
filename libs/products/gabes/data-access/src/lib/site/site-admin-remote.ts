@@ -15,6 +15,7 @@ import {
   type SeatingPlan,
   TICKET_ALPHABET,
 } from '@ah/products/gabes/domain/site';
+import type { Screening } from '@ah/products/gabes/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from '../supabase/postgrest';
@@ -516,8 +517,18 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   private visitorRequests: ReservationRequest[];
   private signups: OpenDaySignup[];
   private videoBytes = 0;
+  /** What each of the park's nights shows on the site, by its id. */
+  private publicOf = new Map<string, ScreeningPublicFields>();
 
-  constructor(now = new Date()) {
+  /**
+   * `parkNights`: the demo park's own movie nights (its Soirées cinéma
+   * page). Given, the website lists those, as the real database does: one
+   * table, seen from both pages. Without it, two made-up nights.
+   */
+  constructor(
+    now = new Date(),
+    private readonly parkNights?: () => Promise<readonly Screening[]>,
+  ) {
     const at = (days: number, hour = 20) => {
       const d = new Date(now.getTime() + days * 86_400_000);
       d.setUTCHours(hour, 0, 0, 0);
@@ -731,13 +742,46 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   }
 
   async screenings(): Promise<readonly SiteScreening[]> {
-    return this.shows;
+    if (!this.parkNights) return this.shows;
+    const since = Date.now() - 2 * 86_400_000;
+    const booked = new Map<string, number>();
+    for (const b of this.seatBookings) {
+      if (b.status !== 'cancelled') {
+        booked.set(b.screeningId, (booked.get(b.screeningId) ?? 0) + b.people);
+      }
+    }
+    return (await this.parkNights())
+      .filter((s) => Date.parse(s.startsAt) >= since)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((s) => ({
+        id: s.id,
+        title: s.title,
+        startsAt: s.startsAt,
+        cancelled: s.cancelled,
+        licensed: !!s.licenceRef,
+        capacity: s.capacity,
+        published: false,
+        posterUrl: null,
+        synopsis: null,
+        trailerYoutube: null,
+        trailerVideoUrl: null,
+        seating: null,
+        ...this.publicOf.get(s.id),
+        booked: booked.get(s.id) ?? 0,
+      }));
   }
 
   async setScreeningPublic(
     id: string,
     f: ScreeningPublicFields,
   ): Promise<void> {
+    if (this.parkNights) {
+      if (!(await this.parkNights()).some((s) => s.id === id)) {
+        throw new RemoteError('rejected', 'not-found');
+      }
+      this.publicOf.set(id, f);
+      return;
+    }
     this.shows = this.shows.map((s) => (s.id === id ? { ...s, ...f } : s));
   }
 

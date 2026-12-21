@@ -450,7 +450,8 @@ export class WebsiteScreen {
 
   protected setTab(id: Tab): void {
     this.tab.set(id);
-    if (id === 'cinema' && this.nights() === null) void this.loadNights();
+    // Fresh each time: nights are added on the Soirées cinéma page.
+    if (id === 'cinema') void this.loadNights();
   }
 
   protected slugOf(text: string): string {
@@ -689,26 +690,74 @@ export class WebsiteScreen {
     return url ? { url, alt: EMPTY } : null;
   }
 
+  /** How many coming nights are on the site, of how many. */
+  protected readonly nightsOnSite = computed(() => {
+    const list = (this.nights() ?? []).filter((n) => !n.cancelled);
+    return {
+      on: list.filter((n) => n.published).length,
+      all: list.length,
+    };
+  });
+
   protected async saveNight(id: string): Promise<void> {
     const n = this.night(id);
     if (!n) return;
     await this.run(async () => {
+      await this.storeNight(n);
+      this.nightMessage.set(this.copy.t().nights.savedNight);
+    });
+  }
+
+  /**
+   * "On the site" takes effect at once, as a switch does: the night goes
+   * on (or off) the site without a second button. Its other unsaved
+   * changes wait for "Save this night" (or Publish).
+   */
+  protected async setNightOnSite(id: string, on: boolean): Promise<void> {
+    const saved = this.nights()?.find((x) => x.id === id);
+    if (!saved) return;
+    await this.run(async () => {
       await this.remote.setScreeningPublic(id, {
-        published: n.published,
-        posterUrl: n.posterUrl,
-        synopsis: n.synopsis,
-        trailerYoutube: n.trailerYoutube,
-        trailerVideoUrl: n.trailerVideoUrl,
+        ...this.publicFields(saved),
+        published: on,
       });
       this.nights.update(
-        (all) => all?.map((x) => (x.id === id ? n : x)) ?? null,
+        (all) =>
+          all?.map((x) => (x.id === id ? { ...x, published: on } : x)) ?? null,
       );
-      this.nightEdits.update((m) => {
-        const rest = { ...m };
-        delete rest[id];
-        return rest;
-      });
-      this.nightMessage.set(this.copy.t().nights.savedNight);
+      const pending = this.nightEdits()[id];
+      if (pending) {
+        this.nightEdits.update((m) => ({
+          ...m,
+          [id]: { ...pending, published: on },
+        }));
+      }
+      const t = this.copy.t().nights;
+      this.nightMessage.set(
+        on ? t.nowOnSite(saved.title) : t.offSite(saved.title),
+      );
+    });
+  }
+
+  private publicFields(n: SiteScreening) {
+    return {
+      published: n.published,
+      posterUrl: n.posterUrl,
+      synopsis: n.synopsis,
+      trailerYoutube: n.trailerYoutube,
+      trailerVideoUrl: n.trailerVideoUrl,
+    };
+  }
+
+  private async storeNight(n: SiteScreening): Promise<void> {
+    await this.remote.setScreeningPublic(n.id, this.publicFields(n));
+    this.nights.update(
+      (all) => all?.map((x) => (x.id === n.id ? n : x)) ?? null,
+    );
+    this.nightEdits.update((m) => {
+      const rest = { ...m };
+      delete rest[n.id];
+      return rest;
     });
   }
 
@@ -739,6 +788,10 @@ export class WebsiteScreen {
       return;
     }
     await this.run(async () => {
+      // A night's poster or story changed but not saved goes online too.
+      for (const n of Object.values(this.nightEdits())) {
+        if (n) await this.storeNight(n);
+      }
       const c = this.content();
       const version = await this.remote.publish(c);
       this.saved.set(c);

@@ -385,7 +385,9 @@
               [href]="directions()"
               target="_blank"
               rel="noopener"
-              [attr.aria-label]="ui().common.directions"
+              [attr.aria-label]="
+                c().brandName + ' · Gabès · ' + ui().common.directions
+              "
             >
               <svg viewBox="0 0 400 260" aria-hidden="true">
                 <rect width="400" height="260" fill="#f3e6cc" />

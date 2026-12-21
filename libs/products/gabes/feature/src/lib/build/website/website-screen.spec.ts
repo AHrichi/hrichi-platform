@@ -212,16 +212,26 @@ describe('WebsiteScreen', () => {
     const panel = [...root.querySelectorAll<HTMLElement>('section.panel')].find(
       (p) => p.textContent?.includes(hidden?.title ?? '?'),
     ) as HTMLElement;
+    // The switch alone puts it online: no second button to find.
     (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
-    await until(harness);
-    button(panel, 'Save this night').click();
     await until(
       harness,
-      () => root.textContent?.includes('Night saved.') ?? false,
+      () => root.textContent?.includes('is on the website now') ?? false,
     );
     expect(
       (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
     ).toBe(true);
+    expect(root.textContent).toContain('coming nights on the website');
+
+    // Switched off again, it leaves the site at once too.
+    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
+    await until(
+      harness,
+      () => root.textContent?.includes('is off the website') ?? false,
+    );
+    expect(
+      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
+    ).toBe(false);
   });
 });
 
@@ -521,6 +531,25 @@ describe('trailers', () => {
     const [first] = await site.screenings();
     expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
     expect(first?.trailerVideoUrl).toBeNull();
+  });
+
+  it('saves a night’s unsaved trailer when the site is published', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
+    const box = root.querySelector<HTMLInputElement>(
+      'ga-trailer-field input[type="url"]',
+    )!;
+    box.value = 'https://youtu.be/dQw4w9WgXcQ';
+    box.dispatchEvent(new Event('input'));
+    await until(harness);
+    button(root, 'Publish').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Published') ?? false,
+    );
+    const [first] = await site.screenings();
+    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
   });
 });
 

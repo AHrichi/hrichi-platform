@@ -389,7 +389,7 @@ export const WEBSITE_FR: WebsiteCopy = {
   },
   nights: {
     title: 'Soirées cinéma sur le site',
-    lead: 'Les soirées viennent de la page Soirées cinéma. Mettez-en une sur le site pour ouvrir sa réservation.',
+    lead: 'Les soirées viennent de la page Soirées cinéma. L’interrupteur met une soirée sur le site (ou l’en retire) tout de suite ; son affiche, son histoire et sa bande-annonce s’enregistrent avec « Enregistrer cette soirée » ou Publier.',
     plan: 'Préparer une soirée cinéma',
     none: 'Aucune soirée à venir. Ajoutez-en une sur la page Soirées cinéma.',
     published: 'Sur le site, réservation ouverte',
@@ -401,6 +401,10 @@ export const WEBSITE_FR: WebsiteCopy = {
     synopsis: 'Histoire',
     saveNight: 'Enregistrer cette soirée',
     savedNight: 'Soirée enregistrée.',
+    nowOnSite: (t) => `« ${t} » est maintenant sur le site.`,
+    offSite: (t) => `« ${t} » n’est plus sur le site.`,
+    onSiteCount: (on, all) =>
+      `${on} soirée(s) à venir sur le site, sur ${all}.`,
     trailer: 'Bande-annonce',
     trailerHint:
       'Un lien YouTube, chargé seulement quand le visiteur appuie sur lecture, ou une vidéo MP4 envoyée, jusqu’à 50 Mo.',

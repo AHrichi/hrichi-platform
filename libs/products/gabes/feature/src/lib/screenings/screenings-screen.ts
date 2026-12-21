@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,7 @@ import {
 import {
   remoteErrorKind,
   type ScreeningLog,
+  type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import {
   type DoorProblem,
@@ -24,12 +26,13 @@ import {
   type ScreeningProblem,
   screeningProblems,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
+import { AhBadge, AhButton, AhSwitch, type BadgeVariant } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
+import { SITE_ADMIN } from '../build/website/site-admin.token';
 
 type ShowState = 'today' | 'upcoming' | 'cancelled' | 'past';
 
@@ -67,7 +70,7 @@ const REASONS = [
  */
 @Component({
   selector: 'ga-screenings-screen',
-  imports: [AhBadge, AhButton, NgTemplateOutlet],
+  imports: [AhBadge, AhButton, AhSwitch, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './screenings-screen.html',
   styleUrls: [
@@ -82,9 +85,16 @@ export class ScreeningsScreen {
   private readonly board = inject(ParkBoard);
   private readonly sync = inject(CheckSync);
   private readonly remote = inject(PARK_REMOTE);
+  private readonly site = inject(SITE_ADMIN);
 
   private readonly log = signal<ScreeningLog | null>(null);
   protected readonly draft = signal<ScreeningDraft | null>(null);
+  /** The draft's "Put it on the website" box. */
+  protected readonly draftOnSite = signal(true);
+  /** What the website shows of each night, by id; null: not known. */
+  private readonly onSite = signal<ReadonlyMap<string, SiteScreening> | null>(
+    null,
+  );
   protected readonly problems = signal<readonly ScreeningProblem[]>([]);
   protected readonly confirming = signal<string | null>(null);
   protected readonly message = signal('');
@@ -196,6 +206,8 @@ export class ScreeningsScreen {
   protected open(s: Screening | null): void {
     const tonight = `${parkDay(new Date())}T20:30`;
     this.draft.set(screeningDraftOf(s, tonight));
+    // A new night goes on the website unless unticked; an old one keeps its state.
+    this.draftOnSite.set(s ? this.siteState(s) !== 'off' : true);
     this.problems.set([]);
     this.message.set('');
     this.failure.set('');
@@ -223,6 +235,13 @@ export class ScreeningsScreen {
     }
   }
 
+  /** On the website, off it, or not known (the website couldn't be read). */
+  protected siteState(s: Screening): 'on' | 'off' | null {
+    const known = this.onSite();
+    if (!known) return null;
+    return known.get(s.id)?.published ? 'on' : 'off';
+  }
+
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const d = this.draft();
@@ -230,8 +249,20 @@ export class ScreeningsScreen {
     const problems = screeningProblems(d);
     this.problems.set(problems);
     if (problems.length > 0) return;
+    const onSite = this.draftOnSite();
     await this.act(async () => {
       const saved = await this.remote.saveScreening(screeningFromDraft(d));
+      // One step for the team: saved here, shown (or not) on the website.
+      const before = this.onSite()?.get(saved.id);
+      if ((before?.published ?? false) !== onSite) {
+        await this.site.setScreeningPublic(saved.id, {
+          published: onSite,
+          posterUrl: before?.posterUrl ?? null,
+          synopsis: before?.synopsis ?? null,
+          trailerYoutube: before?.trailerYoutube ?? null,
+          trailerVideoUrl: before?.trailerVideoUrl ?? null,
+        });
+      }
       this.draft.set(null);
       this.message.set(this.i18n.t().screenings.saved(saved.title));
     });
@@ -244,6 +275,15 @@ export class ScreeningsScreen {
       this.confirming.set(null);
       this.message.set(cancelled ? t.cancelledDone : t.restoredDone);
     });
+  }
+
+  private async loadSite(): Promise<void> {
+    try {
+      const nights = await this.site.screenings();
+      this.onSite.set(new Map(nights.map((n) => [n.id, n])));
+    } catch {
+      this.onSite.set(null);
+    }
   }
 
   /** `door-closed: full` and the like, in words. */
@@ -279,6 +319,7 @@ export class ScreeningsScreen {
     this.today.set(parkDay(new Date()));
     try {
       this.log.set(await this.remote.screenings());
+      void this.loadSite();
     } catch {
       this.log.update((l) => l ?? { screenings: [], counts: [] });
       this.failure.set(this.i18n.t().screenings.offline);

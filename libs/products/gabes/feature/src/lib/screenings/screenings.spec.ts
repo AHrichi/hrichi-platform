@@ -162,6 +162,38 @@ describe('movie nights', () => {
     expect(byText(cardOf(root, 'Small room'), '+1 in').disabled).toBe(true);
   });
 
+  it('puts a new show on the website in the same step, or keeps it off', async () => {
+    const { harness, root } = await open();
+    const plan = async (title: string, onSite: boolean) => {
+      byText(root, 'Plan a movie night').click();
+      await until(harness, () => !!root.querySelector('#show-title'));
+      type(root.querySelector('#show-title') as HTMLInputElement, title);
+      type(root.querySelector('#show-capacity') as HTMLInputElement, '50');
+      type(root.querySelector('#show-licence') as HTMLInputElement, 'L-1');
+      const box = root.querySelector('[role=switch]') as HTMLButtonElement;
+      expect(box.getAttribute('aria-checked')).toBe('true');
+      if (!onSite) box.click();
+      await until(harness);
+      byText(root, 'Save the movie night').click();
+      await until(
+        harness,
+        () => root.textContent?.includes(`Saved: ${title}.`) ?? false,
+      );
+    };
+    await plan('First', true);
+    await plan('Second', true);
+    await plan('Hidden', false);
+    await until(
+      harness,
+      () => cardOf(root, 'Hidden').textContent?.includes('Not on') ?? false,
+    );
+    expect(cardOf(root, 'First').textContent).toContain('On the website');
+    expect(cardOf(root, 'Second').textContent).toContain('On the website');
+    expect(cardOf(root, 'Hidden').textContent).toContain('Not on the website');
+    // The demo's own nights were never put on the website.
+    expect(cardOf(root, NEXT).textContent).toContain('Not on the website');
+  });
+
   it('cancels a show only after asking, and can restore it', async () => {
     const { harness, root } = await open();
     byText(cardOf(root, NEXT), `Cancel the screening: ${NEXT}`).click();

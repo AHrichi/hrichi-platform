@@ -34,6 +34,7 @@ interface DemoBooking extends CinemaTicket {
 
 const KEY = 'gabes-site.demo-bookings';
 const REQUESTS = 'gabes-site.demo-requests';
+const PRESET = 'gabes-site.demo-published';
 
 function demoScreenings(now: Date): PublicScreening[] {
   const at = (days: number) => {
@@ -81,7 +82,21 @@ export class DemoSiteApi implements SiteApi {
       capacityLeft:
         s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
     }));
-    return { ...EMPTY_PUBLIC_SITE, screenings };
+    return { ...(this.preset() ?? EMPTY_PUBLIC_SITE), screenings };
+  }
+
+  /**
+   * What the owner "published", set by a tour or an end-to-end test in
+   * this browser (an open day, offers): the demo build has no server to
+   * publish to. Read as a real answer is, so a bad one changes nothing.
+   */
+  private preset(): PublicSite | null {
+    try {
+      const raw = globalThis.localStorage?.getItem(PRESET);
+      return raw ? readPublicSite(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
   }
 
   async takenSeats(screeningId: string): Promise<string[]> {
@@ -166,6 +181,7 @@ export class DemoSiteApi implements SiteApi {
   async signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp> {
     // The open day the build has, else one three weeks on.
     const day =
+      this.preset()?.content.openDay.day ||
       readPublicSite(snapshot).content.openDay.day ||
       new Date(this.started.getTime() + 20 * 86_400_000)
         .toISOString()

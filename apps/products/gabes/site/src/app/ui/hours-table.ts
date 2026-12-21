@@ -88,7 +88,7 @@ import { LOCALES, UI } from '../i18n/ui-copy';
       opacity: 0.5;
     }
     .closed {
-      color: rgb(36 21 44 / 55%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .today th,
     .today td {
@@ -112,7 +112,7 @@ import { LOCALES, UI } from '../i18n/ui-copy';
       gap: 0.5rem;
     }
     .special em {
-      color: rgb(36 21 44 / 65%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .none {
       color: rgb(36 21 44 / 70%);

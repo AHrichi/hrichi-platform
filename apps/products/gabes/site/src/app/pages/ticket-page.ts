@@ -128,7 +128,7 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
       text-align: center;
     }
     .muted {
-      color: rgb(36 21 44 / 60%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .save {
       margin: 0;
