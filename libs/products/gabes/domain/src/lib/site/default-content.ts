@@ -1,5 +1,6 @@
 import type { Localized } from '../models';
 import type { SeatingPlan } from './cinema';
+import { DEFAULT_OPEN_DAY, NO_DEAL, type OfferDeal } from './promos';
 import { suggestedWindows } from './seasons';
 import type { SiteActivity, SiteContent, SiteOffer } from './site-content';
 import { SITE_SCHEMA } from './site-content';
@@ -36,12 +37,13 @@ const activity = (
 });
 
 const offer = (
-  o: Omit<SiteOffer, 'image' | 'visible' | 'activities'> &
-    Partial<Pick<SiteOffer, 'activities'>>,
+  o: Omit<SiteOffer, 'image' | 'visible' | 'activities' | keyof OfferDeal> &
+    Partial<Pick<SiteOffer, 'activities' | keyof OfferDeal>>,
 ): SiteOffer => ({
   image: null,
   visible: true,
   activities: [],
+  ...NO_DEAL,
   ...o,
 });
 
@@ -365,9 +367,11 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   layout: {
     sections: [
       { id: 'hero', visible: true },
+      { id: 'openday', visible: true },
       { id: 'activities', visible: true },
       { id: 'cinema', visible: true },
       { id: 'offers', visible: true },
+      { id: 'soon', visible: true },
       { id: 'why', visible: true },
       { id: 'gallery', visible: true },
       { id: 'hours', visible: true },
@@ -550,4 +554,6 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     shareImage: '',
   },
   cinema: DEFAULT_CINEMA_PLAN,
+  openDay: DEFAULT_OPEN_DAY,
+  countdowns: [],
 };

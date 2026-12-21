@@ -26,6 +26,13 @@ import {
   MAX_FAQ,
   MAX_GALLERY,
   MAX_OFFER_ACTIVITIES,
+  MAX_COUNTDOWNS,
+  MAX_OPEN_DAY_LIMIT,
+  MAX_PER_SIGNUP,
+  OPEN_DAY_ENTRIES,
+  blankCountdown,
+  newCountdownId,
+  parseDinars,
   MAX_OFFERS,
   MAX_SEASON_WINDOWS,
   MAX_WHY,
@@ -81,6 +88,7 @@ type Tab =
   | 'texts'
   | 'activities'
   | 'offers'
+  | 'events'
   | 'faq'
   | 'contact'
   | 'cinema';
@@ -91,6 +99,7 @@ const TABS: readonly Tab[] = [
   'texts',
   'activities',
   'offers',
+  'events',
   'faq',
   'contact',
   'cinema',
@@ -144,6 +153,9 @@ function tabOf(at: string): Tab {
       return 'activities';
     case 'offers':
       return 'offers';
+    case 'openDay':
+    case 'countdowns':
+      return 'events';
     case 'faq':
     case 'why':
       return 'faq';
@@ -537,6 +549,32 @@ export class WebsiteScreen {
       ),
     );
     this.newSlug.set('');
+  }
+
+  protected readonly maxCountdowns = MAX_COUNTDOWNS;
+  protected readonly maxPerSignup = MAX_PER_SIGNUP;
+  protected readonly maxOpenDayLimit = MAX_OPEN_DAY_LIMIT;
+  protected readonly entryOptions = computed(() =>
+    OPEN_DAY_ENTRIES.map((value) => ({
+      value,
+      label: this.copy.t().events.entries[value],
+    })),
+  );
+
+  /** A price typed in dinars, kept in millimes; a bad one stays as null. */
+  protected millimesOf(event: Event): number | null {
+    const m = parseDinars(this.value(event));
+    return m === null || Number.isNaN(m) ? null : m;
+  }
+
+  protected addCountdown(): void {
+    this.edit((d) => {
+      if (d.countdowns.length >= MAX_COUNTDOWNS) return;
+      const id = newCountdownId(d.countdowns.map((x) => x.id));
+      d.countdowns.push(
+        blankCountdown(id) as Draft<SiteContent>['countdowns'][number],
+      );
+    });
   }
 
   protected addOffer(): void {

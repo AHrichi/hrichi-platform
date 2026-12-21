@@ -36,6 +36,7 @@ function routesIn(lang: Lang): ServerRoute[] {
     { path: `${lang}/${w('info')}`, renderMode: RenderMode.Prerender },
     { path: `${lang}/${w('ticket')}`, renderMode: RenderMode.Prerender },
     { path: `${lang}/${w('check')}`, renderMode: RenderMode.Prerender },
+    { path: `${lang}/${w('openday')}`, renderMode: RenderMode.Prerender },
     {
       path: `${lang}/:offerSlug`,
       renderMode: RenderMode.Prerender,

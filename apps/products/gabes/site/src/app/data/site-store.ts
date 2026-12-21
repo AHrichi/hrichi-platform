@@ -53,6 +53,15 @@ export class SiteStore {
   );
   /** True once the browser has heard from the server (or given up). */
   readonly live = signal(false);
+  /**
+   * The time pages decide by (an offer's end, the open day's state): the
+   * build's at first, then the browser's, once a minute. The countdowns
+   * tick on their own, every second.
+   */
+  readonly now = signal(Date.now());
+
+  readonly openDay = computed(() => this.content().openDay);
+  readonly openDayTaken = computed(() => this.site().openDayTaken);
 
   readonly content = computed(() => this.site().content);
   readonly season = computed(() =>
@@ -77,6 +86,8 @@ export class SiteStore {
     if (!this.browser) return Promise.resolve();
     this.refreshed ??= this.api.publicSite().then((fresh) => {
       this.today.set(parkToday());
+      this.now.set(Date.now());
+      setInterval(() => this.now.set(Date.now()), 60_000);
       if (fresh && fresh.version >= this.site().version) {
         // Nothing published yet: keep the built-in content, take the nights.
         this.site.set(

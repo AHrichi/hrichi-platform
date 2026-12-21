@@ -17,6 +17,8 @@ export interface PublicSite {
   readonly exceptions: readonly OpeningException[];
   readonly prices: readonly Price[];
   readonly screenings: readonly PublicScreening[];
+  /** People signed up for the open day (ADR-0043), cancelled ones not. */
+  readonly openDayTaken: number;
 }
 
 /** Before anything is published, or with no server: the defaults. */
@@ -27,6 +29,7 @@ export const EMPTY_PUBLIC_SITE: PublicSite = {
   exceptions: [],
   prices: [],
   screenings: [],
+  openDayTaken: 0,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -46,6 +49,10 @@ export function readPublicSite(raw: unknown): PublicSite {
   const version = typeof raw['version'] === 'number' ? raw['version'] : 0;
   return {
     version,
+    openDayTaken:
+      typeof raw['openDayTaken'] === 'number' && raw['openDayTaken'] >= 0
+        ? Math.floor(raw['openDayTaken'])
+        : 0,
     content: readSiteContent(raw['content'], DEFAULT_SITE_CONTENT),
     week: arr(raw['week'])
       .filter((p) => typeof p['weekday'] === 'number')

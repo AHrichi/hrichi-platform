@@ -2,6 +2,14 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**Branch `feat/gabes-offers-open-day`** (WORK IN PROGRESS, no PR; started from #116's branch, merge origin/main in first): part 4 of 4 (ADR-0043 still to write).
+
+- Done: domain `promos.ts` (open day, countdowns, offer deals, Tunis time, sign-up checks) + `promos.spec.ts`; `SiteContent.openDay` / `countdowns`, `SiteOffer` extends `OfferDeal`, sections `openday` (under hero) and `soon`, `shownOffers(c, now)`, problem `bad-date`, `RequestState.kind` may be `open-day`, `PublicSite.openDayTaken`. Domain 500 tests pass.
+- Migration `20261223120000_open_day.sql` (table `open_day_signup`, `sign_up_open_day`, `request_status` and `public_site` replaced) + 3 tests in `public-site.spec.ts`, passing. NOT pushed to hosted; needs the owner's OK.
+- Data access: `openDaySignups` / `setOpenDaySignupStatus` (Supabase + demo). Team app: Requests "Open day" tab; Website "Open day and coming soon" tab and offer price fields; copy in 3 languages.
+- Site: `SiteApi.signUpOpenDay` (live + demo), error `already`, store `now` / `openDay` / `openDayTaken`, `ui/countdown.ts`, copy blocks `openDay` / `soon` / `countdown` / `deal`, path word `openday` and routes.
+- LEFT: `pages/open-day-page.ts` (route already points at it, so the site does not build yet); home `@case ('openday')` and `@case ('soon')` sections; shell banner with countdown; deal price/badge on `gs-site-card` and offer page (ended note); use `shownOffers` in shell/home/activities/offer pages; check page label for `open-day`; then tests, builds, browser check, ADR-0043, PR.
+
 **Branch `fix/gabes-cancel-button-check-camping`** (on main after #115): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
 
 - **Cancel button:** `button.danger[ahButton]` in `build/build.scss` was filled red, and Requests and tickets' own `.danger { color }` made it red on red (blank). It is now outlined: red text and border, a light red on hover, on every screen that uses it.

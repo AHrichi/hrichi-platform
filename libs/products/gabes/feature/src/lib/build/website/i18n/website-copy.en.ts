@@ -1,4 +1,6 @@
 import type {
+  OpenDayEntry,
+  OpenDaySignupStatus,
   BookingStatus,
   ButtonTarget,
   CustomLayout,
@@ -35,6 +37,7 @@ export interface WebsiteCopy {
       | 'texts'
       | 'activities'
       | 'offers'
+      | 'events'
       | 'faq'
       | 'contact'
       | 'cinema',
@@ -370,6 +373,45 @@ export interface WebsiteCopy {
     readonly saveNote: string;
     readonly refresh: string;
     readonly lang: string;
+    readonly tabOpenDay: string;
+    readonly openDayCount: (people: string, limit: string) => string;
+    readonly signupStatuses: Readonly<Record<OpenDaySignupStatus, string>>;
+    readonly markCame: string;
+    readonly cancelSignup: string;
+    readonly noSignups: string;
+    readonly replyOpenDay: (name: string, day: string, ref: string) => string;
+  };
+  readonly events: {
+    readonly lead: string;
+    readonly openDay: string;
+    readonly enabled: string;
+    readonly enabledHint: string;
+    readonly day: string;
+    readonly from: string;
+    readonly to: string;
+    readonly title: string;
+    readonly body: string;
+    readonly entry: string;
+    readonly entries: Readonly<Record<OpenDayEntry, string>>;
+    readonly specialPrice: string;
+    readonly limit: string;
+    readonly perSignup: string;
+    readonly limitHint: string;
+    readonly banner: string;
+    readonly seeSignups: string;
+    readonly soon: string;
+    readonly soonLead: string;
+    readonly untitled: string;
+    readonly at: string;
+    readonly visible: string;
+    readonly add: string;
+    readonly deal: string;
+    readonly dealHint: string;
+    readonly price: string;
+    readonly was: string;
+    readonly endsOn: string;
+    readonly priceNote: string;
+    readonly priceNoteHint: string;
   };
   readonly errors: {
     readonly offline: string;
@@ -389,6 +431,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     texts: 'Texts',
     activities: 'Activities',
     offers: 'Offers',
+    events: 'Open day and coming soon',
     faq: 'Questions',
     contact: 'Contact and search',
     cinema: 'Cinema',
@@ -420,6 +463,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     'bad-contact': 'A contact detail is not valid',
     'bad-cinema': 'The seating plan has a problem',
     'bad-link': 'A button’s link must start with https://',
+    'bad-date': 'A date or time is not valid',
   },
   zoneProblems: {
     'missing-name': 'Every zone needs a name in the three languages.',
@@ -594,6 +638,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     cardStyles: { grid: 'Grid', rail: 'One row that scrolls' },
     sections: {
       hero: 'Top (title and photo)',
+      openday: 'Open day (shows only when it is on)',
       activities: 'Activities',
       cinema: 'Movie nights',
       offers: 'Groups and offers',
@@ -602,6 +647,7 @@ export const WEBSITE_EN: WebsiteCopy = {
       hours: 'Hours',
       faq: 'Questions',
       location: 'How to find us',
+      soon: 'Coming soon (countdowns)',
     },
     shown: 'Shown',
   },
@@ -807,6 +853,42 @@ export const WEBSITE_EN: WebsiteCopy = {
     noPlan:
       'This night has no chairs in its plan yet: draw them on the Website page, Cinema tab.',
   },
+  events: {
+    lead: 'A day the park opens to everyone, and the new things coming, each with a countdown on the website.',
+    openDay: 'Open day',
+    enabled: 'The open day is on',
+    enabledHint:
+      'On: the website shows it with a countdown and visitors sign up. Off: nothing shows and sign-ups are refused.',
+    day: 'Day',
+    from: 'From',
+    to: 'Until',
+    title: 'Title',
+    body: 'What it is',
+    entry: 'Entry',
+    entries: { free: 'Free', special: 'Special price' },
+    specialPrice: 'Price per person (DT)',
+    limit: 'Places, everyone together',
+    perSignup: 'People per sign-up, at most',
+    limitHint:
+      'Once the places are taken, the website says it is full. A phone signs up once.',
+    banner: 'A line with the countdown at the top of every page',
+    seeSignups: 'See the sign-ups',
+    soon: 'Coming soon',
+    soonLead:
+      'A new ride, a season opening, an event: each gets a card with a countdown on the home page, until a day after.',
+    untitled: 'New countdown',
+    at: 'When (Tunis time)',
+    visible: 'On the website',
+    add: 'Add a countdown',
+    deal: 'Price and end (bundle)',
+    dealHint:
+      'Optional. With the activities above, a price makes this offer a bundle; a price before shows the saving. After its last day the offer leaves the website.',
+    price: 'Price (DT)',
+    was: 'Price before (DT)',
+    endsOn: 'Last day',
+    priceNote: 'Price is for',
+    priceNoteHint: 'per person, for 4, per group…',
+  },
   requests: {
     title: 'Requests and tickets',
     lead: 'What visitors asked for on the website, and the cinema seats they booked. Answer on WhatsApp, then mark it.',
@@ -854,6 +936,18 @@ export const WEBSITE_EN: WebsiteCopy = {
     saveNote: 'Save the note',
     refresh: 'Refresh',
     lang: 'Language',
+    tabOpenDay: 'Open day',
+    openDayCount: (people, limit) => `${people} of ${limit} places taken`,
+    signupStatuses: {
+      signed: 'Signed up',
+      came: 'Came',
+      cancelled: 'Cancelled',
+    },
+    markCame: 'Came',
+    cancelSignup: 'Cancel the sign-up',
+    noSignups: 'No sign-up yet.',
+    replyOpenDay: (name, day, ref) =>
+      `Hello ${name}, this is Gabès Adventure: you are signed up for our open day on ${day}. Your reference: ${ref}. See you there!`,
   },
   errors: {
     offline: 'No connection. Try again when the phone has signal.',

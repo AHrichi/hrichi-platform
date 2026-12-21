@@ -8,10 +8,14 @@ import {
 import type { Lang } from '@ah/products/gabes/domain';
 import {
   type BookingStatus,
+  type OpenDay,
+  type OpenDaySignup,
+  type OpenDaySignupStatus,
   REQUEST_STATUSES,
   type RequestStatus,
   type ReservationRequest,
   seatsLabel,
+  signedPeople,
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
 import type {
@@ -23,7 +27,7 @@ import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
 
-type View = 'requests' | 'bookings';
+type View = 'requests' | 'bookings' | 'openday';
 type Filter = RequestStatus | 'all';
 
 /** A day as the visitor reads it, in their language. */
@@ -62,6 +66,9 @@ export class RequestsScreen {
   protected readonly requests = signal<readonly ReservationRequest[]>([]);
   protected readonly bookings = signal<readonly SiteBooking[]>([]);
   protected readonly nights = signal<readonly SiteScreening[]>([]);
+  protected readonly signups = signal<readonly OpenDaySignup[]>([]);
+  /** The open day as the site has it, for its limit (ADR-0043). */
+  protected readonly openDay = signal<OpenDay | null>(null);
   protected readonly notes = signal<Readonly<Record<string, string>>>({});
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
@@ -79,6 +86,9 @@ export class RequestsScreen {
           this.requests().filter((x) => x.status === 'new').length || undefined,
       },
       { id: 'bookings', label: r.tabBookings },
+      ...(this.signups().length || this.openDay()?.enabled
+        ? [{ id: 'openday' as View, label: r.tabOpenDay }]
+        : []),
     ];
   });
 
@@ -129,8 +139,66 @@ export class RequestsScreen {
     this.bookings().filter((b) => b.screeningId === this.printing()),
   );
 
+  /** Sign-ups by day, the coming day first; cancelled ones last in each. */
+  protected readonly signupsByDay = computed(() => {
+    const days = new Map<string, OpenDaySignup[]>();
+    for (const s of this.signups()) {
+      const list = days.get(s.day) ?? [];
+      list.push(s);
+      days.set(s.day, list);
+    }
+    const rank = (s: OpenDaySignup) => (s.status === 'cancelled' ? 1 : 0);
+    return [...days.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([day, list]) => ({
+        day,
+        people: signedPeople(list),
+        list: [...list].sort((a, b) => rank(a) - rank(b)),
+      }));
+  });
+
   constructor() {
     void this.load();
+  }
+
+  /** The limit, when the open day set on the site is this one. */
+  protected limitFor(day: string): number | null {
+    const o = this.openDay();
+    return o && o.day === day ? o.limit : null;
+  }
+
+  protected dayTitle(day: string): string {
+    return dayIn(this.copy.lang(), day);
+  }
+
+  /** How a sign-up reads in the shared card colours. */
+  protected cardStatus(s: OpenDaySignup): string {
+    return s.status === 'signed'
+      ? 'booked'
+      : s.status === 'came'
+        ? 'used'
+        : 'cancelled';
+  }
+
+  /** WhatsApp, in the visitor's language, with their reference. */
+  protected replySignup(s: OpenDaySignup): string | null {
+    const words = WEBSITE_COPY[s.lang].requests;
+    return whatsAppLink(
+      s.phone,
+      words.replyOpenDay(s.name, dayIn(s.lang, s.day), s.ref),
+    );
+  }
+
+  protected async setSignup(
+    s: OpenDaySignup,
+    status: OpenDaySignupStatus,
+  ): Promise<void> {
+    await this.run(async () => {
+      await this.remote.setOpenDaySignupStatus(s.id, status);
+      this.signups.update((all) =>
+        all.map((x) => (x.id === s.id ? { ...x, status } : x)),
+      );
+    });
   }
 
   /** A night can have chair tickets until it is over or cancelled. */
@@ -219,14 +287,19 @@ export class RequestsScreen {
   }
 
   private async fetch(): Promise<void> {
-    const [requests, bookings, nights] = await Promise.all([
+    const [requests, bookings, nights, signups, edition] = await Promise.all([
       this.remote.requests(),
       this.remote.bookings(),
       this.remote.screenings().catch(() => [] as readonly SiteScreening[]),
+      // Not migrated yet, or no right to it: the tab stays away.
+      this.remote.openDaySignups().catch(() => [] as readonly OpenDaySignup[]),
+      this.remote.edition().catch(() => null),
     ]);
     this.requests.set(requests);
     this.bookings.set(bookings);
     this.nights.set(nights);
+    this.signups.set(signups);
+    this.openDay.set(edition?.draft.openDay ?? null);
     this.notes.set({});
   }
 

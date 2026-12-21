@@ -1,5 +1,6 @@
 import {
   type CinemaTicket,
+  type OpenDaySignupInput,
   type PublicSite,
   readPublicSite,
   readRequestState,
@@ -10,6 +11,7 @@ import {
   type Booked,
   type BookSeats,
   errorKindOf,
+  type SignedUp,
   SiteError,
   type SiteApi,
 } from './site-api';
@@ -57,6 +59,15 @@ export class LiveSiteApi implements SiteApi {
 
   async requestStatus(ref: string): Promise<RequestState | null> {
     return readRequestState(await this.rpc<unknown>('request_status', { ref }));
+  }
+
+  signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp> {
+    return this.rpc<SignedUp>('sign_up_open_day', {
+      name: input.name,
+      phone: input.phone,
+      people: input.people,
+      lang: input.lang,
+    });
   }
 
   private async rpc<T>(fn: string, body: object): Promise<T> {
