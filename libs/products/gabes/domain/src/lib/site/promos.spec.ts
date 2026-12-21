@@ -15,6 +15,7 @@ import {
   offerEnded,
   parseDinars,
   readSiteContent,
+  shownOffers,
   type SiteCountdown,
   timeLeft,
   tunisInstant,
@@ -214,5 +215,22 @@ describe('bundles', () => {
       'offers',
       'soon',
     ]);
+  });
+});
+
+describe('shownOffers', () => {
+  it('leaves out hidden offers and those past their last day', () => {
+    const now = Date.parse('2027-01-10T12:00:00+01:00');
+    const base = DEFAULT_SITE_CONTENT.offers[0]!;
+    const c = {
+      ...DEFAULT_SITE_CONTENT,
+      offers: [
+        { ...base, slug: 'a', endsOn: '2027-01-10' },
+        { ...base, slug: 'b', endsOn: '2027-01-09' },
+        { ...base, slug: 'c', visible: false },
+        { ...base, slug: 'd', endsOn: '' },
+      ],
+    };
+    expect(shownOffers(c, now).map((o) => o.slug)).toEqual(['a', 'd']);
   });
 });

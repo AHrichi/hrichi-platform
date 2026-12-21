@@ -170,6 +170,7 @@ export interface UiCopy {
     readonly free: string;
     readonly special: (price: string) => string;
     readonly left: (n: number) => string;
+    readonly places: (n: number) => string;
     readonly full: string;
     readonly signUp: string;
     readonly startsIn: string;
@@ -436,6 +437,7 @@ const FR: UiCopy = {
     free: 'Entrée gratuite',
     special: (price) => `Entrée à ${price} DT`,
     left: (n) => (n === 1 ? 'Plus qu’une place' : `Plus que ${n} places`),
+    places: (n) => `${n} places`,
     full: 'Complet : toutes les places sont prises.',
     signUp: 'Je m’inscris',
     startsIn: 'Ça commence dans',
@@ -714,6 +716,7 @@ const EN: UiCopy = {
     free: 'Free entry',
     special: (price) => `Entry ${price} DT`,
     left: (n) => (n === 1 ? 'One place left' : `${n} places left`),
+    places: (n) => `${n} places`,
     full: 'Full: every place is taken.',
     signUp: 'Sign me up',
     startsIn: 'It starts in',
@@ -985,6 +988,7 @@ const AR: UiCopy = {
     free: 'الدخول مجاني',
     special: (price) => `الدخول بـ ${price} د.ت`,
     left: (n) => (n === 1 ? 'بقي مكان واحد' : `بقي ${n} مكان`),
+    places: (n) => `${n} مكان`,
     full: 'ممتلئ: كل الأماكن محجوزة.',
     signUp: 'سجّلني',
     startsIn: 'يبدأ بعد',

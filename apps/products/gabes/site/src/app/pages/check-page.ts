@@ -56,17 +56,25 @@ import { linkOf, myRequests, myTickets } from './page-kit';
               <dt>{{ ui().check.day }}</dt>
               <dd>{{ dayLabel() }}</dd>
             </div>
-            <div>
-              <dt>{{ ui().check.slot }}</dt>
-              <dd>{{ ui().book.slots[st.slot] }}</dd>
-            </div>
+            @if (st.kind !== 'open-day') {
+              <div>
+                <dt>{{ ui().check.slot }}</dt>
+                <dd>{{ ui().book.slots[st.slot] }}</dd>
+              </div>
+            }
             <div>
               <dt>{{ ui().check.people }}</dt>
               <dd>{{ st.people }}</dd>
             </div>
             <div>
               <dt>{{ ui().check.visit }}</dt>
-              <dd>{{ ui().book.kinds[st.kind] }}</dd>
+              <dd>
+                {{
+                  st.kind === 'open-day'
+                    ? ui().check.openDay
+                    : ui().book.kinds[st.kind]
+                }}
+              </dd>
             </div>
           </dl>
           <div class="cta">

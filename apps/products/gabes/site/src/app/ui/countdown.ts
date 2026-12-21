@@ -53,7 +53,7 @@ import { UI } from '../i18n/ui-copy';
       justify-items: center;
       min-inline-size: 3.1rem;
       padding: 0.35rem 0.45rem;
-      border-radius: var(--gs-radius-sm, 10px);
+      border-radius: var(--gs-radius-sm);
       background: rgb(255 255 255 / 16%);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
     }
@@ -65,8 +65,10 @@ import { UI } from '../i18n/ui-copy';
       font-size: 0.72rem;
       opacity: 0.85;
     }
+    /* Inline in a sentence: it follows the text, days first in Arabic too. */
     .compact {
       gap: 0.25rem;
+      direction: inherit;
     }
     .compact .part {
       display: inline-flex;

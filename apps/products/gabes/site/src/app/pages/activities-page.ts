@@ -14,13 +14,21 @@ import {
   pathOf,
   shownActivities,
   text,
+  shownOffers,
+  type SiteOffer,
 } from '@ah/products/gabes/domain/site';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
 import { PageMetaService } from '../seo/page-meta';
 import { PageHead } from '../ui/page-head';
 import { SiteCard } from '../ui/site-card';
-import { activityChips, describe, keywordsOf, offerArt } from './page-kit';
+import {
+  activityChips,
+  dealOf,
+  describe,
+  keywordsOf,
+  offerArt,
+} from './page-kit';
 
 /** Every activity, then the group offers: the page "activités Gabès" lands on. */
 @Component({
@@ -70,6 +78,7 @@ import { activityChips, describe, keywordsOf, offerArt } from './page-kit';
                   [link]="offerPath(o.slug)"
                   [image]="o.image"
                   [art]="art(o)"
+                  [deal]="deal(o)"
                 />
               </li>
             }
@@ -110,8 +119,9 @@ export class ActivitiesPage {
     })),
   );
   protected readonly offers = computed(() =>
-    this.c().offers.filter((o) => o.visible),
+    shownOffers(this.c(), this.store.now()),
   );
+  protected readonly deal = (o: SiteOffer) => dealOf(o, this.lang());
   protected readonly trail = computed(() => [
     { name: this.ui().crumbs.home, path: pathOf(this.lang(), 'home') },
     { name: this.ui().nav.activities, path: pathOf(this.lang(), 'activities') },

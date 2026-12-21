@@ -142,7 +142,7 @@
       (closed)="printing.set(null)"
       (changed)="reload()"
     />
-  } @else {
+  } @else if (view() === 'bookings') {
     @for (g of byNight(); track g.id) {
       <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
         <div class="night-head">
@@ -221,8 +221,7 @@
     } @empty {
       <p class="muted">{{ r.none }}</p>
     }
-  }
-  @else {
+  } @else {
     <!-- The open day's sign-ups (ADR-0043). -->
     @for (g of signupsByDay(); track g.day) {
       <section class="night" [attr.aria-label]="dayTitle(g.day)">

@@ -169,12 +169,108 @@
                     [link]="path('offer', o.slug)"
                     [image]="o.image"
                     [art]="art(o)"
+                    [deal]="deal(o)"
                   />
                 </li>
               }
             </ul>
           </div>
         </section>
+      }
+
+      @case ('openday') {
+        @if (openDay(); as od) {
+          <section class="section openday" aria-labelledby="openday-title">
+            <div class="wrap">
+              <div class="od-band" [class.has-photo]="!!od.o.image">
+                @if (od.o.image; as img) {
+                  <img
+                    class="od-photo"
+                    [src]="img.url"
+                    [alt]="t(img.alt)"
+                    width="800"
+                    height="600"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                }
+                <div class="od-text">
+                  @if (od.title !== ui().openDay.kicker) {
+                    <p class="od-kicker">{{ ui().openDay.kicker }}</p>
+                  }
+                  <h2 id="openday-title">{{ od.title }}</h2>
+                  <p class="od-when">{{ od.when }}</p>
+                  @if (t(od.o.body); as body) {
+                    <p>{{ body }}</p>
+                  }
+                  <p class="od-chips">
+                    <span class="od-chip strong">{{ od.entry }}</span>
+                    @if (od.left > 0) {
+                      <span class="od-chip">{{ od.places }}</span>
+                    } @else {
+                      <span class="od-chip">{{ ui().openDay.full }}</span>
+                    }
+                  </p>
+                  @if (od.state === 'soon') {
+                    <div class="od-count">
+                      <span>{{ ui().openDay.startsIn }}</span>
+                      <gs-countdown [target]="od.start" [lang]="lang()" />
+                    </div>
+                  } @else {
+                    <p class="od-now">{{ ui().openDay.now }}</p>
+                  }
+                  <a class="btn" [routerLink]="path('openday')">{{
+                    od.left > 0 ? ui().openDay.signUp : ui().openDay.kicker
+                  }}</a>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+      }
+
+      @case ('soon') {
+        @if (countdowns().length) {
+          <section class="section soon" aria-labelledby="soon-title">
+            <div class="wrap">
+              <header class="section-head">
+                @if (motifs(); as m) {
+                  <gs-motif class="kicker" [name]="m[si % 3]!" />
+                }
+                <h2 id="soon-title">{{ ui().soon.title }}</h2>
+                <p>{{ ui().soon.intro }}</p>
+              </header>
+              <ul class="soon-list">
+                @for (x of countdowns(); track x.cd.id) {
+                  <li class="card soon-card">
+                    @if (x.cd.image; as img) {
+                      <img
+                        [src]="img.url"
+                        [alt]="t(img.alt)"
+                        width="640"
+                        height="400"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    }
+                    <div class="soon-body">
+                      <h3>{{ t(x.cd.title) }}</h3>
+                      @if (t(x.cd.body); as body) {
+                        <p>{{ body }}</p>
+                      }
+                      <p class="soon-day">{{ x.day }}</p>
+                      <gs-countdown
+                        [target]="x.at"
+                        [lang]="lang()"
+                        [done]="ui().soon.here"
+                      />
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+          </section>
+        }
       }
 
       @case ('why') {
