@@ -71,6 +71,7 @@ import { ImageField } from './image-field';
 import { LocField } from './loc-field';
 import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
+import { PageBuilder } from './page-builder';
 import { TrailerField } from './trailer-field';
 import { WebsiteI18n } from './website-i18n';
 
@@ -178,6 +179,7 @@ function dinarsOf(millimes: number | null): string {
   imports: [
     RouterLink,
     TrailerField,
+    PageBuilder,
     AhButton,
     AhFoldSection,
     AhNumberField,

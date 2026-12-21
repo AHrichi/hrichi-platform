@@ -146,6 +146,9 @@ export class SiteShell {
       html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       html.setAttribute('data-season', this.store.season());
       html.setAttribute('data-day', this.store.today());
+      const design = this.store.content().layout.design;
+      html.setAttribute('data-font', design.font);
+      html.setAttribute('data-corners', design.corners);
       html.style.setProperty('--accent', look.accent);
       html.style.setProperty('--on-accent', look.onAccent);
       html.style.setProperty('--glow', look.glow);

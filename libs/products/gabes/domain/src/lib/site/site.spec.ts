@@ -41,6 +41,13 @@ import {
   suggestedWindows,
   visibleSections,
   shownSections,
+  pageSections,
+  sectionFromTemplate,
+  SECTION_TEMPLATES,
+  newCustomId,
+  isCustomId,
+  styleOf,
+  type SectionSetting,
   whatsAppLink,
   type ReservationDraft,
   type SiteTheme,
@@ -631,5 +638,154 @@ describe('what an offer takes in', () => {
     const read = readSiteContent(raw, DEFAULT_SITE_CONTENT);
     expect(read.offers[0]!.activities).toEqual(team.activities);
     expect(read.offers[1]!.activities).toEqual(['mini-golf']);
+  });
+});
+
+describe('the design engine (ADR-0042)', () => {
+  const D = DEFAULT_SITE_CONTENT;
+  const withSections = (sections: SectionSetting[]) => ({
+    ...D,
+    layout: { ...D.layout, sections },
+  });
+  const story = (): SectionSetting => ({
+    id: 'custom-abc123',
+    visible: true,
+    ...sectionFromTemplate('story'),
+  });
+
+  it('reads an older document: built-in look, the default font', () => {
+    const c = readSiteContent(
+      { layout: { sections: [{ id: 'faq', visible: false }] } },
+      D,
+    );
+    expect(c.layout.design).toEqual({ font: 'sans', corners: 'soft' });
+    expect(c.layout.sections[1]).toEqual({ id: 'faq', visible: false });
+    expect(styleOf(c.layout.sections[1]!).tone).toBe('auto');
+    // The other sections keep their places after it.
+    expect(c.layout.sections.map((s) => s.id)).toContain('location');
+  });
+
+  it('keeps an owner’s section and its look, and drops a broken one', () => {
+    const c = readSiteContent(
+      {
+        layout: {
+          design: { font: 'serif', corners: 'banana' },
+          sections: [
+            {
+              id: 'custom-abc123',
+              visible: true,
+              ...sectionFromTemplate('story'),
+            },
+            { id: 'custom-zzz', custom: { layout: 'carousel' } },
+            { id: 'custom-NOPE!', custom: sectionFromTemplate('text').custom },
+            { id: 'why', style: { tone: 'dark', width: 'huge' } },
+          ],
+        },
+      },
+      D,
+    );
+    expect(c.layout.design).toEqual({ font: 'serif', corners: 'soft' });
+    const ids = c.layout.sections.map((s) => s.id);
+    expect(ids.slice(0, 3)).toEqual(['hero', 'custom-abc123', 'why']);
+    expect(ids).not.toContain('custom-zzz');
+    expect(c.layout.sections[1]?.custom?.layout).toBe('photo-start');
+    expect(c.layout.sections[2]?.style).toEqual({
+      tone: 'dark',
+      width: 'normal',
+      space: 'normal',
+      align: 'start',
+    });
+  });
+
+  it('every ready-made section can be published as it comes', () => {
+    for (const t of SECTION_TEMPLATES) {
+      const c = withSections([
+        ...D.layout.sections,
+        { id: 'custom-t1', visible: true, ...sectionFromTemplate(t) },
+      ]);
+      expect(contentProblems(c), t).toEqual([]);
+    }
+  });
+
+  it('asks for what an owner’s section needs, in every language', () => {
+    const s = story();
+    const c = withSections([
+      ...D.layout.sections,
+      {
+        ...s,
+        custom: {
+          ...s.custom!,
+          title: { fr: 'Histoire', ar: '', en: 'Story' },
+          image: {
+            url: 'http://x.test/a.jpg',
+            alt: { fr: '', ar: '', en: '' },
+          },
+          button: {
+            label: { fr: 'Voir', ar: 'شاهد', en: 'See' },
+            target: 'url',
+            url: 'javascript:alert(1)',
+          },
+        },
+      },
+    ]);
+    const at = `layout.sections.${D.layout.sections.length}.custom`;
+    expect(contentProblems(c)).toEqual([
+      { kind: 'missing-text', at: `${at}.title.ar` },
+      { kind: 'bad-image', at: `${at}.image` },
+      { kind: 'bad-link', at: `${at}.button.url` },
+    ]);
+  });
+
+  it('cards need one to six, each with a title', () => {
+    const h = sectionFromTemplate('highlights');
+    const c = withSections([
+      ...D.layout.sections,
+      {
+        id: 'custom-h1',
+        visible: true,
+        ...h,
+        custom: { ...h.custom, items: [] },
+      },
+    ]);
+    expect(contentProblems(c).map((p) => p.kind)).toEqual(['too-many']);
+  });
+
+  it('the home page draws the owner’s sections where they are', () => {
+    const c = withSections([
+      { id: 'hero', visible: true },
+      story(),
+      { id: 'faq', visible: true },
+      { ...story(), id: 'custom-hidden', visible: false },
+    ]);
+    expect(pageSections(c).map((s) => s.id)).toEqual([
+      'hero',
+      'custom-abc123',
+      'faq',
+    ]);
+    // The menus follow only the built-in ones.
+    expect(visibleSections(c.layout)).toEqual(['hero', 'faq']);
+  });
+
+  it('hides the movie nights everywhere when the cinema is hidden', () => {
+    const c = {
+      ...withSections([
+        { id: 'hero', visible: true },
+        { id: 'cinema', visible: true },
+        story(),
+      ]),
+      activities: D.activities.map((a) =>
+        a.kind === 'cinema' ? { ...a, visible: false } : a,
+      ),
+    };
+    expect(pageSections(c).map((s) => s.id)).toEqual(['hero', 'custom-abc123']);
+  });
+
+  it('makes ids no other section has', () => {
+    const rolls = [0, 0, 0.5];
+    const id = newCustomId(['custom-000000'], () => rolls.shift() ?? 0.9);
+    expect(id).not.toBe('custom-000000');
+    expect(isCustomId(id)).toBe(true);
+    expect(isCustomId('custom-')).toBe(false);
+    expect(isCustomId('hero')).toBe(false);
   });
 });

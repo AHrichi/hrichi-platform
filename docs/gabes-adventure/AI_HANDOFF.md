@@ -1,8 +1,8 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-22)
+## 0. Where things stand (2026-12-21)
 
-**Branch `fix/gabes-cancel-button-check-camping`** (on main after #114; #115, the design engine, is a separate PR): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
+**Branch `fix/gabes-cancel-button-check-camping`** (on main after #115): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
 
 - **Cancel button:** `button.danger[ahButton]` in `build/build.scss` was filled red, and Requests and tickets' own `.danger { color }` made it red on red (blank). It is now outlined: red text and border, a light red on hover, on every screen that uses it.
 - **Seats as people read them:** `seatsLabel(ids, plan, lang)` in `trailers-tickets.ts`: "A4, A5, A6" in order, zone names only when a booking spans zones; used on the cinema tickets list (was "chairs:A6"). "1 personne" / "1 person" / Arabic dual and plural.
@@ -13,6 +13,15 @@
 - Checked: domain 481, feature 208; lint, stylelint, format; both builds. Browser: Cancel button outlined in light Sand; seats "B4, B5"; team building's activities and the form's pre-picks against the live content; header in fr (wide) and ar (375 px, no overflow); the offer chips toggle.
 
 **PR #114** (`feat/gabes-chair-tickets-trailers`, on main after #113): part 2 of 4. Next: part 3, the design engine (new ADR), then part 4, offers, open day and countdowns.
+
+**Branch `feat/gabes-site-design-engine`** (on main after #114): part 3 of 4, the design engine ([ADR-0042](../adr/0042-gabes-site-design-engine.md)). Next: part 4, offers and bundles, the open day with sign-up and a limit, countdowns.
+
+- **Domain:** `site/site-design.ts`: section looks (tone, width, room, alignment), the owner's sections (`custom-…` ids; layouts text, photo-start, photo-end, banner, cards, quote; a button), six templates, the site-wide font and corners, readers and checks (`bad-link`). `SectionSetting` gained optional `style` and `custom`; `SiteLayout.design`; `pageSections(c)` for the home page. Old content reads unchanged.
+- **Team app:** `build/website/page-builder.*` (`ga-page-builder`) replaces the Layout tab's up/down list: palette (drag in or tap), `ah-reorder-list` for the order, a sketch in the season's colours, the picked section's editor.
+- **Site:** every home section sits in a `.blk` with data attributes; the styles are global (`styles.scss`); `ui/custom-section.ts` draws the owner's sections; the shell sets `data-font` / `data-corners` on `<html>`.
+- No migration: the content stays one document.
+
+**PR #114** (merged 2026-12-21): part 2 of 4, chair tickets and trailers.
 
 - **Chair tickets:** `build/website/chair-tickets.*` (`ga-chair-tickets`), opened from Requests and tickets, Cinema tickets, per coming night. RPC `print_chair_tickets` holds each chair as a `source = 'printed'` booking with no phone (`cinema_booking.phone` is now nullable for printed ones only). `qrPath` moved to the domain (`trailers-tickets.ts`), shared by the site's `gs-qr-code`.
 - **Trailers:** `screening.trailer_youtube` / `trailer_video_url`, bucket `site-video` (MP4, 50 MB), `site_storage_used()`; `public_site()` returns `trailerYoutube` / `trailerVideoUrl`. Team side `build/website/trailer-field.ts`; site side `ui/trailer-player.ts` (dialog, loads on tap). `prepare-hosting.mjs` gained `--media <origin>`; the site now passes `--youtube --media <supabase>`, the team app `--media <supabase>`.

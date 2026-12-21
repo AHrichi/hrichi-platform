@@ -376,6 +376,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     ],
     hero: 'cinematic',
     cards: 'grid',
+    design: { font: 'sans', corners: 'soft' },
   },
   heroImage: null,
   texts: {

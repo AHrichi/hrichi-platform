@@ -1,6 +1,19 @@
 import type { Lang, Localized } from '../models';
 import { RESERVED_SLUGS } from './site-paths';
 import {
+  checkCustom,
+  type CustomSection,
+  type CustomSectionId,
+  DEFAULT_STYLE,
+  isCustomId,
+  MAX_CUSTOM_SECTIONS,
+  readCustom,
+  readDesign,
+  readStyle,
+  type SectionStyle,
+  type SiteDesign,
+} from './site-design';
+import {
   type CinemaZone,
   planProblems,
   type SeatingPlan,
@@ -42,9 +55,25 @@ export const SECTION_IDS = [
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
+/** A built-in section, or one the owner made (ADR-0042). */
+export type SectionKey = SectionId | CustomSectionId;
+
 export interface SectionSetting {
-  readonly id: SectionId;
+  readonly id: SectionKey;
   readonly visible: boolean;
+  /** How it looks (ADR-0042); missing means the built-in look. */
+  readonly style?: SectionStyle;
+  /** Only on the owner's own sections: what they say. */
+  readonly custom?: CustomSection;
+}
+
+/** A section's look, the built-in one when it has none. */
+export function styleOf(s: SectionSetting): SectionStyle {
+  return s.style ?? DEFAULT_STYLE;
+}
+
+export function isBuiltin(id: SectionKey): id is SectionId {
+  return (SECTION_IDS as readonly string[]).includes(id);
 }
 
 /** How the hero is laid out. */
@@ -64,6 +93,8 @@ export interface SiteLayout {
   readonly sections: readonly SectionSetting[];
   readonly hero: HeroStyle;
   readonly cards: CardStyle;
+  /** The site-wide font and corners (ADR-0042). */
+  readonly design: SiteDesign;
 }
 
 /** A photo: a link to the site's media store (or any https image). */
@@ -275,7 +306,8 @@ export type ContentProblemKind =
   | 'too-many'
   | 'bad-season'
   | 'bad-contact'
-  | 'bad-cinema';
+  | 'bad-cinema'
+  | 'bad-link';
 
 /** A problem and where it is, for the editor to point at. */
 export interface ContentProblem {
@@ -471,6 +503,22 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
 
   if (planProblems(c.cinema).length)
     out.push({ kind: 'bad-cinema', at: 'cinema' });
+
+  // The owner's own sections (ADR-0042).
+  const custom = c.layout.sections.filter((s) => s.custom);
+  if (custom.length > MAX_CUSTOM_SECTIONS) {
+    out.push({ kind: 'too-many', at: 'layout.sections' });
+  }
+  c.layout.sections.forEach((s, i) => {
+    if (!s.custom) return;
+    checkCustom(s.custom, `layout.sections.${i}.custom`, {
+      need,
+      may,
+      image,
+      tooMany: (at) => out.push({ kind: 'too-many', at }),
+      badLink: (at) => out.push({ kind: 'bad-link', at }),
+    });
+  });
   return out;
 }
 
@@ -625,6 +673,7 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
       cards: (CARD_STYLES as readonly unknown[]).includes(layout['cards'])
         ? (layout['cards'] as CardStyle)
         : base.layout.cards,
+      design: readDesign(layout['design'], base.layout.design),
     },
     heroImage: 'heroImage' in raw ? img(raw['heroImage']) : base.heroImage,
     texts: readTexts,
@@ -672,15 +721,27 @@ function readSections(
   base: readonly SectionSetting[],
 ): SectionSetting[] {
   const out: SectionSetting[] = [{ id: 'hero', visible: true }];
-  const seen = new Set<SectionId>(['hero']);
+  const seen = new Set<SectionKey>(['hero']);
   if (Array.isArray(raw)) {
     for (const s of raw) {
       if (!isObject(s)) continue;
       const id = s['id'];
-      if (!(SECTION_IDS as readonly unknown[]).includes(id)) continue;
-      if (seen.has(id as SectionId)) continue;
-      seen.add(id as SectionId);
-      out.push({ id: id as SectionId, visible: s['visible'] !== false });
+      const visible = s['visible'] !== false;
+      if ((SECTION_IDS as readonly unknown[]).includes(id)) {
+        if (seen.has(id as SectionId)) continue;
+        seen.add(id as SectionId);
+        out.push(
+          'style' in s
+            ? { id: id as SectionId, visible, style: readStyle(s['style']) }
+            : { id: id as SectionId, visible },
+        );
+      } else if (isCustomId(id) && !seen.has(id)) {
+        // An owner's section without a layout it could show is dropped.
+        const custom = readCustom(s['custom']);
+        if (!custom) continue;
+        seen.add(id);
+        out.push({ id, visible, style: readStyle(s['style']), custom });
+      }
     }
   }
   // A section added to the site later shows up where the default puts it.
@@ -766,9 +827,23 @@ function str(v: unknown, d: string): string {
   return typeof v === 'string' ? v : d;
 }
 
-/** The sections shown, in order. */
+/** The built-in sections shown, in order (what the menus follow). */
 export function visibleSections(layout: SiteLayout): SectionId[] {
-  return layout.sections.filter((s) => s.visible).map((s) => s.id);
+  return layout.sections
+    .filter((s) => s.visible)
+    .map((s) => s.id)
+    .filter(isBuiltin);
+}
+
+/**
+ * Every section the home page draws, the owner's own included, in order,
+ * with the cinema off as `shownSections` says.
+ */
+export function pageSections(c: SiteContent): SectionSetting[] {
+  const shown = new Set<SectionKey>(shownSections(c));
+  return c.layout.sections.filter(
+    (s) => s.visible && (s.custom ? true : shown.has(s.id)),
+  );
 }
 
 /**

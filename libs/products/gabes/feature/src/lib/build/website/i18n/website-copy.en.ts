@@ -1,5 +1,14 @@
 import type {
   BookingStatus,
+  ButtonTarget,
+  CustomLayout,
+  SectionAlign,
+  SectionSpace,
+  SectionTemplateId,
+  SectionTone,
+  SectionWidth,
+  SiteCorners,
+  SiteFont,
   CardStyle,
   ContentProblemKind,
   DaySlot,
@@ -107,6 +116,72 @@ export interface WebsiteCopy {
     readonly cardStyles: Readonly<Record<CardStyle, string>>;
     readonly sections: Readonly<Record<SectionId, string>>;
     readonly shown: string;
+  };
+  readonly builder: {
+    readonly title: string;
+    readonly lead: string;
+    readonly look: string;
+    readonly font: string;
+    readonly fonts: Readonly<Record<SiteFont, string>>;
+    readonly corners: string;
+    readonly cornerKinds: Readonly<Record<SiteCorners, string>>;
+    readonly add: string;
+    readonly addHint: string;
+    readonly templates: Readonly<
+      Record<
+        SectionTemplateId,
+        { readonly name: string; readonly hint: string }
+      >
+    >;
+    readonly page: string;
+    readonly pageHint: string;
+    readonly top: string;
+    readonly yours: string;
+    readonly hidden: string;
+    readonly edit: string;
+    readonly drop: (position: number) => string;
+    readonly drag: string;
+    readonly moved: (name: string, position: number) => string;
+    readonly added: (name: string) => string;
+    readonly full: string;
+    readonly preview: string;
+    readonly previewHint: string;
+    readonly nothing: string;
+    readonly editing: (name: string) => string;
+    readonly close: string;
+    readonly tone: string;
+    readonly tones: Readonly<Record<SectionTone, string>>;
+    readonly width: string;
+    readonly widths: Readonly<Record<SectionWidth, string>>;
+    readonly space: string;
+    readonly spaces: Readonly<Record<SectionSpace, string>>;
+    readonly align: string;
+    readonly aligns: Readonly<Record<SectionAlign, string>>;
+    readonly layout: string;
+    readonly layouts: Readonly<Record<CustomLayout, string>>;
+    readonly heading: string;
+    readonly quoteBy: string;
+    readonly body: string;
+    readonly bodyHint: string;
+    readonly quote: string;
+    readonly photo: string;
+    readonly cards: string;
+    readonly card: (n: number) => string;
+    readonly addCard: string;
+    readonly removeCard: string;
+    readonly cardTitle: string;
+    readonly cardBody: string;
+    readonly cardPhoto: string;
+    readonly withButton: string;
+    readonly buttonLabel: string;
+    readonly target: string;
+    readonly targets: Readonly<Record<ButtonTarget, string>>;
+    readonly url: string;
+    readonly urlBad: string;
+    readonly noNumber: string;
+    readonly duplicate: string;
+    readonly remove: string;
+    readonly copyOf: (name: string) => string;
   };
   readonly brand: {
     readonly title: string;
@@ -344,6 +419,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     'bad-season': 'A season’s dates are not valid',
     'bad-contact': 'A contact detail is not valid',
     'bad-cinema': 'The seating plan has a problem',
+    'bad-link': 'A button’s link must start with https://',
   },
   zoneProblems: {
     'missing-name': 'Every zone needs a name in the three languages.',
@@ -404,6 +480,106 @@ export const WEBSITE_EN: WebsiteCopy = {
       backwards: 'Ends before it starts.',
       'too-long': 'Longer than 100 days.',
     },
+  },
+  builder: {
+    title: 'Page builder',
+    lead: 'Put the home page together: drag the sections into the order you want, add your own from the ready-made ones, and choose how each looks. Visitors see it when you publish.',
+    look: 'The whole site',
+    font: 'Headings',
+    fonts: { sans: 'Clean', rounded: 'Rounded', serif: 'Classic' },
+    corners: 'Corners',
+    cornerKinds: { sharp: 'Square', soft: 'Soft', round: 'Round' },
+    add: 'Add a section',
+    addHint:
+      'Drag one onto the page, or tap it to add it after the section you are editing.',
+    templates: {
+      announcement: {
+        name: 'Announcement',
+        hint: 'One line in the season’s colour, with a button',
+      },
+      story: { name: 'Text and photo', hint: 'Your story beside a picture' },
+      highlights: { name: 'Highlights', hint: 'Up to six cards side by side' },
+      quote: { name: 'Quote', hint: 'What a visitor said' },
+      call: {
+        name: 'Call to action',
+        hint: 'A dark band with a WhatsApp button',
+      },
+      text: { name: 'Text', hint: 'A title and paragraphs' },
+    },
+    page: 'Your home page',
+    pageHint:
+      'The handle moves a section: drag it, or focus it and use the arrow keys.',
+    top: 'Always at the top',
+    yours: 'Yours',
+    hidden: 'Hidden',
+    edit: 'Edit',
+    drop: (position) => `Drop to add it as section ${position}`,
+    drag: 'Drag to move, or use the arrow keys',
+    moved: (name, position) => `${name}: now section ${position}`,
+    added: (name) => `${name} added. Change its words below.`,
+    full: 'The page has as many sections of your own as it can take.',
+    preview: 'Preview',
+    previewHint:
+      'A sketch of the page with your choices. Tap a section to edit it.',
+    nothing: 'Pick a section on the page to change how it looks.',
+    editing: (name) => `Editing: ${name}`,
+    close: 'Done',
+    tone: 'Background',
+    tones: {
+      auto: 'Its own',
+      sand: 'Sand',
+      paper: 'White',
+      soft: 'Tinted',
+      accent: 'Season colour',
+      dark: 'Night',
+    },
+    width: 'Width',
+    widths: { narrow: 'Narrow', normal: 'Normal', wide: 'Wide' },
+    space: 'Room around it',
+    spaces: { compact: 'Tight', normal: 'Normal', roomy: 'Airy' },
+    align: 'Text',
+    aligns: { start: 'Aligned', center: 'Centred' },
+    layout: 'Layout',
+    layouts: {
+      text: 'Text',
+      'photo-start': 'Photo first',
+      'photo-end': 'Photo after',
+      banner: 'Banner',
+      cards: 'Cards',
+      quote: 'Quote',
+    },
+    heading: 'Title',
+    quoteBy: 'Who said it',
+    body: 'Text',
+    bodyHint: 'A blank line starts a new paragraph.',
+    quote: 'The words',
+    photo: 'Photo',
+    cards: 'Cards',
+    card: (n) => `Card ${n}`,
+    addCard: 'Add a card',
+    removeCard: 'Remove this card',
+    cardTitle: 'Card title',
+    cardBody: 'Card text',
+    cardPhoto: 'Card photo',
+    withButton: 'A button',
+    buttonLabel: 'Button words',
+    target: 'Goes to',
+    targets: {
+      book: 'Booking page',
+      cinema: 'Movie nights',
+      activities: 'Activities',
+      check: 'Check a booking',
+      whatsapp: 'WhatsApp',
+      phone: 'Phone call',
+      url: 'A web address',
+    },
+    url: 'Web address (https://…)',
+    urlBad: 'It must start with https://',
+    noNumber:
+      'The site shows this button once the number is filled in (Contact and search tab).',
+    duplicate: 'Duplicate',
+    remove: 'Remove from the page',
+    copyOf: (name) => `${name} (copy)`,
   },
   layout: {
     title: 'Home page layout',

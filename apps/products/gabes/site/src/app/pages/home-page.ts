@@ -17,7 +17,8 @@ import {
   shownActivities,
   type SitePage,
   text,
-  shownSections,
+  pageSections,
+  styleOf,
 } from '@ah/products/gabes/domain/site';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
@@ -25,6 +26,7 @@ import { PageMetaService } from '../seo/page-meta';
 import { FaqList } from '../ui/faq-list';
 import { HoursTable } from '../ui/hours-table';
 import { Icon } from '../ui/icon';
+import { CustomSectionView } from '../ui/custom-section';
 import { Motif } from '../ui/motif';
 import { SeasonSky } from '../ui/season-sky';
 import { SiteCard } from '../ui/site-card';
@@ -44,7 +46,16 @@ import {
  */
 @Component({
   selector: 'gs-home-page',
-  imports: [RouterLink, SeasonSky, SiteCard, HoursTable, FaqList, Icon, Motif],
+  imports: [
+    RouterLink,
+    SeasonSky,
+    SiteCard,
+    HoursTable,
+    FaqList,
+    Icon,
+    Motif,
+    CustomSectionView,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +68,8 @@ export class HomePage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly sections = computed(() => shownSections(this.c()));
+  protected readonly sections = computed(() => pageSections(this.c()));
+  protected readonly styleOf = styleOf;
   protected readonly hero = computed(() => this.c().layout.hero);
   /** The season's drawings, or null when the owner turned them off. */
   protected readonly motifs = computed(() =>
