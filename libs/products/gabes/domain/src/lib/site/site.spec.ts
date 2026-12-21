@@ -19,7 +19,10 @@ import {
   type SeatingPlan,
   seatsOf,
   splitRow,
+  MOTIFS,
   readSiteContent,
+  SEASON_IDS,
+  SEASONS,
   reservationProblems,
   seasonGreeting,
   seasonWindowProblem,
@@ -38,6 +41,8 @@ const theme = (over: Partial<SiteTheme> = {}): SiteTheme => ({
   windows: suggestedWindows(2027),
   greetings: {},
   heroImages: {},
+  particles: 'light',
+  motifs: true,
   ...over,
 });
 
@@ -45,12 +50,35 @@ describe('seasons', () => {
   it('follows the dates in auto mode, the shorter window first', () => {
     const t = theme();
     expect(activeSeason(t, '2027-01-01')).toBe('new-year');
+    expect(activeSeason(t, '2026-12-25')).toBe('christmas');
+    expect(activeSeason(t, '2026-12-31')).toBe('new-year');
     expect(activeSeason(t, '2027-02-20')).toBe('ramadan');
     expect(activeSeason(t, '2027-03-10')).toBe('eid-al-fitr');
     // Mawlid falls inside summer: the shorter window wins.
     expect(activeSeason(t, '2027-08-14')).toBe('mawlid');
     expect(activeSeason(t, '2027-07-01')).toBe('summer');
     expect(activeSeason(t, '2027-10-01')).toBe('none');
+  });
+
+  it('gives every season three drawings that exist, and its particles', () => {
+    for (const id of SEASON_IDS) {
+      const look = SEASONS[id];
+      expect(look.motifs).toHaveLength(3);
+      for (const m of look.motifs) expect(MOTIFS[m]?.length).toBeGreaterThan(0);
+      expect(look.particles).toBeTruthy();
+    }
+    expect(SEASONS.christmas.particles).toBe('snow');
+    expect(SEASONS.ramadan.motifs[0]).toBe('lantern');
+    expect(SEASONS.mawlid.motifs[0]).toBe('assida');
+  });
+
+  it('draws every motif on the 24 grid', () => {
+    for (const strokes of Object.values(MOTIFS))
+      for (const st of strokes) {
+        const numbers = st.d.match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+        expect(numbers.length).toBeGreaterThan(1);
+        expect(st.d.startsWith('M')).toBe(true);
+      }
   });
 
   it('keeps the fixed one whatever the day', () => {
@@ -289,6 +317,29 @@ describe('site content', () => {
       kind: 'bad-image',
       at: 'heroImage',
     });
+  });
+
+  it('reads the decoration settings, with defaults for older documents', () => {
+    expect(DEFAULT_SITE_CONTENT.theme.particles).toBe('light');
+    expect(DEFAULT_SITE_CONTENT.theme.motifs).toBe(true);
+    const old = readSiteContent(
+      { theme: { mode: 'auto' } },
+      DEFAULT_SITE_CONTENT,
+    );
+    expect(old.theme.particles).toBe('light');
+    expect(old.theme.motifs).toBe(true);
+    const set = readSiteContent(
+      { theme: { particles: 'off', motifs: false } },
+      DEFAULT_SITE_CONTENT,
+    );
+    expect(set.theme.particles).toBe('off');
+    expect(set.theme.motifs).toBe(false);
+    const bad = readSiteContent(
+      { theme: { particles: 'storm', motifs: 'yes' } },
+      DEFAULT_SITE_CONTENT,
+    );
+    expect(bad.theme.particles).toBe('light');
+    expect(bad.theme.motifs).toBe(true);
   });
 
   it('reads an older or broken document without breaking', () => {

@@ -25,6 +25,7 @@ import { PageMetaService } from '../seo/page-meta';
 import { FaqList } from '../ui/faq-list';
 import { HoursTable } from '../ui/hours-table';
 import { Icon } from '../ui/icon';
+import { Motif } from '../ui/motif';
 import { SeasonSky } from '../ui/season-sky';
 import { SiteCard } from '../ui/site-card';
 import {
@@ -43,7 +44,7 @@ import {
  */
 @Component({
   selector: 'gs-home-page',
-  imports: [RouterLink, SeasonSky, SiteCard, HoursTable, FaqList, Icon],
+  imports: [RouterLink, SeasonSky, SiteCard, HoursTable, FaqList, Icon, Motif],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +61,10 @@ export class HomePage {
     visibleSections(this.c().layout),
   );
   protected readonly hero = computed(() => this.c().layout.hero);
+  /** The season's drawings, or null when the owner turned them off. */
+  protected readonly motifs = computed(() =>
+    this.c().theme.motifs ? this.store.look().motifs : null,
+  );
   protected readonly rail = computed(() => this.c().layout.cards === 'rail');
 
   protected readonly t = (l: Localized | null | undefined) =>

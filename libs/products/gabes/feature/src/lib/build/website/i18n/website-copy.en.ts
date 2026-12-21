@@ -4,6 +4,7 @@ import type {
   ContentProblemKind,
   DaySlot,
   HeroStyle,
+  ParticleLevel,
   RequestStatus,
   SectionId,
   SiteActivityKind,
@@ -86,6 +87,13 @@ export interface WebsiteCopy {
     readonly greeting: string;
     readonly greetingHint: string;
     readonly heroImage: string;
+    readonly decor: string;
+    readonly particles: string;
+    readonly particleLevels: Readonly<Record<ParticleLevel, string>>;
+    readonly particlesHint: string;
+    readonly motifs: string;
+    readonly motifsHint: string;
+    readonly decorNow: (name: string) => string;
     readonly windowProblems: Readonly<
       Record<'bad-date' | 'backwards' | 'too-long', string>
     >;
@@ -343,6 +351,15 @@ export const WEBSITE_EN: WebsiteCopy = {
     greeting: 'Greeting',
     greetingHint: 'Empty: the built-in greeting.',
     heroImage: 'Its own top photo',
+    decor: 'Decoration',
+    particles: 'Floating over the page',
+    particleLevels: { off: 'None', light: 'A little', lively: 'More' },
+    particlesHint:
+      'Snow at Christmas, gold sparkles at New Year, stars in Ramadan, jasmine in summer. Never on booking, seats or tickets, and never for visitors who asked their phone for less motion.',
+    motifs: 'Season drawings',
+    motifsHint:
+      'A small drawing by the greeting, over the home page titles and along the footer.',
+    decorNow: (name) => `${name}: its drawings`,
     windowProblems: {
       'bad-date': 'A date is missing.',
       backwards: 'Ends before it starts.',
