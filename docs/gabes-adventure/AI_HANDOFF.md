@@ -2,6 +2,16 @@
 
 ## 0. Where things stand (2026-12-22)
 
+**Branch `fix/gabes-cancel-button-check-camping`** (on main after #114; #115, the design engine, is a separate PR): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
+
+- **Cancel button:** `button.danger[ahButton]` in `build/build.scss` was filled red, and Requests and tickets' own `.danger { color }` made it red on red (blank). It is now outlined: red text and border, a light red on hover, on every screen that uses it.
+- **Seats as people read them:** `seatsLabel(ids, plan, lang)` in `trailers-tickets.ts`: "A4, A5, A6" in order, zone names only when a booking spans zones; used on the cinema tickets list (was "chairs:A6"). "1 personne" / "1 person" / Arabic dual and plural.
+- **Check my booking from anywhere:** the site header has a ticket button to the check page ("Ma réservation" on wide screens, icon on phones), the phone menu a "Suivre ma réservation" link, and the home page's booking band a line "Déjà réservé ? …".
+- **Offers name their activities:** `SiteOffer.activities` (slugs, max 12, `MAX_OFFER_ACTIVITIES`); empty keeps the old page. `offerActivities(c, o)` gives the shown ones in order. The offer page shows them under "Les activités de cette offre", and its quote button passes `?k=…&a=slug,slug`, which the form now reads as a list. Team app: chips under each offer (`toggleOfferActivity`). Defaults: team building = ropes, zipline, paintball, cinema, camping; schools = ropes, climbing, archery, camping. Saved content without the field takes the default list for that slug.
+- **Camping:** new `SiteActivityKind` `'camping'`, a tent drawing in `activity-art.ts`, and a default activity `camping` (three languages). The live content has its own list, so the owner adds it on Website → Activities (kind Camping) before it shows on the live site.
+- Test speed: `guides-hub.spec.ts`'s `until()` with no condition now stops when the page holds still 3 rounds (it ran all 60 every time; the runner tests went past 5 s on slow machines). Those tests now take about 0.5 s each.
+- Checked: domain 481, feature 208; lint, stylelint, format; both builds. Browser: Cancel button outlined in light Sand; seats "B4, B5"; team building's activities and the form's pre-picks against the live content; header in fr (wide) and ar (375 px, no overflow); the offer chips toggle.
+
 **PR #114** (`feat/gabes-chair-tickets-trailers`, on main after #113): part 2 of 4. Next: part 3, the design engine (new ADR), then part 4, offers, open day and countdowns.
 
 - **Chair tickets:** `build/website/chair-tickets.*` (`ga-chair-tickets`), opened from Requests and tickets, Cinema tickets, per coming night. RPC `print_chair_tickets` holds each chair as a `source = 'printed'` booking with no phone (`cinema_booking.phone` is now nullable for printed ones only). `qrPath` moved to the domain (`trailers-tickets.ts`), shared by the site's `gs-qr-code`.

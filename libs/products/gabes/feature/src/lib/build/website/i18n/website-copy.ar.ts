@@ -174,6 +174,7 @@ export const WEBSITE_AR: WebsiteCopy = {
       paintball: 'البينتبول',
       'mini-golf': 'الغولف المصغّر',
       cinema: 'السينما',
+      camping: 'تخييم',
       other: 'آخر',
     },
     link: 'مربوط بنشاط المنتزه',
@@ -198,6 +199,9 @@ export const WEBSITE_AR: WebsiteCopy = {
     lead: 'بناء الفريق، أعياد الميلاد، المدارس… لكل منها صفحته.',
     points: 'ما يشمله العرض',
     pointsHint: 'واحد في كل سطر.',
+    activities: 'أنشطة هذا العرض',
+    activitiesHint:
+      'المس الأنشطة التي يشملها. تظهر في صفحته وتكون محددة مسبقًا عندما تطلب مجموعة عرض سعر. بلا اختيار: تعرض الصفحة أنشطة المنتزه.',
   },
   why: { title: 'لماذا نحن', itemTitle: 'العنوان', itemBody: 'النص' },
   faq: { title: 'الأسئلة', q: 'السؤال', a: 'الجواب' },
@@ -329,7 +333,14 @@ export const WEBSITE_AR: WebsiteCopy = {
     tabBookings: 'تذاكر السينما',
     filterAll: 'الكل',
     none: 'لا شيء هنا.',
-    people: (n) => `${n} أشخاص`,
+    people: (n) =>
+      n === '1'
+        ? 'شخص واحد'
+        : n === '2'
+          ? 'شخصان'
+          : Number(n) <= 10
+            ? `${n} أشخاص`
+            : `${n} شخصًا`,
     kinds: {
       family: 'عائلة',
       friends: 'أصدقاء',

@@ -23,6 +23,8 @@ export interface UiCopy {
     readonly info: string;
     readonly book: string;
     readonly check: string;
+    readonly myBooking: string;
+    readonly booked: string;
     readonly menu: string;
     readonly close: string;
     readonly language: string;
@@ -41,6 +43,7 @@ export interface UiCopy {
     readonly call: string;
     readonly directions: string;
     readonly included: string;
+    readonly inOffer: string;
     readonly related: string;
     readonly back: string;
     readonly loading: string;
@@ -184,6 +187,8 @@ const FR: UiCopy = {
     info: 'Infos pratiques',
     book: 'Réserver',
     check: 'Suivre ma réservation',
+    myBooking: 'Ma réservation',
+    booked: 'Déjà réservé ? Suivez votre réservation avec sa référence.',
     menu: 'Menu',
     close: 'Fermer',
     language: 'Langue',
@@ -203,6 +208,7 @@ const FR: UiCopy = {
     call: 'Appeler',
     directions: 'Itinéraire',
     included: 'Au programme',
+    inOffer: 'Les activités de cette offre',
     related: 'À découvrir aussi',
     back: 'Retour',
     loading: 'Chargement…',
@@ -412,6 +418,8 @@ const EN: UiCopy = {
     info: 'Plan your visit',
     book: 'Book',
     check: 'Track my booking',
+    myBooking: 'My booking',
+    booked: 'Already booked? Track it with its reference.',
     menu: 'Menu',
     close: 'Close',
     language: 'Language',
@@ -431,6 +439,7 @@ const EN: UiCopy = {
     call: 'Call',
     directions: 'Directions',
     included: 'What’s included',
+    inOffer: 'Activities in this offer',
     related: 'You may also like',
     back: 'Back',
     loading: 'Loading…',
@@ -636,6 +645,8 @@ const AR: UiCopy = {
     info: 'معلومات الزيارة',
     book: 'احجز',
     check: 'تتبّع حجزي',
+    myBooking: 'حجزي',
+    booked: 'حجزت من قبل؟ تابع حجزك برقمه المرجعي.',
     menu: 'القائمة',
     close: 'إغلاق',
     language: 'اللغة',
@@ -655,6 +666,7 @@ const AR: UiCopy = {
     call: 'اتصل',
     directions: 'الاتجاهات',
     included: 'البرنامج',
+    inOffer: 'أنشطة هذا العرض',
     related: 'اكتشف أيضًا',
     back: 'رجوع',
     loading: 'جارٍ التحميل…',

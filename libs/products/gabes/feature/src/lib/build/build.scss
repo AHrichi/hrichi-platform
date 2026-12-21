@@ -316,8 +316,17 @@ fieldset.panel {
   align-items: end;
 }
 
-// A destructive button: red, so it isn't pressed by habit.
+// A destructive button: red, so it isn't pressed by habit. Outlined, not
+// filled: the red is made to be read on the page in every theme, and a
+// page's own `.danger { color }` once turned a filled one red on red.
 button.danger[ahButton] {
-  background: var(--color-danger-default);
+  background: transparent;
   border-color: var(--color-danger-default);
+  color: var(--color-danger-default);
+
+  &:hover:not(:disabled) {
+    background: var(--color-danger-subtle);
+    border-color: var(--color-danger-default);
+    color: var(--color-danger-default);
+  }
 }

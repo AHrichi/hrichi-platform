@@ -1,4 +1,5 @@
 import { encode } from 'uqr';
+import type { Lang } from '../models';
 import {
   findSeat,
   rowLetter,
@@ -85,6 +86,44 @@ export function freeChairs(
 export function chairLabel(plan: SeatingPlan, id: string): string {
   const s = findSeat(plan, id);
   return s ? `${rowLetter(s.row)}${s.n + 1}` : id;
+}
+
+/**
+ * A booking's seats as people read them: "A4, A5, A6, A7", in order. When
+ * they are in more than one zone, each group starts with its zone's name
+ * (from the plan, when there is one): "Chaises A4, A5 · Transats B1".
+ * Never the stored id ("chairs:A4").
+ */
+export function seatsLabel(
+  ids: readonly string[],
+  plan: SeatingPlan | null,
+  lang: Lang,
+): string {
+  const parts = ids.map((id) => {
+    const [zone = '', rest = id] = id.includes(':') ? id.split(':') : ['', id];
+    const row = rest.charCodeAt(0);
+    const n = Number(rest.slice(1)) || 0;
+    return { zone, label: rest, row, n };
+  });
+  const zones = [...new Set(parts.map((p) => p.zone))];
+  const order = (z: string) => {
+    const i = plan?.zones.findIndex((x) => x.id === z) ?? -1;
+    return i < 0 ? zones.indexOf(z) + 1000 : i;
+  };
+  const groups = zones
+    .sort((a, b) => order(a) - order(b))
+    .map((z) => {
+      const seats = parts
+        .filter((p) => p.zone === z)
+        .sort((a, b) => a.row - b.row || a.n - b.n)
+        .map((p) => p.label)
+        .join(', ');
+      if (zones.length === 1) return seats;
+      const zone = plan?.zones.find((x) => x.id === z);
+      const name = zone ? zone.name[lang] || zone.name.fr || z : z;
+      return `${name} ${seats}`;
+    });
+  return groups.join(' · ');
 }
 
 /** A QR code as one SVG path, medium error correction, 4-module border. */

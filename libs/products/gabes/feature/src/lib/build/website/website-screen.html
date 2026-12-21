@@ -755,6 +755,25 @@
               [max]="1200"
               (changed)="setAt('offers.' + i + '.points', $event)"
             />
+            <fieldset class="offer-acts">
+              <legend>{{ o.activities }}</legend>
+              <p class="muted">{{ o.activitiesHint }}</p>
+              <div class="offer-chips">
+                @for (act of c.activities; track act.slug) {
+                  <button
+                    type="button"
+                    class="offer-chip"
+                    [attr.aria-pressed]="off.activities.includes(act.slug)"
+                    (click)="toggleOfferActivity(i, act.slug)"
+                  >
+                    {{ local(act.name) || act.slug }}
+                    @if (!act.visible) {
+                      <span class="muted">· {{ a.hidden }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            </fieldset>
             <ga-image-field
               [label]="t.image.choose"
               [image]="off.image"

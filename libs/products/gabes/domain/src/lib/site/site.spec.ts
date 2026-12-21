@@ -21,12 +21,14 @@ import {
   splitRow,
   MOTIFS,
   readSiteContent,
+  offerActivities,
   readRequestState,
   youtubeId,
   trailerOf,
   freeChairs,
   chairLabel,
   qrPath,
+  seatsLabel,
   readPublicSite,
   cleanReference,
   SEASON_IDS,
@@ -548,5 +550,86 @@ describe('addresses and search', () => {
     expect(ld['sameAs']).toEqual([
       'https://www.instagram.com/adventuresgabes/',
     ]);
+  });
+});
+
+describe('seats as people read them', () => {
+  it('drops the zone id and puts them in order', () => {
+    expect(
+      seatsLabel(
+        ['chairs:A6', 'chairs:A7', 'chairs:A5', 'chairs:A4'],
+        null,
+        'fr',
+      ),
+    ).toBe('A4, A5, A6, A7');
+    expect(
+      seatsLabel(['chairs:B10', 'chairs:B9', 'chairs:A2'], null, 'fr'),
+    ).toBe('A2, B9, B10');
+  });
+
+  it('names the zones when a booking spans more than one', () => {
+    const plan: SeatingPlan = {
+      ...DEFAULT_CINEMA_PLAN,
+      zones: [
+        {
+          ...DEFAULT_CINEMA_PLAN.zones[0]!,
+          id: 'chairs',
+          name: { fr: 'Chaises', ar: 'كراسي', en: 'Chairs' },
+        },
+        {
+          ...DEFAULT_CINEMA_PLAN.zones[0]!,
+          id: 'deck',
+          name: { fr: 'Transats', ar: 'كراسي استرخاء', en: 'Deckchairs' },
+        },
+      ],
+    };
+    expect(seatsLabel(['deck:B1', 'chairs:A5', 'chairs:A4'], plan, 'fr')).toBe(
+      'Chaises A4, A5 · Transats B1',
+    );
+    expect(seatsLabel(['deck:B1', 'chairs:A4'], plan, 'en')).toBe(
+      'Chairs A4 · Deckchairs B1',
+    );
+  });
+});
+
+describe('what an offer takes in', () => {
+  const team = DEFAULT_SITE_CONTENT.offers.find(
+    (o) => o.slug === 'team-building',
+  )!;
+
+  it('a team day can have the cinema and the camping', () => {
+    expect(team.activities).toContain('cinema-plein-air');
+    expect(team.activities).toContain('camping');
+    const { list, named } = offerActivities(DEFAULT_SITE_CONTENT, team);
+    expect(named).toBe(true);
+    expect(list.map((a) => a.slug)).toEqual(team.activities);
+    expect(
+      DEFAULT_SITE_CONTENT.activities.find((a) => a.slug === 'camping')?.kind,
+    ).toBe('camping');
+  });
+
+  it('leaves out hidden ones, and falls back to the park when none is left', () => {
+    const c = {
+      ...DEFAULT_SITE_CONTENT,
+      activities: DEFAULT_SITE_CONTENT.activities.map((a) =>
+        a.slug === 'paintball' ? { ...a, visible: false } : a,
+      ),
+    };
+    expect(offerActivities(c, team).list.map((a) => a.slug)).not.toContain(
+      'paintball',
+    );
+    const none = { ...team, activities: ['gone'] };
+    const back = offerActivities(c, none);
+    expect(back.named).toBe(false);
+    expect(back.list.length).toBe(6);
+  });
+
+  it('content saved before keeps the default list; bad slugs are dropped', () => {
+    const raw = JSON.parse(JSON.stringify(DEFAULT_SITE_CONTENT));
+    for (const o of raw.offers) delete o.activities;
+    raw.offers[1].activities = ['mini-golf', 'Bad Slug', 'mini-golf', 42];
+    const read = readSiteContent(raw, DEFAULT_SITE_CONTENT);
+    expect(read.offers[0]!.activities).toEqual(team.activities);
+    expect(read.offers[1]!.activities).toEqual(['mini-golf']);
   });
 });

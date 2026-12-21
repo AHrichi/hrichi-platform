@@ -328,6 +328,11 @@
       <h2 id="book-title">{{ t(c().texts.bookTitle) }}</h2>
       <p>{{ t(c().texts.bookIntro) }}</p>
     </div>
-    <a class="btn light" [routerLink]="path('book')">{{ ui().nav.book }}</a>
+    <div class="band-acts">
+      <a class="btn light" [routerLink]="path('book')">{{ ui().nav.book }}</a>
+      <a class="band-check" [routerLink]="path('check')">{{
+        ui().nav.booked
+      }}</a>
+    </div>
   </div>
 </section>

@@ -65,7 +65,7 @@ function addDays(day: string, n: number): string {
 })
 export class BookPage {
   readonly lang = input.required<Lang>();
-  /** `?a=`: an activity to start with. */
+  /** `?a=`: the activities to start with, by slug, comma separated. */
   readonly a = input<string | undefined>();
   /** `?k=`: the kind of visit to start with. */
   readonly k = input<string | undefined>();
@@ -160,12 +160,15 @@ export class BookPage {
       const a = this.a();
       const k = this.k();
       untracked(() => {
-        if (
-          a &&
-          this.activities().some((x) => x.slug === a) &&
-          !this.chosen().includes(a)
-        ) {
-          this.chosen.update((list) => [...list, a]);
+        const wanted = (a ?? '')
+          .split(',')
+          .filter(
+            (s) =>
+              this.activities().some((x) => x.slug === s) &&
+              !this.chosen().includes(s),
+          );
+        if (wanted.length) {
+          this.chosen.update((list) => [...new Set([...list, ...wanted])]);
         }
         if (k && (VISIT_KINDS as readonly string[]).includes(k))
           this.kind.set(k as VisitKind);
