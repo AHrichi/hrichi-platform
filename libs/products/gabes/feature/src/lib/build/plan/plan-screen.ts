@@ -13,6 +13,15 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  CHAIR_M,
+  chairCount,
+  type CinemaSeating,
+  cinemaLayout,
+  cinemaToPlan,
+  fitCinemaSize,
+  reseatElement,
+  SEATING_LIMITS,
+  seatingOf,
   blankPalm,
   palmUsers as palmUsersOf,
   withoutPalm,
@@ -90,7 +99,7 @@ import {
   layoutOf,
 } from '@ah/products/gabes/domain/scene';
 import { KIND_ICONS, KindIcon, PALM_ICON } from '../shared/kind-icon';
-import { AhButton, AhNumberField } from '@ah/ui';
+import { AhButton, AhNumberField, AhStepper } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import {
@@ -220,6 +229,7 @@ const MARGIN_M = 6;
   imports: [
     AhButton,
     AhNumberField,
+    AhStepper,
     KindIcon,
     RouterLink,
     SightingTool,
@@ -576,6 +586,39 @@ export class PlanScreen {
             wall: isWall(piece.kind),
             team: piece.team,
             points: footprint(piece).map(toPlan),
+          })),
+        },
+      ];
+    });
+  });
+
+  /**
+   * The open-air cinemas to scale: the screen along the back and every
+   * chair in its row, turned with the cinema and following a drag.
+   */
+  protected readonly cinemas = computed(() => {
+    const at = this.elementAt();
+    return this.store.elements().flatMap((e) => {
+      if (e.kind !== 'cinema') return [];
+      const p = at.get(e.id);
+      const layout = cinemaLayout(e);
+      if (!p || !layout) return [];
+      const toPlan = (c: { x: number; y: number }) => cinemaToPlan(e, p, c);
+      const h = CHAIR_M / 2;
+      const { x0, x1, y } = layout.screen;
+      return [
+        {
+          id: e.id,
+          fits: layout.fits,
+          screen: [toPlan({ x: x0, y }), toPlan({ x: x1, y })] as const,
+          chairs: layout.chairs.map((c) => ({
+            label: c.label,
+            points: [
+              { x: c.x - h, y: c.y - h },
+              { x: c.x + h, y: c.y - h },
+              { x: c.x + h, y: c.y + h },
+              { x: c.x - h, y: c.y + h },
+            ].map(toPlan),
           })),
         },
       ];
@@ -1898,6 +1941,65 @@ export class PlanScreen {
       this.i18n.t().plan.edits.resized(e.code),
       (save) => save.element(next),
       `size:${e.id}:${key}`,
+    );
+  }
+
+  // The cinema's chairs (`cinema-element.ts`).
+  protected readonly seatingOf = seatingOf;
+  protected readonly chairCount = chairCount;
+  protected readonly seatingLimits = SEATING_LIMITS;
+
+  protected cinemaFits(e: CourseElement): boolean {
+    return cinemaLayout(e)?.fits ?? true;
+  }
+
+  protected async reseatSelected(
+    change: Partial<CinemaSeating>,
+  ): Promise<void> {
+    const e = this.selectedGame()?.element;
+    if (!e || e.kind !== 'cinema' || !this.store.canManage()) return;
+    const next = reseatElement(e, change);
+    if (JSON.stringify(next.seating) === JSON.stringify(seatingOf(e))) return;
+    await this.history.track(
+      this.i18n.t().plan.edits.reseated(e.code),
+      (save) => save.element(next),
+      `seating:${e.id}:${Object.keys(change).join(',')}`,
+    );
+  }
+
+  protected reseatNumber(
+    key: 'aisle' | 'seatM' | 'rowM' | 'firstRowM',
+    value: number | null,
+  ): Promise<void> {
+    return value === null
+      ? Promise.resolve()
+      : this.reseatSelected({ [key]: value });
+  }
+
+  /** More blocks copy the last one; fewer drop from the right. */
+  protected setBlockCount(st: CinemaSeating, count: number): Promise<void> {
+    const blocks = st.blocks.slice(0, count);
+    while (blocks.length < count) blocks.push(blocks.at(-1) ?? 5);
+    return this.reseatSelected({ blocks });
+  }
+
+  protected setBlockSeats(
+    st: CinemaSeating,
+    index: number,
+    seats: number,
+  ): Promise<void> {
+    return this.reseatSelected({
+      blocks: st.blocks.map((n, i) => (i === index ? seats : n)),
+    });
+  }
+
+  /** Grows the cinema's ground to hold its chairs, with a metre to spare. */
+  protected async fitCinema(): Promise<void> {
+    const e = this.selectedGame()?.element;
+    const size = e ? fitCinemaSize(e) : null;
+    if (!e || !size || !this.store.canManage()) return;
+    await this.history.track(this.i18n.t().plan.edits.resized(e.code), (save) =>
+      save.element(resizeElement(e, size)),
     );
   }
 

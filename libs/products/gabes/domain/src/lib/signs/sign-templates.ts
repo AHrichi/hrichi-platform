@@ -283,6 +283,7 @@ const ELEMENT_SYMBOLS: Readonly<Record<ElementKind, readonly string[]>> = {
   toilet: [],
   kitchen: [],
   'meeting-room': [],
+  cinema: [],
   house: [],
 };
 

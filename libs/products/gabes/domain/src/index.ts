@@ -33,6 +33,7 @@ export * from './lib/build/measure';
 export * from './lib/build/site-plan';
 export * from './lib/build/fence';
 export * from './lib/build/element-shape';
+export * from './lib/build/cinema-element';
 export * from './lib/build/palm-capacity';
 export * from './lib/build/rope';
 export * from './lib/build/input-rules';

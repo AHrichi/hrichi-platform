@@ -17,6 +17,8 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
+**Branch `feat/gabes-cinema-element`** (from `feat/gabes-public-site` at `d96918c9`, pushed, no PR): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs. After PR #109 merges, rebase with `git rebase --onto origin/main d96918c9`.
+
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
 from main): **phase 2, the guides hub** (ADR-0040). `/guides`
 searches all 68 guides (29 safety guides, 39 knot and gear cards with steps)

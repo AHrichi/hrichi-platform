@@ -360,6 +360,7 @@ const PREFIX: Record<ElementKind, string> = {
   toilet: 'WC',
   kitchen: 'K',
   'meeting-room': 'M',
+  cinema: 'CI',
   'climbing-wall': 'CW',
   'paintball-field': 'PB',
   house: 'H',
