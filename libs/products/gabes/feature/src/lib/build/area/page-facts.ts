@@ -47,6 +47,7 @@ export class PageFacts {
       team: f.team,
       website: f.website,
       requests: f.requests,
+      screenings: f.screenings,
     };
   });
 }

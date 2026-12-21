@@ -1,4 +1,5 @@
 import type { Lang, Localized } from '../models';
+import { RESERVED_SLUGS } from './site-paths';
 import {
   type CinemaZone,
   planProblems,
@@ -389,6 +390,12 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     may(o.keywords, `${at}.keywords`, 300);
     image(o.image, `${at}.image`);
   });
+  // An offer can't take the address of one of the site's pages.
+  c.offers.forEach((o, i) => {
+    if (RESERVED_SLUGS.has(o.slug)) {
+      out.push({ kind: 'duplicate-slug', at: `offers.${i}.slug` });
+    }
+  });
   // An activity and an offer can't share an address.
   const offerSlugs = new Set(c.offers.map((o) => o.slug));
   c.activities.forEach((a, i) => {
@@ -740,6 +747,19 @@ function str(v: unknown, d: string): string {
 /** The sections shown, in order. */
 export function visibleSections(layout: SiteLayout): SectionId[] {
   return layout.sections.filter((s) => s.visible).map((s) => s.id);
+}
+
+/**
+ * The home page's sections as visitors get them, and what the menus
+ * follow. The movie nights are off when the owner hides their section or
+ * hides the cinema activity: either way, hiding it takes it everywhere.
+ */
+export function shownSections(c: SiteContent): SectionId[] {
+  const cinemas = c.activities.filter((a) => a.kind === 'cinema');
+  const cinemaHidden = cinemas.length > 0 && !cinemas.some((a) => a.visible);
+  return visibleSections(c.layout).filter(
+    (id) => !(id === 'cinema' && cinemaHidden),
+  );
 }
 
 /** The activities shown, featured first, in the owner's order otherwise. */

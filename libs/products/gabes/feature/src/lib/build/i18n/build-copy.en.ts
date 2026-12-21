@@ -90,6 +90,7 @@ export const BUILD_EN = {
     team: 'Team and access',
     website: 'Public website',
     requests: 'Requests and tickets',
+    screenings: 'Movie nights',
     menu: 'Menu',
     areasLabel: 'Areas',
   },
@@ -166,6 +167,7 @@ export const BUILD_EN = {
       team: 'Who signs in, and what each role may do',
       website: 'Texts, photos, seasons, layout: what visitors see',
       requests: 'What visitors asked for, and their cinema tickets',
+      screenings: 'The films, their times and capacity, and the door count',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
         `${count} recorded, ${closed} not verified`,

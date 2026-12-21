@@ -2,6 +2,8 @@ import {
   type CinemaTicket,
   type PublicSite,
   readPublicSite,
+  readRequestState,
+  type RequestState,
   type ReservationInput,
 } from '@ah/products/gabes/domain/site';
 import {
@@ -51,6 +53,10 @@ export class LiveSiteApi implements SiteApi {
 
   ticket(code: string): Promise<CinemaTicket | null> {
     return this.rpc<CinemaTicket | null>('get_ticket', { code });
+  }
+
+  async requestStatus(ref: string): Promise<RequestState | null> {
+    return readRequestState(await this.rpc<unknown>('request_status', { ref }));
   }
 
   private async rpc<T>(fn: string, body: object): Promise<T> {

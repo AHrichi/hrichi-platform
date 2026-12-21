@@ -37,6 +37,8 @@ const PATHS = {
   website:
     'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 8h18M6 5.5h.01M9 5.5h.01M7 12h10M7 16h6',
   requests: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',
+  screenings:
+    'M3 8h18v12H3zM3 8l3-4h3l-3 4M10 8l3-4h3l-3 4M10.5 11.5v5l4.5-2.5z',
   howto:
     'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9v6l5-3z',
 } as const;

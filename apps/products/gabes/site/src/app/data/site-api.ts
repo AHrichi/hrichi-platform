@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import {
   type CinemaTicket,
   type PublicSite,
+  type RequestState,
   type ReservationInput,
 } from '@ah/products/gabes/domain/site';
 import { DemoSiteApi } from './demo-site-api';
@@ -44,7 +45,7 @@ export interface BookSeats {
   readonly lang: 'ar' | 'fr' | 'en';
 }
 
-/** The four things a visitor can ask the server (ADR-0041). */
+/** What a visitor can ask the server (ADR-0041). */
 export interface SiteApi {
   /** Null when there is no server or nothing to read. */
   publicSite(): Promise<PublicSite | null>;
@@ -52,6 +53,8 @@ export interface SiteApi {
   bookSeats(booking: BookSeats): Promise<Booked>;
   requestReservation(input: ReservationInput): Promise<string>;
   ticket(code: string): Promise<CinemaTicket | null>;
+  /** A booking request's state by its reference; null when none has it. */
+  requestStatus(ref: string): Promise<RequestState | null>;
 }
 
 export const SITE_API = new InjectionToken<SiteApi>('SITE_API');

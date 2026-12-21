@@ -272,8 +272,9 @@ export const WEBSITE_FR: WebsiteCopy = {
   },
   nights: {
     title: 'Soirées cinéma sur le site',
-    lead: 'Les soirées viennent de la page Projections. Mettez-en une sur le site pour ouvrir sa réservation.',
-    none: 'Aucune soirée à venir. Ajoutez-en une sur la page Projections.',
+    lead: 'Les soirées viennent de la page Soirées cinéma. Mettez-en une sur le site pour ouvrir sa réservation.',
+    plan: 'Préparer une soirée cinéma',
+    none: 'Aucune soirée à venir. Ajoutez-en une sur la page Soirées cinéma.',
     published: 'Sur le site, réservation ouverte',
     publishedHint: 'La réservation demande l’autorisation de projection.',
     noLicence: 'Pas encore d’autorisation : la réservation reste fermée.',

@@ -1362,6 +1362,9 @@
         @let n = t.nights;
         <h2>{{ n.title }}</h2>
         <p class="muted">{{ n.lead }}</p>
+        <p>
+          <a ahButton="secondary" routerLink="/screenings">{{ n.plan }}</a>
+        </p>
         @if (nightMessage()) {
           <p class="message" role="status">{{ nightMessage() }}</p>
         }

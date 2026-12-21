@@ -24,6 +24,7 @@ import {
   shownActivities,
   SITE_LANGS,
   text,
+  shownSections,
 } from '@ah/products/gabes/domain/site';
 import { filter } from 'rxjs';
 import { SiteStore } from '../data/site-store';
@@ -94,8 +95,15 @@ export class SiteShell {
   protected readonly other = (to: Lang) => swapLang(this.url(), to);
 
   protected readonly activities = computed(() => shownActivities(this.c()));
+  /**
+   * The menus follow the home page: a section the owner hides (or the
+   * cinema activity, for the movie nights) takes its links out of the
+   * header, the phone menu and the footer too.
+   */
+  private readonly shown = computed(() => new Set(shownSections(this.c())));
+  protected readonly showCinema = computed(() => this.shown().has('cinema'));
   protected readonly offers = computed(() =>
-    this.c().offers.filter((o) => o.visible),
+    this.shown().has('offers') ? this.c().offers.filter((o) => o.visible) : [],
   );
   protected readonly firstOffer = computed(() => this.offers()[0] ?? null);
   protected readonly banner = computed(() => this.t(this.c().texts.banner));
@@ -112,6 +120,7 @@ export class SiteShell {
     return (
       first === w('book') ||
       first === w('ticket') ||
+      first === w('check') ||
       (first === w('cinema') && second === w('seats'))
     );
   });

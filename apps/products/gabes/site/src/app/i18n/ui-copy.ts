@@ -1,6 +1,7 @@
 import type {
   DaySlot,
   Lang,
+  RequestStatus,
   SelectionProblem,
   VisitKind,
   ZoneKind,
@@ -21,6 +22,7 @@ export interface UiCopy {
     readonly groups: string;
     readonly info: string;
     readonly book: string;
+    readonly check: string;
     readonly menu: string;
     readonly close: string;
     readonly language: string;
@@ -130,11 +132,29 @@ export interface UiCopy {
     readonly sent: string;
     readonly sentBody: (ref: string) => string;
     readonly alsoWhatsapp: string;
+    readonly follow: string;
     readonly kinds: Readonly<Record<VisitKind, string>>;
     readonly slots: Readonly<Record<DaySlot, string>>;
     readonly problems: Readonly<Record<string, string>>;
     readonly fallback: string;
     readonly whatsappMessage: (summary: string) => string;
+  };
+  readonly check: {
+    readonly title: string;
+    readonly lead: string;
+    readonly ref: string;
+    readonly button: string;
+    readonly notFound: string;
+    readonly yourRequest: string;
+    readonly day: string;
+    readonly slot: string;
+    readonly people: string;
+    readonly visit: string;
+    readonly status: Readonly<Record<RequestStatus, string>>;
+    readonly next: Readonly<Record<RequestStatus, string>>;
+    readonly write: string;
+    readonly again: string;
+    readonly mine: string;
   };
   readonly errors: Readonly<Record<SiteErrorKind, string>>;
   readonly footer: {
@@ -160,6 +180,7 @@ const FR: UiCopy = {
     groups: 'Team building',
     info: 'Infos pratiques',
     book: 'Réserver',
+    check: 'Suivre ma réservation',
     menu: 'Menu',
     close: 'Fermer',
     language: 'Langue',
@@ -290,6 +311,7 @@ const FR: UiCopy = {
     sentBody: (ref) =>
       `Merci ! Notre équipe vous rappelle ou vous écrit sur WhatsApp pour confirmer. Votre référence : ${ref}.`,
     alsoWhatsapp: 'Nous écrire aussi sur WhatsApp',
+    follow: 'Suivre ma demande',
     kinds: {
       family: 'En famille',
       friends: 'Entre amis',
@@ -320,6 +342,35 @@ const FR: UiCopy = {
       'La réservation en ligne n’est pas disponible pour le moment. Envoyez-nous votre demande sur WhatsApp :',
     whatsappMessage: (s) =>
       `Bonjour Gabès Adventure ! Je voudrais réserver : ${s}`,
+  },
+  check: {
+    title: 'Suivre ma réservation',
+    lead: 'Tapez la référence reçue après votre demande, ou le code de votre billet de cinéma.',
+    ref: 'Référence ou code billet',
+    button: 'Vérifier',
+    notFound:
+      'Aucune demande ni billet ne porte cette référence. Vérifiez les 8 caractères.',
+    yourRequest: 'Votre demande',
+    day: 'Jour',
+    slot: 'Moment',
+    people: 'Personnes',
+    visit: 'Visite',
+    status: {
+      new: 'Reçue',
+      confirmed: 'Confirmée',
+      declined: 'Pas possible',
+      done: 'Terminée',
+    },
+    next: {
+      new: 'Notre équipe l’a bien reçue et vous contacte bientôt pour confirmer.',
+      confirmed: 'C’est confirmé : on vous attend !',
+      declined:
+        'Nous ne pouvons pas vous accueillir ce jour-là. Écrivez-nous pour trouver une autre date.',
+      done: 'Merci de votre visite, à bientôt !',
+    },
+    write: 'Nous écrire sur WhatsApp',
+    again: 'Vérifier une autre référence',
+    mine: 'Vos demandes depuis ce téléphone',
   },
   errors: {
     offline: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
@@ -354,6 +405,7 @@ const EN: UiCopy = {
     groups: 'Team building',
     info: 'Plan your visit',
     book: 'Book',
+    check: 'Track my booking',
     menu: 'Menu',
     close: 'Close',
     language: 'Language',
@@ -482,6 +534,7 @@ const EN: UiCopy = {
     sentBody: (ref) =>
       `Thank you! Our team will call you or write on WhatsApp to confirm. Your reference: ${ref}.`,
     alsoWhatsapp: 'Message us on WhatsApp too',
+    follow: 'Track my request',
     kinds: {
       family: 'With family',
       friends: 'With friends',
@@ -511,6 +564,35 @@ const EN: UiCopy = {
     fallback:
       'Online booking isn’t available right now. Send us your request on WhatsApp:',
     whatsappMessage: (s) => `Hello Gabès Adventure! I would like to book: ${s}`,
+  },
+  check: {
+    title: 'Track my booking',
+    lead: 'Type the reference you got after your request, or your cinema ticket code.',
+    ref: 'Reference or ticket code',
+    button: 'Check',
+    notFound:
+      'No request or ticket has this reference. Check the 8 characters.',
+    yourRequest: 'Your request',
+    day: 'Day',
+    slot: 'Time',
+    people: 'People',
+    visit: 'Visit',
+    status: {
+      new: 'Received',
+      confirmed: 'Confirmed',
+      declined: 'Not possible',
+      done: 'Done',
+    },
+    next: {
+      new: 'Our team has it and will contact you soon to confirm.',
+      confirmed: 'It’s confirmed: see you there!',
+      declined:
+        'We can’t welcome you that day. Write to us to find another date.',
+      done: 'Thank you for coming, see you soon!',
+    },
+    write: 'Write to us on WhatsApp',
+    again: 'Check another reference',
+    mine: 'Your requests from this phone',
   },
   errors: {
     offline: 'No connection. Check your network and try again.',
@@ -544,6 +626,7 @@ const AR: UiCopy = {
     groups: 'بناء روح الفريق',
     info: 'معلومات الزيارة',
     book: 'احجز',
+    check: 'تتبّع حجزي',
     menu: 'القائمة',
     close: 'إغلاق',
     language: 'اللغة',
@@ -670,6 +753,7 @@ const AR: UiCopy = {
     sentBody: (ref) =>
       `شكرًا! سيتصل بك فريقنا أو يراسلك على واتساب للتأكيد. رقم طلبك: ${ref}.`,
     alsoWhatsapp: 'راسلنا أيضًا على واتساب',
+    follow: 'تتبّع طلبي',
     kinds: {
       family: 'مع العائلة',
       friends: 'مع الأصدقاء',
@@ -697,6 +781,33 @@ const AR: UiCopy = {
     },
     fallback: 'الحجز عبر الإنترنت غير متاح حاليًا. أرسل لنا طلبك على واتساب:',
     whatsappMessage: (s) => `مرحبًا Gabès Adventure! أريد الحجز: ${s}`,
+  },
+  check: {
+    title: 'تتبّع حجزي',
+    lead: 'اكتب رقم الطلب الذي وصلك بعد إرساله، أو رمز تذكرة السينما.',
+    ref: 'رقم الطلب أو رمز التذكرة',
+    button: 'تحقّق',
+    notFound: 'لا يوجد طلب ولا تذكرة بهذا الرقم. تحقّق من الأحرف الثمانية.',
+    yourRequest: 'طلبك',
+    day: 'اليوم',
+    slot: 'الوقت',
+    people: 'الأشخاص',
+    visit: 'الزيارة',
+    status: {
+      new: 'وصلنا',
+      confirmed: 'مؤكَّد',
+      declined: 'غير ممكن',
+      done: 'انتهى',
+    },
+    next: {
+      new: 'وصل طلبك إلى فريقنا وسنتصل بك قريبًا للتأكيد.',
+      confirmed: 'تمّ التأكيد: نحن في انتظارك!',
+      declined: 'لا يمكننا استقبالك في ذلك اليوم. راسلنا لنجد موعدًا آخر.',
+      done: 'شكرًا على زيارتك، إلى اللقاء!',
+    },
+    write: 'راسلنا على واتساب',
+    again: 'تحقّق من رقم آخر',
+    mine: 'طلباتك من هذا الهاتف',
   },
   errors: {
     offline: 'لا يوجد اتصال. تحقق من الشبكة وأعد المحاولة.',

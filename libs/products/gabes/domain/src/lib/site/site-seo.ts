@@ -1,8 +1,9 @@
 import type { Lang } from '../models';
+import { PATH_WORDS } from './site-paths';
 import type { OpeningPeriod, Price } from '../park-info';
 import type { PublicScreening } from './cinema';
 import type { SiteActivity, SiteContent, SiteOffer } from './site-content';
-import { shownActivities, text } from './site-content';
+import { shownActivities, shownSections, text } from './site-content';
 
 /**
  * The public site's addresses and what search engines read (ADR-0041).
@@ -27,22 +28,10 @@ export type SitePage =
   | 'seats'
   | 'book'
   | 'info'
-  | 'ticket';
+  | 'ticket'
+  | 'check';
 
-/** The words in the address, per language. Arabic keeps the French ones. */
-export const PATH_WORDS: Readonly<
-  Record<
-    'activities' | 'cinema' | 'seats' | 'book' | 'info' | 'ticket',
-    Readonly<Record<Lang, string>>
-  >
-> = {
-  activities: { fr: 'activites', ar: 'activites', en: 'activities' },
-  cinema: { fr: 'cinema', ar: 'cinema', en: 'cinema' },
-  seats: { fr: 'places', ar: 'places', en: 'seats' },
-  book: { fr: 'reserver', ar: 'reserver', en: 'book' },
-  info: { fr: 'infos-pratiques', ar: 'infos-pratiques', en: 'visit' },
-  ticket: { fr: 'billet', ar: 'billet', en: 'ticket' },
-};
+export { PATH_WORDS } from './site-paths';
 
 /**
  * A page's path, from the site root, with no trailing slash. Seat picking
@@ -71,6 +60,8 @@ export function pathOf(lang: Lang, page: SitePage, id?: string): string {
       return `/${lang}/${w('info')}`;
     case 'ticket':
       return `/${lang}/${w('ticket')}${id ? `?code=${encodeURIComponent(id)}` : ''}`;
+    case 'check':
+      return `/${lang}/${w('check')}${id ? `?ref=${encodeURIComponent(id)}` : ''}`;
   }
 }
 
@@ -102,11 +93,8 @@ export function indexedPaths(c: SiteContent): string[] {
     for (const o of c.offers.filter((o) => o.visible)) {
       out.push(pathOf(lang, 'offer', o.slug));
     }
-    out.push(
-      pathOf(lang, 'cinema'),
-      pathOf(lang, 'book'),
-      pathOf(lang, 'info'),
-    );
+    if (shownSections(c).includes('cinema')) out.push(pathOf(lang, 'cinema'));
+    out.push(pathOf(lang, 'book'), pathOf(lang, 'info'));
   }
   return out;
 }

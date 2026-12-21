@@ -17,7 +17,7 @@ import {
   shownActivities,
   type SitePage,
   text,
-  visibleSections,
+  shownSections,
 } from '@ah/products/gabes/domain/site';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
@@ -57,9 +57,7 @@ export class HomePage {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
-  protected readonly sections = computed(() =>
-    visibleSections(this.c().layout),
-  );
+  protected readonly sections = computed(() => shownSections(this.c()));
   protected readonly hero = computed(() => this.c().layout.hero);
   /** The season's drawings, or null when the owner turned them off. */
   protected readonly motifs = computed(() =>

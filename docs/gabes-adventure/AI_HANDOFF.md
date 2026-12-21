@@ -1,6 +1,17 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-20)
+## 0. Where things stand (2026-12-21)
+
+**Branch `feat/gabes-site-check-and-nights`** (PR open, on main after #112): the first of four parts the owner asked for on 2026-12-21.
+
+- **Movie nights back** in the live team app: `/screenings` in the account menu (`screenings.manage`), with its tile line, its tour step (`build-screenings`) and a "Plan a movie night" link on the Website page's Cinema tab.
+- **Hidden cinema leaves the menus:** `shownSections` (domain) drops the cinema when its section or its activity is hidden; the site's header, phone menu, footer, home page and sitemap use it. The owner had hidden the cinema activity (published version 13) and still saw Cinéma in the header.
+- **Check a booking** on the site: `/fr/suivi`, `/ar/suivi`, `/en/check`; migration `20261221120000_request_status.sql` (`request_status(ref)`, no personal fields). **Not pushed to the hosted database yet**; until it is, the page says the server can't answer.
+- Offer slugs may not be a page word (`RESERVED_SLUGS`, `site-paths.ts`).
+- Checked: domain 472, feature 206, supabase 13, lint, stylelint, format, zoneless, site and ops demo builds; the check page in fr (desktop) and ar (375 px, no overflow), a ticket code opening the ticket, an unknown code; the header with the live content.
+- **Next parts (asked 2026-12-21):** (2) per-chair tickets with QR printed from the team app, holding the chairs, and trailers (YouTube on tap, or MP4 up to 50 MB with the storage used shown); (3) a drag-and-drop design engine for the site's sections, predefined and custom (new ADR); (4) offers and bundles, an open day with sign-up up to a limit, and countdowns.
+
+PRs #110 (season decor), #111 (cinema plan element) and #112 (Lighthouse one app at a time) are merged and live.
 
 **Main after PR #109, merged 2026-12-21** (`cdaab503`): **the public website** ([ADR-0041](../adr/0041-gabes-public-site.md)).
 
@@ -17,7 +28,7 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
-**Branch `feat/gabes-cinema-element`** (on main after PR #110, PR open): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
+**Branch `feat/gabes-cinema-element`** (merged via PR #111): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
 
 **Branch `feat/gabes-season-decor`** (merged via PR #110, `9a169133`, 2026-12-21): **season drawings and particles** (ADR-0041, Seasons).
 

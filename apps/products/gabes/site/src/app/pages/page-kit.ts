@@ -98,11 +98,29 @@ export const IN_GABES: Readonly<Record<Lang, string>> = {
 };
 
 const MY_TICKETS = 'gabes-site.my-tickets';
+const MY_REQUESTS = 'gabes-site.my-requests';
 
 /** The codes booked from this browser, newest first, so they can be found again. */
 export function myTickets(): string[] {
+  return readList(MY_TICKETS);
+}
+
+export function rememberTicket(code: string): void {
+  remember(MY_TICKETS, code, myTickets());
+}
+
+/** The booking requests sent from this browser, newest first. */
+export function myRequests(): string[] {
+  return readList(MY_REQUESTS);
+}
+
+export function rememberRequest(ref: string): void {
+  remember(MY_REQUESTS, ref, myRequests());
+}
+
+function readList(key: string): string[] {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(MY_TICKETS) ?? '[]');
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
     return Array.isArray(raw)
       ? raw.filter((x): x is string => typeof x === 'string').slice(0, 10)
       : [];
@@ -111,15 +129,13 @@ export function myTickets(): string[] {
   }
 }
 
-export function rememberTicket(code: string): void {
+function remember(key: string, item: string, list: string[]): void {
   try {
     localStorage.setItem(
-      MY_TICKETS,
-      JSON.stringify(
-        [code, ...myTickets().filter((c) => c !== code)].slice(0, 10),
-      ),
+      key,
+      JSON.stringify([item, ...list.filter((c) => c !== item)].slice(0, 10)),
     );
   } catch {
-    // Private mode: the ticket's address still works.
+    // Private mode: the address still works.
   }
 }

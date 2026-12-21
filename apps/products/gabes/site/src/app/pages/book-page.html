@@ -14,6 +14,12 @@
         /></span>
         <h2>{{ ui().book.sent }}</h2>
         <p>{{ ui().book.sentBody(ref) }}</p>
+        <a
+          class="btn ghost"
+          [routerLink]="checkPath()"
+          [queryParams]="{ ref }"
+          >{{ ui().book.follow }}</a
+        >
         @if (whatsapp(); as wa) {
           <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
             <gs-icon name="whatsapp" /> {{ ui().book.alsoWhatsapp }}

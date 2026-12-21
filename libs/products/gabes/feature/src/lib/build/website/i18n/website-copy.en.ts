@@ -217,6 +217,7 @@ export interface WebsiteCopy {
   readonly nights: {
     readonly title: string;
     readonly lead: string;
+    readonly plan: string;
     readonly none: string;
     readonly published: string;
     readonly publishedHint: string;
@@ -533,8 +534,9 @@ export const WEBSITE_EN: WebsiteCopy = {
   },
   nights: {
     title: 'Movie nights on the website',
-    lead: 'The nights come from the Screenings page. Put one on the website to open its booking.',
-    none: 'No movie night coming. Add one on the Screenings page.',
+    lead: 'The nights come from the Movie nights page. Put one on the website to open its booking.',
+    plan: 'Plan a movie night',
+    none: 'No movie night coming. Add one on the Movie nights page.',
     published: 'On the website, booking open',
     publishedHint: 'Booking needs the screening licence.',
     noLicence: 'No licence yet: booking stays closed.',
