@@ -281,13 +281,39 @@ h2.small {
   font-size: var(--font-size-200);
 }
 
+.window .field {
+  min-inline-size: 0;
+}
+
+.window input,
+.window select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* On a phone: the season and its × on one row, the two dates below. */
 @media (max-width: 40rem) {
   .window {
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-areas:
+      'season season remove'
+      'from to to';
   }
 
-  .window .field:first-child {
-    grid-column: 1 / -1;
+  .window .field:nth-child(1) {
+    grid-area: season;
+  }
+
+  .window .field:nth-child(2) {
+    grid-area: from;
+  }
+
+  .window .field:nth-child(3) {
+    grid-area: to;
+  }
+
+  .window .icon-button {
+    grid-area: remove;
   }
 }
 
@@ -725,8 +751,20 @@ input[type='color'] {
   }
 }
 
+/* Two equal buttons side by side; on a phone each takes half the row. */
 .head-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
   gap: var(--space-2);
+}
+
+.head-actions > * {
+  justify-content: center;
+  text-align: center;
+}
+
+@media (width < 30rem) {
+  .head-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
