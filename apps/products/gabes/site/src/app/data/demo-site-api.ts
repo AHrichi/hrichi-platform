@@ -1,11 +1,13 @@
 import {
   type CinemaTicket,
   DEFAULT_SITE_CONTENT,
+  type OpenDaySignupInput,
   EMPTY_PUBLIC_SITE,
   isTicketCode,
   peopleOf,
   type PublicScreening,
   type PublicSite,
+  readPublicSite,
   type RequestState,
   type ReservationInput,
   selectionProblem,
@@ -15,9 +17,11 @@ import {
 import {
   type Booked,
   type BookSeats,
+  type SignedUp,
   SiteError,
   type SiteApi,
 } from './site-api';
+import snapshot from '../../content/published.json';
 
 /**
  * The demo build: no server. DEMO PLACEHOLDERS: made-up movie nights; the
@@ -156,6 +160,37 @@ export class DemoSiteApi implements SiteApi {
 
   async requestStatus(ref: string): Promise<RequestState | null> {
     return this.requests().find((r) => r.ref === ref) ?? null;
+  }
+
+  /** Kept as a request the check page finds, as confirmed. */
+  async signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp> {
+    // The open day the build has, else one three weeks on.
+    const day =
+      readPublicSite(snapshot).content.openDay.day ||
+      new Date(this.started.getTime() + 20 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+    const ref = Array.from(
+      crypto.getRandomValues(new Uint8Array(8)),
+      (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+    ).join('');
+    const state: RequestState = {
+      ref,
+      kind: 'open-day',
+      day,
+      slot: 'any',
+      people: input.people,
+      status: 'confirmed',
+    };
+    try {
+      globalThis.localStorage?.setItem(
+        REQUESTS,
+        JSON.stringify([...this.requests(), state]),
+      );
+    } catch {
+      // Not kept: the reference still shows now.
+    }
+    return { ref, day, people: input.people };
   }
 
   private requests(): RequestState[] {

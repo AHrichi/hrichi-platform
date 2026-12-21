@@ -5,7 +5,13 @@ import type {
   SiteContent,
   SiteOffer,
 } from '@ah/products/gabes/domain/site';
-import { formatDinars, priceFrom, text } from '@ah/products/gabes/domain/site';
+import {
+  dinars,
+  discountPercent,
+  formatDinars,
+  priceFrom,
+  text,
+} from '@ah/products/gabes/domain/site';
 
 import { LOCALES, UI } from '../i18n/ui-copy';
 import type { ArtKind } from '../ui/activity-art';
@@ -138,4 +144,48 @@ function remember(key: string, item: string, list: string[]): void {
   } catch {
     // Private mode: the address still works.
   }
+}
+
+/** "samedi 3 juillet" for a `YYYY-MM-DD` day. */
+export function longDay(day: string, lang: Lang): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+  return new Intl.DateTimeFormat(LOCALES[lang], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+/** An offer's price line, when it has one: price, before, saving, last day. */
+export interface DealView {
+  readonly price: string;
+  readonly note: string;
+  readonly was: string;
+  readonly save: string;
+  readonly until: string;
+}
+
+export function dealOf(o: SiteOffer, lang: Lang): DealView | null {
+  const ui = UI[lang].deal;
+  if (o.priceMillimes === null && !o.endsOn) return null;
+  const pct = discountPercent(o);
+  return {
+    price: o.priceMillimes === null ? '' : ui.price(dinars(o.priceMillimes)),
+    note: text(o.priceNote, lang),
+    was:
+      pct !== null && o.wasMillimes !== null
+        ? ui.was(dinars(o.wasMillimes))
+        : '',
+    save: pct !== null ? ui.save(pct) : '',
+    until: o.endsOn ? ui.until(longDay(o.endsOn, lang)) : '',
+  };
+}
+
+/** "300 places" while plenty are free; "Plus que 12 places" once few are. */
+export function placesLine(limit: number, left: number, lang: Lang): string {
+  const ui = UI[lang].openDay;
+  return left <= Math.max(10, Math.floor(limit / 4))
+    ? ui.left(left)
+    : ui.places(left);
 }

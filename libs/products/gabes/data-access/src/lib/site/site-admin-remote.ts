@@ -9,6 +9,8 @@ import {
   type VisitKind,
   type DaySlot,
   type Lang,
+  type OpenDaySignup,
+  type OpenDaySignupStatus,
   readPlan,
   type SeatingPlan,
   TICKET_ALPHABET,
@@ -119,6 +121,12 @@ export interface SiteAdminRemote {
     id: string,
     status: RequestStatus,
     staffNote: string,
+  ): Promise<void>;
+  /** The open day's sign-ups, newest first (`bookings.manage`, ADR-0043). */
+  openDaySignups(): Promise<readonly OpenDaySignup[]>;
+  setOpenDaySignupStatus(
+    id: string,
+    status: OpenDaySignupStatus,
   ): Promise<void>;
 }
 
@@ -447,6 +455,49 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
     )) as unknown[];
     if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
   }
+
+  async openDaySignups(): Promise<readonly OpenDaySignup[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db
+        .from('open_day_signup')
+        .select('id, ref, day, name, phone, people, lang, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(2000),
+    )) as {
+      id: string;
+      ref: string;
+      day: string;
+      name: string;
+      phone: string;
+      people: number;
+      lang: Lang;
+      status: OpenDaySignupStatus;
+      created_at: string;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      ref: r.ref,
+      day: r.day,
+      name: r.name,
+      phone: r.phone,
+      people: r.people,
+      lang: r.lang,
+      status: r.status,
+      createdAt: r.created_at,
+    }));
+  }
+
+  async setOpenDaySignupStatus(
+    id: string,
+    status: OpenDaySignupStatus,
+  ): Promise<void> {
+    const db = await this.client();
+    const rows = (await callPostgrest(
+      db.from('open_day_signup').update({ status }).eq('id', id).select('id'),
+    )) as unknown[];
+    if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
 }
 
 /**
@@ -463,6 +514,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   private shows: SiteScreening[];
   private seatBookings: SiteBooking[];
   private visitorRequests: ReservationRequest[];
+  private signups: OpenDaySignup[];
   private videoBytes = 0;
 
   constructor(now = new Date()) {
@@ -566,6 +618,31 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'confirmed',
         staffNote: 'Démo : rappelée lundi',
         createdAt: at(-2, 10),
+      },
+    ];
+    // DEMO PLACEHOLDERS: two made-up open-day sign-ups.
+    this.signups = [
+      {
+        id: 'demo-o1',
+        ref: 'DEMP4K7Q',
+        day: day(20),
+        name: 'Démo · Famille Trabelsi',
+        phone: '+21620000005',
+        people: 5,
+        lang: 'fr',
+        status: 'signed',
+        createdAt: at(0, 9),
+      },
+      {
+        id: 'demo-o2',
+        ref: 'DEMP9W3X',
+        day: day(20),
+        name: 'Démo · Youssef',
+        phone: '+21620000006',
+        people: 2,
+        lang: 'ar',
+        status: 'signed',
+        createdAt: at(-1, 18),
       },
     ];
   }
@@ -689,6 +766,19 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   ): Promise<void> {
     this.visitorRequests = this.visitorRequests.map((r) =>
       r.id === id ? { ...r, status, staffNote } : r,
+    );
+  }
+
+  async openDaySignups(): Promise<readonly OpenDaySignup[]> {
+    return this.signups;
+  }
+
+  async setOpenDaySignupStatus(
+    id: string,
+    status: OpenDaySignupStatus,
+  ): Promise<void> {
+    this.signups = this.signups.map((x) =>
+      x.id === id ? { ...x, status } : x,
     );
   }
 }

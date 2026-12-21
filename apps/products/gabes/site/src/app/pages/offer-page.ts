@@ -17,6 +17,7 @@ import {
   paragraphs,
   pathOf,
   offerActivities,
+  offerEnded,
   type SiteOffer,
   text,
   type VisitKind,
@@ -31,7 +32,7 @@ import { Icon } from '../ui/icon';
 import { NotFoundBlock } from '../ui/not-found-block';
 import { PageHead } from '../ui/page-head';
 import { SiteCard } from '../ui/site-card';
-import { describe, IN_GABES, keywordsOf, offerArt } from './page-kit';
+import { dealOf, describe, IN_GABES, keywordsOf, offerArt } from './page-kit';
 
 /** Which kind of visit the request form starts with, from the offer. */
 export function visitKindOf(o: SiteOffer): VisitKind {
@@ -96,6 +97,31 @@ export function visitKindOf(o: SiteOffer): VisitKind {
             </div>
           </div>
           <aside class="side card pad">
+            @if (deal(); as d) {
+              <div class="deal">
+                @if (d.save) {
+                  <span class="save">{{ d.save }}</span>
+                }
+                @if (d.price) {
+                  <p class="price">
+                    <b>{{ d.price }}</b>
+                    @if (d.note) {
+                      <span>{{ d.note }}</span>
+                    }
+                  </p>
+                }
+                @if (d.was) {
+                  <p class="was">
+                    <s>{{ d.was }}</s>
+                  </p>
+                }
+                @if (ended()) {
+                  <p class="until ended">{{ ui().deal.ended }}</p>
+                } @else if (d.until) {
+                  <p class="until">{{ d.until }}</p>
+                }
+              </div>
+            }
             @if (points().length) {
               <h2>{{ ui().common.included }}</h2>
               <ul class="points">
@@ -107,12 +133,14 @@ export function visitKindOf(o: SiteOffer): VisitKind {
               </ul>
             }
             <div class="side-cta">
-              <a
-                class="btn"
-                [routerLink]="bookPath()"
-                [queryParams]="bookQuery()"
-                >{{ ui().common.askQuote }}</a
-              >
+              @if (!ended()) {
+                <a
+                  class="btn"
+                  [routerLink]="bookPath()"
+                  [queryParams]="bookQuery()"
+                  >{{ ui().common.askQuote }}</a
+                >
+              }
               @if (whatsapp(); as wa) {
                 <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
                   <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
@@ -175,6 +203,15 @@ export class OfferPage {
       this.c().offers.find((o) => o.visible && o.slug === this.offerSlug()) ??
       null,
   );
+  protected readonly deal = computed(() => {
+    const o = this.offer();
+    return o ? dealOf(o, this.lang()) : null;
+  });
+  /** Past its last day: the page stays (links, searches), the ask goes. */
+  protected readonly ended = computed(() => {
+    const o = this.offer();
+    return !!o && offerEnded(o, this.store.now());
+  });
   protected readonly body = computed(() =>
     paragraphs(this.t(this.offer()?.body)),
   );

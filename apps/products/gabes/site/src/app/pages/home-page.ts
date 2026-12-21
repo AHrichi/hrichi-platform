@@ -19,6 +19,14 @@ import {
   text,
   pageSections,
   styleOf,
+  atInstant,
+  dinars,
+  liveCountdowns,
+  openDayState,
+  placesLeft,
+  shownOffers,
+  type SiteOffer,
+  tunisInstant,
 } from '@ah/products/gabes/domain/site';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
@@ -27,6 +35,7 @@ import { FaqList } from '../ui/faq-list';
 import { HoursTable } from '../ui/hours-table';
 import { Icon } from '../ui/icon';
 import { CustomSectionView } from '../ui/custom-section';
+import { Countdown } from '../ui/countdown';
 import { Motif } from '../ui/motif';
 import { SeasonSky } from '../ui/season-sky';
 import { SiteCard } from '../ui/site-card';
@@ -35,7 +44,10 @@ import {
   describe,
   directionsOf,
   keywordsOf,
+  dealOf,
   linkOf,
+  placesLine,
+  longDay,
   offerArt,
   screeningWhen,
 } from './page-kit';
@@ -55,6 +67,7 @@ import {
     Icon,
     Motif,
     CustomSectionView,
+    Countdown,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -91,7 +104,37 @@ export class HomePage {
     })),
   );
   protected readonly offers = computed(() =>
-    this.c().offers.filter((o) => o.visible),
+    shownOffers(this.c(), this.store.now()),
+  );
+  protected readonly deal = (o: SiteOffer) => dealOf(o, this.lang());
+
+  /** The open day, when it is on and to come (or happening). */
+  protected readonly openDay = computed(() => {
+    const o = this.store.openDay();
+    const state = openDayState(o, this.store.now());
+    if (state !== 'soon' && state !== 'on') return null;
+    const taken = this.store.openDayTaken();
+    const ui = this.ui().openDay;
+    return {
+      o,
+      state,
+      start: tunisInstant(o.day, o.from) ?? 0,
+      when: ui.when(longDay(o.day, this.lang()), o.from, o.to),
+      entry:
+        o.entry === 'special' && o.priceMillimes !== null
+          ? ui.special(dinars(o.priceMillimes))
+          : ui.free,
+      left: placesLeft(o, taken),
+      places: placesLine(o.limit, placesLeft(o, taken), this.lang()),
+      title: this.t(o.title) || ui.kicker,
+    };
+  });
+  protected readonly countdowns = computed(() =>
+    liveCountdowns(this.c().countdowns, this.store.now()).map((cd) => ({
+      cd,
+      at: atInstant(cd.at) ?? 0,
+      day: longDay(cd.at.slice(0, 10), this.lang()),
+    })),
   );
   protected readonly art = offerArt;
 

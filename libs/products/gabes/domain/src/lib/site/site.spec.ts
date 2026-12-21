@@ -510,7 +510,9 @@ describe('site content', () => {
       DEFAULT_SITE_CONTENT.texts.heroTitle.ar,
     );
     expect(read.layout.sections[0]).toEqual({ id: 'hero', visible: true });
-    expect(read.layout.sections[1]).toEqual({ id: 'faq', visible: false });
+    // The open day (ADR-0043) goes under the hero; the owner's order follows.
+    expect(read.layout.sections[1]).toEqual({ id: 'openday', visible: true });
+    expect(read.layout.sections[2]).toEqual({ id: 'faq', visible: false });
     // Sections it didn't list come back where the defaults put them.
     expect(read.layout.sections).toHaveLength(
       DEFAULT_SITE_CONTENT.layout.sections.length,
@@ -659,8 +661,8 @@ describe('the design engine (ADR-0042)', () => {
       D,
     );
     expect(c.layout.design).toEqual({ font: 'sans', corners: 'soft' });
-    expect(c.layout.sections[1]).toEqual({ id: 'faq', visible: false });
-    expect(styleOf(c.layout.sections[1]!).tone).toBe('auto');
+    expect(c.layout.sections[2]).toEqual({ id: 'faq', visible: false });
+    expect(styleOf(c.layout.sections[2]!).tone).toBe('auto');
     // The other sections keep their places after it.
     expect(c.layout.sections.map((s) => s.id)).toContain('location');
   });
@@ -686,10 +688,15 @@ describe('the design engine (ADR-0042)', () => {
     );
     expect(c.layout.design).toEqual({ font: 'serif', corners: 'soft' });
     const ids = c.layout.sections.map((s) => s.id);
-    expect(ids.slice(0, 3)).toEqual(['hero', 'custom-abc123', 'why']);
+    expect(ids.slice(0, 4)).toEqual([
+      'hero',
+      'openday',
+      'custom-abc123',
+      'why',
+    ]);
     expect(ids).not.toContain('custom-zzz');
-    expect(c.layout.sections[1]?.custom?.layout).toBe('photo-start');
-    expect(c.layout.sections[2]?.style).toEqual({
+    expect(c.layout.sections[2]?.custom?.layout).toBe('photo-start');
+    expect(c.layout.sections[3]?.style).toEqual({
       tone: 'dark',
       width: 'normal',
       space: 'normal',

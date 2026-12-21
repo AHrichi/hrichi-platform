@@ -135,3 +135,42 @@
 .related h2 {
   margin-block-end: 1.5rem;
 }
+
+/* An offer's price (ADR-0043). */
+.deal {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+.deal p {
+  margin: 0;
+}
+
+.deal .save {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-red-700);
+  color: var(--color-neutral-0);
+  font-weight: 800;
+  direction: ltr;
+}
+
+.deal .price b {
+  font-size: 1.8rem;
+  color: var(--accent);
+}
+
+.deal .price span,
+.deal .was,
+.deal .until {
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
+}
+
+.deal .until.ended {
+  font-weight: 700;
+  color: var(--color-red-700);
+}

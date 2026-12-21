@@ -1,6 +1,18 @@
 <a class="skip" href="#main">{{ ui().skip }}</a>
 
-@if (banner()) {
+@if (openDayBanner(); as ob) {
+  <p class="banner od-line" role="note">
+    <a [routerLink]="path('openday')">
+      <b>{{ ob.title }}</b>
+      @if (ob.state === 'soon') {
+        <gs-countdown [target]="ob.start" [lang]="lang()" [compact]="true" />
+      } @else {
+        <span>{{ ui().openDay.now }}</span>
+      }
+      <span class="od-go">{{ ui().openDay.signUp }} →</span>
+    </a>
+  </p>
+} @else if (banner()) {
   <p class="banner" role="note">{{ banner() }}</p>
 }
 

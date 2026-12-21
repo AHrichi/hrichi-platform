@@ -1,6 +1,21 @@
 import type { Lang, Localized } from '../models';
 import { RESERVED_SLUGS } from './site-paths';
 import {
+  checkCountdown,
+  checkDeal,
+  checkOpenDay,
+  DEFAULT_OPEN_DAY,
+  MAX_COUNTDOWNS,
+  NO_DEAL,
+  type OfferDeal,
+  offerEnded,
+  type OpenDay,
+  readCountdowns,
+  readDeal,
+  readOpenDay,
+  type SiteCountdown,
+} from './promos';
+import {
   checkCustom,
   type CustomSection,
   type CustomSectionId,
@@ -43,9 +58,11 @@ export const SITE_SCHEMA = 1;
 
 export const SECTION_IDS = [
   'hero',
+  'openday',
   'activities',
   'cinema',
   'offers',
+  'soon',
   'why',
   'gallery',
   'hours',
@@ -152,7 +169,8 @@ export interface SiteActivity {
 }
 
 /** A way to come: team building, birthdays, schools, groups. */
-export interface SiteOffer {
+/** A way to come: and, with a price and an end, a bundle (ADR-0043). */
+export interface SiteOffer extends OfferDeal {
   readonly slug: string;
   readonly name: Localized;
   readonly short: Localized;
@@ -248,6 +266,10 @@ export interface SiteContent {
   readonly seo: SiteSeo;
   /** The movie nights' plan when a screening has none of its own. */
   readonly cinema: SeatingPlan;
+  /** The open day (ADR-0043): off until the owner sets it. */
+  readonly openDay: OpenDay;
+  /** What's coming to the park, counted down to on the home page. */
+  readonly countdowns: readonly SiteCountdown[];
 }
 
 export const MAX_ACTIVITIES = 24;
@@ -307,7 +329,8 @@ export type ContentProblemKind =
   | 'bad-season'
   | 'bad-contact'
   | 'bad-cinema'
-  | 'bad-link';
+  | 'bad-link'
+  | 'bad-date';
 
 /** A problem and where it is, for the editor to point at. */
 export interface ContentProblem {
@@ -486,6 +509,21 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
     out.push({ kind: 'bad-image', at: 'seo.shareImage' });
   }
 
+  // The open day, the countdowns and the offers' prices (ADR-0043).
+  const promo = {
+    need,
+    may,
+    image,
+    badNumber: (at: string) => out.push({ kind: 'bad-number', at }),
+    badDate: (at: string) => out.push({ kind: 'bad-date', at }),
+  };
+  checkOpenDay(c.openDay, promo);
+  if (c.countdowns.length > MAX_COUNTDOWNS) {
+    out.push({ kind: 'too-many', at: 'countdowns' });
+  }
+  c.countdowns.forEach((x, i) => checkCountdown(x, `countdowns.${i}`, promo));
+  c.offers.forEach((o, i) => checkDeal(o, `offers.${i}`, promo));
+
   if (!isSeasonId(c.theme.fixed))
     out.push({ kind: 'bad-season', at: 'theme.fixed' });
   if (c.theme.windows.length > MAX_SEASON_WINDOWS) {
@@ -628,6 +666,7 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
                 ),
               ].slice(0, MAX_OFFER_ACTIVITIES)
             : d.activities,
+          ...readDeal(o, d),
         };
       })
     : base.offers;
@@ -713,6 +752,8 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
       shareImage: str(seo['shareImage'], base.seo.shareImage),
     },
     cinema,
+    openDay: readOpenDay(raw['openDay'], base.openDay),
+    countdowns: readCountdowns(raw['countdowns'], base.countdowns),
   };
 }
 
@@ -744,8 +785,18 @@ function readSections(
       }
     }
   }
-  // A section added to the site later shows up where the default puts it.
-  for (const s of base) if (!seen.has(s.id)) out.push(s);
+  // A section added to the site later shows up where the default puts it:
+  // after the section it follows there when the owner's layout has that
+  // one (the open day right under the hero), else at the end.
+  const saved = new Set(seen);
+  base.forEach((s, i) => {
+    if (seen.has(s.id)) return;
+    const before = base[i - 1]?.id;
+    const at =
+      before && saved.has(before) ? out.findIndex((x) => x.id === before) : -1;
+    out.splice(at < 0 ? out.length : at + 1, 0, s);
+    seen.add(s.id);
+  });
   return out;
 }
 
@@ -809,6 +860,7 @@ const BLANK_OFFER: SiteOffer = {
   keywords: BLANK,
   visible: true,
   activities: [],
+  ...NO_DEAL,
 };
 
 export function blankActivity(slug: string): SiteActivity {
@@ -876,6 +928,11 @@ export function offerActivities(
   return named.length
     ? { list: named, named: true }
     : { list: shown.slice(0, 6), named: false };
+}
+
+/** The offers on the site: shown, and not past their last day. */
+export function shownOffers(c: SiteContent, now: number): SiteOffer[] {
+  return c.offers.filter((o) => o.visible && !offerEnded(o, now));
 }
 
 export function shownActivities(c: SiteContent): SiteActivity[] {

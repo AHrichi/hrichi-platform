@@ -151,3 +151,9 @@ blockquote {
     padding: 0;
   }
 }
+
+/* The open day's places taken: plain and readable at a glance. */
+.count {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}

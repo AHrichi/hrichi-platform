@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import type { Lang, SiteImage } from '@ah/products/gabes/domain/site';
 import { text } from '@ah/products/gabes/domain/site';
 import { ActivityArt, type ArtKind } from './activity-art';
+import type { DealView } from '../pages/page-kit';
 
 /**
  * A card for an activity or an offer: its photo (or its drawing), name,
@@ -21,6 +22,9 @@ import { ActivityArt, type ArtKind } from './activity-art';
   template: `
     <article class="card" [class.big]="big()">
       <div class="media">
+        @if (deal()?.save; as save) {
+          <span class="save">{{ save }}</span>
+        }
         @if (image(); as img) {
           <img
             [src]="img.url"
@@ -39,6 +43,22 @@ import { ActivityArt, type ArtKind } from './activity-art';
           <a [routerLink]="link()">{{ name() }}</a>
         </h3>
         <p>{{ short() }}</p>
+        @if (deal(); as d) {
+          <p class="deal">
+            @if (d.price) {
+              <b>{{ d.price }}</b>
+              @if (d.note) {
+                <span class="note">{{ d.note }}</span>
+              }
+            }
+            @if (d.was) {
+              <s>{{ d.was }}</s>
+            }
+            @if (d.until) {
+              <span class="until">{{ d.until }}</span>
+            }
+          </p>
+        }
         @if (chips().length) {
           <ul class="chips">
             @for (c of chips(); track c) {
@@ -73,8 +93,41 @@ import { ActivityArt, type ArtKind } from './activity-art';
         0 0 0 3px var(--accent);
     }
     .media {
+      position: relative;
       aspect-ratio: 16 / 10;
       overflow: hidden;
+    }
+    .save {
+      position: absolute;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 1;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      background: var(--color-red-700);
+      color: var(--color-neutral-0);
+      font-weight: 800;
+      direction: ltr;
+    }
+    .deal {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.25rem 0.6rem;
+      color: inherit;
+    }
+    .deal b {
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .deal .note,
+    .deal s,
+    .deal .until {
+      font-size: 0.9rem;
+      color: rgb(36 21 44 / 65%);
+    }
+    .deal .until {
+      flex-basis: 100%;
     }
     .big .media {
       aspect-ratio: 16 / 9;
@@ -131,6 +184,7 @@ export class SiteCard {
   readonly art = input<ArtKind>('other');
   readonly chips = input<readonly string[]>([]);
   readonly big = input(false);
+  readonly deal = input<DealView | null>(null);
 
   protected readonly alt = computed(
     () => text(this.image()?.alt, this.lang()) || this.name(),

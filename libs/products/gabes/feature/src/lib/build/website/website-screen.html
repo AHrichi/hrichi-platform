@@ -742,6 +742,57 @@
                 }
               </div>
             </fieldset>
+            <!-- A price and an end make the offer a bundle (ADR-0043). -->
+            <fieldset class="deal">
+              <legend>{{ t.events.deal }}</legend>
+              <p class="muted">{{ t.events.dealHint }}</p>
+              <div class="grid">
+                <div class="field">
+                  <label [for]="'o-price-' + i">{{ t.events.price }}</label>
+                  <input
+                    [id]="'o-price-' + i"
+                    inputmode="decimal"
+                    dir="ltr"
+                    [value]="dinars(off.priceMillimes)"
+                    (change)="
+                      setAt(
+                        'offers.' + i + '.priceMillimes',
+                        millimesOf($event)
+                      )
+                    "
+                  />
+                </div>
+                <div class="field">
+                  <label [for]="'o-was-' + i">{{ t.events.was }}</label>
+                  <input
+                    [id]="'o-was-' + i"
+                    inputmode="decimal"
+                    dir="ltr"
+                    [value]="dinars(off.wasMillimes)"
+                    (change)="
+                      setAt('offers.' + i + '.wasMillimes', millimesOf($event))
+                    "
+                  />
+                </div>
+                <div class="field">
+                  <label [for]="'o-ends-' + i">{{ t.events.endsOn }}</label>
+                  <input
+                    type="date"
+                    [id]="'o-ends-' + i"
+                    [value]="off.endsOn"
+                    (change)="setAt('offers.' + i + '.endsOn', value($event))"
+                  />
+                </div>
+              </div>
+              <ga-loc-field
+                [label]="t.events.priceNote"
+                [hint]="t.events.priceNoteHint"
+                [value]="off.priceNote"
+                [required]="false"
+                [max]="40"
+                (changed)="setAt('offers.' + i + '.priceNote', $event)"
+              />
+            </fieldset>
             <ga-image-field
               [label]="t.image.choose"
               [image]="off.image"
@@ -807,6 +858,191 @@
               {{ t.add }}
             </button>
           </div>
+        }
+      }
+
+      <!-- ======================== the open day and what's coming -->
+      @case ('events') {
+        @let ev = t.events;
+        @let od = c.openDay;
+        <p class="lead">{{ ev.lead }}</p>
+        <h2>{{ ev.openDay }}</h2>
+        <fieldset class="group">
+          <legend class="vh">{{ ev.openDay }}</legend>
+          <ah-switch
+            [label]="ev.enabled"
+            [checked]="od.enabled"
+            (changed)="setAt('openDay.enabled', $event)"
+          />
+          <p class="hint">{{ ev.enabledHint }}</p>
+          <div class="grid">
+            <div class="field">
+              <label for="od-day">{{ ev.day }}</label>
+              <input
+                type="date"
+                id="od-day"
+                [value]="od.day"
+                (change)="setAt('openDay.day', value($event))"
+              />
+            </div>
+            <div class="field">
+              <label for="od-from">{{ ev.from }}</label>
+              <input
+                type="time"
+                id="od-from"
+                [value]="od.from"
+                (change)="setAt('openDay.from', value($event))"
+              />
+            </div>
+            <div class="field">
+              <label for="od-to">{{ ev.to }}</label>
+              <input
+                type="time"
+                id="od-to"
+                [value]="od.to"
+                [min]="od.from"
+                (change)="setAt('openDay.to', value($event))"
+              />
+            </div>
+          </div>
+          <ga-loc-field
+            [label]="ev.title"
+            [value]="od.title"
+            [max]="80"
+            (changed)="setAt('openDay.title', $event)"
+          />
+          <ga-loc-field
+            [label]="ev.body"
+            [value]="od.body"
+            [multiline]="true"
+            [rows]="4"
+            [required]="false"
+            [max]="1200"
+            (changed)="setAt('openDay.body', $event)"
+          />
+          <ah-segmented-control
+            [label]="ev.entry"
+            [options]="entryOptions()"
+            [value]="od.entry"
+            (valueChange)="setAt('openDay.entry', $event)"
+          />
+          @if (od.entry === 'special') {
+            <div class="field">
+              <label for="od-price">{{ ev.specialPrice }}</label>
+              <input
+                id="od-price"
+                inputmode="decimal"
+                dir="ltr"
+                [value]="dinars(od.priceMillimes)"
+                (change)="setAt('openDay.priceMillimes', millimesOf($event))"
+              />
+            </div>
+          }
+          <div class="grid">
+            <div class="field">
+              <label for="od-limit">{{ ev.limit }}</label>
+              <input
+                type="number"
+                inputmode="numeric"
+                id="od-limit"
+                min="1"
+                [max]="maxOpenDayLimit"
+                [value]="od.limit"
+                (change)="setAt('openDay.limit', numberOf($event) ?? 0)"
+              />
+            </div>
+            <div class="field">
+              <label for="od-per">{{ ev.perSignup }}</label>
+              <input
+                type="number"
+                inputmode="numeric"
+                id="od-per"
+                min="1"
+                [max]="maxPerSignup"
+                [value]="od.perSignup"
+                (change)="setAt('openDay.perSignup', numberOf($event) ?? 0)"
+              />
+            </div>
+          </div>
+          <p class="hint">{{ ev.limitHint }}</p>
+          <ah-switch
+            [label]="ev.banner"
+            [checked]="od.banner"
+            (changed)="setAt('openDay.banner', $event)"
+          />
+          <ga-image-field
+            [label]="t.image.choose"
+            [image]="od.image"
+            (changed)="setAt('openDay.image', $event)"
+          />
+          <a ahButton="ghost" routerLink="/requests">{{ ev.seeSignups }}</a>
+        </fieldset>
+
+        <h2>{{ ev.soon }}</h2>
+        <p class="muted">{{ ev.soonLead }}</p>
+        @for (
+          x of c.countdowns;
+          track x.id;
+          let i = $index, first = $first, last = $last
+        ) {
+          <ah-fold-section
+            [heading]="
+              (local(x.title) || ev.untitled) +
+              (x.visible ? '' : ' · ' + t.activities.hidden)
+            "
+            [level]="3"
+            [open]="!local(x.title)"
+          >
+            <ga-loc-field
+              [label]="ev.title"
+              [value]="x.title"
+              [max]="80"
+              (changed)="setAt('countdowns.' + i + '.title', $event)"
+            />
+            <ga-loc-field
+              [label]="ev.body"
+              [value]="x.body"
+              [multiline]="true"
+              [rows]="3"
+              [required]="false"
+              [max]="320"
+              (changed)="setAt('countdowns.' + i + '.body', $event)"
+            />
+            <div class="field">
+              <label [for]="'cd-at-' + i">{{ ev.at }}</label>
+              <input
+                type="datetime-local"
+                [id]="'cd-at-' + i"
+                [value]="x.at"
+                (change)="setAt('countdowns.' + i + '.at', value($event))"
+              />
+            </div>
+            <ga-image-field
+              [label]="t.image.choose"
+              [image]="x.image"
+              (changed)="setAt('countdowns.' + i + '.image', $event)"
+            />
+            <ah-switch
+              [label]="ev.visible"
+              [checked]="x.visible"
+              (changed)="setAt('countdowns.' + i + '.visible', $event)"
+            />
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                (click)="removeAt('countdowns', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </ah-fold-section>
+        }
+        @if (c.countdowns.length < maxCountdowns) {
+          <button ahButton="secondary" type="button" (click)="addCountdown()">
+            {{ ev.add }}
+          </button>
         }
       }
 

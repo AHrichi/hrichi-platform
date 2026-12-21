@@ -151,7 +151,8 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
  */
 export interface RequestState {
   readonly ref: string;
-  readonly kind: VisitKind;
+  /** `open-day`: an open-day sign-up (ADR-0043), checked the same way. */
+  readonly kind: VisitKind | 'open-day';
   readonly day: string;
   readonly slot: DaySlot;
   readonly people: number;
@@ -168,7 +169,9 @@ export function readRequestState(raw: unknown): RequestState | null {
   const people = r['people'];
   if (
     typeof r['ref'] !== 'string' ||
-    !(VISIT_KINDS as readonly unknown[]).includes(kind) ||
+    !(
+      kind === 'open-day' || (VISIT_KINDS as readonly unknown[]).includes(kind)
+    ) ||
     typeof r['day'] !== 'string' ||
     !isDate(r['day']) ||
     !(DAY_SLOTS as readonly unknown[]).includes(slot) ||
@@ -179,7 +182,7 @@ export function readRequestState(raw: unknown): RequestState | null {
     return null;
   return {
     ref: r['ref'],
-    kind: kind as VisitKind,
+    kind: kind as VisitKind | 'open-day',
     day: r['day'],
     slot: slot as DaySlot,
     people,

@@ -25,6 +25,9 @@ import {
   SITE_LANGS,
   text,
   shownSections,
+  shownOffers,
+  openDayState,
+  tunisInstant,
 } from '@ah/products/gabes/domain/site';
 import { filter } from 'rxjs';
 import { SiteStore } from '../data/site-store';
@@ -33,6 +36,7 @@ import { Icon } from '../ui/icon';
 import { Motif } from '../ui/motif';
 import { ParkMark } from '../ui/park-mark';
 import { SeasonParticles } from '../ui/season-particles';
+import { Countdown } from '../ui/countdown';
 
 /** The same address in another language (`/fr/activites/x` → `/en/activities/x`). */
 export function swapLang(url: string, to: Lang): string {
@@ -66,6 +70,7 @@ export function swapLang(url: string, to: Lang): string {
     Motif,
     ParkMark,
     SeasonParticles,
+    Countdown,
   ],
   templateUrl: './site-shell.html',
   styleUrl: './site-shell.scss',
@@ -103,10 +108,21 @@ export class SiteShell {
   private readonly shown = computed(() => new Set(shownSections(this.c())));
   protected readonly showCinema = computed(() => this.shown().has('cinema'));
   protected readonly offers = computed(() =>
-    this.shown().has('offers') ? this.c().offers.filter((o) => o.visible) : [],
+    this.shown().has('offers') ? shownOffers(this.c(), this.store.now()) : [],
   );
   protected readonly firstOffer = computed(() => this.offers()[0] ?? null);
   protected readonly banner = computed(() => this.t(this.c().texts.banner));
+  /** The open day's line (ADR-0043): on, to come, banner switched on. */
+  protected readonly openDayBanner = computed(() => {
+    const o = this.store.openDay();
+    const state = openDayState(o, this.store.now());
+    if (!o.banner || (state !== 'soon' && state !== 'on')) return null;
+    return {
+      state,
+      start: tunisInstant(o.day, o.from) ?? 0,
+      title: this.t(o.title) || this.ui().openDay.kicker,
+    };
+  });
   protected readonly whatsapp = computed(() =>
     this.c().contact.whatsapp.replace(/\D/g, ''),
   );

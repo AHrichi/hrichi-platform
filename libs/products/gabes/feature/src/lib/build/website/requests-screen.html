@@ -30,7 +30,13 @@
 <div
   class="tabpanel"
   role="tabpanel"
-  [attr.aria-label]="view() === 'requests' ? r.tabRequests : r.tabBookings"
+  [attr.aria-label]="
+    view() === 'requests'
+      ? r.tabRequests
+      : view() === 'bookings'
+        ? r.tabBookings
+        : r.tabOpenDay
+  "
 >
   @if (!loaded()) {
     <p class="muted" aria-busy="true">…</p>
@@ -136,7 +142,7 @@
       (closed)="printing.set(null)"
       (changed)="reload()"
     />
-  } @else {
+  } @else if (view() === 'bookings') {
     @for (g of byNight(); track g.id) {
       <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
         <div class="night-head">
@@ -214,6 +220,87 @@
       </section>
     } @empty {
       <p class="muted">{{ r.none }}</p>
+    }
+  } @else {
+    <!-- The open day's sign-ups (ADR-0043). -->
+    @for (g of signupsByDay(); track g.day) {
+      <section class="night" [attr.aria-label]="dayTitle(g.day)">
+        <div class="night-head">
+          <h2>{{ dayTitle(g.day) }}</h2>
+          @let limit = limitFor(g.day);
+          <p class="count" role="status">
+            {{
+              limit === null
+                ? r.people(g.people + '')
+                : r.openDayCount(g.people + '', limit + '')
+            }}
+          </p>
+        </div>
+        <ul class="list">
+          @for (s of g.list; track s.id) {
+            <li class="card ticket" [attr.data-status]="cardStatus(s)">
+              <div class="top">
+                <div>
+                  <p class="who">
+                    {{ s.name }} <span class="ref" dir="ltr">{{ s.ref }}</span>
+                  </p>
+                  <p class="what">{{ r.people(s.people + '') }}</p>
+                </div>
+                <span class="status" [attr.data-status]="cardStatus(s)">{{
+                  r.signupStatuses[s.status]
+                }}</span>
+              </div>
+              <div class="contact">
+                @if (replySignup(s); as wa) {
+                  <a
+                    ahButton="secondary"
+                    class="wa"
+                    [href]="wa"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ r.whatsapp }}</a
+                  >
+                }
+                <a ahButton="ghost" [href]="'tel:' + s.phone" dir="ltr"
+                  >{{ r.call }} {{ s.phone }}</a
+                >
+              </div>
+              <div class="actions">
+                @if (s.status === 'signed') {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'came')"
+                  >
+                    {{ r.markCame }}
+                  </button>
+                  <button
+                    ahButton="secondary"
+                    class="danger"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'cancelled')"
+                  >
+                    {{ r.cancelSignup }}
+                  </button>
+                } @else {
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'signed')"
+                  >
+                    {{ r.restore }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="muted">{{ r.noSignups }}</p>
     }
   }
 </div>

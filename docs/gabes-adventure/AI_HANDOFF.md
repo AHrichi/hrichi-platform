@@ -2,6 +2,14 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**PR #117** (`feat/gabes-offers-open-day`, merged): part 4 of 4, [ADR-0043](../adr/0043-gabes-open-day-countdowns-bundles.md): an open day with sign-up, countdowns, and bundles (offer price, saving, last day).
+
+- Domain `promos.ts` (+ `promos.spec.ts`); `SiteContent.openDay` / `countdowns`; `SiteOffer extends OfferDeal`; sections `openday` (under hero) and `soon`; `shownOffers(c, now)` hides ended offers.
+- Migration `20261223120000_open_day.sql` (table `open_day_signup`, `sign_up_open_day`, `request_status` and `public_site` replaced, `openDayTaken`). Pushed to hosted 2026-12-21 (owner's OK); live `public_site` returns `openDayTaken`.
+- Team app: Requests "Open day" tab (came/cancel/restore, WhatsApp); Website tab "Open day and coming soon"; offer price fields.
+- Site: `/fr|ar/portes-ouvertes`, `/en/open-day` (`open-day-page`), `gs-countdown` (ticks in the browser only), the banner line with the countdown, home sections, deal on `gs-site-card` and the offer page (ended note), check page label.
+- Preview with a sample open day: copy a partial `published.json` with `openDay` / `countdowns` / offers by slug, build `-c demo` offline, then `git checkout` the file. Never commit it.
+
 **Branch `fix/gabes-cancel-button-check-camping`** (on main after #115): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
 
 - **Cancel button:** `button.danger[ahButton]` in `build/build.scss` was filled red, and Requests and tickets' own `.danger { color }` made it red on red (blank). It is now outlined: red text and border, a light red on hover, on every screen that uses it.

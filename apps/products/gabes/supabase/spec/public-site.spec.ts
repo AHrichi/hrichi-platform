@@ -630,3 +630,115 @@ describe('the website’s permissions', () => {
     });
   });
 });
+
+describe('the open day (ADR-0043)', () => {
+  const inDays = (n: number) =>
+    new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+  async function openDay(s: Session, over: Record<string, unknown> = {}) {
+    await s.as(OWNER);
+    await s.rows('select public.publish_site($1::jsonb)', [
+      JSON.stringify({
+        ...DEFAULT_SITE_CONTENT,
+        openDay: {
+          ...DEFAULT_SITE_CONTENT.openDay,
+          enabled: true,
+          day: inDays(10),
+          limit: 10,
+          perSignup: 4,
+          ...over,
+        },
+      }),
+    ]);
+    await s.as(null);
+  }
+  const signUp = (people: number, phone = '+21622123456') =>
+    [
+      `select public.sign_up_open_day('Salma', $1, $2, 'fr') as r`,
+      [phone, people],
+    ] as const;
+  const taken = async (s: Session) =>
+    (
+      await s.rows<{ v: { openDayTaken: number } }>(
+        'select public.public_site() as v',
+      )
+    )[0]!.v.openDayTaken;
+
+  it('signs anyone up, up to the limit, once per phone', async () => {
+    await scenario(async (s) => {
+      await openDay(s);
+      const [first] = await s.rows<{ r: { ref: string; people: number } }>(
+        ...signUp(4),
+      );
+      expect(first!.r.ref).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+      expect(first!.r.people).toBe(4);
+      expect(await taken(s)).toBe(4);
+      expect(await s.error(...signUp(1))).toMatch(/already-signed-up/);
+      expect(await s.error(...signUp(5, '+21622000001'))).toMatch(
+        /bad-request/,
+      );
+      await s.rows(...signUp(4, '+21622000002'));
+      expect(await s.error(...signUp(3, '+21622000003'))).toMatch(/full/);
+      await s.rows(...signUp(2, '+21622000003'));
+      expect(await taken(s)).toBe(10);
+      expect(await s.error(...signUp(1, '+21622000004'))).toMatch(/full/);
+    });
+  });
+
+  it('is closed when off, past, or set wrong', async () => {
+    await scenario(async (s) => {
+      await s.as(null);
+      expect(await s.error(...signUp(1))).toMatch(/open-day-closed/);
+      await openDay(s, { enabled: false });
+      expect(await s.error(...signUp(1))).toMatch(/open-day-closed/);
+      expect(await taken(s)).toBe(0);
+      await openDay(s, { day: inDays(-1) });
+      expect(await s.error(...signUp(1))).toMatch(/open-day-closed/);
+      await openDay(s, { day: 'soon' });
+      expect(await s.error(...signUp(1))).toMatch(/open-day-closed/);
+      expect(await taken(s)).toBe(0);
+    });
+  });
+
+  it('is checked by its reference and seen by the bookings team only', async () => {
+    await scenario(async (s) => {
+      await openDay(s);
+      const [row] = await s.rows<{ r: { ref: string } }>(...signUp(3));
+      const ref = row!.r.ref;
+      const state = async () =>
+        (
+          await s.rows<{ st: Record<string, unknown> }>(
+            'select public.request_status($1) as st',
+            [ref],
+          )
+        )[0]!.st;
+      expect(await state()).toEqual({
+        ref,
+        kind: 'open-day',
+        day: inDays(10),
+        slot: 'any',
+        people: 3,
+        status: 'confirmed',
+      });
+      expect(await s.error('select * from public.open_day_signup')).toMatch(
+        /permission denied/,
+      );
+      await s.as(OPERATOR);
+      expect(await s.rows('select ref from public.open_day_signup')).toEqual(
+        [],
+      );
+      await s.as(SUPERVISOR);
+      expect(
+        await s.count(`update public.open_day_signup set status = 'cancelled'`),
+      ).toBe(1);
+      expect(
+        await s.error(`update public.open_day_signup set people = 20`),
+      ).toMatch(/permission denied/);
+      await s.as(null);
+      expect((await state())['status']).toBe('declined');
+      // A cancelled place is free again, for the same phone too.
+      expect(await taken(s)).toBe(0);
+      await s.rows(...signUp(2));
+    });
+  });
+});

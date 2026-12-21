@@ -1,6 +1,7 @@
 import type {
   DaySlot,
   Lang,
+  OpenDaySignupProblem,
   RequestStatus,
   SelectionProblem,
   VisitKind,
@@ -161,6 +162,51 @@ export interface UiCopy {
     readonly write: string;
     readonly again: string;
     readonly mine: string;
+    readonly openDay: string;
+  };
+  readonly openDay: {
+    readonly kicker: string;
+    readonly when: (day: string, from: string, to: string) => string;
+    readonly free: string;
+    readonly special: (price: string) => string;
+    readonly left: (n: number) => string;
+    readonly places: (n: number) => string;
+    readonly full: string;
+    readonly signUp: string;
+    readonly startsIn: string;
+    readonly now: string;
+    readonly form: string;
+    readonly name: string;
+    readonly phone: string;
+    readonly phoneHint: string;
+    readonly people: string;
+    readonly peopleHint: (max: number) => string;
+    readonly send: string;
+    readonly sending: string;
+    readonly done: string;
+    readonly doneLead: (people: number, day: string) => string;
+    readonly ref: string;
+    readonly keep: string;
+    readonly follow: string;
+    readonly problems: Readonly<Record<OpenDaySignupProblem, string>>;
+    readonly none: string;
+    readonly past: string;
+  };
+  readonly soon: {
+    readonly title: string;
+    readonly intro: string;
+    readonly here: string;
+  };
+  readonly countdown: {
+    readonly units: readonly [string, string, string, string];
+    readonly label: (d: number, h: number, m: number) => string;
+  };
+  readonly deal: {
+    readonly save: (pct: number) => string;
+    readonly was: (price: string) => string;
+    readonly price: (price: string) => string;
+    readonly until: (day: string) => string;
+    readonly ended: string;
   };
   readonly errors: Readonly<Record<SiteErrorKind, string>>;
   readonly footer: {
@@ -383,6 +429,56 @@ const FR: UiCopy = {
     write: 'Nous écrire sur WhatsApp',
     again: 'Vérifier une autre référence',
     mine: 'Vos demandes depuis ce téléphone',
+    openDay: 'Journée portes ouvertes',
+  },
+  openDay: {
+    kicker: 'Journée portes ouvertes',
+    when: (day, from, to) => `${day}, de ${from} à ${to}`,
+    free: 'Entrée gratuite',
+    special: (price) => `Entrée à ${price} DT`,
+    left: (n) => (n === 1 ? 'Plus qu’une place' : `Plus que ${n} places`),
+    places: (n) => `${n} places`,
+    full: 'Complet : toutes les places sont prises.',
+    signUp: 'Je m’inscris',
+    startsIn: 'Ça commence dans',
+    now: 'C’est aujourd’hui : venez !',
+    form: 'Inscription',
+    name: 'Votre nom',
+    phone: 'Votre téléphone',
+    phoneHint: 'Nous vous écrivons sur WhatsApp si besoin.',
+    people: 'Combien de personnes, vous compris ?',
+    peopleHint: (max) => `Jusqu’à ${max} par inscription.`,
+    send: 'Confirmer mon inscription',
+    sending: 'Envoi…',
+    done: 'C’est noté, vous êtes inscrit !',
+    doneLead: (people, day) =>
+      `${people === 1 ? '1 personne' : `${people} personnes`}, ${day}.`,
+    ref: 'Votre référence',
+    keep: 'Gardez-la : elle sert à suivre votre inscription et à l’entrée.',
+    follow: 'Suivre mon inscription',
+    problems: {
+      'missing-name': 'Indiquez votre nom.',
+      'bad-phone': 'Ce numéro ne semble pas valide.',
+      'bad-people': 'Choisissez le nombre de personnes.',
+    },
+    none: 'Pas de journée portes ouvertes prévue pour le moment. Revenez bientôt !',
+    past: 'La journée portes ouvertes est passée. Merci d’être venus !',
+  },
+  soon: {
+    title: 'Bientôt au parc',
+    intro: 'Ce qui arrive, et dans combien de temps.',
+    here: 'C’est arrivé !',
+  },
+  countdown: {
+    units: ['j', 'h', 'min', 's'],
+    label: (d, h, m) => `Dans ${d} jours, ${h} heures et ${m} minutes`,
+  },
+  deal: {
+    save: (pct) => `-${pct} %`,
+    was: (price) => `au lieu de ${price} DT`,
+    price: (price) => `${price} DT`,
+    until: (day) => `Jusqu’au ${day}`,
+    ended: 'Cette offre est terminée.',
   },
   errors: {
     offline: 'Pas de connexion. Vérifiez votre réseau et réessayez.',
@@ -393,6 +489,7 @@ const FR: UiCopy = {
     limit:
       'Vous avez déjà fait plusieurs réservations aujourd’hui. Contactez-nous.',
     bad: 'Quelque chose ne va pas dans la demande. Vérifiez et réessayez.',
+    already: 'Ce numéro est déjà inscrit à la journée portes ouvertes.',
   },
   footer: {
     follow: 'Suivez-nous',
@@ -611,6 +708,56 @@ const EN: UiCopy = {
     write: 'Write to us on WhatsApp',
     again: 'Check another reference',
     mine: 'Your requests from this phone',
+    openDay: 'Open day',
+  },
+  openDay: {
+    kicker: 'Open day',
+    when: (day, from, to) => `${day}, ${from} to ${to}`,
+    free: 'Free entry',
+    special: (price) => `Entry ${price} DT`,
+    left: (n) => (n === 1 ? 'One place left' : `${n} places left`),
+    places: (n) => `${n} places`,
+    full: 'Full: every place is taken.',
+    signUp: 'Sign me up',
+    startsIn: 'It starts in',
+    now: 'It’s today: come along!',
+    form: 'Sign up',
+    name: 'Your name',
+    phone: 'Your phone',
+    phoneHint: 'We message you on WhatsApp if needed.',
+    people: 'How many people, you included?',
+    peopleHint: (max) => `Up to ${max} per sign-up.`,
+    send: 'Confirm my sign-up',
+    sending: 'Sending…',
+    done: 'Done, you’re signed up!',
+    doneLead: (people, day) =>
+      `${people === 1 ? '1 person' : `${people} people`}, ${day}.`,
+    ref: 'Your reference',
+    keep: 'Keep it: it tracks your sign-up and gets you in.',
+    follow: 'Track my sign-up',
+    problems: {
+      'missing-name': 'Tell us your name.',
+      'bad-phone': 'This number doesn’t look right.',
+      'bad-people': 'Pick how many you are.',
+    },
+    none: 'No open day planned for now. Come back soon!',
+    past: 'The open day is over. Thank you for coming!',
+  },
+  soon: {
+    title: 'Coming soon to the park',
+    intro: 'What’s on its way, and how long to wait.',
+    here: 'It’s here!',
+  },
+  countdown: {
+    units: ['d', 'h', 'min', 's'],
+    label: (d, h, m) => `In ${d} days, ${h} hours and ${m} minutes`,
+  },
+  deal: {
+    save: (pct) => `-${pct}%`,
+    was: (price) => `instead of ${price} DT`,
+    price: (price) => `${price} DT`,
+    until: (day) => `Until ${day}`,
+    ended: 'This offer has ended.',
   },
   errors: {
     offline: 'No connection. Check your network and try again.',
@@ -620,6 +767,7 @@ const EN: UiCopy = {
     full: 'The screening is full.',
     limit: 'You have already booked several times today. Please contact us.',
     bad: 'Something in the request isn’t right. Check and try again.',
+    already: 'This number is already signed up for the open day.',
   },
   footer: {
     follow: 'Follow us',
@@ -832,6 +980,56 @@ const AR: UiCopy = {
     write: 'راسلنا على واتساب',
     again: 'تحقّق من رقم آخر',
     mine: 'طلباتك من هذا الهاتف',
+    openDay: 'يوم الأبواب المفتوحة',
+  },
+  openDay: {
+    kicker: 'يوم الأبواب المفتوحة',
+    when: (day, from, to) => `${day}، من ${from} إلى ${to}`,
+    free: 'الدخول مجاني',
+    special: (price) => `الدخول بـ ${price} د.ت`,
+    left: (n) => (n === 1 ? 'بقي مكان واحد' : `بقي ${n} مكان`),
+    places: (n) => `${n} مكان`,
+    full: 'ممتلئ: كل الأماكن محجوزة.',
+    signUp: 'سجّلني',
+    startsIn: 'يبدأ بعد',
+    now: 'إنه اليوم: تعالوا!',
+    form: 'التسجيل',
+    name: 'اسمك',
+    phone: 'هاتفك',
+    phoneHint: 'نراسلك على واتساب إن لزم الأمر.',
+    people: 'كم شخصًا، وأنت معهم؟',
+    peopleHint: (max) => `حتى ${max} في كل تسجيل.`,
+    send: 'تأكيد تسجيلي',
+    sending: 'جارٍ الإرسال…',
+    done: 'تم، أنت مسجَّل!',
+    doneLead: (people, day) =>
+      `${people === 1 ? 'شخص واحد' : `${people} أشخاص`}، ${day}.`,
+    ref: 'رقمك المرجعي',
+    keep: 'احتفظ به: لمتابعة تسجيلك وللدخول.',
+    follow: 'متابعة تسجيلي',
+    problems: {
+      'missing-name': 'اكتب اسمك.',
+      'bad-phone': 'هذا الرقم لا يبدو صحيحًا.',
+      'bad-people': 'اختر عدد الأشخاص.',
+    },
+    none: 'لا يوم أبواب مفتوحة مبرمج حاليًا. عُد قريبًا!',
+    past: 'انتهى يوم الأبواب المفتوحة. شكرًا لحضوركم!',
+  },
+  soon: {
+    title: 'قريبًا في المنتزه',
+    intro: 'ما هو قادم، وكم بقي من الوقت.',
+    here: 'وصل!',
+  },
+  countdown: {
+    units: ['يوم', 'سا', 'د', 'ث'],
+    label: (d, h, m) => `بعد ${d} يوم و${h} ساعة و${m} دقيقة`,
+  },
+  deal: {
+    save: (pct) => `-${pct}٪`,
+    was: (price) => `بدل ${price} د.ت`,
+    price: (price) => `${price} د.ت`,
+    until: (day) => `حتى ${day}`,
+    ended: 'انتهى هذا العرض.',
   },
   errors: {
     offline: 'لا يوجد اتصال. تحقق من الشبكة وأعد المحاولة.',
@@ -841,6 +1039,7 @@ const AR: UiCopy = {
     full: 'العرض كامل العدد.',
     limit: 'قمت بعدة حجوزات اليوم. تواصل معنا.',
     bad: 'هناك خطأ في الطلب. تحقق وأعد المحاولة.',
+    already: 'هذا الرقم مسجَّل من قبل في يوم الأبواب المفتوحة.',
   },
   footer: {
     follow: 'تابعونا',

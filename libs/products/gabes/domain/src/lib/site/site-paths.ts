@@ -3,7 +3,14 @@ import type { Lang } from '../models';
 /** The words in the address, per language. Arabic keeps the French ones. */
 export const PATH_WORDS: Readonly<
   Record<
-    'activities' | 'cinema' | 'seats' | 'book' | 'info' | 'ticket' | 'check',
+    | 'activities'
+    | 'cinema'
+    | 'seats'
+    | 'book'
+    | 'info'
+    | 'ticket'
+    | 'check'
+    | 'openday',
     Readonly<Record<Lang, string>>
   >
 > = {
@@ -14,6 +21,7 @@ export const PATH_WORDS: Readonly<
   info: { fr: 'infos-pratiques', ar: 'infos-pratiques', en: 'visit' },
   ticket: { fr: 'billet', ar: 'billet', en: 'ticket' },
   check: { fr: 'suivi', ar: 'suivi', en: 'check' },
+  openday: { fr: 'portes-ouvertes', ar: 'portes-ouvertes', en: 'open-day' },
 };
 
 /**

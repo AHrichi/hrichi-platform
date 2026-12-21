@@ -237,7 +237,8 @@ describe('the page builder', () => {
     const { harness, root } = await open('website');
     tab(root, 'Layout').click();
     await until(harness, () => root.querySelector('ga-page-builder') !== null);
-    expect(rows(root)[0]).toBe('Activities');
+    expect(rows(root)[0]).toBe('Open day (shows only when it is on)');
+    expect(rows(root)[1]).toBe('Activities');
 
     root
       .querySelector<HTMLButtonElement>(
@@ -384,6 +385,45 @@ describe('RequestsScreen', () => {
     await until(harness);
     const first = (await site.bookings())[0];
     expect(first?.status).toBe('cancelled');
+  });
+});
+
+describe('the open day (ADR-0043)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('lists the sign-ups with the places taken, and marks one as come', async () => {
+    const { harness, root } = await open('requests');
+    tab(root, 'Open day').click();
+    await until(harness, () => root.querySelectorAll('.ticket').length > 0);
+    const signups = await site.openDaySignups();
+    expect(root.querySelectorAll('.ticket').length).toBe(signups.length);
+    expect(root.querySelector('.count')?.textContent).toContain('7 people');
+    button(root.querySelector('.ticket') as HTMLElement, 'Came').click();
+    await until(harness);
+    expect((await site.openDaySignups())[0]?.status).toBe('came');
+  });
+
+  it('switches the open day on and adds a countdown in the editor', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Open day and coming soon').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Add a countdown') ?? false,
+    );
+    root
+      .querySelector<HTMLElement>('ah-switch button, ah-switch input')!
+      .click();
+    await until(harness);
+    button(root, 'Add a countdown').click();
+    await until(harness);
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const { draft } = await site.edition();
+    expect(draft.openDay.enabled).toBe(true);
+    expect(draft.countdowns.length).toBe(1);
   });
 });
 

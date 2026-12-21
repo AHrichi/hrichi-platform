@@ -29,7 +29,8 @@ export type SitePage =
   | 'book'
   | 'info'
   | 'ticket'
-  | 'check';
+  | 'check'
+  | 'openday';
 
 export { PATH_WORDS } from './site-paths';
 
@@ -62,6 +63,8 @@ export function pathOf(lang: Lang, page: SitePage, id?: string): string {
       return `/${lang}/${w('ticket')}${id ? `?code=${encodeURIComponent(id)}` : ''}`;
     case 'check':
       return `/${lang}/${w('check')}${id ? `?ref=${encodeURIComponent(id)}` : ''}`;
+    case 'openday':
+      return `/${lang}/${w('openday')}`;
   }
 }
 

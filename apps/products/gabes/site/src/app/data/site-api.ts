@@ -1,6 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import {
   type CinemaTicket,
+  type OpenDaySignupInput,
   type PublicSite,
   type RequestState,
   type ReservationInput,
@@ -17,10 +18,18 @@ import { LiveSiteApi } from './live-site-api';
  * - `taken`: someone else just took one of the seats;
  * - `full`: the venue's capacity is reached;
  * - `limit`: this phone has booked or asked enough for today;
+ * - `already`: this phone is already signed up for the open day;
  * - `bad`: the server refused what was sent (the page checked it first).
  */
 export type SiteErrorKind =
-  'offline' | 'unavailable' | 'closed' | 'taken' | 'full' | 'limit' | 'bad';
+  | 'offline'
+  | 'unavailable'
+  | 'closed'
+  | 'taken'
+  | 'full'
+  | 'limit'
+  | 'already'
+  | 'bad';
 
 export class SiteError extends Error {
   constructor(
@@ -45,6 +54,13 @@ export interface BookSeats {
   readonly lang: 'ar' | 'fr' | 'en';
 }
 
+/** An open-day sign-up, done (ADR-0043). */
+export interface SignedUp {
+  readonly ref: string;
+  readonly day: string;
+  readonly people: number;
+}
+
 /** What a visitor can ask the server (ADR-0041). */
 export interface SiteApi {
   /** Null when there is no server or nothing to read. */
@@ -55,6 +71,8 @@ export interface SiteApi {
   ticket(code: string): Promise<CinemaTicket | null>;
   /** A booking request's state by its reference; null when none has it. */
   requestStatus(ref: string): Promise<RequestState | null>;
+  /** Signs up for the open day; refused when closed, full or already in. */
+  signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp>;
 }
 
 export const SITE_API = new InjectionToken<SiteApi>('SITE_API');
@@ -70,7 +88,8 @@ export function siteApiFor(
 /** The server's refusal, from the message its functions raise. */
 export function errorKindOf(message: string): SiteErrorKind {
   if (/seat-taken/.test(message)) return 'taken';
-  if (/booking-closed/.test(message)) return 'closed';
+  if (/booking-closed|open-day-closed/.test(message)) return 'closed';
+  if (/already-signed-up/.test(message)) return 'already';
   if (/\bfull\b/.test(message)) return 'full';
   if (/too-many/.test(message)) return 'limit';
   return 'bad';
