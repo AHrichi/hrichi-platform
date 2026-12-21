@@ -334,7 +334,9 @@ test.describe('languages', () => {
   }) => {
     await page.goto(`${SITE}/fr/cinema`);
     await openMenuIfFolded(page);
-    await page.getByRole('link', { name: 'English' }).first().click();
+    // The switch in the header, the one in sight with the menu open (the
+    // footer's sits behind the menu).
+    await page.locator('header .langs a[hreflang="en"]').click();
     await expect(page).toHaveURL(/\/en\/cinema$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
