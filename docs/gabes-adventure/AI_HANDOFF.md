@@ -17,7 +17,7 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
-**Branch `feat/gabes-season-decor`** (cut from `feat/gabes-public-site` at `d96918c9`, pushed, **no PR**; rebase onto main once PR #109 is merged: `git rebase --onto origin/main d96918c9`): **season drawings and particles** (ADR-0041, Seasons).
+**Branch `feat/gabes-season-decor`** (on main after PR #109, `cdaab503`; PR open): **season drawings and particles** (ADR-0041, Seasons).
 
 - A **Christmas** season (Dec 18–26; New Year now Dec 27–Jan 3), with a garland of lights and baubles in the hero.
 - **Drawings:** `domain/src/lib/site/season-motifs.ts`, one line set on a 24 grid (fanous, baklawa, sheep, assida, jasmine, pine, bauble, gift…), three per season: by the greeting, over the home titles, a row above the footer.
