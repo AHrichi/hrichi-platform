@@ -1,0 +1,53 @@
+// The site's look, read from the page (`--accent`, `--ink`… set by the
+// site's styles and its season) and falling back to the design system's
+// tokens, so a control looks the same in the Storybook.
+@mixin vars {
+  --_accent: var(--accent, var(--color-sunset-800));
+  --_on-accent: var(--on-accent, var(--color-neutral-0));
+  --_ink: var(--ink, var(--color-dusk-800));
+  --_radius: var(--gs-radius, 18px);
+  --_radius-sm: var(--gs-radius-sm, 12px);
+  --_ease: var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+  --_shadow: var(
+    --gs-shadow,
+    0 1px 2px color-mix(in oklab, var(--_ink) 6%, transparent),
+    0 12px 32px -12px color-mix(in oklab, var(--_ink) 22%, transparent)
+  );
+  --_danger: var(--color-red-700);
+
+  color: var(--_ink);
+}
+
+// A labelled control, its hint and its error, as the site's forms show them.
+@mixin field {
+  .field {
+    display: grid;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .label {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .hint {
+    margin: 0;
+    color: color-mix(in oklab, var(--_ink) 65%, transparent);
+  }
+
+  .error-text {
+    color: var(--_danger);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+}
+
+@mixin sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -126,42 +126,19 @@
                 }
               </label>
             </div>
-            <div class="field">
-              <span id="od-people">{{ ui().openDay.people }}</span>
-              <div class="stepper" role="group" aria-labelledby="od-people">
-                <button
-                  type="button"
-                  class="round"
-                  (click)="bump(-1)"
-                  aria-label="−1"
-                >
-                  −
-                </button>
-                <input
-                  class="input"
-                  inputmode="numeric"
-                  name="people"
-                  aria-labelledby="od-people"
-                  [value]="people()"
-                  (input)="typedPeople($any($event.target).value)"
-                  [attr.aria-invalid]="has('bad-people')"
-                />
-                <button
-                  type="button"
-                  class="round"
-                  (click)="bump(1)"
-                  aria-label="+1"
-                >
-                  +
-                </button>
-              </div>
-              <small class="hint">{{ ui().openDay.peopleHint(max()) }}</small>
-              @if (has('bad-people')) {
-                <small class="error-text">{{
-                  ui().openDay.problems['bad-people']
-                }}</small>
-              }
-            </div>
+            <gs-number-stepper
+              name="people"
+              [label]="ui().openDay.people"
+              [decreaseLabel]="ui().common.onePersonFewer"
+              [increaseLabel]="ui().common.onePersonMore"
+              [min]="1"
+              [max]="max()"
+              [hint]="ui().openDay.peopleHint(max())"
+              [error]="
+                has('bad-people') ? ui().openDay.problems['bad-people'] : ''
+              "
+              [(value)]="people"
+            />
 
             @if (error(); as e) {
               <div class="notice" role="alert">

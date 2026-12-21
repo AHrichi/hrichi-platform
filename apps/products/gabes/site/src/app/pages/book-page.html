@@ -29,8 +29,11 @@
     } @else {
       <form class="form" (submit)="$event.preventDefault(); send()" novalidate>
         <!-- 1. Who -->
-        <fieldset class="step" [class.problem]="has('missing-kind')">
-          <legend><span class="n">1</span> {{ ui().book.who }}</legend>
+        <gs-step-card
+          [n]="1"
+          [title]="ui().book.who"
+          [problem]="has('missing-kind')"
+        >
           <div class="kinds">
             @for (k of kinds; track k) {
               <label class="kind" [class.on]="kind() === k">
@@ -49,32 +52,21 @@
           @if (has('missing-kind')) {
             <p class="error-text">{{ ui().book.problems['missing-kind'] }}</p>
           }
-        </fieldset>
+        </gs-step-card>
 
         <!-- 2. What -->
-        <fieldset class="step">
-          <legend><span class="n">2</span> {{ ui().book.what }}</legend>
-          <p class="hint">{{ ui().book.whatHint }}</p>
-          <div class="picks">
-            @for (a of activities(); track a.slug) {
-              <button
-                type="button"
-                class="pick"
-                [attr.aria-pressed]="chosen().includes(a.slug)"
-                (click)="toggleActivity(a.slug)"
-              >
-                @if (chosen().includes(a.slug)) {
-                  <gs-icon name="check" />
-                }
-                {{ t(a.name) }}
-              </button>
-            }
-          </div>
-        </fieldset>
+        <gs-step-card [n]="2" [title]="ui().book.what">
+          <gs-toggle-chips
+            [label]="ui().book.what"
+            [hideLabel]="true"
+            [hint]="ui().book.whatHint"
+            [options]="activityChoices()"
+            [(selected)]="chosen"
+          />
+        </gs-step-card>
 
         <!-- 3. When and how many -->
-        <fieldset class="step">
-          <legend><span class="n">3</span> {{ ui().book.when }}</legend>
+        <gs-step-card [n]="3" [title]="ui().book.when">
           <div class="row">
             <label class="field">
               <span>{{ ui().book.day }}</span>
@@ -96,68 +88,30 @@
                 }
               }
             </label>
-            <div class="field">
-              <span id="people-label">{{ ui().book.people }}</span>
-              <div class="stepper" role="group" aria-labelledby="people-label">
-                <button
-                  type="button"
-                  class="round"
-                  (click)="bump(-1)"
-                  aria-label="−1"
-                >
-                  −
-                </button>
-                <input
-                  class="input"
-                  inputmode="numeric"
-                  name="people"
-                  aria-labelledby="people-label"
-                  [value]="people()"
-                  (input)="people.set($any($event.target).value)"
-                  [attr.aria-invalid]="has('bad-people')"
-                />
-                <button
-                  type="button"
-                  class="round"
-                  (click)="bump(1)"
-                  aria-label="+1"
-                >
-                  +
-                </button>
-              </div>
-              @if (has('bad-people')) {
-                <small class="error-text">{{
-                  ui().book.problems['bad-people']
-                }}</small>
-              }
-            </div>
+            <gs-number-stepper
+              name="people"
+              [label]="ui().book.people"
+              [decreaseLabel]="ui().common.onePersonFewer"
+              [increaseLabel]="ui().common.onePersonMore"
+              [min]="1"
+              [max]="maxPeople"
+              [error]="
+                has('bad-people') ? ui().book.problems['bad-people'] : ''
+              "
+              [value]="peopleCount()"
+              (valueChange)="people.set('' + $event)"
+            />
           </div>
-          <div class="field">
-            <span id="slot-label">{{ ui().book.slot }}</span>
-            <div
-              class="segments"
-              role="radiogroup"
-              aria-labelledby="slot-label"
-            >
-              @for (s of slots; track s) {
-                <label class="seg" [class.on]="slot() === s">
-                  <input
-                    type="radio"
-                    name="slot"
-                    [value]="s"
-                    [checked]="slot() === s"
-                    (change)="slot.set(s)"
-                  />
-                  {{ ui().book.slots[s] }}
-                </label>
-              }
-            </div>
-          </div>
-        </fieldset>
+          <gs-choice-group
+            name="slot"
+            [label]="ui().book.slot"
+            [options]="slotChoices()"
+            [(value)]="slot"
+          />
+        </gs-step-card>
 
         <!-- 4. Contact -->
-        <fieldset class="step">
-          <legend><span class="n">4</span> {{ ui().book.contact }}</legend>
+        <gs-step-card [n]="4" [title]="ui().book.contact">
           <div class="row">
             <label class="field">
               <span>{{ ui().book.name }}</span>
@@ -226,7 +180,7 @@
               ui().book.problems['no-consent']
             }}</small>
           }
-        </fieldset>
+        </gs-step-card>
 
         @if (error(); as e) {
           <div class="notice" role="alert">

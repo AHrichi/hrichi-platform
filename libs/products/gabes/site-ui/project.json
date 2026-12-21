@@ -1,0 +1,9 @@
+{
+  "name": "product-gabes-site-ui",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/gabes/site-ui/src",
+  "prefix": "gs",
+  "projectType": "library",
+  "tags": ["scope:product-gabes", "type:ui", "runtime:browser"],
+  "targets": {}
+}

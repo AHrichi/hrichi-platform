@@ -11,55 +11,6 @@
   gap: 1.25rem;
 }
 
-.step {
-  margin: 0;
-  padding: clamp(1.1rem, 3vw, 1.75rem);
-  border: 0;
-  border-radius: var(--gs-radius);
-  background: var(--color-neutral-0);
-  box-shadow: var(--gs-shadow);
-  display: grid;
-  gap: 1rem;
-  min-inline-size: 0;
-}
-
-.step.problem {
-  box-shadow:
-    var(--gs-shadow),
-    0 0 0 2px var(--color-red-700);
-}
-
-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  float: inline-start;
-  inline-size: 100%;
-  font-size: 1.2rem;
-  font-weight: 800;
-  padding: 0;
-}
-
-legend + * {
-  clear: both;
-}
-
-.n {
-  display: grid;
-  place-items: center;
-  inline-size: 1.9rem;
-  block-size: 1.9rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.95rem;
-}
-
-.hint {
-  margin: 0;
-  color: color-mix(in oklab, var(--ink) 65%, transparent);
-}
-
 /* Who: big tappable cards with a drawing. */
 .kinds {
   display: grid;
@@ -111,36 +62,6 @@ legend + * {
   overflow: hidden;
 }
 
-/* What: toggle chips. */
-.picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.55rem 1rem;
-  border-radius: 999px;
-  border: 1.5px solid color-mix(in oklab, var(--ink) 18%, transparent);
-  background: var(--color-neutral-0);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 160ms var(--ease),
-    border-color 160ms var(--ease);
-}
-
-.pick[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
 .row {
   display: grid;
   gap: 1rem;
@@ -150,73 +71,6 @@ legend + * {
   .row {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.stepper {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.stepper .input {
-  text-align: center;
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.round {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 50%;
-  border: 0;
-  background: color-mix(in oklab, var(--accent) 12%, var(--color-neutral-0));
-  color: var(--accent);
-  font-size: 1.4rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.round:active {
-  transform: scale(0.94);
-}
-
-/* When in the day: one segmented bar. */
-.segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--ink) 6%, transparent);
-  inline-size: fit-content;
-  max-inline-size: 100%;
-}
-
-.seg {
-  position: relative;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 160ms var(--ease);
-}
-
-.seg input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  cursor: pointer;
-}
-
-.seg.on {
-  background: var(--color-neutral-0);
-  box-shadow: var(--gs-shadow);
-  color: var(--accent);
-}
-
-.seg:has(input:focus-visible) {
-  outline: 3px solid var(--accent);
 }
 
 textarea.input {

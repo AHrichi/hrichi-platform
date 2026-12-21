@@ -75,6 +75,9 @@
       "@ah/products/gabes/feature": [
         "./libs/products/gabes/feature/src/index.ts"
       ],
+      "@ah/products/gabes/site-ui": [
+        "./libs/products/gabes/site-ui/src/index.ts"
+      ],
       "@ah/products/lasertag/domain": [
         "./libs/products/lasertag/domain/src/index.ts"
       ],

@@ -1,0 +1,69 @@
+@use '../site';
+
+:host {
+  @include site.vars;
+
+  display: block;
+  min-inline-size: 0;
+}
+
+@include site.field;
+
+.label.hidden {
+  @include site.sr-only;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid color-mix(in oklab, var(--_ink) 18%, transparent);
+  border-radius: 999px;
+  background: var(--color-neutral-0);
+  color: var(--_ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 160ms var(--_ease),
+    border-color 160ms var(--_ease),
+    color 160ms var(--_ease);
+}
+
+.chip:hover {
+  border-color: var(--_accent);
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--_accent);
+  outline-offset: 2px;
+}
+
+.tick {
+  display: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--_accent);
+  background: var(--_accent);
+  color: var(--_on-accent);
+}
+
+.chip[aria-pressed='true'] .tick {
+  display: block;
+}

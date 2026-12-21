@@ -9,7 +9,8 @@
     "learning-ui",
     "three-angular",
     "product-studylm-learn",
-    "product-system-design-ui"
+    "product-system-design-ui",
+    "product-gabes-site-ui"
   ],
   "targets": {
     "storybook": {

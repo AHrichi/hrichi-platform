@@ -2,6 +2,13 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**Branch `feat/gabes-site-forms`** (PR open): the website's form controls are one library, in the Storybook.
+
+- New lib `libs/products/gabes/site-ui` (`@ah/products/gabes/site-ui`, prefix `gs`): `gs-step-card`, `gs-number-stepper`, `gs-choice-group`, `gs-toggle-chips`. They read the site's `--accent`, `--ink`, `--gs-radius`… and fall back to the tokens.
+- The booking form (`book-page`) uses all four; the open-day sign-up uses the stepper. Their copied styles are gone.
+- Fixes: four time-of-day choices make two even rows on a phone (not three and a lone "Peu importe"); − and + stop at the limits and are read as "One person fewer / One more person" (`ui-copy` `common.onePersonFewer/More`); an emptied people box stays empty.
+- Storybook: "Gabes Adventure/Site forms" (6 stories; the lib is in `.storybook/main.ts`, the Storybook's tsconfig and implicit deps). Baselines made with `node tools/scripts/visual-baselines.mjs`.
+
 **Branch `fix/gabes-mobile-headers`** (PR open): phone headers.
 
 - Site: under 30rem the header shows the park's mark alone (name for screen readers), so the menu button no longer sits off a 375 px screen.
