@@ -29,7 +29,9 @@ import { filter } from 'rxjs';
 import { SiteStore } from '../data/site-store';
 import { LANG_NAMES, LANG_SHORT, UI } from '../i18n/ui-copy';
 import { Icon } from '../ui/icon';
+import { Motif } from '../ui/motif';
 import { ParkMark } from '../ui/park-mark';
+import { SeasonParticles } from '../ui/season-particles';
 
 /** The same address in another language (`/fr/activites/x` → `/en/activities/x`). */
 export function swapLang(url: string, to: Lang): string {
@@ -55,7 +57,15 @@ export function swapLang(url: string, to: Lang): string {
  */
 @Component({
   selector: 'gs-site-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ParkMark],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Icon,
+    Motif,
+    ParkMark,
+    SeasonParticles,
+  ],
   templateUrl: './site-shell.html',
   styleUrl: './site-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +102,27 @@ export class SiteShell {
   protected readonly whatsapp = computed(() =>
     this.c().contact.whatsapp.replace(/\D/g, ''),
   );
+  /**
+   * Booking, seats and tickets are tasks: nothing floats over them, so the
+   * visitor keeps their mind on the form.
+   */
+  protected readonly quiet = computed(() => {
+    const [, , first, second] = this.url().split('?')[0]?.split('/') ?? [];
+    const w = (k: keyof typeof PATH_WORDS) => PATH_WORDS[k][this.lang()];
+    return (
+      first === w('book') ||
+      first === w('ticket') ||
+      (first === w('cinema') && second === w('seats'))
+    );
+  });
+  protected readonly particles = computed(() => this.c().theme.particles);
+  /** The season's three drawings, or null when the owner turned them off. */
+  protected readonly motifs = computed(() =>
+    this.c().theme.motifs ? this.store.look().motifs : null,
+  );
+  /** The footer's border of drawings, repeated. */
+  protected readonly motifRow = Array.from({ length: 13 }, (_, i) => i % 3);
+
   protected readonly phoneHref = computed(
     () => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`,
   );

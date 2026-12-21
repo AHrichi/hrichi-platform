@@ -17,7 +17,15 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
-**Branch `feat/gabes-cinema-element`** (from main after PR #109, pushed, no PR): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
+**Branch `feat/gabes-cinema-element`** (on main after PR #110, PR open): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
+
+**Branch `feat/gabes-season-decor`** (merged via PR #110, `9a169133`, 2026-12-21): **season drawings and particles** (ADR-0041, Seasons).
+
+- A **Christmas** season (Dec 18–26; New Year now Dec 27–Jan 3), with a garland of lights and baubles in the hero.
+- **Drawings:** `domain/src/lib/site/season-motifs.ts`, one line set on a 24 grid (fanous, baklawa, sheep, assida, jasmine, pine, bauble, gift…), three per season: by the greeting, over the home titles, a row above the footer.
+- **Particles:** `site/src/app/ui/season-particles.ts`, one canvas (snow, sparkles, rising stars, confetti, embers, jasmine, dust). Faint; starts 1.2 s after the page shows; paused while hidden; none for reduced motion or on the booking, seat and ticket pages.
+- **Owner settings** on the Website page, Seasons tab, under "Decoration": particles none / a little (default) / more, and drawings on or off, with a preview. Each look card shows its drawing.
+- Checked: domain 461 tests, feature 206; every season looked at in the browser (desktop; Christmas in Arabic on a 375 px phone, no overflow).
 
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
 from main): **phase 2, the guides hub** (ADR-0040). `/guides`

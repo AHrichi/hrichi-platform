@@ -160,11 +160,39 @@
                 "
               >
                 <span class="dot" [style.background]="look.accent"></span>
+                <ga-season-motif class="tile-motif" [name]="look.motifs[0]" />
               </span>
               <span class="name">{{ local(look.name) }}</span>
             </button>
           }
         </div>
+
+        <fieldset class="decor">
+          <legend>{{ th.decor }}</legend>
+          <ah-segmented-control
+            [label]="th.particles"
+            [options]="particleOptions()"
+            [value]="c.theme.particles"
+            (valueChange)="setAt('theme.particles', $event)"
+          />
+          <p class="hint">{{ th.particlesHint }}</p>
+          <ah-switch
+            [label]="th.motifs"
+            [checked]="c.theme.motifs"
+            (changed)="setAt('theme.motifs', $event)"
+          />
+          <p class="hint">{{ th.motifsHint }}</p>
+          <p
+            class="decor-preview"
+            [style.--pv-accent]="seasons[showing()].accent"
+            [attr.data-off]="!c.theme.motifs"
+          >
+            @for (m of seasons[showing()].motifs; track $index) {
+              <ga-season-motif [name]="m" />
+            }
+            <span>{{ th.decorNow(local(seasons[showing()].name)) }}</span>
+          </p>
+        </fieldset>
 
         <h2>{{ th.windows }}</h2>
         <p class="muted">{{ th.windowsLead }}</p>

@@ -37,6 +37,7 @@ import {
   planCapacity,
   planSeats,
   planProblems,
+  PARTICLE_LEVELS,
   SEASON_IDS,
   type SeasonId,
   SEASONS,
@@ -66,6 +67,7 @@ import {
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ImageField } from './image-field';
 import { LocField } from './loc-field';
+import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
 import { WebsiteI18n } from './website-i18n';
 
@@ -180,6 +182,7 @@ function dinarsOf(millimes: number | null): string {
     AhTabs,
     ImageField,
     LocField,
+    SeasonMotif,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './website-screen.html',
@@ -275,6 +278,12 @@ export class WebsiteScreen {
     { value: 'auto' as const, label: this.copy.t().theme.auto },
     { value: 'fixed' as const, label: this.copy.t().theme.fixed },
   ]);
+  protected readonly particleOptions = computed(() =>
+    PARTICLE_LEVELS.map((value) => ({
+      value,
+      label: this.copy.t().theme.particleLevels[value],
+    })),
+  );
   protected readonly heroOptions = computed(() =>
     HERO_STYLES.map((value) => ({
       value,

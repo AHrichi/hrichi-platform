@@ -87,6 +87,15 @@ export const WEBSITE_FR: WebsiteCopy = {
     greeting: 'Message',
     greetingHint: 'Vide : le message prévu.',
     heroImage: 'Sa propre photo du haut',
+    decor: 'Décoration',
+    particles: 'Ce qui flotte sur la page',
+    particleLevels: { off: 'Rien', light: 'Un peu', lively: 'Plus' },
+    particlesHint:
+      'Neige à Noël, paillettes dorées au Nouvel An, étoiles en Ramadan, jasmin en été. Jamais sur la réservation, les places ou les billets, ni pour les visiteurs qui ont demandé moins d’animations à leur téléphone.',
+    motifs: 'Dessins de la saison',
+    motifsHint:
+      'Un petit dessin près du message, au-dessus des titres de l’accueil et le long du pied de page.',
+    decorNow: (name) => `${name} : ses dessins`,
     windowProblems: {
       'bad-date': 'Il manque une date.',
       backwards: 'Finit avant de commencer.',
