@@ -5,6 +5,7 @@ export * from './lib/site/season-motifs';
 export * from './lib/site/cinema';
 export * from './lib/site/reservations';
 export * from './lib/site/site-content';
+export * from './lib/site/site-design';
 export * from './lib/site/default-content';
 export * from './lib/site/site-seo';
 export * from './lib/site/public-site';

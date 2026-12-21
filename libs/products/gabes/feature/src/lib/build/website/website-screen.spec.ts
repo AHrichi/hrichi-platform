@@ -225,6 +225,116 @@ describe('WebsiteScreen', () => {
   });
 });
 
+describe('the page builder', () => {
+  afterEach(() => localStorage.clear());
+
+  const rows = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>('ga-page-builder li.row')].map((r) =>
+      r.querySelector('.sname-text')?.textContent?.trim(),
+    );
+
+  it('adds a ready-made section, styles it, moves it, and saves it', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Layout').click();
+    await until(harness, () => root.querySelector('ga-page-builder') !== null);
+    expect(rows(root)[0]).toBe('Activities');
+
+    root
+      .querySelector<HTMLButtonElement>(
+        'button.template[data-template="announcement"]',
+      )!
+      .click();
+    await until(harness);
+    expect(rows(root).at(-1)).toBe('New this season');
+    expect(root.textContent).toContain('Editing: New this season');
+
+    // Night background, then up one place with the arrow button.
+    [...root.querySelectorAll<HTMLButtonElement>('.tone')]
+      .find((b) => b.dataset['tone'] === 'dark')!
+      .click();
+    await until(harness);
+    root
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Move up: New this season"]',
+      )!
+      .click();
+    await until(harness);
+    expect(rows(root).at(-2)).toBe('New this season');
+    // The sketch follows.
+    const sketch = [...root.querySelectorAll<HTMLElement>('.sketch .sk')].find(
+      (b) => b.textContent?.includes('New this season'),
+    );
+    expect(sketch?.dataset['tone']).toBe('dark');
+
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const { sections } = (await site.edition()).draft.layout;
+    const made = sections.at(-2);
+    expect(made?.custom?.layout).toBe('banner');
+    expect(made?.style?.tone).toBe('dark');
+    expect(made?.custom?.button?.target).toBe('book');
+    expect(sections[0]?.id).toBe('hero');
+  });
+
+  it('drops a ready-made section where it is let go', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Layout').click();
+    await until(harness, () => root.querySelector('ga-page-builder') !== null);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: [] as string[],
+      setData(k: string, v: string) {
+        data.set(k, v);
+        this.types.push(k);
+      },
+      getData: (k: string) => data.get(k) ?? '',
+      effectAllowed: '',
+      dropEffect: '',
+    };
+    const drag = (type: string, target: Element) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(e, { dataTransfer, clientY: -1 });
+      target.dispatchEvent(e);
+    };
+    drag(
+      'dragstart',
+      root.querySelector('button.template[data-template="quote"]')!,
+    );
+    const list = root.querySelector('.page-list')!;
+    // Above every row (jsdom has no layout: every row is at 0).
+    drag('dragover', list);
+    drag('drop', list);
+    await until(harness);
+    expect(rows(root)[0]).toBe('A visitor');
+  });
+
+  it('changes the whole site’s headings and corners', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Layout').click();
+    await until(harness, () => root.querySelector('ga-page-builder') !== null);
+    const pick = (name: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
+        .find((b) => b.textContent?.trim() === name)!
+        .click();
+    pick('Classic');
+    await until(harness);
+    pick('Round');
+    await until(harness);
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    expect((await site.edition()).draft.layout.design).toEqual({
+      font: 'serif',
+      corners: 'round',
+    });
+  });
+});
+
 describe('RequestsScreen', () => {
   afterEach(() => localStorage.clear());
 
