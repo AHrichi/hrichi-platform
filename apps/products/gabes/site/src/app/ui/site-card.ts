@@ -65,11 +65,11 @@ import { ActivityArt, type ArtKind } from './activity-art';
     }
     .card:hover {
       transform: translateY(-4px);
-      box-shadow: var(--shadow-lift);
+      box-shadow: var(--gs-shadow-lift);
     }
     .card:focus-within {
       box-shadow:
-        var(--shadow-lift),
+        var(--gs-shadow-lift),
         0 0 0 3px var(--accent);
     }
     .media {

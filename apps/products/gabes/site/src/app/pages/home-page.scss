@@ -10,9 +10,9 @@
   display: grid;
   align-items: end;
   min-block-size: min(92svh, 860px);
-  color: #fff;
+  color: var(--color-neutral-0);
   overflow: hidden;
-  background: var(--sky-0, #2b1d3a);
+  background: var(--sky-0, var(--color-dusk-700));
 }
 
 .hero-art {
@@ -27,8 +27,8 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgb(0 0 0 / 0%) 30%,
-    rgb(16 8 24 / 62%) 100%
+    color-mix(in oklab, var(--color-neutral-950) 0%, transparent) 30%,
+    color-mix(in oklab, var(--color-dusk-950) 62%, transparent) 100%
   );
 }
 
@@ -91,7 +91,8 @@ h1 {
   letter-spacing: -0.02em;
   margin: 0.5rem 0 1rem;
   text-wrap: balance;
-  text-shadow: 0 2px 30px rgb(0 0 0 / 25%);
+  text-shadow: 0 2px 30px
+    color-mix(in oklab, var(--color-neutral-950) 25%, transparent);
 }
 
 .lead {
@@ -119,7 +120,7 @@ h1 {
   display: block;
   inline-size: 26px;
   block-size: 40px;
-  border: 2px solid rgb(255 255 255 / 75%);
+  border: 2px solid color-mix(in oklab, var(--color-neutral-0) 75%, transparent);
   border-radius: 14px;
   position: relative;
 }
@@ -133,7 +134,7 @@ h1 {
   block-size: 8px;
   margin-inline-start: -2px;
   border-radius: 2px;
-  background: #fff;
+  background: var(--color-neutral-0);
   animation: wheel 1.8s ease-in-out infinite;
 }
 
@@ -216,7 +217,7 @@ h1 {
 }
 
 .hero[data-style='centered'] .hero-art::after {
-  background: rgb(16 8 24 / 40%);
+  background: color-mix(in oklab, var(--color-dusk-950) 40%, transparent);
 }
 
 .more {
@@ -226,14 +227,14 @@ h1 {
 /* -------------------------------------------------------------- cinema */
 
 .cinema {
-  color: #fff;
+  color: var(--color-neutral-0);
   background:
     radial-gradient(
       60% 80% at 80% 10%,
       color-mix(in oklab, var(--glow) 30%, transparent),
       transparent 65%
     ),
-    linear-gradient(180deg, #1b1030, #2b1d3a);
+    linear-gradient(180deg, var(--color-dusk-850), var(--color-dusk-700));
 }
 
 .cinema .eyebrow {
@@ -267,9 +268,9 @@ h1 {
   display: grid;
   gap: 0.2rem;
   padding: 1.1rem 1.3rem;
-  border-radius: var(--radius-sm);
-  background: rgb(255 255 255 / 8%);
-  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: var(--gs-radius-sm);
+  background: color-mix(in oklab, var(--color-neutral-0) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
   text-decoration: none;
   color: inherit;
   transition:
@@ -278,7 +279,7 @@ h1 {
 }
 
 .night:hover {
-  background: rgb(255 255 255 / 14%);
+  background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
   transform: translateX(4px);
 }
 
@@ -303,15 +304,19 @@ h1 {
 }
 
 .state.out {
-  color: rgb(255 255 255 / 60%);
+  color: color-mix(in oklab, var(--color-neutral-0) 60%, transparent);
 }
 
 .screen-art {
   position: relative;
   block-size: 220px;
-  border-radius: var(--radius);
+  border-radius: var(--gs-radius);
   overflow: hidden;
-  background: linear-gradient(180deg, #120a22, #24183a);
+  background: linear-gradient(
+    180deg,
+    var(--color-dusk-900),
+    var(--color-dusk-850)
+  );
 }
 
 .screen {
@@ -322,8 +327,8 @@ h1 {
   border-radius: 6px;
   background: linear-gradient(
     135deg,
-    #fff,
-    color-mix(in oklab, var(--glow) 60%, #fff)
+    var(--color-neutral-0),
+    color-mix(in oklab, var(--glow) 60%, var(--color-neutral-0))
   );
   box-shadow: 0 0 60px color-mix(in oklab, var(--glow) 70%, transparent);
   animation: flicker 5s ease-in-out infinite;
@@ -339,7 +344,7 @@ h1 {
   background: conic-gradient(
     from 160deg at 50% 100%,
     transparent 0deg,
-    rgb(255 255 255 / 10%) 20deg,
+    color-mix(in oklab, var(--color-neutral-0) 10%, transparent) 20deg,
     transparent 40deg
   );
 }
@@ -397,9 +402,9 @@ h1 {
 .why-list li {
   counter-increment: why;
   padding: 1.5rem;
-  border-radius: var(--radius);
-  background: #fff;
-  box-shadow: var(--shadow);
+  border-radius: var(--gs-radius);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow);
 }
 
 .why-list li::before {
@@ -419,7 +424,7 @@ h1 {
 
 .why-list p {
   margin: 0;
-  color: rgb(36 21 44 / 72%);
+  color: color-mix(in oklab, var(--ink) 72%, transparent);
 }
 
 /* ------------------------------------------------------------- gallery */
@@ -435,7 +440,7 @@ h1 {
 }
 
 .gallery li {
-  border-radius: var(--radius-sm);
+  border-radius: var(--gs-radius-sm);
   overflow: hidden;
   aspect-ratio: 1;
 }
@@ -477,9 +482,9 @@ h1 {
 .map-card {
   display: block;
   position: relative;
-  border-radius: var(--radius);
+  border-radius: var(--gs-radius);
   overflow: hidden;
-  box-shadow: var(--shadow);
+  box-shadow: var(--gs-shadow);
   color: var(--ink);
   text-decoration: none;
 }
@@ -496,9 +501,9 @@ h1 {
   inset-inline-start: 0.9rem;
   padding: 0.35rem 0.8rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-neutral-0);
   font-weight: 700;
-  box-shadow: var(--shadow);
+  box-shadow: var(--gs-shadow);
 }
 
 .book-band {

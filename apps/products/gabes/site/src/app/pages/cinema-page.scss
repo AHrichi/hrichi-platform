@@ -12,7 +12,7 @@
 }
 
 .muted {
-  color: rgb(36 21 44 / 65%);
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 
 .nights {
@@ -29,9 +29,9 @@
   gap: 1.25rem;
   align-items: start;
   padding: 1rem;
-  border-radius: var(--radius);
-  background: #fff;
-  box-shadow: var(--shadow);
+  border-radius: var(--gs-radius);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow);
 }
 
 @media (min-width: 700px) {
@@ -43,7 +43,7 @@
 
 .poster {
   aspect-ratio: 2 / 3;
-  border-radius: var(--radius-sm);
+  border-radius: var(--gs-radius-sm);
   overflow: hidden;
 }
 
@@ -59,14 +59,14 @@
   place-items: center;
   font-size: 3rem;
   font-weight: 900;
-  color: #fff;
+  color: var(--color-neutral-0);
   background:
     radial-gradient(
       80% 60% at 50% 20%,
       color-mix(in oklab, var(--glow) 70%, transparent),
       transparent
     ),
-    linear-gradient(180deg, #2b1d3a, #120a22);
+    linear-gradient(180deg, var(--color-dusk-700), var(--color-dusk-900));
 }
 
 .when {
@@ -83,7 +83,7 @@ h3 {
 
 .syn {
   margin: 0 0 1rem;
-  color: rgb(36 21 44 / 75%);
+  color: color-mix(in oklab, var(--ink) 75%, transparent);
 }
 
 .act {
@@ -107,7 +107,7 @@ h3 {
 }
 
 .zones-sec {
-  background: #fff;
+  background: var(--color-neutral-0);
 }
 
 .zones {
@@ -122,8 +122,8 @@ h3 {
 .zone {
   position: relative;
   padding: 1.5rem;
-  border-radius: var(--radius);
-  background: color-mix(in oklab, var(--zone) 12%, #fff);
+  border-radius: var(--gs-radius);
+  background: color-mix(in oklab, var(--zone) 12%, var(--color-neutral-0));
   border: 2px solid color-mix(in oklab, var(--zone) 40%, transparent);
 }
 
@@ -145,7 +145,8 @@ h3 {
   block-size: 36px;
   border-radius: 14px 14px 8px 8px;
   background: var(--zone);
-  box-shadow: inset 0 -8px 0 rgb(0 0 0 / 14%);
+  box-shadow: inset 0 -8px 0
+    color-mix(in oklab, var(--color-neutral-950) 14%, transparent);
 }
 
 .zone-kind[data-kind='beanbag'] {

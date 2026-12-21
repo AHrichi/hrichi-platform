@@ -174,7 +174,7 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
       padding: 0.45rem 0.9rem;
       border-radius: 999px;
       background: #fff;
-      box-shadow: var(--shadow);
+      box-shadow: var(--gs-shadow);
       text-decoration: none;
       font-weight: 700;
       letter-spacing: 0.1em;

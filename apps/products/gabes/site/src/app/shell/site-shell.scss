@@ -17,7 +17,7 @@ main {
   padding: 0.6rem 1rem;
   border-radius: 999px;
   background: var(--ink);
-  color: #fff;
+  color: var(--color-neutral-0);
   font-weight: 700;
 }
 
@@ -44,7 +44,7 @@ main {
   background: color-mix(in oklab, var(--sand) 82%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  border-block-end: 1px solid rgb(36 21 44 / 8%);
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
 }
 
 .bar {
@@ -87,7 +87,7 @@ main {
 
 .nav a:hover,
 .nav a.on {
-  background: rgb(36 21 44 / 7%);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
 .nav a.on {
@@ -105,7 +105,7 @@ main {
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: rgb(36 21 44 / 7%);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
 .langs a {
@@ -120,8 +120,8 @@ main {
 }
 
 .langs a.on {
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(36 21 44 / 18%);
+  background: var(--color-neutral-0);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 18%, transparent);
 }
 
 .book {
@@ -136,7 +136,7 @@ main {
   border: 0;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
+  color: var(--color-neutral-0);
   font-size: 1.1rem;
   cursor: pointer;
 }
@@ -171,7 +171,7 @@ main {
   font-size: 1.5rem;
   font-weight: 800;
   text-decoration: none;
-  border-block-end: 1px solid rgb(36 21 44 / 8%);
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
 }
 
 .sheet-nav .btn {
@@ -191,7 +191,7 @@ main {
   display: inline-block;
   padding: 0.35rem 0.8rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-neutral-0);
   font-weight: 600;
   text-decoration: none;
 }
@@ -215,7 +215,7 @@ main {
 .footer {
   margin-block-start: auto;
   background: var(--ink);
-  color: #f6ead6;
+  color: var(--color-paper-200);
   padding-block: 3.5rem 1.5rem;
 }
 
@@ -226,7 +226,7 @@ main {
 }
 
 .about p {
-  color: #d9c8b0;
+  color: var(--color-paper-300);
   max-inline-size: 22rem;
 }
 
@@ -260,7 +260,7 @@ main {
 }
 
 .footer a:hover {
-  color: #fff;
+  color: var(--color-neutral-0);
   text-decoration: underline;
 }
 
@@ -276,7 +276,7 @@ main {
   inline-size: 42px;
   block-size: 42px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 10%);
+  background: color-mix(in oklab, var(--color-neutral-0) 10%, transparent);
 }
 
 .legal {
@@ -286,9 +286,10 @@ main {
   gap: 1rem;
   margin-block-start: 2.5rem;
   padding-block-start: 1.25rem;
-  border-block-start: 1px solid rgb(255 255 255 / 12%);
+  border-block-start: 1px solid
+    color-mix(in oklab, var(--color-neutral-0) 12%, transparent);
   font-size: 0.9rem;
-  color: #bfae96;
+  color: var(--color-paper-400);
 }
 
 .langs-foot {
@@ -306,10 +307,11 @@ main {
   inline-size: 58px;
   block-size: 58px;
   border-radius: 50%;
-  background: #1f8f4e;
-  color: #fff;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
   font-size: 1.6rem;
-  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 45%);
+  box-shadow: 0 10px 28px -8px
+    color-mix(in oklab, var(--color-neutral-950) 45%, transparent);
   transition: transform 160ms var(--ease);
 }
 

@@ -6,16 +6,19 @@
  */
 
 :root {
-  --accent: #b4460f;
-  --on-accent: #fff;
-  --glow: #ffd27a;
-  --ink: #24152c;
-  --sand: #fbf3e4;
-  --radius: 18px;
-  --radius-sm: 12px;
-  --shadow: 0 1px 2px rgb(36 21 44 / 6%), 0 12px 32px -12px rgb(36 21 44 / 22%);
-  --shadow-lift:
-    0 2px 4px rgb(36 21 44 / 8%), 0 22px 48px -16px rgb(36 21 44 / 32%);
+  --accent: var(--color-sunset-800);
+  --on-accent: var(--color-neutral-0);
+  --glow: var(--color-sunset-200);
+  --ink: var(--color-dusk-800);
+  --sand: var(--color-paper-100);
+  --gs-radius: 18px;
+  --gs-radius-sm: 12px;
+  --gs-shadow:
+    0 1px 2px color-mix(in oklab, var(--ink) 6%, transparent),
+    0 12px 32px -12px color-mix(in oklab, var(--ink) 22%, transparent);
+  --gs-shadow-lift:
+    0 2px 4px color-mix(in oklab, var(--ink) 8%, transparent),
+    0 22px 48px -16px color-mix(in oklab, var(--ink) 32%, transparent);
   --wrap: min(1180px, 100% - 2.5rem);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --header-h: 64px;
@@ -122,7 +125,7 @@ p {
 
 .section-head p {
   font-size: 1.15rem;
-  color: rgb(36 21 44 / 72%);
+  color: color-mix(in oklab, var(--ink) 72%, transparent);
 }
 
 .eyebrow {
@@ -175,7 +178,8 @@ p {
     transform 160ms var(--ease),
     box-shadow 160ms var(--ease),
     background 160ms;
-  box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--btn-bg) 80%, #000);
+  box-shadow: 0 8px 22px -10px
+    color-mix(in oklab, var(--btn-bg) 80%, var(--color-neutral-950));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -201,13 +205,13 @@ p {
 }
 
 .btn.light {
-  --btn-bg: #fff;
+  --btn-bg: var(--color-neutral-0);
   --btn-fg: var(--ink);
 }
 
 .btn.wa {
-  --btn-bg: #1f8f4e;
-  --btn-fg: #fff;
+  --btn-bg: var(--color-green-600);
+  --btn-fg: var(--color-neutral-0);
 }
 
 .btn.small {
@@ -265,7 +269,7 @@ p {
   gap: 0.3rem;
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
-  background: rgb(36 21 44 / 7%);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -283,16 +287,16 @@ p {
 }
 
 .field small {
-  color: rgb(36 21 44 / 65%);
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 
 .input {
   inline-size: 100%;
   min-block-size: 50px;
   padding: 0.7rem 0.95rem;
-  border: 2px solid rgb(36 21 44 / 16%);
-  border-radius: var(--radius-sm);
-  background: #fff;
+  border: 2px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  border-radius: var(--gs-radius-sm);
+  background: var(--color-neutral-0);
   color: var(--ink);
   font: inherit;
   transition: border-color 140ms;
@@ -305,7 +309,7 @@ p {
 }
 
 .input[aria-invalid='true'] {
-  border-color: #b3261e;
+  border-color: var(--color-red-700);
 }
 
 textarea.input {
@@ -314,7 +318,7 @@ textarea.input {
 }
 
 .error-text {
-  color: #b3261e;
+  color: var(--color-red-700);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -345,9 +349,9 @@ textarea.input {
 }
 
 .card {
-  background: #fff;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--color-neutral-0);
+  border-radius: var(--gs-radius);
+  box-shadow: var(--gs-shadow);
 }
 
 /* -------------------------------------------------------- page parts */
@@ -422,7 +426,11 @@ textarea.input {
     ),
     linear-gradient(
       180deg,
-      color-mix(in oklab, var(--sky-1, #f0b36b) 22%, var(--sand)),
+      color-mix(
+        in oklab,
+        var(--sky-1, var(--color-sunset-300)) 22%,
+        var(--sand)
+      ),
       var(--sand)
     );
 }
@@ -435,7 +443,7 @@ textarea.input {
 .page-head .lead {
   font-size: clamp(1.05rem, 1rem + 0.4vw, 1.3rem);
   max-inline-size: 44rem;
-  color: rgb(36 21 44 / 78%);
+  color: color-mix(in oklab, var(--ink) 78%, transparent);
   margin: 0;
 }
 
@@ -447,7 +455,7 @@ textarea.input {
   padding: 0;
   margin: 0;
   font-size: 0.9rem;
-  color: rgb(36 21 44 / 65%);
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 
 .crumbs li + li::before {
@@ -467,8 +475,8 @@ textarea.input {
   justify-content: space-between;
   gap: 1.5rem;
   padding: clamp(1.75rem, 4vw, 3rem);
-  border-radius: var(--radius);
-  color: #fff;
+  border-radius: var(--gs-radius);
+  color: var(--color-neutral-0);
   background:
     radial-gradient(
       90% 140% at 100% 0%,
@@ -477,8 +485,12 @@ textarea.input {
     ),
     linear-gradient(
       135deg,
-      var(--sky-0, #2b1d3a),
-      color-mix(in oklab, var(--accent) 70%, var(--sky-0, #2b1d3a))
+      var(--sky-0, var(--color-dusk-700)),
+      color-mix(
+        in oklab,
+        var(--accent) 70%,
+        var(--sky-0, var(--color-dusk-700))
+      )
     );
 }
 
@@ -494,8 +506,8 @@ textarea.input {
 
 .notice {
   padding: 1rem 1.25rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in oklab, var(--glow) 25%, #fff);
+  border-radius: var(--gs-radius-sm);
+  background: color-mix(in oklab, var(--glow) 25%, var(--color-neutral-0));
   border-inline-start: 4px solid var(--accent);
 }
 
@@ -508,6 +520,6 @@ textarea.input {
     display: none !important;
   }
   body {
-    background: #fff;
+    background: var(--color-neutral-0);
   }
 }

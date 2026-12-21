@@ -1,7 +1,7 @@
 :host {
   display: block;
   inline-size: min(760px, 100%);
-  --night: #140b24;
+  --night: var(--color-dusk-900);
 }
 
 .ticket {
@@ -9,8 +9,8 @@
 
   overflow: hidden;
   border-radius: 22px;
-  background: #fff;
-  box-shadow: var(--shadow-lift);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow-lift);
   animation: print-out 900ms var(--ease) both;
 }
 
@@ -32,14 +32,14 @@
 
 .stub-main {
   padding: 1.75rem;
-  color: #fff;
+  color: var(--color-neutral-0);
   background:
     radial-gradient(
       80% 90% at 100% 0%,
       color-mix(in oklab, var(--glow) 50%, transparent),
       transparent 60%
     ),
-    linear-gradient(160deg, var(--sky-0, #2b1d3a), var(--night));
+    linear-gradient(160deg, var(--sky-0, var(--color-dusk-700)), var(--night));
 }
 
 .brand {
@@ -85,7 +85,7 @@
 .seat-tag {
   padding: 0.15rem 0.55rem;
   border-radius: 6px;
-  background: rgb(255 255 255 / 16%);
+  background: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
 }
 
 .stub-qr {
@@ -95,13 +95,15 @@
   align-content: center;
   gap: 0.5rem;
   padding: 1.5rem;
-  border-block-start: 2px dashed rgb(36 21 44 / 18%);
+  border-block-start: 2px dashed
+    color-mix(in oklab, var(--ink) 18%, transparent);
 }
 
 @media (min-width: 640px) {
   .stub-qr {
     border-block-start: 0;
-    border-inline-start: 2px dashed rgb(36 21 44 / 18%);
+    border-inline-start: 2px dashed
+      color-mix(in oklab, var(--ink) 18%, transparent);
   }
 }
 
@@ -119,7 +121,7 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: rgb(36 21 44 / 60%);
+  color: color-mix(in oklab, var(--ink) 60%, transparent);
 }
 
 .code strong {
@@ -131,7 +133,7 @@
 .show-hint {
   margin: 0;
   font-size: 0.85rem;
-  color: rgb(36 21 44 / 65%);
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
   text-align: center;
 }
 
@@ -141,13 +143,13 @@
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   font-weight: 800;
-  background: #1f8f4e;
-  color: #fff;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
 }
 
 .status[data-status='cancelled'],
 .status[data-status='used'] {
-  background: rgb(255 255 255 / 20%);
+  background: color-mix(in oklab, var(--color-neutral-0) 20%, transparent);
 }
 
 .ticket[data-status='cancelled'] .stub-qr,
@@ -165,7 +167,7 @@
 @media print {
   .ticket {
     box-shadow: none;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-neutral-300);
     animation: none;
   }
 }

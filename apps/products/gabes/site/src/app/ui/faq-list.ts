@@ -30,8 +30,8 @@ import { type FaqItem, type Lang, text } from '@ah/products/gabes/domain/site';
     }
     details {
       background: #fff;
-      border-radius: var(--radius-sm);
-      box-shadow: var(--shadow);
+      border-radius: var(--gs-radius-sm);
+      box-shadow: var(--gs-shadow);
     }
     summary {
       display: flex;

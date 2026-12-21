@@ -3,7 +3,11 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  --silhouette: color-mix(in oklab, var(--sky-0, #2b1d3a) 70%, #000);
+  --silhouette: color-mix(
+    in oklab,
+    var(--sky-0, var(--color-dusk-700)) 70%,
+    var(--color-neutral-950)
+  );
 }
 
 .sky {

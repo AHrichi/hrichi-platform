@@ -15,9 +15,9 @@
   margin: 0;
   padding: clamp(1.1rem, 3vw, 1.75rem);
   border: 0;
-  border-radius: var(--radius);
-  background: #fff;
-  box-shadow: var(--shadow);
+  border-radius: var(--gs-radius);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow);
   display: grid;
   gap: 1rem;
   min-inline-size: 0;
@@ -25,8 +25,8 @@
 
 .step.problem {
   box-shadow:
-    var(--shadow),
-    0 0 0 2px #c0392b;
+    var(--gs-shadow),
+    0 0 0 2px var(--color-red-700);
 }
 
 legend {
@@ -57,7 +57,7 @@ legend + * {
 
 .hint {
   margin: 0;
-  color: rgb(36 21 44 / 65%);
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 
 /* Who: big tappable cards with a drawing. */
@@ -72,8 +72,8 @@ legend + * {
   display: grid;
   gap: 0.4rem;
   padding: 0.5rem 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 2px solid rgb(36 21 44 / 10%);
+  border-radius: var(--gs-radius-sm);
+  border: 2px solid color-mix(in oklab, var(--ink) 10%, transparent);
   text-align: center;
   font-weight: 700;
   cursor: pointer;
@@ -89,7 +89,7 @@ legend + * {
 
 .kind.on {
   border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 8%, #fff);
+  background: color-mix(in oklab, var(--accent) 8%, var(--color-neutral-0));
 }
 
 .kind input {
@@ -124,8 +124,8 @@ legend + * {
   gap: 0.35rem;
   padding: 0.55rem 1rem;
   border-radius: 999px;
-  border: 1.5px solid rgb(36 21 44 / 18%);
-  background: #fff;
+  border: 1.5px solid color-mix(in oklab, var(--ink) 18%, transparent);
+  background: var(--color-neutral-0);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -170,7 +170,7 @@ legend + * {
   block-size: 2.75rem;
   border-radius: 50%;
   border: 0;
-  background: color-mix(in oklab, var(--accent) 12%, #fff);
+  background: color-mix(in oklab, var(--accent) 12%, var(--color-neutral-0));
   color: var(--accent);
   font-size: 1.4rem;
   font-weight: 800;
@@ -188,7 +188,7 @@ legend + * {
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 999px;
-  background: rgb(36 21 44 / 6%);
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
   inline-size: fit-content;
   max-inline-size: 100%;
 }
@@ -210,8 +210,8 @@ legend + * {
 }
 
 .seg.on {
-  background: #fff;
-  box-shadow: var(--shadow);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow);
   color: var(--accent);
 }
 
@@ -225,7 +225,7 @@ textarea.input {
 }
 
 .check.problem {
-  color: #c0392b;
+  color: var(--color-red-700);
 }
 
 .notice {
@@ -270,8 +270,8 @@ textarea.input {
   inline-size: 4rem;
   block-size: 4rem;
   border-radius: 50%;
-  background: #1f8f4e;
-  color: #fff;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
   font-size: 1.8rem;
 }
 
