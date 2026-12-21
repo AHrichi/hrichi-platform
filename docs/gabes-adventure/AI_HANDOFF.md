@@ -2,6 +2,12 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**Branch `fix/gabes-mobile-headers`** (PR open): phone headers.
+
+- Site: under 30rem the header shows the park's mark alone (name for screen readers), so the menu button no longer sits off a 375 px screen.
+- Team app: the bottom bar's columns are `minmax(0, 1fr)`; under 24rem the top bar drops its spacer and tightens, so the language list fits at 320 px. The Website page's two head buttons share one row; the season date rows stack on a phone.
+- Checked: no sideways scroll at 320–768 px in fr, ar and en, on 10 team-app pages and 5 site pages.
+
 **Branch `feat/gabes-website-guide`** (PR open): a site guide and tour steps for the Website page.
 
 - `website/website-guide.ts` (+ `i18n/website-guide.{en,fr,ar}.ts`): the Guide tab, 11 parts in the order of a first setup; each opens its tab and has "Show me" (`WizardService.startAt(stepId)`).
