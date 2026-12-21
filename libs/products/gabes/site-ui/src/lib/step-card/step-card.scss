@@ -1,0 +1,55 @@
+@use '../site';
+
+:host {
+  @include site.vars;
+
+  display: block;
+  min-inline-size: 0;
+}
+
+.step {
+  margin: 0;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 0;
+  border-radius: var(--_radius);
+  background: var(--color-neutral-0);
+  box-shadow: var(--_shadow);
+  min-inline-size: 0;
+}
+
+.step.problem {
+  box-shadow:
+    var(--_shadow),
+    0 0 0 2px var(--_danger);
+}
+
+legend {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  float: inline-start;
+  inline-size: 100%;
+  margin-block-end: 1rem;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  border-radius: 50%;
+  background: var(--_accent);
+  color: var(--_on-accent);
+  font-size: 0.95rem;
+}
+
+.body {
+  clear: both;
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}

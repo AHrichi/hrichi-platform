@@ -14,6 +14,7 @@ const config: StorybookConfig = {
     '../../../../libs/products/studylm/learn/src/**/*.stories.ts',
     '../../../../libs/products/system-design/ui/src/**/*.stories.ts',
     '../../../../libs/products/greenhouse/ui/src/**/*.stories.ts',
+    '../../../../libs/products/gabes/site-ui/src/**/*.stories.ts',
   ],
   addons: ['@storybook/addon-a11y', '@storybook/addon-docs'],
   framework: {

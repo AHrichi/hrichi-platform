@@ -24,7 +24,8 @@
     "../../../libs/three/angular/src/**/*.ts",
     "../../../libs/products/studylm/learn/src/**/*.ts",
     "../../../libs/products/system-design/ui/src/**/*.ts",
-    "../../../libs/products/greenhouse/ui/src/**/*.ts"
+    "../../../libs/products/greenhouse/ui/src/**/*.ts",
+    "../../../libs/products/gabes/site-ui/src/**/*.ts"
   ],
   "exclude": ["../../../libs/**/*.spec.ts", "../../../libs/**/test-setup.ts"]
 }

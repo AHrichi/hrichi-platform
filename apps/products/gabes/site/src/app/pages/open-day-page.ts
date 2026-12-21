@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GsNumberStepper } from '@ah/products/gabes/site-ui';
 import {
   breadcrumbJsonLd,
   canSignUp,
@@ -46,7 +47,7 @@ import {
  */
 @Component({
   selector: 'gs-open-day-page',
-  imports: [PageHead, Countdown, Icon, RouterLink],
+  imports: [PageHead, Countdown, Icon, RouterLink, GsNumberStepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './open-day-page.html',
   styleUrl: './open-day-page.scss',
@@ -158,15 +159,6 @@ export class OpenDayPage {
         jsonLd: [breadcrumbJsonLd(this.trail())],
       });
     });
-  }
-
-  protected bump(by: number): void {
-    this.people.set(Math.min(this.max(), Math.max(1, this.people() + by)));
-  }
-
-  protected typedPeople(v: string): void {
-    const n = Number.parseInt(v, 10);
-    this.people.set(Number.isNaN(n) ? 0 : n);
   }
 
   protected async send(): Promise<void> {

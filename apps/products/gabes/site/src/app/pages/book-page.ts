@@ -27,6 +27,12 @@ import {
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
 import { RouterLink } from '@angular/router';
+import {
+  GsChoiceGroup,
+  GsNumberStepper,
+  GsStepCard,
+  GsToggleChips,
+} from '@ah/products/gabes/site-ui';
 import { SITE_API, SiteError, type SiteErrorKind } from '../data/site-api';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
@@ -58,7 +64,16 @@ function addDays(day: string, n: number): string {
  */
 @Component({
   selector: 'gs-book-page',
-  imports: [PageHead, ActivityArt, Icon, RouterLink],
+  imports: [
+    PageHead,
+    ActivityArt,
+    Icon,
+    RouterLink,
+    GsStepCard,
+    GsNumberStepper,
+    GsChoiceGroup,
+    GsToggleChips,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-page.html',
   styleUrl: './book-page.scss',
@@ -88,6 +103,13 @@ export class BookPage {
   protected readonly day = signal('');
   protected readonly slot = signal<DaySlot>('any');
   protected readonly people = signal('2');
+  protected readonly peopleCount = computed(() => Number(this.people()) || 0);
+  protected readonly slotChoices = computed(() =>
+    this.slots.map((s) => ({ value: s, label: this.ui().book.slots[s] })),
+  );
+  protected readonly activityChoices = computed(() =>
+    this.activities().map((a) => ({ value: a.slug, label: this.t(a.name) })),
+  );
   protected readonly name = signal('');
   protected readonly phone = signal('');
   protected readonly note = signal('');
@@ -187,17 +209,6 @@ export class BookPage {
         jsonLd: [breadcrumbJsonLd(this.trail())],
       });
     });
-  }
-
-  protected toggleActivity(slug: string): void {
-    this.chosen.update((list) =>
-      list.includes(slug) ? list.filter((x) => x !== slug) : [...list, slug],
-    );
-  }
-
-  protected bump(by: number): void {
-    const n = Number(this.people()) || 0;
-    this.people.set(String(Math.min(MAX_PEOPLE, Math.max(1, n + by))));
   }
 
   protected async send(): Promise<void> {

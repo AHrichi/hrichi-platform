@@ -122,30 +122,9 @@
   color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 
-.stepper {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.5rem;
-  align-items: center;
+/* The number of people stays narrow, as on paper. */
+gs-number-stepper {
   max-inline-size: 16rem;
-}
-
-.stepper .input {
-  text-align: center;
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.round {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 50%;
-  border: 0;
-  background: color-mix(in oklab, var(--accent) 12%, var(--color-neutral-0));
-  color: var(--accent);
-  font-size: 1.4rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .notice {

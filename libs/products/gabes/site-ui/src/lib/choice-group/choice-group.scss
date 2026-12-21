@@ -1,0 +1,65 @@
+@use '../site';
+
+:host {
+  @include site.vars;
+
+  display: block;
+  min-inline-size: 0;
+}
+
+@include site.field;
+
+/* Even rows: as many segments as fit, never a lone one on a phone. */
+.segments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--_radius-sm);
+  background: color-mix(in oklab, var(--_ink) 6%, transparent);
+}
+
+/* Four on a phone: two rows of two. */
+@media (max-width: 34rem) {
+  .segments[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.seg {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: calc(var(--_radius-sm) - 0.25rem);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 160ms var(--_ease),
+    color 160ms var(--_ease);
+}
+
+.seg:hover:not(.on) {
+  background: color-mix(in oklab, var(--_ink) 5%, transparent);
+}
+
+.seg input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.seg.on {
+  background: var(--color-neutral-0);
+  box-shadow: var(--_shadow);
+  color: var(--_accent);
+}
+
+.seg:has(input:focus-visible) {
+  outline: 3px solid var(--_accent);
+  outline-offset: 1px;
+}

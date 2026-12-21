@@ -32,6 +32,9 @@ export interface UiCopy {
   };
   readonly common: {
     readonly more: string;
+    /** The − and + of a "how many people" stepper, for screen readers. */
+    readonly onePersonFewer: string;
+    readonly onePersonMore: string;
     readonly bookThis: string;
     readonly askQuote: string;
     readonly allActivities: string;
@@ -241,6 +244,8 @@ const FR: UiCopy = {
   },
   common: {
     more: 'Découvrir',
+    onePersonFewer: 'Une personne de moins',
+    onePersonMore: 'Une personne de plus',
     bookThis: 'Réserver cette activité',
     askQuote: 'Demander un devis',
     allActivities: 'Toutes les activités',
@@ -523,6 +528,8 @@ const EN: UiCopy = {
   },
   common: {
     more: 'Discover',
+    onePersonFewer: 'One person fewer',
+    onePersonMore: 'One more person',
     bookThis: 'Book this activity',
     askQuote: 'Ask for a quote',
     allActivities: 'All activities',
@@ -801,6 +808,8 @@ const AR: UiCopy = {
   },
   common: {
     more: 'اكتشف',
+    onePersonFewer: 'شخص أقل',
+    onePersonMore: 'شخص إضافي',
     bookThis: 'احجز هذا النشاط',
     askQuote: 'اطلب عرض سعر',
     allActivities: 'كل الأنشطة',
