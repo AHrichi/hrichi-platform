@@ -94,12 +94,13 @@ export class OpenDayPage {
       ? this.ui().openDay.special(dinars(o.priceMillimes))
       : this.ui().openDay.free;
   });
-  /** Under the title: what it is, else when (the card has the when). */
-  protected readonly lead = computed(() =>
-    this.state() === 'off'
-      ? this.ui().openDay.none
-      : this.t(this.od().body) || this.entry(),
-  );
+  /** Under the title: what it is, else the entry (the card has the when). */
+  protected readonly lead = computed(() => {
+    // No open day, or it is over: the card says so, once.
+    const st = this.state();
+    if (st === 'off' || st === 'past') return '';
+    return this.t(this.od().body) || this.entry();
+  });
   protected readonly title = computed(
     () => this.t(this.od().title) || this.ui().openDay.kicker,
   );
