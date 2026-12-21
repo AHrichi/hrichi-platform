@@ -85,8 +85,12 @@ jobs:
       - name: End-to-end tests against production builds
         # The Storybook suite runs in its own job, in the Playwright image.
         run: pnpm nx affected -t e2e --exclude=design-system-e2e
+      # One app at a time: each run starts its own server and Chrome, and
+      # devtools throttling slows the CPU by a fixed factor, so two runs
+      # beside it inflate its blocking time. Three in parallel failed the
+      # shell (TBT 470-800 ms on unchanged pages) on 2026-12-21.
       - name: Lighthouse budgets (performance, a11y 100, SEO 100)
-        run: pnpm nx affected -t lighthouse
+        run: pnpm nx affected -t lighthouse --parallel=1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
