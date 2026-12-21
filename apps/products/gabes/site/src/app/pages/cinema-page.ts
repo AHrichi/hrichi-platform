@@ -19,6 +19,7 @@ import {
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
 import { PageMetaService } from '../seo/page-meta';
+import { TrailerPlayer } from '../ui/trailer-player';
 import { PageHead } from '../ui/page-head';
 import {
   describe,
@@ -31,7 +32,7 @@ import {
 /** The open-air cinema: the coming nights and the places to sit. */
 @Component({
   selector: 'gs-cinema-page',
-  imports: [RouterLink, PageHead],
+  imports: [RouterLink, PageHead, TrailerPlayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cinema-page.scss',
   template: `
@@ -76,6 +77,15 @@ import {
                   <p class="syn">{{ syn }}</p>
                 }
                 <div class="act">
+                  @if (n.s.trailer; as tr) {
+                    <gs-trailer-player
+                      [trailer]="tr"
+                      [lang]="lang()"
+                      [label]="ui().cinema.trailer"
+                      [title]="ui().cinema.trailerOf(n.s.title)"
+                      [closeLabel]="ui().cinema.closeTrailer"
+                    />
+                  }
                   @if (!n.s.bookable) {
                     <span class="chip">{{ ui().cinema.notOpen }}</span>
                   } @else if (n.s.capacityLeft <= 0) {

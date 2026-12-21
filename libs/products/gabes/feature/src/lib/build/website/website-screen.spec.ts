@@ -277,6 +277,69 @@ describe('RequestsScreen', () => {
   });
 });
 
+describe('chair tickets', () => {
+  afterEach(() => localStorage.clear());
+
+  it('prints a ticket with a QR code for each free chair, and holds them', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const { harness, root } = await open('requests');
+    tab(root, 'Cinema tickets').click();
+    await until(harness);
+    button(root, 'Print chair tickets').click();
+    await until(harness, () => root.querySelector('.seat') !== null);
+    // The demo night has B4, B5 and D6 booked: 47 of the 50 chairs free.
+    expect(root.textContent).toContain('47 of 50 chairs free');
+    const taken = root.querySelectorAll<HTMLButtonElement>('.seat.taken');
+    expect(taken).toHaveLength(3);
+    expect(taken[0]?.disabled).toBe(true);
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Row A"]')!.click();
+    await until(harness);
+    button(root, 'Print 10 tickets').click();
+    await until(harness, () => root.querySelector('.sheet .ticket') !== null);
+    const tickets = root.querySelectorAll('.sheet .ticket');
+    expect(tickets).toHaveLength(10);
+    expect(tickets[0]?.querySelector('.chair')?.textContent).toBe('A1');
+    expect(tickets[0]?.querySelector('svg.qr path')?.getAttribute('d')).toMatch(
+      /^M\d/,
+    );
+    expect(print).toHaveBeenCalled();
+
+    const held = (await site.bookings()).filter((b) => b.source === 'printed');
+    expect(held).toHaveLength(10);
+    expect(held.every((b) => b.phone === null && b.seats.length === 1)).toBe(
+      true,
+    );
+    print.mockRestore();
+  });
+});
+
+describe('trailers', () => {
+  afterEach(() => localStorage.clear());
+
+  it('takes a YouTube link for a night and saves it', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
+    const box = root.querySelector<HTMLInputElement>(
+      'ga-trailer-field input[type="url"]',
+    )!;
+    box.value = 'not a link';
+    box.dispatchEvent(new Event('input'));
+    await until(harness);
+    expect(root.textContent).toContain('This isn’t a YouTube video link.');
+    box.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    box.dispatchEvent(new Event('input'));
+    await until(harness);
+    expect(root.textContent).toContain('File storage:');
+    button(root, 'Save this night').click();
+    await until(harness);
+    const [first] = await site.screenings();
+    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
+    expect(first?.trailerVideoUrl).toBeNull();
+  });
+});
+
 describe('the website pages’ words', () => {
   /** Every key path of a copy, functions counted as leaves. */
   function keys(o: object, at = ''): string[] {

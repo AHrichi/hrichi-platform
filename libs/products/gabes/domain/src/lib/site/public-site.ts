@@ -1,3 +1,4 @@
+import { trailerOf } from './trailers-tickets';
 import type { OpeningException, OpeningPeriod, Price } from '../park-info';
 import type { PublicScreening } from './cinema';
 import { DEFAULT_SITE_CONTENT } from './default-content';
@@ -79,6 +80,7 @@ export function readPublicSite(raw: unknown): PublicSite {
         startsAt: s(x['startsAt']),
         synopsis: loc(x['synopsis']),
         posterUrl: typeof x['posterUrl'] === 'string' ? x['posterUrl'] : null,
+        trailer: trailerOf(x['trailerYoutube'], x['trailerVideoUrl']),
         seating: x['seating'] ? readPlan(x['seating'], { zones: [] }) : null,
         capacityLeft:
           typeof x['capacityLeft'] === 'number' ? x['capacityLeft'] : 0,

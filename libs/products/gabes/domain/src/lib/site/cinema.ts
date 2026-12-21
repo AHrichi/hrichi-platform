@@ -1,3 +1,4 @@
+import type { ScreeningTrailer } from './trailers-tickets';
 import type { Localized } from '../models';
 
 /**
@@ -237,6 +238,7 @@ export interface PublicScreening {
   readonly startsAt: string;
   readonly synopsis: Localized | null;
   readonly posterUrl: string | null;
+  readonly trailer: ScreeningTrailer | null;
   /** Null: the site's default plan. */
   readonly seating: SeatingPlan | null;
   /** People who may still come (the venue's capacity minus bookings). */

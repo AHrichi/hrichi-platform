@@ -1,0 +1,238 @@
+// Chair tickets printed at the park (ADR-0041, 2026-12-22).
+
+:host {
+  display: block;
+}
+
+.chairs {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.bar h2,
+.bar p,
+.pick p,
+.done p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.problem,
+.warn {
+  color: var(--color-danger-default);
+}
+
+.pick,
+.done {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.count {
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.legend li {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dot {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.dot.taken {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.dot.chosen {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+}
+
+.zone-block h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-300);
+}
+
+// The chairs as they stand: rows of blocks, the aisle between.
+.grid {
+  display: grid;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.block {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.row-label,
+.seat {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.row-label {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.seat.on {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+}
+
+// Taken: crossed out and faded, so it reads at a glance in both themes.
+.seat.taken {
+  border-style: dashed;
+  border-color: var(--color-border-default);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.row-label:focus-visible,
+.seat:focus-visible {
+  outline: 2px solid var(--color-accent-default);
+  outline-offset: 2px;
+}
+
+.go {
+  position: sticky;
+  inset-block-end: var(--space-3);
+}
+
+// The sheet: three tickets across an A4 page, cut along the dashes. Dark
+// on white whatever the app's theme, as scanners and paper want.
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-neutral-0);
+  color: var(--color-neutral-950);
+}
+
+.ticket {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  text-align: center;
+  break-inside: avoid;
+}
+
+.ticket p {
+  margin: 0;
+}
+
+.brand {
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.film {
+  font-weight: var(--font-weight-bold);
+}
+
+.when,
+.small {
+  font-size: var(--font-size-100);
+}
+
+.chair-box {
+  display: grid;
+  justify-items: center;
+  margin-block: var(--space-1);
+}
+
+.chair-word,
+.zone {
+  font-size: var(--font-size-100);
+  text-transform: uppercase;
+}
+
+.chair {
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.qr {
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+}
+
+.code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.2em;
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  .sheet {
+    grid-template-columns: repeat(3, 1fr);
+    border: 0;
+  }
+
+  .ticket {
+    border-color: var(--color-neutral-950);
+  }
+}

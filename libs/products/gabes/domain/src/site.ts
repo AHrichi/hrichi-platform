@@ -8,6 +8,7 @@ export * from './lib/site/site-content';
 export * from './lib/site/default-content';
 export * from './lib/site/site-seo';
 export * from './lib/site/public-site';
+export * from './lib/site/trailers-tickets';
 export type { Lang, Localized } from './lib/models';
 export type {
   OpeningException,
