@@ -114,7 +114,34 @@ async function scenario(fn: (s: Session) => Promise<void>): Promise<void> {
 const SHOW = 'f8000000-0000-4000-8000-000000000001';
 const DRAFT_SHOW = 'f8000000-0000-4000-8000-000000000002';
 
-const content = JSON.stringify(DEFAULT_SITE_CONTENT);
+/**
+ * A plan with two kinds of zone: deckchairs in two blocks of six per row
+ * (seats 1 to 12), and daybeds for two in one block of six.
+ */
+const TEST_PLAN = {
+  zones: [
+    {
+      ...DEFAULT_SITE_CONTENT.cinema.zones[0],
+      id: 'deck',
+      kind: 'deckchair',
+      rows: 4,
+      blocks: [6, 6],
+      aisle: 1,
+      seatsPer: 1,
+    },
+    {
+      ...DEFAULT_SITE_CONTENT.cinema.zones[0],
+      id: 'vip',
+      kind: 'daybed',
+      rows: 1,
+      blocks: [6],
+      aisle: 1,
+      seatsPer: 2,
+    },
+  ],
+};
+
+const content = JSON.stringify({ ...DEFAULT_SITE_CONTENT, cinema: TEST_PLAN });
 
 /** A published, licensed screening tomorrow (capacity 10) and an unpublished one. */
 async function screenings(s: Session) {
@@ -245,7 +272,9 @@ describe('booking movie seats', () => {
       await screenings(s);
       for (const seats of [
         ['deck:A01'],
+        ['deck:A13'],
         ['deck:Z1'],
+        ['deck:E1'],
         ['vip:A7'],
         ['nope:A1'],
         ['deck:A1', 'deck:A1'],
@@ -253,6 +282,36 @@ describe('booking movie seats', () => {
       ]) {
         expect(await s.error(...book(seats))).toMatch(/bad-seats/);
       }
+    });
+  });
+
+  it('numbers seats across the blocks of a row', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      // The right block's last seat: 6 + 6.
+      await s.rows(...book(['deck:A12', 'deck:D7']));
+    });
+  });
+
+  it('still reads a plan saved before blocks, with perRow', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await s.as(null);
+      await db.exec('reset role');
+      await db.query(
+        `update public.screening set seating = $2::jsonb where id = $1`,
+        [
+          SHOW,
+          JSON.stringify({
+            zones: [{ id: 'old', rows: 1, perRow: 3, seatsPer: 1 }],
+          }),
+        ],
+      );
+      await s.as(null);
+      await s.rows(...book(['old:A3']));
+      expect(await s.error(...book(['old:A4'], '+21611111111'))).toMatch(
+        /bad-seats/,
+      );
     });
   });
 

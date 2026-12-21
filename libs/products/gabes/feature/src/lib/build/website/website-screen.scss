@@ -542,3 +542,80 @@ input[type='color'] {
     transform: none;
   }
 }
+
+/* A cinema zone's layout: blocks, the aisle and a preview from above. */
+.layout {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+
+  legend {
+    padding-inline: 0.35rem;
+    font-weight: 700;
+  }
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.layout-grid .label {
+  font-weight: var(--font-weight-medium);
+}
+
+.aisle-field {
+  grid-column: 1 / -1;
+}
+
+.seat-preview {
+  --pv: clamp(9px, 2.4vw, 15px);
+  /* The seats as they stand, the same in every language. */
+  direction: ltr;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--pv) * 0.35);
+  padding: 0.85rem 0.5rem 1rem;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--color-bg-canvas);
+}
+
+.pv-screen {
+  inline-size: min(80%, 22rem);
+  block-size: 5px;
+  margin-block-end: calc(var(--pv) * 0.8);
+  border-radius: 3px;
+  background: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.pv-row {
+  display: flex;
+  gap: calc(var(--pv) * 0.35);
+
+  i {
+    flex: none;
+    inline-size: var(--pv);
+    block-size: var(--pv);
+    border-radius: 4px 4px 2px 2px;
+    background: var(--c);
+  }
+
+  b {
+    flex: none;
+    inline-size: calc(var(--pv) * var(--aisle, 1));
+    transition: inline-size 160ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-row b {
+    transition: none;
+  }
+}

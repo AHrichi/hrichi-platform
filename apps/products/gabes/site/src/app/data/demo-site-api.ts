@@ -77,7 +77,13 @@ export class DemoSiteApi implements SiteApi {
 
   async takenSeats(screeningId: string): Promise<string[]> {
     // A few taken already, so the plan looks like a real night.
-    const seeded = ['deck:B4', 'deck:B5', 'deck:C7', 'front:A3', 'vip:A2'];
+    const seeded = [
+      'chairs:B4',
+      'chairs:B5',
+      'chairs:C7',
+      'chairs:A3',
+      'chairs:E9',
+    ];
     return [...seeded, ...this.bookings(screeningId).flatMap((b) => b.seats)];
   }
 

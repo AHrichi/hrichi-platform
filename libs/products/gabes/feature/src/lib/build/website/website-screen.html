@@ -1155,37 +1155,6 @@
                 <small class="hint">{{ z.priceHint }}</small>
               </div>
               <div class="field">
-                <label [for]="'z-rows-' + i">{{ z.rows }}</label>
-                <input
-                  [id]="'z-rows-' + i"
-                  type="number"
-                  min="1"
-                  max="12"
-                  inputmode="numeric"
-                  [value]="zone.rows"
-                  (change)="
-                    setAt('cinema.zones.' + i + '.rows', numberOf($event) ?? 1)
-                  "
-                />
-              </div>
-              <div class="field">
-                <label [for]="'z-per-' + i">{{ z.perRow }}</label>
-                <input
-                  [id]="'z-per-' + i"
-                  type="number"
-                  min="1"
-                  max="24"
-                  inputmode="numeric"
-                  [value]="zone.perRow"
-                  (change)="
-                    setAt(
-                      'cinema.zones.' + i + '.perRow',
-                      numberOf($event) ?? 1
-                    )
-                  "
-                />
-              </div>
-              <div class="field">
                 <label [for]="'z-sp-' + i">{{ z.seatsPer }}</label>
                 <input
                   [id]="'z-sp-' + i"
@@ -1214,6 +1183,101 @@
                 />
               </div>
             </div>
+            <!-- The rows as the seats stand: blocks, an aisle between. -->
+            <fieldset class="layout">
+              <legend>{{ z.layout }}</legend>
+              <div class="layout-grid">
+                <div class="field">
+                  <label [for]="'z-rows-' + i">{{ z.rows }}</label>
+                  <ah-stepper
+                    [inputId]="'z-rows-' + i"
+                    [min]="1"
+                    [max]="limits.rows"
+                    [value]="zone.rows"
+                    (valueChange)="setAt('cinema.zones.' + i + '.rows', $event)"
+                  />
+                </div>
+                <div class="field">
+                  <!-- Seen by the eye; the control names itself for readers. -->
+                  <span class="label" aria-hidden="true">{{
+                    z.blockCount
+                  }}</span>
+                  <ah-segmented-control
+                    [label]="z.blockCount"
+                    [options]="blockCountOptions"
+                    [value]="zone.blocks.length + ''"
+                    (valueChange)="setBlockCount(i, $event)"
+                  />
+                  <small class="hint">{{ z.blockCountHint }}</small>
+                </div>
+                @for (seats of zone.blocks; track $index; let b = $index) {
+                  <div class="field">
+                    <label [for]="'z-b-' + i + '-' + b">{{
+                      z.blockSeats(b + 1, zone.blocks.length)
+                    }}</label>
+                    <ah-stepper
+                      [inputId]="'z-b-' + i + '-' + b"
+                      [min]="1"
+                      [max]="blockMax(zone.blocks, b)"
+                      [value]="seats"
+                      (valueChange)="
+                        setAt('cinema.zones.' + i + '.blocks.' + b, $event)
+                      "
+                    />
+                  </div>
+                }
+                @if (zone.blocks.length > 1) {
+                  <ah-number-field
+                    class="aisle-field"
+                    [label]="z.aisle"
+                    [unit]="z.aisleUnit"
+                    [hint]="z.aisleHint"
+                    [slider]="true"
+                    [min]="0"
+                    [max]="limits.aisle"
+                    [step]="0.5"
+                    [value]="zone.aisle"
+                    (valueChange)="
+                      setAt('cinema.zones.' + i + '.aisle', $event ?? 0)
+                    "
+                  />
+                }
+              </div>
+              <p class="now" aria-live="polite">
+                {{
+                  z.layoutSum(
+                    zone.rows + '',
+                    zone.blocks.join(' + '),
+                    zone.rows * perRowOf(zone) + ''
+                  )
+                }}
+              </p>
+              <div
+                class="seat-preview"
+                aria-hidden="true"
+                [style.--aisle]="zone.aisle"
+                [style.--c]="zone.color"
+              >
+                <span class="pv-screen"></span>
+                @for (r of range(zone.rows); track r) {
+                  <span class="pv-row">
+                    @for (
+                      seats of zone.blocks;
+                      track $index;
+                      let lastBlock = $last
+                    ) {
+                      @for (s of range(seats); track s) {
+                        <i></i>
+                      }
+                      @if (!lastBlock) {
+                        <b></b>
+                      }
+                    }
+                  </span>
+                }
+              </div>
+              <small class="hint">{{ z.facing }}</small>
+            </fieldset>
             <ga-loc-field
               [label]="z.name"
               [value]="zone.name"

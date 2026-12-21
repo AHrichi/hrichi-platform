@@ -239,7 +239,24 @@ export const WEBSITE_FR: WebsiteCopy = {
     price: 'Prix par place (DT)',
     priceHint: 'Vide : payé à l’entrée.',
     rows: 'Rangées',
-    perRow: 'Places par rangée',
+    layout: 'Disposition des places',
+    blockCount: 'Blocs dans chaque rangée',
+    blockCountHint: 'Deux blocs : une allée au milieu.',
+    blockSeats: (b, n) =>
+      n === 1
+        ? 'Places par rangée'
+        : n === 2
+          ? b === 1
+            ? 'Bloc de gauche : places par rangée'
+            : 'Bloc de droite : places par rangée'
+          : `Bloc ${b} : places par rangée`,
+    aisle: 'Largeur de l’allée entre les blocs',
+    aisleUnit: 'places',
+    aisleHint: 'Dessinée aussi large sur le plan des visiteurs.',
+    layoutSum: (rows, blocks, seats) =>
+      `${rows} rangées × (${blocks}) = ${seats} places`,
+    facing:
+      'Vu de derrière, face à l’écran. Les places sont numérotées de gauche à droite sur toute la rangée.',
     seatsPer: 'Personnes par place',
     color: 'Couleur',
     capacity: (seats, people) => `${seats} places, ${people} personnes`,

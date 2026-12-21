@@ -141,6 +141,38 @@ describe('WebsiteScreen', () => {
     expect(after.at(-1)?.slug).toBe('tir-a-l-arc-geant');
   });
 
+  it('lays out the cinema: 50 chairs in two blocks, an aisle between', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(harness);
+    expect(root.textContent).toContain('50 seats, 50 people');
+    if (!root.querySelector('.layout')) {
+      button(root, 'Zone 1 · Chairs').click();
+      await until(harness, () => root.querySelector('.layout') !== null);
+    }
+    const layout = root.querySelector('.layout') as HTMLElement;
+    expect(layout.textContent).toContain('5 rows × (5 + 5) = 50 seats');
+    expect(layout.textContent).toContain('Left block: seats per row');
+    // Three blocks: the new one copies the last.
+    const three = [
+      ...layout.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    ].find((b) => b.textContent?.trim() === '3') as HTMLButtonElement;
+    three.click();
+    await until(harness);
+    expect(layout.textContent).toContain('5 rows × (5 + 5 + 5) = 75 seats');
+    expect(layout.querySelectorAll('.pv-row i').length).toBe(75);
+    expect(layout.querySelectorAll('.pv-row b').length).toBe(5 * 2);
+
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const zone = (await site.edition()).draft.cinema.zones[0];
+    expect(zone?.blocks).toEqual([5, 5, 5]);
+    expect(zone?.aisle).toBe(1.5);
+  });
+
   it('puts a movie night on the website', async () => {
     const { harness, root } = await open('website');
     tab(root, 'Cinema').click();

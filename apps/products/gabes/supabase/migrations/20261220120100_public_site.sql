@@ -260,6 +260,9 @@ $$;
 
 -- The zone a seat is in, or null if the plan has no such seat. One
 -- spelling only ("deck:A1", never "deck:A01"), as the site writes them.
+-- Seats are numbered across the whole row, all blocks together: a zone
+-- with `blocks` [5, 5] has seats 1 to 10 in each row (`perRow` is the
+-- plan before blocks).
 create function private.seat_zone(plan jsonb, seat text)
 returns jsonb
 language plpgsql
@@ -271,6 +274,7 @@ declare
   zone jsonb;
   row_index integer;
   n integer;
+  per_row integer;
 begin
   m := regexp_match(seat, '^([a-z][a-z0-9-]{0,15}):([A-HJKLM])([1-9][0-9]?)$');
   if m is null then
@@ -283,7 +287,14 @@ begin
   end if;
   row_index := strpos('ABCDEFGHJKLM', m[2]) - 1;
   n := m[3]::integer;
-  if row_index >= (zone ->> 'rows')::integer or n > (zone ->> 'perRow')::integer then
+  if jsonb_typeof(zone -> 'blocks') = 'array' then
+    select sum((b #>> '{}')::integer) into per_row
+    from jsonb_array_elements(zone -> 'blocks') b;
+  else
+    per_row := (zone ->> 'perRow')::integer;
+  end if;
+  if per_row is null or row_index >= (zone ->> 'rows')::integer
+    or n > per_row then
     return null;
   end if;
   return zone;

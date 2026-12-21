@@ -28,8 +28,14 @@ import {
   MAX_OFFERS,
   MAX_SEASON_WINDOWS,
   MAX_WHY,
+  MAX_AISLE,
+  MAX_BLOCKS,
+  MAX_PER_ROW,
+  MAX_ROWS,
   MAX_ZONES,
+  perRowOf,
   planCapacity,
+  planSeats,
   planProblems,
   SEASON_IDS,
   type SeasonId,
@@ -50,7 +56,9 @@ import type {
 import {
   AhButton,
   AhFoldSection,
+  AhNumberField,
   AhSegmentedControl,
+  AhStepper,
   AhSwitch,
   AhTabs,
   type AhTabItem,
@@ -165,7 +173,9 @@ function dinarsOf(millimes: number | null): string {
   imports: [
     AhButton,
     AhFoldSection,
+    AhNumberField,
     AhSegmentedControl,
+    AhStepper,
     AhSwitch,
     AhTabs,
     ImageField,
@@ -194,6 +204,9 @@ export class WebsiteScreen {
     why: MAX_WHY,
     windows: MAX_SEASON_WINDOWS,
     zones: MAX_ZONES,
+    rows: MAX_ROWS,
+    perRow: MAX_PER_ROW,
+    aisle: MAX_AISLE,
   };
 
   protected readonly tab = signal<Tab>('theme');
@@ -285,8 +298,7 @@ export class WebsiteScreen {
 
   protected readonly capacity = computed(() => {
     const plan = this.content().cinema;
-    const seats = plan.zones.reduce((n, z) => n + z.rows * z.perRow, 0);
-    return { seats, people: planCapacity(plan) };
+    return { seats: planSeats(plan), people: planCapacity(plan) };
   });
 
   /** Next year's dates are worth suggesting from October. */
@@ -521,11 +533,41 @@ export class WebsiteScreen {
         kind: 'chair',
         priceMillimes: null,
         rows: 3,
-        perRow: 8,
+        blocks: [4, 4],
+        aisle: 1,
         seatsPer: 1,
         color: '#4b7bd8',
       });
     });
+  }
+
+  protected readonly blockCountOptions = Array.from(
+    { length: MAX_BLOCKS },
+    (_, k) => ({ value: String(k + 1), label: String(k + 1) }),
+  );
+  protected readonly perRowOf = perRowOf;
+
+  /** 0, 1, … n − 1, for drawing a zone's preview. */
+  protected range(n: number): number[] {
+    return Array.from({ length: Math.max(0, Math.floor(n)) }, (_, k) => k);
+  }
+
+  /** More or fewer blocks in a row; a new block copies the last one. */
+  protected setBlockCount(i: number, value: string): void {
+    const n = Math.min(MAX_BLOCKS, Math.max(1, Number(value) || 1));
+    this.edit((d) => {
+      const zone = d.cinema.zones[i];
+      if (!zone) return;
+      const blocks = zone.blocks.slice(0, n);
+      while (blocks.length < n) blocks.push(blocks.at(-1) ?? 5);
+      zone.blocks = blocks;
+    });
+  }
+
+  /** The most a block can hold, so the row stays within the limit. */
+  protected blockMax(blocks: readonly number[], b: number): number {
+    const others = blocks.reduce((s, n, k) => (k === b ? s : s + n), 0);
+    return Math.max(1, MAX_PER_ROW - others);
   }
 
   protected setPrice(i: number, event: Event): void {

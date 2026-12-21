@@ -73,7 +73,8 @@
                   class="tile"
                   [attr.data-kind]="z.zone.kind"
                   [style.--zone]="z.zone.color"
-                  [style.--cols]="z.zone.perRow"
+                  [style.--cols]="z.cols"
+                  [style.--aisle]="z.zone.aisle"
                   [style.--rows]="z.zone.rows"
                   [style.--i]="i"
                   [class.focus]="zoneId() === z.zone.id"
@@ -82,12 +83,23 @@
                 >
                   <span class="dots" aria-hidden="true">
                     @for (row of z.rows; track row.letter) {
-                      @for (seat of row.seats; track seat.id) {
-                        <i
-                          [class.t]="seat.taken"
-                          [class.c]="isChosen(seat.id)"
-                        ></i>
-                      }
+                      <span class="dot-row">
+                        @for (
+                          block of row.blocks;
+                          track $index;
+                          let lastBlock = $last
+                        ) {
+                          @for (seat of block; track seat.id) {
+                            <i
+                              [class.t]="seat.taken"
+                              [class.c]="isChosen(seat.id)"
+                            ></i>
+                          }
+                          @if (!lastBlock) {
+                            <b class="aisle"></b>
+                          }
+                        }
+                      </span>
                     }
                   </span>
                   <span class="tile-label">
@@ -120,24 +132,26 @@
               >
                 <gs-icon name="back" /> {{ ui().cinema.backToMap }}
               </button>
-              <div
-                class="zone-switch"
-                role="group"
-                [attr.aria-label]="ui().cinema.pickZone"
-              >
-                @for (o of zones(); track o.zone.id) {
-                  <button
-                    type="button"
-                    class="zchip"
-                    [style.--zone]="o.zone.color"
-                    [attr.aria-pressed]="o.zone.id === z.zone.id"
-                    [disabled]="o.free === 0"
-                    (click)="openZone(o.zone.id)"
-                  >
-                    {{ t(o.zone.name) }}
-                  </button>
-                }
-              </div>
+              @if (zones().length > 1) {
+                <div
+                  class="zone-switch"
+                  role="group"
+                  [attr.aria-label]="ui().cinema.pickZone"
+                >
+                  @for (o of zones(); track o.zone.id) {
+                    <button
+                      type="button"
+                      class="zchip"
+                      [style.--zone]="o.zone.color"
+                      [attr.aria-pressed]="o.zone.id === z.zone.id"
+                      [disabled]="o.free === 0"
+                      (click)="openZone(o.zone.id)"
+                    >
+                      {{ t(o.zone.name) }}
+                    </button>
+                  }
+                </div>
+              }
             </div>
             <div class="zone-intro">
               <h2>{{ t(z.zone.name) }}</h2>
@@ -167,7 +181,8 @@
                 role="group"
                 [attr.aria-label]="t(z.zone.name)"
                 [attr.aria-busy]="loadingSeats()"
-                [style.--cols]="z.zone.perRow"
+                [style.--cols]="z.cols"
+                [style.--aisle]="z.zone.aisle"
                 (keydown)="onGridKey($event)"
               >
                 @for (row of z.rows; track row.letter; let r = $index) {
@@ -175,22 +190,31 @@
                     <span class="row-letter" aria-hidden="true">{{
                       row.letter
                     }}</span>
-                    @for (seat of row.seats; track seat.id; let n = $index) {
-                      <button
-                        type="button"
-                        class="seat"
-                        [attr.data-seat]="seat.id"
-                        [class.taken]="seat.taken"
-                        [class.chosen]="isChosen(seat.id)"
-                        [attr.aria-pressed]="isChosen(seat.id)"
-                        [attr.aria-disabled]="seat.taken"
-                        [attr.aria-label]="seatLabel(seat.id, seat.taken)"
-                        [attr.tabindex]="focusSeat() === seat.id ? 0 : -1"
-                        [style.--d]="(r * 3 + n) * 12 + 'ms'"
-                        (click)="toggle(seat.id)"
-                      >
-                        <span aria-hidden="true">{{ n + 1 }}</span>
-                      </button>
+                    @for (
+                      block of row.blocks;
+                      track $index;
+                      let lastBlock = $last
+                    ) {
+                      @for (seat of block; track seat.id) {
+                        <button
+                          type="button"
+                          class="seat"
+                          [attr.data-seat]="seat.id"
+                          [class.taken]="seat.taken"
+                          [class.chosen]="isChosen(seat.id)"
+                          [attr.aria-pressed]="isChosen(seat.id)"
+                          [attr.aria-disabled]="seat.taken"
+                          [attr.aria-label]="seatLabel(seat.id, seat.taken)"
+                          [attr.tabindex]="focusSeat() === seat.id ? 0 : -1"
+                          [style.--d]="(r * 3 + seat.n) * 12 + 'ms'"
+                          (click)="toggle(seat.id)"
+                        >
+                          <span aria-hidden="true">{{ seat.n + 1 }}</span>
+                        </button>
+                      }
+                      @if (!lastBlock) {
+                        <span class="aisle" aria-hidden="true"></span>
+                      }
                     }
                   </div>
                 }

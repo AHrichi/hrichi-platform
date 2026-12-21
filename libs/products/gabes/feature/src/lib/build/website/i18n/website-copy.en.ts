@@ -192,7 +192,16 @@ export interface WebsiteCopy {
     readonly price: string;
     readonly priceHint: string;
     readonly rows: string;
-    readonly perRow: string;
+    readonly layout: string;
+    readonly blockCount: string;
+    readonly blockCountHint: string;
+    /** Block `b` of `n`: "Left block" when there are two. */
+    readonly blockSeats: (b: number, n: number) => string;
+    readonly aisle: string;
+    readonly aisleUnit: string;
+    readonly aisleHint: string;
+    readonly layoutSum: (rows: string, blocks: string, seats: string) => string;
+    readonly facing: string;
     readonly seatsPer: string;
     readonly color: string;
     readonly capacity: (seats: string, people: string) => string;
@@ -483,7 +492,24 @@ export const WEBSITE_EN: WebsiteCopy = {
     price: 'Price per seat (DT)',
     priceHint: 'Empty: paid at the gate.',
     rows: 'Rows',
-    perRow: 'Seats per row',
+    layout: 'How the seats stand',
+    blockCount: 'Blocks in each row',
+    blockCountHint: 'Two blocks: an aisle down the middle.',
+    blockSeats: (b, n) =>
+      n === 1
+        ? 'Seats per row'
+        : n === 2
+          ? b === 1
+            ? 'Left block: seats per row'
+            : 'Right block: seats per row'
+          : `Block ${b}: seats per row`,
+    aisle: 'Aisle width between blocks',
+    aisleUnit: 'seats',
+    aisleHint: 'Drawn this wide on the plan visitors see.',
+    layoutSum: (rows, blocks, seats) =>
+      `${rows} rows × (${blocks}) = ${seats} seats`,
+    facing:
+      'Seen from the back, facing the screen. Seats are numbered left to right across the row.',
     seatsPer: 'People per seat',
     color: 'Colour',
     capacity: (seats, people) => `${seats} seats, ${people} people`,

@@ -669,7 +669,11 @@ export function readPlan(raw: unknown, base: SeatingPlan): SeatingPlan {
     priceMillimes:
       typeof z['priceMillimes'] === 'number' ? z['priceMillimes'] : null,
     rows: typeof z['rows'] === 'number' ? z['rows'] : 1,
-    perRow: typeof z['perRow'] === 'number' ? z['perRow'] : 1,
+    // `perRow` is the plan before blocks: one block of that many.
+    blocks: Array.isArray(z['blocks'])
+      ? z['blocks'].map((n) => (typeof n === 'number' ? n : 0))
+      : [typeof z['perRow'] === 'number' ? z['perRow'] : 1],
+    aisle: typeof z['aisle'] === 'number' ? z['aisle'] : 1,
     seatsPer: typeof z['seatsPer'] === 'number' ? z['seatsPer'] : 1,
     color: str(z['color'], '#b4460f'),
   }));

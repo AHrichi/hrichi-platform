@@ -7,6 +7,11 @@ import type { Localized } from '../models';
  *
  * A seat is one bookable place: a deckchair, a bean bag, or a daybed for
  * two (`seatsPer` 2). Seat ids are `zone:row+number`, `vip:A3`.
+ *
+ * A row can be cut into blocks with an aisle between them, as the seats
+ * stand on the ground: `blocks: [5, 5]` is five seats, the aisle, five
+ * more. Seats are numbered across the whole row, left to right facing the
+ * screen (1–5, then 6–10), so a seat's id doesn't depend on the aisle.
  */
 export type ZoneKind = 'beanbag' | 'deckchair' | 'daybed' | 'chair';
 
@@ -27,7 +32,10 @@ export interface CinemaZone {
   /** Per seat; null: "price at the gate" (the owner hasn't set one). */
   readonly priceMillimes: number | null;
   readonly rows: number;
-  readonly perRow: number;
+  /** Seats per row in each block, left to right facing the screen. */
+  readonly blocks: readonly number[];
+  /** The aisle between two blocks, in seat widths (0 to 4). */
+  readonly aisle: number;
   /** People per seat: 2 on a daybed. */
   readonly seatsPer: number;
   /** The zone's colour on the plan. */
@@ -40,7 +48,10 @@ export interface SeatingPlan {
 
 export const MAX_ZONES = 6;
 export const MAX_ROWS = 12;
+/** Seats in one whole row, all blocks together. */
 export const MAX_PER_ROW = 24;
+export const MAX_BLOCKS = 4;
+export const MAX_AISLE = 4;
 /** Seats one booking may take: a family or a group of friends. */
 export const MAX_SEATS_PER_BOOKING = 8;
 
@@ -54,6 +65,28 @@ export function seatId(zoneId: string, row: number, n: number): string {
   return `${zoneId}:${rowLetter(row)}${n + 1}`;
 }
 
+/** Seats in one row of the zone, all blocks together. */
+export function perRowOf(zone: Pick<CinemaZone, 'blocks'>): number {
+  return zone.blocks.reduce((s, n) => s + n, 0);
+}
+
+/**
+ * A row's seats cut into the zone's blocks: `[[1..5], [6..10]]` for
+ * `blocks: [5, 5]`.
+ */
+export function splitRow<T>(
+  zone: Pick<CinemaZone, 'blocks'>,
+  seats: readonly T[],
+): T[][] {
+  const out: T[][] = [];
+  let at = 0;
+  for (const n of zone.blocks) {
+    out.push(seats.slice(at, at + n));
+    at += n;
+  }
+  return out;
+}
+
 export interface SeatRef {
   readonly id: string;
   readonly zone: CinemaZone;
@@ -65,7 +98,7 @@ export interface SeatRef {
 export function seatsOf(zone: CinemaZone): SeatRef[] {
   const out: SeatRef[] = [];
   for (let row = 0; row < zone.rows; row++) {
-    for (let n = 0; n < zone.perRow; n++) {
+    for (let n = 0; n < perRowOf(zone); n++) {
       out.push({ id: seatId(zone.id, row, n), zone, row, n });
     }
   }
@@ -79,7 +112,7 @@ export function findSeat(plan: SeatingPlan, id: string): SeatRef | null {
   const row = ROW_LETTERS.indexOf(rest[0] ?? '');
   const n = Number(rest.slice(1)) - 1;
   if (row < 0 || row >= zone.rows || !Number.isInteger(n)) return null;
-  if (n < 0 || n >= zone.perRow) return null;
+  if (n < 0 || n >= perRowOf(zone)) return null;
   // One spelling per seat ("A1", never "A01"), so a taken seat is found.
   if (seatId(zone.id, row, n) !== id) return null;
   return { id, zone, row, n };
@@ -87,7 +120,12 @@ export function findSeat(plan: SeatingPlan, id: string): SeatRef | null {
 
 /** People the plan seats, all zones. */
 export function planCapacity(plan: SeatingPlan): number {
-  return plan.zones.reduce((s, z) => s + z.rows * z.perRow * z.seatsPer, 0);
+  return plan.zones.reduce((s, z) => s + z.rows * perRowOf(z) * z.seatsPer, 0);
+}
+
+/** Seats the plan has, all zones (a daybed is one seat). */
+export function planSeats(plan: SeatingPlan): number {
+  return plan.zones.reduce((s, z) => s + z.rows * perRowOf(z), 0);
 }
 
 export function zoneFree(zone: CinemaZone, taken: ReadonlySet<string>): number {
@@ -154,9 +192,18 @@ export function planProblems(plan: SeatingPlan): ZoneProblem[] {
     }
     const whole = (v: number, max: number) =>
       Number.isInteger(v) && v >= 1 && v <= max;
+    const blocksOk =
+      Array.isArray(z.blocks) &&
+      z.blocks.length >= 1 &&
+      z.blocks.length <= MAX_BLOCKS &&
+      z.blocks.every((n) => whole(n, MAX_PER_ROW)) &&
+      perRowOf(z) <= MAX_PER_ROW;
+    const aisleOk =
+      typeof z.aisle === 'number' && z.aisle >= 0 && z.aisle <= MAX_AISLE;
     if (
       !whole(z.rows, MAX_ROWS) ||
-      !whole(z.perRow, MAX_PER_ROW) ||
+      !blocksOk ||
+      !aisleOk ||
       !whole(z.seatsPer, 4)
     ) {
       out.add('bad-size');

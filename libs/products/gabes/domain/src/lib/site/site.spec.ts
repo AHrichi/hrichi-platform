@@ -11,7 +11,14 @@ import {
   parkJsonLd,
   pathOf,
   peopleOf,
+  perRowOf,
   planCapacity,
+  planProblems,
+  planSeats,
+  readPlan,
+  type SeatingPlan,
+  seatsOf,
+  splitRow,
   readSiteContent,
   reservationProblems,
   seasonGreeting,
@@ -88,7 +95,57 @@ describe('seasons', () => {
 });
 
 describe('cinema seats', () => {
-  const plan = DEFAULT_CINEMA_PLAN;
+  const base = DEFAULT_CINEMA_PLAN.zones[0]!;
+  /** Deckchairs in two blocks of six (seats 1 to 12), daybeds for two. */
+  const plan: SeatingPlan = {
+    zones: [
+      { ...base, id: 'deck', rows: 4, blocks: [6, 6], aisle: 1 },
+      { ...base, id: 'vip', kind: 'daybed', rows: 1, blocks: [6], seatsPer: 2 },
+    ],
+  };
+
+  it('starts from the park’s 50 chairs: 5 rows of 5 + 5', () => {
+    expect(planSeats(DEFAULT_CINEMA_PLAN)).toBe(50);
+    expect(DEFAULT_CINEMA_PLAN.zones[0]?.blocks).toEqual([5, 5]);
+    expect(planProblems(DEFAULT_CINEMA_PLAN)).toEqual([]);
+  });
+
+  it('numbers seats across the blocks and cuts a row at the aisle', () => {
+    const deck = plan.zones[0]!;
+    expect(perRowOf(deck)).toBe(12);
+    expect(findSeat(plan, 'deck:A12')).not.toBeNull();
+    expect(findSeat(plan, 'deck:A13')).toBeNull();
+    const row = seatsOf(deck).filter((x) => x.row === 0);
+    const [left, right] = splitRow(deck, row);
+    expect(left?.map((x) => x.id)).toEqual(
+      ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'].map((x) => `deck:${x}`),
+    );
+    expect(right?.[0]?.id).toBe('deck:A7');
+    expect(splitRow({ blocks: [4, 5] }, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toEqual([
+      [1, 2, 3, 4],
+      [5, 6, 7, 8, 9],
+    ]);
+  });
+
+  it('refuses blocks and aisles it cannot draw', () => {
+    const z = plan.zones[0]!;
+    const bad = (over: object) =>
+      planProblems({ zones: [{ ...z, ...over }] as SeatingPlan['zones'] });
+    expect(bad({ blocks: [] })).toContain('bad-size');
+    expect(bad({ blocks: [5, 0] })).toContain('bad-size');
+    expect(bad({ blocks: [4, 4, 4, 4, 4] })).toContain('bad-size');
+    expect(bad({ blocks: [13, 12] })).toContain('bad-size');
+    expect(bad({ aisle: 5 })).toContain('bad-size');
+    expect(bad({ aisle: -1 })).toContain('bad-size');
+    expect(bad({ blocks: [4, 5], aisle: 0 })).toEqual([]);
+  });
+
+  it('reads a plan saved before blocks as one block', () => {
+    const { blocks: _b, aisle: _a, ...old } = plan.zones[0]!;
+    const read = readPlan({ zones: [{ ...old, perRow: 8 }] }, plan);
+    expect(read.zones[0]?.blocks).toEqual([8]);
+    expect(read.zones[0]?.aisle).toBe(1);
+  });
 
   it('reads a seat only in its one spelling', () => {
     expect(findSeat(plan, 'deck:A1')?.zone.id).toBe('deck');
@@ -100,7 +157,7 @@ describe('cinema seats', () => {
 
   it('counts two people on a daybed', () => {
     expect(peopleOf(plan, ['vip:A1', 'deck:A1'])).toBe(3);
-    expect(planCapacity(plan)).toBe(20 + 48 + 12);
+    expect(planCapacity(plan)).toBe(48 + 12);
   });
 
   it('refuses taken, unknown, too many and over capacity', () => {

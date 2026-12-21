@@ -41,52 +41,27 @@ const offer = (o: Omit<SiteOffer, 'image' | 'visible'>): SiteOffer => ({
   ...o,
 });
 
+/**
+ * The park's own cinema: 50 chairs in two blocks of five per row, five
+ * rows, an aisle in the middle. The owner changes it on the Website page.
+ */
 export const DEFAULT_CINEMA_PLAN: SeatingPlan = {
   zones: [
     {
-      id: 'front',
-      name: L('Poufs', 'البوف', 'Bean bags'),
+      id: 'chairs',
+      name: L('Chaises', 'الكراسي', 'Chairs'),
       blurb: L(
-        'Au plus près de l’écran, allongé dans un pouf moelleux.',
-        'الأقرب إلى الشاشة، مستلقيًا على بوف مريح.',
-        'Closest to the screen, sunk into a soft bean bag.',
+        'Deux blocs de chaises face à l’écran, une allée au milieu.',
+        'كتلتان من الكراسي أمام الشاشة، وممرّ في الوسط.',
+        'Two blocks of chairs facing the screen, an aisle down the middle.',
       ),
-      kind: 'beanbag',
+      kind: 'chair',
       priceMillimes: null,
-      rows: 2,
-      perRow: 10,
-      seatsPer: 1,
-      color: '#e0892f',
-    },
-    {
-      id: 'deck',
-      name: L('Transats', 'كراسي الاستلقاء', 'Deckchairs'),
-      blurb: L(
-        'Le cœur de la soirée : un transat face à l’écran, sous les palmiers.',
-        'قلب السهرة: كرسي استلقاء أمام الشاشة تحت النخيل.',
-        'The heart of the night: a deckchair facing the screen, under the palms.',
-      ),
-      kind: 'deckchair',
-      priceMillimes: null,
-      rows: 4,
-      perRow: 12,
+      rows: 5,
+      blocks: [5, 5],
+      aisle: 1.5,
       seatsPer: 1,
       color: '#c2532a',
-    },
-    {
-      id: 'vip',
-      name: L('Lits VIP pour deux', 'أسرّة VIP لشخصين', 'VIP daybeds for two'),
-      blurb: L(
-        'Un lit de jardin pour deux au dernier rang, coussins et couverture compris.',
-        'سرير حديقة لشخصين في الصف الأخير، مع الوسائد والغطاء.',
-        'A garden daybed for two in the back row, cushions and blanket included.',
-      ),
-      kind: 'daybed',
-      priceMillimes: null,
-      rows: 1,
-      perRow: 6,
-      seatsPer: 2,
-      color: '#7a3b8f',
     },
   ],
 };

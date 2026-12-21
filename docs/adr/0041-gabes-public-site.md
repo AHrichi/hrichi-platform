@@ -72,7 +72,7 @@ The owner also sets:
 ### The cinema booking (the reel, adapted)
 
 1. `/fr/cinema/places?s=<night>` shows the open-air cinema from above at sunset, in CSS 3D.
-2. Tapping a zone (bean bags, deckchairs, VIP daybeds for two) zooms the view down into it. The owner sets the zones, their prices, rows and colours.
+2. Tapping a zone zooms the view down into it; a plan with one zone opens it by itself. The park's own plan is one zone of 50 chairs: 5 rows, each in two blocks of 5 with an aisle between. The owner sets each zone's kind (chairs, deckchairs, bean bags, daybeds for two), price, rows, blocks per row (1 to 4), seats per row in each block, the aisle's width and the colour. Seats are numbered across the whole row (1–5, then 6–10), so a seat's id doesn't depend on the aisle, and the plan is drawn as the seats stand, left to right in every language.
 3. The visitor picks seats (arrow keys move between them), enters a name and a phone number, and gets a ticket with a QR code.
 
 `book_seats` holds the seats in one transaction (`cinema_seat` has a primary key per seat, so two people can't take the same one). It checks that the night is published and not cancelled, and that it has a licence. The ticket code is 8 characters from an unambiguous alphabet. A cancelled ticket frees its seats (a trigger).
@@ -116,7 +116,7 @@ These are new pages in the account menu (`build/website/`):
   - **Offers.**
   - **Questions:** the FAQ and why us.
   - **Contact and search:** contact details, address, map link and position, search title, description, words and share picture, with a result preview.
-  - **Cinema:** the zones on a drawn plan, and each coming night's publish switch, poster and story.
+  - **Cinema:** the zones on a drawn plan, each zone's rows, blocks and aisle with a live preview, and each coming night's publish switch, poster and story.
 
   A sticky bar says what is online and whether there are unsaved changes. It holds Undo, Save draft and Publish. Publish stays off while `contentProblems` finds anything; the list names each problem's tab, and each tab counts its problems.
 

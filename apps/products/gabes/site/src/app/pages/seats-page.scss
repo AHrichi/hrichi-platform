@@ -310,11 +310,36 @@
   opacity: 0.6;
 }
 
+/*
+ * Seats are places on the ground: the plan is drawn as they stand, facing
+ * the screen, in every language (seat A1 is on the left in Arabic too).
+ */
+.dots,
+.seat-grid {
+  direction: ltr;
+}
+
 .dots {
+  --dot-gap: clamp(2px, 0.5vw, 5px);
   display: grid;
-  grid-template-columns: repeat(var(--cols), 1fr);
-  gap: clamp(2px, 0.5vw, 5px);
+  gap: var(--dot-gap);
   inline-size: min(100%, calc(var(--cols) * 22px));
+}
+
+/* A row of seats from above; the aisle is as wide as the owner set it. */
+.dot-row {
+  display: flex;
+  gap: var(--dot-gap);
+}
+
+.dot-row i {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.dot-row .aisle {
+  flex: var(--aisle, 1) 1 0;
+  margin-inline: calc(var(--dot-gap) * -0.5);
 }
 
 .dots i {
@@ -523,11 +548,20 @@
 .seat-row {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1vw, 8px);
+  /* Tight on a phone, so ten seats and an aisle fit without scrolling. */
+  gap: clamp(3px, 0.8vw, 8px);
+}
+
+/* The aisle between two blocks of a row, in seat widths. */
+.seat-row .aisle {
+  flex: none;
+  inline-size: calc(var(--seat-w, var(--seat)) * var(--aisle, 1));
+  align-self: stretch;
+  border-inline: 1px dashed rgb(255 255 255 / 18%);
 }
 
 .row-letter {
-  inline-size: 1.4rem;
+  inline-size: clamp(0.9rem, 3vw, 1.4rem);
   text-align: center;
   font-size: 0.8rem;
   font-weight: 700;

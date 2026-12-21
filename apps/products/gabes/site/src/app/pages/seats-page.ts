@@ -26,7 +26,9 @@ import {
   peopleOf,
   rowLetter,
   type SeatingPlan,
+  perRowOf,
   seatsOf,
+  splitRow,
   selectionProblem,
   selectionTotal,
   text,
@@ -47,15 +49,25 @@ import { linkOf, rememberTicket, screeningWhen } from './page-kit';
 
 type Step = 'map' | 'zone' | 'details' | 'done';
 
+interface SeatView {
+  readonly id: string;
+  readonly n: number;
+  readonly taken: boolean;
+}
+
 interface ZoneView {
   readonly zone: CinemaZone;
   readonly free: number;
   readonly price: string | null;
   /** Where the zone's middle is on the ground, 0–100, for the zoom. */
   readonly centerY: number;
+  /** A row's width in seats, aisles included, to size the seats. */
+  readonly cols: number;
   readonly rows: readonly {
     readonly letter: string;
-    readonly seats: readonly { readonly id: string; readonly taken: boolean }[];
+    readonly seats: readonly SeatView[];
+    /** The same seats, cut at the aisles. */
+    readonly blocks: readonly (readonly SeatView[])[];
   }[];
 }
 
@@ -136,12 +148,17 @@ export class SeatsPage {
             ? null
             : formatDinars(zone.priceMillimes, this.lang()),
         centerY,
-        rows: Array.from({ length: zone.rows }, (_, r) => ({
-          letter: rowLetter(r),
-          seats: seats
+        cols: perRowOf(zone) + zone.aisle * (zone.blocks.length - 1),
+        rows: Array.from({ length: zone.rows }, (_, r) => {
+          const row = seats
             .filter((x) => x.row === r)
-            .map((x) => ({ id: x.id, taken: taken.has(x.id) })),
-        })),
+            .map((x) => ({ id: x.id, n: x.n, taken: taken.has(x.id) }));
+          return {
+            letter: rowLetter(r),
+            seats: row,
+            blocks: splitRow(zone, row),
+          };
+        }),
       };
     });
   });
@@ -221,6 +238,24 @@ export class SeatsPage {
         noindex: true,
       });
     });
+    // One zone: nothing to choose, so the view drops into it by itself,
+    // once, after the visitor has seen the cinema from above.
+    effect((onCleanup) => {
+      const id = this.soleZone();
+      const sc = this.screening();
+      if (!id || !this.ready() || this.step() !== 'map') return;
+      if (!sc?.bookable || sc.capacityLeft <= 0) return;
+      const timer = setTimeout(
+        () =>
+          untracked(() => {
+            const zone = this.zones().find((z) => z.zone.id === id);
+            if (this.opened || !zone || zone.free === 0) return;
+            this.openZone(id, false);
+          }),
+        900,
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
     // The seats already sold, once the screening is known.
     effect(() => {
       const sc = this.screening();
@@ -247,7 +282,16 @@ export class SeatsPage {
     }
   }
 
-  protected openZone(id: string): void {
+  /** A zone was opened, by the visitor or by itself: no second auto-open. */
+  private opened = false;
+  /** The plan's one zone, when it has only one. */
+  private readonly soleZone = computed(() => {
+    const zs = this.plan().zones;
+    return zs.length === 1 ? (zs[0]?.id ?? null) : null;
+  });
+
+  protected openZone(id: string, scroll = true): void {
+    this.opened = true;
     this.zoneId.set(id);
     this.step.set('zone');
     this.error.set(null);
@@ -255,7 +299,7 @@ export class SeatsPage {
       ?.rows.flatMap((r) => r.seats)
       .find((x) => !x.taken);
     this.focusSeat.set(first?.id ?? null);
-    this.scrollStageIntoView();
+    if (scroll) this.scrollStageIntoView();
   }
 
   protected backToMap(): void {
@@ -295,18 +339,19 @@ export class SeatsPage {
     if (!z || !cur) return;
     const s = findSeat(this.plan(), cur);
     if (!s) return;
-    const rtl = this.lang() === 'ar';
+    // The plan is drawn as the seats stand, left to right in every
+    // language, so the arrows follow the drawing.
     const moves: Record<string, [number, number]> = {
       ArrowUp: [-1, 0],
       ArrowDown: [1, 0],
-      ArrowLeft: [0, rtl ? 1 : -1],
-      ArrowRight: [0, rtl ? -1 : 1],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
     };
     const m = moves[e.key];
     if (!m) return;
     e.preventDefault();
     const row = Math.min(z.zone.rows - 1, Math.max(0, s.row + m[0]));
-    const n = Math.min(z.zone.perRow - 1, Math.max(0, s.n + m[1]));
+    const n = Math.min(perRowOf(z.zone) - 1, Math.max(0, s.n + m[1]));
     const next = z.rows[row]?.seats[n];
     if (!next) return;
     this.focusSeat.set(next.id);
