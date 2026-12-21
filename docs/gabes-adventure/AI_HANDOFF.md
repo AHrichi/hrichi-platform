@@ -13,7 +13,8 @@
 - **Run from the team app:** two new pages in the account menu.
   - **Public website** (`/website`, `site.manage`): seasons (New Year, Ramadan, Eid, the Mawlid…), layout and photos, texts, activities, offers, questions, contact and SEO, the cinema plan and the nights. Save a draft, then publish; publishing stays off while anything is missing in a language.
   - **Requests and tickets** (`/requests`, `bookings.manage`): WhatsApp replies in the visitor's language, statuses, the tickets by night.
-- **Database:** migrations `20261220120000_site_permissions.sql` and `20261220120100_public_site.sql`. They are **not pushed to the hosted project**: that needs the owner.
+- **Database:** migrations `20261220120000_site_permissions.sql` and `20261220120100_public_site.sql`, **pushed to the hosted project on 2026-12-21** at the owner's request (a dry run first listed only these two). Checked with the public key: `public_site()` answers (nothing published yet), `site_content` and `cinema_booking` refuse visitors, the `site-media` bucket exists.
+- **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
@@ -387,11 +388,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 **Public website (branch `feat/gabes-public-site`, ADR-0041):** with the owner, in this order:
 
-1. Push the two migrations.
+1. Merge PR #109: the Website and Requests pages reach the live team app only then (the hosted database already has what they need).
 2. Put real content in the Public website page and publish: contact details, WhatsApp, prices linked from the park's activities, photos, the Hijri dates for 2027 once announced.
 3. Decide the retention term for visitors' data, then schedule `private.forget_old_visitors`.
 4. Pick a domain: change `SITE_URL` in `domain/src/lib/site/site-seo.ts`, then submit the sitemap in Google Search Console.
-5. Open the PR. Publishing shows at once for visitors, but search engines need a site build after each publish: consider a scheduled CI build.
+5. Publishing shows at once for visitors, but search engines need a site build after each publish: consider a scheduled CI build.
 
 - **Verified (2026-12-20):**
   - Tests: domain 454, data-access 30 (site admin 4: safe photo names, the demo's draft and versions, marking requests and tickets), feature 204 (website and requests 9, plus build-sync, wizard, tour and frame updated for the two pages), supabase 92 on PGlite (public site 10).

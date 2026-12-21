@@ -130,7 +130,7 @@ Photos are shrunk on the phone and stripped of their location (`preparePhoto`), 
 
 - The owner can change everything a visitor sees without a developer, and only a complete page in three languages can go online.
 - Each publish needs a site build before search engines see it. CI builds and deploys the site when it changes. A scheduled build, or a build hook on publish, would close the gap; neither is set up.
-- The migrations (`20261220120000_site_permissions.sql`, `20261220120100_public_site.sql`) are not on the hosted database. The owner must push them before the site can read content or take bookings. Until then the site shows its built-in content and offers WhatsApp.
+- The migrations (`20261220120000_site_permissions.sql`, `20261220120100_public_site.sql`) were pushed to the hosted database on 2026-12-21, at the owner's request. Until the owner publishes from the Website page, the site shows its built-in content.
 - Visitors' names and phone numbers are personal data. `private.forget_old_visitors` deletes old requests and bookings, but it is not scheduled, and the retention term needs the owner's decision.
 - The built-in texts, contact details, prices and photos are placeholders. The owner replaces them before the site is announced.
 - The Hijri dates are estimates, and the Arabic copy needs a fluent reader.
