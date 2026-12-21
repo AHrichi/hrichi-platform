@@ -6,7 +6,7 @@ Playwright tests for the public website (`product-gabes-site`) and the team app 
 pnpm nx e2e product-gabes-e2e
 ```
 
-`start-demo.mjs` builds each app (`-c demo`, the site offline from the committed snapshot) and serves it with the headers it is deployed with, so a Content-Security-Policy break fails a test. The site is on `:4341`, the team app on `:4342`. Locally, a server already running is reused.
+`start-demo.mjs` builds each app (`-c demo`, the site offline from the committed snapshot) and serves it with the headers it is deployed with, so a Content-Security-Policy break fails a test. It serves a copy in `dist/e2e/gabes-<app>`, checked to be the demo build, because another e2e project in the same CI step builds the apps' production versions into `dist/apps/products/gabes/*` while the tests run. The site is on `:4341`, the team app on `:4342`. Locally, a server already running is reused.
 
 Every test runs twice: on a phone (Pixel 7) and on a desktop. Each one fails on any page error or console error.
 
