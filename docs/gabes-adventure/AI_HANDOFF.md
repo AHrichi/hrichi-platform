@@ -2,11 +2,11 @@
 
 ## 0. Where things stand (2026-12-22)
 
-**Branch `feat/gabes-chair-tickets-trailers`** (PR open, on main after #113): part 2 of 4.
+**PR #114** (`feat/gabes-chair-tickets-trailers`, on main after #113): part 2 of 4. Next: part 3, the design engine (new ADR), then part 4, offers, open day and countdowns.
 
 - **Chair tickets:** `build/website/chair-tickets.*` (`ga-chair-tickets`), opened from Requests and tickets, Cinema tickets, per coming night. RPC `print_chair_tickets` holds each chair as a `source = 'printed'` booking with no phone (`cinema_booking.phone` is now nullable for printed ones only). `qrPath` moved to the domain (`trailers-tickets.ts`), shared by the site's `gs-qr-code`.
 - **Trailers:** `screening.trailer_youtube` / `trailer_video_url`, bucket `site-video` (MP4, 50 MB), `site_storage_used()`; `public_site()` returns `trailerYoutube` / `trailerVideoUrl`. Team side `build/website/trailer-field.ts`; site side `ui/trailer-player.ts` (dialog, loads on tap). `prepare-hosting.mjs` gained `--media <origin>`; the site now passes `--youtube --media <supabase>`, the team app `--media <supabase>`.
-- Migration `20261222120000_chair_tickets_trailers.sql`: **not pushed to the hosted database yet.**
+- Migration `20261222120000_chair_tickets_trailers.sql`: pushed to the hosted database 2026-12-21 (the owner's OK); `print_chair_tickets` and `site_storage_used` refuse anon.
 - Checked: domain 476, data-access 30, feature 208, supabase 100; lint, stylelint, format, zoneless, both demo builds. In the browser: the site's trailer under its real CSP (no YouTube request before the tap, plays, closing removes it); the team app in Arabic: 47 of 50 free, row C picked, 10 tickets with QR codes, print called once.
 - Note: a site demo build fetches the live content (version 13 now), which wins over the demo's nights; use `GABES_SITE_OFFLINE=1` to see the demo nights.
 
