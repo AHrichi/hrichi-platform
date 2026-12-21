@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-20)
 
-**Branch `feat/gabes-public-site`** (from main at `718166f6`, pushed, **no PR**): **the public website** ([ADR-0041](../adr/0041-gabes-public-site.md)).
+**Main after PR #109, merged 2026-12-21** (`cdaab503`): **the public website** ([ADR-0041](../adr/0041-gabes-public-site.md)).
 
 - **The site:** a new app, `apps/products/gabes/site` (`product-gabes-site`, port 4319), prerendered in fr, ar and en. It has:
   - the home page in the owner's section order and the season's look;
@@ -17,7 +17,9 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
-**Branch `feat/gabes-season-decor`** (on main after PR #109, `cdaab503`; PR open): **season drawings and particles** (ADR-0041, Seasons).
+**Branch `feat/gabes-cinema-element`** (on main after PR #110, PR open): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
+
+**Branch `feat/gabes-season-decor`** (merged via PR #110, `9a169133`, 2026-12-21): **season drawings and particles** (ADR-0041, Seasons).
 
 - A **Christmas** season (Dec 18–26; New Year now Dec 27–Jan 3), with a garland of lights and baubles in the hero.
 - **Drawings:** `domain/src/lib/site/season-motifs.ts`, one line set on a 24 grid (fanous, baklawa, sheep, assida, jasmine, pine, bauble, gift…), three per season: by the greeting, over the home titles, a row above the footer.
@@ -396,7 +398,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 **Public website (branch `feat/gabes-public-site`, ADR-0041):** with the owner, in this order:
 
-1. Merge PR #109: the Website and Requests pages reach the live team app only then (the hosted database already has what they need).
+1. PR #109 is merged (2026-12-21): the Website and Requests pages reach the live team app with the deploy.
 2. Put real content in the Public website page and publish: contact details, WhatsApp, prices linked from the park's activities, photos, the Hijri dates for 2027 once announced.
 3. Decide the retention term for visitors' data, then schedule `private.forget_old_visitors`.
 4. Pick a domain: change `SITE_URL` in `domain/src/lib/site/site-seo.ts`, then submit the sitemap in Google Search Console.

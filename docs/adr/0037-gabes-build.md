@@ -192,3 +192,15 @@ The owner signs in, lands on `/build` (the build-focused app hides `/admin/staff
 ## Addendum (2026-12-19): moved into the app's areas
 
 [ADR-0039](0039-gabes-app-areas.md) takes the construction module out of `/build`: its pages now sit in the app's four areas (Today, Site, Guides, Tools) and Team and access at `/team`, all listed in `build/app-areas.ts`. Every `/build/...` address redirects to its new place. The module's code, data and permissions are unchanged.
+
+## Addendum (2026-12-21): the open-air cinema on the plan
+
+The owner asked to see the cinema in the plan and in the 3D park, with its chairs.
+
+- **A new kind, `cinema`** (code `CI-…`): a site thing like the buildings (`SITE_KINDS`, not a game, nothing hangs on it), sized and turnable (`element-shape.ts`). Its width and depth are its ground; its height is the screen's top. It starts at 10 × 12 m with a 4.5 m screen.
+- **Its chairs** (`cinema-element.ts`, `CourseElement.seating`): rows, blocks of chairs per row, the aisle between blocks in chair widths, the spacing chair to chair and row to row, and the distance from the screen to row A. These follow the website's seat map rule (ADR-0041): seat 1 on the left facing the screen, numbered across the whole row, at most 24 a row. The default is the park's 50 chairs: 5 rows of two blocks of 5, with an aisle of 1.5 chairs.
+- **Its own axes:** the screen stands along the back, the chairs face it, and the way in is the front (the door dot on the plan). Turn it like a building.
+- **The flat plan** draws the screen and every chair to scale, turned, and following a drag. Its sheet (under "More") sets the chairs with steppers and number fields. Chairs that spill past the ground turn red, and "Make the ground fit the chairs" grows the ground to hold them, never shrinking it.
+- **The 3D park** draws a sand pad, the screen in a dark frame on two posts, and each chair (a seat, a back, folding legs).
+- Everything rides on `element.saved`: no migration.
+- **Not linked to the website's plan yet.** The plan's chairs and the Website page's seat map are set separately, with the same defaults. Copying one into the other is a possible follow-up.

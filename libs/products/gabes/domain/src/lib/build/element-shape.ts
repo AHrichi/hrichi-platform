@@ -23,6 +23,7 @@ export type SizedKind =
   | 'toilet'
   | 'kitchen'
   | 'meeting-room'
+  | 'cinema'
   | 'main-gate'
   | 'side-gate'
   | 'tower'
@@ -35,6 +36,7 @@ export const SIZED_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'toilet',
   'kitchen',
   'meeting-room',
+  'cinema',
   'main-gate',
   'side-gate',
   'tower',
@@ -57,6 +59,8 @@ export const SIZE_DIMS: Readonly<Record<SizedKind, readonly SizeDim[]>> = {
   toilet: ['widthM', 'depthM', 'heightM'],
   kitchen: ['widthM', 'depthM', 'heightM'],
   'meeting-room': ['widthM', 'depthM', 'heightM'],
+  // Its height is the screen's top.
+  cinema: ['widthM', 'depthM', 'heightM'],
   'main-gate': ['widthM', 'heightM'],
   'side-gate': ['widthM', 'heightM'],
   tower: ['widthM', 'depthM', 'heightM'],
@@ -71,6 +75,7 @@ export const SIZE_DEFAULTS: Readonly<Record<SizedKind, ElementSize>> = {
   toilet: { widthM: 2.6, depthM: 1.8, heightM: 2.4 },
   kitchen: { widthM: 4, depthM: 3, heightM: 2.8 },
   'meeting-room': { widthM: 6, depthM: 4.5, heightM: 3 },
+  cinema: { widthM: 10, depthM: 12, heightM: 4.5 },
   'main-gate': { widthM: 5, depthM: 0.5, heightM: 3.2 },
   'side-gate': { widthM: 1.2, depthM: 0.2, heightM: 1.6 },
   tower: { widthM: 2.4, depthM: 2.4, heightM: 4 },
@@ -89,6 +94,7 @@ export const SIZE_LIMITS = {
 
 /** Kinds with a front: a door, a gate's leaves, a ladder or the stairs' foot. */
 const FRONT_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
+  'cinema',
   'toilet',
   'kitchen',
   'meeting-room',

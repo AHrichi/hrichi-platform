@@ -19,6 +19,7 @@ import {
   WALL_MOUNT_KINDS,
 } from './climb-wall';
 import { fenceCorners } from './fence';
+import { type CinemaSeating, seatingOf } from './cinema-element';
 import { canTurn, sizeOf, turnOf } from './element-shape';
 import {
   type CourseElement,
@@ -84,6 +85,8 @@ export interface SpotItem {
   readonly turnDeg: number;
   /** Its size, when its kind has one (`element-shape.ts`). */
   readonly size: ElementSize | null;
+  /** The cinema's chairs (`cinema-element.ts`); null for anything else. */
+  readonly seating: CinemaSeating | null;
   /** The foot of the palm it is built round, m across; null on its own. */
   readonly palmTrunkM: number | null;
   /** Still only planned: drawn see-through. */
@@ -353,6 +356,7 @@ export function parkModel(
       movable: !!e.at,
       turnDeg: canTurn({ kind: e.kind, at: e.at }) ? turnOf(e) : 0,
       size: sizeOf(e),
+      seating: seatingOf(e),
       palmTrunkM: roundPalm
         ? (diameterOf(palm?.circumferenceBaseCm) ?? PALM_TRUNK_M)
         : null,
