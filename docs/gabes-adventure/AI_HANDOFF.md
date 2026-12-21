@@ -2,6 +2,12 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**Branch `feat/gabes-website-guide`** (PR open): a site guide and tour steps for the Website page.
+
+- `website/website-guide.ts` (+ `i18n/website-guide.{en,fr,ar}.ts`): the Guide tab, 11 parts in the order of a first setup; each opens its tab and has "Show me" (`WizardService.startAt(stepId)`).
+- The Website page opens a tab from `?tab=<id>` (the guide's links, the tour's steps).
+- Tour: the `website` chapter gained 13 steps inside the page (`website-publish` … `website-cinema`, targets `website-savebar`, `website-view`, `website-guide-button`, `website-tabs`, `website-panel`, `website-builder`) and `requests-tabs`. The whole tour is 75 steps now (`tour-screen.spec.ts`). No demo videos for the new steps yet.
+
 **PR #117** (`feat/gabes-offers-open-day`, merged): part 4 of 4, [ADR-0043](../adr/0043-gabes-open-day-countdowns-bundles.md): an open day with sign-up, countdowns, and bundles (offer price, saving, last day).
 
 - Domain `promos.ts` (+ `promos.spec.ts`); `SiteContent.openDay` / `countdowns`; `SiteOffer extends OfferDeal`; sections `openday` (under hero) and `soon`; `shownOffers(c, now)` hides ended offers.

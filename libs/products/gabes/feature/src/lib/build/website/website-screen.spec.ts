@@ -336,6 +336,40 @@ describe('the page builder', () => {
   });
 });
 
+describe('the site guide', () => {
+  afterEach(() => localStorage.clear());
+
+  it('opens from its button, with every part, and takes you to a part’s tab', async () => {
+    const { harness, root } = await open('website');
+    button(root, 'How to use this page').click();
+    await until(harness, () => root.querySelector('ga-website-guide') !== null);
+    const parts = root.querySelectorAll('ga-website-guide section.part');
+    expect(parts.length).toBe(11);
+    expect(parts[0]?.textContent).toContain('Draft, then publish');
+    const layout = [...parts].find((p) =>
+      p.textContent?.includes('Put the home page together'),
+    ) as HTMLElement;
+    button(layout, 'Open this tab').click();
+    await until(harness, () => root.querySelector('ga-page-builder') !== null);
+    expect(root.querySelector('ga-website-guide')).toBeNull();
+  });
+
+  it('opens the tab the address names', async () => {
+    const { harness, root } = await open('website');
+    await harness.navigateByUrl('/website?tab=events');
+    await until(
+      harness,
+      () => root.textContent?.includes('Add a countdown') ?? false,
+    );
+    await harness.navigateByUrl('/website?tab=guide');
+    await until(harness, () => root.querySelector('ga-website-guide') !== null);
+    // An unknown tab changes nothing.
+    await harness.navigateByUrl('/website?tab=nope');
+    await until(harness);
+    expect(root.querySelector('ga-website-guide')).not.toBeNull();
+  });
+});
+
 describe('RequestsScreen', () => {
   afterEach(() => localStorage.clear());
 

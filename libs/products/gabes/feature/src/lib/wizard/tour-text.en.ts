@@ -275,9 +275,65 @@ export const TOUR_EN = {
       title: 'The public website',
       body: 'Everything visitors see: texts in three languages, photos, the order of the home page, the season’s look (New Year, Ramadan, Eid, the Mawlid…), activities, offers and the cinema plan. Save a draft as you go; Publish puts it online once nothing is missing.',
     },
+    'website-publish': {
+      title: 'Draft, then publish',
+      body: 'Your changes are a draft until you press Publish. Save the draft as you go; Publish stays greyed out while something is missing, and the list above says what.',
+    },
+    'website-view': {
+      title: 'See it as visitors do',
+      body: 'Opens the public website in a new tab, in the app’s language.',
+    },
+    'website-guide': {
+      title: 'The guide',
+      body: 'A step-by-step guide to this page, part by part. Each part opens its tab, or starts this tour at that part.',
+    },
+    'website-tabs': {
+      title: 'One tab per part of the site',
+      body: 'Seasons, layout, texts, activities, offers, the open day, questions, contact and the cinema. Start with the first and go right.',
+    },
+    'website-seasons': {
+      title: 'The season’s look',
+      body: 'Choose the look by the dates or keep one, give each season its days, and turn the drawings and the floating decoration on or off.',
+    },
+    'website-layout': {
+      title: 'Put the home page together',
+      body: 'Drag sections by their handle to order them, tap one to change its look, and drag a ready-made section in to add your own. The sketch shows the result.',
+    },
+    'website-texts': {
+      title: 'The texts',
+      body: 'The home page’s words in French, Arabic and English, and the banner line for news. All three languages are needed to publish.',
+    },
+    'website-activities': {
+      title: 'The activities',
+      body: 'Show or hide each activity, put some first, and add a photo, ages, duration and search words. Prices come from the park’s price list.',
+    },
+    'website-offers': {
+      title: 'Offers and bundles',
+      body: 'Each offer has its own page. Tick its activities, give a price and the price before to show the saving, and a last day to end it.',
+    },
+    'website-events': {
+      title: 'Open day and coming soon',
+      body: 'Switch the open day on, with its day, hours, entry and places. Sign-ups arrive in Requests. Add a countdown for each new thing.',
+    },
+    'website-faq': {
+      title: 'Questions',
+      body: 'What visitors ask most, in order with the arrows. Google can show them under the park’s name.',
+    },
+    'website-contact': {
+      title: 'Contact and search',
+      body: 'The phone and WhatsApp number behind the site’s buttons, the map link, social pages, and what Google shows.',
+    },
+    'website-cinema': {
+      title: 'The cinema',
+      body: 'The seating plan, the nights on the website, their trailers, and chair tickets with a QR code for the gate.',
+    },
     'build-requests': {
       title: 'Requests and tickets',
       body: 'Booking requests from the website and the cinema seats people booked. Answer on WhatsApp with one tap: the message is ready in the visitor’s language. Then mark it confirmed, declined or done.',
+    },
+    'requests-tabs': {
+      title: 'Requests, cinema tickets, open day',
+      body: 'Booking requests, cinema seats and open-day sign-ups each have their tab. Answer on WhatsApp, then mark each one.',
     },
     'build-screenings': {
       title: 'Movie nights',

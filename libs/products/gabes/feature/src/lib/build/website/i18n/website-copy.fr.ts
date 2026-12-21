@@ -4,6 +4,7 @@ export const WEBSITE_FR: WebsiteCopy = {
   title: 'Site web',
   lead: 'Ce que les visiteurs voient sur le site du parc : textes, photos, ordre de la page d’accueil, ambiance de la saison, activités et offres, soirées cinéma. Enregistrez un brouillon au fil de l’eau ; Publier le met en ligne.',
   view: 'Ouvrir le site',
+  guideButton: 'Guide d’utilisation',
   tabs: {
     theme: 'Saisons',
     layout: 'Mise en page et photos',
@@ -14,6 +15,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     faq: 'Questions',
     contact: 'Contact et recherche',
     cinema: 'Cinéma',
+    guide: 'Guide',
   },
   status: {
     never: 'Rien de publié encore : le site montre ses textes de départ.',

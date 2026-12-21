@@ -40,7 +40,8 @@ export interface WebsiteCopy {
       | 'events'
       | 'faq'
       | 'contact'
-      | 'cinema',
+      | 'cinema'
+      | 'guide',
       string
     >
   >;
@@ -54,6 +55,7 @@ export interface WebsiteCopy {
     readonly rebuildNote: string;
   };
   readonly save: string;
+  readonly guideButton: string;
   readonly publish: string;
   readonly saving: string;
   readonly undo: string;
@@ -425,6 +427,7 @@ export const WEBSITE_EN: WebsiteCopy = {
   title: 'Public website',
   lead: 'What visitors see on the park’s website: texts, photos, the order of the home page, the season’s look, the activities and offers, the movie nights. Save a draft as you go; Publish puts it online.',
   view: 'Open the website',
+  guideButton: 'How to use this page',
   tabs: {
     theme: 'Seasons',
     layout: 'Layout and photos',
@@ -435,6 +438,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     faq: 'Questions',
     contact: 'Contact and search',
     cinema: 'Cinema',
+    guide: 'Guide',
   },
   status: {
     never: 'Nothing published yet: the website shows its built-in texts.',

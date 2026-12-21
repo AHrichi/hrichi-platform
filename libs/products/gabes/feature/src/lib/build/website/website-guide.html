@@ -1,0 +1,74 @@
+@let guide = g();
+<div class="guide">
+  <header class="intro">
+    <h2>{{ guide.title }}</h2>
+    <p class="lead">{{ guide.lead }}</p>
+    <div class="tour">
+      <button
+        #tourButton
+        ahButton
+        type="button"
+        (click)="showMe.emit({ step: 'website-publish', opener: tourButton })"
+      >
+        {{ guide.tour }}
+      </button>
+      <p class="hint">{{ guide.tourHint }}</p>
+    </div>
+  </header>
+
+  <nav class="contents" [attr.aria-label]="guide.contents">
+    <h3>{{ guide.contents }}</h3>
+    <ol>
+      @for (p of parts(); track p.id) {
+        <li>
+          <button type="button" class="link" (click)="jump(p.id)">
+            {{ p.text.title }}
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  @for (p of parts(); track p.id) {
+    <section
+      class="part"
+      [id]="'guide-' + p.id"
+      [attr.aria-labelledby]="'guide-' + p.id + '-title'"
+    >
+      <h3 [id]="'guide-' + p.id + '-title'">{{ p.text.title }}</h3>
+      <ol class="how">
+        @for (s of p.text.steps; track $index) {
+          <li>{{ s }}</li>
+        }
+      </ol>
+      @if (p.text.tip; as tip) {
+        <p class="tip">
+          <b>{{ guide.tipLabel }}</b> {{ tip }}
+        </p>
+      }
+      <div class="actions">
+        @if (p.tab; as tab) {
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="openTab.emit(tab)"
+          >
+            {{ guide.open }}
+          </button>
+        } @else if (p.id === 'after') {
+          <a ahButton="secondary" routerLink="/requests">{{
+            guide.toRequests
+          }}</a>
+        }
+        <button
+          #me
+          ahButton="ghost"
+          type="button"
+          (click)="showMe.emit({ step: p.step, opener: me })"
+        >
+          {{ guide.showMe }}
+        </button>
+      </div>
+    </section>
+  }
+</div>

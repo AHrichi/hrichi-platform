@@ -5,18 +5,31 @@
     <h1>{{ t.title }}</h1>
     <p class="lead">{{ t.lead }}</p>
   </div>
-  <a
-    ahButton="secondary"
-    [href]="siteUrl + '/' + copy.lang() + '/'"
-    target="_blank"
-    rel="noopener"
-    >{{ t.view }}</a
-  >
+  <div class="head-actions">
+    <button
+      ahButton="ghost"
+      type="button"
+      data-tour="website-guide-button"
+      [attr.aria-pressed]="tab() === 'guide'"
+      (click)="setTab('guide')"
+    >
+      {{ t.guideButton }}
+    </button>
+    <a
+      ahButton="secondary"
+      data-tour="website-view"
+      [href]="siteUrl + '/' + copy.lang() + '/'"
+      target="_blank"
+      rel="noopener"
+      >{{ t.view }}</a
+    >
+  </div>
 </div>
 
 <!-- What is online, what is saved, and the two buttons, always in reach. -->
 <div
   class="savebar"
+  data-tour="website-savebar"
   role="region"
   [attr.aria-label]="t.save + ', ' + t.publish"
 >
@@ -108,14 +121,27 @@
   <p class="muted" aria-busy="true">…</p>
 } @else {
   <ah-tabs
+    data-tour="website-tabs"
     [tabs]="tabs()"
     [selectedId]="tab()"
     (selectedIdChange)="setTab($event)"
     [ariaLabel]="t.title"
   />
 
-  <div class="tabpanel" role="tabpanel" [attr.aria-label]="tabNames()[tab()]">
+  <div
+    class="tabpanel"
+    role="tabpanel"
+    data-tour="website-panel"
+    [attr.aria-label]="tabNames()[tab()]"
+  >
     @switch (tab()) {
+      <!-- ============================================== the guide -->
+      @case ('guide') {
+        <ga-website-guide
+          (openTab)="setTab($event)"
+          (showMe)="showMe($event.step, $event.opener)"
+        />
+      }
       <!-- ============================================== seasons -->
       @case ('theme') {
         @let th = t.theme;
@@ -335,6 +361,7 @@
         </div>
 
         <ga-page-builder
+          data-tour="website-builder"
           [layout]="c.layout"
           [season]="showing()"
           [contact]="c.contact"
