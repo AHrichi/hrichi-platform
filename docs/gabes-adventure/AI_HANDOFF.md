@@ -2,7 +2,14 @@
 
 ## 0. Where things stand (2026-12-21)
 
-**Branch `fix/gabes-cinema-and-e2e`** (PR open): films reach the website, and an end-to-end suite for visitors and staff. No migration.
+**Branch `fix/gabes-site-phone-menu`** (on top of #122): the website's phone menu showed only « Accueil », then the page.
+
+- **Cause:** the header's `backdrop-filter` makes it the containing block of the menu's `position: fixed`, so `inset: var(--header-h) 0 0` measured from the header and the menu was ~132 px tall. The frosted glass now sits on `.header::before` (z-index -1), so the menu fills the screen under the header again.
+- **Tests:** `site.spec.ts` "the phone menu": the open menu reaches the bottom of the screen, is opaque, its last link scrolls into view, in fr/ar/en; a link opens its page and closes the menu. Proven to fail before the fix (menu bottom at 132 px of 838). The language-picker test now taps the header's switch (`header .langs a[hreflang="en"]`): the footer's sits behind the open menu.
+
+**CI cause found on #122 (commit `93263aff`):** an earlier site build in the same CI job (not offline) fills `published.json` from the live database, and `GABES_SITE_OFFLINE=1` keeps what the file holds, so the demo site was built with the live films and no open day. `start-demo.mjs` now writes the committed snapshot (`git show HEAD:`) before each build, retries if it was rewritten during the build, and puts the file back afterwards. Reproduced locally with live content in the file: 45 of 46 passed, and the one left was the language-picker test above.
+
+**Branch `fix/gabes-cinema-and-e2e`** (PR #122): films reach the website, and an end-to-end suite for visitors and staff. No migration.
 
 - **The bug the owner hit ("several films, 0 on the site"):** a film made on Soirées cinéma starts off the site (`screening.published` defaults false). The Website page's Cinéma switch only changed the page; it took that night's "Enregistrer cette soirée" to save, Publier ignored it, and leaving the page lost it. Now:
   - the switch saves at once (`setNightOnSite`), with "« … » est maintenant sur le site" and a count "n soirée(s) à venir sur le site, sur m";
