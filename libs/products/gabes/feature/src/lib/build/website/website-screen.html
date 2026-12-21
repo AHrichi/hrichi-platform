@@ -1412,6 +1412,11 @@
                 [max]="1000"
                 (changed)="editNight(show.id, { synopsis: $event })"
               />
+              <ga-trailer-field
+                [youtube]="e.trailerYoutube"
+                [videoUrl]="e.trailerVideoUrl"
+                (changed)="editNight(show.id, $event)"
+              />
               <button
                 ahButton="secondary"
                 type="button"

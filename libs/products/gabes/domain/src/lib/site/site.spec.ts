@@ -22,6 +22,12 @@ import {
   MOTIFS,
   readSiteContent,
   readRequestState,
+  youtubeId,
+  trailerOf,
+  freeChairs,
+  chairLabel,
+  qrPath,
+  readPublicSite,
   cleanReference,
   SEASON_IDS,
   SEASONS,
@@ -300,6 +306,69 @@ describe('hiding the movie nights', () => {
     expect(shownSections(withCinema(true, false))).not.toContain('cinema');
     expect(indexedPaths(withCinema(false))).not.toContain('/fr/cinema');
     expect(indexedPaths(withCinema(true))).toContain('/fr/cinema');
+  });
+});
+
+describe('trailers', () => {
+  it('finds the video in any YouTube link the owner pastes', () => {
+    const id = 'dQw4w9WgXcQ';
+    for (const link of [
+      id,
+      `https://www.youtube.com/watch?v=${id}&t=10s`,
+      `youtube.com/watch?v=${id}`,
+      `https://youtu.be/${id}?si=abc`,
+      `https://m.youtube.com/shorts/${id}`,
+      `https://www.youtube-nocookie.com/embed/${id}`,
+    ]) {
+      expect(youtubeId(link)).toBe(id);
+    }
+    expect(youtubeId('https://vimeo.com/123')).toBeNull();
+    expect(youtubeId('https://evil.test/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(youtubeId('hello')).toBeNull();
+  });
+
+  it('reads a night’s trailer from the server', () => {
+    expect(trailerOf('dQw4w9WgXcQ', null)).toEqual({
+      kind: 'youtube',
+      id: 'dQw4w9WgXcQ',
+    });
+    expect(trailerOf(null, 'https://x.test/a.mp4')).toEqual({
+      kind: 'video',
+      url: 'https://x.test/a.mp4',
+    });
+    expect(trailerOf('bad', 'http://x.test/a.mp4')).toBeNull();
+    const site = readPublicSite({
+      screenings: [
+        {
+          id: 's',
+          startsAt: '2027-01-01T19:00:00Z',
+          trailerYoutube: 'dQw4w9WgXcQ',
+        },
+      ],
+    });
+    expect(site.screenings[0]?.trailer).toEqual({
+      kind: 'youtube',
+      id: 'dQw4w9WgXcQ',
+    });
+  });
+});
+
+describe('printed chair tickets', () => {
+  it('lists the free chairs front row first, labelled as printed', () => {
+    const plan = DEFAULT_CINEMA_PLAN;
+    const all = freeChairs(plan, new Set());
+    expect(all).toHaveLength(planSeats(plan));
+    const first = all[0]!;
+    expect(chairLabel(plan, first.id)).toBe('A1');
+    const left = freeChairs(plan, new Set([first.id]));
+    expect(left).toHaveLength(all.length - 1);
+    expect(left.some((s) => s.id === first.id)).toBe(false);
+  });
+
+  it('draws a QR code a phone can scan', () => {
+    const { size, d } = qrPath('https://example.test/fr/billet?code=K7M2QX9A');
+    expect(size).toBeGreaterThan(21);
+    expect(d).toMatch(/^M\d+ \d+h\d+/);
   });
 });
 

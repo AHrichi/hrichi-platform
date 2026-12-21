@@ -284,6 +284,48 @@ export const WEBSITE_FR: WebsiteCopy = {
     synopsis: 'Histoire',
     saveNight: 'Enregistrer cette soirée',
     savedNight: 'Soirée enregistrée.',
+    trailer: 'Bande-annonce',
+    trailerHint:
+      'Un lien YouTube, chargé seulement quand le visiteur appuie sur lecture, ou une vidéo MP4 envoyée, jusqu’à 50 Mo.',
+    youtube: 'Lien YouTube',
+    youtubeBad: 'Ce n’est pas un lien de vidéo YouTube.',
+    upload: 'Envoyer une vidéo MP4',
+    uploading: 'Envoi de la vidéo…',
+    tooBig:
+      'Plus de 50 Mo : raccourcissez-la, ou mettez-la sur YouTube et collez le lien.',
+    notMp4: 'Seules les vidéos MP4 passent sur tous les téléphones.',
+    removeTrailer: 'Retirer la bande-annonce',
+    hasVideo: 'Vidéo envoyée',
+    storage: (used, limit, percent) =>
+      `Stockage des fichiers : ${used} utilisés sur les ${limit} gratuits (${percent} %).`,
+    storageHigh:
+      'Stockage presque plein : retirez une ancienne bande-annonce ou utilisez un lien YouTube.',
+  },
+  chairs: {
+    open: 'Imprimer les billets par chaise',
+    title: 'Billets par chaise',
+    lead: 'Choisissez les chaises à imprimer. Chaque billet a son propre code QR, et l’impression réserve la chaise : le site ne peut plus la vendre.',
+    free: (free, total) => `${free} chaises libres sur ${total}`,
+    allFree: 'Toutes les chaises libres',
+    clear: 'Aucune',
+    row: (letter) => `Rangée ${letter}`,
+    print: (n) => `Imprimer ${n} billets`,
+    holding: 'Réservation des chaises…',
+    skipped: (seats) => `Déjà prises, non imprimées : ${seats}`,
+    ready: (n) =>
+      `${n} billets prêts, chaises réservées. Imprimez la feuille, puis découpez le long des pointillés.`,
+    printSheet: 'Imprimer la feuille',
+    reprint: (n) => `Feuille des ${n} billets imprimés`,
+    back: 'Retour aux billets',
+    legendFree: 'Libre',
+    legendTaken: 'Prise',
+    legendChosen: 'À imprimer',
+    chair: 'Chaise',
+    admits: (n) => (n === '1' ? '1 entrée' : `${n} entrées`),
+    scan: 'À présenter à l’entrée',
+    printed: 'Imprimé au parc',
+    noPlan:
+      'Cette soirée n’a pas encore de chaises dans son plan : dessinez-les sur la page Site web, onglet Cinéma.',
   },
   requests: {
     title: 'Demandes et billets',

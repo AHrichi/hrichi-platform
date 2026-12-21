@@ -1,6 +1,6 @@
 @let t = copy.t();
 @let r = t.requests;
-<div class="head">
+<div class="head no-print">
   <div>
     <h1>{{ r.title }}</h1>
     <p class="lead">{{ r.lead }}</p>
@@ -20,6 +20,7 @@
 }
 
 <ah-tabs
+  class="no-print"
   [tabs]="tabs()"
   [selectedId]="view()"
   (selectedIdChange)="view.set($event)"
@@ -128,10 +129,28 @@
         <li class="muted">{{ r.none }}</li>
       }
     </ul>
+  } @else if (printingNight(); as pn) {
+    <ga-chair-tickets
+      [night]="pn"
+      [bookings]="printingBookings()"
+      (closed)="printing.set(null)"
+      (changed)="reload()"
+    />
   } @else {
     @for (g of byNight(); track g.id) {
       <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
-        <h2>{{ nightTitle(g.night, g.id) }}</h2>
+        <div class="night-head">
+          <h2>{{ nightTitle(g.night, g.id) }}</h2>
+          @if (printable(g.night)) {
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="printing.set(g.id)"
+            >
+              {{ t.chairs.open }}
+            </button>
+          }
+        </div>
         <ul class="list">
           @for (b of g.list; track b.id) {
             <li class="card ticket" [attr.data-status]="b.status">
@@ -151,9 +170,13 @@
                 }}</span>
               </div>
               <div class="contact">
-                <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
-                  >{{ r.call }} {{ b.phone }}</a
-                >
+                @if (b.phone) {
+                  <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
+                    >{{ r.call }} {{ b.phone }}</a
+                  >
+                } @else {
+                  <span class="muted">{{ t.chairs.printed }}</span>
+                }
               </div>
               <div class="actions">
                 @if (b.status === 'booked') {

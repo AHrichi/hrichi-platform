@@ -66,6 +66,9 @@ export interface UiCopy {
   };
   readonly cinema: {
     readonly programme: string;
+    readonly trailer: string;
+    readonly trailerOf: (title: string) => string;
+    readonly closeTrailer: string;
     readonly pickSeats: string;
     readonly soldOut: string;
     readonly notOpen: string;
@@ -234,6 +237,9 @@ const FR: UiCopy = {
   },
   cinema: {
     programme: 'Programme',
+    trailer: 'Bande-annonce',
+    trailerOf: (title) => `Bande-annonce : ${title}`,
+    closeTrailer: 'Fermer',
     pickSeats: 'Choisir mes places',
     soldOut: 'Complet',
     notOpen: 'Réservation bientôt ouverte',
@@ -458,6 +464,9 @@ const EN: UiCopy = {
   },
   cinema: {
     programme: 'Programme',
+    trailer: 'Trailer',
+    trailerOf: (title) => `Trailer: ${title}`,
+    closeTrailer: 'Close',
     pickSeats: 'Pick my seats',
     soldOut: 'Sold out',
     notOpen: 'Booking opens soon',
@@ -679,6 +688,9 @@ const AR: UiCopy = {
   },
   cinema: {
     programme: 'البرنامج',
+    trailer: 'الإعلان',
+    trailerOf: (title) => `إعلان: ${title}`,
+    closeTrailer: 'إغلاق',
     pickSeats: 'اختر مقاعدي',
     soldOut: 'كامل العدد',
     notOpen: 'الحجز يُفتح قريبًا',

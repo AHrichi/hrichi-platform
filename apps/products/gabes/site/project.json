@@ -108,7 +108,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/site/browser --env production --app product-gabes-site --not-found 404/index.html --connect https://jhnvdtigogfztcxkbldj.supabase.co --img https://jhnvdtigogfztcxkbldj.supabase.co",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/site/browser --env production --app product-gabes-site --not-found 404/index.html --connect https://jhnvdtigogfztcxkbldj.supabase.co --img https://jhnvdtigogfztcxkbldj.supabase.co --media https://jhnvdtigogfztcxkbldj.supabase.co --youtube",
           "wrangler deploy --config apps/products/gabes/site/wrangler.jsonc"
         ],
         "parallel": false

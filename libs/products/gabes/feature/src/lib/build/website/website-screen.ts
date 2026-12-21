@@ -70,6 +70,7 @@ import { ImageField } from './image-field';
 import { LocField } from './loc-field';
 import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
+import { TrailerField } from './trailer-field';
 import { WebsiteI18n } from './website-i18n';
 
 type Tab =
@@ -175,6 +176,7 @@ function dinarsOf(millimes: number | null): string {
   selector: 'ga-website-screen',
   imports: [
     RouterLink,
+    TrailerField,
     AhButton,
     AhFoldSection,
     AhNumberField,
@@ -615,6 +617,8 @@ export class WebsiteScreen {
         published: n.published,
         posterUrl: n.posterUrl,
         synopsis: n.synopsis,
+        trailerYoutube: n.trailerYoutube,
+        trailerVideoUrl: n.trailerVideoUrl,
       });
       this.nights.update(
         (all) => all?.map((x) => (x.id === id ? n : x)) ?? null,

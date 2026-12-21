@@ -9,6 +9,9 @@ import {
   type VisitKind,
   type DaySlot,
   type Lang,
+  readPlan,
+  type SeatingPlan,
+  TICKET_ALPHABET,
 } from '@ah/products/gabes/domain/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RemoteError } from '../remote-error';
@@ -40,6 +43,12 @@ export interface SiteScreening {
   readonly published: boolean;
   readonly posterUrl: string | null;
   readonly synopsis: Localized | null;
+  /** A YouTube video id, or null. */
+  readonly trailerYoutube: string | null;
+  /** An MP4 in the site-video bucket, or null. Never both. */
+  readonly trailerVideoUrl: string | null;
+  /** Its own plan; null: the published site's. */
+  readonly seating: SeatingPlan | null;
   readonly booked: number;
 }
 
@@ -47,6 +56,18 @@ export interface ScreeningPublicFields {
   readonly published: boolean;
   readonly posterUrl: string | null;
   readonly synopsis: Localized | null;
+  readonly trailerYoutube: string | null;
+  readonly trailerVideoUrl: string | null;
+}
+
+/** Tickets printed for chairs, and the chairs that were already taken. */
+export interface PrintedTickets {
+  readonly printed: readonly {
+    readonly seat: string;
+    readonly code: string;
+    readonly totalMillimes: number | null;
+  }[];
+  readonly skipped: readonly string[];
 }
 
 export interface SiteBooking {
@@ -57,7 +78,9 @@ export interface SiteBooking {
   readonly people: number;
   readonly totalMillimes: number | null;
   readonly name: string;
-  readonly phone: string;
+  /** Null for a ticket printed at the park. */
+  readonly phone: string | null;
+  readonly source: 'online' | 'printed';
   readonly status: BookingStatus;
   readonly staffNote: string;
   readonly createdAt: string;
@@ -72,6 +95,17 @@ export interface SiteAdminRemote {
   publish(content: SiteContent): Promise<number>;
   /** A prepared JPEG in the public `site-media` bucket; its address. */
   uploadImage(bytes: ArrayBuffer, name: string): Promise<string>;
+  /** An MP4 trailer in the public `site-video` bucket; its address. */
+  uploadVideo(file: Blob, name: string): Promise<string>;
+  /** Bytes used in file storage, every bucket (the free plan has 1 GB). */
+  storageUsed(): Promise<number>;
+  /** The plan a night is booked on: its own, or the published site's. */
+  nightPlan(night: SiteScreening): Promise<SeatingPlan>;
+  /** One ticket per free chair given, holding it (`bookings.manage`). */
+  printChairTickets(
+    screeningId: string,
+    seats: readonly string[],
+  ): Promise<PrintedTickets>;
   screenings(): Promise<readonly SiteScreening[]>;
   setScreeningPublic(id: string, fields: ScreeningPublicFields): Promise<void>;
   bookings(): Promise<readonly SiteBooking[]>;
@@ -89,6 +123,7 @@ export interface SiteAdminRemote {
 }
 
 export const SITE_MEDIA_BUCKET = 'site-media';
+export const SITE_VIDEO_BUCKET = 'site-video';
 
 /** A file name that is safe in an address: `2026-12-20-a1b2c3.jpg`. */
 export function mediaPath(
@@ -109,6 +144,11 @@ export function mediaPath(
     .toString(36)
     .padStart(6, '0');
   return `${day}/${stem || 'photo'}-${tag}.jpg`;
+}
+
+/** The same, for a trailer: `2026-12-22/bande-annonce-a1b2c3.mp4`. */
+export function videoPath(name: string, now = new Date()): string {
+  return mediaPath(name, now).replace(/\.jpg$/, '.mp4');
 }
 
 interface ContentRow {
@@ -176,6 +216,53 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
     return db.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
   }
 
+  async uploadVideo(file: Blob, name: string): Promise<string> {
+    const db = await this.client();
+    const path = videoPath(name);
+    let reply: { error: { message: string } | null };
+    try {
+      reply = (await db.storage.from(SITE_VIDEO_BUCKET).upload(path, file, {
+        contentType: 'video/mp4',
+        upsert: false,
+      })) as typeof reply;
+    } catch (error) {
+      throw new RemoteError('offline', String(error));
+    }
+    if (reply.error) {
+      throw new RemoteError(
+        /fetch|network|load failed/i.test(reply.error.message)
+          ? 'offline'
+          : 'rejected',
+        reply.error.message,
+      );
+    }
+    return db.storage.from(SITE_VIDEO_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async storageUsed(): Promise<number> {
+    const db = await this.client();
+    return Number(await callPostgrest(db.rpc('site_storage_used')));
+  }
+
+  async nightPlan(night: SiteScreening): Promise<SeatingPlan> {
+    if (night.seating && night.seating.zones.length) return night.seating;
+    const db = await this.client();
+    const site = (await callPostgrest(db.rpc('public_site'))) as {
+      content?: { cinema?: unknown } | null;
+    };
+    return readPlan(site.content?.cinema, DEFAULT_SITE_CONTENT.cinema);
+  }
+
+  async printChairTickets(
+    screeningId: string,
+    seats: readonly string[],
+  ): Promise<PrintedTickets> {
+    const db = await this.client();
+    return (await callPostgrest(
+      db.rpc('print_chair_tickets', { screening: screeningId, seats }),
+    )) as PrintedTickets;
+  }
+
   async screenings(): Promise<readonly SiteScreening[]> {
     const db = await this.client();
     const since = new Date(Date.now() - 2 * 86_400_000).toISOString();
@@ -183,7 +270,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('screening')
         .select(
-          'id, title, starts_at, cancelled, licence_ref, capacity, published, poster_url, synopsis',
+          'id, title, starts_at, cancelled, licence_ref, capacity, published, poster_url, synopsis, trailer_youtube, trailer_video_url, seating',
         )
         .gte('starts_at', since)
         .order('starts_at'),
@@ -197,6 +284,9 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       published: boolean;
       poster_url: string | null;
       synopsis: Localized | null;
+      trailer_youtube: string | null;
+      trailer_video_url: string | null;
+      seating: unknown;
     }[];
     const booked = new Map<string, number>();
     for (const b of await this.bookings()) {
@@ -214,6 +304,9 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       published: s.published,
       posterUrl: s.poster_url,
       synopsis: s.synopsis,
+      trailerYoutube: s.trailer_youtube,
+      trailerVideoUrl: s.trailer_video_url,
+      seating: s.seating ? readPlan(s.seating, { zones: [] }) : null,
       booked: booked.get(s.id) ?? 0,
     }));
   }
@@ -230,6 +323,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
           published: f.published,
           poster_url: f.posterUrl,
           synopsis: f.synopsis,
+          trailer_youtube: f.trailerYoutube,
+          trailer_video_url: f.trailerVideoUrl,
         })
         .eq('id', id)
         .select('id'),
@@ -243,7 +338,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('cinema_booking')
         .select(
-          'id, code, screening_id, seats, people, total_millimes, name, phone, status, staff_note, created_at',
+          'id, code, screening_id, seats, people, total_millimes, name, phone, source, status, staff_note, created_at',
         )
         .order('created_at', { ascending: false })
         .limit(500),
@@ -255,7 +350,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       people: number;
       total_millimes: number | null;
       name: string;
-      phone: string;
+      phone: string | null;
+      source: 'online' | 'printed';
       status: BookingStatus;
       staff_note: string | null;
       created_at: string;
@@ -269,6 +365,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       totalMillimes: r.total_millimes,
       name: r.name,
       phone: r.phone,
+      source: r.source ?? 'online',
       status: r.status,
       staffNote: r.staff_note ?? '',
       createdAt: r.created_at,
@@ -366,6 +463,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   private shows: SiteScreening[];
   private seatBookings: SiteBooking[];
   private visitorRequests: ReservationRequest[];
+  private videoBytes = 0;
 
   constructor(now = new Date()) {
     const at = (days: number, hour = 20) => {
@@ -385,6 +483,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         published: true,
         posterUrl: null,
         synopsis: null,
+        trailerYoutube: null,
+        trailerVideoUrl: null,
+        seating: null,
         booked: 4,
       },
       {
@@ -397,6 +498,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         published: false,
         posterUrl: null,
         synopsis: null,
+        trailerYoutube: null,
+        trailerVideoUrl: null,
+        seating: null,
         booked: 0,
       },
     ];
@@ -410,6 +514,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         totalMillimes: null,
         name: 'Démo · Famille Ben Salah',
         phone: '+21620000001',
+        source: 'online',
         status: 'booked',
         staffNote: '',
         createdAt: at(-1, 9),
@@ -423,6 +528,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         totalMillimes: null,
         name: 'Démo · Sarra',
         phone: '+21620000002',
+        source: 'online',
         status: 'booked',
         staffNote: '',
         createdAt: at(0, 8),
@@ -493,6 +599,60 @@ export class DemoSiteAdmin implements SiteAdminRemote {
     return URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
   }
 
+  async uploadVideo(file: Blob): Promise<string> {
+    // No server: the video stays in this tab, as a local address.
+    this.videoBytes += file.size;
+    return URL.createObjectURL(file);
+  }
+
+  async storageUsed(): Promise<number> {
+    // DEMO PLACEHOLDER: a park's photos so far, plus this tab's videos.
+    return 180_000_000 + this.videoBytes;
+  }
+
+  async nightPlan(night: SiteScreening): Promise<SeatingPlan> {
+    return night.seating ?? (this.published ?? DEFAULT_SITE_CONTENT).cinema;
+  }
+
+  async printChairTickets(
+    screeningId: string,
+    seats: readonly string[],
+  ): Promise<PrintedTickets> {
+    const taken = new Set(
+      this.seatBookings
+        .filter(
+          (b) => b.screeningId === screeningId && b.status !== 'cancelled',
+        )
+        .flatMap((b) => b.seats),
+    );
+    const skipped = seats.filter((s) => taken.has(s));
+    const printed = seats
+      .filter((s) => !taken.has(s))
+      .map((seat) => ({ seat, code: demoCode(), totalMillimes: null }));
+    const at = new Date().toISOString();
+    this.seatBookings = [
+      ...printed.map((p): SiteBooking => ({
+        id: `demo-p-${p.code}`,
+        code: p.code,
+        screeningId,
+        seats: [p.seat],
+        people: 1,
+        totalMillimes: null,
+        name: 'Guichet',
+        phone: null,
+        source: 'printed',
+        status: 'booked',
+        staffNote: '',
+        createdAt: at,
+      })),
+      ...this.seatBookings,
+    ];
+    this.shows = this.shows.map((s) =>
+      s.id === screeningId ? { ...s, booked: s.booked + printed.length } : s,
+    );
+    return { printed, skipped };
+  }
+
   async screenings(): Promise<readonly SiteScreening[]> {
     return this.shows;
   }
@@ -531,4 +691,11 @@ export class DemoSiteAdmin implements SiteAdminRemote {
       r.id === id ? { ...r, status, staffNote } : r,
     );
   }
+}
+
+function demoCode(): string {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(8)),
+    (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+  ).join('');
 }

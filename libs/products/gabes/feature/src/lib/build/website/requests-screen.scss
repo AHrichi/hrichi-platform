@@ -133,3 +133,21 @@ blockquote {
 .night h2 {
   margin-block-start: var(--space-4);
 }
+
+.night-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  .tabpanel {
+    padding: 0;
+  }
+}

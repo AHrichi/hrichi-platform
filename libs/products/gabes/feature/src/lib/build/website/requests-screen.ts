@@ -18,6 +18,7 @@ import type {
   SiteScreening,
 } from '@ah/products/gabes/data-access';
 import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
+import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
 
@@ -41,7 +42,7 @@ function dayIn(lang: Lang, day: string): string {
  */
 @Component({
   selector: 'ga-requests-screen',
-  imports: [AhButton, AhSegmentedControl, AhTabs],
+  imports: [AhButton, AhSegmentedControl, AhTabs, ChairTickets],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
   styleUrls: ['../build.scss', './requests-screen.scss'],
@@ -64,6 +65,8 @@ export class RequestsScreen {
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
+  /** The night whose chair tickets are being printed, or null. */
+  protected readonly printing = signal<string | null>(null);
 
   protected readonly tabs = computed<readonly AhTabItem<View>[]>(() => {
     const r = this.copy.t().requests;
@@ -94,10 +97,17 @@ export class RequestsScreen {
     return this.requests().filter((r) => f === 'all' || r.status === f);
   });
 
-  /** Tickets by night, the next night first. */
+  /**
+   * Tickets by night, the next night first. A coming night with no ticket
+   * yet is listed too, so its chair tickets can be printed.
+   */
   protected readonly byNight = computed(() => {
     const nights = new Map(this.nights().map((n) => [n.id, n]));
     const groups = new Map<string, SiteBooking[]>();
+    const soon = Date.now() - 3 * 3_600_000;
+    for (const n of this.nights()) {
+      if (!n.cancelled && Date.parse(n.startsAt) > soon) groups.set(n.id, []);
+    }
     for (const b of this.bookings()) {
       const list = groups.get(b.screeningId) ?? [];
       list.push(b);
@@ -110,8 +120,32 @@ export class RequestsScreen {
       );
   });
 
+  protected readonly printingNight = computed(() => {
+    const id = this.printing();
+    return id ? (this.nights().find((n) => n.id === id) ?? null) : null;
+  });
+  protected readonly printingBookings = computed(() =>
+    this.bookings().filter((b) => b.screeningId === this.printing()),
+  );
+
   constructor() {
     void this.load();
+  }
+
+  /** A night can have chair tickets until it is over or cancelled. */
+  protected printable(n: SiteScreening | null): boolean {
+    return (
+      !!n && !n.cancelled && Date.parse(n.startsAt) > Date.now() - 3 * 3_600_000
+    );
+  }
+
+  /** After printing: the list again, quietly, so the new tickets show. */
+  protected async reload(): Promise<void> {
+    try {
+      await this.fetch();
+    } catch (error) {
+      this.problem.set(this.copy.failure(error));
+    }
   }
 
   protected value(event: Event): string {

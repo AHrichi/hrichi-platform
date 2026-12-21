@@ -85,6 +85,10 @@ The owner also sets:
 
 There is no payment: the price is paid at the gate. A night opens for booking only when the team publishes it.
 
+**Chair tickets printed at the park (2026-12-22).** On Requests and tickets, Cinema tickets, each coming night has "Print chair tickets". The team picks chairs on the plan (a row's letter picks its free chairs; "All free chairs"), and `print_chair_tickets(screening, seats)` (`bookings.manage`, migration `20261222120000_chair_tickets_trailers.sql`) makes one booking per chair, with its own code, `source = 'printed'` and no phone; it takes the same `cinema_seat` row a website booking would, so the site shows the chair as taken and can't sell it, and chairs already taken are left out (`skipped`). Capacity still holds. The sheet prints three tickets across an A4 page, each with the chair in large letters, the night, the price if the zone has one, and a QR code of the ticket's page (`/<lang>/billet?code=`), checked at the gate like any ticket. A night's printed tickets can be printed again. Printing works on an unpublished night too, for nights sold only at the park.
+
+**Trailers (2026-12-22).** A night has either a YouTube video (`trailer_youtube`, the 11-character id, read from any watch, share, Shorts or embed link) or an MP4 in the public `site-video` bucket (`trailer_video_url`, MP4 only, 50 MB, the free plan's largest upload), never both. The Website page's Cinema tab edits it and shows how much of the free 1 GB of file storage is used (`site_storage_used()`, all buckets), warning at 80%. On the site a "Trailer" button opens a dialog; nothing is fetched from YouTube before the tap (no still, no cookie: the nocookie player), and closing removes the player. The site's policy frames only `youtube-nocookie.com` and plays media only from the project's storage (`--youtube`, `--media`).
+
 ### Booking requests
 
 `/fr/reserver` asks for:

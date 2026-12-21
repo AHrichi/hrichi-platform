@@ -228,6 +228,42 @@ export interface WebsiteCopy {
     readonly synopsis: string;
     readonly saveNight: string;
     readonly savedNight: string;
+    readonly trailer: string;
+    readonly trailerHint: string;
+    readonly youtube: string;
+    readonly youtubeBad: string;
+    readonly upload: string;
+    readonly uploading: string;
+    readonly tooBig: string;
+    readonly notMp4: string;
+    readonly removeTrailer: string;
+    readonly hasVideo: string;
+    readonly storage: (used: string, limit: string, percent: string) => string;
+    readonly storageHigh: string;
+  };
+  readonly chairs: {
+    readonly open: string;
+    readonly title: string;
+    readonly lead: string;
+    readonly free: (free: string, total: string) => string;
+    readonly allFree: string;
+    readonly clear: string;
+    readonly row: (letter: string) => string;
+    readonly print: (n: string) => string;
+    readonly holding: string;
+    readonly skipped: (seats: string) => string;
+    readonly ready: (n: string) => string;
+    readonly printSheet: string;
+    readonly reprint: (n: string) => string;
+    readonly back: string;
+    readonly legendFree: string;
+    readonly legendTaken: string;
+    readonly legendChosen: string;
+    readonly chair: string;
+    readonly admits: (n: string) => string;
+    readonly scan: string;
+    readonly printed: string;
+    readonly noPlan: string;
   };
   readonly requests: {
     readonly title: string;
@@ -546,6 +582,48 @@ export const WEBSITE_EN: WebsiteCopy = {
     synopsis: 'Story',
     saveNight: 'Save this night',
     savedNight: 'Night saved.',
+    trailer: 'Trailer',
+    trailerHint:
+      'A YouTube link, which loads only when a visitor taps play, or an MP4 you upload, up to 50 MB.',
+    youtube: 'YouTube link',
+    youtubeBad: 'This isn’t a YouTube video link.',
+    upload: 'Upload an MP4',
+    uploading: 'Uploading the video…',
+    tooBig:
+      'Larger than 50 MB: shorten it, or put it on YouTube and paste the link.',
+    notMp4: 'Only MP4 videos play on every phone.',
+    removeTrailer: 'Remove the trailer',
+    hasVideo: 'Uploaded video',
+    storage: (used, limit, percent) =>
+      `File storage: ${used} of the free ${limit} used (${percent}%).`,
+    storageHigh:
+      'Storage is nearly full: remove an old trailer or use a YouTube link.',
+  },
+  chairs: {
+    open: 'Print chair tickets',
+    title: 'Chair tickets',
+    lead: 'Pick the chairs to print. Each ticket has its own QR code, and printing holds the chair, so the website can’t sell it again.',
+    free: (free, total) => `${free} of ${total} chairs free`,
+    allFree: 'All free chairs',
+    clear: 'None',
+    row: (letter) => `Row ${letter}`,
+    print: (n) => `Print ${n} tickets`,
+    holding: 'Holding the chairs…',
+    skipped: (seats) => `Already taken, not printed: ${seats}`,
+    ready: (n) =>
+      `${n} tickets ready, chairs held. Print the sheet, then cut along the dashes.`,
+    printSheet: 'Print the sheet',
+    reprint: (n) => `Sheet of the ${n} printed tickets`,
+    back: 'Back to the tickets',
+    legendFree: 'Free',
+    legendTaken: 'Taken',
+    legendChosen: 'To print',
+    chair: 'Chair',
+    admits: (n) => (n === '1' ? 'Admits 1' : `Admits ${n}`),
+    scan: 'Show at the entrance',
+    printed: 'Printed at the park',
+    noPlan:
+      'This night has no chairs in its plan yet: draw them on the Website page, Cinema tab.',
   },
   requests: {
     title: 'Requests and tickets',

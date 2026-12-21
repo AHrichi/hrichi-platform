@@ -362,6 +362,143 @@ describe('booking movie seats', () => {
   });
 });
 
+describe('printed chair tickets', () => {
+  const print = (seats: string[]) =>
+    [
+      'select public.print_chair_tickets($1, $2::text[]) as r',
+      [SHOW, seats],
+    ] as const;
+  type Printed = {
+    r: {
+      printed: { seat: string; code: string; totalMillimes: null }[];
+      skipped: string[];
+    };
+  };
+
+  it('prints one ticket per chair, which the website then can’t sell', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await s.rows(...book(['deck:A1']));
+      await s.as(SUPERVISOR);
+      const [row] = await s.rows<Printed>(
+        ...print(['deck:A1', 'deck:A2', 'deck:A3']),
+      );
+      expect(row!.r.skipped).toEqual(['deck:A1']);
+      expect(row!.r.printed.map((p) => p.seat)).toEqual(['deck:A2', 'deck:A3']);
+      const codes = row!.r.printed.map((p) => p.code);
+      expect(new Set(codes).size).toBe(2);
+      for (const c of codes) expect(c).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+
+      await s.as(null);
+      expect(await s.error(...book(['deck:A2'], '+21698765432'))).toMatch(
+        /seat-taken/,
+      );
+      const [ticket] = await s.rows<{ t: { seats: string[]; status: string } }>(
+        'select public.get_ticket($1) as t',
+        [codes[0]],
+      );
+      expect(ticket!.t).toMatchObject({ seats: ['deck:A2'], status: 'booked' });
+
+      await s.as(SUPERVISOR);
+      const [kept] = await s.rows<{ source: string; phone: string | null }>(
+        'select source, phone from public.cinema_booking where code = $1',
+        [codes[0]],
+      );
+      expect(kept).toEqual({ source: 'printed', phone: null });
+    });
+  });
+
+  it('keeps to the capacity, the plan and the bookings team', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await s.as(OPERATOR);
+      expect(await s.error(...print(['deck:A1']))).toMatch(/Not allowed/);
+      await s.as(null);
+      expect(await s.error(...print(['deck:A1']))).toMatch(/permission denied/);
+      await s.as(SUPERVISOR);
+      expect(await s.error(...print(['deck:Z9']))).toMatch(/bad-seats/);
+      // Capacity 10: eleven chairs don't fit.
+      const eleven = Array.from({ length: 11 }, (_, i) => `deck:A${i + 1}`);
+      expect(await s.error(...print(eleven))).toMatch(/full/);
+      const [ten] = await s.rows<Printed>(...print(eleven.slice(0, 10)));
+      expect(ten!.r.printed).toHaveLength(10);
+    });
+  });
+
+  it('still asks a phone of website bookings', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      expect(
+        await s.error(
+          `insert into public.cinema_booking (code, screening_id, seats, people, name, lang)
+           values ('AAAAAAAA', $1, '{deck:B1}', 1, 'X', 'fr')`,
+          [SHOW],
+        ),
+      ).toMatch(/cinema_booking_phone_needed/);
+    });
+  });
+});
+
+describe('trailers', () => {
+  it('shows a night’s trailer on the site, YouTube or a video, not both', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await db.query(
+        `update public.screening set trailer_youtube = 'dQw4w9WgXcQ' where id = $1`,
+        [SHOW],
+      );
+      await s.as(null);
+      const [site] = await s.rows<{
+        p: { screenings: { id: string; trailerYoutube: string | null }[] };
+      }>('select public.public_site() as p');
+      expect(
+        site!.p.screenings.find((x) => x.id === SHOW)?.trailerYoutube,
+      ).toBe('dQw4w9WgXcQ');
+      await db.exec('reset role');
+      expect(
+        await s.error(
+          `update public.screening set trailer_video_url = 'https://x.test/a.mp4' where id = $1`,
+          [SHOW],
+        ),
+      ).toMatch(/screening_one_trailer/);
+      expect(
+        await s.error(
+          `update public.screening set trailer_youtube = 'not an id' where id = $1`,
+          [SHOW],
+        ),
+      ).toMatch(/check constraint/);
+    });
+  });
+
+  it('takes MP4 uploads from the owner and tells them the storage used', async () => {
+    await scenario(async (s) => {
+      await s.as(OPERATOR);
+      expect(
+        await s.error(
+          `insert into storage.objects (bucket_id, name) values ('site-video', 'a.mp4')`,
+        ),
+      ).toMatch(/row-level security/);
+      expect(await s.error('select public.site_storage_used()')).toMatch(
+        /Not allowed/,
+      );
+      await s.as(OWNER);
+      const [before] = await s.rows<{ n: string }>(
+        'select public.site_storage_used()::text as n',
+      );
+      await s.rows(
+        `insert into storage.objects (bucket_id, name, metadata)
+         values ('site-video', 'a.mp4', '{"size": 4000000}')`,
+      );
+      const [after] = await s.rows<{ n: string }>(
+        'select public.site_storage_used()::text as n',
+      );
+      expect(Number(after!.n) - Number(before!.n)).toBe(4_000_000);
+    });
+  });
+});
+
 describe('visitors’ requests', () => {
   const request = (over: Record<string, unknown> = {}) =>
     [
