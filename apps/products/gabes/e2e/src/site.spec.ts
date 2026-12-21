@@ -261,6 +261,57 @@ test.describe('the open day', () => {
   });
 });
 
+test.describe('the phone menu', () => {
+  for (const lang of ['fr', 'ar', 'en'] as const) {
+    test(`fills the screen under the header and every link works (${lang})`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'the desktop shows the bar instead');
+      await page.goto(`${SITE}/${lang}`);
+      await page.locator('button[aria-controls="site-menu"]').click();
+      const sheet = page.locator('#site-menu');
+      await expect(sheet).toBeVisible();
+      // Measured once its short drop-in has finished.
+      await sheet.evaluate((e) =>
+        Promise.all(e.getAnimations().map((a) => a.finished)),
+      );
+      const box = await sheet.boundingBox();
+      const screen = page.viewportSize();
+      // Below the header, down to the bottom of the screen.
+      expect(box?.y ?? 0).toBeLessThan(120);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(
+        (screen?.height ?? 0) - 1,
+      );
+      // Nothing of the page shows through: the menu is opaque.
+      const bg = await sheet.evaluate(
+        (e) => getComputedStyle(e).backgroundColor,
+      );
+      expect(bg).not.toMatch(/rgba\(.*, 0\)|transparent/);
+      const links = sheet.getByRole('link');
+      expect(await links.count()).toBeGreaterThan(5);
+      await links.last().scrollIntoViewIfNeeded();
+      await expect(links.last()).toBeInViewport();
+      await expectNoSideScroll(page);
+    });
+  }
+
+  test('a link in it opens its page and closes the menu', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'the desktop shows the bar instead');
+    await page.goto(`${SITE}/fr`);
+    await page.locator('button[aria-controls="site-menu"]').click();
+    await page
+      .locator('#site-menu')
+      .getByRole('link', { name: 'Cinéma', exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/fr\/cinema$/);
+    await expect(page.locator('#site-menu')).toBeHidden();
+  });
+});
+
 test.describe('languages', () => {
   test('Arabic reads right to left, English left to right, each in its words', async ({
     page,
