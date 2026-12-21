@@ -11,7 +11,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <fieldset class="step" [class.problem]="problem()">
       <legend>
         <!-- &ngsp; keeps a space, so it reads "3 When?", not "3When?". -->
-        <span class="n">{{ n() }}</span>&ngsp;<span>{{ title() }}</span>
+        <span class="n">{{ n() }}</span
+        >&ngsp;<span>{{ title() }}</span>
       </legend>
       <div class="body"><ng-content /></div>
     </fieldset>
