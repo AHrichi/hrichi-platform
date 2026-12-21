@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   type ActivitySetting,
   type Localized,
@@ -72,7 +73,7 @@ import {
   AhTabs,
   type AhTabItem,
 } from '@ah/ui';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ImageField } from './image-field';
 import { LocField } from './loc-field';
@@ -81,8 +82,11 @@ import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
 import { TrailerField } from './trailer-field';
 import { WebsiteI18n } from './website-i18n';
+import { WebsiteGuide } from './website-guide';
+import { WizardService } from '../../wizard/wizard.service';
 
-type Tab =
+export type WebsiteTab =
+  | 'guide'
   | 'theme'
   | 'layout'
   | 'texts'
@@ -92,6 +96,8 @@ type Tab =
   | 'faq'
   | 'contact'
   | 'cinema';
+
+type Tab = WebsiteTab;
 
 const TABS: readonly Tab[] = [
   'theme',
@@ -103,6 +109,7 @@ const TABS: readonly Tab[] = [
   'faq',
   'contact',
   'cinema',
+  'guide',
 ];
 
 /** Plain JSON, deeply writable: what an edit may change in its copy. */
@@ -202,6 +209,7 @@ function dinarsOf(millimes: number | null): string {
     ImageField,
     LocField,
     SeasonMotif,
+    WebsiteGuide,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './website-screen.html',
@@ -209,6 +217,7 @@ function dinarsOf(millimes: number | null): string {
 })
 export class WebsiteScreen {
   protected readonly copy = inject(WebsiteI18n);
+  private readonly wizard = inject(WizardService);
   private readonly remote = inject(SITE_ADMIN);
   private readonly park = inject(PARK_REMOTE);
 
@@ -337,6 +346,20 @@ export class WebsiteScreen {
 
   constructor() {
     void this.load();
+    // `?tab=layout` opens that tab: the guide's links and the tour's steps.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((q) => {
+        const wanted = q.get('tab');
+        if (wanted && (TABS as readonly string[]).includes(wanted)) {
+          this.setTab(wanted as Tab);
+        }
+      });
+  }
+
+  /** The guide's "Show me": the tour, from that part's step. */
+  protected showMe(step: string, opener: HTMLElement | null): void {
+    this.wizard.startAt(step, opener);
   }
 
   // ------------------------------------------------------------ helpers --

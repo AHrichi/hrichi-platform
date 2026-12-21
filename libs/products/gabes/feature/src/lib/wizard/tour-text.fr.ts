@@ -276,9 +276,65 @@ export const TOUR_FR: TourText = {
       title: 'Le site web',
       body: 'Tout ce que voient les visiteurs : textes en trois langues, photos, ordre de la page d’accueil, ambiance de la saison (Nouvel An, Ramadan, Aïd, Mouled…), activités, offres et plan du cinéma. Enregistrez un brouillon au fil de l’eau ; Publier le met en ligne quand rien ne manque.',
     },
+    'website-publish': {
+      title: 'Brouillon, puis publication',
+      body: 'Vos changements sont un brouillon tant que vous n’appuyez pas sur Publier. Enregistrez le brouillon au fur et à mesure ; Publier reste grisé tant qu’il manque quelque chose, et la liste au-dessus dit quoi.',
+    },
+    'website-view': {
+      title: 'Le voir comme les visiteurs',
+      body: 'Ouvre le site public dans un nouvel onglet, dans la langue de l’app.',
+    },
+    'website-guide': {
+      title: 'Le guide',
+      body: 'Un guide pas à pas de cette page, partie par partie. Chaque partie ouvre son onglet, ou lance cette visite à cette partie.',
+    },
+    'website-tabs': {
+      title: 'Un onglet par partie du site',
+      body: 'Saisons, mise en page, textes, activités, offres, portes ouvertes, questions, contact et cinéma. Commencez par le premier et avancez.',
+    },
+    'website-seasons': {
+      title: 'L’ambiance de la saison',
+      body: 'Choisissez l’ambiance selon les dates ou gardez-en une, donnez ses jours à chaque saison, et activez ou non les dessins et la décoration qui flotte.',
+    },
+    'website-layout': {
+      title: 'Composer la page d’accueil',
+      body: 'Faites glisser les sections par leur poignée pour les ordonner, touchez-en une pour changer son allure, et glissez une section toute faite pour ajouter la vôtre. Le croquis montre le résultat.',
+    },
+    'website-texts': {
+      title: 'Les textes',
+      body: 'Les mots de la page d’accueil en français, en arabe et en anglais, et le bandeau pour les nouvelles. Les trois langues sont demandées pour publier.',
+    },
+    'website-activities': {
+      title: 'Les activités',
+      body: 'Affichez ou masquez chaque activité, mettez-en en premier, et ajoutez une photo, les âges, la durée et des mots de recherche. Les prix viennent de la grille du parc.',
+    },
+    'website-offers': {
+      title: 'Offres et formules',
+      body: 'Chaque offre a sa page. Cochez ses activités, donnez un prix et le prix d’avant pour montrer l’économie, et un dernier jour pour la terminer.',
+    },
+    'website-events': {
+      title: 'Portes ouvertes et nouveautés',
+      body: 'Activez la journée portes ouvertes, avec son jour, ses heures, son entrée et ses places. Les inscriptions arrivent dans Demandes. Ajoutez un compte à rebours pour chaque nouveauté.',
+    },
+    'website-faq': {
+      title: 'Questions',
+      body: 'Ce que les visiteurs demandent le plus, dans l’ordre avec les flèches. Google peut les montrer sous le nom du parc.',
+    },
+    'website-contact': {
+      title: 'Contact et recherche',
+      body: 'Le téléphone et le numéro WhatsApp des boutons du site, le lien de la carte, les réseaux sociaux, et ce que Google affiche.',
+    },
+    'website-cinema': {
+      title: 'Le cinéma',
+      body: 'Le plan des places, les soirées sur le site, leurs bandes-annonces, et les billets par chaise avec un code QR pour l’entrée.',
+    },
     'build-requests': {
       title: 'Demandes et billets',
       body: 'Les demandes de réservation du site et les places de cinéma réservées. Répondez sur WhatsApp en un geste : le message est prêt dans la langue du visiteur. Puis marquez-la confirmée, refusée ou faite.',
+    },
+    'requests-tabs': {
+      title: 'Demandes, billets cinéma, portes ouvertes',
+      body: 'Les demandes de réservation, les places de cinéma et les inscriptions aux portes ouvertes ont chacune leur onglet. Répondez sur WhatsApp, puis marquez chacune.',
     },
     'build-screenings': {
       title: 'Soirées cinéma',

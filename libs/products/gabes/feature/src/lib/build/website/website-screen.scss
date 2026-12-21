@@ -724,3 +724,9 @@ input[type='color'] {
     outline-offset: 2px;
   }
 }
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
