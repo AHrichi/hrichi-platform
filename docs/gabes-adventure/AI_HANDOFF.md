@@ -17,6 +17,14 @@
 - **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
 - **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
 
+**Branch `feat/gabes-season-decor`** (on main after PR #109, `cdaab503`; PR open): **season drawings and particles** (ADR-0041, Seasons).
+
+- A **Christmas** season (Dec 18–26; New Year now Dec 27–Jan 3), with a garland of lights and baubles in the hero.
+- **Drawings:** `domain/src/lib/site/season-motifs.ts`, one line set on a 24 grid (fanous, baklawa, sheep, assida, jasmine, pine, bauble, gift…), three per season: by the greeting, over the home titles, a row above the footer.
+- **Particles:** `site/src/app/ui/season-particles.ts`, one canvas (snow, sparkles, rising stars, confetti, embers, jasmine, dust). Faint; starts 1.2 s after the page shows; paused while hidden; none for reduced motion or on the booking, seat and ticket pages.
+- **Owner settings** on the Website page, Seasons tab, under "Decoration": particles none / a little (default) / more, and drawings on or off, with a preview. Each look card shows its drawing.
+- Checked: domain 461 tests, feature 206; every season looked at in the browser (desktop; Christmas in Arabic on a 375 px phone, no overflow).
+
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
 from main): **phase 2, the guides hub** (ADR-0040). `/guides`
 searches all 68 guides (29 safety guides, 39 knot and gear cards with steps)

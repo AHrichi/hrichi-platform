@@ -1,4 +1,4 @@
-@for (id of sections(); track id) {
+@for (id of sections(); track id; let si = $index) {
   @switch (id) {
     @case ('hero') {
       <section
@@ -23,7 +23,12 @@
         </div>
         <div class="wrap hero-text">
           @if (store.greeting(); as g) {
-            <p class="greeting">{{ g }}</p>
+            <p class="greeting">
+              @if (motifs(); as m) {
+                <gs-motif [name]="m[0]" />
+              }
+              {{ g }}
+            </p>
           }
           <p class="tagline">{{ t(c().texts.tagline) }}</p>
           <h1 id="hero-title">{{ t(c().texts.heroTitle) }}</h1>
@@ -54,6 +59,9 @@
       >
         <div class="wrap">
           <header class="section-head">
+            @if (motifs(); as m) {
+              <gs-motif class="kicker" [name]="m[si % 3]!" />
+            }
             <h2 id="activities-title">{{ t(c().texts.activitiesTitle) }}</h2>
             <p>{{ t(c().texts.activitiesIntro) }}</p>
           </header>
@@ -137,6 +145,9 @@
       <section class="section offers" aria-labelledby="offers-title">
         <div class="wrap">
           <header class="section-head">
+            @if (motifs(); as m) {
+              <gs-motif class="kicker" [name]="m[si % 3]!" />
+            }
             <h2 id="offers-title">{{ t(c().texts.offersTitle) }}</h2>
             <p>{{ t(c().texts.offersIntro) }}</p>
           </header>

@@ -8,6 +8,8 @@ import {
 } from './cinema';
 import {
   isSeasonId,
+  PARTICLE_LEVELS,
+  type ParticleLevel,
   MAX_SEASON_WINDOWS,
   seasonWindowProblem,
   type SeasonId,
@@ -577,6 +579,15 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
       heroImages: isObject(theme['heroImages'])
         ? heroImages
         : base.theme.heroImages,
+      particles: (PARTICLE_LEVELS as readonly unknown[]).includes(
+        theme['particles'],
+      )
+        ? (theme['particles'] as ParticleLevel)
+        : base.theme.particles,
+      motifs:
+        typeof theme['motifs'] === 'boolean'
+          ? theme['motifs']
+          : base.theme.motifs,
     },
     layout: {
       sections,

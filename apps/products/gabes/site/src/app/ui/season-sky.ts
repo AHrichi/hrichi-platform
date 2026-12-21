@@ -49,6 +49,58 @@ const LANTERNS = [
   { x: 1400, len: 60, s: 0.7, d: 1.8 },
 ];
 
+/** A drooping string of lights: start, lowest middle point, end. */
+interface Garland {
+  readonly from: readonly [number, number];
+  readonly sag: readonly [number, number];
+  readonly to: readonly [number, number];
+  readonly bulbs: number;
+}
+
+const GARLANDS: readonly Garland[] = [
+  { from: [-30, 26], sag: [370, 140], to: [790, 22], bulbs: 11 },
+  { from: [690, 18], sag: [1080, 172], to: [1470, 44], bulbs: 11 },
+];
+
+/** A point on the quadratic curve through the garland's three points. */
+function onGarland(g: Garland, t: number): [number, number] {
+  // The control point that makes the curve pass through `sag` at t = 0.5.
+  const cx = 2 * g.sag[0] - (g.from[0] + g.to[0]) / 2;
+  const cy = 2 * g.sag[1] - (g.from[1] + g.to[1]) / 2;
+  const u = 1 - t;
+  return [
+    Math.round(u * u * g.from[0] + 2 * u * t * cx + t * t * g.to[0]),
+    Math.round(u * u * g.from[1] + 2 * u * t * cy + t * t * g.to[1]),
+  ];
+}
+
+function garlandPath(g: Garland): string {
+  const cx = 2 * g.sag[0] - (g.from[0] + g.to[0]) / 2;
+  const cy = 2 * g.sag[1] - (g.from[1] + g.to[1]) / 2;
+  return `M${g.from[0]} ${g.from[1]} Q ${cx} ${cy} ${g.to[0]} ${g.to[1]}`;
+}
+
+/** Bulbs along both strings; `c` picks accent, glow or pine green. */
+const BULBS = GARLANDS.flatMap((g, gi) =>
+  Array.from({ length: g.bulbs }, (_, i) => {
+    const [x, y] = onGarland(g, (i + 0.5) / g.bulbs);
+    return { x, y, c: (i + gi) % 3, d: ((i * 7 + gi * 3) % 10) * 0.32 };
+  }),
+);
+
+/**
+ * Baubles hanging on a thread, all on the right-hand string: the left of
+ * the hero holds the words.
+ */
+const BAUBLES = [
+  { g: 1, t: 0.28, len: 46, r: 15, c: 1 },
+  { g: 1, t: 0.52, len: 78, r: 19, c: 0 },
+  { g: 1, t: 0.76, len: 52, r: 14, c: 2 },
+].map((b) => {
+  const [x, y] = onGarland(GARLANDS[b.g] as Garland, b.t);
+  return { x, y, len: b.len, r: b.r, c: b.c };
+});
+
 /**
  * The hero's scene (ADR-0041): the Gabès sky in the season's colours, the
  * sun (or the moon on the night seasons), palms, the sea line and a rider
@@ -326,6 +378,88 @@ const LANTERNS = [
             </g>
           </g>
         }
+        @case ('garland') {
+          <g class="garland">
+            @for (p of garlandPaths; track $index) {
+              <path
+                [attr.d]="p"
+                fill="none"
+                stroke="#1d3326"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                opacity="0.85"
+              />
+            }
+            @for (b of baubles; track $index) {
+              <g
+                class="bauble"
+                [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'"
+              >
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  [attr.y2]="b.len"
+                  [attr.stroke]="look().glow"
+                  stroke-opacity="0.55"
+                  stroke-width="1.5"
+                />
+                <rect
+                  [attr.x]="-b.r * 0.3"
+                  [attr.y]="b.len - 2"
+                  [attr.width]="b.r * 0.6"
+                  [attr.height]="b.r * 0.4"
+                  rx="1.5"
+                  fill="#c9a54a"
+                />
+                <circle
+                  [attr.cy]="b.len + b.r"
+                  [attr.r]="b.r"
+                  [attr.fill]="bulbColor(b.c)"
+                />
+                <path
+                  [attr.d]="
+                    'M' +
+                    -b.r * 0.55 +
+                    ' ' +
+                    (b.len + b.r * 0.7) +
+                    ' a ' +
+                    b.r * 0.7 +
+                    ' ' +
+                    b.r * 0.7 +
+                    ' 0 0 1 ' +
+                    b.r * 0.5 +
+                    ' ' +
+                    -b.r * 0.5
+                  "
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-opacity="0.6"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </g>
+            }
+            @for (b of bulbs; track $index) {
+              <g [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'">
+                <rect x="-3" y="0" width="6" height="6" rx="1" fill="#1d3326" />
+                <circle
+                  class="halo"
+                  cy="14"
+                  r="14"
+                  fill="url(#gs-glow)"
+                  [style.animation-delay.s]="b.d"
+                />
+                <path
+                  class="bulb"
+                  d="M0 5 C 6 8, 7 15, 0 23 C -7 15, -6 8, 0 5 Z"
+                  [attr.fill]="bulbColor(b.c)"
+                  [style.animation-delay.s]="b.d"
+                />
+              </g>
+            }
+          </g>
+        }
         @case ('waves') {
           <g
             class="waves"
@@ -355,6 +489,9 @@ export class SeasonSky {
   protected readonly bursts = BURSTS;
   protected readonly rays = RAYS;
   protected readonly lanterns = LANTERNS;
+  protected readonly garlandPaths = GARLANDS.map(garlandPath);
+  protected readonly bulbs = BULBS;
+  protected readonly baubles = BAUBLES;
   protected readonly sparkles = [
     { x: 220, y: 140, s: 1.2, d: 0 },
     { x: 520, y: 90, s: 0.8, d: 0.8 },
@@ -371,6 +508,15 @@ export class SeasonSky {
   protected readonly night = computed(() =>
     ['fireworks', 'lanterns', 'crescent'].includes(this.look().decor),
   );
+
+  /** Red (the season's accent), warm gold (its glow) or pine green. */
+  protected bulbColor(c: number): string {
+    return c === 0
+      ? this.look().accent
+      : c === 1
+        ? this.look().glow
+        : '#4f9a63';
+  }
 
   protected palmAt(p: Palm): string {
     return `translate(${p.x} ${p.y}) scale(${p.flip ? -p.s : p.s} ${p.s})`;

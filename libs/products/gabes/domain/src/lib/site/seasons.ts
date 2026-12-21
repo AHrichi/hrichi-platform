@@ -8,6 +8,7 @@ import type { Lang, Localized } from '../models';
  */
 export const SEASON_IDS = [
   'none',
+  'christmas',
   'new-year',
   'ramadan',
   'eid-al-fitr',
@@ -29,7 +30,46 @@ export type SeasonDecor =
   | 'crescent'
   | 'pattern'
   | 'flag'
-  | 'waves';
+  | 'waves'
+  | 'garland';
+
+/**
+ * The season's small drawings, one line style for all (24 × 24, drawn in
+ * `season-motifs.ts`): the greeting's badge, the ornament over each section
+ * title, the footer. Tunisian where it can be: the fanous of Ramadan, the
+ * baklawa of the Eid, the sheep of Aïd el-Kebir, the assida of the Mouled,
+ * the jasmine of summer nights.
+ */
+export type MotifId =
+  | 'palm'
+  | 'sun'
+  | 'jasmine'
+  | 'pine'
+  | 'bauble'
+  | 'gift'
+  | 'snowflake'
+  | 'burst'
+  | 'sparkle'
+  | 'star'
+  | 'crescent'
+  | 'lantern'
+  | 'baklawa'
+  | 'sheep'
+  | 'assida'
+  | 'flag'
+  | 'wave';
+
+/** What floats over the page while the season runs. */
+export type ParticleKind =
+  'motes' | 'snow' | 'sparks' | 'stars' | 'confetti' | 'embers' | 'petals';
+
+/** How much of it: the owner's choice on the Website page. */
+export type ParticleLevel = 'off' | 'light' | 'lively';
+export const PARTICLE_LEVELS: readonly ParticleLevel[] = [
+  'off',
+  'light',
+  'lively',
+];
 
 export interface SeasonLook {
   readonly id: SeasonId;
@@ -37,6 +77,9 @@ export interface SeasonLook {
   /** Shown over the hero while the season is on; the owner can replace it. */
   readonly greeting: Localized;
   readonly decor: SeasonDecor;
+  /** Three drawings, the first one the season's own. */
+  readonly motifs: readonly [MotifId, MotifId, MotifId];
+  readonly particles: ParticleKind;
   /** The hero sky, top to bottom. */
   readonly sky: readonly [string, string, string];
   /** Buttons and links. */
@@ -55,16 +98,32 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
     name: L('غروب قابس', 'Coucher de soleil à Gabès', 'Gabès sunset'),
     greeting: L('', '', ''),
     decor: 'sun',
+    motifs: ['palm', 'sun', 'jasmine'],
+    particles: 'motes',
     sky: ['#2b1d3a', '#c2532a', '#f6b04a'],
     accent: '#b4460f',
     onAccent: '#ffffff',
     glow: '#ffd27a',
+  },
+  christmas: {
+    id: 'christmas',
+    name: L('عيد الميلاد', 'Noël', 'Christmas'),
+    greeting: L('عيد ميلاد مجيد', 'Joyeux Noël', 'Merry Christmas'),
+    decor: 'garland',
+    motifs: ['pine', 'bauble', 'gift'],
+    particles: 'snow',
+    sky: ['#0b2a24', '#1d4d3f', '#8c2f2f'],
+    accent: '#a8232d',
+    onAccent: '#ffffff',
+    glow: '#ffd98a',
   },
   'new-year': {
     id: 'new-year',
     name: L('رأس السنة', 'Nouvel An', 'New Year'),
     greeting: L('سنة سعيدة!', 'Bonne année !', 'Happy New Year!'),
     decor: 'fireworks',
+    motifs: ['burst', 'sparkle', 'star'],
+    particles: 'sparks',
     sky: ['#070b1f', '#1b2350', '#3b2f6b'],
     accent: '#86610f',
     onAccent: '#ffffff',
@@ -75,6 +134,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
     name: L('رمضان', 'Ramadan', 'Ramadan'),
     greeting: L('رمضان كريم', 'Ramadan Karim', 'Ramadan Kareem'),
     decor: 'lanterns',
+    motifs: ['lantern', 'crescent', 'star'],
+    particles: 'stars',
     sky: ['#0b1030', '#1f2a5c', '#4b3a78'],
     accent: '#865c00',
     onAccent: '#ffffff',
@@ -85,6 +146,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
     name: L('عيد الفطر', 'Aïd el-Fitr', 'Eid al-Fitr'),
     greeting: L('عيد مبروك', 'Aïd Mabrouk', 'Eid Mubarak'),
     decor: 'stars',
+    motifs: ['baklawa', 'crescent', 'sparkle'],
+    particles: 'confetti',
     sky: ['#3a2a5c', '#c0567d', '#f7c59f'],
     accent: '#a3305c',
     onAccent: '#ffffff',
@@ -99,6 +162,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
       'Eid al-Adha Mubarak',
     ),
     decor: 'crescent',
+    motifs: ['sheep', 'crescent', 'star'],
+    particles: 'stars',
     sky: ['#0f3a2e', '#2f7a52', '#e3c26b'],
     accent: '#1f6b45',
     onAccent: '#ffffff',
@@ -113,6 +178,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
       'Happy Islamic New Year',
     ),
     decor: 'crescent',
+    motifs: ['crescent', 'star', 'sparkle'],
+    particles: 'stars',
     sky: ['#06263a', '#0f5e6e', '#7cc3b8'],
     accent: '#0b6a73',
     onAccent: '#ffffff',
@@ -123,6 +190,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
     name: L('المولد النبوي', 'Mouled', 'Mawlid'),
     greeting: L('مولد مبارك', 'Mouled Mabrouk', 'Blessed Mawlid'),
     decor: 'pattern',
+    motifs: ['assida', 'lantern', 'star'],
+    particles: 'embers',
     sky: ['#123b2a', '#2b7a5b', '#f2e6c4'],
     accent: '#226c4c',
     onAccent: '#ffffff',
@@ -137,6 +206,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
       'Happy Independence Day',
     ),
     decor: 'flag',
+    motifs: ['flag', 'star', 'jasmine'],
+    particles: 'confetti',
     sky: ['#5a0b12', '#c8102e', '#f6d2d2'],
     accent: '#b30d28',
     onAccent: '#ffffff',
@@ -151,6 +222,8 @@ export const SEASONS: Readonly<Record<SeasonId, SeasonLook>> = {
       'A summer of adventure!',
     ),
     decor: 'waves',
+    motifs: ['sun', 'wave', 'jasmine'],
+    particles: 'petals',
     sky: ['#0a4f8a', '#1f9bd1', '#ffd36b'],
     accent: '#0b6aa8',
     onAccent: '#ffffff',
@@ -178,6 +251,10 @@ export interface SiteTheme {
   readonly greetings: Partial<Record<SeasonId, Localized>>;
   /** A hero photo per season, replacing the usual one while it runs. */
   readonly heroImages: Partial<Record<SeasonId, string>>;
+  /** The season's floating particles over the page. */
+  readonly particles: ParticleLevel;
+  /** The season's drawings by the greeting and the section titles. */
+  readonly motifs: boolean;
 }
 
 export const MAX_SEASON_WINDOWS = 40;
@@ -237,7 +314,8 @@ export function seasonGreeting(
  */
 export function suggestedWindows(year: number): SeasonWindow[] {
   const fixed: SeasonWindow[] = [
-    { season: 'new-year', from: `${year - 1}-12-24`, to: `${year}-01-03` },
+    { season: 'christmas', from: `${year - 1}-12-18`, to: `${year - 1}-12-26` },
+    { season: 'new-year', from: `${year - 1}-12-27`, to: `${year}-01-03` },
     { season: 'independence', from: `${year}-03-18`, to: `${year}-03-21` },
     { season: 'summer', from: `${year}-06-20`, to: `${year}-09-15` },
   ];

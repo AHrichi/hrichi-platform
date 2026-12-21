@@ -327,6 +327,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     windows: suggestedWindows(2027),
     greetings: {},
     heroImages: {},
+    particles: 'light',
+    motifs: true,
   },
   layout: {
     sections: [

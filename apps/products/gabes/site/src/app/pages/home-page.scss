@@ -64,7 +64,9 @@
 }
 
 .greeting {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
   margin: 0 0 1rem;
   padding: 0.4rem 0.9rem;
   border-radius: 999px;
@@ -517,4 +519,12 @@ h1 {
   .screen {
     animation: none;
   }
+}
+
+/* The season's drawing over a section title, small and in the accent. */
+.kicker {
+  display: block;
+  margin-block-end: 0.6rem;
+  font-size: 1.75rem;
+  color: var(--accent);
 }

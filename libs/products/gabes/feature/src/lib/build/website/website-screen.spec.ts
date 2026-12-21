@@ -173,6 +173,34 @@ describe('WebsiteScreen', () => {
     expect(zone?.aisle).toBe(1.5);
   });
 
+  it('turns the floating particles and the season drawings off', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Seasons').click();
+    await until(harness, () => root.querySelector('.decor') !== null);
+    const decor = root.querySelector('.decor') as HTMLElement;
+    expect(
+      decor.querySelectorAll('.decor-preview ga-season-motif').length,
+    ).toBe(3);
+    const none = [
+      ...decor.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    ].find((b) => b.textContent?.trim() === 'None') as HTMLButtonElement;
+    none.click();
+    (decor.querySelector('[role="switch"]') as HTMLButtonElement).click();
+    await until(harness);
+    expect(
+      decor.querySelector('.decor-preview')?.getAttribute('data-off'),
+    ).toBe('true');
+
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const theme = (await site.edition()).draft.theme;
+    expect(theme.particles).toBe('off');
+    expect(theme.motifs).toBe(false);
+  });
+
   it('puts a movie night on the website', async () => {
     const { harness, root } = await open('website');
     tab(root, 'Cinema').click();

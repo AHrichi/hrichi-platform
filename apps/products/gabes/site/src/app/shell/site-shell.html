@@ -90,7 +90,18 @@
   <router-outlet />
 </main>
 
+@if (!quiet() && particles() !== 'off') {
+  <gs-season-particles [look]="store.look()" [level]="particles()" />
+}
+
 <footer class="footer">
+  @if (motifs(); as m) {
+    <div class="foot-motifs" aria-hidden="true">
+      @for (k of motifRow; track $index) {
+        <gs-motif [name]="m[k]!" />
+      }
+    </div>
+  }
   <div class="wrap cols">
     <div class="about">
       <a class="brand" [routerLink]="path('home')">
