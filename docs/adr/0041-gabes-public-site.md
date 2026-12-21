@@ -54,7 +54,11 @@ The site prerenders from the copy it fetched at build (`tools/scripts/gabes-site
 
 ### Seasons
 
-`seasons.ts` defines nine looks: the usual Gabès sunset, New Year, Ramadan, Eid al-Fitr, Eid al-Adha, the Hijri New Year, the Mawlid, Independence Day and summer. Each has a sky, an accent, a glow, a decoration and a greeting in three languages.
+`seasons.ts` defines ten looks: the usual Gabès sunset, Christmas, New Year, Ramadan, Eid al-Fitr, Eid al-Adha, the Hijri New Year, the Mawlid, Independence Day and summer. Each has a sky, an accent, a glow, a hero decoration, three drawings, a kind of particle and a greeting in three languages.
+
+**Drawings.** `season-motifs.ts` holds one set of small line drawings, all on the same 24 grid with the same 1.6 line and round corners, so they read as one family rather than clip art. Where it can, the set is Tunisian: the fanous for Ramadan, a baklawa diamond for Eid al-Fitr, the sheep for Eid al-Adha, the assida bowl for the Mawlid, jasmine for summer nights, and the crescent and star for Independence Day. Christmas has a pine, a bauble and a gift. No emoji and no icon font. They appear by the greeting, over the home page's section titles, and as a faint row above the footer.
+
+**Particles.** One canvas floats the season over the page: snow at Christmas, gold sparkles at New Year, rising stars in Ramadan and on the night Eids, paper confetti for Eid al-Fitr and Independence Day, candle embers at the Mawlid, jasmine flowers in summer, and warm dust the rest of the year. The particles are few, small and faint, and never take a click. The canvas starts 1.2 s after the page shows, so it never delays the first paint, and it pauses while the tab is hidden. Its pixel ratio is capped at 2, and the count follows the screen's area, so phones get fewer. It never runs for a visitor whose device asks for less motion, and never on the booking, seat or ticket pages, where the visitor is doing a task.
 
 The owner picks one of two modes:
 
@@ -65,7 +69,9 @@ The owner also sets:
 
 - the windows (dates);
 - their own greeting per season;
-- a hero photo per season.
+- a hero photo per season;
+- the particles: none, a little (the default), or more;
+- whether the drawings show (on by default).
 
 "Suggest the dates" fills a year. The Hijri dates for 2027 are estimates and are marked so; the owner corrects them when the mufti announces them.
 
@@ -109,7 +115,7 @@ There is no payment: the price is paid at the gate. A night opens for booking on
 These are new pages in the account menu (`build/website/`):
 
 - **Public website** (`/website`, needs `site.manage`) has eight tabs:
-  - **Seasons:** mode, look cards, dates, greetings and photos per season.
+  - **Seasons:** mode, look cards (each with its drawing), the decoration (particles and drawings, with a preview), dates, greetings and photos per season.
   - **Layout and photos:** hero and card styles with small drawings, section order and visibility, name, logo, hero photo, gallery.
   - **Texts.**
   - **Activities:** address, drawing, link to the park's activity for its prices, shown or first, texts, age, height, duration, photo, search words.
