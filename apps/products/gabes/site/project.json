@@ -1,0 +1,124 @@
+{
+  "name": "product-gabes-site",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "gs",
+  "sourceRoot": "apps/products/gabes/site/src",
+  "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
+  "// targets": "The public website (ADR-0041): prerendered at build time from the content the owner last published (`content` fetches it), so search engines read full pages; deployed to workers.dev until the venue's domain exists.",
+  "targets": {
+    "content": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/gabes-site-content.mjs apps/products/gabes/site/src/content/published.json"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["esbuild"],
+      "outputs": ["{workspaceRoot}/dist/apps/products/gabes/site"],
+      "defaultConfiguration": "production",
+      "options": {
+        "command": "node tools/scripts/gabes-site-sitemap.mjs dist/apps/products/gabes/site/browser"
+      },
+      "configurations": {
+        "production": {},
+        "development": {},
+        "demo": {}
+      }
+    },
+    "esbuild": {
+      "executor": "@angular/build:application",
+      "dependsOn": ["content"],
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/products/gabes/site",
+        "browser": "apps/products/gabes/site/src/main.ts",
+        "server": "apps/products/gabes/site/src/main.server.ts",
+        "outputMode": "static",
+        "tsConfig": "apps/products/gabes/site/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/products/gabes/site/public"
+          }
+        ],
+        "styles": [
+          "node_modules/@fontsource-variable/inter/index.css",
+          "libs/design-system/tokens/src/generated/tokens.css",
+          "apps/products/gabes/site/src/styles.scss"
+        ],
+        "index": "apps/products/gabes/site/src/index.html"
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "400kb",
+              "maximumError": "700kb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "24kb",
+              "maximumError": "40kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        },
+        "demo": {
+          "outputHashing": "all",
+          "fileReplacements": [
+            {
+              "replace": "apps/products/gabes/site/src/environments/environment.ts",
+              "with": "apps/products/gabes/site/src/environments/environment.demo.ts"
+            }
+          ]
+        }
+      }
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "configurations": {
+        "production": {
+          "buildTarget": "product-gabes-site:esbuild:production"
+        },
+        "development": {
+          "buildTarget": "product-gabes-site:esbuild:development"
+        },
+        "demo": {
+          "buildTarget": "product-gabes-site:esbuild:demo"
+        }
+      },
+      "defaultConfiguration": "development",
+      "options": {
+        "port": 4319
+      }
+    },
+    "deploy": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/site/browser --env production --app product-gabes-site --not-found 404/index.html --connect https://jhnvdtigogfztcxkbldj.supabase.co --img https://jhnvdtigogfztcxkbldj.supabase.co",
+          "wrangler deploy --config apps/products/gabes/site/wrangler.jsonc"
+        ],
+        "parallel": false
+      },
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs",
+        "{workspaceRoot}/tools/scripts/gabes-site-sitemap.mjs"
+      ]
+    }
+  }
+}

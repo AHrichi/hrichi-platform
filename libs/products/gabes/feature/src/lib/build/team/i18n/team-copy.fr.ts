@@ -53,6 +53,7 @@ export const TEAM_FR: TeamCopy = {
       records: 'Matériel et registres',
       build: 'Construction',
       admin: 'Administration',
+      website: 'Site web public',
     },
     names: {
       'checks.record': 'Enregistrer les contrôles',
@@ -68,6 +69,8 @@ export const TEAM_FR: TeamCopy = {
       'qualifications.manage': 'Gérer les qualifications',
       'build.manage': 'Diriger le chantier',
       'build.record': 'Saisir sur le chantier',
+      'site.manage': 'Modifier le site web',
+      'bookings.manage': 'Répondre aux réservations',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -90,6 +93,10 @@ export const TEAM_FR: TeamCopy = {
         'Toute la construction : plan, palmiers, validations, stock',
       'build.record':
         'Équipe de construction : journal, relevés et photos, sans décisions',
+      'site.manage':
+        'Textes, photos, thème et mise en page du site public ; publier',
+      'bookings.manage':
+        'Demandes des visiteurs et réservations cinéma : confirmer, refuser, accueillir',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },

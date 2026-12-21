@@ -219,6 +219,19 @@ export const BUILD_ROUTES: Routes = [
           import('./team/team-screen').then((m) => m.TeamScreen),
       },
       {
+        // The public website (ADR-0041): its content, then what visitors ask.
+        path: 'website',
+        canActivate: [allowedTo('site.manage')],
+        loadComponent: () =>
+          import('./website/website-screen').then((m) => m.WebsiteScreen),
+      },
+      {
+        path: 'requests',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./website/requests-screen').then((m) => m.RequestsScreen),
+      },
+      {
         path: 'guides/safety/:guideId',
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),

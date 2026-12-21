@@ -1,0 +1,1402 @@
+@let t = copy.t();
+@let c = content();
+<div class="head">
+  <div>
+    <h1>{{ t.title }}</h1>
+    <p class="lead">{{ t.lead }}</p>
+  </div>
+  <a
+    ahButton="secondary"
+    [href]="siteUrl + '/' + copy.lang() + '/'"
+    target="_blank"
+    rel="noopener"
+    >{{ t.view }}</a
+  >
+</div>
+
+<!-- What is online, what is saved, and the two buttons, always in reach. -->
+<div
+  class="savebar"
+  role="region"
+  [attr.aria-label]="t.save + ', ' + t.publish"
+>
+  <div class="where" aria-live="polite">
+    @if (edition(); as e) {
+      <p>
+        @if (e.version > 0) {
+          {{ t.status.published(e.version + '', copy.when(e.publishedAt)) }}
+        } @else {
+          {{ t.status.never }}
+        }
+      </p>
+      @if (dirty()) {
+        <p class="dirty">{{ t.status.unsaved }}</p>
+      } @else if (message()) {
+        <p class="done">{{ message() }}</p>
+      } @else if (
+        e.hasDraft && e.draftSavedAt && e.draftSavedAt !== e.publishedAt
+      ) {
+        <p class="muted-line">
+          {{ t.status.draftSaved(copy.when(e.draftSavedAt)) }}
+        </p>
+      }
+    }
+  </div>
+  <div class="buttons">
+    @if (dirty()) {
+      <button
+        ahButton="ghost"
+        type="button"
+        (click)="undo()"
+        [disabled]="busy()"
+      >
+        {{ t.undo }}
+      </button>
+    }
+    <button
+      ahButton="secondary"
+      type="button"
+      (click)="save()"
+      [disabled]="busy() || !dirty()"
+    >
+      {{ busy() ? t.saving : t.save }}
+    </button>
+    <button
+      ahButton
+      type="button"
+      (click)="publish()"
+      [disabled]="busy() || problems().length > 0"
+      [attr.aria-describedby]="problems().length ? 'site-problems' : null"
+    >
+      {{ t.publish }}
+    </button>
+  </div>
+</div>
+
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+@if (justPublished()) {
+  <p class="rule">{{ t.status.rebuildNote }}</p>
+}
+
+@if (problemLines().length) {
+  <section
+    class="panel"
+    data-tone="warn"
+    id="site-problems"
+    aria-labelledby="site-problems-title"
+  >
+    <h2 id="site-problems-title" class="small">{{ t.problemsTitle }}</h2>
+    <ul class="fixes">
+      @for (line of problemLines(); track line.tab + line.kind) {
+        <li>
+          <button type="button" class="link" (click)="setTab(line.tab)">
+            {{ tabNames()[line.tab] }}
+          </button>
+          : {{ t.problems[line.kind] }}
+          @if (line.count > 1) {
+            <span class="count">× {{ line.count }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (!loaded()) {
+  <p class="muted" aria-busy="true">…</p>
+} @else {
+  <ah-tabs
+    [tabs]="tabs()"
+    [selectedId]="tab()"
+    (selectedIdChange)="setTab($event)"
+    [ariaLabel]="t.title"
+  />
+
+  <div class="tabpanel" role="tabpanel" [attr.aria-label]="tabNames()[tab()]">
+    @switch (tab()) {
+      <!-- ============================================== seasons -->
+      @case ('theme') {
+        @let th = t.theme;
+        <p class="lead">{{ th.lead }}</p>
+        <p class="now">
+          <span
+            class="swatch"
+            [style.background]="
+              'linear-gradient(' + seasons[showing()].sky.join(',') + ')'
+            "
+          ></span>
+          {{ th.now(local(seasons[showing()].name)) }}
+        </p>
+
+        <ah-segmented-control
+          [label]="th.mode"
+          [options]="modeOptions()"
+          [value]="c.theme.mode"
+          (valueChange)="setMode($event)"
+        />
+        <p class="hint">
+          {{ c.theme.mode === 'auto' ? th.autoHint : th.fixedHint }}
+        </p>
+
+        <div class="seasons" role="radiogroup" [attr.aria-label]="th.fixed">
+          @for (id of seasonIds; track id) {
+            @let look = seasons[id];
+            <button
+              type="button"
+              role="radio"
+              class="season"
+              [attr.aria-checked]="
+                c.theme.mode === 'fixed' && c.theme.fixed === id
+              "
+              [attr.data-now]="showing() === id"
+              (click)="setFixed(id)"
+            >
+              <span
+                class="sky"
+                [style.background]="
+                  'linear-gradient(' + look.sky.join(',') + ')'
+                "
+              >
+                <span class="dot" [style.background]="look.accent"></span>
+              </span>
+              <span class="name">{{ local(look.name) }}</span>
+            </button>
+          }
+        </div>
+
+        <h2>{{ th.windows }}</h2>
+        <p class="muted">{{ th.windowsLead }}</p>
+        <div class="windows">
+          @for (w of c.theme.windows; track $index; let i = $index) {
+            <div class="window" [attr.data-bad]="!!windowProblem(i)">
+              <div class="field">
+                <label [for]="'w-season-' + i">{{ th.season }}</label>
+                <select
+                  [id]="'w-season-' + i"
+                  (change)="
+                    setAt('theme.windows.' + i + '.season', value($event))
+                  "
+                >
+                  @for (id of seasonIds; track id) {
+                    @if (id !== 'none') {
+                      <option [value]="id" [selected]="w.season === id">
+                        {{ local(seasons[id].name) }}
+                      </option>
+                    }
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label [for]="'w-from-' + i">{{ th.from }}</label>
+                <input
+                  type="date"
+                  [id]="'w-from-' + i"
+                  [value]="w.from"
+                  (change)="
+                    setAt('theme.windows.' + i + '.from', value($event))
+                  "
+                />
+              </div>
+              <div class="field">
+                <label [for]="'w-to-' + i">{{ th.to }}</label>
+                <input
+                  type="date"
+                  [id]="'w-to-' + i"
+                  [value]="w.to"
+                  [min]="w.from"
+                  (change)="setAt('theme.windows.' + i + '.to', value($event))"
+                />
+              </div>
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="
+                  t.remove + ' ' + local(seasons[w.season].name)
+                "
+                (click)="removeAt('theme.windows', i)"
+              >
+                ×
+              </button>
+              @if (windowProblem(i)) {
+                <p class="bad" role="status">{{ windowProblem(i) }}</p>
+              }
+            </div>
+          }
+        </div>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="addWindow()"
+            [disabled]="c.theme.windows.length >= limits.windows"
+          >
+            {{ t.add }}
+          </button>
+          <button ahButton="ghost" type="button" (click)="suggest()">
+            {{ th.suggest(suggestYear + '') }}
+          </button>
+        </div>
+        <p class="rule">{{ th.suggestNote }}</p>
+
+        @for (id of seasonIds; track id) {
+          @if (id !== 'none') {
+            <ah-fold-section
+              [heading]="local(seasons[id].name)"
+              [level]="3"
+              [open]="false"
+            >
+              <ga-loc-field
+                [label]="th.greeting"
+                [hint]="th.greetingHint + ' ' + local(seasons[id].greeting)"
+                [value]="greetingOf(id)"
+                [required]="false"
+                [max]="120"
+                (changed)="setGreeting(id, $event)"
+              />
+              <ga-image-field
+                [label]="th.heroImage"
+                [image]="heroOf(id)"
+                [withAlt]="false"
+                (changed)="setSeasonHero(id, $event)"
+              />
+            </ah-fold-section>
+          }
+        }
+      }
+
+      <!-- ================================================ layout -->
+      @case ('layout') {
+        @let l = t.layout;
+        <p class="lead">{{ l.lead }}</p>
+        <div class="two-col">
+          <div>
+            <h2 class="small">{{ l.hero }}</h2>
+            <ah-segmented-control
+              [label]="l.hero"
+              [options]="heroOptions()"
+              [value]="c.layout.hero"
+              (valueChange)="setHero($event)"
+            />
+            <div
+              class="mini"
+              [attr.data-hero]="c.layout.hero"
+              aria-hidden="true"
+            >
+              <span class="m-photo"></span><span class="m-title"></span
+              ><span class="m-line"></span><span class="m-button"></span>
+            </div>
+          </div>
+          <div>
+            <h2 class="small">{{ l.cards }}</h2>
+            <ah-segmented-control
+              [label]="l.cards"
+              [options]="cardOptions()"
+              [value]="c.layout.cards"
+              (valueChange)="setCards($event)"
+            />
+            <div
+              class="mini-cards"
+              [attr.data-cards]="c.layout.cards"
+              aria-hidden="true"
+            >
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <h2>{{ t.layout.title }}</h2>
+        <ol class="sections">
+          @for (
+            s of c.layout.sections;
+            track s.id;
+            let i = $index, first = $first, last = $last
+          ) {
+            <li [attr.data-hidden]="!s.visible">
+              <span class="order">{{ i + 1 }}</span>
+              <span class="sname">{{ l.sections[s.id] }}</span>
+              @if (s.id !== 'hero') {
+                <ah-switch
+                  [label]="l.shown"
+                  [checked]="s.visible"
+                  (changed)="setAt('layout.sections.' + i + '.visible', $event)"
+                />
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="t.up + ': ' + l.sections[s.id]"
+                  [disabled]="i <= 1"
+                  (click)="moveIn('layout.sections', i, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="t.down + ': ' + l.sections[s.id]"
+                  [disabled]="last"
+                  (click)="moveIn('layout.sections', i, 1)"
+                >
+                  ↓
+                </button>
+              }
+            </li>
+          }
+        </ol>
+
+        @let b = t.brand;
+        <h2>{{ b.title }}</h2>
+        <div class="field narrow">
+          <label for="site-brand">{{ b.name }}</label>
+          <input
+            id="site-brand"
+            maxlength="60"
+            [value]="c.brandName"
+            (input)="setAt('brandName', value($event))"
+          />
+        </div>
+        <div class="images">
+          <ga-image-field
+            [label]="b.logo"
+            [image]="logo()"
+            [withAlt]="false"
+            (changed)="setAt('logoUrl', $event?.url ?? '')"
+          />
+          <ga-image-field
+            [label]="b.heroImage"
+            [image]="c.heroImage"
+            (changed)="setAt('heroImage', $event)"
+          />
+        </div>
+
+        <h3>{{ b.gallery }}</h3>
+        <p class="muted">{{ b.galleryLead }}</p>
+        <div class="gallery">
+          @for (g of c.gallery; track g.url; let i = $index, last = $last) {
+            <div class="panel tight">
+              <ga-image-field
+                [label]="b.gallery + ' ' + (i + 1)"
+                [image]="g"
+                (changed)="
+                  $event
+                    ? setAt('gallery.' + i, $event)
+                    : removeAt('gallery', i)
+                "
+              />
+              <div class="row-tools">
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="t.up"
+                  [disabled]="i === 0"
+                  (click)="moveIn('gallery', i, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="t.down"
+                  [disabled]="last"
+                  (click)="moveIn('gallery', i, 1)"
+                >
+                  ↓
+                </button>
+              </div>
+            </div>
+          }
+          @if (c.gallery.length < limits.gallery) {
+            <div class="panel tight add">
+              <ga-image-field
+                [label]="t.add"
+                [image]="null"
+                [withAlt]="false"
+                (changed)="$event && addTo('gallery', $event)"
+              />
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ================================================= texts -->
+      @case ('texts') {
+        @let tx = t.texts;
+        <p class="lead">{{ tx.lead }}</p>
+        <div class="stack">
+          @for (k of textKeys; track k.key) {
+            <div class="panel tight">
+              <ga-loc-field
+                [label]="tx.names[k.key]"
+                [hint]="k.key === 'banner' ? tx.bannerHint : ''"
+                [value]="c.texts[k.key]"
+                [multiline]="k.long"
+                [rows]="2"
+                [required]="k.required"
+                [max]="k.long ? 320 : 120"
+                (changed)="setAt('texts.' + k.key, $event)"
+              />
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ============================================ activities -->
+      @case ('activities') {
+        @let a = t.activities;
+        <p class="lead">{{ a.lead }}</p>
+        @for (
+          act of c.activities;
+          track act.slug;
+          let i = $index, first = $first, last = $last
+        ) {
+          <ah-fold-section
+            [heading]="
+              (local(act.name) || act.slug) +
+              (act.visible ? '' : ' · ' + a.hidden)
+            "
+            [level]="3"
+            [open]="false"
+          >
+            <div class="grid">
+              <div class="field">
+                <label [for]="'a-slug-' + i">{{ a.slug }}</label>
+                <input
+                  [id]="'a-slug-' + i"
+                  dir="ltr"
+                  [value]="act.slug"
+                  (change)="
+                    setAt('activities.' + i + '.slug', slugOf(value($event)))
+                  "
+                  [attr.aria-describedby]="'a-slug-hint-' + i"
+                />
+                <small [id]="'a-slug-hint-' + i" class="hint">{{
+                  a.slugHint
+                }}</small>
+              </div>
+              <div class="field">
+                <label [for]="'a-kind-' + i">{{ a.kind }}</label>
+                <select
+                  [id]="'a-kind-' + i"
+                  (change)="setAt('activities.' + i + '.kind', value($event))"
+                >
+                  @for (k of activityKinds; track k) {
+                    <option [value]="k" [selected]="act.kind === k">
+                      {{ a.kinds[k] }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label [for]="'a-link-' + i">{{ a.link }}</label>
+                <select
+                  [id]="'a-link-' + i"
+                  (change)="
+                    setAt(
+                      'activities.' + i + '.activityId',
+                      value($event) || null
+                    )
+                  "
+                >
+                  <option value="" [selected]="!act.activityId">
+                    {{ a.noLink }}
+                  </option>
+                  @for (p of activities(); track p.id) {
+                    <option [value]="p.id" [selected]="act.activityId === p.id">
+                      {{ local(p.name) }}
+                    </option>
+                  }
+                  @if (act.activityId && !activities().length) {
+                    <option [value]="act.activityId" selected>
+                      {{ act.activityId }}
+                    </option>
+                  }
+                </select>
+                <small class="hint">{{ a.linkHint }}</small>
+              </div>
+            </div>
+            <div class="checks">
+              <ah-switch
+                [label]="a.visible"
+                [checked]="act.visible"
+                (changed)="setAt('activities.' + i + '.visible', $event)"
+              />
+              <ah-switch
+                [label]="a.featured"
+                [checked]="act.featured"
+                (changed)="setAt('activities.' + i + '.featured', $event)"
+              />
+            </div>
+            <ga-loc-field
+              [label]="a.name"
+              [value]="act.name"
+              [max]="60"
+              (changed)="setAt('activities.' + i + '.name', $event)"
+            />
+            <ga-loc-field
+              [label]="a.short"
+              [value]="act.short"
+              [max]="160"
+              (changed)="setAt('activities.' + i + '.short', $event)"
+            />
+            <ga-loc-field
+              [label]="a.body"
+              [hint]="a.bodyHint"
+              [value]="act.body"
+              [multiline]="true"
+              [rows]="5"
+              [required]="false"
+              (changed)="setAt('activities.' + i + '.body', $event)"
+            />
+            <div class="grid">
+              <div class="field">
+                <label [for]="'a-age-' + i">{{ a.minAge }}</label>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="99"
+                  [id]="'a-age-' + i"
+                  [value]="act.minAge ?? ''"
+                  (change)="
+                    setAt('activities.' + i + '.minAge', numberOf($event))
+                  "
+                />
+              </div>
+              <div class="field">
+                <label [for]="'a-height-' + i">{{ a.minHeight }}</label>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="250"
+                  [id]="'a-height-' + i"
+                  [value]="act.minHeightCm ?? ''"
+                  (change)="
+                    setAt('activities.' + i + '.minHeightCm', numberOf($event))
+                  "
+                />
+              </div>
+              <div class="field">
+                <label [for]="'a-dur-' + i">{{ a.duration }}</label>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="1440"
+                  [id]="'a-dur-' + i"
+                  [value]="act.durationMin ?? ''"
+                  (change)="
+                    setAt('activities.' + i + '.durationMin', numberOf($event))
+                  "
+                />
+              </div>
+            </div>
+            <ga-image-field
+              [label]="t.image.choose"
+              [image]="act.image"
+              (changed)="setAt('activities.' + i + '.image', $event)"
+            />
+            <ga-loc-field
+              [label]="a.keywords"
+              [hint]="a.keywordsHint"
+              [value]="act.keywords"
+              [required]="false"
+              [max]="300"
+              (changed)="setAt('activities.' + i + '.keywords', $event)"
+            />
+            <div class="actions">
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="first"
+                (click)="moveIn('activities', i, -1)"
+              >
+                {{ t.up }}
+              </button>
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="last"
+                (click)="moveIn('activities', i, 1)"
+              >
+                {{ t.down }}
+              </button>
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                (click)="removeAt('activities', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </ah-fold-section>
+        }
+        @if (c.activities.length < limits.activities) {
+          <div class="adder">
+            <div class="field">
+              <label for="new-activity">{{ a.newSlug }}</label>
+              <input
+                id="new-activity"
+                dir="ltr"
+                placeholder="tyrolienne"
+                [value]="newSlug()"
+                (input)="newSlug.set(value($event))"
+                (keydown.enter)="addActivity()"
+              />
+            </div>
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="addActivity()"
+              [disabled]="!slugOf(newSlug()) || slugTaken(slugOf(newSlug()))"
+            >
+              {{ t.add }}
+            </button>
+          </div>
+        }
+      }
+
+      <!-- ================================================ offers -->
+      @case ('offers') {
+        @let o = t.offers;
+        @let a = t.activities;
+        <p class="lead">{{ o.lead }}</p>
+        @for (
+          off of c.offers;
+          track off.slug;
+          let i = $index, first = $first, last = $last
+        ) {
+          <ah-fold-section
+            [heading]="
+              (local(off.name) || off.slug) +
+              (off.visible ? '' : ' · ' + a.hidden)
+            "
+            [level]="3"
+            [open]="false"
+          >
+            <div class="grid">
+              <div class="field">
+                <label [for]="'o-slug-' + i">{{ a.slug }}</label>
+                <input
+                  [id]="'o-slug-' + i"
+                  dir="ltr"
+                  [value]="off.slug"
+                  (change)="
+                    setAt('offers.' + i + '.slug', slugOf(value($event)))
+                  "
+                />
+              </div>
+            </div>
+            <div class="checks">
+              <ah-switch
+                [label]="a.visible"
+                [checked]="off.visible"
+                (changed)="setAt('offers.' + i + '.visible', $event)"
+              />
+            </div>
+            <ga-loc-field
+              [label]="a.name"
+              [value]="off.name"
+              [max]="60"
+              (changed)="setAt('offers.' + i + '.name', $event)"
+            />
+            <ga-loc-field
+              [label]="a.short"
+              [value]="off.short"
+              [max]="160"
+              (changed)="setAt('offers.' + i + '.short', $event)"
+            />
+            <ga-loc-field
+              [label]="a.body"
+              [hint]="a.bodyHint"
+              [value]="off.body"
+              [multiline]="true"
+              [rows]="5"
+              [required]="false"
+              (changed)="setAt('offers.' + i + '.body', $event)"
+            />
+            <ga-loc-field
+              [label]="o.points"
+              [hint]="o.pointsHint"
+              [value]="off.points"
+              [multiline]="true"
+              [rows]="4"
+              [required]="false"
+              [max]="1200"
+              (changed)="setAt('offers.' + i + '.points', $event)"
+            />
+            <ga-image-field
+              [label]="t.image.choose"
+              [image]="off.image"
+              (changed)="setAt('offers.' + i + '.image', $event)"
+            />
+            <ga-loc-field
+              [label]="a.keywords"
+              [hint]="a.keywordsHint"
+              [value]="off.keywords"
+              [required]="false"
+              [max]="300"
+              (changed)="setAt('offers.' + i + '.keywords', $event)"
+            />
+            <div class="actions">
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="first"
+                (click)="moveIn('offers', i, -1)"
+              >
+                {{ t.up }}
+              </button>
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="last"
+                (click)="moveIn('offers', i, 1)"
+              >
+                {{ t.down }}
+              </button>
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                (click)="removeAt('offers', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </ah-fold-section>
+        }
+        @if (c.offers.length < limits.offers) {
+          <div class="adder">
+            <div class="field">
+              <label for="new-offer">{{ a.slug }}</label>
+              <input
+                id="new-offer"
+                dir="ltr"
+                placeholder="team-building"
+                [value]="newOfferSlug()"
+                (input)="newOfferSlug.set(value($event))"
+                (keydown.enter)="addOffer()"
+              />
+            </div>
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="addOffer()"
+              [disabled]="
+                !slugOf(newOfferSlug()) || slugTaken(slugOf(newOfferSlug()))
+              "
+            >
+              {{ t.add }}
+            </button>
+          </div>
+        }
+      }
+
+      <!-- ================================== questions and why us -->
+      @case ('faq') {
+        <h2>{{ t.faq.title }}</h2>
+        @for (
+          f of c.faq;
+          track $index;
+          let i = $index, first = $first, last = $last
+        ) {
+          <div class="panel tight">
+            <ga-loc-field
+              [label]="t.faq.q + ' ' + (i + 1)"
+              [value]="f.q"
+              [max]="200"
+              (changed)="setAt('faq.' + i + '.q', $event)"
+            />
+            <ga-loc-field
+              [label]="t.faq.a"
+              [value]="f.a"
+              [multiline]="true"
+              [max]="1200"
+              (changed)="setAt('faq.' + i + '.a', $event)"
+            />
+            <div class="row-tools">
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="t.up"
+                [disabled]="first"
+                (click)="moveIn('faq', i, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="t.down"
+                [disabled]="last"
+                (click)="moveIn('faq', i, 1)"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                class="link danger-link"
+                (click)="removeAt('faq', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </div>
+        }
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="c.faq.length >= limits.faq"
+          (click)="addTo('faq', blankFaq)"
+        >
+          {{ t.add }}
+        </button>
+
+        <h2>{{ t.why.title }}</h2>
+        @for (
+          w of c.why;
+          track $index;
+          let i = $index, first = $first, last = $last
+        ) {
+          <div class="panel tight">
+            <ga-loc-field
+              [label]="t.why.itemTitle + ' ' + (i + 1)"
+              [value]="w.title"
+              [max]="120"
+              (changed)="setAt('why.' + i + '.title', $event)"
+            />
+            <ga-loc-field
+              [label]="t.why.itemBody"
+              [value]="w.body"
+              [multiline]="true"
+              [rows]="2"
+              [max]="320"
+              (changed)="setAt('why.' + i + '.body', $event)"
+            />
+            <div class="row-tools">
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="t.up"
+                [disabled]="first"
+                (click)="moveIn('why', i, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="t.down"
+                [disabled]="last"
+                (click)="moveIn('why', i, 1)"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                class="link danger-link"
+                (click)="removeAt('why', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </div>
+        }
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="c.why.length >= limits.why"
+          (click)="addTo('why', blankWhy)"
+        >
+          {{ t.add }}
+        </button>
+      }
+
+      <!-- ============================== contact and search engines -->
+      @case ('contact') {
+        @let k = t.contact;
+        <div class="grid">
+          <div class="field">
+            <label for="c-phone">{{ k.phone }}</label>
+            <input
+              id="c-phone"
+              type="tel"
+              dir="ltr"
+              autocomplete="off"
+              [value]="c.contact.phone"
+              (input)="setAt('contact.phone', value($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-wa">{{ k.whatsapp }}</label>
+            <input
+              id="c-wa"
+              type="tel"
+              dir="ltr"
+              autocomplete="off"
+              placeholder="+216"
+              [value]="c.contact.whatsapp"
+              (input)="setAt('contact.whatsapp', value($event))"
+            />
+            <small class="hint">{{ k.whatsappHint }}</small>
+          </div>
+          <div class="field">
+            <label for="c-email">{{ k.email }}</label>
+            <input
+              id="c-email"
+              type="email"
+              dir="ltr"
+              autocomplete="off"
+              [value]="c.contact.email"
+              (input)="setAt('contact.email', value($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-ig">{{ k.instagram }}</label>
+            <input
+              id="c-ig"
+              type="url"
+              dir="ltr"
+              placeholder="https://instagram.com/…"
+              [value]="c.contact.instagram"
+              (input)="setAt('contact.instagram', value($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-fb">{{ k.facebook }}</label>
+            <input
+              id="c-fb"
+              type="url"
+              dir="ltr"
+              placeholder="https://facebook.com/…"
+              [value]="c.contact.facebook"
+              (input)="setAt('contact.facebook', value($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-tt">{{ k.tiktok }}</label>
+            <input
+              id="c-tt"
+              type="url"
+              dir="ltr"
+              placeholder="https://tiktok.com/@…"
+              [value]="c.contact.tiktok"
+              (input)="setAt('contact.tiktok', value($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-maps">{{ k.maps }}</label>
+            <input
+              id="c-maps"
+              type="url"
+              dir="ltr"
+              placeholder="https://maps.app.goo.gl/…"
+              [value]="c.contact.mapsUrl"
+              (input)="setAt('contact.mapsUrl', value($event))"
+            />
+            <small class="hint">{{ k.mapsHint }}</small>
+          </div>
+          <div class="field">
+            <label for="c-lat">{{ k.lat }}</label>
+            <input
+              id="c-lat"
+              type="number"
+              step="any"
+              dir="ltr"
+              [value]="c.contact.lat ?? ''"
+              (change)="setAt('contact.lat', numberOf($event))"
+            />
+          </div>
+          <div class="field">
+            <label for="c-lng">{{ k.lng }}</label>
+            <input
+              id="c-lng"
+              type="number"
+              step="any"
+              dir="ltr"
+              [value]="c.contact.lng ?? ''"
+              (change)="setAt('contact.lng', numberOf($event))"
+            />
+          </div>
+        </div>
+        <ga-loc-field
+          [label]="k.address"
+          [value]="c.contact.address"
+          [required]="false"
+          [max]="200"
+          (changed)="setAt('contact.address', $event)"
+        />
+
+        @let s = t.seo;
+        <h2>{{ s.title }}</h2>
+        <p class="muted">{{ s.lead }}</p>
+        <ga-loc-field
+          [label]="s.pageTitle"
+          [value]="c.seo.title"
+          [max]="70"
+          (changed)="setAt('seo.title', $event)"
+        />
+        <ga-loc-field
+          [label]="s.description"
+          [hint]="s.descriptionHint"
+          [value]="c.seo.description"
+          [multiline]="true"
+          [rows]="2"
+          [max]="170"
+          (changed)="setAt('seo.description', $event)"
+        />
+        <ga-loc-field
+          [label]="s.keywords"
+          [hint]="s.keywordsHint"
+          [value]="c.seo.keywords"
+          [multiline]="true"
+          [rows]="2"
+          [required]="false"
+          [max]="600"
+          (changed)="setAt('seo.keywords', $event)"
+        />
+        <ga-image-field
+          [label]="s.shareImage"
+          [image]="shareImage()"
+          [withAlt]="false"
+          (changed)="setAt('seo.shareImage', $event?.url ?? '')"
+        />
+
+        <h3>{{ s.preview }}</h3>
+        <div class="serp" [attr.dir]="copy.lang() === 'ar' ? 'rtl' : 'ltr'">
+          <span class="serp-url" dir="ltr"
+            >{{ siteUrl }}/{{ copy.lang() }}/</span
+          >
+          <span class="serp-title">{{
+            local(c.seo.title) || c.brandName
+          }}</span>
+          <span class="serp-desc">{{ local(c.seo.description) }}</span>
+        </div>
+      }
+
+      <!-- ================================================ cinema -->
+      @case ('cinema') {
+        @let z = t.cinema;
+        <p class="lead">{{ z.lead }}</p>
+        <p class="now">
+          {{ z.capacity(capacity().seats + '', capacity().people + '') }}
+        </p>
+        @if (zoneProblems().length) {
+          <ul class="problem">
+            @for (p of zoneProblems(); track p) {
+              <li>{{ t.zoneProblems[p] }}</li>
+            }
+          </ul>
+        }
+        <!-- The plan, drawn as visitors see it from above. -->
+        <div class="plan" aria-hidden="true">
+          <span class="screen"></span>
+          @for (zone of c.cinema.zones; track $index) {
+            <span
+              class="zone-strip"
+              [style.background]="zone.color"
+              [style.flex-grow]="zone.rows"
+              >{{ local(zone.name) || zone.id }}</span
+            >
+          }
+        </div>
+        @for (
+          zone of c.cinema.zones;
+          track $index;
+          let i = $index, first = $first, last = $last
+        ) {
+          <ah-fold-section
+            [heading]="
+              z.zone + ' ' + (i + 1) + ' · ' + (local(zone.name) || zone.id)
+            "
+            [level]="3"
+            [open]="false"
+          >
+            <div class="grid">
+              <div class="field">
+                <label [for]="'z-id-' + i">{{ z.id }}</label>
+                <input
+                  [id]="'z-id-' + i"
+                  dir="ltr"
+                  maxlength="16"
+                  [value]="zone.id"
+                  (change)="
+                    setAt('cinema.zones.' + i + '.id', slugOf(value($event)))
+                  "
+                />
+              </div>
+              <div class="field">
+                <label [for]="'z-kind-' + i">{{ z.kind }}</label>
+                <select
+                  [id]="'z-kind-' + i"
+                  (change)="setAt('cinema.zones.' + i + '.kind', value($event))"
+                >
+                  @for (k of zoneKinds; track k) {
+                    <option [value]="k" [selected]="zone.kind === k">
+                      {{ z.kinds[k] }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label [for]="'z-price-' + i">{{ z.price }}</label>
+                <input
+                  [id]="'z-price-' + i"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  inputmode="decimal"
+                  [value]="dinars(zone.priceMillimes)"
+                  (change)="setPrice(i, $event)"
+                />
+                <small class="hint">{{ z.priceHint }}</small>
+              </div>
+              <div class="field">
+                <label [for]="'z-sp-' + i">{{ z.seatsPer }}</label>
+                <input
+                  [id]="'z-sp-' + i"
+                  type="number"
+                  min="1"
+                  max="4"
+                  inputmode="numeric"
+                  [value]="zone.seatsPer"
+                  (change)="
+                    setAt(
+                      'cinema.zones.' + i + '.seatsPer',
+                      numberOf($event) ?? 1
+                    )
+                  "
+                />
+              </div>
+              <div class="field">
+                <label [for]="'z-color-' + i">{{ z.color }}</label>
+                <input
+                  [id]="'z-color-' + i"
+                  type="color"
+                  [value]="zone.color"
+                  (change)="
+                    setAt('cinema.zones.' + i + '.color', value($event))
+                  "
+                />
+              </div>
+            </div>
+            <!-- The rows as the seats stand: blocks, an aisle between. -->
+            <fieldset class="layout">
+              <legend>{{ z.layout }}</legend>
+              <div class="layout-grid">
+                <div class="field">
+                  <label [for]="'z-rows-' + i">{{ z.rows }}</label>
+                  <ah-stepper
+                    [inputId]="'z-rows-' + i"
+                    [min]="1"
+                    [max]="limits.rows"
+                    [value]="zone.rows"
+                    (valueChange)="setAt('cinema.zones.' + i + '.rows', $event)"
+                  />
+                </div>
+                <div class="field">
+                  <!-- Seen by the eye; the control names itself for readers. -->
+                  <span class="label" aria-hidden="true">{{
+                    z.blockCount
+                  }}</span>
+                  <ah-segmented-control
+                    [label]="z.blockCount"
+                    [options]="blockCountOptions"
+                    [value]="zone.blocks.length + ''"
+                    (valueChange)="setBlockCount(i, $event)"
+                  />
+                  <small class="hint">{{ z.blockCountHint }}</small>
+                </div>
+                @for (seats of zone.blocks; track $index; let b = $index) {
+                  <div class="field">
+                    <label [for]="'z-b-' + i + '-' + b">{{
+                      z.blockSeats(b + 1, zone.blocks.length)
+                    }}</label>
+                    <ah-stepper
+                      [inputId]="'z-b-' + i + '-' + b"
+                      [min]="1"
+                      [max]="blockMax(zone.blocks, b)"
+                      [value]="seats"
+                      (valueChange)="
+                        setAt('cinema.zones.' + i + '.blocks.' + b, $event)
+                      "
+                    />
+                  </div>
+                }
+                @if (zone.blocks.length > 1) {
+                  <ah-number-field
+                    class="aisle-field"
+                    [label]="z.aisle"
+                    [unit]="z.aisleUnit"
+                    [hint]="z.aisleHint"
+                    [slider]="true"
+                    [min]="0"
+                    [max]="limits.aisle"
+                    [step]="0.5"
+                    [value]="zone.aisle"
+                    (valueChange)="
+                      setAt('cinema.zones.' + i + '.aisle', $event ?? 0)
+                    "
+                  />
+                }
+              </div>
+              <p class="now" aria-live="polite">
+                {{
+                  z.layoutSum(
+                    zone.rows + '',
+                    zone.blocks.join(' + '),
+                    zone.rows * perRowOf(zone) + ''
+                  )
+                }}
+              </p>
+              <div
+                class="seat-preview"
+                aria-hidden="true"
+                [style.--aisle]="zone.aisle"
+                [style.--c]="zone.color"
+              >
+                <span class="pv-screen"></span>
+                @for (r of range(zone.rows); track r) {
+                  <span class="pv-row">
+                    @for (
+                      seats of zone.blocks;
+                      track $index;
+                      let lastBlock = $last
+                    ) {
+                      @for (s of range(seats); track s) {
+                        <i></i>
+                      }
+                      @if (!lastBlock) {
+                        <b></b>
+                      }
+                    }
+                  </span>
+                }
+              </div>
+              <small class="hint">{{ z.facing }}</small>
+            </fieldset>
+            <ga-loc-field
+              [label]="z.name"
+              [value]="zone.name"
+              [max]="40"
+              (changed)="setAt('cinema.zones.' + i + '.name', $event)"
+            />
+            <ga-loc-field
+              [label]="z.blurb"
+              [value]="zone.blurb"
+              [multiline]="true"
+              [rows]="2"
+              [required]="false"
+              [max]="200"
+              (changed)="setAt('cinema.zones.' + i + '.blurb', $event)"
+            />
+            <div class="actions">
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="first"
+                (click)="moveIn('cinema.zones', i, -1)"
+              >
+                {{ t.up }}
+              </button>
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="last"
+                (click)="moveIn('cinema.zones', i, 1)"
+              >
+                {{ t.down }}
+              </button>
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                [disabled]="c.cinema.zones.length <= 1"
+                (click)="removeAt('cinema.zones', i)"
+              >
+                {{ t.remove }}
+              </button>
+            </div>
+          </ah-fold-section>
+        }
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="c.cinema.zones.length >= limits.zones"
+          (click)="addZone()"
+        >
+          {{ t.add }}
+        </button>
+
+        @let n = t.nights;
+        <h2>{{ n.title }}</h2>
+        <p class="muted">{{ n.lead }}</p>
+        @if (nightMessage()) {
+          <p class="message" role="status">{{ nightMessage() }}</p>
+        }
+        @if (nights(); as list) {
+          @for (show of list; track show.id) {
+            @let e = night(show.id) ?? show;
+            <section
+              class="panel"
+              [attr.data-tone]="show.cancelled ? 'bad' : null"
+              [attr.aria-label]="show.title"
+            >
+              <div class="night-head">
+                <div>
+                  <h3>{{ show.title }}</h3>
+                  <p class="muted-line">
+                    {{ nightWhen(show) }} ·
+                    {{ n.booked(show.booked + '', show.capacity + '') }}
+                  </p>
+                </div>
+                @if (show.cancelled) {
+                  <span class="tag bad">{{ n.cancelled }}</span>
+                }
+              </div>
+              <ah-switch
+                [label]="n.published"
+                [hint]="show.licensed ? n.publishedHint : n.noLicence"
+                [checked]="e.published"
+                [disabled]="show.cancelled"
+                (changed)="editNight(show.id, { published: $event })"
+              />
+              <ga-image-field
+                [label]="n.poster"
+                [image]="nightPoster(show.id)"
+                [withAlt]="false"
+                (changed)="
+                  editNight(show.id, { posterUrl: $event?.url ?? null })
+                "
+              />
+              <ga-loc-field
+                [label]="n.synopsis"
+                [value]="e.synopsis ?? emptyText"
+                [multiline]="true"
+                [rows]="3"
+                [required]="false"
+                [max]="1000"
+                (changed)="editNight(show.id, { synopsis: $event })"
+              />
+              <button
+                ahButton="secondary"
+                type="button"
+                [disabled]="busy() || !nightEdits()[show.id]"
+                (click)="saveNight(show.id)"
+              >
+                {{ n.saveNight }}
+              </button>
+            </section>
+          } @empty {
+            <p class="muted">{{ n.none }}</p>
+          }
+        } @else {
+          <p class="muted" aria-busy="true">…</p>
+        }
+      }
+    }
+  </div>
+}

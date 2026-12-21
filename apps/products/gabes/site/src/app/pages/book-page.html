@@ -1,0 +1,253 @@
+<gs-page-head
+  [title]="t(c().texts.bookTitle)"
+  [lead]="t(c().texts.bookIntro)"
+  [trail]="trail()"
+  [trailLabel]="ui().crumbs.label"
+/>
+
+<section class="section book">
+  <div class="narrow">
+    @if (sentRef(); as ref) {
+      <div class="sent card pad" role="status">
+        <span class="sent-mark" aria-hidden="true"
+          ><gs-icon name="check"
+        /></span>
+        <h2>{{ ui().book.sent }}</h2>
+        <p>{{ ui().book.sentBody(ref) }}</p>
+        @if (whatsapp(); as wa) {
+          <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+            <gs-icon name="whatsapp" /> {{ ui().book.alsoWhatsapp }}
+          </a>
+        }
+      </div>
+    } @else {
+      <form class="form" (submit)="$event.preventDefault(); send()" novalidate>
+        <!-- 1. Who -->
+        <fieldset class="step" [class.problem]="has('missing-kind')">
+          <legend><span class="n">1</span> {{ ui().book.who }}</legend>
+          <div class="kinds">
+            @for (k of kinds; track k) {
+              <label class="kind" [class.on]="kind() === k">
+                <input
+                  type="radio"
+                  name="kind"
+                  [value]="k"
+                  [checked]="kind() === k"
+                  (change)="kind.set(k)"
+                />
+                <gs-activity-art [kind]="kindArt[k]" />
+                <span>{{ ui().book.kinds[k] }}</span>
+              </label>
+            }
+          </div>
+          @if (has('missing-kind')) {
+            <p class="error-text">{{ ui().book.problems['missing-kind'] }}</p>
+          }
+        </fieldset>
+
+        <!-- 2. What -->
+        <fieldset class="step">
+          <legend><span class="n">2</span> {{ ui().book.what }}</legend>
+          <p class="hint">{{ ui().book.whatHint }}</p>
+          <div class="picks">
+            @for (a of activities(); track a.slug) {
+              <button
+                type="button"
+                class="pick"
+                [attr.aria-pressed]="chosen().includes(a.slug)"
+                (click)="toggleActivity(a.slug)"
+              >
+                @if (chosen().includes(a.slug)) {
+                  <gs-icon name="check" />
+                }
+                {{ t(a.name) }}
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        <!-- 3. When and how many -->
+        <fieldset class="step">
+          <legend><span class="n">3</span> {{ ui().book.when }}</legend>
+          <div class="row">
+            <label class="field">
+              <span>{{ ui().book.day }}</span>
+              <input
+                class="input"
+                type="date"
+                name="day"
+                [min]="today()"
+                [max]="lastDay()"
+                [value]="day()"
+                (input)="day.set($any($event.target).value)"
+                [attr.aria-invalid]="
+                  has('bad-day') || has('past-day') || has('too-far')
+                "
+              />
+              @for (p of ['bad-day', 'past-day', 'too-far']; track p) {
+                @if (has(p)) {
+                  <small class="error-text">{{ ui().book.problems[p] }}</small>
+                }
+              }
+            </label>
+            <div class="field">
+              <span id="people-label">{{ ui().book.people }}</span>
+              <div class="stepper" role="group" aria-labelledby="people-label">
+                <button
+                  type="button"
+                  class="round"
+                  (click)="bump(-1)"
+                  aria-label="−1"
+                >
+                  −
+                </button>
+                <input
+                  class="input"
+                  inputmode="numeric"
+                  name="people"
+                  aria-labelledby="people-label"
+                  [value]="people()"
+                  (input)="people.set($any($event.target).value)"
+                  [attr.aria-invalid]="has('bad-people')"
+                />
+                <button
+                  type="button"
+                  class="round"
+                  (click)="bump(1)"
+                  aria-label="+1"
+                >
+                  +
+                </button>
+              </div>
+              @if (has('bad-people')) {
+                <small class="error-text">{{
+                  ui().book.problems['bad-people']
+                }}</small>
+              }
+            </div>
+          </div>
+          <div class="field">
+            <span id="slot-label">{{ ui().book.slot }}</span>
+            <div
+              class="segments"
+              role="radiogroup"
+              aria-labelledby="slot-label"
+            >
+              @for (s of slots; track s) {
+                <label class="seg" [class.on]="slot() === s">
+                  <input
+                    type="radio"
+                    name="slot"
+                    [value]="s"
+                    [checked]="slot() === s"
+                    (change)="slot.set(s)"
+                  />
+                  {{ ui().book.slots[s] }}
+                </label>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 4. Contact -->
+        <fieldset class="step">
+          <legend><span class="n">4</span> {{ ui().book.contact }}</legend>
+          <div class="row">
+            <label class="field">
+              <span>{{ ui().book.name }}</span>
+              <input
+                class="input"
+                name="name"
+                autocomplete="name"
+                maxlength="80"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+                [attr.aria-invalid]="has('missing-name')"
+              />
+              @if (has('missing-name')) {
+                <small class="error-text">{{
+                  ui().book.problems['missing-name']
+                }}</small>
+              }
+            </label>
+            <label class="field">
+              <span>{{ ui().book.phone }}</span>
+              <input
+                class="input"
+                type="tel"
+                name="phone"
+                inputmode="tel"
+                autocomplete="tel"
+                dir="ltr"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                [attr.aria-invalid]="has('bad-phone')"
+              />
+              @if (has('bad-phone')) {
+                <small class="error-text">{{
+                  ui().book.problems['bad-phone']
+                }}</small>
+              }
+            </label>
+          </div>
+          <label class="field">
+            <span>{{ ui().book.note }}</span>
+            <textarea
+              class="input"
+              name="note"
+              rows="3"
+              maxlength="600"
+              [placeholder]="ui().book.notePlaceholder"
+              [value]="note()"
+              (input)="note.set($any($event.target).value)"
+            ></textarea>
+            @if (has('too-long')) {
+              <small class="error-text">{{
+                ui().book.problems['too-long']
+              }}</small>
+            }
+          </label>
+          <label class="check" [class.problem]="has('no-consent')">
+            <input
+              type="checkbox"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
+            <span>{{ ui().book.consent }}</span>
+          </label>
+          @if (has('no-consent')) {
+            <small class="error-text">{{
+              ui().book.problems['no-consent']
+            }}</small>
+          }
+        </fieldset>
+
+        @if (error(); as e) {
+          <div class="notice" role="alert">
+            @if (e === 'unavailable') {
+              <p>{{ ui().book.fallback }}</p>
+            } @else {
+              <p>{{ ui().errors[e] }}</p>
+            }
+            @if (whatsapp(); as wa) {
+              <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+                <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
+              </a>
+            }
+          </div>
+        }
+
+        <div class="send">
+          <button type="submit" class="btn big" [disabled]="sending()">
+            {{ sending() ? ui().book.sending : ui().book.send }}
+          </button>
+          @if (whatsapp(); as wa) {
+            <a class="link-arrow" [href]="wa" target="_blank" rel="noopener">{{
+              ui().book.alsoWhatsapp
+            }}</a>
+          }
+        </div>
+      </form>
+    }
+  </div>
+</section>

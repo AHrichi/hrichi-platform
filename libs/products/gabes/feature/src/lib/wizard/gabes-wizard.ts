@@ -26,6 +26,7 @@ export type ChapterId =
   | 'guides'
   | 'tools'
   | 'team'
+  | 'website'
   | 'signs';
 
 export interface WizardStep extends TourStep {
@@ -338,6 +339,25 @@ export const CHAPTERS: readonly WizardChapter[] = [
         id: 'build-team',
         targets: build('team'),
         route: { path: 'team' },
+      },
+    ],
+  },
+  {
+    // The public website and what visitors ask on it (ADR-0041).
+    id: 'website',
+    needs: ['site.manage', 'bookings.manage'],
+    steps: [
+      {
+        id: 'build-website',
+        needs: ['site.manage'],
+        targets: build('website'),
+        route: { path: 'website' },
+      },
+      {
+        id: 'build-requests',
+        needs: ['bookings.manage'],
+        targets: build('requests'),
+        route: { path: 'requests' },
       },
     ],
   },

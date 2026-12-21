@@ -1,0 +1,125 @@
+import type {
+  Lang,
+  Price,
+  SiteActivity,
+  SiteContent,
+  SiteOffer,
+} from '@ah/products/gabes/domain/site';
+import { formatDinars, priceFrom, text } from '@ah/products/gabes/domain/site';
+
+import { LOCALES, UI } from '../i18n/ui-copy';
+import type { ArtKind } from '../ui/activity-art';
+
+/** The facts shown on an activity's card and page, only those set. */
+export function activityChips(
+  a: SiteActivity,
+  lang: Lang,
+  prices: readonly Price[],
+): string[] {
+  const ui = UI[lang].common;
+  const out: string[] = [];
+  const from = a.activityId ? priceFrom(prices, a.activityId) : null;
+  if (from !== null) out.push(ui.from(formatDinars(from, lang)));
+  if (a.minAge !== null) out.push(ui.minAge(a.minAge));
+  if (a.minHeightCm !== null) out.push(ui.minHeight(a.minHeightCm));
+  if (a.durationMin !== null) out.push(ui.duration(a.durationMin));
+  return out;
+}
+
+/** An offer's drawing, from its address. */
+export function offerArt(o: SiteOffer): ArtKind {
+  if (/team|entreprise|seminaire/.test(o.slug)) return 'team';
+  if (/anniv|birthday|fete/.test(o.slug)) return 'party';
+  if (/ecole|school|colonie|camp/.test(o.slug)) return 'school';
+  return 'group';
+}
+
+/** A meta description from a text: one line, at most 160 characters. */
+export function describe(...parts: string[]): string {
+  const s = parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  return s.length > 160 ? `${s.slice(0, 157).trimEnd()}…` : s;
+}
+
+export function keywordsOf(
+  c: SiteContent,
+  lang: Lang,
+  ...own: string[]
+): string {
+  return [...own, text(c.seo.keywords, lang)].filter(Boolean).join(', ');
+}
+
+/** A path with a query (`/fr/billet?code=X`) as routerLink wants it. */
+export function linkOf(path: string): {
+  path: string;
+  query: Record<string, string>;
+} {
+  const [p = '', q = ''] = path.split('?');
+  return { path: p, query: Object.fromEntries(new URLSearchParams(q)) };
+}
+
+/** "samedi 3 juillet · 21:00", at the park's time. */
+export function screeningWhen(
+  startsAt: string,
+  lang: Lang,
+): { day: string; time: string } {
+  const d = new Date(startsAt);
+  const locale = LOCALES[lang];
+  return {
+    day: new Intl.DateTimeFormat(locale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'Africa/Tunis',
+    }).format(d),
+    time: new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Africa/Tunis',
+    }).format(d),
+  };
+}
+
+/** The directions link: the owner's, else the map pin, else a search. */
+export function directionsOf(c: SiteContent): string {
+  const k = c.contact;
+  if (k.mapsUrl) return k.mapsUrl;
+  if (k.lat !== null && k.lng !== null) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${k.lat},${k.lng}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.brandName} Gabès`)}`;
+}
+
+/** "à Gabès": the words people search with, in the title. */
+export const IN_GABES: Readonly<Record<Lang, string>> = {
+  fr: 'à Gabès',
+  en: 'in Gabès',
+  ar: 'في قابس',
+};
+
+const MY_TICKETS = 'gabes-site.my-tickets';
+
+/** The codes booked from this browser, newest first, so they can be found again. */
+export function myTickets(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(MY_TICKETS) ?? '[]');
+    return Array.isArray(raw)
+      ? raw.filter((x): x is string => typeof x === 'string').slice(0, 10)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberTicket(code: string): void {
+  try {
+    localStorage.setItem(
+      MY_TICKETS,
+      JSON.stringify(
+        [code, ...myTickets().filter((c) => c !== code)].slice(0, 10),
+      ),
+    );
+  } catch {
+    // Private mode: the ticket's address still works.
+  }
+}

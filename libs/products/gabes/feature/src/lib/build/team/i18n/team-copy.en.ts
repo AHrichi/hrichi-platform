@@ -56,6 +56,7 @@ export const TEAM_EN = {
       records: 'Equipment and records',
       build: 'Construction',
       admin: 'Administration',
+      website: 'Public website',
     } satisfies Record<PermissionGroup, string>,
     names: {
       'checks.record': 'Record checks',
@@ -71,6 +72,8 @@ export const TEAM_EN = {
       'qualifications.manage': 'Manage qualifications',
       'build.manage': 'Run the build',
       'build.record': 'Record on site',
+      'site.manage': 'Edit the website',
+      'bookings.manage': 'Answer bookings',
       'staff.manage': 'Manage the team',
     } satisfies Record<AppPermission, string>,
     hints: {
@@ -88,6 +91,10 @@ export const TEAM_EN = {
       'qualifications.manage': 'Staff certificates and when they expire',
       'build.manage': 'All of construction: plan, palms, sign-offs, stock',
       'build.record': 'Building crew: diary, readings and photos, no decisions',
+      'site.manage':
+        'Texts, photos, theme and layout of the public site; publish',
+      'bookings.manage':
+        'Visitors’ requests and movie bookings: confirm, decline, check in',
       'staff.manage': 'Accounts, roles, permissions, dashboard and audit log',
     } satisfies Record<AppPermission, string>,
     count: (on: string, all: string) => `${on} of ${all} allowed`,

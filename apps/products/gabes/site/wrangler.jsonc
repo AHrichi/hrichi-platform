@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../../node_modules/wrangler/config-schema.json",
+  // Gabès Adventure's public website (ADR-0041): static, prerendered pages
+  // in three languages. It reads the venue's Supabase project through four
+  // public functions only; the deploy allows that origin in the CSP.
+  "name": "gabes-adventure",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "../../../../dist/apps/products/gabes/site/browser",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

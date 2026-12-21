@@ -109,6 +109,7 @@ describe('the app tour (wizard)', () => {
       'guides',
       'tools',
       'team',
+      'website',
       'signs',
     ]);
     const operator = chaptersFor(OPERATOR);

@@ -1,0 +1,140 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import {
+  type Lang,
+  PATH_WORDS,
+  pathOf,
+  shownActivities,
+  SITE_LANGS,
+  text,
+} from '@ah/products/gabes/domain/site';
+import { filter } from 'rxjs';
+import { SiteStore } from '../data/site-store';
+import { LANG_NAMES, LANG_SHORT, UI } from '../i18n/ui-copy';
+import { Icon } from '../ui/icon';
+import { ParkMark } from '../ui/park-mark';
+
+/** The same address in another language (`/fr/activites/x` → `/en/activities/x`). */
+export function swapLang(url: string, to: Lang): string {
+  const [path = '', query = ''] = url.split('?');
+  const [, from, ...rest] = path.split('/');
+  if (!SITE_LANGS.includes(from as Lang)) return pathOf(to, 'home');
+  const words = Object.values(PATH_WORDS);
+  const parts = rest.map((part, i) => {
+    const w = words.find((x) => x[from as Lang] === part);
+    // The first word, and "places" after "cinema", are translated.
+    return w && (i === 0 || rest[0] === PATH_WORDS.cinema[from as Lang])
+      ? w[to]
+      : part;
+  });
+  const out = ['', to, ...parts].join('/');
+  return query ? `${out}?${query}` : out;
+}
+
+/**
+ * The frame of every page (ADR-0041): header and menu, the season's colours
+ * on the whole page, the banner, the footer with every activity and offer
+ * (links search engines follow), and the WhatsApp button.
+ */
+@Component({
+  selector: 'gs-site-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ParkMark],
+  templateUrl: './site-shell.html',
+  styleUrl: './site-shell.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SiteShell {
+  readonly lang = input.required<Lang>();
+
+  protected readonly store = inject(SiteStore);
+  private readonly doc = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  protected readonly ui = computed(() => UI[this.lang()]);
+  protected readonly c = this.store.content;
+  protected readonly menuOpen = signal(false);
+  protected readonly url = signal(this.router.url);
+  protected readonly langs = SITE_LANGS;
+  protected readonly langNames = LANG_NAMES;
+  protected readonly langShort = LANG_SHORT;
+  protected readonly year = new Date().getFullYear();
+
+  protected readonly t = (l: Parameters<typeof text>[0]) =>
+    text(l, this.lang());
+  protected readonly path = (page: Parameters<typeof pathOf>[1], id?: string) =>
+    pathOf(this.lang(), page, id);
+  protected readonly other = (to: Lang) => swapLang(this.url(), to);
+
+  protected readonly activities = computed(() => shownActivities(this.c()));
+  protected readonly offers = computed(() =>
+    this.c().offers.filter((o) => o.visible),
+  );
+  protected readonly firstOffer = computed(() => this.offers()[0] ?? null);
+  protected readonly banner = computed(() => this.t(this.c().texts.banner));
+  protected readonly whatsapp = computed(() =>
+    this.c().contact.whatsapp.replace(/\D/g, ''),
+  );
+  protected readonly phoneHref = computed(
+    () => `tel:${this.c().contact.phone.replace(/[^\d+]/g, '')}`,
+  );
+
+  constructor() {
+    effect(() => {
+      const lang = this.lang();
+      const look = this.store.look();
+      this.store.lang.set(lang);
+      const html = this.doc.documentElement;
+      html.setAttribute('lang', lang);
+      html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      html.setAttribute('data-season', this.store.season());
+      html.setAttribute('data-day', this.store.today());
+      html.style.setProperty('--accent', look.accent);
+      html.style.setProperty('--on-accent', look.onAccent);
+      html.style.setProperty('--glow', look.glow);
+      html.style.setProperty('--sky-0', look.sky[0]);
+      html.style.setProperty('--sky-1', look.sky[1]);
+      html.style.setProperty('--sky-2', look.sky[2]);
+      this.doc
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', look.sky[0]);
+    });
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        this.url.set(e.urlAfterRedirects);
+        this.closeMenu();
+      });
+    afterNextRender(() => {
+      void this.store.refresh();
+    });
+  }
+
+  protected toggleMenu(): void {
+    this.menuOpen.update((v) => !v);
+    if (this.browser)
+      this.doc.body.style.overflow = this.menuOpen() ? 'hidden' : '';
+  }
+
+  protected closeMenu(): void {
+    this.menuOpen.set(false);
+    if (this.browser) this.doc.body.style.overflow = '';
+  }
+}

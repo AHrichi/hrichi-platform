@@ -170,6 +170,16 @@
       "port": 4318
     },
     {
+      "name": "gabes-site (static build)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/scripts/serve-static.mjs",
+        "dist/apps/products/gabes/site/browser",
+        "4319"
+      ],
+      "port": 4319
+    },
+    {
       "name": "studytrack (static build)",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "run", "product-studytrack:serve-static"],

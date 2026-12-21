@@ -1,0 +1,215 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import type { Lang } from '@ah/products/gabes/domain';
+import {
+  type BookingStatus,
+  REQUEST_STATUSES,
+  type RequestStatus,
+  type ReservationRequest,
+  whatsAppLink,
+} from '@ah/products/gabes/domain/site';
+import type {
+  SiteBooking,
+  SiteScreening,
+} from '@ah/products/gabes/data-access';
+import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
+import { SITE_ADMIN } from './site-admin.token';
+import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
+
+type View = 'requests' | 'bookings';
+type Filter = RequestStatus | 'all';
+
+/** A day as the visitor reads it, in their language. */
+function dayIn(lang: Lang, day: string): string {
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-TN' : lang, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T12:00:00Z`));
+}
+
+/**
+ * What visitors asked for on the website, and the cinema seats they booked
+ * (ADR-0041). The team answers on WhatsApp, the free way, then marks the
+ * request. Needs `bookings.manage`; the database checks it.
+ */
+@Component({
+  selector: 'ga-requests-screen',
+  imports: [AhButton, AhSegmentedControl, AhTabs],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './requests-screen.html',
+  styleUrls: ['../build.scss', './requests-screen.scss'],
+})
+export class RequestsScreen {
+  protected readonly copy = inject(WebsiteI18n);
+  private readonly remote = inject(SITE_ADMIN);
+
+  protected readonly moves: readonly RequestStatus[] = [
+    'confirmed',
+    'declined',
+    'done',
+  ];
+  protected readonly view = signal<View>('requests');
+  protected readonly filter = signal<Filter>('new');
+  protected readonly requests = signal<readonly ReservationRequest[]>([]);
+  protected readonly bookings = signal<readonly SiteBooking[]>([]);
+  protected readonly nights = signal<readonly SiteScreening[]>([]);
+  protected readonly notes = signal<Readonly<Record<string, string>>>({});
+  protected readonly loaded = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly problem = signal('');
+
+  protected readonly tabs = computed<readonly AhTabItem<View>[]>(() => {
+    const r = this.copy.t().requests;
+    return [
+      {
+        id: 'requests',
+        label: r.tabRequests,
+        count:
+          this.requests().filter((x) => x.status === 'new').length || undefined,
+      },
+      { id: 'bookings', label: r.tabBookings },
+    ];
+  });
+
+  protected readonly filters = computed(() => {
+    const r = this.copy.t().requests;
+    return [
+      ...REQUEST_STATUSES.map((value) => ({
+        value: value as Filter,
+        label: r.statuses[value],
+      })),
+      { value: 'all' as Filter, label: r.filterAll },
+    ];
+  });
+
+  protected readonly shown = computed(() => {
+    const f = this.filter();
+    return this.requests().filter((r) => f === 'all' || r.status === f);
+  });
+
+  /** Tickets by night, the next night first. */
+  protected readonly byNight = computed(() => {
+    const nights = new Map(this.nights().map((n) => [n.id, n]));
+    const groups = new Map<string, SiteBooking[]>();
+    for (const b of this.bookings()) {
+      const list = groups.get(b.screeningId) ?? [];
+      list.push(b);
+      groups.set(b.screeningId, list);
+    }
+    return [...groups.entries()]
+      .map(([id, list]) => ({ id, night: nights.get(id) ?? null, list }))
+      .sort((a, b) =>
+        (a.night?.startsAt ?? '').localeCompare(b.night?.startsAt ?? ''),
+      );
+  });
+
+  constructor() {
+    void this.load();
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLTextAreaElement).value;
+  }
+
+  protected noteOf(r: { id: string; staffNote: string }): string {
+    return this.notes()[r.id] ?? r.staffNote;
+  }
+
+  protected setNote(id: string, text: string): void {
+    this.notes.update((m) => ({ ...m, [id]: text }));
+  }
+
+  protected activityNames(r: ReservationRequest): string {
+    return r.activities.map((a) => a.replace(/-/g, ' ')).join(', ');
+  }
+
+  /** WhatsApp, with a message in the visitor's own language. */
+  protected reply(r: ReservationRequest): string | null {
+    const words = WEBSITE_COPY[r.lang].requests;
+    const text =
+      r.status === 'confirmed'
+        ? words.replyConfirm(r.name, dayIn(r.lang, r.day))
+        : words.replyAsk(r.name);
+    return whatsAppLink(r.phone, text);
+  }
+
+  protected nightTitle(n: SiteScreening | null, id: string): string {
+    return n ? `${n.title} · ${this.copy.when(n.startsAt)}` : id;
+  }
+
+  protected async setStatus(
+    r: ReservationRequest,
+    status: RequestStatus,
+  ): Promise<void> {
+    await this.run(async () => {
+      const note = this.noteOf(r);
+      await this.remote.setRequestStatus(r.id, status, note);
+      this.requests.update((all) =>
+        all.map((x) => (x.id === r.id ? { ...x, status, staffNote: note } : x)),
+      );
+    });
+  }
+
+  protected async saveNote(r: ReservationRequest): Promise<void> {
+    await this.setStatus(r, r.status);
+  }
+
+  protected async setBooking(
+    b: SiteBooking,
+    status: BookingStatus,
+  ): Promise<void> {
+    await this.run(async () => {
+      const note = this.noteOf(b);
+      await this.remote.setBookingStatus(b.id, status, note);
+      this.bookings.update((all) =>
+        all.map((x) => (x.id === b.id ? { ...x, status, staffNote: note } : x)),
+      );
+    });
+  }
+
+  protected async refresh(): Promise<void> {
+    await this.run(() => this.fetch());
+  }
+
+  private async fetch(): Promise<void> {
+    const [requests, bookings, nights] = await Promise.all([
+      this.remote.requests(),
+      this.remote.bookings(),
+      this.remote.screenings().catch(() => [] as readonly SiteScreening[]),
+    ]);
+    this.requests.set(requests);
+    this.bookings.set(bookings);
+    this.nights.set(nights);
+    this.notes.set({});
+  }
+
+  private async run(work: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.problem.set('');
+    try {
+      await work();
+    } catch (error) {
+      this.problem.set(this.copy.failure(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async load(): Promise<void> {
+    try {
+      await this.fetch();
+    } catch (error) {
+      this.problem.set(this.copy.failure(error));
+    } finally {
+      this.loaded.set(true);
+    }
+  }
+}

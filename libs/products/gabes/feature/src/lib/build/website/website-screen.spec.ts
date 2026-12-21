@@ -1,0 +1,272 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { DemoParkRemote, DemoSiteAdmin } from '@ah/products/gabes/data-access';
+import { PreferencesStore } from '@ah/shared/state';
+import { PARK_REMOTE } from '../../park/park-remote.token';
+import { RequestsScreen } from './requests-screen';
+import { SITE_ADMIN } from './site-admin.token';
+import { WEBSITE_COPY } from './website-i18n';
+import { WebsiteScreen } from './website-screen';
+
+/** Renders until `done()` holds: zoneless, and the remote is async. */
+async function until(
+  harness: RouterTestingHarness,
+  done: () => boolean = () => false,
+  rounds = 40,
+) {
+  for (let i = 0; i < rounds; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+    if (done()) return;
+  }
+}
+
+function button(root: HTMLElement, text: string): HTMLButtonElement {
+  const found = [...root.querySelectorAll('button')].find(
+    (b) => b.textContent?.trim() === text,
+  );
+  if (!found) throw new Error(`No button "${text}"`);
+  return found;
+}
+
+function tab(root: HTMLElement, name: string): HTMLButtonElement {
+  const found = [
+    ...root.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+  ].find((b) => b.textContent?.includes(name));
+  if (!found) throw new Error(`No tab "${name}"`);
+  return found;
+}
+
+let site: DemoSiteAdmin;
+
+async function open(path: 'website' | 'requests') {
+  site = new DemoSiteAdmin();
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([
+        { path: 'website', component: WebsiteScreen },
+        { path: 'requests', component: RequestsScreen },
+      ]),
+      { provide: SITE_ADMIN, useValue: site },
+      { provide: PARK_REMOTE, useValue: new DemoParkRemote() },
+    ],
+  });
+  TestBed.inject(PreferencesStore).setLanguage('en');
+  const harness = await RouterTestingHarness.create(`/${path}`);
+  const root = harness.routeNativeElement as HTMLElement;
+  await until(harness, () => root.querySelector('[role="tabpanel"]') !== null);
+  return { harness, root };
+}
+
+describe('WebsiteScreen', () => {
+  afterEach(() => localStorage.clear());
+
+  it('opens on the built-in content, with nothing published yet', async () => {
+    const { root } = await open('website');
+    expect(root.textContent).toContain('Nothing published yet');
+    expect(button(root, 'Save draft').disabled).toBe(true);
+    expect(button(root, 'Publish').disabled).toBe(false);
+  });
+
+  it('fixes a season for the whole site, then publishes it', async () => {
+    const { harness, root } = await open('website');
+    const ramadan = [
+      ...root.querySelectorAll<HTMLButtonElement>('.season'),
+    ].find((b) => b.textContent?.includes('Ramadan'));
+    ramadan?.click();
+    await until(harness);
+    expect(root.textContent).toContain('Changes not saved yet.');
+    expect(root.textContent).toContain('Showing now: Ramadan');
+
+    button(root, 'Publish').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Published: version 1') ?? false,
+    );
+    const e = await site.edition();
+    expect(e.version).toBe(1);
+    expect(e.draft.theme.mode).toBe('fixed');
+    expect(e.draft.theme.fixed).toBe('ramadan');
+  });
+
+  it('will not publish a text missing in one language, and says where', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Texts').click();
+    await until(harness);
+    const arabic = root.querySelector<HTMLInputElement>(
+      'ga-loc-field input[lang="ar"]',
+    );
+    // The banner is first and optional; the big title is the third field.
+    const boxes = root.querySelectorAll<HTMLInputElement>(
+      'ga-loc-field input[lang="ar"]',
+    );
+    expect(arabic).not.toBeNull();
+    const title = boxes[2] as HTMLInputElement;
+    title.value = '';
+    title.dispatchEvent(new Event('input'));
+    await until(harness);
+    expect(button(root, 'Publish').disabled).toBe(true);
+    expect(root.querySelector('#site-problems')?.textContent).toContain(
+      'A text is missing in one language',
+    );
+    expect(root.textContent).toContain('missing');
+
+    button(root, 'Undo changes').click();
+    await until(harness);
+    expect(button(root, 'Publish').disabled).toBe(false);
+  });
+
+  it('adds an activity under a clean address', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Activities').click();
+    await until(harness);
+    const before = (await site.edition()).draft.activities.length;
+    const box = root.querySelector<HTMLInputElement>(
+      '#new-activity',
+    ) as HTMLInputElement;
+    box.value = 'Tir à l’Arc Géant';
+    box.dispatchEvent(new Event('input'));
+    await until(harness);
+    button(root, 'Add').click();
+    await until(harness);
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const after = (await site.edition()).draft.activities;
+    expect(after.length).toBe(before + 1);
+    expect(after.at(-1)?.slug).toBe('tir-a-l-arc-geant');
+  });
+
+  it('lays out the cinema: 50 chairs in two blocks, an aisle between', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(harness);
+    expect(root.textContent).toContain('50 seats, 50 people');
+    if (!root.querySelector('.layout')) {
+      button(root, 'Zone 1 · Chairs').click();
+      await until(harness, () => root.querySelector('.layout') !== null);
+    }
+    const layout = root.querySelector('.layout') as HTMLElement;
+    expect(layout.textContent).toContain('5 rows × (5 + 5) = 50 seats');
+    expect(layout.textContent).toContain('Left block: seats per row');
+    // Three blocks: the new one copies the last.
+    const three = [
+      ...layout.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    ].find((b) => b.textContent?.trim() === '3') as HTMLButtonElement;
+    three.click();
+    await until(harness);
+    expect(layout.textContent).toContain('5 rows × (5 + 5 + 5) = 75 seats');
+    expect(layout.querySelectorAll('.pv-row i').length).toBe(75);
+    expect(layout.querySelectorAll('.pv-row b').length).toBe(5 * 2);
+
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved.') ?? false,
+    );
+    const zone = (await site.edition()).draft.cinema.zones[0];
+    expect(zone?.blocks).toEqual([5, 5, 5]);
+    expect(zone?.aisle).toBe(1.5);
+  });
+
+  it('puts a movie night on the website', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(
+      harness,
+      () => root.querySelectorAll('section.panel').length > 0,
+    );
+    const hidden = (await site.screenings()).find((s) => !s.published);
+    const panel = [...root.querySelectorAll<HTMLElement>('section.panel')].find(
+      (p) => p.textContent?.includes(hidden?.title ?? '?'),
+    ) as HTMLElement;
+    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
+    await until(harness);
+    button(panel, 'Save this night').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Night saved.') ?? false,
+    );
+    expect(
+      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
+    ).toBe(true);
+  });
+});
+
+describe('RequestsScreen', () => {
+  afterEach(() => localStorage.clear());
+
+  it('shows the new requests and confirms one', async () => {
+    const { harness, root } = await open('requests');
+    await until(harness, () => root.querySelectorAll('.card').length > 0);
+    const fresh = (await site.requests()).filter((r) => r.status === 'new');
+    expect(root.querySelectorAll('.card').length).toBe(fresh.length);
+    button(root.querySelector('.card') as HTMLElement, 'Confirmed').click();
+    await until(harness);
+    expect(
+      (await site.requests()).find((r) => r.id === fresh[0]?.id)?.status,
+    ).toBe('confirmed');
+  });
+
+  it('answers on WhatsApp in the visitor’s own language', async () => {
+    const { harness, root } = await open('requests');
+    await until(harness, () => root.querySelectorAll('.card').length > 0);
+    tab(root, 'Requests').click();
+    const all = [
+      ...root.querySelectorAll<HTMLButtonElement>(
+        'ah-segmented-control button',
+      ),
+    ].find((b) => b.textContent?.includes('All'));
+    all?.click();
+    await until(harness);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('a.wa')].map(
+      (a) => decodeURIComponent(a.href),
+    );
+    const arabic = (await site.requests()).find((r) => r.lang === 'ar');
+    expect(
+      links.some(
+        (l) =>
+          l.includes(arabic?.phone.slice(1) ?? '?') && l.includes('مرحبًا'),
+      ),
+    ).toBe(true);
+  });
+
+  it('cancels a cinema ticket', async () => {
+    const { harness, root } = await open('requests');
+    tab(root, 'Cinema tickets').click();
+    await until(harness, () => root.querySelectorAll('.ticket').length > 0);
+    button(
+      root.querySelector('.ticket') as HTMLElement,
+      'Cancel the ticket',
+    ).click();
+    await until(harness);
+    const first = (await site.bookings())[0];
+    expect(first?.status).toBe('cancelled');
+  });
+});
+
+describe('the website pages’ words', () => {
+  /** Every key path of a copy, functions counted as leaves. */
+  function keys(o: object, at = ''): string[] {
+    return Object.entries(o).flatMap(([k, v]) =>
+      v && typeof v === 'object'
+        ? keys(v as object, `${at}${k}.`)
+        : [`${at}${k}`],
+    );
+  }
+
+  it('says the same things in every language, none empty', () => {
+    const en = keys(WEBSITE_COPY.en).sort();
+    for (const copy of Object.values(WEBSITE_COPY)) {
+      expect(keys(copy).sort()).toEqual(en);
+      for (const [k, v] of Object.entries(copy)) {
+        if (typeof v === 'string')
+          expect(v.trim().length, k).toBeGreaterThan(0);
+      }
+    }
+  });
+});

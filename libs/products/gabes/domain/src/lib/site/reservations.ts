@@ -1,0 +1,165 @@
+import { addDays, isDate } from '../dates';
+import type { Lang } from '../models';
+
+/**
+ * A visitor asks to come (features 26 and 33, ADR-0041): what for, when,
+ * how many. It is a request, not a booking: the team calls or messages
+ * back on WhatsApp to confirm, as they do today. No payment online yet
+ * (feature 31 decided later).
+ */
+export type VisitKind =
+  'family' | 'friends' | 'team-building' | 'birthday' | 'school' | 'other';
+
+export const VISIT_KINDS: readonly VisitKind[] = [
+  'family',
+  'friends',
+  'team-building',
+  'birthday',
+  'school',
+  'other',
+];
+
+export type DaySlot = 'morning' | 'afternoon' | 'evening' | 'any';
+
+export const DAY_SLOTS: readonly DaySlot[] = [
+  'morning',
+  'afternoon',
+  'evening',
+  'any',
+];
+
+export const MAX_PEOPLE = 500;
+export const MAX_NAME = 80;
+export const MAX_NOTE = 600;
+/** How far ahead a request may be for: half a year. */
+export const MAX_DAYS_AHEAD = 183;
+export const MAX_REQUEST_ACTIVITIES = 12;
+
+export interface ReservationDraft {
+  readonly kind: VisitKind | null;
+  /** The site's activity slugs. */
+  readonly activities: readonly string[];
+  readonly day: string;
+  readonly slot: DaySlot;
+  readonly people: string;
+  readonly name: string;
+  readonly phone: string;
+  readonly note: string;
+  /** Agreed to be contacted and to the data being kept (INPDP, feature 34). */
+  readonly consent: boolean;
+}
+
+export type ReservationProblem =
+  | 'missing-kind'
+  | 'bad-day'
+  | 'past-day'
+  | 'too-far'
+  | 'bad-people'
+  | 'missing-name'
+  | 'bad-phone'
+  | 'too-long'
+  | 'no-consent';
+
+/**
+ * A phone number as one string of digits with its country, or null.
+ * Tunisian numbers are 8 digits; written alone they get +216. Spaces, dots
+ * and dashes are fine; anything else isn't a phone number.
+ */
+export function normalizePhone(typed: string): string | null {
+  const t = typed.trim();
+  if (!/^\+?[\d\s.\-()]{8,20}$/.test(t)) return null;
+  let digits = t.replace(/\D/g, '');
+  if (t.startsWith('00')) digits = digits.slice(2);
+  else if (!t.startsWith('+')) {
+    if (digits.length === 8) digits = `216${digits}`;
+    else return null;
+  }
+  if (digits.startsWith('216') && digits.length !== 11) return null;
+  if (digits.length < 8 || digits.length > 15) return null;
+  return `+${digits}`;
+}
+
+export function reservationProblems(
+  d: ReservationDraft,
+  today: string,
+): ReservationProblem[] {
+  const out: ReservationProblem[] = [];
+  if (!d.kind) out.push('missing-kind');
+  if (!isDate(d.day)) out.push('bad-day');
+  else if (d.day < today) out.push('past-day');
+  else if (d.day > addDays(today, MAX_DAYS_AHEAD)) out.push('too-far');
+  const p = d.people.trim();
+  if (!/^\d+$/.test(p) || Number(p) < 1 || Number(p) > MAX_PEOPLE) {
+    out.push('bad-people');
+  }
+  if (!d.name.trim()) out.push('missing-name');
+  if (!normalizePhone(d.phone)) out.push('bad-phone');
+  if (
+    d.name.trim().length > MAX_NAME ||
+    d.note.trim().length > MAX_NOTE ||
+    d.activities.length > MAX_REQUEST_ACTIVITIES
+  ) {
+    out.push('too-long');
+  }
+  if (!d.consent) out.push('no-consent');
+  return out;
+}
+
+/** What is sent to the server's `request_reservation`. */
+export interface ReservationInput {
+  readonly kind: VisitKind;
+  readonly activities: readonly string[];
+  readonly day: string;
+  readonly slot: DaySlot;
+  readonly people: number;
+  readonly name: string;
+  readonly phone: string;
+  readonly note: string;
+  readonly lang: Lang;
+}
+
+export function reservationInput(
+  d: ReservationDraft,
+  lang: Lang,
+): ReservationInput {
+  return {
+    kind: d.kind ?? 'other',
+    activities: [...new Set(d.activities)],
+    day: d.day,
+    slot: d.slot,
+    people: Number(d.people.trim()),
+    name: d.name.trim(),
+    phone: normalizePhone(d.phone) ?? d.phone.trim(),
+    note: d.note.trim(),
+    lang,
+  };
+}
+
+export type RequestStatus = 'new' | 'confirmed' | 'declined' | 'done';
+
+export const REQUEST_STATUSES: readonly RequestStatus[] = [
+  'new',
+  'confirmed',
+  'declined',
+  'done',
+];
+
+/** A request as the team sees it. */
+export interface ReservationRequest extends ReservationInput {
+  readonly id: string;
+  readonly ref: string;
+  readonly status: RequestStatus;
+  readonly createdAt: string;
+  readonly staffNote: string;
+}
+
+/**
+ * A WhatsApp link that opens a chat with the visitor and a message ready
+ * to send (the free way, features.md §7 answer 4). `wa.me` wants the
+ * number's digits only.
+ */
+export function whatsAppLink(phone: string, message: string): string | null {
+  const n = normalizePhone(phone);
+  if (!n) return null;
+  return `https://wa.me/${n.slice(1)}?text=${encodeURIComponent(message)}`;
+}

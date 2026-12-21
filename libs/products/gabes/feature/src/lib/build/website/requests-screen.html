@@ -1,0 +1,196 @@
+@let t = copy.t();
+@let r = t.requests;
+<div class="head">
+  <div>
+    <h1>{{ r.title }}</h1>
+    <p class="lead">{{ r.lead }}</p>
+  </div>
+  <button
+    ahButton="secondary"
+    type="button"
+    (click)="refresh()"
+    [disabled]="busy()"
+  >
+    {{ r.refresh }}
+  </button>
+</div>
+
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+
+<ah-tabs
+  [tabs]="tabs()"
+  [selectedId]="view()"
+  (selectedIdChange)="view.set($event)"
+  [ariaLabel]="r.title"
+/>
+
+<div
+  class="tabpanel"
+  role="tabpanel"
+  [attr.aria-label]="view() === 'requests' ? r.tabRequests : r.tabBookings"
+>
+  @if (!loaded()) {
+    <p class="muted" aria-busy="true">…</p>
+  } @else if (view() === 'requests') {
+    <ah-segmented-control
+      [label]="r.tabRequests"
+      [options]="filters()"
+      [value]="filter()"
+      (valueChange)="filter.set($event)"
+    />
+    <ul class="list">
+      @for (q of shown(); track q.id) {
+        <li class="card" [attr.data-status]="q.status">
+          <div class="top">
+            <div>
+              <p class="who">
+                {{ q.name }} <span class="ref" dir="ltr">{{ q.ref }}</span>
+              </p>
+              <p class="what">
+                <strong>{{ r.kinds[q.kind] }}</strong> · {{ copy.day(q.day) }} ·
+                {{ r.slots[q.slot] }} ·
+                {{ r.people(q.people + '') }}
+              </p>
+              @if (q.activities.length) {
+                <p class="acts">{{ activityNames(q) }}</p>
+              }
+            </div>
+            <span class="status" [attr.data-status]="q.status">{{
+              r.statuses[q.status]
+            }}</span>
+          </div>
+          @if (q.note) {
+            <blockquote
+              [attr.lang]="q.lang"
+              [attr.dir]="q.lang === 'ar' ? 'rtl' : 'ltr'"
+            >
+              <span class="label">{{ r.note }}</span>
+              {{ q.note }}
+            </blockquote>
+          }
+          <p class="muted-line">
+            {{ r.received(copy.when(q.createdAt)) }} · {{ r.lang }}:
+            {{ t.langs[q.lang] }}
+          </p>
+          <div class="contact">
+            @if (reply(q); as link) {
+              <a
+                ahButton
+                class="wa"
+                [href]="link"
+                target="_blank"
+                rel="noopener"
+                >{{ r.whatsapp }}</a
+              >
+            }
+            <a ahButton="ghost" [href]="'tel:' + q.phone" dir="ltr"
+              >{{ r.call }} {{ q.phone }}</a
+            >
+          </div>
+          <div class="field">
+            <label [for]="'note-' + q.id">{{ r.staffNote }}</label>
+            <textarea
+              [id]="'note-' + q.id"
+              rows="2"
+              maxlength="500"
+              [value]="noteOf(q)"
+              (input)="setNote(q.id, value($event))"
+            ></textarea>
+          </div>
+          <div class="actions">
+            @for (s of moves; track s) {
+              @if (q.status !== s) {
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="setStatus(q, s)"
+                >
+                  {{ r.statuses[s] }}
+                </button>
+              }
+            }
+            @if (noteOf(q) !== q.staffNote) {
+              <button
+                ahButton
+                type="button"
+                [disabled]="busy()"
+                (click)="saveNote(q)"
+              >
+                {{ r.saveNote }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">{{ r.none }}</li>
+      }
+    </ul>
+  } @else {
+    @for (g of byNight(); track g.id) {
+      <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
+        <h2>{{ nightTitle(g.night, g.id) }}</h2>
+        <ul class="list">
+          @for (b of g.list; track b.id) {
+            <li class="card ticket" [attr.data-status]="b.status">
+              <div class="top">
+                <div>
+                  <p class="who">
+                    {{ b.name }} <span class="ref" dir="ltr">{{ b.code }}</span>
+                  </p>
+                  <p class="what">
+                    {{ r.seats }}:
+                    <span dir="ltr">{{ b.seats.join(', ') }}</span> ·
+                    {{ r.people(b.people + '') }}
+                  </p>
+                </div>
+                <span class="status" [attr.data-status]="b.status">{{
+                  r.bookingStatuses[b.status]
+                }}</span>
+              </div>
+              <div class="contact">
+                <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
+                  >{{ r.call }} {{ b.phone }}</a
+                >
+              </div>
+              <div class="actions">
+                @if (b.status === 'booked') {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setBooking(b, 'used')"
+                  >
+                    {{ r.markUsed }}
+                  </button>
+                  <button
+                    ahButton="secondary"
+                    class="danger"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setBooking(b, 'cancelled')"
+                  >
+                    {{ r.cancel }}
+                  </button>
+                } @else {
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setBooking(b, 'booked')"
+                  >
+                    {{ r.restore }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="muted">{{ r.none }}</p>
+    }
+  }
+</div>

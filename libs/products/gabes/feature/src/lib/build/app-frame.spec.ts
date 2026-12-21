@@ -96,7 +96,11 @@ describe('the app’s frame (ADR-0039)', () => {
       'Stock',
       'Weather',
     ]);
-    expect(texts(root, '.rail .account-pages a')).toEqual(['Team and access']);
+    expect(texts(root, '.rail .account-pages a')).toEqual([
+      'Public website',
+      'Requests and tickets',
+      'Team and access',
+    ]);
   });
 
   it('opens an area’s own page with a tile for each of its pages', async () => {
