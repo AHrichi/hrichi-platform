@@ -21,6 +21,8 @@ import {
   splitRow,
   MOTIFS,
   readSiteContent,
+  readRequestState,
+  cleanReference,
   SEASON_IDS,
   SEASONS,
   reservationProblems,
@@ -30,6 +32,7 @@ import {
   selectionTotal,
   suggestedWindows,
   visibleSections,
+  shownSections,
   whatsAppLink,
   type ReservationDraft,
   type SiteTheme,
@@ -274,6 +277,71 @@ describe('reservation requests', () => {
     expect(whatsAppLink('22 123 456', 'Bonjour')).toBe(
       'https://wa.me/21622123456?text=Bonjour',
     );
+  });
+});
+
+describe('hiding the movie nights', () => {
+  const withCinema = (visible: boolean, section = true) => ({
+    ...DEFAULT_SITE_CONTENT,
+    activities: DEFAULT_SITE_CONTENT.activities.map((a) =>
+      a.kind === 'cinema' ? { ...a, visible } : a,
+    ),
+    layout: {
+      ...DEFAULT_SITE_CONTENT.layout,
+      sections: DEFAULT_SITE_CONTENT.layout.sections.map((s) =>
+        s.id === 'cinema' ? { ...s, visible: section } : s,
+      ),
+    },
+  });
+
+  it('takes them off the home page and the menus, by the activity or the section', () => {
+    expect(shownSections(withCinema(true))).toContain('cinema');
+    expect(shownSections(withCinema(false))).not.toContain('cinema');
+    expect(shownSections(withCinema(true, false))).not.toContain('cinema');
+    expect(indexedPaths(withCinema(false))).not.toContain('/fr/cinema');
+    expect(indexedPaths(withCinema(true))).toContain('/fr/cinema');
+  });
+});
+
+describe('checking a request by its reference', () => {
+  const raw = {
+    ref: 'K7M2QX9A',
+    kind: 'family',
+    day: '2027-01-10',
+    slot: 'afternoon',
+    people: 6,
+    status: 'confirmed',
+  };
+
+  it('reads the server’s answer, and nothing that isn’t one', () => {
+    expect(readRequestState(raw)).toEqual(raw);
+    expect(readRequestState(null)).toBeNull();
+    expect(readRequestState({ ...raw, status: 'lost' })).toBeNull();
+    expect(readRequestState({ ...raw, day: '10/01/2027' })).toBeNull();
+    expect(readRequestState({ ...raw, people: '6' })).toBeNull();
+  });
+
+  it('takes a reference as people type it', () => {
+    expect(cleanReference(' k7m2-qx9a ')).toBe('K7M2QX9A');
+    expect(isTicketCode(cleanReference('k7m2 qx9a'))).toBe(true);
+  });
+
+  it('keeps its address free: no offer may be called "suivi"', () => {
+    const c = {
+      ...DEFAULT_SITE_CONTENT,
+      offers: DEFAULT_SITE_CONTENT.offers.map((o, i) =>
+        i === 0 ? { ...o, slug: 'suivi' } : o,
+      ),
+    };
+    expect(contentProblems(c)).toContainEqual({
+      kind: 'duplicate-slug',
+      at: 'offers.0.slug',
+    });
+  });
+
+  it('has its own page, which a link can open on one reference', () => {
+    expect(pathOf('fr', 'check')).toBe('/fr/suivi');
+    expect(pathOf('en', 'check', 'K7M2QX9A')).toBe('/en/check?ref=K7M2QX9A');
   });
 });
 

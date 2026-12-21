@@ -144,6 +144,57 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
   'done',
 ];
 
+/**
+ * What a visitor sees of their own request on the check page: never the
+ * name, the phone or the note, so a reference read over a shoulder gives
+ * nothing away but the plan.
+ */
+export interface RequestState {
+  readonly ref: string;
+  readonly kind: VisitKind;
+  readonly day: string;
+  readonly slot: DaySlot;
+  readonly people: number;
+  readonly status: RequestStatus;
+}
+
+/** The server's answer, checked; null when it isn't a request's state. */
+export function readRequestState(raw: unknown): RequestState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const kind = r['kind'];
+  const slot = r['slot'];
+  const status = r['status'];
+  const people = r['people'];
+  if (
+    typeof r['ref'] !== 'string' ||
+    !(VISIT_KINDS as readonly unknown[]).includes(kind) ||
+    typeof r['day'] !== 'string' ||
+    !isDate(r['day']) ||
+    !(DAY_SLOTS as readonly unknown[]).includes(slot) ||
+    typeof people !== 'number' ||
+    !Number.isInteger(people) ||
+    !(REQUEST_STATUSES as readonly unknown[]).includes(status)
+  )
+    return null;
+  return {
+    ref: r['ref'],
+    kind: kind as VisitKind,
+    day: r['day'],
+    slot: slot as DaySlot,
+    people,
+    status: status as RequestStatus,
+  };
+}
+
+/**
+ * A reference as typed: spaces, dashes and case don't matter. (The codes
+ * leave out 0, 1, I, L and O, so none can be mistaken for another.)
+ */
+export function cleanReference(typed: string): string {
+  return typed.toUpperCase().replace(/[\s-]/g, '');
+}
+
 /** A request as the team sees it. */
 export interface ReservationRequest extends ReservationInput {
   readonly id: string;

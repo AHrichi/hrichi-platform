@@ -232,6 +232,16 @@ export const BUILD_ROUTES: Routes = [
           import('./website/requests-screen').then((m) => m.RequestsScreen),
       },
       {
+        // Movie nights (ADR-0039, the first park page back): the film, the
+        // time, the capacity and the licence; the door count on the night.
+        path: 'screenings',
+        canActivate: [allowedTo('screenings.manage')],
+        loadComponent: () =>
+          import('../screenings/screenings-screen').then(
+            (m) => m.ScreeningsScreen,
+          ),
+      },
+      {
         path: 'guides/safety/:guideId',
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),

@@ -97,6 +97,10 @@ There is no payment: the price is paid at the gate. A night opens for booking on
 
 `request_reservation` stores the request (`reservation_request`, rate-limited per phone number). If the server is down, the page offers WhatsApp with the message ready.
 
+**Checking a request (2026-12-21).** `/fr/suivi` (`/en/check`) takes the 8-character reference the form gave, or a cinema ticket's code, and shows where it stands: received, confirmed, not possible or done, with the day, the slot, the number of people and the kind of visit. `request_status(ref)` (migration `20261221120000_request_status.sql`) answers only those fields, never the name, the phone or the notes, so a reference read over a shoulder gives nothing personal away; with 31 letters to a place, guessing one is no use. A ticket code opens the ticket page. The references sent from a phone are kept in it (`gabes-site.my-requests`) and listed on the page; the sent screen links to it, and the footer has it. An offer can't take a page's address word (`suivi`, `billet`, `reserver`…): publishing refuses it.
+
+**Hiding the movie nights (2026-12-21).** The menus follow the home page (`shownSections`): hiding the Cinema section, or hiding the cinema activity, takes Cinéma out of the header, the phone menu, the footer, the home page and the sitemap. The cinema page itself still opens from a link.
+
 ### SEO
 
 - Each language has its own addresses (`/fr`, `/ar` right to left, `/en`), with `hreflang` and `x-default`, a canonical link and Open Graph tags.
@@ -125,6 +129,8 @@ These are new pages in the account menu (`build/website/`):
   - **Cinema:** the zones on a drawn plan, each zone's rows, blocks and aisle with a live preview, and each coming night's publish switch, poster and story.
 
   A sticky bar says what is online and whether there are unsaved changes. It holds Undo, Save draft and Publish. Publish stays off while `contentProblems` finds anything; the list names each problem's tab, and each tab counts its problems.
+
+- **Movie nights** (`/screenings`, needs `screenings.manage`): the park's Screenings page, back in the account menu (it was in the demo park only, ADR-0039). Each night's film, time, capacity and licence, and the door count. The Website page's Cinema tab links to it; a night planned here is put on the website from there.
 
 - **Requests and tickets** (`/requests`, needs `bookings.manage`):
   - The visitors' requests, filtered by status. Each has a WhatsApp reply ready in the visitor's own language, a call link and a team note. It can be marked confirmed, declined or done.

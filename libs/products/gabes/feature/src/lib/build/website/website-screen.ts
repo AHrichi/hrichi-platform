@@ -64,6 +64,7 @@ import {
   AhTabs,
   type AhTabItem,
 } from '@ah/ui';
+import { RouterLink } from '@angular/router';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ImageField } from './image-field';
 import { LocField } from './loc-field';
@@ -173,6 +174,7 @@ function dinarsOf(millimes: number | null): string {
 @Component({
   selector: 'ga-website-screen',
   imports: [
+    RouterLink,
     AhButton,
     AhFoldSection,
     AhNumberField,

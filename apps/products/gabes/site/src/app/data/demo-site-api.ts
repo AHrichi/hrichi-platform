@@ -6,6 +6,8 @@ import {
   peopleOf,
   type PublicScreening,
   type PublicSite,
+  type RequestState,
+  type ReservationInput,
   selectionProblem,
   selectionTotal,
   TICKET_ALPHABET,
@@ -27,6 +29,7 @@ interface DemoBooking extends CinemaTicket {
 }
 
 const KEY = 'gabes-site.demo-bookings';
+const REQUESTS = 'gabes-site.demo-requests';
 
 function demoScreenings(now: Date): PublicScreening[] {
   const at = (days: number) => {
@@ -124,11 +127,42 @@ export class DemoSiteApi implements SiteApi {
     };
   }
 
-  async requestReservation(): Promise<string> {
-    return Array.from(
+  /** Kept in this browser, so the check page can find it (as `new`). */
+  async requestReservation(input: ReservationInput): Promise<string> {
+    const ref = Array.from(
       crypto.getRandomValues(new Uint8Array(8)),
       (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
     ).join('');
+    const state: RequestState = {
+      ref,
+      kind: input.kind,
+      day: input.day,
+      slot: input.slot,
+      people: input.people,
+      status: 'new',
+    };
+    try {
+      globalThis.localStorage?.setItem(
+        REQUESTS,
+        JSON.stringify([...this.requests(), state]),
+      );
+    } catch {
+      // Not kept: the reference still shows now.
+    }
+    return ref;
+  }
+
+  async requestStatus(ref: string): Promise<RequestState | null> {
+    return this.requests().find((r) => r.ref === ref) ?? null;
+  }
+
+  private requests(): RequestState[] {
+    try {
+      const raw = globalThis.localStorage?.getItem(REQUESTS);
+      return raw ? (JSON.parse(raw) as RequestState[]) : [];
+    } catch {
+      return [];
+    }
   }
 
   async ticket(code: string): Promise<CinemaTicket | null> {

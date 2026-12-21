@@ -345,7 +345,7 @@ export const CHAPTERS: readonly WizardChapter[] = [
   {
     // The public website and what visitors ask on it (ADR-0041).
     id: 'website',
-    needs: ['site.manage', 'bookings.manage'],
+    needs: ['site.manage', 'bookings.manage', 'screenings.manage'],
     steps: [
       {
         id: 'build-website',
@@ -358,6 +358,12 @@ export const CHAPTERS: readonly WizardChapter[] = [
         needs: ['bookings.manage'],
         targets: build('requests'),
         route: { path: 'requests' },
+      },
+      {
+        id: 'build-screenings',
+        needs: ['screenings.manage'],
+        targets: build('screenings'),
+        route: { path: 'screenings' },
       },
     ],
   },

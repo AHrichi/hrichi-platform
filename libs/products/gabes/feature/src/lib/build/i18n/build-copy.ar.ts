@@ -59,6 +59,7 @@ export const BUILD_AR: BuildCopy = {
     team: 'الفريق والصلاحيات',
     website: 'الموقع الإلكتروني',
     requests: 'الطلبات والتذاكر',
+    screenings: 'سهرات السينما',
     menu: 'القائمة',
     areasLabel: 'الأقسام',
   },
@@ -133,6 +134,7 @@ export const BUILD_AR: BuildCopy = {
       team: 'من يدخل، وما يحقّ لكل دور',
       website: 'النصوص والصور والمواسم والترتيب: ما يراه الزوّار',
       requests: 'ما طلبه الزوّار، وتذاكر السينما',
+      screenings: 'الأفلام ومواعيدها وسعتها، والعدّ عند المدخل',
       elements: (count: string) => `${count} على المسار`,
       palms: (count: string, closed: string) =>
         `${count} نخلة، ${closed} غير مُتحقَّق منها`,

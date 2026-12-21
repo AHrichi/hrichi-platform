@@ -59,6 +59,7 @@ export const BUILD_FR: BuildCopy = {
     team: 'Équipe et accès',
     website: 'Site web',
     requests: 'Demandes et billets',
+    screenings: 'Soirées cinéma',
     menu: 'Menu',
     areasLabel: 'Espaces',
   },
@@ -143,6 +144,8 @@ export const BUILD_FR: BuildCopy = {
       website:
         'Textes, photos, saisons, mise en page : ce que voient les visiteurs',
       requests: 'Ce que les visiteurs ont demandé, et leurs billets de cinéma',
+      screenings:
+        'Les films, leurs horaires et leur capacité, et le comptage à l’entrée',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `Relevés : ${count}, non vérifiés : ${closed}`,

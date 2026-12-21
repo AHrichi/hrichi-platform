@@ -411,6 +411,47 @@ describe('visitors’ requests', () => {
     });
   });
 
+  it('lets the visitor check where a request stands, with nothing personal', async () => {
+    await scenario(async (s) => {
+      await s.as(null);
+      const [row] = await s.rows<{ ref: string }>(...request());
+      const state = async () =>
+        (
+          await s.rows<{ st: Record<string, unknown> | null }>(
+            'select public.request_status($1) as st',
+            [row!.ref],
+          )
+        )[0]!.st;
+      const first = await state();
+      expect(first).toMatchObject({
+        ref: row!.ref,
+        kind: 'team-building',
+        slot: 'morning',
+        people: 25,
+        status: 'new',
+      });
+      expect(Object.keys(first ?? {}).sort()).toEqual([
+        'day',
+        'kind',
+        'people',
+        'ref',
+        'slot',
+        'status',
+      ]);
+      expect(JSON.stringify(first)).not.toMatch(/Salma|21622|outing/);
+      await s.as(SUPERVISOR);
+      await s.count(
+        `update public.reservation_request set status = 'confirmed'`,
+      );
+      await s.as(null);
+      expect((await state())?.['status']).toBe('confirmed');
+      const [none] = await s.rows<{ st: unknown }>(
+        "select public.request_status('AAAAAAAA') as st",
+      );
+      expect(none!.st).toBeNull();
+    });
+  });
+
   it('refuses a past day, a bad request and too many from one phone', async () => {
     await scenario(async (s) => {
       await s.as(null);

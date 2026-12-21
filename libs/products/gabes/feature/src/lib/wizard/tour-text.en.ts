@@ -279,6 +279,10 @@ export const TOUR_EN = {
       title: 'Requests and tickets',
       body: 'Booking requests from the website and the cinema seats people booked. Answer on WhatsApp with one tap: the message is ready in the visitor’s language. Then mark it confirmed, declined or done.',
     },
+    'build-screenings': {
+      title: 'Movie nights',
+      body: 'Plan each night: the film, when it starts, your capacity and the screening licence. Then put it on the website from the Website page, Cinema tab, to open its booking. On the night, count people in and out at the door.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',

@@ -14,6 +14,7 @@ flowchart LR
   subgraph account["Menu (account)"]
     website["Public website<br/>/website"]
     requests["Requests and tickets<br/>/requests"]
+    screenings["Movie nights<br/>/screenings"]
     team["Team and access<br/>/team"]
   end
   today --> diary["Site diary"]
@@ -66,6 +67,7 @@ flowchart LR
 | Tools       | Weather              | `/tools/weather`                                                | The forecast against the work's limits                                                                              |
 | **Account** | Public website       | `/website`                                                      | Seasons, layout and photos, texts, activities, offers, questions, contact and search, cinema; save a draft, publish |
 | Account     | Requests and tickets | `/requests`                                                     | Visitors' booking requests (WhatsApp reply, status, note) and cinema tickets by night                               |
+| Account     | Movie nights         | `/screenings`                                                   | Each night's film, time, capacity and licence; the door count                                                       |
 | Account     | Team and access      | `/team`                                                         | People, roles, a switch per permission                                                                              |
 
 Any older `/build/...` address redirects to the page's place above, with its query: `/build/palms/P-01` opens `/site/palms/P-01`.
@@ -83,7 +85,7 @@ Any older `/build/...` address redirects to the page's place above, with its que
 These stay in the code (`park/park.routes.ts`) and come back one at a time when the owner approves them. Today they load only in the demo-park build used for recording videos; anywhere else their addresses go to Today.
 
 - **The day at the park:** status board `/`, opening and closing checklists `/checklist/:activityId/:kind`, wind `/wind`, clearing a fault `/clear/:activityId`, the rota `/rota`.
-- **Information:** park info `/park`, forecast `/forecast`, movie nights `/screenings`, ride counts `/rides`, emergency plan `/emergency`.
+- **Information:** park info `/park`, forecast `/forecast`, ride counts `/rides`, emergency plan `/emergency`. (Movie nights `/screenings` is in the account menu since 2026-12-21.)
 - **Safety records:** equipment `/equipment`, inspections `/inspections`, qualifications `/qualifications`.
 - **Incidents:** `/incidents`, `/incidents/new`, `/incidents/:id`.
 - **The owner's screens:**

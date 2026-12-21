@@ -19,9 +19,11 @@
       <a [routerLink]="path('activities')" routerLinkActive="on">{{
         ui().nav.activities
       }}</a>
-      <a [routerLink]="path('cinema')" routerLinkActive="on">{{
-        ui().nav.cinema
-      }}</a>
+      @if (showCinema()) {
+        <a [routerLink]="path('cinema')" routerLinkActive="on">{{
+          ui().nav.cinema
+        }}</a>
+      }
       @if (firstOffer(); as o) {
         <a [routerLink]="path('offer', o.slug)" routerLinkActive="on">{{
           t(o.name)
@@ -76,7 +78,9 @@
           </li>
         }
       </ul>
-      <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+      @if (showCinema()) {
+        <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+      }
       @for (o of offers(); track o.slug) {
         <a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a>
       }
@@ -131,14 +135,19 @@
             <a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a>
           </li>
         }
-        <li>
-          <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
-        </li>
+        @if (showCinema()) {
+          <li>
+            <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+          </li>
+        }
         <li>
           <a [routerLink]="path('info')">{{ ui().nav.info }}</a>
         </li>
         <li>
           <a [routerLink]="path('book')">{{ ui().nav.book }}</a>
+        </li>
+        <li>
+          <a [routerLink]="path('check')">{{ ui().nav.check }}</a>
         </li>
       </ul>
     </div>

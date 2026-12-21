@@ -280,6 +280,10 @@ export const TOUR_FR: TourText = {
       title: 'Demandes et billets',
       body: 'Les demandes de réservation du site et les places de cinéma réservées. Répondez sur WhatsApp en un geste : le message est prêt dans la langue du visiteur. Puis marquez-la confirmée, refusée ou faite.',
     },
+    'build-screenings': {
+      title: 'Soirées cinéma',
+      body: 'Préparez chaque soirée : le film, l’heure, votre capacité et la licence de projection. Puis mettez-la sur le site depuis la page Site web, onglet Cinéma, pour ouvrir la réservation. Le soir même, comptez les entrées et les sorties à la porte.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',

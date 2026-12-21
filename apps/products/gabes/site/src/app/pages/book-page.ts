@@ -26,6 +26,7 @@ import {
   type VisitKind,
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
+import { RouterLink } from '@angular/router';
 import { SITE_API, SiteError, type SiteErrorKind } from '../data/site-api';
 import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
@@ -33,7 +34,7 @@ import { PageMetaService } from '../seo/page-meta';
 import { ActivityArt, type ArtKind } from '../ui/activity-art';
 import { Icon } from '../ui/icon';
 import { PageHead } from '../ui/page-head';
-import { describe, keywordsOf } from './page-kit';
+import { describe, keywordsOf, rememberRequest } from './page-kit';
 
 const KIND_ART: Readonly<Record<VisitKind, ArtKind>> = {
   family: 'group',
@@ -57,7 +58,7 @@ function addDays(day: string, n: number): string {
  */
 @Component({
   selector: 'gs-book-page',
-  imports: [PageHead, ActivityArt, Icon],
+  imports: [PageHead, ActivityArt, Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-page.html',
   styleUrl: './book-page.scss',
@@ -147,6 +148,7 @@ export class BookPage {
     ),
   );
 
+  protected readonly checkPath = computed(() => pathOf(this.lang(), 'check'));
   protected readonly trail = computed(() => [
     { name: this.ui().crumbs.home, path: pathOf(this.lang(), 'home') },
     { name: this.ui().nav.book, path: pathOf(this.lang(), 'book') },
@@ -215,6 +217,7 @@ export class BookPage {
       const ref = await this.api.requestReservation(
         reservationInput(this.draft(), this.lang()),
       );
+      rememberRequest(ref);
       this.sentRef.set(ref);
       queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
     } catch (e) {
