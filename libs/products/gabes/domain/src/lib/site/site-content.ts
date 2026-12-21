@@ -113,6 +113,7 @@ export type SiteActivityKind =
   | 'paintball'
   | 'mini-golf'
   | 'cinema'
+  | 'camping'
   | 'other';
 
 export const SITE_ACTIVITY_KINDS: readonly SiteActivityKind[] = [
@@ -123,6 +124,7 @@ export const SITE_ACTIVITY_KINDS: readonly SiteActivityKind[] = [
   'paintball',
   'mini-golf',
   'cinema',
+  'camping',
   'other',
 ];
 
@@ -160,7 +162,16 @@ export interface SiteOffer {
   readonly image: SiteImage | null;
   readonly keywords: Localized;
   readonly visible: boolean;
+  /**
+   * The park's activities this offer takes in, by slug, in the owner's
+   * order: a team day with the ropes, paintball and a private movie night.
+   * Empty: the page shows the park's activities, as before.
+   */
+  readonly activities: readonly string[];
 }
+
+/** How many activities one offer can name. */
+export const MAX_OFFER_ACTIVITIES = 12;
 
 export interface FaqItem {
   readonly q: Localized;
@@ -607,6 +618,16 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
           image: 'image' in o ? img(o['image']) : d.image,
           keywords: loc(o['keywords'], d.keywords),
           visible: bool(o['visible'], true),
+          activities: Array.isArray(o['activities'])
+            ? [
+                ...new Set(
+                  o['activities'].filter(
+                    (s): s is string =>
+                      typeof s === 'string' && /^[a-z0-9-]{1,60}$/.test(s),
+                  ),
+                ),
+              ].slice(0, MAX_OFFER_ACTIVITIES)
+            : d.activities,
         };
       })
     : base.offers;
@@ -787,6 +808,7 @@ const BLANK_OFFER: SiteOffer = {
   image: null,
   keywords: BLANK,
   visible: true,
+  activities: [],
 };
 
 export function blankActivity(slug: string): SiteActivity {
@@ -838,6 +860,24 @@ export function shownSections(c: SiteContent): SectionId[] {
 }
 
 /** The activities shown, featured first, in the owner's order otherwise. */
+/**
+ * What an offer's page shows under its activities, and picks on the
+ * request form: the ones it names that are on the site, in its order; or,
+ * when it names none (or none of them is shown), the park's first six.
+ */
+export function offerActivities(
+  c: SiteContent,
+  o: SiteOffer,
+): { list: SiteActivity[]; named: boolean } {
+  const shown = shownActivities(c);
+  const named = o.activities
+    .map((slug) => shown.find((a) => a.slug === slug))
+    .filter((a): a is SiteActivity => !!a);
+  return named.length
+    ? { list: named, named: true }
+    : { list: shown.slice(0, 6), named: false };
+}
+
 export function shownActivities(c: SiteContent): SiteActivity[] {
   const shown = c.activities.filter((a) => a.visible);
   return [

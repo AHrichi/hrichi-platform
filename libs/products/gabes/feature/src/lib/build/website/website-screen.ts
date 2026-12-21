@@ -25,6 +25,7 @@ import {
   MAX_ACTIVITIES,
   MAX_FAQ,
   MAX_GALLERY,
+  MAX_OFFER_ACTIVITIES,
   MAX_OFFERS,
   MAX_SEASON_WINDOWS,
   MAX_WHY,
@@ -364,6 +365,22 @@ export class WebsiteScreen {
       let node = d as unknown as Record<string, unknown>;
       for (const k of keys) node = node[k] as Record<string, unknown>;
       node[last] = value;
+    });
+  }
+
+  /** An offer takes in an activity, or no longer does; in the site's order. */
+  protected toggleOfferActivity(i: number, slug: string): void {
+    this.edit((d) => {
+      const o = d.offers[i];
+      if (!o) return;
+      const on = o.activities.includes(slug);
+      const next = new Set(
+        on ? o.activities.filter((s) => s !== slug) : [...o.activities, slug],
+      );
+      o.activities = d.activities
+        .map((a) => a.slug)
+        .filter((s) => next.has(s))
+        .slice(0, MAX_OFFER_ACTIVITIES);
     });
   }
 

@@ -16,7 +16,7 @@ import {
   offerJsonLd,
   paragraphs,
   pathOf,
-  shownActivities,
+  offerActivities,
   type SiteOffer,
   text,
   type VisitKind,
@@ -124,7 +124,9 @@ export function visitKindOf(o: SiteOffer): VisitKind {
       </section>
       <section class="section related" aria-labelledby="with-title">
         <div class="wrap">
-          <h2 id="with-title">{{ t(c().texts.activitiesTitle) }}</h2>
+          <h2 id="with-title">
+            {{ named() ? ui().common.inOffer : t(c().texts.activitiesTitle) }}
+          </h2>
           <ul class="cards">
             @for (a of activities(); track a.slug) {
               <li>
@@ -179,13 +181,21 @@ export class OfferPage {
   protected readonly points = computed(() =>
     lines(this.t(this.offer()?.points)),
   );
-  protected readonly activities = computed(() =>
-    shownActivities(this.c()).slice(0, 6),
-  );
+  private readonly included = computed(() => {
+    const o = this.offer();
+    return o ? offerActivities(this.c(), o) : { list: [], named: false };
+  });
+  protected readonly activities = computed(() => this.included().list);
+  /** The offer names its activities: "In this offer", not the park's. */
+  protected readonly named = computed(() => this.included().named);
   protected readonly bookPath = computed(() => pathOf(this.lang(), 'book'));
   protected readonly bookQuery = computed(() => {
     const o = this.offer();
-    return o ? { k: visitKindOf(o) } : {};
+    if (!o) return {};
+    const inc = this.included();
+    return inc.named
+      ? { k: visitKindOf(o), a: inc.list.map((a) => a.slug).join(',') }
+      : { k: visitKindOf(o) };
   });
   protected readonly whatsapp = computed(() => {
     const o = this.offer();

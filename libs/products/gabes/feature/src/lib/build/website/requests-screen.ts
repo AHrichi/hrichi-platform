@@ -11,6 +11,7 @@ import {
   REQUEST_STATUSES,
   type RequestStatus,
   type ReservationRequest,
+  seatsLabel,
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
 import type {
@@ -172,6 +173,11 @@ export class RequestsScreen {
         ? words.replyConfirm(r.name, dayIn(r.lang, r.day))
         : words.replyAsk(r.name);
     return whatsAppLink(r.phone, text);
+  }
+
+  /** "A4, A5, A6", never the stored "chairs:A4". */
+  protected seatsOf(seats: readonly string[], n: SiteScreening | null): string {
+    return seatsLabel(seats, n?.seating ?? null, this.copy.lang());
   }
 
   protected nightTitle(n: SiteScreening | null, id: string): string {

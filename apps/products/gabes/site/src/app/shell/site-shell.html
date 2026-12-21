@@ -49,6 +49,14 @@
           >
         }
       </div>
+      <a
+        class="btn small ghost mine"
+        [routerLink]="path('check')"
+        [attr.aria-label]="ui().nav.check"
+      >
+        <gs-icon name="ticket" />
+        <span class="mine-text">{{ ui().nav.myBooking }}</span>
+      </a>
       <a class="btn small book" [routerLink]="path('book')">{{
         ui().nav.book
       }}</a>
@@ -85,6 +93,7 @@
         <a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a>
       }
       <a [routerLink]="path('info')">{{ ui().nav.info }}</a>
+      <a [routerLink]="path('check')">{{ ui().nav.check }}</a>
       <a class="btn" [routerLink]="path('book')">{{ ui().nav.book }}</a>
     </nav>
   </div>

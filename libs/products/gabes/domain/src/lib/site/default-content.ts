@@ -35,9 +35,13 @@ const activity = (
   ...a,
 });
 
-const offer = (o: Omit<SiteOffer, 'image' | 'visible'>): SiteOffer => ({
+const offer = (
+  o: Omit<SiteOffer, 'image' | 'visible' | 'activities'> &
+    Partial<Pick<SiteOffer, 'activities'>>,
+): SiteOffer => ({
   image: null,
   visible: true,
+  activities: [],
   ...o,
 });
 
@@ -212,6 +216,26 @@ export const DEFAULT_ACTIVITIES: readonly SiteActivity[] = [
       'open air cinema Gabes, outdoor cinema Tunisia, movie night Gabes',
     ),
   }),
+  activity({
+    slug: 'camping',
+    kind: 'camping',
+    name: L('Camping', 'تخييم', 'Camping'),
+    short: L(
+      'Une nuit sous la tente, dans l’oasis, après une journée d’aventure.',
+      'ليلة في الخيمة وسط الواحة، بعد يوم من المغامرة.',
+      'A night under canvas in the oasis, after a day of adventure.',
+    ),
+    body: L(
+      'Tentes, feu de camp et ciel étoilé : restez au parc pour la nuit, en groupe, en classe ou en famille.\n\nSur réservation. Dites-nous combien vous êtes et quand, nous vous répondons avec le programme.',
+      'خيام ونار المخيم وسماء مرصّعة بالنجوم: ابقوا في المنتزه لليلة، مع المجموعة أو القسم أو العائلة.\n\nبالحجز المسبق. أخبرونا بعددكم وموعدكم، ونرد عليكم بالبرنامج.',
+      'Tents, a campfire and a sky full of stars: stay at the park for the night, as a group, a class or a family.\n\nBy booking. Tell us how many you are and when, and we reply with the plan.',
+    ),
+    keywords: kw(
+      'camping Gabès, camping oasis Gabès, camping Tunisie, nuit sous tente Gabès',
+      'تخييم قابس, تخييم واحة قابس, تخييم تونس',
+      'camping Gabes, oasis camping Tunisia, camping Tunisia',
+    ),
+  }),
 ];
 
 export const DEFAULT_OFFERS: readonly SiteOffer[] = [
@@ -229,10 +253,17 @@ export const DEFAULT_OFFERS: readonly SiteOffer[] = [
       'Team challenges, ropes course, zipline, paintball: we build a programme with you for your company, association or club.\n\nTell us how many you are and what you want, and we propose a day and a quote.',
     ),
     points: L(
-      'Programme sur mesure\nEncadrement par notre équipe\nPossibilité de repas et de pause café\nDevis pour les groupes',
-      'برنامج على المقاس\nإشراف من فريقنا\nإمكانية الغداء واستراحة القهوة\nعرض سعر للمجموعات',
-      'A programme made for you\nRun by our team\nMeals and coffee breaks on request\nGroup quotes',
+      'Programme sur mesure\nEncadrement par notre équipe\nPossibilité de repas et de pause café\nUne soirée cinéma privée ou une nuit en camping\nDevis pour les groupes',
+      'برنامج على المقاس\nإشراف من فريقنا\nإمكانية الغداء واستراحة القهوة\nسهرة سينما خاصة أو ليلة تخييم\nعرض سعر للمجموعات',
+      'A programme made for you\nRun by our team\nMeals and coffee breaks on request\nA private movie night or a night camping\nGroup quotes',
     ),
+    activities: [
+      'accrobranche',
+      'tyrolienne',
+      'paintball',
+      'cinema-plein-air',
+      'camping',
+    ],
     keywords: kw(
       'team building Gabès, team building Tunisie, team building sud tunisien, sortie entreprise Gabès, séminaire Gabès',
       'بناء روح الفريق قابس, تيم بيلدينغ تونس, خرجة شركة قابس',
@@ -265,6 +296,7 @@ export const DEFAULT_OFFERS: readonly SiteOffer[] = [
   }),
   offer({
     slug: 'ecoles-et-colonies',
+    activities: ['accrobranche', 'escalade', 'tir-a-l-arc', 'camping'],
     name: L('Écoles et colonies', 'المدارس والمخيمات', 'Schools and camps'),
     short: L(
       'Une sortie scolaire active, en plein air et encadrée.',

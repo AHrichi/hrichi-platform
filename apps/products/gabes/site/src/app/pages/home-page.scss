@@ -512,6 +512,18 @@ h1 {
   padding-block-start: 0;
 }
 
+.band-acts {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.band-check {
+  max-inline-size: 22rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-photo,
   .hero-text,

@@ -171,6 +171,17 @@ export type ArtKind = SiteActivityKind | 'team' | 'party' | 'school' | 'group';
           <circle class="light" cx="40" cy="30" r="3" />
           <circle class="light" cx="290" cy="110" r="2" />
         }
+        @case ('camping') {
+          <!-- A tent under the stars, a small fire beside it. -->
+          <path class="fill" d="M96 168 L160 64 L224 168 Z" />
+          <path class="light" d="M160 104 L182 168 H138 Z" />
+          <line class="ink" x1="160" y1="64" x2="160" y2="52" />
+          <path fill="#ffe3a3" d="M262 166 q -12 -14 0 -34 q 12 20 0 34 z" />
+          <path class="ink" d="M246 170 L278 160 M246 160 L278 170" />
+          @for (s of stars; track $index) {
+            <circle class="light" [attr.cx]="s[0]" [attr.cy]="s[1]" r="2.5" />
+          }
+        }
         @case ('team') {
           @for (p of people; track $index) {
             <circle class="fill" [attr.cx]="p" cy="104" r="12" />
@@ -219,6 +230,13 @@ export type ArtKind = SiteActivityKind | 'team' | 'party' | 'school' | 'group';
 })
 export class ActivityArt {
   readonly kind = input.required<ArtKind>();
+  protected readonly stars = [
+    [40, 34],
+    [86, 22],
+    [120, 46],
+    [208, 30],
+    [290, 104],
+  ];
 
   protected readonly holds = [
     [120, 150, 7],

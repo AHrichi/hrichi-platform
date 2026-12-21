@@ -161,7 +161,7 @@
                   </p>
                   <p class="what">
                     {{ r.seats }}:
-                    <span dir="ltr">{{ b.seats.join(', ') }}</span> ·
+                    <span dir="ltr">{{ seatsOf(b.seats, g.night) }}</span> ·
                     {{ r.people(b.people + '') }}
                   </p>
                 </div>

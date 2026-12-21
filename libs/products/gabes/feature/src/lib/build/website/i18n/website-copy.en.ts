@@ -226,6 +226,8 @@ export interface WebsiteCopy {
     readonly lead: string;
     readonly points: string;
     readonly pointsHint: string;
+    readonly activities: string;
+    readonly activitiesHint: string;
   };
   readonly why: {
     readonly title: string;
@@ -652,6 +654,7 @@ export const WEBSITE_EN: WebsiteCopy = {
       paintball: 'Paintball',
       'mini-golf': 'Mini golf',
       cinema: 'Cinema',
+      camping: 'Camping',
       other: 'Other',
     },
     link: 'Linked to the park’s activity',
@@ -676,6 +679,9 @@ export const WEBSITE_EN: WebsiteCopy = {
     lead: 'Team building, birthdays, schools… each has its own page.',
     points: 'What’s included',
     pointsHint: 'One per line.',
+    activities: 'Activities in this offer',
+    activitiesHint:
+      'Tap the ones it includes. They show on its page and are already picked when a group asks for a quote. None picked: the page shows the park’s activities.',
   },
   why: { title: 'Why us', itemTitle: 'Title', itemBody: 'Text' },
   faq: { title: 'Questions', q: 'Question', a: 'Answer' },
@@ -808,7 +814,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     tabBookings: 'Cinema tickets',
     filterAll: 'All',
     none: 'Nothing here.',
-    people: (n) => `${n} people`,
+    people: (n) => (n === '1' ? '1 person' : `${n} people`),
     kinds: {
       family: 'Family',
       friends: 'Friends',

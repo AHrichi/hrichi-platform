@@ -285,6 +285,7 @@ export const WEBSITE_FR: WebsiteCopy = {
       paintball: 'Paintball',
       'mini-golf': 'Mini-golf',
       cinema: 'Cinéma',
+      camping: 'Camping',
       other: 'Autre',
     },
     link: 'Liée à l’activité du parc',
@@ -309,6 +310,9 @@ export const WEBSITE_FR: WebsiteCopy = {
     lead: 'Team building, anniversaires, écoles… chacune a sa page.',
     points: 'Ce qui est compris',
     pointsHint: 'Un par ligne.',
+    activities: 'Activités de cette offre',
+    activitiesHint:
+      'Touchez celles qu’elle comprend. Elles s’affichent sur sa page et sont déjà cochées quand un groupe demande un devis. Aucune : la page montre les activités du parc.',
   },
   why: { title: 'Pourquoi nous', itemTitle: 'Titre', itemBody: 'Texte' },
   faq: { title: 'Questions', q: 'Question', a: 'Réponse' },
@@ -441,7 +445,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     tabBookings: 'Billets cinéma',
     filterAll: 'Toutes',
     none: 'Rien ici.',
-    people: (n) => `${n} personnes`,
+    people: (n) => (n === '1' ? '1 personne' : `${n} personnes`),
     kinds: {
       family: 'Famille',
       friends: 'Amis',
