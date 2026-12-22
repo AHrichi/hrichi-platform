@@ -632,6 +632,10 @@ textarea.input {
 }
 
 @media print {
+  // An A4 or letter page with the browser's usual margins kept even.
+  @page {
+    margin: 12mm;
+  }
   .header,
   .footer,
   .banner,

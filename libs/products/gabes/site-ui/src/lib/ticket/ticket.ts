@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  darkPaper,
+  DETAIL_FIELDS,
   PAPER,
   printedColors,
   printedLayout,
@@ -20,6 +22,7 @@ import {
   type TicketBlock,
   type TicketDesign,
   type TicketFace,
+  ticketFieldLabel,
   ticketLines,
 } from '@ah/products/gabes/domain/site';
 import type { PrintedSize } from './ticket-print';
@@ -29,6 +32,45 @@ interface Drawn {
   readonly block: TicketBlock;
   readonly label: string;
   readonly value: string;
+  /** Kept on one line after the value: the time after the day. */
+  readonly tail: string;
+}
+
+/**
+ * How the blocks sit: one to a line; the logo and the park's name side by
+ * side (`head`); or small details two to a row (`grid`).
+ */
+interface Group {
+  readonly kind: 'one' | 'head' | 'grid';
+  readonly items: readonly Drawn[];
+}
+
+/** Runs of blocks drawn together, in the owner's order. */
+function grouped(drawn: readonly Drawn[]): Group[] {
+  const out: Group[] = [];
+  for (let i = 0; i < drawn.length; i++) {
+    const d = drawn[i]!;
+    const next = drawn[i + 1];
+    if (d.block.field === 'logo' && next?.block.field === 'brand') {
+      out.push({ kind: 'head', items: [d, next] });
+      i++;
+      continue;
+    }
+    let end = i;
+    while (
+      end < drawn.length &&
+      DETAIL_FIELDS.includes(drawn[end]!.block.field)
+    ) {
+      end++;
+    }
+    if (end - i > 1) {
+      out.push({ kind: 'grid', items: drawn.slice(i, end) });
+      i = end - 1;
+      continue;
+    }
+    out.push({ kind: 'one', items: [d] });
+  }
+  return out;
 }
 
 /**
@@ -58,6 +100,7 @@ interface Drawn {
       [attr.data-font]="design().font"
       [attr.data-border]="design().border"
       [attr.data-corners]="design().corners"
+      [attr.data-paper]="dark() ? 'dark' : 'light'"
       [attr.aria-label]="label()"
       [style.--paper]="colors().paper"
       [style.--ink]="colors().ink"
@@ -82,11 +125,35 @@ interface Drawn {
               <img class="band" alt="" [src]="img.url" />
             }
           }
-          @for (d of mainBlocks(); track d.block.field) {
-            <ng-container
-              [ngTemplateOutlet]="draw"
-              [ngTemplateOutletContext]="{ $implicit: d }"
-            />
+          @for (g of mainGroups(); track g.items[0]!.block.field) {
+            @switch (g.kind) {
+              @case ('head') {
+                <div class="head">
+                  @for (d of g.items; track d.block.field) {
+                    <ng-container
+                      [ngTemplateOutlet]="draw"
+                      [ngTemplateOutletContext]="{ $implicit: d }"
+                    />
+                  }
+                </div>
+              }
+              @case ('grid') {
+                <div class="details">
+                  @for (d of g.items; track d.block.field) {
+                    <ng-container
+                      [ngTemplateOutlet]="draw"
+                      [ngTemplateOutletContext]="{ $implicit: d }"
+                    />
+                  }
+                </div>
+              }
+              @default {
+                <ng-container
+                  [ngTemplateOutlet]="draw"
+                  [ngTemplateOutletContext]="{ $implicit: g.items[0] }"
+                />
+              }
+            }
           }
         </div>
         @if (stubBlocks().length) {
@@ -145,6 +212,9 @@ interface Drawn {
                 <bdi dir="ltr">{{ d.value }}</bdi>
               } @else {
                 {{ d.value }}
+                @if (d.tail) {
+                  <span class="tail">{{ d.tail }}</span>
+                }
               }
             </span>
           }
@@ -200,6 +270,7 @@ export class GsTicket {
     });
   }
   protected readonly colors = computed(() => printedColors(this.design()));
+  protected readonly dark = computed(() => darkPaper(this.colors().paper));
   protected readonly layout = computed(() => printedLayout(this.design()));
   protected readonly image = computed(() =>
     // A receipt printer can't print a picture well: it is left off.
@@ -217,6 +288,7 @@ export class GsTicket {
     const f = this.face();
     const lines = ticketLines(this.design(), f.lang);
     const words = (b: TicketBlock): [string, string] => {
+      const label = ticketFieldLabel(b.field, f.lang);
       switch (b.field) {
         case 'logo':
           return ['', f.logoUrl];
@@ -225,19 +297,19 @@ export class GsTicket {
         case 'film':
           return ['', f.film];
         case 'when':
-          return ['', f.when];
+          return [label, f.when];
         case 'seat':
           return [f.seatLabel, f.seat];
         case 'zone':
-          return ['', f.zone];
+          return [label, f.zone];
         case 'people':
-          return ['', f.people];
+          return [label, f.people];
         case 'price':
-          return ['', f.price];
+          return [label, f.price];
         case 'name':
-          return ['', f.name];
+          return [label, f.name];
         case 'pay':
-          return ['', f.pay];
+          return [label, f.pay];
         case 'qr':
           return ['', f.qrText];
         case 'code':
@@ -256,7 +328,11 @@ export class GsTicket {
       .blocks.filter((b) => b.visible)
       .map((block) => {
         const [label, value] = words(block);
-        return { block, label, value };
+        // "Wednesday 30 December · 20:30": the time never starts a line.
+        const at = block.field === 'when' ? value.lastIndexOf(' · ') : -1;
+        return at > 0
+          ? { block, label, value: value.slice(0, at), tail: value.slice(at) }
+          : { block, label, value, tail: '' };
       })
       .filter((d) => d.value.trim() !== '');
   });
@@ -266,6 +342,7 @@ export class GsTicket {
       ? this.drawn().filter((d) => !STUB_FIELDS.includes(d.block.field))
       : this.drawn(),
   );
+  protected readonly mainGroups = computed(() => grouped(this.mainBlocks()));
   protected readonly stubBlocks = computed(() =>
     this.layout() === 'stub'
       ? this.drawn().filter((d) => STUB_FIELDS.includes(d.block.field))

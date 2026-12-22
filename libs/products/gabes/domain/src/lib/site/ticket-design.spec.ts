@@ -1,18 +1,22 @@
 import {
   BUILT_IN_LOGO,
   contrastRatio,
+  darkPaper,
   DEFAULT_TICKETS,
   designFor,
   filmKey,
   filmTicket,
   MAX_FILM_TICKETS,
+  payByLabel,
   payLapsed,
   printedColors,
   printedLayout,
   readTickets,
   TICKET_FIELDS,
   TICKET_PRESETS,
+  ticketFieldLabel,
   ticketPreset,
+  ticketWhen,
   ticketProblems,
   withFilmDesign,
 } from './ticket-design';
@@ -234,5 +238,40 @@ describe('the time to pay', () => {
     expect(payLapsed({ ...b, payBy: null }, now)).toBe(false);
     expect(payLapsed({ ...b, status: 'used' }, now)).toBe(false);
     expect(payLapsed({ ...b, payBy: '2026-12-24T13:00:00Z' }, now)).toBe(false);
+  });
+  it('is said on the 24-hour clock in every language', () => {
+    const at = '2026-12-24T18:33:00Z'; // 19:33 in Tunis
+    const today = new Date(now);
+    expect(payByLabel(at, 'en', today)).toBe('19:33');
+    expect(payByLabel(at, 'fr', today)).toBe('19:33');
+    // Another day: the day comes first, the time is still 24-hour.
+    const tomorrow = payByLabel(at, 'en', new Date('2026-12-23T12:00:00Z'));
+    expect(tomorrow).toMatch(/^Thursday.*24.*19:33$/);
+    expect(tomorrow).not.toMatch(/AM|PM/);
+  });
+});
+
+describe("a ticket's details", () => {
+  it('each say what they are, in the three languages', () => {
+    for (const lang of ['fr', 'en', 'ar'] as const) {
+      for (const f of ['when', 'zone', 'people', 'price', 'name', 'pay']) {
+        expect(ticketFieldLabel(f as never, lang)).not.toBe('');
+      }
+      // The film and the park's name speak for themselves.
+      expect(ticketFieldLabel('film', lang)).toBe('');
+      expect(ticketFieldLabel('brand', lang)).toBe('');
+    }
+  });
+
+  it('give the night as every ticket prints it, 24-hour, Tunis time', () => {
+    const at = '2026-12-30T19:30:00Z'; // 20:30 in Tunis
+    expect(ticketWhen(at, 'en')).toMatch(/^Wednesday.*30.*· 20:30$/);
+    expect(ticketWhen(at, 'fr')).toBe('mercredi 30 décembre · 20:30');
+  });
+
+  it('put the logo on a plate on dark paper only', () => {
+    expect(darkPaper('#141a33')).toBe(true);
+    expect(darkPaper('#fffaf2')).toBe(false);
+    expect(darkPaper('#ffffff')).toBe(false);
   });
 });

@@ -254,6 +254,13 @@ test.describe('the movie ticket and its payment', () => {
     await expect(sheet.first()).toBeVisible();
     await expect(sheet.first()).toHaveAttribute('data-font', 'display');
     await expect(sheet.first().locator('[data-field="qr"] svg')).toBeVisible();
+    // Each detail says what it is; the time is on the 24-hour clock.
+    await expect(sheet.first().locator('[data-field="when"] .lbl')).toHaveText(
+      'Séance',
+    );
+    await expect(sheet.first().locator('[data-field="when"] .tail')).toHaveText(
+      /· \d\d:\d\d$/,
+    );
     await expect
       .poll(() =>
         page.evaluate(

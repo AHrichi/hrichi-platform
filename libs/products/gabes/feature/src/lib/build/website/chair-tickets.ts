@@ -32,6 +32,7 @@ import {
   text,
   type TicketFace,
   type TicketSettings,
+  ticketWhen,
 } from '@ah/products/gabes/domain/site';
 import {
   GsTicket,
@@ -303,7 +304,7 @@ export class ChairTickets {
             brand: this.brand,
             logoUrl: this.logoUrl,
             film: night.title,
-            when: this.copy.when(night.startsAt),
+            when: night.startsAt ? ticketWhen(night.startsAt, lang) : '',
             seatLabel: c.chair,
             seat: chairLabel(plan, t.seat),
             zone: seat ? text(seat.zone.name, lang) : '',
