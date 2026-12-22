@@ -1,0 +1,8 @@
+{
+  "name": "product-gabes-e2e",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/products/gabes/e2e/src",
+  "implicitDependencies": ["product-gabes-site", "product-gabes-ops"],
+  "targets": {}
+}

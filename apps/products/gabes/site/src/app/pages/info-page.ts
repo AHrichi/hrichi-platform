@@ -136,7 +136,7 @@ import { describe, directionsOf, IN_GABES, keywordsOf } from './page-kit';
       border-block-end: 1px dashed rgb(36 21 44 / 15%);
     }
     .muted {
-      color: rgb(36 21 44 / 65%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .card .btn {
       margin-block-start: 1rem;

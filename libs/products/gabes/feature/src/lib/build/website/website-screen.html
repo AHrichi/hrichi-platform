@@ -1615,6 +1615,11 @@
         <p>
           <a ahButton="secondary" routerLink="/screenings">{{ n.plan }}</a>
         </p>
+        @if (nights() !== null) {
+          <p class="now">
+            {{ n.onSiteCount(nightsOnSite().on + '', nightsOnSite().all + '') }}
+          </p>
+        }
         @if (nightMessage()) {
           <p class="message" role="status">{{ nightMessage() }}</p>
         }
@@ -1642,8 +1647,8 @@
                 [label]="n.published"
                 [hint]="show.licensed ? n.publishedHint : n.noLicence"
                 [checked]="e.published"
-                [disabled]="show.cancelled"
-                (changed)="editNight(show.id, { published: $event })"
+                [disabled]="show.cancelled || busy()"
+                (changed)="setNightOnSite(show.id, $event)"
               />
               <ga-image-field
                 [label]="n.poster"

@@ -310,6 +310,9 @@ export interface WebsiteCopy {
     readonly synopsis: string;
     readonly saveNight: string;
     readonly savedNight: string;
+    readonly nowOnSite: (title: string) => string;
+    readonly offSite: (title: string) => string;
+    readonly onSiteCount: (on: string, all: string) => string;
     readonly trailer: string;
     readonly trailerHint: string;
     readonly youtube: string;
@@ -802,7 +805,7 @@ export const WEBSITE_EN: WebsiteCopy = {
   },
   nights: {
     title: 'Movie nights on the website',
-    lead: 'The nights come from the Movie nights page. Put one on the website to open its booking.',
+    lead: 'The nights come from the Movie nights page. The switch puts a night on the website (or takes it off) at once; its poster, story and trailer save with “Save this night” or Publish.',
     plan: 'Plan a movie night',
     none: 'No movie night coming. Add one on the Movie nights page.',
     published: 'On the website, booking open',
@@ -814,6 +817,9 @@ export const WEBSITE_EN: WebsiteCopy = {
     synopsis: 'Story',
     saveNight: 'Save this night',
     savedNight: 'Night saved.',
+    nowOnSite: (t) => `“${t}” is on the website now.`,
+    offSite: (t) => `“${t}” is off the website.`,
+    onSiteCount: (on, all) => `${on} of ${all} coming nights on the website.`,
     trailer: 'Trailer',
     trailerHint:
       'A YouTube link, which loads only when a visitor taps play, or an MP4 you upload, up to 50 MB.',

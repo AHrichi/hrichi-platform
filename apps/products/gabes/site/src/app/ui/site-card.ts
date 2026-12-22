@@ -124,7 +124,7 @@ import type { DealView } from '../pages/page-kit';
     .deal s,
     .deal .until {
       font-size: 0.9rem;
-      color: rgb(36 21 44 / 65%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .deal .until {
       flex-basis: 100%;

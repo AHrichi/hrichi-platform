@@ -147,7 +147,8 @@ import { linkOf, myRequests, myTickets } from './page-kit';
       margin: 0;
     }
     .muted {
-      color: rgb(36 21 44 / 60%);
+      /* Softer than the ink, still 4.5:1 on the sand (WCAG 1.4.3). */
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .lookup {
       display: flex;
@@ -213,7 +214,7 @@ import { linkOf, myRequests, myTickets } from './page-kit';
       letter-spacing: 0.12em;
       font-size: 0.8rem;
       font-weight: 700;
-      color: rgb(36 21 44 / 60%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .ref {
       font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -262,7 +263,7 @@ import { linkOf, myRequests, myTickets } from './page-kit';
     }
     .facts dt {
       font-size: 0.8rem;
-      color: rgb(36 21 44 / 60%);
+      color: color-mix(in oklab, var(--ink) 80%, transparent);
     }
     .facts dd {
       margin: 0.15rem 0 0;

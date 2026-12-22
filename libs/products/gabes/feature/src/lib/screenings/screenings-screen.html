@@ -82,6 +82,12 @@
         (input)="patch({ licenceNote: value($event) })"
       ></textarea>
     </div>
+    <ah-switch
+      [label]="n.onSite"
+      [hint]="n.onSiteHint"
+      [checked]="draftOnSite()"
+      (changed)="draftOnSite.set($event)"
+    />
     @if (problems().length > 0) {
       <ul class="problem" role="alert">
         @for (p of problems(); track p) {
@@ -105,6 +111,25 @@
         <h2 [id]="'show-' + row.s.id">{{ row.s.title }}</h2>
         <ah-badge [variant]="variant(row.state)">{{ stateText(row) }}</ah-badge>
       </div>
+      @if (row.state !== 'cancelled' && row.state !== 'past') {
+        @switch (siteState(row.s)) {
+          @case ('on') {
+            <p class="on-site">
+              <ah-badge variant="success">{{ n.onSiteBadge }}</ah-badge>
+              @if (session.can('site.manage')) {
+                <a routerLink="/website" [queryParams]="{ tab: 'cinema' }">{{
+                  n.siteDetails
+                }}</a>
+              }
+            </p>
+          }
+          @case ('off') {
+            <p class="on-site">
+              <ah-badge variant="neutral">{{ n.offSiteBadge }}</ah-badge>
+            </p>
+          }
+        }
+      }
       <p class="meta">
         {{ when(row.s) }} · {{ n.capacity(i18n.num(row.s.capacity)) }}
       </p>

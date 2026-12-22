@@ -2,6 +2,22 @@
 
 ## 0. Where things stand (2026-12-21)
 
+**Branch `fix/gabes-cinema-and-e2e`** (PR open): films reach the website, and an end-to-end suite for visitors and staff. No migration.
+
+- **The bug the owner hit ("several films, 0 on the site"):** a film made on Soirées cinéma starts off the site (`screening.published` defaults false). The Website page's Cinéma switch only changed the page; it took that night's "Enregistrer cette soirée" to save, Publier ignored it, and leaving the page lost it. Now:
+  - the switch saves at once (`setNightOnSite`), with "« … » est maintenant sur le site" and a count "n soirée(s) à venir sur le site, sur m";
+  - Publier also saves any night edit still waiting (poster, story, trailer);
+  - the Cinéma tab reloads its nights each time it opens;
+  - Soirées cinéma has a "Mettre sur le site" switch when planning or editing (on for a new film; an old one keeps its state), and each coming film shows "Sur le site" / "Pas sur le site" with a link to its poster and trailer.
+- **Demo:** `DemoSiteAdmin(now, parkNights)` lists the demo park's own films, as the real database does (one `screening` table seen from both pages). `SITE_ADMIN` passes them in.
+- **Site fixes found by the e2e tests:**
+  - after a refused send, the booking form now scrolls to the first thing to fix (it ran before Angular drew the errors, so nothing moved on the first try); `afterNextRender` also for the scroll to the top after sending;
+  - the home page's map link is named with the text it shows (WCAG 2.5.3);
+  - grey text (`rgb(36 21 44 / 55–65%)`) on the check, ticket and info pages, the hours table and cards failed contrast; now `color-mix(in oklab, var(--ink) 80%, transparent)`.
+- **Demo site preset:** the demo site reads `localStorage['gabes-site.demo-published']` (a `public_site()` answer) so a test or the tour can show an open day or offers; the demo nights stay.
+- **E2E:** new project `apps/products/gabes/e2e` (`product-gabes-e2e`, see its README). It builds both demo apps, serves them under their real headers (site: 404 page and YouTube as deployed), and runs 21 scenarios on a Pixel 7 and a desktop (42 runs). Run: `pnpm nx e2e product-gabes-e2e`. CI runs it through `nx affected -t e2e`.
+- **Phone check:** every site page in fr, ar and en at 320, 375 and 768 px: no sideways scroll.
+
 **Branch `feat/gabes-site-forms`** (PR open): the website's form controls are one library, in the Storybook.
 
 - New lib `libs/products/gabes/site-ui` (`@ah/products/gabes/site-ui`, prefix `gs`): `gs-step-card`, `gs-number-stepper`, `gs-choice-group`, `gs-toggle-chips`. They read the site's `--accent`, `--ink`, `--gs-radius`… and fall back to the tokens.

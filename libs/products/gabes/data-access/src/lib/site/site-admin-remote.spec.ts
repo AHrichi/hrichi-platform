@@ -50,3 +50,63 @@ describe('DemoSiteAdmin', () => {
     expect((await site.bookings())[0]?.status).toBe('used');
   });
 });
+
+describe('DemoSiteAdmin with the park’s own nights', () => {
+  const night = (id: string, days: number, licenceRef: string | null) => ({
+    id,
+    title: `Film ${id}`,
+    startsAt: new Date(Date.now() + days * 86_400_000).toISOString(),
+    capacity: 60,
+    licenceRef,
+    licenceNote: null,
+    cancelled: false,
+  });
+
+  it('lists every night the park planned, off the site until switched on', async () => {
+    const park = [
+      night('a', 3, 'L-1'),
+      night('b', 1, null),
+      night('c', 5, 'L-2'),
+    ];
+    const site = new DemoSiteAdmin(new Date(), async () => park);
+    const list = await site.screenings();
+    expect(list.map((n) => n.id)).toEqual(['b', 'a', 'c']);
+    expect(list.every((n) => !n.published)).toBe(true);
+    expect(list.find((n) => n.id === 'b')?.licensed).toBe(false);
+
+    // Several films on at once: all of them stay on (the reported bug).
+    for (const id of ['a', 'b', 'c']) {
+      await site.setScreeningPublic(id, {
+        published: true,
+        posterUrl: null,
+        synopsis: null,
+        trailerYoutube: null,
+        trailerVideoUrl: null,
+      });
+    }
+    expect((await site.screenings()).filter((n) => n.published)).toHaveLength(
+      3,
+    );
+  });
+
+  it('finds a night planned after it was made, and leaves old ones out', async () => {
+    const park = [night('old', -5, 'L')];
+    const site = new DemoSiteAdmin(new Date(), async () => park);
+    expect(await site.screenings()).toEqual([]);
+    park.push(night('new', 2, 'L'));
+    expect((await site.screenings()).map((n) => n.id)).toEqual(['new']);
+  });
+
+  it('refuses a night the park does not have', async () => {
+    const site = new DemoSiteAdmin(new Date(), async () => []);
+    await expect(
+      site.setScreeningPublic('nope', {
+        published: true,
+        posterUrl: null,
+        synopsis: null,
+        trailerYoutube: null,
+        trailerVideoUrl: null,
+      }),
+    ).rejects.toThrow();
+  });
+});

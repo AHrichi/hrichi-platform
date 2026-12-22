@@ -819,6 +819,12 @@ export const AR: GabesCopy = {
     licenceNote: 'عن الرخصة (اختياري)',
     save: 'احفظ السهرة',
     cancelEdit: 'ألغِ',
+    onSite: 'اعرضها على الموقع',
+    onSiteHint:
+      'يراها الزوار في صفحة السينما. يُفتح الحجز عندما تكون لها رخصة. الملصق والقصة والإعلان: صفحة الموقع، قسم السينما.',
+    onSiteBadge: 'على الموقع',
+    offSiteBadge: 'ليست على الموقع',
+    siteDetails: 'الملصق، القصة، الإعلان',
     saved: (title: string) => `حُفظت: ${title}.`,
     edit: (title: string) => `عدّل: ${title}`,
     cancelShow: (title: string) => `ألغِ العرض: ${title}`,

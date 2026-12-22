@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -87,6 +89,7 @@ export class BookPage {
 
   protected readonly store = inject(SiteStore);
   private readonly api = inject(SITE_API);
+  private readonly injector = inject(Injector);
   private readonly meta = inject(PageMetaService);
 
   protected readonly ui = computed(() => UI[this.lang()]);
@@ -214,14 +217,14 @@ export class BookPage {
   protected async send(): Promise<void> {
     this.tried.set(true);
     if (this.problems().length || this.sending()) {
-      // Take the visitor to the first thing to fix.
-      queueMicrotask(() =>
-        document
-          .querySelector<HTMLElement>('[aria-invalid="true"], .problem')
-          ?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center',
-          }),
+      // Take the visitor to the first thing to fix, once it is drawn:
+      // before that the first failed send has nothing marked yet.
+      afterNextRender(
+        () =>
+          document
+            .querySelector<HTMLElement>('[aria-invalid="true"], .problem')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        { injector: this.injector },
       );
       return;
     }
@@ -233,7 +236,9 @@ export class BookPage {
       );
       rememberRequest(ref);
       this.sentRef.set(ref);
-      queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+      afterNextRender(() => window.scrollTo({ top: 0, behavior: 'smooth' }), {
+        injector: this.injector,
+      });
     } catch (e) {
       this.error.set(e instanceof SiteError ? e.kind : 'offline');
     } finally {
