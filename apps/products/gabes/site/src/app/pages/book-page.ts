@@ -180,6 +180,8 @@ export class BookPage {
   ]);
 
   constructor() {
+    // The form's puzzle (ADR-0048) is solved while the visitor fills it in.
+    afterNextRender(() => this.api.prepareForm());
     // What the page was opened for: an activity, or a kind of visit.
     effect(() => {
       const a = this.a();

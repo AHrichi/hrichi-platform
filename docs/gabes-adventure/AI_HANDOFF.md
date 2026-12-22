@@ -2,6 +2,12 @@
 
 ## 0. Where things stand (2026-12-25)
 
+**Branch `feat/gabes-form-protection`** (2026-12-22, ADR-0048, feature 35): the website's three public forms need a solved puzzle and room left for the connection. **Migration `20261226120000_form_protection.sql` goes to hosted after the merge** (the website falls back without it; at the owner's OK).
+
+- **Database:** `form_challenge()` (anon) hands out a signed sha256 puzzle (20 min, `max` from `private.form_guard.hardness`, 100,000). `book_seats`, `request_reservation`, `sign_up_open_day` moved to `private` unchanged; public wrappers with `proof jsonb default null` call `private.guard_form` (proof: `check-failed`; then `private.limit_client`: `too-many-tries`, limits in `private.form_limit`: 10 per 10 min, 40 a day, 4 bookings a night per connection). Connection = HMAC of `cf-connecting-ip` / first `x-forwarded-for` / `x-real-ip`, kept a day in `private.form_hit`. pgcrypto in `extensions` (PGlite loads `contrib/pgcrypto`). Edit the forms in `private.*` from now on.
+- **Website:** domain `site/form-proof.ts` (`solveChallenge`, `FormProver`, `sendWithProof`); `LiveSiteApi.guarded` sends with the proof, retries a refused one once, sends without on 404/no puzzle; pages call `api.prepareForm()` after first render; error kind `tries`.
+- **Tests:** PGlite `public-site.spec.ts` "protection on the public forms" (6; puzzles made easy with `hardness = 1` and `PROOF` for the other tests), domain `form-proof.spec.ts` (9). Checked once on `supabase/postgres:17.12.0.002` + PostgREST v16.5 in throwaway containers (404 `PGRST202` for an unknown argument, solved proof 200, replay `check-failed`, `x-forwarded-for` counted).
+
 **Branch `feat/gabes-tickets-per-film`** (PR #127, 2026-12-22, ADR-0046 and ADR-0047; auto-merge on at the owner's word, after #126): the owner asked for a ticket per film, prints at the ticket's size, a ticket that fits its content, the park's logo, folding sections, a calmer Website page, and problems that lead to their field. No migration.
 
 - **A ticket per film:** content `tickets.films` (`{ film, design }`, ≤ 40, keyed by `filmKey(title)`); `designFor`, `filmTicket`, `withFilmDesign` in `domain/site/ticket-design.ts`. The designer's "Ticket for" lists the default and the nights' films (the Tickets tab now loads the nights); "Give this film its own ticket", "Use the film's poster", "Back to the default ticket". Each night on the Cinema tab says which ticket it prints and opens it ("Design its ticket"). The site's `TicketCard` and the chair sheet use `designFor`.

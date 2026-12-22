@@ -192,6 +192,11 @@ export class DemoSiteApi implements SiteApi {
   }
 
   /** Kept as a request the check page finds, as confirmed. */
+  /** The demo checks no puzzle (ADR-0048). */
+  prepareForm(): void {
+    // Nothing to solve.
+  }
+
   async signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp> {
     // The open day the build has, else one three weeks on.
     const day =

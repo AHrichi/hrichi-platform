@@ -12,6 +12,7 @@ export * from './lib/site/public-site';
 export * from './lib/site/trailers-tickets';
 export * from './lib/site/promos';
 export * from './lib/site/ticket-design';
+export * from './lib/site/form-proof';
 export type { Lang, Localized } from './lib/models';
 export type {
   OpeningException,

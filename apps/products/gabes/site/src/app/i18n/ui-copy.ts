@@ -513,6 +513,8 @@ const FR: UiCopy = {
     full: 'La séance est complète.',
     limit:
       'Vous avez déjà fait plusieurs réservations aujourd’hui. Contactez-nous.',
+    tries:
+      'Trop d’envois depuis cette connexion. Réessayez dans 10 minutes, ou appelez-nous ou écrivez-nous sur WhatsApp.',
     bad: 'Quelque chose ne va pas dans la demande. Vérifiez et réessayez.',
     already: 'Ce numéro est déjà inscrit à la journée portes ouvertes.',
   },
@@ -805,6 +807,8 @@ const EN: UiCopy = {
     taken: 'One of your seats was just taken.',
     full: 'The screening is full.',
     limit: 'You have already booked several times today. Please contact us.',
+    tries:
+      'Too many sends from this connection. Try again in 10 minutes, or call or WhatsApp us.',
     bad: 'Something in the request isn’t right. Check and try again.',
     already: 'This number is already signed up for the open day.',
   },
@@ -1091,6 +1095,8 @@ const AR: UiCopy = {
     taken: 'حُجز أحد مقاعدك للتو.',
     full: 'العرض كامل العدد.',
     limit: 'قمت بعدة حجوزات اليوم. تواصل معنا.',
+    tries:
+      'إرسال كثير من هذا الاتصال. أعد المحاولة بعد 10 دقائق، أو اتصل بنا أو راسلنا على واتساب.',
     bad: 'هناك خطأ في الطلب. تحقق وأعد المحاولة.',
     already: 'هذا الرقم مسجَّل من قبل في يوم الأبواب المفتوحة.',
   },
