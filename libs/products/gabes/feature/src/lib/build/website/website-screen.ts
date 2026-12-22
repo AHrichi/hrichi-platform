@@ -51,15 +51,20 @@ import {
   type SeasonId,
   SEASONS,
   seasonWindowProblem,
+  siteLogo,
   type SiteContent,
   type SiteImage,
   type SiteTexts,
   type TicketSettings,
   SITE_ACTIVITY_KINDS,
+  filmTicket,
+  SITE_LANGS,
   SITE_URL,
   suggestedWindows,
+  text as textIn,
   ZONE_KINDS,
 } from '@ah/products/gabes/domain/site';
+import type { TextGroup } from './i18n/website-copy.en';
 import type {
   SiteEdition,
   SiteScreening,
@@ -84,7 +89,7 @@ import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
 import { TicketDesigner } from './ticket-designer';
 import { TrailerField } from './trailer-field';
-import { WebsiteI18n } from './website-i18n';
+import { type EditLang, WebsiteI18n } from './website-i18n';
 import { WebsiteGuide } from './website-guide';
 import { WizardService } from '../../wizard/wizard.service';
 
@@ -127,11 +132,13 @@ type Draft<T> = T extends readonly (infer U)[]
 const EMPTY: Localized = { ar: '', fr: '', en: '' };
 
 /** The texts, in the order the home page shows them; long ones get a box. */
-const TEXT_KEYS: readonly {
+interface TextKey {
   key: keyof SiteTexts;
   long: boolean;
   required: boolean;
-}[] = [
+}
+
+const TEXT_KEYS: readonly TextKey[] = [
   { key: 'banner', long: false, required: false },
   { key: 'tagline', long: false, required: false },
   { key: 'heroTitle', long: false, required: true },
@@ -151,6 +158,23 @@ const TEXT_KEYS: readonly {
   { key: 'locationTitle', long: false, required: true },
   { key: 'bookTitle', long: false, required: true },
   { key: 'bookIntro', long: true, required: false },
+];
+
+/** The Texts tab in parts, as the home page runs (2026-12-22). */
+const TEXT_GROUPS: readonly {
+  id: TextGroup;
+  keys: readonly (keyof SiteTexts)[];
+}[] = [
+  {
+    id: 'top',
+    keys: ['banner', 'tagline', 'heroTitle', 'heroSubtitle', 'heroCta'],
+  },
+  { id: 'activities', keys: ['activitiesTitle', 'activitiesIntro'] },
+  { id: 'cinema', keys: ['cinemaTitle', 'cinemaIntro'] },
+  { id: 'offers', keys: ['offersTitle', 'offersIntro'] },
+  { id: 'why', keys: ['whyTitle', 'galleryTitle'] },
+  { id: 'hours', keys: ['hoursTitle', 'hoursNote', 'faqTitle'] },
+  { id: 'book', keys: ['locationTitle', 'bookTitle', 'bookIntro'] },
 ];
 
 /** Which tab a problem's place is on. */
@@ -233,7 +257,22 @@ export class WebsiteScreen {
   protected readonly siteUrl = SITE_URL;
   protected readonly seasonIds = SEASON_IDS;
   protected readonly seasons = SEASONS;
-  protected readonly textKeys = TEXT_KEYS;
+  protected readonly textGroups = TEXT_GROUPS.map((g) => ({
+    id: g.id,
+    keys: g.keys.map((k) => TEXT_KEYS.find((t) => t.key === k)!),
+  }));
+  /** The "Write in" switch: one box per text, in this language. */
+  protected readonly writeInOptions = computed(() => {
+    const t = this.copy.t();
+    return [
+      ...SITE_LANGS.map((l) => ({ value: l as EditLang, label: t.langs[l] })),
+      { value: 'all' as EditLang, label: t.writeInAll },
+    ];
+  });
+  /** The film the Tickets tab opens on, from a night's "Its ticket". */
+  protected readonly ticketFilm = signal<string | null>(null);
+  /** A question or reason just added: it opens, the others stay folded. */
+  protected readonly justAdded = signal<string | null>(null);
   protected readonly activityKinds = SITE_ACTIVITY_KINDS;
   protected readonly zoneKinds = ZONE_KINDS;
   protected readonly limits = {
@@ -377,6 +416,41 @@ export class WebsiteScreen {
     return this.copy.build.local(l);
   }
 
+  /** A text as the owner writes it: in the "Write in" language. */
+  protected written(l: Localized): string {
+    const lang = this.copy.editLang();
+    return textIn(l, lang === 'all' ? this.copy.lang() : lang);
+  }
+
+  /** Texts of a Texts part still to write, in any language. */
+  protected toFinish(keys: readonly TextKey[]): number {
+    const texts = this.content().texts;
+    return keys.filter(
+      (k) => k.required && SITE_LANGS.some((l) => !texts[k.key][l].trim()),
+    ).length;
+  }
+
+  protected hasOwnTicket(title: string): boolean {
+    return !!filmTicket(this.content().tickets, title);
+  }
+
+  /** A night's "Its ticket": the Tickets tab, on that film. */
+  protected designTicketOf(title: string): void {
+    this.ticketFilm.set(title);
+    this.setTab('tickets');
+    globalThis.scrollTo?.({ top: 0 });
+  }
+
+  /** A text not yet written in one of the site's languages. */
+  protected missingIn(l: Localized): boolean {
+    return SITE_LANGS.some((lang) => !l[lang].trim());
+  }
+
+  /** One of a list's items, folded unless it was just added. */
+  protected itemOpen(path: string, index: number): boolean {
+    return this.justAdded() === `${path}.${index}`;
+  }
+
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
@@ -442,7 +516,11 @@ export class WebsiteScreen {
   }
 
   protected addTo(path: string, item: unknown): void {
-    this.edit((d) => this.listAt(d, path).push(structuredClone(item)));
+    let at = 0;
+    this.edit((d) => {
+      at = this.listAt(d, path).push(structuredClone(item)) - 1;
+    });
+    this.justAdded.set(`${path}.${at}`);
   }
 
   protected removeAt(path: string, index: number): void {
@@ -465,8 +543,10 @@ export class WebsiteScreen {
 
   protected setTab(id: Tab): void {
     this.tab.set(id);
-    // Fresh each time: nights are added on the Soirées cinéma page.
-    if (id === 'cinema') void this.loadNights();
+    if (id !== 'tickets') this.ticketFilm.set(null);
+    // Fresh each time: nights are added on the Soirées cinéma page. The
+    // Tickets tab lists their films, each of which may have its own ticket.
+    if (id === 'cinema' || id === 'tickets') void this.loadNights();
   }
 
   protected slugOf(text: string): string {
@@ -567,9 +647,11 @@ export class WebsiteScreen {
     this.edit((d) => (d.layout.cards = style));
   }
 
-  protected logo(): SiteImage | null {
-    const url = this.content().logoUrl;
-    return url ? { url, alt: EMPTY } : null;
+  /** The owner's logo, else the park's own (built into both apps). */
+  protected readonly logoUrl = computed(() => siteLogo(this.content()));
+
+  protected logo(): SiteImage {
+    return { url: this.logoUrl(), alt: EMPTY };
   }
 
   protected shareImage(): SiteImage | null {

@@ -1,4 +1,4 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { remoteErrorKind } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
 import { BuildI18n } from '../build-i18n';
@@ -21,6 +21,19 @@ const COPY: Readonly<Record<Lang, WebsiteCopy>> = {
   ar: WEBSITE_AR,
 };
 
+/** Which language the Website page's text boxes show; 'all' is the three. */
+export type EditLang = Lang | 'all';
+const EDIT_LANG_KEY = 'gabes-site-edit-lang';
+
+function savedEditLang(): EditLang | null {
+  try {
+    const v = localStorage.getItem(EDIT_LANG_KEY);
+    return v === 'ar' || v === 'fr' || v === 'en' || v === 'all' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The Website and Requests pages' words; they load with the pages. */
 @Injectable({ providedIn: 'root' })
 export class WebsiteI18n {
@@ -29,6 +42,24 @@ export class WebsiteI18n {
   readonly t = computed(() => COPY[this.lang()]);
   /** The ticket designer's words. */
   readonly tk = computed(() => TICKETS[this.lang()]);
+
+  private readonly chosenEditLang = signal<EditLang | null>(savedEditLang());
+  /**
+   * The language the owner writes in (2026-12-22): one box per text, the
+   * other languages a tap away. Until chosen, the app's own language.
+   */
+  readonly editLang = computed<EditLang>(
+    () => this.chosenEditLang() ?? this.lang(),
+  );
+
+  setEditLang(lang: EditLang): void {
+    this.chosenEditLang.set(lang);
+    try {
+      localStorage.setItem(EDIT_LANG_KEY, lang);
+    } catch {
+      // Private mode: the choice lasts until the page closes.
+    }
+  }
 
   /** A failed call, said for the team. */
   failure(error: unknown): string {

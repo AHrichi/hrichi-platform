@@ -134,6 +134,18 @@
     data-tour="website-panel"
     [attr.aria-label]="tabNames()[tab()]"
   >
+    @if (tab() !== 'guide') {
+      <!-- One box per text, in this language (2026-12-22). -->
+      <div class="write-in" data-tour="website-write-in">
+        <ah-segmented-control
+          [label]="t.writeIn"
+          [options]="writeInOptions()"
+          [value]="copy.editLang()"
+          (valueChange)="copy.setEditLang($event)"
+        />
+        <p class="hint">{{ t.writeInHint }}</p>
+      </div>
+    }
     @switch (tab()) {
       <!-- ============================================== the guide -->
       @case ('guide') {
@@ -380,12 +392,18 @@
           />
         </div>
         <div class="images">
-          <ga-image-field
-            [label]="b.logo"
-            [image]="logo()"
-            [withAlt]="false"
-            (changed)="setAt('logoUrl', $event?.url ?? '')"
-          />
+          <div>
+            <ga-image-field
+              [label]="b.logo"
+              [image]="logo()"
+              [withAlt]="false"
+              [removable]="!!c.logoUrl"
+              (changed)="setAt('logoUrl', $event?.url ?? '')"
+            />
+            <p class="hint">
+              {{ c.logoUrl ? b.ownLogo : b.builtInLogo }}
+            </p>
+          </div>
           <ga-image-field
             [label]="b.heroImage"
             [image]="c.heroImage"
@@ -447,19 +465,34 @@
         @let tx = t.texts;
         <p class="lead">{{ tx.lead }}</p>
         <div class="stack">
-          @for (k of textKeys; track k.key) {
-            <div class="panel tight">
-              <ga-loc-field
-                [label]="tx.names[k.key]"
-                [hint]="k.key === 'banner' ? tx.bannerHint : ''"
-                [value]="c.texts[k.key]"
-                [multiline]="k.long"
-                [rows]="2"
-                [required]="k.required"
-                [max]="k.long ? 320 : 120"
-                (changed)="setAt('texts.' + k.key, $event)"
-              />
-            </div>
+          @for (g of textGroups; track g.id) {
+            @let left = toFinish(g.keys);
+            <section class="panel tight" [attr.data-group]="g.id">
+              <ah-fold-section
+                [heading]="tx.groups[g.id]"
+                [level]="3"
+                [key]="'gabes-site-texts-' + g.id"
+                [open]="g.id === 'top'"
+              >
+                <span fold-meta class="fold-meta" [class.warn]="left > 0">{{
+                  left ? tx.toFinish(left + '') : tx.allWritten
+                }}</span>
+                <div class="stack">
+                  @for (k of g.keys; track k.key) {
+                    <ga-loc-field
+                      [label]="tx.names[k.key]"
+                      [hint]="k.key === 'banner' ? tx.bannerHint : ''"
+                      [value]="c.texts[k.key]"
+                      [multiline]="k.long"
+                      [rows]="2"
+                      [required]="k.required"
+                      [max]="k.long ? 320 : 120"
+                      (changed)="setAt('texts.' + k.key, $event)"
+                    />
+                  }
+                </div>
+              </ah-fold-section>
+            </section>
           }
         </div>
       }
@@ -1081,20 +1114,29 @@
           track $index;
           let i = $index, first = $first, last = $last
         ) {
-          <div class="panel tight">
-            <ga-loc-field
-              [label]="t.faq.q + ' ' + (i + 1)"
-              [value]="f.q"
-              [max]="200"
-              (changed)="setAt('faq.' + i + '.q', $event)"
-            />
-            <ga-loc-field
-              [label]="t.faq.a"
-              [value]="f.a"
-              [multiline]="true"
-              [max]="1200"
-              (changed)="setAt('faq.' + i + '.a', $event)"
-            />
+          <div class="panel tight" data-item="faq">
+            <ah-fold-section
+              [heading]="written(f.q) || t.faq.q + ' ' + (i + 1)"
+              [level]="3"
+              [open]="itemOpen('faq', i)"
+            >
+              @if (missingIn(f.q) || missingIn(f.a)) {
+                <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+              }
+              <ga-loc-field
+                [label]="t.faq.q + ' ' + (i + 1)"
+                [value]="f.q"
+                [max]="200"
+                (changed)="setAt('faq.' + i + '.q', $event)"
+              />
+              <ga-loc-field
+                [label]="t.faq.a"
+                [value]="f.a"
+                [multiline]="true"
+                [max]="1200"
+                (changed)="setAt('faq.' + i + '.a', $event)"
+              />
+            </ah-fold-section>
             <div class="row-tools">
               <button
                 type="button"
@@ -1139,21 +1181,30 @@
           track $index;
           let i = $index, first = $first, last = $last
         ) {
-          <div class="panel tight">
-            <ga-loc-field
-              [label]="t.why.itemTitle + ' ' + (i + 1)"
-              [value]="w.title"
-              [max]="120"
-              (changed)="setAt('why.' + i + '.title', $event)"
-            />
-            <ga-loc-field
-              [label]="t.why.itemBody"
-              [value]="w.body"
-              [multiline]="true"
-              [rows]="2"
-              [max]="320"
-              (changed)="setAt('why.' + i + '.body', $event)"
-            />
+          <div class="panel tight" data-item="why">
+            <ah-fold-section
+              [heading]="written(w.title) || t.why.itemTitle + ' ' + (i + 1)"
+              [level]="3"
+              [open]="itemOpen('why', i)"
+            >
+              @if (missingIn(w.title) || missingIn(w.body)) {
+                <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+              }
+              <ga-loc-field
+                [label]="t.why.itemTitle + ' ' + (i + 1)"
+                [value]="w.title"
+                [max]="120"
+                (changed)="setAt('why.' + i + '.title', $event)"
+              />
+              <ga-loc-field
+                [label]="t.why.itemBody"
+                [value]="w.body"
+                [multiline]="true"
+                [rows]="2"
+                [max]="320"
+                (changed)="setAt('why.' + i + '.body', $event)"
+              />
+            </ah-fold-section>
             <div class="row-tools">
               <button
                 type="button"
@@ -1309,50 +1360,61 @@
         />
 
         @let s = t.seo;
-        <h2>{{ s.title }}</h2>
-        <p class="muted">{{ s.lead }}</p>
-        <ga-loc-field
-          [label]="s.pageTitle"
-          [value]="c.seo.title"
-          [max]="70"
-          (changed)="setAt('seo.title', $event)"
-        />
-        <ga-loc-field
-          [label]="s.description"
-          [hint]="s.descriptionHint"
-          [value]="c.seo.description"
-          [multiline]="true"
-          [rows]="2"
-          [max]="170"
-          (changed)="setAt('seo.description', $event)"
-        />
-        <ga-loc-field
-          [label]="s.keywords"
-          [hint]="s.keywordsHint"
-          [value]="c.seo.keywords"
-          [multiline]="true"
-          [rows]="2"
-          [required]="false"
-          [max]="600"
-          (changed)="setAt('seo.keywords', $event)"
-        />
-        <ga-image-field
-          [label]="s.shareImage"
-          [image]="shareImage()"
-          [withAlt]="false"
-          (changed)="setAt('seo.shareImage', $event?.url ?? '')"
-        />
-
-        <h3>{{ s.preview }}</h3>
-        <div class="serp" [attr.dir]="copy.lang() === 'ar' ? 'rtl' : 'ltr'">
-          <span class="serp-url" dir="ltr"
-            >{{ siteUrl }}/{{ copy.lang() }}/</span
+        <section class="panel seo">
+          <ah-fold-section
+            [heading]="s.title"
+            [level]="2"
+            key="gabes-site-seo"
+            [open]="false"
           >
-          <span class="serp-title">{{
-            local(c.seo.title) || c.brandName
-          }}</span>
-          <span class="serp-desc">{{ local(c.seo.description) }}</span>
-        </div>
+            @if (missingIn(c.seo.title) || missingIn(c.seo.description)) {
+              <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+            }
+            <p class="muted">{{ s.lead }}</p>
+            <ga-loc-field
+              [label]="s.pageTitle"
+              [value]="c.seo.title"
+              [max]="70"
+              (changed)="setAt('seo.title', $event)"
+            />
+            <ga-loc-field
+              [label]="s.description"
+              [hint]="s.descriptionHint"
+              [value]="c.seo.description"
+              [multiline]="true"
+              [rows]="2"
+              [max]="170"
+              (changed)="setAt('seo.description', $event)"
+            />
+            <ga-loc-field
+              [label]="s.keywords"
+              [hint]="s.keywordsHint"
+              [value]="c.seo.keywords"
+              [multiline]="true"
+              [rows]="2"
+              [required]="false"
+              [max]="600"
+              (changed)="setAt('seo.keywords', $event)"
+            />
+            <ga-image-field
+              [label]="s.shareImage"
+              [image]="shareImage()"
+              [withAlt]="false"
+              (changed)="setAt('seo.shareImage', $event?.url ?? '')"
+            />
+
+            <h3>{{ s.preview }}</h3>
+            <div class="serp" [attr.dir]="copy.lang() === 'ar' ? 'rtl' : 'ltr'">
+              <span class="serp-url" dir="ltr"
+                >{{ siteUrl }}/{{ copy.lang() }}/</span
+              >
+              <span class="serp-title">{{
+                local(c.seo.title) || c.brandName
+              }}</span>
+              <span class="serp-desc">{{ local(c.seo.description) }}</span>
+            </div>
+          </ah-fold-section>
+        </section>
       }
 
       <!-- ========================================= the ticket design -->
@@ -1360,7 +1422,9 @@
         <ga-ticket-designer
           [tickets]="c.tickets"
           [brand]="c.brandName"
-          [logoUrl]="c.logoUrl"
+          [logoUrl]="logoUrl()"
+          [nights]="nights() ?? []"
+          [film]="ticketFilm()"
           (changed)="setTickets($event)"
         />
       }
@@ -1652,6 +1716,18 @@
                 @if (show.cancelled) {
                   <span class="tag bad">{{ n.cancelled }}</span>
                 }
+              </div>
+              <div class="night-ticket">
+                <span class="muted-line">{{
+                  hasOwnTicket(show.title) ? n.ownTicket : n.defaultTicket
+                }}</span>
+                <button
+                  type="button"
+                  class="link"
+                  (click)="designTicketOf(show.title)"
+                >
+                  {{ n.designTicket }}
+                </button>
               </div>
               <ah-switch
                 [label]="n.published"

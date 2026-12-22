@@ -25,6 +25,10 @@ import type {
   ZoneProblem,
 } from '@ah/products/gabes/domain/site';
 
+/** The Texts tab's parts, as the home page runs top to bottom. */
+export type TextGroup =
+  'top' | 'activities' | 'cinema' | 'offers' | 'why' | 'hours' | 'book';
+
 /** The words of the Website and Requests pages (ADR-0041). */
 export interface WebsiteCopy {
   readonly title: string;
@@ -69,6 +73,11 @@ export interface WebsiteCopy {
     readonly en: string;
   };
   readonly missing: string;
+  readonly written: string;
+  readonly notWritten: string;
+  readonly writeIn: string;
+  readonly writeInAll: string;
+  readonly writeInHint: string;
   readonly add: string;
   readonly remove: string;
   readonly up: string;
@@ -193,6 +202,8 @@ export interface WebsiteCopy {
     readonly title: string;
     readonly name: string;
     readonly logo: string;
+    readonly ownLogo: string;
+    readonly builtInLogo: string;
     readonly heroImage: string;
     readonly gallery: string;
     readonly galleryLead: string;
@@ -202,6 +213,9 @@ export interface WebsiteCopy {
     readonly lead: string;
     readonly names: Readonly<Record<keyof SiteTexts, string>>;
     readonly bannerHint: string;
+    readonly groups: Readonly<Record<TextGroup, string>>;
+    readonly toFinish: (n: string) => string;
+    readonly allWritten: string;
   };
   readonly activities: {
     readonly title: string;
@@ -298,6 +312,9 @@ export interface WebsiteCopy {
     readonly capacity: (seats: string, people: string) => string;
   };
   readonly nights: {
+    readonly defaultTicket: string;
+    readonly ownTicket: string;
+    readonly designTicket: string;
     readonly title: string;
     readonly lead: string;
     readonly plan: string;
@@ -343,6 +360,9 @@ export interface WebsiteCopy {
     readonly holding: string;
     readonly skipped: (seats: string) => string;
     readonly ready: (n: string) => string;
+    readonly printOn: string;
+    readonly printOnModes: { readonly tickets: string; readonly sheet: string };
+    readonly pageSize: (w: string, h: string) => string;
     readonly printSheet: string;
     readonly reprint: (n: string) => string;
     readonly back: string;
@@ -495,6 +515,12 @@ export const WEBSITE_EN: WebsiteCopy = {
   },
   langs: { ar: 'العربية', fr: 'Français', en: 'English' },
   missing: 'missing',
+  written: 'written',
+  notWritten: 'not written',
+  writeIn: 'Write in',
+  writeInAll: 'All three',
+  writeInHint:
+    'Each text shows one box, in this language. The others are the chips under its name: ✓ written, ! missing; a tap opens one.',
   add: 'Add',
   remove: 'Remove',
   up: 'Move up',
@@ -675,6 +701,10 @@ export const WEBSITE_EN: WebsiteCopy = {
     title: 'Name and photos',
     name: 'Park name',
     logo: 'Logo',
+    ownLogo:
+      'Your logo, on the site and the tickets. Remove it to go back to the park’s own.',
+    builtInLogo:
+      'The park’s own logo, built into the site and the tickets. Upload another to replace it.',
     heroImage: 'Top photo',
     gallery: 'Photos',
     galleryLead: 'Real photos of the park, as many as you like (at most 40).',
@@ -704,6 +734,17 @@ export const WEBSITE_EN: WebsiteCopy = {
       banner: 'Banner at the very top',
     },
     bannerHint: 'Empty: no banner. For news: “Closed on Friday for the wind”.',
+    groups: {
+      top: 'Top of the page',
+      activities: 'Activities',
+      cinema: 'Movie nights',
+      offers: 'Groups',
+      why: 'Why us and photos',
+      hours: 'Hours and questions',
+      book: 'Finding us and booking',
+    },
+    toFinish: (n) => `${n} to finish`,
+    allWritten: 'All written',
   },
   activities: {
     title: 'Activities',
@@ -817,6 +858,9 @@ export const WEBSITE_EN: WebsiteCopy = {
     capacity: (seats, people) => `${seats} seats, ${people} people`,
   },
   nights: {
+    defaultTicket: 'Prints the default ticket',
+    ownTicket: 'Prints its own ticket',
+    designTicket: 'Design its ticket',
     title: 'Movie nights on the website',
     lead: 'The nights come from the Movie nights page. The switch puts a night on the website (or takes it off) at once; its poster, story and trailer save with “Save this night” or Publish.',
     plan: 'Plan a movie night',
@@ -868,6 +912,12 @@ export const WEBSITE_EN: WebsiteCopy = {
     skipped: (seats) => `Already taken, not printed: ${seats}`,
     ready: (n) =>
       `${n} tickets ready, chairs held. Print the sheet, then cut along the dashes.`,
+    printOn: 'Print on',
+    printOnModes: {
+      tickets: 'Ticket-size paper, one a page',
+      sheet: 'A4 sheets, to cut',
+    },
+    pageSize: (w, h) => `Each page: ${w} × ${h} mm, the ticket’s size`,
     printSheet: 'Print the sheet',
     reprint: (n) => `Sheet of the ${n} printed tickets`,
     back: 'Back to the tickets',

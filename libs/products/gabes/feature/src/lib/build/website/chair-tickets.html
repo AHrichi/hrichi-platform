@@ -23,6 +23,19 @@
           {{ c.skipped(skipped().join(', ')) }}
         </p>
       }
+      <div class="print-on">
+        <ah-segmented-control
+          [label]="c.printOn"
+          [options]="printOnOptions()"
+          [value]="printOn()"
+          (valueChange)="setPrintOn($event)"
+        />
+        @if (printOn() === 'tickets' && pageSize(); as size) {
+          <p class="muted" data-test="page-size">
+            {{ c.pageSize(size.widthMm + '', size.heightMm + '') }}
+          </p>
+        }
+      </div>
       <div class="actions">
         <button ahButton type="button" (click)="printSheet()">
           {{ c.printSheet }}
@@ -33,7 +46,11 @@
       </div>
     </div>
 
-    <div class="sheet" [attr.data-size]="design().size">
+    <div
+      class="sheet"
+      [attr.data-size]="design().size"
+      [attr.data-print-on]="printOn()"
+    >
       @for (tk of sheet(); track tk.code) {
         <gs-ticket class="sheet-ticket" [design]="design()" [face]="tk.face" />
       }

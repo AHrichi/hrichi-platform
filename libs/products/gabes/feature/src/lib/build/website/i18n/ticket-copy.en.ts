@@ -16,6 +16,23 @@ import type {
 export interface TicketCopy {
   readonly title: string;
   readonly lead: string;
+  readonly designFor: string;
+  readonly everyFilm: string;
+  readonly ownMark: string;
+  readonly filmsHint: string;
+  readonly usesDefault: (film: string) => string;
+  readonly giveOwn: string;
+  readonly giveOwnHint: string;
+  readonly ownNote: (film: string) => string;
+  readonly dropOwn: string;
+  readonly usePoster: string;
+  readonly noImage: string;
+  readonly shownMeta: (n: string, total: string) => string;
+  readonly linesMeta: (n: string) => string;
+  readonly hardToRead: string;
+  readonly blockOptions: (field: string) => string;
+  readonly printsAt: (w: string, h: string) => string;
+  readonly taller: (h: string) => string;
   readonly presets: string;
   readonly presetsHint: string;
   readonly presetNames: Readonly<Record<TicketPresetId, string>>;
@@ -80,7 +97,28 @@ export interface TicketCopy {
 
 export const TICKET_EN: TicketCopy = {
   title: 'The movie ticket',
-  lead: 'Design the ticket once: the chair tickets printed at the park and the tickets visitors open on the website use it. Saved and published with the rest of the site.',
+  lead: 'One default ticket for every film, and a film’s own ticket when you want one: the chair tickets printed at the park and the tickets visitors open on the website use them. Saved and published with the rest of the site.',
+  designFor: 'Ticket for',
+  everyFilm: 'Every film (the default ticket)',
+  ownMark: ' · its own ticket',
+  filmsHint:
+    'Every night of a film prints its ticket. A film shows here once it has a night.',
+  usesDefault: (f) => `“${f}” prints the default ticket.`,
+  giveOwn: 'Give this film its own ticket',
+  giveOwnHint:
+    'It starts as a copy of the default; other films keep the default.',
+  ownNote: (f) =>
+    `You’re designing the ticket of “${f}”: its nights print it, other films keep the default.`,
+  dropOwn: 'Back to the default ticket',
+  usePoster: 'Use the film’s poster',
+  noImage: 'No picture',
+  shownMeta: (n, t) => `${n} of ${t} shown`,
+  linesMeta: (n) => `${n} of 3 written`,
+  hardToRead: '⚠ hard to read',
+  blockOptions: (f) => `Settings for “${f}”`,
+  printsAt: (w, h) => `Prints at ${w} × ${h} mm`,
+  taller: (h) =>
+    `Taller than its paper (${h} mm): what it shows needs more room. Hide or shrink a block to keep it smaller.`,
   presets: 'Start from',
   presetsHint:
     'A ready-made design replaces the colours, paper and blocks; your lines and how-to-pay text stay.',

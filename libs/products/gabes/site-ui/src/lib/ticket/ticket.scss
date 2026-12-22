@@ -10,8 +10,13 @@
 
 .ticket {
   position: relative;
+  display: flex;
+  flex-direction: column;
   container-type: inline-size;
   inline-size: 100%;
+  // The paper's shape is the least it takes: more content, a taller card.
+  // (`cqi` here is the host's width: a box can't measure itself.)
+  min-block-size: calc(100cqi * var(--h-per-w, 0));
   background: var(--paper);
   color: var(--ink);
   overflow: hidden;
@@ -113,7 +118,7 @@
 
 .face {
   display: flex;
-  block-size: 100%;
+  flex: 1;
   // The type grows with the ticket: about 30 characters across an A6.
   font-size: 4.2cqi;
   line-height: 1.2;
@@ -257,5 +262,18 @@
     inline-size: calc(var(--w-mm) * 1mm);
     box-shadow: none;
     break-inside: avoid;
+  }
+
+  // One ticket to a page, the page the ticket's size (printTicketPages):
+  // every ticket takes the whole page, so none spills onto the next.
+  :host-context(body.gs-ticket-pages) {
+    max-inline-size: none;
+    inline-size: var(--gs-print-w);
+    margin: 0;
+  }
+  :host-context(body.gs-ticket-pages) .ticket {
+    inline-size: var(--gs-print-w);
+    block-size: var(--gs-print-h);
+    min-block-size: 0;
   }
 }

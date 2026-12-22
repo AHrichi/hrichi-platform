@@ -58,6 +58,12 @@ export const WEBSITE_AR: WebsiteCopy = {
   },
   langs: { ar: 'العربية', fr: 'Français', en: 'English' },
   missing: 'ناقص',
+  written: 'مكتوب',
+  notWritten: 'غير مكتوب',
+  writeIn: 'الكتابة بـ',
+  writeInAll: 'الثلاث',
+  writeInHint:
+    'لكل نص خانة واحدة بهذه اللغة. اللغات الأخرى هي الأزرار تحت اسمه: ✓ مكتوب، ! ناقص؛ لمسة تفتح إحداها.',
   add: 'إضافة',
   remove: 'حذف',
   up: 'إلى الأعلى',
@@ -228,6 +234,9 @@ export const WEBSITE_AR: WebsiteCopy = {
     title: 'الاسم والصور',
     name: 'اسم المنتزه',
     logo: 'الشعار',
+    ownLogo: 'شعارك على الموقع والتذاكر. احذفه للعودة إلى شعار المنتزه.',
+    builtInLogo:
+      'شعار المنتزه، مدمج في الموقع والتذاكر. ارفع شعارًا آخر لاستبداله.',
     heroImage: 'صورة الأعلى',
     gallery: 'الصور',
     galleryLead: 'صور حقيقية للمنتزه، بقدر ما تريد (40 على الأكثر).',
@@ -257,6 +266,17 @@ export const WEBSITE_AR: WebsiteCopy = {
       banner: 'شريط في أعلى الصفحة',
     },
     bannerHint: 'فارغ: لا شريط. لخبر مثل «مغلق يوم الجمعة بسبب الرياح».',
+    groups: {
+      top: 'أعلى الصفحة',
+      activities: 'الأنشطة',
+      cinema: 'سهرات السينما',
+      offers: 'المجموعات',
+      why: 'لماذا نحن والصور',
+      hours: 'الأوقات والأسئلة',
+      book: 'الوصول إلينا والحجز',
+    },
+    toFinish: (n) => `${n} للإكمال`,
+    allWritten: 'كل شيء مكتوب',
   },
   activities: {
     title: 'الأنشطة',
@@ -370,6 +390,9 @@ export const WEBSITE_AR: WebsiteCopy = {
     capacity: (seats, people) => `${seats} مقعدًا، ${people} شخصًا`,
   },
   nights: {
+    defaultTicket: 'تطبع التذكرة الافتراضية',
+    ownTicket: 'تطبع تذكرتها الخاصة',
+    designTicket: 'صمّم تذكرتها',
     title: 'سهرات السينما على الموقع',
     lead: 'تأتي السهرات من صفحة سهرات السينما. يضع المفتاح السهرة على الموقع (أو يزيلها) فورًا؛ أمّا الملصق والقصة والإعلان فتُحفظ بزر «حفظ هذه السهرة» أو بالنشر.',
     plan: 'حضّر سهرة سينما',
@@ -420,6 +443,12 @@ export const WEBSITE_AR: WebsiteCopy = {
     skipped: (seats) => `محجوزة من قبل، لم تُطبع: ${seats}`,
     ready: (n) =>
       `${n} تذكرة جاهزة والكراسي محجوزة. اطبع الورقة ثم قصّ على الخطوط المتقطعة.`,
+    printOn: 'الطباعة على',
+    printOnModes: {
+      tickets: 'ورق بحجم التذكرة، تذكرة في كل صفحة',
+      sheet: 'أوراق A4 للقص',
+    },
+    pageSize: (w, h) => `كل صفحة: ${w} × ${h} مم، بحجم التذكرة`,
     printSheet: 'اطبع الورقة',
     reprint: (n) => `ورقة التذاكر المطبوعة (${n})`,
     back: 'العودة إلى التذاكر',

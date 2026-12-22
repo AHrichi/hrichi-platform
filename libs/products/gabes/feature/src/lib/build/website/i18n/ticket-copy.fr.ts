@@ -2,7 +2,28 @@ import type { TicketCopy } from './ticket-copy.en';
 
 export const TICKET_FR: TicketCopy = {
   title: 'Le billet de cinéma',
-  lead: 'Dessinez le billet une fois : les billets de chaise imprimés au parc et les billets que les visiteurs ouvrent sur le site l’utilisent. Enregistré et publié avec le reste du site.',
+  lead: 'Un billet par défaut pour tous les films, et un billet propre à un film quand vous le voulez : les billets de chaise imprimés au parc et les billets que les visiteurs ouvrent sur le site les utilisent. Enregistré et publié avec le reste du site.',
+  designFor: 'Billet de',
+  everyFilm: 'Tous les films (le billet par défaut)',
+  ownMark: ' · son propre billet',
+  filmsHint:
+    'Chaque soirée d’un film imprime son billet. Un film apparaît ici dès qu’il a une soirée.',
+  usesDefault: (f) => `« ${f} » imprime le billet par défaut.`,
+  giveOwn: 'Donner à ce film son propre billet',
+  giveOwnHint:
+    'Il part d’une copie du billet par défaut ; les autres films gardent le billet par défaut.',
+  ownNote: (f) =>
+    `Vous dessinez le billet de « ${f} » : ses soirées l’impriment, les autres films gardent le billet par défaut.`,
+  dropOwn: 'Revenir au billet par défaut',
+  usePoster: 'Prendre l’affiche du film',
+  noImage: 'Pas d’image',
+  shownMeta: (n, t) => `${n} sur ${t} affichés`,
+  linesMeta: (n) => `${n} sur 3 écrites`,
+  hardToRead: '⚠ peu lisible',
+  blockOptions: (f) => `Réglages de « ${f} »`,
+  printsAt: (w, h) => `S’imprime en ${w} × ${h} mm`,
+  taller: (h) =>
+    `Plus haut que son papier (${h} mm) : ce qu’il montre demande plus de place. Masquez ou réduisez un bloc pour le garder plus petit.`,
   presets: 'Partir de',
   presetsHint:
     'Un modèle tout prêt remplace les couleurs, le papier et les blocs ; vos lignes et le texte « comment payer » restent.',

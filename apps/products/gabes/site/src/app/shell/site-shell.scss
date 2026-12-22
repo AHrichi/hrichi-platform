@@ -113,11 +113,11 @@ main {
   }
 }
 
+// The park's logo, or the owner's: never cropped, whatever its shape.
 .logo {
-  inline-size: 40px;
+  inline-size: 45px;
   block-size: 40px;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .nav {

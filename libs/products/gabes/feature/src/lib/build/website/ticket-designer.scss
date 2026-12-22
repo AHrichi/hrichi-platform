@@ -39,6 +39,47 @@
   margin: 0;
 }
 
+// Which ticket is edited: the default, or a film's own.
+.target {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.target p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// What a folded section holds, next to its heading.
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.swatches {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.swatch {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.meta .bad {
+  margin-inline-start: var(--space-2);
+  color: var(--color-danger-default);
+  font-weight: var(--font-weight-semibold);
+}
+
 .grid2 {
   display: grid;
   gap: var(--space-3);
@@ -152,11 +193,55 @@
   font-weight: var(--font-weight-medium, 600);
 }
 
-// The blocks, in order.
+// The blocks, in order: one line each, its settings opened on demand.
 .block {
   display: grid;
+  gap: var(--space-1);
+}
+
+.block-row {
+  display: flex;
   gap: var(--space-2);
-  padding-block: var(--space-1);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.block-toggle {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-200);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--color-accent-default);
+    color: var(--color-text-default);
+  }
+}
+
+.chev {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-block-end: 2px solid currentcolor;
+  border-inline-end: 2px solid currentcolor;
+  transform: translateY(-20%) rotate(45deg);
+
+  [aria-expanded='true'] & {
+    transform: translateY(20%) rotate(-135deg);
+  }
 }
 
 .block.off .show span {
@@ -189,6 +274,13 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   align-items: end;
+  padding-block-end: var(--space-2);
+}
+
+.size {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
 }
 
 // The preview.
@@ -245,6 +337,8 @@
   :host-context(body.printing-ticket) .controls,
   :host-context(body.printing-ticket) .preview-head,
   :host-context(body.printing-ticket) .problems,
+  :host-context(body.printing-ticket) .size,
+  :host-context(body.printing-ticket) .note,
   :host-context(body.printing-ticket) button {
     display: none;
   }

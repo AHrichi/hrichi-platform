@@ -56,6 +56,11 @@
           {
             "glob": "**/*",
             "input": "apps/products/gabes/ops/public"
+          },
+          {
+            "glob": "*.png",
+            "input": "libs/products/gabes/site-ui/src/brand",
+            "output": "brand"
           }
         ],
         "styles": [

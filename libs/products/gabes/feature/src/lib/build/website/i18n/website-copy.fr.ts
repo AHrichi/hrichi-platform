@@ -58,6 +58,12 @@ export const WEBSITE_FR: WebsiteCopy = {
   },
   langs: { ar: 'العربية', fr: 'Français', en: 'English' },
   missing: 'manquant',
+  written: 'écrit',
+  notWritten: 'non écrit',
+  writeIn: 'Écrire en',
+  writeInAll: 'Les trois',
+  writeInHint:
+    'Chaque texte a une seule case, dans cette langue. Les autres sont les pastilles sous son nom : ✓ écrit, ! manquant ; un appui en ouvre une.',
   add: 'Ajouter',
   remove: 'Retirer',
   up: 'Monter',
@@ -245,6 +251,10 @@ export const WEBSITE_FR: WebsiteCopy = {
     title: 'Nom et photos',
     name: 'Nom du parc',
     logo: 'Logo',
+    ownLogo:
+      'Votre logo, sur le site et les billets. Retirez-le pour revenir à celui du parc.',
+    builtInLogo:
+      'Le logo du parc, intégré au site et aux billets. Envoyez-en un autre pour le remplacer.',
     heroImage: 'Photo du haut',
     gallery: 'Photos',
     galleryLead:
@@ -276,6 +286,17 @@ export const WEBSITE_FR: WebsiteCopy = {
     },
     bannerHint:
       'Vide : pas de bandeau. Pour une nouvelle : « Fermé vendredi à cause du vent ».',
+    groups: {
+      top: 'Haut de la page',
+      activities: 'Activités',
+      cinema: 'Soirées cinéma',
+      offers: 'Groupes',
+      why: 'Pourquoi nous et photos',
+      hours: 'Horaires et questions',
+      book: 'Nous trouver et réserver',
+    },
+    toFinish: (n) => `${n} à compléter`,
+    allWritten: 'Tout est écrit',
   },
   activities: {
     title: 'Activités',
@@ -390,6 +411,9 @@ export const WEBSITE_FR: WebsiteCopy = {
     capacity: (seats, people) => `${seats} places, ${people} personnes`,
   },
   nights: {
+    defaultTicket: 'Imprime le billet par défaut',
+    ownTicket: 'Imprime son propre billet',
+    designTicket: 'Dessiner son billet',
     title: 'Soirées cinéma sur le site',
     lead: 'Les soirées viennent de la page Soirées cinéma. L’interrupteur met une soirée sur le site (ou l’en retire) tout de suite ; son affiche, son histoire et sa bande-annonce s’enregistrent avec « Enregistrer cette soirée » ou Publier.',
     plan: 'Préparer une soirée cinéma',
@@ -442,6 +466,12 @@ export const WEBSITE_FR: WebsiteCopy = {
     skipped: (seats) => `Déjà prises, non imprimées : ${seats}`,
     ready: (n) =>
       `${n} billets prêts, chaises réservées. Imprimez la feuille, puis découpez le long des pointillés.`,
+    printOn: 'Imprimer sur',
+    printOnModes: {
+      tickets: 'Papier au format du billet, un par page',
+      sheet: 'Feuilles A4, à découper',
+    },
+    pageSize: (w, h) => `Chaque page : ${w} × ${h} mm, la taille du billet`,
     printSheet: 'Imprimer la feuille',
     reprint: (n) => `Feuille des ${n} billets imprimés`,
     back: 'Retour aux billets',
