@@ -18,7 +18,7 @@ const FACE: TicketFace = {
   brand: 'Gabès Adventure',
   logoUrl: '/brand/gabes-adventure-logo.png',
   film: 'Le Roi Lion',
-  when: 'samedi 26 décembre à 21:00',
+  when: 'samedi 26 décembre · 21:00',
   seatLabel: 'Chaise',
   seat: 'A4',
   zone: 'Transats',
@@ -143,5 +143,55 @@ describe('tickets printed one to a page', () => {
     expect(
       document.documentElement.style.getPropertyValue('--gs-print-h'),
     ).toBe('');
+  });
+});
+
+describe('a ticket that reads like one (2026-12-22)', () => {
+  const stub = ticketPreset('classic');
+
+  it('says what each detail is, and keeps the time with its day', async () => {
+    const fixture = await draw(stub);
+    const el = fixture.nativeElement as HTMLElement;
+    const label = (f: string) =>
+      el.querySelector(`[data-field="${f}"] .lbl`)?.textContent?.trim();
+    expect(label('when')).toBe('Séance');
+    expect(label('zone')).toBe('Espace');
+    expect(label('people')).toBe('Entrées');
+    expect(label('price')).toBe('Prix');
+    expect(label('name')).toBe('Au nom de');
+    // The film is the ticket's title: no word over it.
+    expect(el.querySelector('[data-field="film"] .lbl')).toBeNull();
+    expect(
+      el.querySelector('[data-field="when"] .tail')?.textContent?.trim(),
+    ).toBe('· 21:00');
+  });
+
+  it('sets the short details side by side, and the logo by the name', async () => {
+    const fixture = await draw(stub);
+    const el = fixture.nativeElement as HTMLElement;
+    const grid = el.querySelector('.details');
+    expect(
+      [...(grid?.querySelectorAll('[data-field]') ?? [])].map(
+        (b) => (b as HTMLElement).dataset['field'],
+      ),
+    ).toEqual(['zone', 'people', 'price', 'name']);
+    const head = el.querySelector('.head');
+    expect(head?.querySelector('[data-field="logo"]')).not.toBeNull();
+    expect(head?.querySelector('[data-field="brand"]')).not.toBeNull();
+  });
+
+  it('knows dark paper from light, for the logo', async () => {
+    const light = await draw(stub);
+    expect(
+      (light.nativeElement as HTMLElement)
+        .querySelector('.ticket')
+        ?.getAttribute('data-paper'),
+    ).toBe('light');
+    const dark = await draw(ticketPreset('night'));
+    expect(
+      (dark.nativeElement as HTMLElement)
+        .querySelector('.ticket')
+        ?.getAttribute('data-paper'),
+    ).toBe('dark');
   });
 });

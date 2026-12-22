@@ -62,7 +62,7 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
           [payBy]="tk.payBy"
           [paid]="tk.paid"
         />
-        <p class="save">{{ ui().ticket.saveHint }}</p>
+        <p class="save no-print">{{ ui().ticket.saveHint }}</p>
         <div class="cta no-print">
           <a class="btn wa" [href]="share()" target="_blank" rel="noopener"
             ><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a
@@ -225,11 +225,10 @@ export class TicketPage {
         : id;
     });
   });
+  /** The price; '' when the night has none (the card says what then). */
   protected readonly total = computed(() => {
     const t = this.ticket()?.totalMillimes ?? null;
-    return t === null
-      ? this.ui().common.payOnSite
-      : formatDinars(t, this.lang());
+    return t === null ? '' : formatDinars(t, this.lang());
   });
   protected readonly url = computed(() =>
     absolute(pathOf(this.lang(), 'ticket', this.ticket()?.code)),

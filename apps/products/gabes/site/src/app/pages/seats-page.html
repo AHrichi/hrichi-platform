@@ -404,16 +404,14 @@
           [title]="screening()!.title"
           [when]="when() ? when()!.day + ' · ' + when()!.time : ''"
           [seats]="seatLabels()"
-          [total]="
-            b.totalMillimes === null ? ui().common.payOnSite : totalText()
-          "
+          [total]="b.totalMillimes === null ? '' : totalText()"
           [people]="b.people"
           [name]="name().trim()"
           [code]="b.code"
           [url]="ticketUrl()"
           [payBy]="b.payBy"
         />
-        <p class="save">{{ ui().ticket.saveHint }}</p>
+        <p class="save no-print">{{ ui().ticket.saveHint }}</p>
         <div class="done-cta no-print">
           @if (ticketLink(); as l) {
             <a class="btn" [routerLink]="l.path" [queryParams]="l.query"

@@ -207,6 +207,65 @@ test.describe('a couple books the open-air cinema', () => {
     ).toHaveCount(0);
   });
 
+  test('prints the ticket as a page of its own', async ({ page }) => {
+    await page.goto(`${SITE}/fr/cinema/places?s=demo-night-1`);
+    const grid = page.locator('.seat-grid');
+    await grid
+      .locator('button.seat:not([aria-disabled="true"])')
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByLabel('Votre nom').fill('Ahmed');
+    await page.getByLabel('Téléphone (WhatsApp)').fill(PHONE);
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Obtenir mon billet' }).click();
+    const code = page.locator('gs-ticket [data-field="code"] .val');
+    await expect(code).toHaveText(/^[A-Z0-9]{8}$/);
+    const ticket = (await code.textContent())?.trim() ?? '';
+    await page.goto(`${SITE}/fr/billet?code=${ticket}`);
+    await expect(code).toHaveText(ticket);
+
+    // Each detail says what it is; the time stays with its day.
+    const ticketEl = page.locator('gs-ticket .ticket');
+    await expect(ticketEl.locator('[data-field="people"] .lbl')).toHaveText(
+      'Entrées',
+    );
+    await expect(ticketEl.locator('[data-field="when"] .lbl')).toHaveText(
+      'Séance',
+    );
+    await expect(ticketEl.locator('[data-field="when"] .tail')).toContainText(
+      /· \d\d:\d\d$/,
+    );
+    // A time to pay, and no price: no "pay at the entrance" next to it.
+    await expect(ticketEl.locator('[data-field="price"]')).toHaveCount(0);
+
+    await page.emulateMedia({ media: 'print' });
+    // The printed page: the park, the ticket at its size in a frame to cut
+    // along, what to know, the ticket's address; none of the screen's own.
+    await expect(page.locator('.sheet-head')).toBeVisible();
+    await expect(page.locator('.sheet-head')).toContainText('Billet de cinéma');
+    await expect(page.locator('.sheet-info')).toContainText('À payer avant');
+    await expect(page.locator('.sheet-info')).toContainText('code QR');
+    await expect(page.locator('.sheet-foot')).toContainText(ticket);
+    await expect(page.locator('.save')).toBeHidden();
+    await expect(page.locator('.pay')).toBeHidden();
+    await expect(page.locator('.cta')).toBeHidden();
+    const widthMm = await ticketEl.evaluate(
+      (t) => (t.getBoundingClientRect().width * 25.4) / 96,
+    );
+    expect(Math.round(widthMm), 'an A6 ticket, 148 mm wide').toBe(148);
+    const cut = await ticketEl.evaluate((t) => {
+      const edge = t.getBoundingClientRect();
+      return [...t.querySelectorAll<HTMLElement>('.blk')]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          return r.bottom > edge.bottom + 0.5 || r.right > edge.right + 0.5;
+        })
+        .map((b) => b.dataset['field']);
+    });
+    expect(cut).toEqual([]);
+  });
+
   test('an unknown night says so instead of an empty plan', async ({
     page,
   }) => {

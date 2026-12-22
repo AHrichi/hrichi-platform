@@ -5,8 +5,19 @@
   inline-size: min(620px, 100%);
 }
 
+.cut {
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+}
+
 gs-ticket {
   animation: print-out 900ms var(--ease) both;
+}
+
+// The printed page's own parts: hidden on the screen.
+.print-only {
+  display: none;
 }
 
 @keyframes print-out {
@@ -46,7 +57,98 @@ gs-ticket {
 }
 
 @media print {
+  :host {
+    inline-size: 100%;
+    gap: 7mm;
+    color: var(--ink);
+    font-size: 10pt;
+  }
+
   gs-ticket {
     animation: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  // The park's name, what this page is, and how to reach the park.
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 4mm;
+    inline-size: 100%;
+    padding-block-end: 4mm;
+    border-block-end: 0.4mm solid var(--ink);
+  }
+  .sheet-logo {
+    block-size: 15mm;
+    inline-size: auto;
+  }
+  .sheet-brand {
+    font-size: 15pt;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .sheet-title {
+    font-size: 10pt;
+    color: color-mix(in oklab, var(--ink) 80%, transparent);
+  }
+  .sheet-contact {
+    max-inline-size: 75mm;
+    margin-inline-start: auto;
+    font-size: 9pt;
+    color: color-mix(in oklab, var(--ink) 80%, transparent);
+    text-align: end;
+  }
+
+  // The ticket at its size, in a frame to cut along.
+  .cut gs-ticket {
+    inline-size: calc(var(--w-mm) * 1mm);
+  }
+  .cut {
+    inline-size: fit-content;
+    padding: 4mm;
+    border: 0.3mm dashed color-mix(in oklab, var(--ink) 50%, transparent);
+    border-radius: 2mm;
+    break-inside: avoid;
+  }
+
+  // Said once, under "Good to know", instead of in the screen's box.
+  .pay {
+    display: none;
+  }
+
+  .sheet-info {
+    inline-size: 100%;
+    break-inside: avoid;
+  }
+  .sheet-info h2 {
+    margin: 0 0 2mm;
+    font-size: 10pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .sheet-info ul {
+    display: grid;
+    gap: 1.6mm;
+    margin: 0;
+    padding-inline-start: 5mm;
+    line-height: 1.4;
+  }
+
+  .sheet-foot {
+    inline-size: 100%;
+    padding-block-start: 2.5mm;
+    border-block-start: 0.2mm solid
+      color-mix(in oklab, var(--ink) 25%, transparent);
+    font-size: 8pt;
+    color: color-mix(in oklab, var(--ink) 75%, transparent);
+    overflow-wrap: anywhere;
   }
 }
