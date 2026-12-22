@@ -1,6 +1,6 @@
 import { DEFAULT_SITE_CONTENT } from '@ah/products/gabes/domain/site';
 import { describe, expect, it } from 'vitest';
-import { DemoSiteAdmin, mediaPath } from './site-admin-remote';
+import { DemoSiteAdmin, holdsSeats, mediaPath } from './site-admin-remote';
 
 describe('mediaPath', () => {
   it('makes a safe, dated name, whatever the phone called the photo', () => {
@@ -82,6 +82,7 @@ describe('DemoSiteAdmin with the park’s own nights', () => {
         synopsis: null,
         trailerYoutube: null,
         trailerVideoUrl: null,
+        payWithinHours: null,
       });
     }
     expect((await site.screenings()).filter((n) => n.published)).toHaveLength(
@@ -106,7 +107,31 @@ describe('DemoSiteAdmin with the park’s own nights', () => {
         synopsis: null,
         trailerYoutube: null,
         trailerVideoUrl: null,
+        payWithinHours: null,
       }),
     ).rejects.toThrow();
+  });
+
+  it('marks a booking paid, and expires one past its time to pay', async () => {
+    const site = new DemoSiteAdmin(new Date());
+    const [unpaid] = (await site.bookings()).filter((b) => !b.paidAt);
+    expect(unpaid).toBeDefined();
+    const at = await site.setBookingPaid(unpaid!.id, true);
+    expect(at).not.toBeNull();
+    expect(
+      (await site.bookings()).find((b) => b.id === unpaid!.id)?.paidAt,
+    ).toBe(at);
+    expect(await site.setBookingPaid(unpaid!.id, false)).toBeNull();
+    const lapsed = {
+      ...unpaid!,
+      payBy: new Date(Date.now() - 60_000).toISOString(),
+      paidAt: null,
+    };
+    expect(holdsSeats(lapsed)).toBe(false);
+    expect(holdsSeats({ ...lapsed, paidAt: lapsed.payBy })).toBe(true);
+    expect(holdsSeats({ ...lapsed, payBy: null })).toBe(true);
+    expect(holdsSeats({ ...lapsed, payBy: null, status: 'expired' })).toBe(
+      false,
+    );
   });
 });

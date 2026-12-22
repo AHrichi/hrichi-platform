@@ -41,6 +41,7 @@ export interface WebsiteCopy {
       | 'faq'
       | 'contact'
       | 'cinema'
+      | 'tickets'
       | 'guide',
       string
     >
@@ -325,6 +326,10 @@ export interface WebsiteCopy {
     readonly hasVideo: string;
     readonly storage: (used: string, limit: string, percent: string) => string;
     readonly storageHigh: string;
+    readonly payWithin: string;
+    readonly payWithinHint: string;
+    readonly payNone: string;
+    readonly payHours: (hours: number) => string;
   };
   readonly chairs: {
     readonly open: string;
@@ -385,6 +390,12 @@ export interface WebsiteCopy {
     readonly cancelSignup: string;
     readonly noSignups: string;
     readonly replyOpenDay: (name: string, day: string, ref: string) => string;
+    readonly payBy: (when: string) => string;
+    readonly paid: string;
+    readonly markPaid: string;
+    readonly unmarkPaid: string;
+    readonly remindPay: string;
+    readonly replyPay: (name: string, code: string, when: string) => string;
   };
   readonly events: {
     readonly lead: string;
@@ -442,6 +453,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     contact: 'Contact and search',
     cinema: 'Cinema',
     guide: 'Guide',
+    tickets: 'Tickets',
   },
   status: {
     never: 'Nothing published yet: the website shows its built-in texts.',
@@ -471,6 +483,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     'bad-cinema': 'The seating plan has a problem',
     'bad-link': 'A button’s link must start with https://',
     'bad-date': 'A date or time is not valid',
+    'bad-ticket': 'The ticket design has a problem (see the Tickets tab)',
   },
   zoneProblems: {
     'missing-name': 'Every zone needs a name in the three languages.',
@@ -836,6 +849,11 @@ export const WEBSITE_EN: WebsiteCopy = {
       `File storage: ${used} of the free ${limit} used (${percent}%).`,
     storageHigh:
       'Storage is nearly full: remove an old trailer or use a YouTube link.',
+    payWithin: 'Time to pay',
+    payWithinHint:
+      'Website bookings must be paid (at the desk or by transfer) within this time, or their chairs go back on sale. Never later than the start of the film.',
+    payNone: 'No limit: paid at the gate',
+    payHours: (h) => `${h} h`,
   },
   chairs: {
     open: 'Print chair tickets',
@@ -927,7 +945,12 @@ export const WEBSITE_EN: WebsiteCopy = {
       declined: 'Declined',
       done: 'Done',
     },
-    bookingStatuses: { booked: 'Valid', cancelled: 'Cancelled', used: 'Used' },
+    bookingStatuses: {
+      booked: 'Valid',
+      cancelled: 'Cancelled',
+      used: 'Used',
+      expired: 'Expired',
+    },
     note: 'Their message',
     staffNote: 'Team note',
     whatsapp: 'Answer on WhatsApp',
@@ -958,6 +981,13 @@ export const WEBSITE_EN: WebsiteCopy = {
     noSignups: 'No sign-up yet.',
     replyOpenDay: (name, day, ref) =>
       `Hello ${name}, this is Gabès Adventure: you are signed up for our open day on ${day}. Your reference: ${ref}. See you there!`,
+    payBy: (when) => `To pay by ${when}`,
+    paid: 'Paid',
+    markPaid: 'Mark paid',
+    unmarkPaid: 'Not paid',
+    remindPay: 'Remind on WhatsApp',
+    replyPay: (name, code, when) =>
+      `Hello ${name}, this is Gabès Adventure. Your movie seats (ticket ${code}) are held until ${when}: please pay at the front desk or by transfer before then, or they go back on sale. Thank you!`,
   },
   errors: {
     offline: 'No connection. Try again when the phone has signal.',

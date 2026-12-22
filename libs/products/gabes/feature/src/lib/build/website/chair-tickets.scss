@@ -153,73 +153,26 @@
   inset-block-end: var(--space-3);
 }
 
-// The sheet: three tickets across an A4 page, cut along the dashes. Dark
-// on white whatever the app's theme, as scanners and paper want.
+// The sheet: the owner's tickets, as many to an A4 page as their size
+// takes (two A6 across, two cards across, one roll ticket per page), cut
+// along the gaps.
 .sheet {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  border: 1px dashed var(--color-border-strong);
-  background: var(--color-neutral-0);
-  color: var(--color-neutral-950);
-}
-
-.ticket {
-  display: grid;
-  gap: var(--space-1);
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   justify-items: center;
   padding: var(--space-3);
-  border: 1px dashed var(--color-border-strong);
-  text-align: center;
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-surface-sunken, #efe8de);
+}
+
+.sheet[data-size^='receipt'] {
+  grid-template-columns: minmax(0, 20rem);
+  justify-content: center;
+}
+
+.sheet-ticket {
   break-inside: avoid;
-}
-
-.ticket p {
-  margin: 0;
-}
-
-.brand {
-  font-size: var(--font-size-100);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.film {
-  font-weight: var(--font-weight-bold);
-}
-
-.when,
-.small {
-  font-size: var(--font-size-100);
-}
-
-.chair-box {
-  display: grid;
-  justify-items: center;
-  margin-block: var(--space-1);
-}
-
-.chair-word,
-.zone {
-  font-size: var(--font-size-100);
-  text-transform: uppercase;
-}
-
-.chair {
-  font-size: var(--font-size-700);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-}
-
-.qr {
-  inline-size: 7.5rem;
-  block-size: 7.5rem;
-}
-
-.code {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.2em;
 }
 
 @media print {
@@ -228,11 +181,19 @@
   }
 
   .sheet {
-    grid-template-columns: repeat(3, 1fr);
-    border: 0;
+    gap: 4mm;
+    padding: 0;
+    background: none;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: center;
   }
 
-  .ticket {
-    border-color: var(--color-neutral-950);
+  // A roll prints one ticket, then the printer cuts.
+  .sheet[data-size^='receipt'] {
+    grid-template-columns: max-content;
+  }
+
+  .sheet[data-size^='receipt'] .sheet-ticket {
+    break-after: page;
   }
 }

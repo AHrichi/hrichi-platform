@@ -34,7 +34,8 @@
 }
 
 .card[data-status='declined'],
-.card[data-status='cancelled'] {
+.card[data-status='cancelled'],
+.card[data-status='expired'] {
   border-inline-start-color: var(--color-danger-default);
   opacity: 0.85;
 }
@@ -89,7 +90,8 @@
 }
 
 .status[data-status='declined'],
-.status[data-status='cancelled'] {
+.status[data-status='cancelled'],
+.status[data-status='expired'] {
   background: var(--color-danger-subtle);
 }
 
@@ -156,4 +158,16 @@ blockquote {
 .count {
   margin: 0;
   font-weight: var(--font-weight-semibold);
+}
+
+// A booking's payment, when its night gives a time to pay.
+.pay {
+  margin: 0;
+  font-weight: 600;
+}
+.pay[data-pay='paid'] {
+  color: var(--color-green-800, #1e6b3a);
+}
+.pay[data-pay='due'] {
+  color: var(--color-sunset-800, #8a3a10);
 }

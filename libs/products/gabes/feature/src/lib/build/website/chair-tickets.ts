@@ -21,26 +21,24 @@ import {
   formatDinars,
   freeChairs,
   pathOf,
-  qrPath,
   rowLetter,
   type SeatingPlan,
   type SeatRef,
   seatsOf,
   splitRow,
   text,
+  type TicketDesign,
+  type TicketFace,
 } from '@ah/products/gabes/domain/site';
+import { GsTicket } from '@ah/products/gabes/site-ui';
 import { AhButton } from '@ah/ui';
 import { SITE_ADMIN } from './site-admin.token';
 import { WebsiteI18n } from './website-i18n';
 
-/** One ticket on the printed sheet. */
+/** One ticket on the printed sheet, drawn from the owner's design. */
 interface SheetTicket {
   readonly code: string;
-  readonly chair: string;
-  readonly zone: string;
-  readonly people: number;
-  readonly price: string;
-  readonly qr: { readonly size: number; readonly d: string };
+  readonly face: TicketFace;
 }
 
 interface ChairRow {
@@ -58,7 +56,7 @@ interface ChairRow {
  */
 @Component({
   selector: 'ga-chair-tickets',
-  imports: [AhButton],
+  imports: [AhButton, GsTicket],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chair-tickets.html',
   styleUrls: ['./chair-tickets.scss'],
@@ -76,6 +74,12 @@ export class ChairTickets {
   private readonly injector = inject(Injector);
 
   protected readonly plan = signal<SeatingPlan | null>(null);
+  /** The owner's ticket design, as the Website page has it now. */
+  protected readonly design = signal<TicketDesign>(
+    DEFAULT_SITE_CONTENT.tickets.design,
+  );
+  private brand = DEFAULT_SITE_CONTENT.brandName;
+  private logoUrl = '';
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
   protected readonly sheet = signal<readonly SheetTicket[]>([]);
   protected readonly skipped = signal<readonly string[]>([]);
@@ -240,17 +244,35 @@ export class ChairTickets {
   ): void {
     const plan = this.plan() ?? DEFAULT_SITE_CONTENT.cinema;
     const lang = this.copy.lang();
+    const c = this.copy.t().chairs;
+    const night = this.night();
     this.sheet.set(
       tickets.map((t) => {
         const seat = findSeat(plan, t.seat);
         return {
           code: t.code,
-          chair: chairLabel(plan, t.seat),
-          zone: seat ? text(seat.zone.name, lang) : '',
-          people: seat?.zone.seatsPer ?? 1,
-          price:
-            t.totalMillimes === null ? '' : formatDinars(t.totalMillimes, lang),
-          qr: qrPath(absolute(pathOf(lang, 'ticket', t.code))),
+          face: {
+            lang,
+            brand: this.brand,
+            logoUrl: this.logoUrl,
+            film: night.title,
+            when: this.copy.when(night.startsAt),
+            seatLabel: c.chair,
+            seat: chairLabel(plan, t.seat),
+            zone: seat ? text(seat.zone.name, lang) : '',
+            people: c.admits(String(seat?.zone.seatsPer ?? 1)),
+            price:
+              t.totalMillimes === null
+                ? ''
+                : formatDinars(t.totalMillimes, lang),
+            name: '',
+            pay: '',
+            codeLabel: this.copy.t().requests.code,
+            code: t.code,
+            qrText: absolute(pathOf(lang, 'ticket', t.code)),
+            scan: c.scan,
+            stamp: '',
+          },
         };
       }),
     );
@@ -260,6 +282,16 @@ export class ChairTickets {
   }
 
   private async loadPlan(): Promise<void> {
+    // The design being edited on the Website page: what the team sees there
+    // is what prints, published or not yet.
+    void this.remote
+      .edition()
+      .then((e) => {
+        this.design.set(e.draft.tickets.design);
+        this.brand = e.draft.brandName;
+        this.logoUrl = e.draft.logoUrl;
+      })
+      .catch(() => undefined);
     try {
       this.plan.set(await this.remote.nightPlan(this.night()));
     } catch (error) {

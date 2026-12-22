@@ -49,6 +49,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0041](0041-gabes-public-site.md)                 | Gabes Adventure: a public website (prerendered, SEO, seasons, cinema seat booking) run by the owner from the team app           |
 | [0042](0042-gabes-site-design-engine.md)          | Gabes Adventure: a design engine for the public website (named looks, ready-made and own sections, drag-and-drop builder)       |
 | [0043](0043-gabes-open-day-countdowns-bundles.md) | Gabes Adventure: an open day with sign-up, countdowns for new things, and bundles with a price and an end on the public website |
+| [0044](0044-gabes-ticket-payment-and-design.md)   | Gabes Adventure: a time to pay for website movie bookings, and one owner-designed ticket for print and screen                   |
 
 ## Proposed (written when the area is built)
 

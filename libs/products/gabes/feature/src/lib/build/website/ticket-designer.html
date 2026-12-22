@@ -1,0 +1,268 @@
+@let x = copy.tk();
+<div class="designer">
+  <div class="controls">
+    <header class="intro">
+      <h2>{{ x.title }}</h2>
+      <p class="muted">{{ x.lead }}</p>
+    </header>
+
+    <section class="card pad" aria-labelledby="tk-presets">
+      <h3 id="tk-presets">{{ x.presets }}</h3>
+      <p class="muted small">{{ x.presetsHint }}</p>
+      <div class="presets">
+        @for (p of presetDesigns(); track p.id) {
+          <button
+            type="button"
+            class="preset"
+            [attr.data-preset]="p.id"
+            (click)="applyPreset(p.id)"
+          >
+            <span class="thumb" aria-hidden="true">
+              <gs-ticket [design]="p.design" [face]="smallFace()" />
+            </span>
+            <span class="name">{{ x.presetNames[p.id] }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="card pad grid2" aria-labelledby="tk-paper">
+      <h3 id="tk-paper" class="span">{{ x.paperTitle }}</h3>
+      <ah-select
+        [label]="x.size"
+        [options]="sizeOptions()"
+        [value]="design().size"
+        (valueChange)="$event && set('size', $event)"
+      />
+      <ah-select
+        [label]="x.font"
+        [options]="fontOptions()"
+        [value]="design().font"
+        (valueChange)="$event && set('font', $event)"
+      />
+      @if (receipt()) {
+        <p class="note span" role="note">{{ x.receiptNote }}</p>
+      } @else {
+        <div class="span">
+          <ah-segmented-control
+            [label]="x.layout"
+            [options]="layoutOptions()"
+            [value]="design().layout"
+            (valueChange)="set('layout', $event)"
+          />
+        </div>
+      }
+      <ah-select
+        [label]="x.border"
+        [options]="borderOptions()"
+        [value]="design().border"
+        (valueChange)="$event && set('border', $event)"
+      />
+      <ah-segmented-control
+        [label]="x.corners"
+        [options]="cornerOptions()"
+        [value]="design().corners"
+        (valueChange)="set('corners', $event)"
+      />
+    </section>
+
+    @if (!receipt()) {
+      <section class="card pad" aria-labelledby="tk-colors">
+        <h3 id="tk-colors">{{ x.colorsTitle }}</h3>
+        <div class="colors">
+          @for (k of colorKeys; track k) {
+            @let c = contrasts()[k];
+            <label class="color" [attr.data-color]="k">
+              <span class="label">{{ x[k] }}</span>
+              <span class="pick">
+                <input
+                  type="color"
+                  [value]="design()[k]"
+                  (input)="setColor(k, $event)"
+                  [attr.aria-label]="x[k]"
+                />
+                <input
+                  class="hex"
+                  dir="ltr"
+                  maxlength="7"
+                  spellcheck="false"
+                  [value]="design()[k]"
+                  (change)="setColor(k, $event)"
+                  [attr.aria-label]="x[k] + ' (#rrggbb)'"
+                />
+              </span>
+              @if (c) {
+                <span class="contrast" [class.bad]="!c.ok" role="status">
+                  {{ c.ok ? '✓' : '⚠' }} {{ x.contrast(c.ratio) }}
+                </span>
+              }
+            </label>
+          }
+        </div>
+      </section>
+
+      <section class="card pad" aria-labelledby="tk-image">
+        <h3 id="tk-image">{{ x.imageTitle }}</h3>
+        <p class="muted small">{{ x.imageHint }}</p>
+        <ga-image-field
+          [label]="x.imageTitle"
+          [image]="
+            design().image
+              ? { url: design().image!.url, alt: { fr: '', ar: '', en: '' } }
+              : null
+          "
+          [withAlt]="false"
+          (changed)="setImage($event)"
+        />
+        @if (design().image; as img) {
+          <div class="grid2">
+            <ah-segmented-control
+              [label]="x.placement"
+              [options]="placementOptions()"
+              [value]="img.placement"
+              (valueChange)="setPlacement($event)"
+            />
+            @if (img.placement === 'background') {
+              <label class="field">
+                <span class="label"
+                  >{{ x.strength }} · {{ img.strength }} %</span
+                >
+                <input
+                  type="range"
+                  min="10"
+                  max="60"
+                  step="5"
+                  [value]="img.strength"
+                  (input)="setStrength($event)"
+                />
+              </label>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <section class="card pad" aria-labelledby="tk-blocks">
+      <h3 id="tk-blocks">{{ x.blocksTitle }}</h3>
+      <p class="muted small">{{ x.blocksHint }}</p>
+      <ah-reorder-list
+        [items]="design().blocks"
+        (itemsChange)="setBlocks($event)"
+        [label]="x.blocksTitle"
+        [itemLabel]="blockName"
+        [dragLabel]="x.drag"
+      >
+        <ng-template let-b>
+          <div
+            class="block"
+            [class.off]="!b.visible"
+            [attr.data-field]="b.field"
+          >
+            <label class="show">
+              <input
+                type="checkbox"
+                [checked]="b.visible"
+                (change)="
+                  editBlock(b.field, { visible: $any($event.target).checked })
+                "
+                [attr.aria-label]="x.show(blockName(b))"
+              />
+              <span>{{ blockName(b) }}</span>
+            </label>
+            @if (b.visible) {
+              <div class="block-opts">
+                <ah-segmented-control
+                  [label]="x.blockSize"
+                  [options]="blockSizeOptions()"
+                  [value]="b.size"
+                  (valueChange)="setBlockSize(b.field, $event)"
+                />
+                <ah-segmented-control
+                  [label]="x.align"
+                  [options]="alignOptions()"
+                  [value]="b.align"
+                  (valueChange)="setBlockAlign(b.field, $event)"
+                />
+                @if (b.field !== 'qr' && b.field !== 'logo') {
+                  <label class="accent-toggle">
+                    <input
+                      type="checkbox"
+                      [checked]="b.accent"
+                      (change)="
+                        editBlock(b.field, {
+                          accent: $any($event.target).checked,
+                        })
+                      "
+                    />
+                    <span>{{ x.accentBlock }}</span>
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        </ng-template>
+      </ah-reorder-list>
+    </section>
+
+    <section class="card pad" aria-labelledby="tk-lines">
+      <h3 id="tk-lines">{{ x.linesTitle }}</h3>
+      @for (l of design().lines; track $index) {
+        <ga-loc-field
+          [label]="x.line($index + 1 + '')"
+          [value]="l"
+          [required]="false"
+          [max]="120"
+          (changed)="setLine($index, $event)"
+        />
+      }
+    </section>
+
+    <section class="card pad" aria-labelledby="tk-pay">
+      <h3 id="tk-pay">{{ x.payTitle }}</h3>
+      <ga-loc-field
+        [label]="x.payNote"
+        [hint]="x.payNoteHint"
+        [value]="local().payNote"
+        [multiline]="true"
+        [rows]="3"
+        [required]="false"
+        [max]="400"
+        (changed)="setPayNote($event)"
+      />
+    </section>
+  </div>
+
+  <aside class="preview" [attr.aria-label]="x.preview">
+    <div class="preview-head">
+      <h3>{{ x.preview }}</h3>
+      <p class="muted small">{{ x.previewHint }}</p>
+      <ah-segmented-control
+        [label]="x.previewLang"
+        [options]="langOptions()"
+        [value]="previewLang()"
+        (valueChange)="previewLang.set($event)"
+      />
+      <label class="accent-toggle">
+        <input
+          type="checkbox"
+          [checked]="previewUnpaid()"
+          (change)="previewUnpaid.set($any($event.target).checked)"
+        />
+        <span>{{ x.previewPay }}</span>
+      </label>
+    </div>
+    <div class="stage" [attr.data-size]="design().size">
+      <gs-ticket class="the-ticket" [design]="design()" [face]="face()" />
+    </div>
+    @if (problems().length) {
+      <ul class="problems" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ x.problems[p] }}</li>
+        }
+      </ul>
+    }
+    <button ahButton="secondary" type="button" (click)="printTest()">
+      {{ x.testPrint }}
+    </button>
+  </aside>
+</div>

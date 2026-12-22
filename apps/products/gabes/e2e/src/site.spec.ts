@@ -149,18 +149,26 @@ test.describe('a couple books the open-air cinema', () => {
     await page.getByLabel('Votre nom').fill('Sana');
     await page.getByLabel('Téléphone (WhatsApp)').fill(PHONE);
     await page.getByRole('checkbox').check();
+    // This night gives six hours to pay: the visitor is told before booking.
+    await expect(page.locator('.pay-within')).toContainText('6 h pour payer');
     await page.getByRole('button', { name: 'Obtenir mon billet' }).click();
 
-    const code = page.locator('.code strong');
+    // The ticket is drawn from the owner's design, with when to pay by.
+    const code = page.locator('gs-ticket [data-field="code"] .val');
     await expect(code).toHaveText(/^[A-Z0-9]{8}$/);
     const ticket = (await code.textContent())?.trim() ?? '';
     await expectNoSideScroll(page);
 
     await page.getByRole('link', { name: 'Votre billet' }).click();
     await expect(page).toHaveURL(new RegExp(`/fr/billet\\?code=${ticket}`));
-    await expect(page.locator('.code strong')).toHaveText(ticket);
-    // A valid ticket shows no warning: only a cancelled or used one does.
-    await expect(page.locator('p.status')).toHaveCount(0);
+    await expect(code).toHaveText(ticket);
+    await expect(page.locator('gs-ticket [data-field="qr"] svg')).toBeVisible();
+    await expect(page.locator('.pay .pay-by')).toContainText('À payer avant');
+    await expect(page.locator('gs-ticket [data-field="pay"]')).toContainText(
+      'À payer avant',
+    );
+    // A valid ticket shows no stamp: only a cancelled, used or expired one.
+    await expect(page.locator('gs-ticket .stamp')).toHaveCount(0);
 
     // The ticket's code typed on the check page opens the ticket.
     await page.goto(`${SITE}/fr/suivi`);

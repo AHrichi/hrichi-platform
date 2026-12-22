@@ -245,9 +245,12 @@ export interface PublicScreening {
   readonly capacityLeft: number;
   /** Booking online is open (published, licensed, not cancelled, ahead). */
   readonly bookable: boolean;
+  /** Hours a website booking has to pay; null: pay at the gate, no limit. */
+  readonly payWithinHours: number | null;
 }
 
-export type BookingStatus = 'booked' | 'cancelled' | 'used';
+/** `expired`: not paid in the night's time to pay; its chairs went back. */
+export type BookingStatus = 'booked' | 'cancelled' | 'used' | 'expired';
 
 /** What the ticket page shows. */
 export interface CinemaTicket {
@@ -259,4 +262,7 @@ export interface CinemaTicket {
   readonly totalMillimes: number | null;
   readonly name: string;
   readonly status: BookingStatus;
+  /** When it must be paid by; null: no limit. */
+  readonly payBy: string | null;
+  readonly paid: boolean;
 }

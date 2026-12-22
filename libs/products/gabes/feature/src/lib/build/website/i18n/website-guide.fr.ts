@@ -103,6 +103,8 @@ export const GUIDE_FR: WebsiteGuideCopy = {
         'Les soirées viennent de la page Soirées cinéma. Mettez une soirée sur le site pour ouvrir sa réservation.',
         'Ajoutez une bande-annonce : un lien YouTube, ou une courte vidéo que vous envoyez.',
         'Imprimez des billets par chaise pour ceux qui paient à l’entrée : chacun a son code QR, et l’impression réserve la chaise.',
+        'Donnez à une soirée un délai pour payer (par exemple 6 h) : les réservations du site non payées à temps sont remises en vente. Marquez chaque réservation payée dans Demandes et billets.',
+        'Dans Billets, dessinez le billet une fois : format, couleurs, image et ce qu’il montre. Les billets de chaise imprimés et ceux des visiteurs l’utilisent.',
       ],
     },
     after: {

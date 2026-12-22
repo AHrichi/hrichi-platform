@@ -1355,6 +1355,16 @@
         </div>
       }
 
+      <!-- ========================================= the ticket design -->
+      @case ('tickets') {
+        <ga-ticket-designer
+          [tickets]="c.tickets"
+          [brand]="c.brandName"
+          [logoUrl]="c.logoUrl"
+          (changed)="setTickets($event)"
+        />
+      }
+
       <!-- ================================================ cinema -->
       @case ('cinema') {
         @let z = t.cinema;
@@ -1672,6 +1682,17 @@
                 [videoUrl]="e.trailerVideoUrl"
                 (changed)="editNight(show.id, $event)"
               />
+              <div class="pay-within">
+                <ah-select
+                  [label]="n.payWithin"
+                  [options]="payOptions()"
+                  [value]="
+                    e.payWithinHours === null ? '' : e.payWithinHours + ''
+                  "
+                  (valueChange)="setPayWithin(show.id, $event)"
+                />
+                <p class="muted small">{{ n.payWithinHint }}</p>
+              </div>
               <button
                 ahButton="secondary"
                 type="button"

@@ -181,11 +181,109 @@ test.describe('movie nights reach the website', () => {
   });
 });
 
+test.describe('the movie ticket and its payment', () => {
+  test.beforeEach(async ({ page }) => {
+    // Printing opens the browser's dialog: here it only has to be asked.
+    await page.addInitScript(() => {
+      window.print = () => {
+        (window as unknown as { printed: number }).printed =
+          ((window as unknown as { printed?: number }).printed ?? 0) + 1;
+      };
+    });
+  });
+
+  test('the owner designs the ticket, and the chair tickets print with it', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/website`);
+    await page.getByRole('tab', { name: 'Billets', exact: true }).click();
+    const preview = page.locator('.the-ticket .ticket');
+    await expect(preview).toHaveAttribute('data-size', 'a6');
+    await expectNoSideScroll(page);
+
+    await page.locator('.preset[data-preset="night"]').click();
+    await expect(preview).toHaveAttribute('data-font', 'display');
+    // Text the same colour as the paper can't be read: it is said, and
+    // the site won't publish it.
+    const ink = page.locator('.color[data-color="ink"] input.hex');
+    await ink.fill('#141a33');
+    await ink.press('Enter');
+    await expect(page.locator('.problems')).toContainText('se lit mal');
+    await ink.fill('#f7efe0');
+    await ink.press('Enter');
+    await expect(page.locator('.problems')).toHaveCount(0);
+
+    // The film's block off: the preview drops it.
+    await page.locator('.block[data-field="film"] .show input').uncheck();
+    await expect(preview.locator('[data-field="film"]')).toHaveCount(0);
+    await page.locator('.block[data-field="film"] .show input').check();
+    // Saved as a draft: the park's printer uses it before it is published.
+    await page
+      .getByRole('button', { name: 'Enregistrer le brouillon' })
+      .click();
+    await expect(page.getByText('Brouillon enregistré.')).toBeVisible();
+
+    // The chair tickets printed at the park use the same design.
+    await openPage(page, '/requests');
+    await page.getByRole('tab', { name: 'Billets cinéma' }).click();
+    await page
+      .getByRole('button', { name: 'Imprimer les billets par chaise' })
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Rangée A' }).click();
+    await page.getByRole('button', { name: /^Imprimer \d+ billets$/ }).click();
+    const sheet = page.locator('.sheet gs-ticket .ticket');
+    await expect(sheet.first()).toBeVisible();
+    await expect(sheet.first()).toHaveAttribute('data-font', 'display');
+    await expect(sheet.first().locator('[data-field="qr"] svg')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { printed?: number }).printed ?? 0,
+        ),
+      )
+      .toBeGreaterThan(0);
+  });
+
+  test('a night gives six hours to pay, and the team marks a booking paid', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/screenings`);
+    await planNight(page, 'E2E Délai', 3, true);
+    await openPage(page, '/website');
+    await page.getByRole('tab', { name: 'Cinéma' }).click();
+    const night = page.getByRole('region', { name: 'E2E Délai' });
+    await night.getByRole('combobox', { name: 'Délai pour payer' }).click();
+    await page.getByRole('option', { name: '6 h' }).click();
+    await night
+      .getByRole('button', { name: 'Enregistrer cette soirée' })
+      .click();
+    await expect(page.getByText('Soirée enregistrée')).toBeVisible();
+
+    await openPage(page, '/requests');
+    await page.getByRole('tab', { name: 'Billets cinéma' }).click();
+    const booking = page
+      .locator('li.ticket')
+      .filter({ hasText: 'Famille Ben Salah' });
+    await expect(booking.locator('.pay')).toContainText('À payer avant');
+    await expect(
+      booking.getByRole('link', { name: 'Rappeler sur WhatsApp' }),
+    ).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    await booking.getByRole('button', { name: 'Marquer payé' }).click();
+    await expect(booking.locator('.pay')).toContainText('Payé');
+    await expect(
+      booking.getByRole('button', { name: 'Pas payé' }),
+    ).toBeVisible();
+    await expectNoSideScroll(page);
+  });
+});
+
 test.describe('the team app on every screen', () => {
   for (const path of [
     '/today',
     '/screenings',
     '/website',
+    '/website?tab=tickets',
     '/requests',
     '/team',
   ]) {

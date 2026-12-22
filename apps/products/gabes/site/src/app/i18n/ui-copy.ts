@@ -1,4 +1,5 @@
 import type {
+  BookingStatus,
   DaySlot,
   Lang,
   OpenDaySignupProblem,
@@ -100,6 +101,8 @@ export interface UiCopy {
     readonly phoneHint: string;
     readonly consent: string;
     readonly getTicket: string;
+    /** The night gives a time to pay. */
+    readonly payWithin: (hours: number) => string;
     readonly booking: string;
     readonly zoneKinds: Readonly<Record<ZoneKind, string>>;
     readonly problems: Readonly<Record<SelectionProblem, string>>;
@@ -121,7 +124,12 @@ export interface UiCopy {
     readonly notFound: string;
     readonly lookup: string;
     readonly lookupButton: string;
-    readonly status: Readonly<Record<'booked' | 'cancelled' | 'used', string>>;
+    readonly status: Readonly<Record<BookingStatus, string>>;
+    /** "Pay by 18:00". */
+    readonly payBy: (when: string) => string;
+    readonly paid: string;
+    readonly expiredHelp: string;
+    readonly payHow: string;
   };
   readonly book: {
     readonly who: string;
@@ -322,6 +330,8 @@ const FR: UiCopy = {
     consent:
       'J’accepte que Gabès Adventure garde mon nom et mon numéro pour cette réservation.',
     getTicket: 'Obtenir mon billet',
+    payWithin: (h) =>
+      `Vous aurez ${h} h pour payer (à l’accueil ou par virement). Sans paiement, les places sont remises en vente.`,
     booking: 'Réservation…',
     zoneKinds: {
       beanbag: 'Pouf',
@@ -351,7 +361,17 @@ const FR: UiCopy = {
     notFound: 'Aucun billet ne porte ce code.',
     lookup: 'Retrouver un billet',
     lookupButton: 'Afficher',
-    status: { booked: 'Valable', cancelled: 'Annulé', used: 'Déjà utilisé' },
+    status: {
+      booked: 'Valable',
+      cancelled: 'Annulé',
+      used: 'Déjà utilisé',
+      expired: 'Expiré',
+    },
+    payBy: (when) => `À payer avant ${when}`,
+    paid: 'Payé',
+    expiredHelp:
+      'Le délai pour payer est passé : ces places sont de nouveau en vente. Vous pouvez réserver à nouveau.',
+    payHow: 'Comment payer',
   },
   book: {
     who: 'Vous venez…',
@@ -605,6 +625,8 @@ const EN: UiCopy = {
     consent:
       'I agree that Gabès Adventure keeps my name and number for this booking.',
     getTicket: 'Get my ticket',
+    payWithin: (h) =>
+      `You’ll have ${h} h to pay (at the front desk or by transfer). Unpaid seats go back on sale.`,
     booking: 'Booking…',
     zoneKinds: {
       beanbag: 'Bean bag',
@@ -633,7 +655,17 @@ const EN: UiCopy = {
     notFound: 'No ticket has this code.',
     lookup: 'Find a ticket',
     lookupButton: 'Show',
-    status: { booked: 'Valid', cancelled: 'Cancelled', used: 'Already used' },
+    status: {
+      booked: 'Valid',
+      cancelled: 'Cancelled',
+      used: 'Already used',
+      expired: 'Expired',
+    },
+    payBy: (when) => `Pay by ${when}`,
+    paid: 'Paid',
+    expiredHelp:
+      'The time to pay has passed: these seats are on sale again. You can book again.',
+    payHow: 'How to pay',
   },
   book: {
     who: 'You’re coming…',
@@ -884,6 +916,8 @@ const AR: UiCopy = {
     phoneHint: 'لنعلمك إذا تغيّر العرض.',
     consent: 'أوافق على أن تحتفظ Gabès Adventure باسمي ورقمي لهذا الحجز.',
     getTicket: 'احصل على تذكرتي',
+    payWithin: (h) =>
+      `لديك ${h} ساعة للدفع (في الاستقبال أو بالتحويل). المقاعد غير المدفوعة تُعرض للبيع من جديد.`,
     booking: 'جارٍ الحجز…',
     zoneKinds: {
       beanbag: 'بوف',
@@ -912,7 +946,17 @@ const AR: UiCopy = {
     notFound: 'لا توجد تذكرة بهذا الرمز.',
     lookup: 'ابحث عن تذكرة',
     lookupButton: 'اعرض',
-    status: { booked: 'صالحة', cancelled: 'ملغاة', used: 'مستعملة' },
+    status: {
+      booked: 'صالحة',
+      cancelled: 'ملغاة',
+      used: 'مستعملة',
+      expired: 'منتهية',
+    },
+    payBy: (when) => `ادفع قبل ${when}`,
+    paid: 'مدفوعة',
+    expiredHelp:
+      'انتهت مهلة الدفع: هذه المقاعد معروضة للبيع من جديد. يمكنك الحجز مرة أخرى.',
+    payHow: 'طريقة الدفع',
   },
   book: {
     who: 'ستأتون…',

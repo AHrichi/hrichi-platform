@@ -372,6 +372,9 @@
               ui().book.problems['no-consent']
             }}</small>
           }
+          @if (screening()?.payWithinHours; as h) {
+            <p class="pay-within" role="note">{{ ui().cinema.payWithin(h) }}</p>
+          }
           @if (error(); as e) {
             <p class="error-text" role="alert">{{ ui().errors[e] }}</p>
           }
@@ -398,6 +401,7 @@
           [name]="name().trim()"
           [code]="b.code"
           [url]="ticketUrl()"
+          [payBy]="b.payBy"
         />
         <p class="save">{{ ui().ticket.saveHint }}</p>
         <div class="done-cta no-print">

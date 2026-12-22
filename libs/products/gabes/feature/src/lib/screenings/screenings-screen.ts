@@ -261,6 +261,7 @@ export class ScreeningsScreen {
           synopsis: before?.synopsis ?? null,
           trailerYoutube: before?.trailerYoutube ?? null,
           trailerVideoUrl: before?.trailerVideoUrl ?? null,
+          payWithinHours: before?.payWithinHours ?? null,
         });
       }
       this.draft.set(null);

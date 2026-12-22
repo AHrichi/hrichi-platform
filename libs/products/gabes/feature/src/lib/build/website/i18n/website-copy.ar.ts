@@ -16,6 +16,7 @@ export const WEBSITE_AR: WebsiteCopy = {
     contact: 'الاتصال والبحث',
     cinema: 'السينما',
     guide: 'الدليل',
+    tickets: 'التذاكر',
   },
   status: {
     never: 'لم يُنشر شيء بعد: يعرض الموقع نصوصه الأولى.',
@@ -45,6 +46,7 @@ export const WEBSITE_AR: WebsiteCopy = {
     'bad-cinema': 'في مخطط المقاعد مشكلة',
     'bad-link': 'رابط الزر يجب أن يبدأ بـ https://',
     'bad-date': 'تاريخ أو وقت غير صالح',
+    'bad-ticket': 'في تصميم التذكرة مشكلة (انظر تبويب التذاكر)',
   },
   zoneProblems: {
     'missing-name': 'تحتاج كل منطقة إلى اسم باللغات الثلاث.',
@@ -399,6 +401,11 @@ export const WEBSITE_AR: WebsiteCopy = {
       `تخزين الملفات: ${used} مستعملة من ${limit} المجانية (${percent}٪).`,
     storageHigh:
       'التخزين يكاد يمتلئ: احذف إعلانًا قديمًا أو استعمل رابط يوتيوب.',
+    payWithin: 'مهلة الدفع',
+    payWithinHint:
+      'يجب دفع حجوزات الموقع (في الاستقبال أو بالتحويل) خلال هذه المهلة، وإلا تُعرض مقاعدها للبيع من جديد. لا تتجاوز أبدًا بداية الفيلم.',
+    payNone: 'بلا مهلة: الدفع عند الدخول',
+    payHours: (h) => `${h} ساعة`,
   },
   chairs: {
     open: 'اطبع تذاكر الكراسي',
@@ -497,7 +504,12 @@ export const WEBSITE_AR: WebsiteCopy = {
       declined: 'مرفوض',
       done: 'منجَز',
     },
-    bookingStatuses: { booked: 'صالحة', cancelled: 'ملغاة', used: 'مستعملة' },
+    bookingStatuses: {
+      booked: 'صالحة',
+      cancelled: 'ملغاة',
+      used: 'مستعملة',
+      expired: 'منتهية',
+    },
     note: 'رسالتهم',
     staffNote: 'ملاحظة الفريق',
     whatsapp: 'الردّ على واتساب',
@@ -523,6 +535,13 @@ export const WEBSITE_AR: WebsiteCopy = {
     noSignups: 'لا تسجيل بعد.',
     replyOpenDay: (name, day, ref) =>
       `مرحبًا ${name}، معك مغامرة قابس: أنت مسجَّل في يوم الأبواب المفتوحة يوم ${day}. رقمك المرجعي: ${ref}. نراك قريبًا!`,
+    payBy: (when) => `الدفع قبل ${when}`,
+    paid: 'مدفوعة',
+    markPaid: 'تأكيد الدفع',
+    unmarkPaid: 'غير مدفوعة',
+    remindPay: 'تذكير على واتساب',
+    replyPay: (name, code, when) =>
+      `مرحبًا ${name}، معك مغامرة قابس. مقاعدك في السينما (التذكرة ${code}) محجوزة حتى ${when}: يرجى الدفع في الاستقبال أو بالتحويل قبل ذلك، وإلا تُعرض للبيع من جديد. شكرًا!`,
   },
   errors: {
     offline: 'لا اتصال. أعد المحاولة حين تتوفّر الشبكة.',

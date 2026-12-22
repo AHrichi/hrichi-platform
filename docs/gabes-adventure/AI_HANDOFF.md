@@ -1,8 +1,15 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-21)
+## 0. Where things stand (2026-12-24)
 
-**Branch `fix/gabes-site-phone-menu`** (PR #123): the website's phone menu showed only « Accueil », then the page.
+**Branch `feat/gabes-ticket-hold-and-design`** (ADR-0044): a time to pay for website movie bookings, and the owner's ticket design. **Migration `20261224120000_ticket_payment.sql` must be pushed to hosted before the merge deploys** (the team app selects `pay_by`, `paid_at`, `lang`, `pay_within_hours`). The owner chose "pay at the park or by transfer, staff marks paid" and "one design for printed and online tickets".
+
+- **Time to pay:** `screening.pay_within_hours` (Website → Cinéma, per night). `pay_by = least(now()+h, starts_at)`. A lapsed booking (`private.lapsed`) is treated as gone by `booked_people`, `taken_seats` and `get_ticket` (status `expired`). Its chairs are released lazily by `private.release_unpaid` inside `book_seats` and `print_chair_tickets`; there is no cron job (free plan). `set_booking_paid` (bookings.manage) refuses expired or lapsed bookings. Printed tickets are paid at print, and a used ticket is paid at the gate (trigger). The team's list has Mark paid, Not paid and a WhatsApp reminder (`replyPay`, in the visitor's `lang`).
+- **Ticket design:** `domain/site/ticket-design.ts`, content key `tickets` ({ payNote, design }), checked by `ticketProblems`: ink contrast ≥ 4.5, used accent ≥ 3, QR or code shown. Receipt rolls print black and white in one column. A shared `gs-ticket` in `site-ui` draws it for the website ticket (`TicketCard`), the chair-ticket sheet and the designer preview. The designer is `ticket-designer.*`, the Website tab "Tickets"; it keeps a `linkedSignal` of the settings so quick edits stack. Storybook: "Gabes Adventure/Movie ticket".
+- **Tests:** PGlite `public-site.spec.ts` "a time to pay" (6), domain `ticket-design.spec.ts`, data-access `holdsSeats` and mark-paid, feature designer and mark-paid specs, and e2e: the site's booking shows the 6 h note and "À payer avant"; the team designs the night preset, gets the contrast warning, and the chair sheet prints with the design; the team marks a booking paid.
+- **Also on 2026-12-22:** #122 and #123 merged. The main deploy of #122 failed only on the portfolio worker (Cloudflare API code 10013 on its assets upload, on Cloudflare's side). A `workflow_dispatch` with `deploy_all=true` redeployed every app (run 50977553991).
+
+**Branch `fix/gabes-site-phone-menu`** (PR #123, merged 2026-12-22): the website's phone menu showed only « Accueil », then the page.
 
 - **Cause:** the header's `backdrop-filter` makes it the containing block of the menu's `position: fixed`, so `inset: var(--header-h) 0 0` measured from the header and the menu was ~132 px tall. The frosted glass now sits on `.header::before` (z-index -1), so the menu fills the screen under the header again.
 - **Tests:** `site.spec.ts` "the phone menu": the open menu reaches the bottom of the screen, is opaque, its last link scrolls into view, in fr/ar/en; a link opens its page and closes the menu. Proven to fail before the fix (menu bottom at 132 px of 838). The language-picker test now taps the header's switch (`header .langs a[hreflang="en"]`): the footer's sits behind the open menu.

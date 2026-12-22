@@ -16,6 +16,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     contact: 'Contact et recherche',
     cinema: 'Cinéma',
     guide: 'Guide',
+    tickets: 'Billets',
   },
   status: {
     never: 'Rien de publié encore : le site montre ses textes de départ.',
@@ -45,6 +46,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     'bad-cinema': 'Le plan des places a un problème',
     'bad-link': 'Le lien d’un bouton doit commencer par https://',
     'bad-date': 'Une date ou une heure n’est pas valide',
+    'bad-ticket': 'Le modèle de billet a un problème (voir l’onglet Billets)',
   },
   zoneProblems: {
     'missing-name': 'Chaque zone a besoin d’un nom dans les trois langues.',
@@ -421,6 +423,11 @@ export const WEBSITE_FR: WebsiteCopy = {
       `Stockage des fichiers : ${used} utilisés sur les ${limit} gratuits (${percent} %).`,
     storageHigh:
       'Stockage presque plein : retirez une ancienne bande-annonce ou utilisez un lien YouTube.',
+    payWithin: 'Délai pour payer',
+    payWithinHint:
+      'Les réservations du site doivent être payées (à l’accueil ou par virement) dans ce délai, sinon leurs places sont remises en vente. Jamais après le début du film.',
+    payNone: 'Sans délai : payé à l’entrée',
+    payHours: (h) => `${h} h`,
   },
   chairs: {
     open: 'Imprimer les billets par chaise',
@@ -516,6 +523,7 @@ export const WEBSITE_FR: WebsiteCopy = {
       booked: 'Valable',
       cancelled: 'Annulé',
       used: 'Utilisé',
+      expired: 'Expiré',
     },
     note: 'Leur message',
     staffNote: 'Note de l’équipe',
@@ -543,6 +551,13 @@ export const WEBSITE_FR: WebsiteCopy = {
     noSignups: 'Aucune inscription pour l’instant.',
     replyOpenDay: (name, day, ref) =>
       `Bonjour ${name}, ici Gabès Adventure : vous êtes inscrit à notre journée portes ouvertes du ${day}. Votre référence : ${ref}. À bientôt !`,
+    payBy: (when) => `À payer avant ${when}`,
+    paid: 'Payé',
+    markPaid: 'Marquer payé',
+    unmarkPaid: 'Pas payé',
+    remindPay: 'Rappeler sur WhatsApp',
+    replyPay: (name, code, when) =>
+      `Bonjour ${name}, ici Gabès Adventure. Vos places de cinéma (billet ${code}) sont gardées jusqu’à ${when} : merci de payer à l’accueil ou par virement d’ici là, sinon elles seront remises en vente. Merci !`,
   },
   errors: {
     offline: 'Pas de connexion. Réessayez quand le téléphone a du réseau.',

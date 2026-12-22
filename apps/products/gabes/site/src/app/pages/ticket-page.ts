@@ -59,6 +59,8 @@ import { linkOf, myTickets, screeningWhen } from './page-kit';
           [code]="tk.code"
           [url]="url()"
           [status]="tk.status"
+          [payBy]="tk.payBy"
+          [paid]="tk.paid"
         />
         <p class="save">{{ ui().ticket.saveHint }}</p>
         <div class="cta no-print">

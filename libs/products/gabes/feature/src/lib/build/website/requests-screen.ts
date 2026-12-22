@@ -14,13 +14,15 @@ import {
   REQUEST_STATUSES,
   type RequestStatus,
   type ReservationRequest,
+  payByLabel,
   seatsLabel,
   signedPeople,
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
-import type {
-  SiteBooking,
-  SiteScreening,
+import {
+  holdsSeats,
+  type SiteBooking,
+  type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
 import { ChairTickets } from './chair-tickets';
@@ -278,6 +280,39 @@ export class RequestsScreen {
       await this.remote.setBookingStatus(b.id, status, note);
       this.bookings.update((all) =>
         all.map((x) => (x.id === b.id ? { ...x, status, staffNote: note } : x)),
+      );
+    });
+  }
+
+  /** What the booking is now: one past its time to pay reads "expired". */
+  protected statusOf(b: SiteBooking): BookingStatus {
+    return b.status === 'booked' && !holdsSeats(b) ? 'expired' : b.status;
+  }
+
+  /** Waiting to be paid: booked, with a time to pay, not paid yet. */
+  protected toPay(b: SiteBooking): boolean {
+    return this.statusOf(b) === 'booked' && !!b.payBy && !b.paidAt;
+  }
+
+  protected payByText(b: SiteBooking): string {
+    return b.payBy ? payByLabel(b.payBy, this.copy.lang()) : '';
+  }
+
+  /** A reminder to pay, on WhatsApp, in the visitor's language. */
+  protected remind(b: SiteBooking): string | null {
+    if (!b.phone || !b.payBy) return null;
+    const words = WEBSITE_COPY[b.lang].requests;
+    return whatsAppLink(
+      b.phone,
+      words.replyPay(b.name, b.code, payByLabel(b.payBy, b.lang)),
+    );
+  }
+
+  protected async setPaid(b: SiteBooking, paid: boolean): Promise<void> {
+    await this.run(async () => {
+      const paidAt = await this.remote.setBookingPaid(b.id, paid);
+      this.bookings.update((all) =>
+        all.map((x) => (x.id === b.id ? { ...x, paidAt } : x)),
       );
     });
   }
