@@ -339,6 +339,10 @@ export const TOUR_EN = {
       title: 'Movie nights',
       body: 'Plan each night: the film, when it starts, your capacity and the screening licence. Then put it on the website from the Website page, Cinema tab, to open its booking. On the night, count people in and out at the door.',
     },
+    'build-gate': {
+      title: 'Ticket gate',
+      body: 'Before the doors open, get tonight’s list on the phone: then it checks each ticket’s QR code with no signal. Paid, used, cancelled: it says so at once, and what to collect. Two phones that both let a ticket in are shown to the bookings team.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',

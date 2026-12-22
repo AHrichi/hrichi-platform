@@ -1,0 +1,26 @@
+// The ticket gate's nights and conflicts (ADR-0045).
+
+.when {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.state {
+  margin: 0;
+}
+
+.card h3 {
+  margin: 0;
+}
+
+.card .code {
+  letter-spacing: 0.08em;
+}
+
+.note {
+  margin-block-start: var(--space-2);
+}
+
+.card textarea {
+  min-block-size: 4rem;
+}

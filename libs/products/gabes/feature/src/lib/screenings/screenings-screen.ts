@@ -126,7 +126,12 @@ export class ScreeningsScreen {
             : day > today
               ? 'upcoming'
               : 'past',
-        inside: headcount(s.id, [...log.counts, ...pending]),
+        // Those counted in by hand, and those let in with a ticket.
+        inside: headcount(
+          s.id,
+          [...log.counts, ...pending],
+          s.ticketEntries ?? 0,
+        ),
         waiting: pending.length,
         refused: mine
           .filter((c) => c.status === 'rejected')

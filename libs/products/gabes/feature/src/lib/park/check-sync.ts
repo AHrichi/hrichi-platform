@@ -15,6 +15,8 @@ import {
   type OutboxRow,
   RideOutbox,
   type RideRow,
+  ScanOutbox,
+  type ScanRow,
   WindOutbox,
   type WindRow,
 } from '@ah/products/gabes/data-access';
@@ -23,11 +25,14 @@ import type {
   DoorCount,
   PhoneQueue,
   Ride,
+  TicketScan,
   WindReading,
 } from '@ah/products/gabes/domain';
+import { SITE_ADMIN } from '../build/website/site-admin.token';
 import { PARK_DATABASE, PARK_REMOTE } from './park-remote.token';
 
-export type QueuedKind = 'check' | 'wind' | 'incident' | 'door' | 'ride';
+export type QueuedKind =
+  'check' | 'wind' | 'incident' | 'door' | 'ride' | 'scan';
 
 /** One event on this phone, as the health page lists it. */
 export interface QueuedItem {
@@ -72,6 +77,7 @@ export class CheckSync {
   private readonly reports: IncidentOutbox;
   private readonly doors: DoorOutbox;
   private readonly rides: RideOutbox;
+  private readonly scans: ScanOutbox;
   private readonly sentListeners: (() => void)[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
@@ -86,6 +92,8 @@ export class CheckSync {
   readonly waitingDoors = signal<readonly DoorRow[]>([]);
   /** Ride taps not yet on the server. */
   readonly waitingRides = signal<readonly RideRow[]>([]);
+  /** Tickets let in at the gate, not yet on the server (ADR-0045). */
+  readonly waitingScans = signal<readonly ScanRow[]>([]);
 
   /** Every outbox's rows, with what kind of event each is. */
   readonly everything = computed<readonly QueuedItem[]>(() => [
@@ -94,6 +102,7 @@ export class CheckSync {
     ...this.waitingIncidents().map((r) => item('incident', r)),
     ...this.waitingDoors().map((r) => item('door', r)),
     ...this.waitingRides().map((r) => item('ride', r)),
+    ...this.waitingScans().map((r) => item('scan', r)),
   ]);
 
   /** For the health page: how much waits, since when, what was refused. */
@@ -118,6 +127,8 @@ export class CheckSync {
     this.reports = new IncidentOutbox(db, remote);
     this.doors = new DoorOutbox(db, remote);
     this.rides = new RideOutbox(db, remote);
+    const site = inject(SITE_ADMIN);
+    this.scans = new ScanOutbox(db, (scan) => site.recordTicketScan(scan));
     const onOnline = () => void this.flush();
     globalThis.addEventListener?.('online', onOnline);
     inject(DestroyRef).onDestroy(() => {
@@ -134,7 +145,8 @@ export class CheckSync {
       this.waitingWind().filter((r) => r.status === 'pending').length +
       this.waitingIncidents().filter((r) => r.status === 'pending').length +
       this.waitingDoors().filter((r) => r.status === 'pending').length +
-      this.waitingRides().filter((r) => r.status === 'pending').length
+      this.waitingRides().filter((r) => r.status === 'pending').length +
+      this.waitingScans().filter((r) => r.status === 'pending').length
     );
   }
 
@@ -178,6 +190,18 @@ export class CheckSync {
     void this.flush();
   }
 
+  /** A ticket let in at the gate: on the phone first, then sent. */
+  async saveScan(scan: TicketScan): Promise<void> {
+    await this.scans.save(scan);
+    await this.refresh();
+    void this.flush();
+  }
+
+  /** This phone's scans of a night, sent or not: the gate checks them. */
+  scansOf(screeningId: string): Promise<readonly ScanRow[]> {
+    return this.scans.ofNight(screeningId);
+  }
+
   /**
    * Never throws: an event that can't go now stays saved and waits for the
    * next try. Only a broken phone database (storage full or blocked) ends
@@ -186,16 +210,22 @@ export class CheckSync {
   async flush(): Promise<void> {
     if (this.destroyed) return;
     try {
-      const [checks, wind, reports, doors, rides] = await Promise.all([
+      const [checks, wind, reports, doors, rides, scans] = await Promise.all([
         this.checks.flush(),
         this.wind.flush(),
         this.reports.flush(),
         this.doors.flush(),
         this.rides.flush(),
+        this.scans.flush(),
       ]);
       await this.refresh();
       if (
-        checks.sent + wind.sent + reports.sent + doors.sent + rides.sent >
+        checks.sent +
+          wind.sent +
+          reports.sent +
+          doors.sent +
+          rides.sent +
+          scans.sent >
         0
       ) {
         for (const listener of this.sentListeners) listener();
@@ -217,18 +247,20 @@ export class CheckSync {
   }
 
   private async refresh(): Promise<void> {
-    const [checks, wind, reports, doors, rides] = await Promise.all([
+    const [checks, wind, reports, doors, rides, scans] = await Promise.all([
       this.checks.waiting(),
       this.wind.waiting(),
       this.reports.waiting(),
       this.doors.waiting(),
       this.rides.waiting(),
+      this.scans.waiting(),
     ]);
     this.waiting.set(checks);
     this.waitingWind.set(wind);
     this.waitingIncidents.set(reports);
     this.waitingDoors.set(doors);
     this.waitingRides.set(rides);
+    this.waitingScans.set(scans);
     if (this.pendingCount() > 0) this.startTimer();
     else this.stopTimer();
   }

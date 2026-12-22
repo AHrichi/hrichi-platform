@@ -948,3 +948,208 @@ describe('a time to pay for movie seats', () => {
     });
   });
 });
+
+describe('movie tickets scanned at the gate (ADR-0045)', () => {
+  const SCAN_1 = 'f9000000-0000-4000-8000-000000000001';
+  const SCAN_2 = 'f9000000-0000-4000-8000-000000000002';
+  const scan = (
+    id: string,
+    code: string,
+    options: { device?: string; at?: string; screening?: string } = {},
+  ) =>
+    [
+      `select public.record_ticket_scan($1, $2, $3, $4::timestamptz, $5, 0) as outcome`,
+      [
+        id,
+        code,
+        options.screening ?? SHOW,
+        options.at ?? new Date().toISOString(),
+        options.device ?? 'gate-phone-1',
+      ],
+    ] as const;
+  const outcome = async (s: Session, q: ReturnType<typeof scan>) =>
+    (await s.rows<{ outcome: string }>(...q))[0]!.outcome;
+
+  it('gives the gate the night’s tickets, without phone numbers, and only to the gate team', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const [row] = await s.rows<{ r: { code: string } }>(
+        ...book(['deck:A1', 'deck:A2']),
+      );
+      await s.as(OPERATOR);
+      const [night] = await s.rows<{
+        n: { title: string; tickets: Record<string, unknown>[] };
+      }>('select public.gate_night($1) as n', [SHOW]);
+      expect(night!.n.title).toBe('Film');
+      expect(night!.n.tickets).toEqual([
+        expect.objectContaining({
+          code: row!.r.code,
+          seats: ['deck:A1', 'deck:A2'],
+          people: 2,
+          name: 'Salma',
+          status: 'booked',
+          paid: false,
+          usedAt: null,
+        }),
+      ]);
+      expect(JSON.stringify(night!.n)).not.toContain('+216');
+      for (const who of [STRANGER, FORMER]) {
+        await s.as(who);
+        expect(await s.error('select public.gate_night($1)', [SHOW])).toContain(
+          'Not allowed',
+        );
+      }
+      await s.as(null);
+      expect(await s.error('select public.gate_night($1)', [SHOW])).toContain(
+        'permission denied',
+      );
+    });
+  });
+
+  it('lets a ticket in once: the first scan the server receives wins', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      const code = row!.r.code;
+      await s.as(OPERATOR);
+      expect(await outcome(s, scan(SCAN_1, code.toLowerCase()))).toBe(
+        'admitted',
+      );
+      // The same scan sent again, after a lost reply: stored once.
+      expect(await outcome(s, scan(SCAN_1, code))).toBe('admitted');
+      // Another phone let the same ticket in while it had no signal.
+      expect(
+        await outcome(s, scan(SCAN_2, code, { device: 'gate-phone-2' })),
+      ).toBe('duplicate');
+      const [night] = await s.rows<{
+        n: { tickets: { status: string; usedAt: string; paid: boolean }[] };
+      }>('select public.gate_night($1) as n', [SHOW]);
+      expect(night!.n.tickets[0]).toMatchObject({ status: 'used', paid: true });
+      expect(night!.n.tickets[0]!.usedAt).not.toBeNull();
+
+      expect(await s.error('select public.scan_conflicts()')).toContain(
+        'Not allowed',
+      );
+      await s.as(OWNER);
+      const [list] = await s.rows<{ c: Record<string, unknown>[] }>(
+        'select public.scan_conflicts() as c',
+      );
+      expect(list!.c).toEqual([
+        expect.objectContaining({
+          id: SCAN_2,
+          outcome: 'duplicate',
+          code,
+          title: 'Film',
+          scannedBy: 'Operator',
+          device: 'gate-phone-2',
+          firstBy: 'Operator',
+          firstDevice: 'gate-phone-1',
+        }),
+      ]);
+      await s.rows('select public.resolve_scan_conflict($1, $2)', [
+        SCAN_2,
+        'Same family, came back for a coat',
+      ]);
+      const [after] = await s.rows<{ c: unknown[] }>(
+        'select public.scan_conflicts() as c',
+      );
+      expect(after!.c).toEqual([]);
+      expect(
+        await s.error('select public.resolve_scan_conflict($1, null)', [
+          SCAN_2,
+        ]),
+      ).toContain('not-found');
+    });
+  });
+
+  it('keeps a scan of a cancelled ticket as a conflict, and refuses a wrong night or an old scan', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      const code = row!.r.code;
+      await s.as(OWNER);
+      await s.count(
+        `update public.cinema_booking set status = 'cancelled' where code = $1`,
+        [code],
+      );
+      await s.as(OPERATOR);
+      // The phone's list was older than the cancellation.
+      expect(await outcome(s, scan(SCAN_1, code))).toBe('refused');
+      expect(
+        await s.error(...scan(SCAN_2, code, { screening: DRAFT_SHOW })),
+      ).toContain('not-found');
+      const old = new Date(Date.now() - 3 * 86_400_000).toISOString();
+      expect(await s.error(...scan(SCAN_2, code, { at: old }))).toContain(
+        'scan-too-old',
+      );
+      await s.as(OWNER);
+      const [list] = await s.rows<{ c: { outcome: string; firstAt: null }[] }>(
+        'select public.scan_conflicts() as c',
+      );
+      expect(list!.c).toEqual([
+        expect.objectContaining({ outcome: 'refused', firstAt: null }),
+      ]);
+    });
+  });
+
+  it('takes the phone’s time, never later than the server’s', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      await s.as(OPERATOR);
+      const ahead = new Date(Date.now() + 3_600_000).toISOString();
+      await s.rows(...scan(SCAN_1, row!.r.code, { at: ahead }));
+      await db.exec('reset role');
+      const [used] = (
+        await db.query<{ late: boolean }>(
+          'select used_at > now() as late from public.cinema_booking where code = $1',
+          [row!.r.code],
+        )
+      ).rows;
+      expect(used!.late).toBe(false);
+    });
+  });
+});
+
+describe('the door counts people let in with a ticket (ADR-0045)', () => {
+  it('fills the night’s capacity with ticket entries, which nobody edits by hand', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      // Tonight, room for 3; a family of 2 has a ticket.
+      await db.query(
+        `update public.screening set starts_at = now() + interval '1 minute', capacity = 3 where id = $1`,
+        [SHOW],
+      );
+      await s.as(null);
+      const [row] = await s.rows<{ r: { code: string } }>(
+        ...book(['deck:A1', 'deck:A2']),
+      );
+      await s.as(OPERATOR);
+      await s.rows(
+        `select public.record_ticket_scan($1, $2, $3, now(), 'gate-1', 0)`,
+        ['f9000000-0000-4000-8000-000000000011', row!.r.code, SHOW],
+      );
+      await s.as(OWNER);
+      await s.count(
+        'update public.screening set ticket_entries = 0, title = $2 where id = $1',
+        [SHOW, 'Film (VO)'],
+      );
+      const [night] = await s.rows<{ ticket_entries: number; title: string }>(
+        'select ticket_entries, title from public.screening where id = $1',
+        [SHOW],
+      );
+      expect(night).toEqual({ ticket_entries: 2, title: 'Film (VO)' });
+      const count = (id: string) =>
+        [
+          `insert into public.door_count (id, screening_id, delta, at) values ($1, $2, 1, now())`,
+          [id, SHOW],
+        ] as const;
+      await s.as(OPERATOR);
+      await s.count(...count('f9100000-0000-4000-8000-000000000001'));
+      expect(
+        await s.error(...count('f9100000-0000-4000-8000-000000000002')),
+      ).toContain('door-closed: full');
+    });
+  });
+});

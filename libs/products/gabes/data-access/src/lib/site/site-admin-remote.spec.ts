@@ -135,3 +135,58 @@ describe('DemoSiteAdmin with the park’s own nights', () => {
     );
   });
 });
+
+describe('the demo gate (ADR-0045)', () => {
+  const tonight = {
+    id: 'demo-screening-1',
+    title: 'Demo film: The Oasis',
+    startsAt: new Date(Date.now() + 3_600_000).toISOString(),
+    capacity: 60,
+    licenceRef: 'DEMO',
+    licenceNote: null,
+    cancelled: false,
+  };
+  const scan = (id: string, code: string, device = 'gate-1') => ({
+    id,
+    screeningId: tonight.id,
+    code,
+    at: new Date().toISOString(),
+    device,
+    collectedMillimes: 0,
+  });
+
+  it('gives tonight’s tickets, lets one in once, and keeps the second scan as a conflict', async () => {
+    const site = new DemoSiteAdmin(new Date(), async () => [tonight]);
+    const night = await site.gateNight(tonight.id);
+    expect(night.tickets.map((t) => [t.code, t.status, t.paid])).toEqual([
+      ['DEMG4WP8', 'booked', false],
+      ['DEMG7TQ2', 'booked', true],
+      ['DEMG9KX3', 'cancelled', false],
+    ]);
+    expect(await site.recordTicketScan(scan('s1', 'DEMG4WP8'))).toBe(
+      'admitted',
+    );
+    expect(await site.recordTicketScan(scan('s1', 'DEMG4WP8'))).toBe(
+      'admitted',
+    );
+    expect(await site.recordTicketScan(scan('s2', 'DEMG4WP8', 'gate-2'))).toBe(
+      'duplicate',
+    );
+    expect(await site.recordTicketScan(scan('s3', 'DEMG9KX3'))).toBe('refused');
+    const after = await site.gateNight(tonight.id);
+    expect(after.tickets[0]).toMatchObject({ status: 'used', paid: true });
+    const conflicts = await site.scanConflicts();
+    expect(conflicts.map((c) => [c.id, c.outcome, c.firstDevice])).toEqual([
+      ['s3', 'refused', null],
+      ['s2', 'duplicate', 'gate-1'],
+    ]);
+    await site.resolveScanConflict('s2', 'Same family');
+    expect((await site.scanConflicts()).map((c) => c.id)).toEqual(['s3']);
+    await expect(site.resolveScanConflict('s2', '')).rejects.toThrow(
+      'not-found',
+    );
+    await expect(
+      site.recordTicketScan({ ...scan('s4', 'DEMG7TQ2'), screeningId: 'x' }),
+    ).rejects.toThrow('not-found');
+  });
+});

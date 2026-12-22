@@ -671,7 +671,11 @@ describe('whoami', () => {
       }>('select * from public.whoami()');
       expect(me?.staff_id).toBe(OPERATOR);
       expect(me?.role_id).toBe('operator');
-      expect(me?.permissions).toEqual(['checks.record', 'wind.record']);
+      expect(me?.permissions).toEqual([
+        'checks.record',
+        'wind.record',
+        'tickets.scan',
+      ]);
     });
   });
 

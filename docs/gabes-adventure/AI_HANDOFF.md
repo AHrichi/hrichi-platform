@@ -1,6 +1,16 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-24)
+## 0. Where things stand (2026-12-25)
+
+**Branch `feat/gabes-gate-scan`** (PR #125, ADR-0045, feature 28), on `main` after #124 merged (squash `62de5149`, 2026-12-22): movie tickets scanned at the gate, offline first. **Hosted database ready:** `20261225120000_ticket_scan_permission.sql` and `20261225120100_ticket_scan.sql` were pushed on 2026-12-22 at the owner's OK (from this worktree, linked by copying `apps/products/gabes/supabase/.temp` from the gabes-season-decor worktree). The live app ignores the new permission until this deploys.
+
+- **Permission `tickets.scan`** (owner, supervisor, operator). Conflicts need `bookings.manage`.
+- **Database:** `gate_night(screening)` gives the night's tickets without phones (and frees lapsed ones first). `record_ticket_scan(...)` is idempotent by scan id; it locks the night then the booking; the first scan received uses the ticket (`used`, `used_at`, `paid_at`) and answers `admitted`; later ones are `duplicate`, and cancelled, expired or lapsed ones are `refused`, kept in `ticket_scan`. `scan_conflicts()` / `resolve_scan_conflict(scan, note)`. `screening.ticket_entries` (people let in with a ticket; only a scan changes it) now counts in the door's capacity rule (`private.door_count_allowed` replaced) and on Soirées cinéma (`headcount(id, counts, from)`).
+- **Phone:** Dexie v6 (`gateNights`, `scanOutbox`). `ScanOutbox` keeps sent rows so the phone knows what it let in; `CheckSync.saveScan` / `scansOf` / `waitingScans` (queue kind `scan`). `GateStore` lists today's and the next 7 days' nights and downloads each list; lists go 36 h after their night. Domain `gate.ts`: `ticketCodeFrom`, `gateVerdict`, `gateCounts`.
+- **Pages:** `/gate` (account menu, `GateScreen`: nights to get ready, "À vérifier" for `bookings.manage`) and `/gate/:screeningId` (`GateNightScreen`: camera with `ga-ticket-scanner`, which keeps reading: `BarcodeDetector` on Chrome for Android, jsQR (`jsqr@1.4.0`, lazy, CommonJS allowed in the ops app) on iPhones and desktops; typed code; a paid ticket comes straight in, an unpaid one shows what to collect first; the list is refetched every minute and after each send). Copy in `build/gate/i18n/gate-copy.{en,fr,ar}.ts`; tour step `build-gate` (77 steps).
+- **Demo:** three tickets on `demo-screening-1`: DEMG7TQ2 (paid, 2 people), DEMG4WP8 (unpaid, 12 DT), DEMG9KX3 (cancelled).
+- **Tests:** PGlite `public-site.spec.ts` gate (4) + door capacity with ticket entries (1); domain `gate.spec.ts` (11); data-access demo gate + `ScanOutbox`; feature `build/gate/gate.spec.ts` (5) and `ticket-scanner.spec.ts` (jsQR reads a uqr-made ticket QR, light or dark); e2e "movie tickets at the gate", "scanned with the camera" (a canvas stream as the camera, no `BarcodeDetector`, so jsQR reads it) + `/gate` pages fit the screen.
+- **Hosted database:** #124's `20261224120000` and the two gate migrations are all pushed (2026-12-22). `gate_night` refuses an anonymous call (42501).
 
 **Branch `feat/gabes-ticket-hold-and-design`** (ADR-0044): a time to pay for website movie bookings, and the owner's ticket design. **Migration `20261224120000_ticket_payment.sql` must be pushed to hosted before the merge deploys** (the team app selects `pay_by`, `paid_at`, `lang`, `pay_within_hours`). The owner chose "pay at the park or by transfer, staff marks paid" and "one design for printed and online tickets".
 

@@ -51,6 +51,7 @@
         "browser": "apps/products/gabes/ops/src/main.ts",
         "tsConfig": "apps/products/gabes/ops/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
+        "allowedCommonJsDependencies": ["jsqr"],
         "assets": [
           {
             "glob": "**/*",

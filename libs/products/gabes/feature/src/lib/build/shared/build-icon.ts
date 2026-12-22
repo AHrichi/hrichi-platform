@@ -41,6 +41,8 @@ const PATHS = {
     'M3 8h18v12H3zM3 8l3-4h3l-3 4M10 8l3-4h3l-3 4M10.5 11.5v5l4.5-2.5z',
   howto:
     'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9v6l5-3z',
+  // A QR code in a scanner's corners: tickets checked at the gate.
+  gate: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 7h4v4H7zM13 13h4v4h-4zM13 7h4M7 13v4M15 10h2',
 } as const;
 
 export type BuildIconName = keyof typeof PATHS;

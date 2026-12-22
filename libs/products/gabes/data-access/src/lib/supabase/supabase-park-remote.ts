@@ -1347,7 +1347,7 @@ function toRecord(r: RecordRow): InspectionRecord {
 
 /** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */
 const SCREENING_COLUMNS =
-  'id, title, starts_at, capacity, licence_ref, licence_note, cancelled';
+  'id, title, starts_at, capacity, licence_ref, licence_note, cancelled, ticket_entries';
 
 interface ScreeningRow {
   id: string;
@@ -1357,6 +1357,7 @@ interface ScreeningRow {
   licence_ref: string | null;
   licence_note: string | null;
   cancelled: boolean;
+  ticket_entries?: number;
 }
 
 function toScreening(r: ScreeningRow): Screening {
@@ -1368,6 +1369,7 @@ function toScreening(r: ScreeningRow): Screening {
     licenceRef: r.licence_ref,
     licenceNote: r.licence_note,
     cancelled: r.cancelled,
+    ticketEntries: r.ticket_entries ?? 0,
   };
 }
 

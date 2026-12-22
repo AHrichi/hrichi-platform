@@ -75,6 +75,10 @@ describe('movie nights', () => {
     expect(tonight.textContent).toContain('12 of 60 in');
     expect(tonight.textContent).toContain('Licence: DEMO-LICENCE-001');
     expect(tonight.textContent).toContain('Today');
+    // Tonight's tickets are scanned on the gate page (ADR-0045).
+    expect(tonight.querySelector('a.to-gate')?.getAttribute('href')).toBe(
+      '/gate/demo-screening-1',
+    );
     const next = cardOf(root, NEXT);
     expect(next.textContent).toContain(
       'No screening licence noted: the doors stay shut.',
