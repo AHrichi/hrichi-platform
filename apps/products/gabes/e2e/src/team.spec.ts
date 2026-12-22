@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { encode } from 'uqr';
 import {
   dayFromNow,
   expectAccessible,
@@ -369,6 +370,67 @@ test.describe('movie tickets at the gate (ADR-0045)', () => {
     await code.fill('DEMG9KX3');
     await page.getByRole('button', { name: 'Vérifier' }).click();
     await expect(verdict).toContainText('Billet annulé');
+  });
+});
+
+/**
+ * A camera that films a ticket's QR code, and no reader of the browser's
+ * own, as on an iPhone: the gate must read the frames with jsQR.
+ */
+function fakeCamera(qr: boolean[][]): void {
+  Object.defineProperty(window, 'BarcodeDetector', { value: undefined });
+  if (!navigator.mediaDevices) {
+    Object.defineProperty(navigator, 'mediaDevices', { value: {} });
+  }
+  navigator.mediaDevices.getUserMedia = async () => {
+    const scale = 8;
+    const quiet = 4;
+    const size = (qr.length + quiet * 2) * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const draw = () => {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = 'black';
+      qr.forEach((row, y) =>
+        row.forEach((dark, x) => {
+          if (dark) {
+            ctx.fillRect(
+              (x + quiet) * scale,
+              (y + quiet) * scale,
+              scale,
+              scale,
+            );
+          }
+        }),
+      );
+    };
+    draw();
+    // A canvas stream sends a frame when the canvas is drawn.
+    setInterval(draw, 100);
+    return canvas.captureStream(10);
+  };
+}
+
+test.describe('movie tickets scanned with the camera (ADR-0045)', () => {
+  test('a phone with no QR reader of its own scans with jsQR', async ({
+    page,
+  }) => {
+    const ticket = 'https://gabes-adventure.example/fr/billet?code=DEMG7TQ2';
+    await page.addInitScript(fakeCamera, encode(ticket, { border: 0 }).data);
+    await page.goto(`${OPS}/gate/demo-screening-1`);
+    await page.getByRole('button', { name: 'Scanner un billet' }).click();
+    await expect(page.locator('video')).toBeVisible();
+    const verdict = page.locator('[data-test="verdict"]');
+    await expect(verdict).toContainText('Billet valable', { timeout: 15_000 });
+    await expect(verdict).toContainText('Démo · Famille Gharbi · 2 entrés');
+    // Still in front of the camera: read once, not let in twice.
+    await page.waitForTimeout(1_000);
+    await expect(verdict).toContainText('Billet valable');
+    await page.getByRole('button', { name: 'Arrêter la caméra' }).click();
+    await expect(page.locator('video')).toHaveCount(0);
   });
 });
 

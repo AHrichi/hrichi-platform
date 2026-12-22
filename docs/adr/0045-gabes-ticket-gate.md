@@ -41,12 +41,15 @@ A new permission, `tickets.scan` (its own migration, `20261225120000`), given to
   - Otherwise let in. A paid ticket comes in at once. An unpaid one first shows what to collect, and the staff member taps "Collected, let in".
 - **Scans wait on the phone** (`ScanOutbox`, in `CheckSync` with the other outboxes) and are sent when there is signal. Sent scans stay on the phone, so it still knows which tickets it let in.
 - **With signal**, the night's page fetches the list again every minute and after each send, to see other phones' scans.
-- **The camera:** the browser's own QR reader (`BarcodeDetector`, Chrome on Android) keeps reading, one ticket after the other. Where there is none (iPhone), the code printed under the QR code is typed.
+- **The camera** keeps reading, one ticket after the other; the same code held in front of it is read once.
+  - Chrome on Android uses the browser's own QR reader (`BarcodeDetector`).
+  - Elsewhere (iPhone, desktops) the page reads the frames with [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0, no dependencies, no `eval`, so it fits the CSP). It is loaded only on those phones (46 kB compressed; the service worker keeps it, so it works offline), on frames scaled to 640 px, both ways round (a dark ticket design may print a light code).
+  - With no camera, or the camera refused, the code printed under the QR code is typed.
 - **Each phone has a name** (`phone-XXXX`, kept in the browser), so two phones at one gate can be told apart in a conflict.
 
 ## Consequences
 
 - Entry is fast and works with no signal. The price is that two phones with no signal can both let the same ticket in. The server keeps the first, and the second shows up for the bookings team under "To look at".
 - A ticket booked after the list was downloaded is "not on tonight's list" until the list is updated. The page says how old the list is.
-- iPhones type the code until a QR reader library is added (a free one, such as jsQR, would do).
+- jsQR is a new dependency (`jsqr@1.4.0`, exact). It is CommonJS, so the team app lists it in `allowedCommonJsDependencies`.
 - The demo park has three tickets for tonight's demo film: paid, unpaid (12 DT) and cancelled.

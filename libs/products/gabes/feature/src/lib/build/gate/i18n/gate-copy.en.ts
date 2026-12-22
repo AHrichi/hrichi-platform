@@ -79,8 +79,7 @@ export const GATE_EN: GateCopy = {
   scan: 'Scan a ticket',
   stopScan: 'Stop the camera',
   scanHint: 'Hold the QR code inside the frame.',
-  noCamera:
-    'This browser can’t read QR codes: type the code printed under the QR code.',
+  noCamera: 'No camera here: type the code printed under the QR code.',
   cameraRefused:
     'The camera isn’t allowed. Allow it in the browser’s settings, or type the code.',
   typeCode: 'Or type the code',

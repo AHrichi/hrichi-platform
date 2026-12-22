@@ -108,8 +108,8 @@ describe('the ticket gate (ADR-0045)', () => {
   it('lets a paid ticket in at once, and says so when it comes back', async () => {
     const { harness, root } = await open(`/gate/${TONIGHT}`);
     await until(harness, () => !!root.querySelector('#gate-code'));
-    // jsdom has no camera reader: the code is typed.
-    expect(root.textContent).toContain('This browser can’t read QR codes');
+    // jsdom has no camera: the code is typed.
+    expect(root.textContent).toContain('No camera here');
     const first = await typeCode(harness, root, 'demg-7tq2');
     expect(first).toContain('Valid ticket');
     expect(first).toContain('Démo · Famille Gharbi · 2 in');
