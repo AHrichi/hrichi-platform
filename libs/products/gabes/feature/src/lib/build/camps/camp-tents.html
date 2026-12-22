@@ -31,7 +31,7 @@
               ahButton="secondary"
               type="button"
               [attr.aria-expanded]="choosing() === b.id"
-              [attr.aria-label]="t.choose(b.name)"
+              [attr.aria-label]="i18n.t().edit + ': ' + t.choose(b.name)"
               (click)="choosing.set(choosing() === b.id ? null : b.id)"
             >
               {{ i18n.t().edit }}
@@ -43,7 +43,7 @@
         }
         @if (choosing() === b.id) {
           <fieldset class="tent-choice">
-            <legend class="visually-hidden">{{ t.choose(b.name) }}</legend>
+            <legend class="ah-visually-hidden">{{ t.choose(b.name) }}</legend>
             @for (c of choices(); track c.pitch.id) {
               <label class="tent" [class.is-mine]="c.mine">
                 <input

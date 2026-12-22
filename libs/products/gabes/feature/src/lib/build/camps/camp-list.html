@@ -68,12 +68,8 @@
                 </div>
               </form>
             } @else {
-              <button
-                type="button"
-                class="line"
-                [attr.aria-label]="p.editLine(r.what)"
-                (click)="open(r.id)"
-              >
+              <button type="button" class="line" (click)="open(r.id)">
+                <span class="ah-visually-hidden">{{ i18n.t().edit }}: </span>
                 <span class="at" dir="ltr">{{ r.at }}</span>
                 <span class="text">{{ r.what }}</span>
                 @if (r.who) {
@@ -292,9 +288,9 @@
                 type="button"
                 class="line"
                 [class.is-open]="!r.who"
-                [attr.aria-label]="p.editLine(r.task)"
                 (click)="open(r.id)"
               >
+                <span class="ah-visually-hidden">{{ i18n.t().edit }}: </span>
                 <span class="text">{{ r.task }}</span>
                 @if (hours(r); as h) {
                   <span class="at" dir="ltr">{{ h }}</span>

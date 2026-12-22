@@ -227,6 +227,13 @@ a.card {
   border-block-end: 1px solid var(--color-border-default);
 }
 
+// Side by side, the kind gets the room: it is the longest text.
+@media (min-width: 64rem) {
+  .pitch {
+    grid-template-columns: minmax(5rem, 1fr) minmax(12rem, 2fr) 9rem auto auto;
+  }
+}
+
 .pitch.is-out {
   color: var(--color-text-muted);
 }
@@ -288,8 +295,7 @@ a.card {
 
 .camp-head h1,
 .stay,
-.badges,
-.here {
+.badges {
   margin: 0;
 }
 
@@ -298,12 +304,6 @@ a.card {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-block-start: var(--space-2);
-}
-
-.here {
-  margin-block-end: var(--space-2);
-  font-size: var(--font-size-300);
-  font-weight: var(--font-weight-semibold);
 }
 
 .confirm {

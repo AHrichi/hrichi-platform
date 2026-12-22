@@ -38,9 +38,6 @@
       </header>
 
       <section class="panel">
-        <p class="here">
-          {{ t.places(i18n.num(counts().people), i18n.num(c.capacity)) }}
-        </p>
         <ah-progress-bar
           [label]="t.places(i18n.num(counts().people), i18n.num(c.capacity))"
           [value]="counts().people"

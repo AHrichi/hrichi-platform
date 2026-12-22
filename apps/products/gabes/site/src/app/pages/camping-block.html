@@ -54,12 +54,14 @@
                 <button
                   type="button"
                   class="btn"
-                  [attr.aria-label]="t().choose + ': ' + c.camp.title"
+                  [attr.aria-label]="
+                    (chosen()?.id === c.camp.id ? t().chosen : t().choose) +
+                    ': ' +
+                    c.camp.title
+                  "
                   (click)="choose(c.camp)"
                 >
-                  {{
-                    chosen()?.id === c.camp.id ? '✓ ' + t().chosen : t().choose
-                  }}
+                  {{ chosen()?.id === c.camp.id ? t().chosen : t().choose }}
                 </button>
               }
             </div>

@@ -38,11 +38,8 @@
     }
   </ul>
   <div class="roll-sum" role="status">
-    <p class="here">
-      {{ t.here(i18n.num(sum().present), i18n.num(sum().expected)) }}
-    </p>
     <ah-progress-bar
-      [label]="t.title"
+      [label]="t.here(i18n.num(sum().present), i18n.num(sum().expected))"
       [value]="sum().present"
       [max]="sum().expected"
       [variant]="missingCount() ? 'warning' : 'success'"

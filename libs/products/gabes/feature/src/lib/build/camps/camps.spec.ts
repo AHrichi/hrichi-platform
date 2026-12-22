@@ -252,7 +252,7 @@ describe('one camp', () => {
     expect(rowOf(tents, 'Yassine').textContent).toContain('F1');
     expect(tents.querySelector('.wrong')).toBeNull();
     // By hand: another tent for a group, never one already given.
-    button(tents, 'Tents for Démo · Yassine et ses amis').click();
+    button(tents, 'Change: Tents for Démo · Yassine et ses amis').click();
     await settle();
     const choice = (name: string) =>
       all(tents, '.tent').find((l) => l.textContent?.includes(name));
@@ -286,7 +286,7 @@ describe('one camp', () => {
     await settle();
     expect(root.querySelector('.starter')).toBeNull();
     const programme = part(root, 'camp-programme');
-    button(programme, 'Change “Campfire”').click();
+    button(programme, /^Change:.*Campfire/).click();
     await settle();
     const box = programme.querySelector<HTMLInputElement>('form input');
     if (!box) throw new Error('No form');
