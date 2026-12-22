@@ -146,6 +146,12 @@ export const BUILD_ROUTES: Routes = [
           import('./signs/sign-editor').then((m) => m.SignEditor),
       },
       {
+        // A set of the course's round station badges (`course` for now).
+        path: 'site/signs/sets/:setId',
+        loadComponent: () =>
+          import('./signs/station-badges').then((m) => m.StationBadges),
+      },
+      {
         path: 'site/signs/:id',
         loadComponent: () =>
           import('./signs/sign-editor').then((m) => m.SignEditor),

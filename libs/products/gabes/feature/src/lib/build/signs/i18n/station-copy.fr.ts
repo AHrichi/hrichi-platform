@@ -1,0 +1,73 @@
+import type { StationCopy } from './station-copy.en';
+
+export const STATION_FR: StationCopy = {
+  title: 'Pastilles des ateliers du parcours',
+  lead: 'Une pastille ronde pour chaque atelier du parcours : son numéro, combien de personnes à la fois, les deux mousquetons sur la ligne, et à quoi ressemble l’atelier. Sans texte : tous les visiteurs la comprennent.',
+  open: 'Pastilles des ateliers',
+  openHint:
+    'Les pastilles rondes numérotées de chaque atelier, faites en série.',
+  back: 'Tous les panneaux',
+  setName: 'Nom de cette série',
+  defaultName: 'Ateliers du parcours',
+  diameter: 'Taille de la pastille (mm de diamètre)',
+  diameterHint:
+    'Imprimée à cette largeur. De 300 à 500 mm, elle se lit bien depuis la plateforme.',
+  stations: 'Ateliers',
+  station: (label) => `Atelier ${label}`,
+  number: 'Numéro',
+  noNumber: 'Sans numéro (grande image)',
+  noNumberHint:
+    'Pour un mur d’escalade ou un toboggan à part : l’image est en grand.',
+  scene: 'Atelier',
+  people: 'Personnes à la fois',
+  peopleHint: 'Le nombre suivant est barré.',
+  clip: 'Deux mousquetons sur la ligne',
+  clipHint: 'Le disque rouge avec les deux mousquetons accrochés.',
+  remove: 'Retirer',
+  moveUp: 'Monter',
+  moveDown: 'Descendre',
+  add: 'Ajouter un atelier numéroté',
+  addFeature: 'Ajouter une pastille sans numéro',
+  fromPlan: 'Faire depuis le plan du parcours',
+  fromPlanHint:
+    'Une pastille pour chaque atelier dessiné sur le plan, numérotée dans l’ordre.',
+  fromPlanNone:
+    'Pas encore d’atelier sur le plan. Dessinez d’abord le parcours, ou ajoutez les ateliers ici.',
+  reset: 'Repartir du parcours habituel',
+  resetQ:
+    'Remplacer toutes les pastilles par les dix ateliers habituels et le mur d’escalade ?',
+  resetYes: 'Les remplacer',
+  keep: 'Garder les miennes',
+  duplicate: (n) => `Deux pastilles portent le numéro ${n}.`,
+  pictures: 'Images des ateliers',
+  picturesLead:
+    'Chaque atelier a un dessin. Mettez votre propre image à la place : toutes les pastilles de cet atelier l’utilisent. Les images restent sur ce téléphone.',
+  drawn: 'Dessin',
+  yours: 'Votre image',
+  usePicture: 'Utiliser mon image',
+  useDrawing: 'Revenir au dessin',
+  tooBig: 'Cette image est trop lourde (8 Mo au plus).',
+  notImage: 'Ce fichier n’est pas une image.',
+  print: 'Tout imprimer',
+  pdf: 'PDF de toutes les pastilles, à la vraie taille',
+  png: 'PNG',
+  svg: 'SVG',
+  making: 'Préparation du fichier…',
+  saved: 'Enregistré sur ce téléphone.',
+  keptHere: 'Gardé sur ce téléphone seulement, comme vos autres panneaux.',
+  scenes: {
+    'plank-bridge': 'Pont de planches',
+    'plank-steps': 'Planches espacées',
+    net: 'Traversée en filet',
+    barrel: 'Tunnel tonneau',
+    'hanging-discs': 'Disques suspendus',
+    'hanging-logs': 'Rondins suspendus',
+    'swing-steps': 'Marches balançoires',
+    'sky-bike': 'Vélo aérien',
+    'tube-slide': 'Toboggan tube',
+    zipline: 'Tyrolienne',
+    'climbing-wall': 'Mur d’escalade',
+  },
+  badgeLabel: (number, scene, people, clip) =>
+    `${number ? `Atelier ${number} : ` : ''}${scene}. ${people === 1 ? 'Une personne à la fois' : `Jusqu’à ${people} personnes à la fois`}.${clip ? ' Gardez les deux mousquetons sur la ligne.' : ''}`,
+};

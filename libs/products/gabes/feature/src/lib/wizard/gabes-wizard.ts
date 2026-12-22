@@ -469,6 +469,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         route: { path: 'site/signs' },
       },
       {
+        id: 'signs-stations',
+        targets: ['signs-stations'],
+        route: { path: 'site/signs' },
+      },
+      {
         id: 'signs-canvas',
         targets: ['signs-canvas'],
         route: { path: 'site/signs/new/rules-board' },

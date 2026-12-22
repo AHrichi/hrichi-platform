@@ -347,6 +347,10 @@ export const TOUR_EN = {
       title: 'Start from a template',
       body: 'One for each kind of sign, each activity on the board and each course element. Tap one: nothing is kept until you change it.',
     },
+    'signs-stations': {
+      title: 'The course’s station badges',
+      body: 'One round badge per crossing, made as a set that matches: its number, how many people at once, both carabiners on the line, and the crossing’s picture. Put your own pictures in place of the drawings.',
+    },
     'signs-canvas': {
       title: 'Tap the sign to change it',
       body: 'The sign at its real proportions. Tap the title, the text, the symbols or the logo to edit that part.',

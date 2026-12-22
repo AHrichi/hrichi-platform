@@ -2,10 +2,15 @@
 
 :host {
   display: block;
+  // In the requests page's grid: never wider than the screen.
+  min-inline-size: 0;
 }
 
 .chairs {
   display: grid;
+  // One column the page's width: a wide row of chairs scrolls in its
+  // grid instead of making the whole page wider than a phone.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -36,6 +41,8 @@
 .pick,
 .done {
   display: grid;
+  // As `.chairs`: the rows of chairs scroll, the page doesn't.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -151,6 +158,15 @@
 .go {
   position: sticky;
   inset-block-end: var(--space-3);
+  // Over the chairs scrolling under it: they are positioned too.
+  z-index: 2;
+
+  // Above the phone's bottom bar, or the bar covers the print button.
+  @media (max-width: 47.99rem) {
+    inset-block-end: calc(
+      var(--build-bar, 4rem) + env(safe-area-inset-bottom) + var(--space-2)
+    );
+  }
 }
 
 // The sheet: the owner's tickets, as many to an A4 page as their size

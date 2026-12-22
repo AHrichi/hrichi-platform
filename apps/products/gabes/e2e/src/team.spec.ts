@@ -231,6 +231,9 @@ test.describe('the movie ticket and its payment', () => {
       .first()
       .click();
     await page.getByRole('button', { name: 'Rangée A' }).click();
+    // A row of chairs wider than a phone scrolls on its own: the page
+    // doesn't (it once did, and the phone's zoom sent taps to the chairs).
+    await expectNoSideScroll(page);
     await page.getByRole('button', { name: /^Imprimer \d+ billets$/ }).click();
     const sheet = page.locator('.sheet gs-ticket .ticket');
     await expect(sheet.first()).toBeVisible();
@@ -278,12 +281,50 @@ test.describe('the movie ticket and its payment', () => {
   });
 });
 
+test.describe('the course station badges', () => {
+  test('makes the whole set, every badge drawn, on any screen', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/site/signs`);
+    await page.getByRole('link', { name: /Pastilles des ateliers/ }).click();
+    await expect(page).toHaveURL(/\/site\/signs\/sets\/course$/);
+    const badges = page.locator('li.station');
+    await expect(badges).toHaveCount(11);
+    await expectNoSideScroll(page);
+    // Each badge is a picture the browser can draw (a broken drawing would
+    // leave an empty frame, and the PDF would fail).
+    const drawn = await page.locator('li.station img').evaluateAll((imgs) =>
+      Promise.all(
+        (imgs as HTMLImageElement[]).map((img) =>
+          img.decode().then(
+            () => img.naturalWidth > 0,
+            () => false,
+          ),
+        ),
+      ),
+    );
+    expect(drawn).toEqual(Array(11).fill(true));
+
+    // A new station takes the next number.
+    await page
+      .getByRole('button', { name: '+ Ajouter un atelier numéroté' })
+      .click();
+    await expect(badges).toHaveCount(12);
+    await expect(badges.last().locator('h3')).toHaveText('Atelier 11');
+    await expect(badges.last().locator('img')).toHaveAttribute(
+      'alt',
+      /^Atelier 11 : Pont de planches\./,
+    );
+  });
+});
+
 test.describe('the team app on every screen', () => {
   for (const path of [
     '/today',
     '/screenings',
     '/website',
     '/website?tab=tickets',
+    '/site/signs/sets/course',
     '/requests',
     '/team',
   ]) {

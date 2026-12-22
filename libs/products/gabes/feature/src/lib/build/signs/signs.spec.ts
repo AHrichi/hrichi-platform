@@ -12,6 +12,7 @@ import { dataUrlBlob, readSignFile, writeSignFile } from './sign-file';
 import { SignEditor } from './sign-editor';
 import { SIGN_DATABASE, SignStore } from './sign-store';
 import { SignsScreen } from './signs-screen';
+import { STATION_COPY, StationBadges } from './station-badges';
 
 /** Renders until `done()` holds: zoneless, and IndexedDB is async. */
 async function until(
@@ -43,6 +44,8 @@ function button(root: HTMLElement, text: string): HTMLButtonElement {
 let n = 0;
 let db: SignDatabase;
 
+let planElements: unknown[] = [];
+
 async function open(url: string, lang: 'en' | 'ar' = 'en') {
   db = new SignDatabase(`signs-test-${++n}`);
   TestBed.configureTestingModule({
@@ -50,6 +53,7 @@ async function open(url: string, lang: 'en' | 'ar' = 'en') {
       provideRouter([
         { path: 'site/signs', component: SignsScreen },
         { path: 'site/signs/new/:templateId', component: SignEditor },
+        { path: 'site/signs/sets/:setId', component: StationBadges },
         { path: 'site/signs/:id', component: SignEditor },
       ]),
       { provide: SIGN_DATABASE, useValue: db },
@@ -64,7 +68,10 @@ async function open(url: string, lang: 'en' | 'ar' = 'en') {
       },
       {
         provide: BuildStore,
-        useValue: { elements: signal([]), start: async () => undefined },
+        useValue: {
+          elements: signal(planElements),
+          start: async () => undefined,
+        },
       },
     ],
   });
@@ -73,7 +80,7 @@ async function open(url: string, lang: 'en' | 'ar' = 'en') {
   const root = harness.fixture.nativeElement as HTMLElement;
   await until(
     harness,
-    () => root.querySelector('h1, .editor, .empty') !== null,
+    () => root.querySelector('h1, .editor, .empty, .station') !== null,
   );
   return { harness, root };
 }
@@ -214,5 +221,88 @@ describe('sign files', () => {
     expect(readSignFile('not json')).toBeNull();
     expect(dataUrlBlob(png).type).toBe('image/png');
     expect(store.designs().length).toBe(0);
+  });
+});
+
+describe('the course station badges', () => {
+  const stations = (root: HTMLElement) => [
+    ...root.querySelectorAll<HTMLElement>('li.station'),
+  ];
+
+  it('starts with the usual course, one badge per station, drawn to match', async () => {
+    planElements = [];
+    const { harness, root } = await open('/site/signs/sets/course');
+    await until(harness, () => stations(root).length === 11);
+    const list = stations(root);
+    expect(list).toHaveLength(11);
+    expect(list[0]?.querySelector('h3')?.textContent).toContain('Station 1');
+    const img = list[3]?.querySelector('img');
+    expect(img?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    expect(img?.getAttribute('alt')).toBe(
+      'Station 4: Barrel tunnel. One person at a time. Keep both carabiners on the line.',
+    );
+    // The last one has no number: the climbing wall, its picture large.
+    expect(list[10]?.querySelector('h3')?.textContent).toContain(
+      'Climbing wall',
+    );
+  });
+
+  it('adds a station with the next number, and keeps the set on the phone', async () => {
+    planElements = [];
+    const { harness, root } = await open('/site/signs/sets/course');
+    await until(harness, () => stations(root).length === 11);
+    button(root, 'Add a numbered station').click();
+    await until(harness, () => stations(root).length === 12);
+    expect(stations(root)[11]?.querySelector('h3')?.textContent).toContain(
+      'Station 11',
+    );
+    await until(harness, () => false, 10);
+    const kept = await db.badgeSets.get('course');
+    expect(kept?.badges).toHaveLength(12);
+    expect(kept?.badges[11]?.number).toBe(11);
+  });
+
+  it('says so when two badges have the same number', async () => {
+    planElements = [];
+    const { harness, root } = await open('/site/signs/sets/course');
+    await until(harness, () => stations(root).length === 11);
+    const num = stations(root)[1]?.querySelector<HTMLInputElement>(
+      '.num input',
+    ) as HTMLInputElement;
+    num.value = '1';
+    num.dispatchEvent(new Event('change'));
+    await until(harness, () => root.querySelector('.problem') !== null);
+    expect(root.querySelector('.problem')?.textContent).toContain(
+      'Two badges have the number 1.',
+    );
+  });
+
+  it('makes the set from the course plan, in the order of the plan’s codes', async () => {
+    planElements = [
+      { id: 'e3', code: 'A-10', kind: 'zipline' },
+      { id: 'e1', code: 'A-2', kind: 'net' },
+      { id: 'e2', code: 'A-3', kind: 'tower' },
+      { id: 'e4', code: 'A-1', kind: 'bridge' },
+    ];
+    const { harness, root } = await open('/site/signs/sets/course');
+    await until(harness, () => stations(root).length === 11);
+    button(root, 'Make from the course plan').click();
+    await until(harness, () => stations(root).length === 3);
+    expect(
+      stations(root).map((li) => li.querySelector('img')?.getAttribute('alt')),
+    ).toEqual([
+      'Station 1: Plank bridge. Up to 2 people at once. Keep both carabiners on the line.',
+      'Station 2: Net crossing. Up to 2 people at once. Keep both carabiners on the line.',
+      'Station 3: Zip line. One person at a time. Keep both carabiners on the line.',
+    ]);
+    planElements = [];
+  });
+
+  it('has every word in Arabic, French and English', () => {
+    const keys = (o: object) => Object.keys(o).sort();
+    expect(keys(STATION_COPY.ar)).toEqual(keys(STATION_COPY.en));
+    expect(keys(STATION_COPY.fr)).toEqual(keys(STATION_COPY.en));
+    expect(keys(STATION_COPY.ar.scenes)).toEqual(keys(STATION_COPY.en.scenes));
+    expect(keys(STATION_COPY.fr.scenes)).toEqual(keys(STATION_COPY.en.scenes));
   });
 });
