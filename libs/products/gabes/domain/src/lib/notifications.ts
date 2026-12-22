@@ -5,7 +5,12 @@ import type { AppPermission } from './access';
  * the right that opens the page behind it: the database only tells people
  * who hold it.
  */
-export const NOTICE_TOPICS = ['requests', 'cinema', 'open-day'] as const;
+export const NOTICE_TOPICS = [
+  'requests',
+  'cinema',
+  'open-day',
+  'camps',
+] as const;
 
 export type NoticeTopic = (typeof NOTICE_TOPICS)[number];
 
@@ -13,6 +18,7 @@ export const TOPIC_RIGHT: Readonly<Record<NoticeTopic, AppPermission>> = {
   requests: 'bookings.manage',
   cinema: 'bookings.manage',
   'open-day': 'bookings.manage',
+  camps: 'camps.manage',
 };
 
 /** The topics someone with these rights can hear about. */

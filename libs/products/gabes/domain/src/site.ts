@@ -2,6 +2,7 @@
 // site imports only this, never the team app's records.
 export * from './lib/site/seasons';
 export * from './lib/site/season-motifs';
+export * from './lib/site/camping';
 export * from './lib/site/cinema';
 export * from './lib/site/reservations';
 export * from './lib/site/site-content';
