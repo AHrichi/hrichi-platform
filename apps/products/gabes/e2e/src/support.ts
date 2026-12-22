@@ -30,6 +30,13 @@ export async function expectNoSideScroll(page: Page): Promise<void> {
 }
 
 export async function expectAccessible(page: Page): Promise<void> {
+  // Run the entrance animations to their end first: axe measures colours as
+  // they are, and a fading-in hero button reads as low contrast.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) {
+      if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+    }
+  });
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

@@ -34,6 +34,9 @@ interface Drawn {
 @Component({
   selector: 'gs-ticket',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The host is the ticket's size box: the ticket's own units (bites,
+  // corners, borders) are a share of its width, not of the page's.
+  host: { '[style.--w-mm]': 'paper().widthMm' },
   template: `
     <article
       class="ticket"
@@ -48,7 +51,6 @@ interface Drawn {
       [style.--paper]="colors().paper"
       [style.--ink]="colors().ink"
       [style.--accent]="colors().accent"
-      [style.--w-mm]="paper().widthMm"
       [style.aspect-ratio]="ratio()"
     >
       @if (image(); as img) {
@@ -125,15 +127,14 @@ interface Drawn {
             @if (d.label) {
               <span class="lbl">{{ d.label }}</span>
             }
-            <span
-              class="val"
-              [attr.dir]="
-                d.block.field === 'code' || d.block.field === 'seat'
-                  ? 'ltr'
-                  : null
-              "
-              >{{ d.value }}</span
-            >
+            <!-- A code or a chair reads left to right, in its place in the line. -->
+            <span class="val">
+              @if (d.block.field === 'code' || d.block.field === 'seat') {
+                <bdi dir="ltr">{{ d.value }}</bdi>
+              } @else {
+                {{ d.value }}
+              }
+            </span>
           }
         }
       </div>
