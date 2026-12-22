@@ -7,7 +7,11 @@
     </header>
 
     <!-- Which ticket: the default one, or a film's own (ADR-0046). -->
-    <section class="card pad target" data-tour="ticket-film">
+    <section
+      class="card pad target"
+      data-tour="ticket-film"
+      ahFixAt="tickets.target"
+    >
       <ah-select
         [label]="x.designFor"
         [options]="targetOptions()"
@@ -114,6 +118,7 @@
       @if (!receipt()) {
         <section class="card pad">
           <ah-fold-section
+            ahFixAt="tickets.design.colors"
             [heading]="x.colorsTitle"
             [level]="3"
             key="gabes-ticket-colors"
@@ -166,6 +171,7 @@
 
         <section class="card pad">
           <ah-fold-section
+            ahFixAt="tickets.design.image"
             [heading]="x.imageTitle"
             [level]="3"
             key="gabes-ticket-image"
@@ -232,6 +238,7 @@
 
       <section class="card pad">
         <ah-fold-section
+          ahFixAt="tickets.design.blocks"
           [heading]="x.blocksTitle"
           [level]="3"
           key="gabes-ticket-blocks"

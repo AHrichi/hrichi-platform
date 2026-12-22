@@ -6,6 +6,8 @@
 
 .designer {
   display: grid;
+  // One column on a phone, never wider than the screen.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -201,9 +203,16 @@
 
 .block-row {
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   align-items: center;
   justify-content: space-between;
+}
+
+// A long name keeps the line in its row: the settings go under it.
+.block-row .show {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .block-toggle {
@@ -212,6 +221,7 @@
   gap: var(--space-2);
   align-items: center;
   min-block-size: 2.75rem;
+  margin-inline-start: auto;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-pill);

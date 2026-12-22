@@ -146,6 +146,24 @@ h2.small {
   align-items: center;
 }
 
+// "What to fix": the way to the first problem, next to a Publish it blocks.
+.fix-first {
+  color: var(--color-warning-default);
+  gap: var(--space-2);
+}
+
+.warn-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.4em;
+  block-size: 1.4em;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-default);
+  color: var(--color-bg-canvas);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
 // "Write in": which language the text boxes show.
 .write-in {
   display: grid;

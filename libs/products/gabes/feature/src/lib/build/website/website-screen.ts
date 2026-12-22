@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -71,6 +72,8 @@ import type {
 } from '@ah/products/gabes/data-access';
 import {
   AhButton,
+  AhFixAt,
+  AhFixList,
   AhFoldSection,
   AhNumberField,
   AhSegmentedControl,
@@ -79,6 +82,7 @@ import {
   AhSwitch,
   AhTabs,
   type AhTabItem,
+  FixLocator,
 } from '@ah/ui';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PARK_REMOTE } from '../../park/park-remote.token';
@@ -90,6 +94,7 @@ import { PageBuilder } from './page-builder';
 import { TicketDesigner } from './ticket-designer';
 import { TrailerField } from './trailer-field';
 import { type EditLang, WebsiteI18n } from './website-i18n';
+import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
 import { WizardService } from '../../wizard/wizard.service';
 
@@ -177,36 +182,6 @@ const TEXT_GROUPS: readonly {
   { id: 'book', keys: ['locationTitle', 'bookTitle', 'bookIntro'] },
 ];
 
-/** Which tab a problem's place is on. */
-function tabOf(at: string): Tab {
-  const head = at.split('.')[0];
-  switch (head) {
-    case 'theme':
-      return 'theme';
-    case 'texts':
-      return 'texts';
-    case 'activities':
-      return 'activities';
-    case 'offers':
-      return 'offers';
-    case 'openDay':
-    case 'countdowns':
-      return 'events';
-    case 'faq':
-    case 'why':
-      return 'faq';
-    case 'contact':
-    case 'seo':
-      return 'contact';
-    case 'cinema':
-      return 'cinema';
-    case 'tickets':
-      return 'tickets';
-    default:
-      return 'layout';
-  }
-}
-
 /** The demo keeps photos as `blob:` addresses; they pass the checks there. */
 function forChecks(c: SiteContent): SiteContent {
   return JSON.parse(
@@ -231,6 +206,8 @@ function dinarsOf(millimes: number | null): string {
     TrailerField,
     PageBuilder,
     AhButton,
+    AhFixAt,
+    AhFixList,
     AhFoldSection,
     AhNumberField,
     AhSegmentedControl,
@@ -245,6 +222,8 @@ function dinarsOf(millimes: number | null): string {
     WebsiteGuide,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // "Show me the fix" (ADR-0047): the page's fields, found from its list.
+  providers: [FixLocator],
   templateUrl: './website-screen.html',
   styleUrls: ['../build.scss', './website-screen.scss'],
 })
@@ -316,21 +295,16 @@ export class WebsiteScreen {
     return contentProblems(this.remote.demo ? forChecks(c) : c);
   });
 
-  /** One line per kind of problem and tab, so the list stays short. */
-  protected readonly problemLines = computed(() => {
-    const seen = new Map<
-      string,
-      { tab: Tab; kind: ContentProblem['kind']; count: number }
-    >();
-    for (const p of this.problems()) {
-      const tab = tabOf(p.at);
-      const key = `${tab}:${p.kind}`;
-      const line = seen.get(key);
-      if (line) line.count += 1;
-      else seen.set(key, { tab, kind: p.kind, count: 1 });
-    }
-    return [...seen.values()];
-  });
+  /** Each problem, where it is and what to do: a tap goes there. */
+  protected readonly fixes = computed(() =>
+    fixItems(this.problems(), this.content(), {
+      t: this.copy.t(),
+      tk: this.copy.tk(),
+      lang: this.copy.lang(),
+    }),
+  );
+  private readonly locator = inject(FixLocator);
+  private readonly designer = viewChild(TicketDesigner);
 
   protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
     const names = this.tabNames();
@@ -394,6 +368,16 @@ export class WebsiteScreen {
 
   constructor() {
     void this.load();
+    // A problem's tab first, and on the Tickets tab its film's ticket.
+    this.locator.setResolver((at) => {
+      this.setTab(tabOf(at));
+      const film = ticketOf(at, this.content());
+      if (film !== undefined) {
+        this.ticketFilm.set(film);
+        this.designer()?.pick(film);
+      }
+      return fixTarget(at);
+    });
     // `?tab=layout` opens that tab: the guide's links and the tour's steps.
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
@@ -432,6 +416,12 @@ export class WebsiteScreen {
 
   protected hasOwnTicket(title: string): boolean {
     return !!filmTicket(this.content().tickets, title);
+  }
+
+  /** The savebar's "What to fix": the first problem, shown. */
+  protected showFirstFix(): void {
+    const first = this.fixes()[0];
+    if (first) void this.locator.go(first.path, first.what);
   }
 
   /** A night's "Its ticket": the Tickets tab, on that film. */

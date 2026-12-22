@@ -18,6 +18,8 @@ let nextAccordionId = 0;
     class: 'ah-accordion-item',
     '[class.ah-accordion-item--expanded]': 'expanded()',
     '[class.ah-accordion-item--disabled]': 'disabled()',
+    // "Show me the fix" (ADR-0047): a field inside is being shown.
+    '(ah-reveal)': 'expanded.set(true)',
   },
   templateUrl: './accordion-item.html',
   styleUrl: './accordion-item.scss',

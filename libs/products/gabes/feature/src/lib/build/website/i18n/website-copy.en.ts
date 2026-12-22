@@ -25,6 +25,48 @@ import type {
   ZoneProblem,
 } from '@ah/products/gabes/domain/site';
 
+/** The fields a "To fix" line may name. */
+export type FixField =
+  | 'brandName'
+  | 'logoUrl'
+  | 'heroImage'
+  | 'title'
+  | 'body'
+  | 'short'
+  | 'keywords'
+  | 'points'
+  | 'name'
+  | 'slug'
+  | 'image'
+  | 'minAge'
+  | 'minHeightCm'
+  | 'durationMin'
+  | 'day'
+  | 'to'
+  | 'at'
+  | 'endsOn'
+  | 'limit'
+  | 'perSignup'
+  | 'priceMillimes'
+  | 'wasMillimes'
+  | 'banner'
+  | 'q'
+  | 'a'
+  | 'phone'
+  | 'whatsapp'
+  | 'email'
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'mapsUrl'
+  | 'lat'
+  | 'description'
+  | 'shareImage'
+  | 'fixed'
+  | 'windows'
+  | 'heroImages'
+  | 'sections';
+
 /** The Texts tab's parts, as the home page runs top to bottom. */
 export type TextGroup =
   'top' | 'activities' | 'cinema' | 'offers' | 'why' | 'hours' | 'book';
@@ -65,6 +107,41 @@ export interface WebsiteCopy {
   readonly saving: string;
   readonly undo: string;
   readonly problemsTitle: string;
+  readonly fix: {
+    readonly hint: string;
+    readonly showMe: string;
+    readonly more: (n: string) => string;
+    readonly less: string;
+    readonly showFirst: (n: string) => string;
+    readonly write: string;
+    readonly writeIn: (lang: string) => string;
+    readonly shorten: string;
+    readonly shortenIn: (lang: string) => string;
+    readonly badImage: string;
+    readonly photo: (n: string) => string;
+    readonly dates: {
+      readonly day: string;
+      readonly to: string;
+      readonly at: string;
+      readonly endsOn: string;
+    };
+    readonly numbers: {
+      readonly limit: string;
+      readonly perSignup: string;
+      readonly priceMillimes: string;
+      readonly wasMillimes: string;
+      readonly minAge: string;
+      readonly minHeightCm: string;
+      readonly durationMin: string;
+    };
+    readonly contact: {
+      readonly phone: string;
+      readonly email: string;
+      readonly link: string;
+      readonly lat: string;
+    };
+    readonly fields: Readonly<Record<FixField, string>>;
+  };
   readonly problems: Readonly<Record<ContentProblemKind, string>>;
   readonly zoneProblems: Readonly<Record<ZoneProblem, string>>;
   readonly langs: {
@@ -490,6 +567,81 @@ export const WEBSITE_EN: WebsiteCopy = {
   saving: 'Saving…',
   undo: 'Undo changes',
   problemsTitle: 'To fix before publishing',
+  fix: {
+    hint: 'A tap on a line takes you to the box: it glows and says what to add.',
+    showMe: 'Show me',
+    more: (n) => `Show all ${n}`,
+    less: 'Show fewer',
+    showFirst: (n) => `What to fix (${n})`,
+    write: 'Write it.',
+    writeIn: (l) => `Write it in ${l}.`,
+    shorten: 'Too long: shorten it.',
+    shortenIn: (l) => `Too long in ${l}: shorten it.`,
+    badImage: 'This picture didn’t upload well: choose it again.',
+    photo: (n) => `Photo ${n}`,
+    dates: {
+      day: 'Pick the date.',
+      to: 'Write the start and end times; the end must come after the start.',
+      at: 'Pick the day and the time it counts down to.',
+      endsOn: 'Pick a real last day, or leave it empty.',
+    },
+    numbers: {
+      limit: 'Write how many places: a whole number, at least 1.',
+      perSignup: 'Write how many people one sign-up may bring: at least 1.',
+      priceMillimes: 'Write a price, like 15 or 12.500.',
+      wasMillimes: 'Write the price before, higher than the new one.',
+      minAge: 'Write an age in years, or leave it empty.',
+      minHeightCm: 'Write a height in centimetres, or leave it empty.',
+      durationMin: 'Write a duration in minutes, or leave it empty.',
+    },
+    contact: {
+      phone: 'Write a phone number, like +216 20 000 000.',
+      email: 'Write an e-mail address, like contact@example.com.',
+      link: 'A link must start with https://.',
+      lat: 'Latitude between −90 and 90, longitude between −180 and 180.',
+    },
+    fields: {
+      brandName: 'Park name',
+      logoUrl: 'Logo',
+      heroImage: 'Big photo',
+      title: 'Title',
+      body: 'Text',
+      short: 'Short text',
+      keywords: 'Search words',
+      points: 'What’s included',
+      name: 'Name',
+      slug: 'Address',
+      image: 'Picture',
+      minAge: 'Minimum age',
+      minHeightCm: 'Minimum height',
+      durationMin: 'Duration',
+      day: 'Date',
+      to: 'Times',
+      at: 'Date and time',
+      endsOn: 'Last day',
+      limit: 'Places',
+      perSignup: 'Places per sign-up',
+      priceMillimes: 'Price',
+      wasMillimes: 'Price before',
+      banner: 'Banner',
+      q: 'Question',
+      a: 'Answer',
+      phone: 'Phone',
+      whatsapp: 'WhatsApp',
+      email: 'Email',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      tiktok: 'TikTok',
+      mapsUrl: 'Map link',
+      lat: 'Place on the map',
+      description: 'Description',
+      shareImage: 'Picture when shared',
+      fixed: 'Season',
+      windows: 'Season dates',
+      heroImages: 'Season photo',
+      sections: 'Home page parts',
+    },
+  },
   problems: {
     'missing-text': 'A text is missing in one language',
     'too-long': 'A text is too long',

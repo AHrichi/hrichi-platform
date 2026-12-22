@@ -1,0 +1,40 @@
+<section class="ah-fix-list__panel" [attr.aria-labelledby]="headingId">
+  <h2 class="ah-fix-list__title" [id]="headingId">
+    {{ heading() }}
+    <span class="ah-fix-list__count">{{ items().length }}</span>
+  </h2>
+  @if (hint()) {
+    <p class="ah-fix-list__hint">{{ hint() }}</p>
+  }
+  <ol class="ah-fix-list__items">
+    @for (item of visible(); track $index) {
+      <li>
+        <button
+          type="button"
+          class="ah-fix-list__item"
+          [attr.data-path]="item.path"
+          (click)="show(item)"
+        >
+          <span class="ah-fix-list__text">
+            <span class="ah-fix-list__where">{{ item.where }}</span>
+            <span class="ah-fix-list__what">{{ item.what }}</span>
+          </span>
+          <span class="ah-fix-list__go">
+            {{ showLabel() }}
+            <span class="ah-fix-list__arrow" aria-hidden="true"></span>
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+  @if (hidden() > 0) {
+    <button type="button" class="ah-fix-list__more" (click)="all.set(true)">
+      {{ moreLabel()(items().length + '') }}
+    </button>
+  } @else if (all() && items().length > max()) {
+    <button type="button" class="ah-fix-list__more" (click)="all.set(false)">
+      {{ lessLabel() }}
+    </button>
+  }
+  <p class="ah-visually-hidden" aria-live="polite">{{ locator?.said() }}</p>
+</section>

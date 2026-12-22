@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import type { Lang, Localized } from '@ah/products/gabes/domain';
+import type { AhRevealDetail } from '@ah/ui';
 import { WebsiteI18n } from './website-i18n';
 
 let next = 0;
@@ -24,6 +25,10 @@ let next = 0;
 @Component({
   selector: 'ga-loc-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    // "Show me the fix" (ADR-0047): the language it needs opens here.
+    '(ah-reveal)': 'revealFor($event)',
+  },
   template: `
     <fieldset
       class="loc"
@@ -75,6 +80,7 @@ let next = 0;
               [attr.lang]="lang"
               [attr.dir]="lang === 'ar' ? 'rtl' : 'ltr'"
               [attr.maxlength]="max()"
+              [attr.aria-invalid]="required() && !value()[lang].trim()"
               [rows]="rows()"
               [value]="value()[lang]"
               (input)="set(lang, $event)"
@@ -85,6 +91,7 @@ let next = 0;
               [attr.lang]="lang"
               [attr.dir]="lang === 'ar' ? 'rtl' : 'ltr'"
               [attr.maxlength]="max()"
+              [attr.aria-invalid]="required() && !value()[lang].trim()"
               [value]="value()[lang]"
               (input)="set(lang, $event)"
             />
@@ -228,6 +235,17 @@ export class LocField {
     const t = this.copy.t();
     if (this.value()[lang].trim()) return t.written;
     return this.required() ? t.missing : t.notWritten;
+  }
+
+  /** Opens the language a problem is in, or every one still missing. */
+  protected revealFor(event: Event): void {
+    const path = (event as CustomEvent<AhRevealDetail>).detail?.path ?? '';
+    const last = path.split('.').pop() as Lang;
+    const wanted = this.langs.includes(last)
+      ? [last]
+      : this.langs.filter((l) => this.required() && !this.value()[l].trim());
+    const add = wanted.filter((l) => !this.shown().includes(l));
+    if (add.length) this.revealed.update((open) => [...open, ...add]);
   }
 
   protected reveal(lang: Lang): void {

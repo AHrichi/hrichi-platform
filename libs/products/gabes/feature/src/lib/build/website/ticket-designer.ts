@@ -50,6 +50,7 @@ import {
   AhReorderList,
   AhSegmentedControl,
   AhSelect,
+  AhFixAt,
   AhFoldSection,
 } from '@ah/ui';
 import { TICKET_COPY, WebsiteI18n } from './website-i18n';
@@ -90,6 +91,7 @@ const RECENT_MS = 6 * 3600_000;
     AhReorderList,
     AhSegmentedControl,
     AhSelect,
+    AhFixAt,
     AhFoldSection,
     GsTicket,
     ImageField,
@@ -269,6 +271,11 @@ export class TicketDesigner {
 
   protected readonly blockName = (b: TicketBlock): string =>
     this.copy.tk().fields[b.field];
+
+  /** Opens a film's ticket, or the default one (null): "Show me". */
+  pick(film: string | null): void {
+    this.setTarget(film ? filmKey(film) : '');
+  }
 
   protected setTarget(key: string | null): void {
     this.target.set(key ?? '');

@@ -213,7 +213,10 @@ test.describe('the movie ticket and its payment', () => {
     await expect(preview).toHaveAttribute('data-size', 'a6');
     await expectNoSideScroll(page);
 
+    // The ready-made designs and the colours are folded away at first.
+    await page.getByRole('button', { name: 'Partir de', exact: true }).click();
     await page.locator('.preset[data-preset="night"]').click();
+    await page.getByRole('button', { name: 'Couleurs', exact: true }).click();
     await expect(preview).toHaveAttribute('data-font', 'display');
     // Text the same colour as the paper can't be read: it is said, and
     // the site won't publish it.
@@ -258,6 +261,48 @@ test.describe('the movie ticket and its payment', () => {
         ),
       )
       .toBeGreaterThan(0);
+  });
+
+  test('what stops a publish is shown in its box, glowing (ADR-0047)', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/website`);
+    await page
+      .getByRole('tab', { name: 'Portes ouvertes et nouveautés' })
+      .click();
+    const on = page.getByRole('switch', {
+      name: 'La journée portes ouvertes est active',
+    });
+    if ((await on.getAttribute('aria-checked')) !== 'true') await on.click();
+    await page.locator('#od-day').fill('');
+    await page.locator('#od-from').fill('18:00');
+    await page.locator('#od-to').fill('17:00');
+    await page.locator('#od-to').blur();
+    // Somewhere else on the page: the boxes are out of sight.
+    await page.getByRole('tab', { name: 'Textes', exact: true }).click();
+    await expect(page.locator('#od-day')).toHaveCount(0);
+
+    const list = page.locator('#site-problems');
+    await expect(list).toContainText('Journée portes ouvertes · Date');
+    await expect(list).toContainText('Choisissez la date.');
+    await page.getByRole('button', { name: 'À corriger (2)' }).click();
+    const day = page.locator('#od-day');
+    await expect(day).toBeFocused();
+    await expect(day).toHaveClass(/ah-fix-on/);
+    await expect(page.locator('.ah-fix-note')).toHaveText(
+      'Choisissez la date.',
+    );
+    await expectNoSideScroll(page);
+
+    // Fixed: the glow goes, and the list has one line left, to the times.
+    await day.fill(dayFromNow(9));
+    await expect(day).not.toHaveClass(/ah-fix-on/);
+    await expect(list.locator('.ah-fix-list__item')).toHaveCount(1);
+    await list.getByRole('button', { name: /Me montrer/ }).click();
+    await expect(page.locator('#od-to')).toBeFocused();
+    await expect(page.locator('.ah-fix-note')).toContainText(
+      'la fin doit venir après le début',
+    );
   });
 
   test('a night gives six hours to pay, and the team marks a booking paid', async ({

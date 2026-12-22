@@ -199,6 +199,14 @@
   font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   font-weight: 800;
   letter-spacing: 0.16em;
+  // A code read at the gate stays whole: never broken over two lines.
+  white-space: nowrap;
+}
+// The tear-off side is a third of the card: its code shrinks to fit there
+// (8 characters, about 0.75em each, in some 26% of the card's width).
+.ticket[data-layout='stub'] .stub .blk[data-field='code'] .val {
+  font-size: min(1em, 4cqi);
+  letter-spacing: 0.1em;
 }
 .blk[data-field='brand'] .val {
   text-transform: uppercase;

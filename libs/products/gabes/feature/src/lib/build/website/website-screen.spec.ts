@@ -128,9 +128,10 @@ describe('WebsiteScreen', () => {
     title.dispatchEvent(new Event('input'));
     await until(harness);
     expect(button(root, 'Publish').disabled).toBe(true);
-    expect(root.querySelector('#site-problems')?.textContent).toContain(
-      'A text is missing in one language',
-    );
+    // Each problem says where it is and what to write.
+    const fix = root.querySelector('#site-problems .ah-fix-list__item');
+    expect(fix?.textContent).toContain('Texts · Big title · العربية');
+    expect(fix?.textContent).toContain('Write it in العربية.');
     expect(root.textContent).toContain('missing');
     expect(
       root.querySelector('[data-group="top"] .fold-meta')?.textContent,
@@ -141,6 +142,46 @@ describe('WebsiteScreen', () => {
     button(root, 'Undo changes').click();
     await until(harness);
     expect(button(root, 'Publish').disabled).toBe(false);
+  });
+
+  it('takes the owner to the box a problem is in, glowing, with what to add', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Texts').click();
+    await until(harness);
+    writeIn(root, 'العربية');
+    await until(harness);
+    const title = root.querySelectorAll<HTMLInputElement>(
+      'ga-loc-field input[lang="ar"]',
+    )[2]!;
+    title.value = '';
+    title.dispatchEvent(new Event('input'));
+    // Back to English and to another tab: the Arabic box is out of sight.
+    writeIn(root, 'English');
+    tab(root, 'Contact').click();
+    await until(harness);
+    expect(root.querySelector('ga-loc-field input[lang="ar"]')).toBeNull();
+
+    const first = root.querySelector<HTMLButtonElement>('.fix-first')!;
+    expect(first.textContent).toContain('What to fix (1)');
+    first.click();
+    await until(harness, () => root.querySelector('.ah-fix-on') !== null, 80);
+    const field = root.querySelector<HTMLElement>('.ah-fix-on')!;
+    expect(field.tagName).toBe('GA-LOC-FIELD');
+    expect(tab(root, 'Texts').getAttribute('aria-selected')).toBe('true');
+    // The Arabic box opened by itself, and has the cursor.
+    const box = field.querySelector<HTMLInputElement>('input[lang="ar"]')!;
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(field.querySelector('.ah-fix-note')?.textContent).toBe(
+      'Write it in العربية.',
+    );
+
+    // Writing it: the glow goes, and so does the problem.
+    box.value = 'عنوان';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await until(harness);
+    expect(root.querySelector('.ah-fix-on')).toBeNull();
+    expect(root.querySelector('#site-problems')).toBeNull();
   });
 
   it('opens a language left out with a tap on its chip', async () => {
@@ -751,8 +792,11 @@ describe('the ticket designer', () => {
     expect(root.querySelector('.problems')?.textContent).toContain(
       'the gate needs one',
     );
-    // The page will not publish it.
-    expect(root.textContent).toContain('The ticket design has a problem');
+    // The page will not publish it, and says where to fix it.
+    expect(button(root, 'Publish').disabled).toBe(true);
+    expect(
+      root.querySelector('#site-problems .ah-fix-list__where')?.textContent,
+    ).toBe('Tickets · Every film (the default ticket) · What the ticket shows');
   });
 
   it('prints black on white, one column, on a receipt roll', async () => {
