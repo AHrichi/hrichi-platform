@@ -1,0 +1,261 @@
+// The ticket's own colours and type, never the page's: it is the owner's
+// design, the same on paper and on a screen.
+:host {
+  display: block;
+  container-type: inline-size;
+  inline-size: 100%;
+  max-inline-size: calc(var(--w-mm) * 1mm);
+  margin-inline: auto;
+}
+
+.ticket {
+  position: relative;
+  container-type: inline-size;
+  inline-size: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--ink) 10%, transparent),
+    0 14px 36px -14px
+      color-mix(in oklab, var(--color-neutral-950) 40%, transparent);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.ticket[data-corners='square'] {
+  border-radius: 0;
+}
+.ticket[data-corners='soft'] {
+  border-radius: 2.2cqi;
+}
+.ticket[data-corners='round'] {
+  border-radius: 5cqi;
+}
+
+.ticket[data-border='line'] {
+  outline: 0.5cqi solid var(--ink);
+  outline-offset: -2.2cqi;
+}
+.ticket[data-border='dashed'] {
+  outline: 0.5cqi dashed var(--ink);
+  outline-offset: -2.2cqi;
+}
+.ticket[data-border='double'] {
+  outline: 1.2cqi double var(--accent);
+  outline-offset: -2.6cqi;
+}
+// Half-moon bites where a ticket is torn: on the sides of a one-part
+// ticket, at the ends of the tear line when it has a stub.
+.ticket[data-border='notched'] {
+  --bite: 3.2cqi;
+  mask:
+    radial-gradient(
+        circle at 0 50%,
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% 50%,
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
+      )
+      right / 51% 100% no-repeat;
+}
+.ticket[data-border='notched'][data-layout='stub'] {
+  // The stub is the last 34 % of the face: on the right, or the left in Arabic.
+  --tear: 66%;
+  mask:
+    radial-gradient(
+        circle at var(--tear) 0,
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle at var(--tear) 100%,
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
+      )
+      bottom / 100% 51% no-repeat;
+}
+.ticket[data-border='notched'][data-layout='stub'][dir='rtl'] {
+  --tear: 34%;
+}
+
+.ticket[data-font='sans'] {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+.ticket[data-font='rounded'] {
+  font-family: 'Nunito', 'Varela Round', 'Segoe UI', system-ui, sans-serif;
+}
+.ticket[data-font='serif'] {
+  font-family: 'Georgia', 'Amiri', 'Times New Roman', serif;
+}
+.ticket[data-font='mono'] {
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+.ticket[data-font='display'] {
+  font-family: 'Bebas Neue', 'Oswald', 'Impact', 'Arial Narrow', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+.face {
+  display: flex;
+  block-size: 100%;
+  // The type grows with the ticket: about 30 characters across an A6.
+  font-size: 4.2cqi;
+  line-height: 1.2;
+}
+.ticket[data-size='card'] .face {
+  font-size: 5cqi;
+}
+.ticket[data-size^='receipt'] .face {
+  font-size: 7cqi;
+}
+
+.main,
+.stub {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqi;
+  padding: 5cqi 6cqi;
+  min-inline-size: 0;
+}
+.main {
+  flex: 1;
+}
+.ticket[data-layout='stub'] .stub {
+  flex: 0 0 34%;
+  justify-content: center;
+  border-inline-start: 0.5cqi dashed
+    color-mix(in oklab, var(--ink) 55%, transparent);
+  padding-inline: 4cqi;
+}
+
+.band {
+  inline-size: calc(100% + 12cqi);
+  margin: -5cqi -6cqi 1cqi;
+  aspect-ratio: 4 / 1;
+  object-fit: cover;
+}
+
+.blk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3cqi;
+  overflow-wrap: anywhere;
+}
+.blk[data-align='center'] {
+  align-items: center;
+  text-align: center;
+}
+.blk[data-align='end'] {
+  align-items: flex-end;
+  text-align: end;
+}
+.blk[data-size='s'] {
+  font-size: 0.8em;
+}
+.blk[data-size='m'] {
+  font-size: 1em;
+}
+.blk[data-size='l'] {
+  font-size: 1.45em;
+  font-weight: 700;
+}
+.blk[data-size='xl'] {
+  font-size: 1.95em;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.blk.accent {
+  color: var(--accent);
+}
+
+.lbl {
+  font-size: 0.62em;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.8;
+}
+.blk[data-field='code'] .val {
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.blk[data-field='brand'] .val {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+
+.qr {
+  display: block;
+  inline-size: 100%;
+}
+.blk[data-field='qr'][data-size='s'] .qr {
+  max-inline-size: 18cqi;
+}
+.blk[data-field='qr'][data-size='m'] .qr {
+  max-inline-size: 24cqi;
+}
+.blk[data-field='qr'][data-size='l'] .qr {
+  max-inline-size: 30cqi;
+}
+.blk[data-field='qr'][data-size='xl'] .qr {
+  max-inline-size: 40cqi;
+}
+// On a roll the code is the ticket: wide enough for any phone to scan.
+.ticket[data-size^='receipt'] .qr {
+  max-inline-size: 70cqi;
+}
+
+.logo {
+  max-block-size: 4em;
+  max-inline-size: 60%;
+  object-fit: contain;
+}
+.blk[data-size='s'] .logo {
+  max-block-size: 2.4em;
+}
+.blk[data-size='xl'] .logo {
+  max-block-size: 6em;
+}
+
+.stamp {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline: 10%;
+  margin: 0;
+  padding: 1.5cqi;
+  border: 0.8cqi solid var(--color-red-700);
+  color: var(--color-red-700);
+  background: color-mix(in oklab, var(--color-neutral-0) 85%, transparent);
+  font:
+    800 6cqi/1 system-ui,
+    sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  rotate: -8deg;
+}
+
+@media print {
+  .ticket {
+    inline-size: calc(var(--w-mm) * 1mm);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

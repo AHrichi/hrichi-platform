@@ -1,0 +1,265 @@
+@let x = t();
+<a class="back no-print" routerLink="/site/signs">← {{ x.back }}</a>
+<h1 class="no-print">{{ x.title }}</h1>
+<p class="lead no-print">{{ x.lead }}</p>
+
+@if (set(); as s) {
+  <section class="setup no-print" aria-labelledby="badges-setup">
+    <h2 id="badges-setup" class="visually-hidden">{{ x.setName }}</h2>
+    <label class="field">
+      <span>{{ x.setName }}</span>
+      <input
+        type="text"
+        maxlength="80"
+        [value]="s.name"
+        (change)="setName($any($event.target).value)"
+      />
+    </label>
+    <label class="field">
+      <span>{{ x.diameter }}</span>
+      <input
+        type="number"
+        inputmode="numeric"
+        [min]="minMm"
+        [max]="maxMm"
+        step="10"
+        [value]="s.diameterMm"
+        (change)="setDiameter($any($event.target).value)"
+      />
+      <small class="muted">{{ x.diameterHint }}</small>
+    </label>
+    <p class="muted small">{{ x.keptHere }}</p>
+  </section>
+
+  <div class="export no-print">
+    <button
+      type="button"
+      ahButton
+      [disabled]="busy() || s.badges.length === 0"
+      (click)="downloadPdf()"
+    >
+      {{ busy() ? x.making : x.pdf }}
+    </button>
+    <button
+      type="button"
+      ahButton="secondary"
+      [disabled]="s.badges.length === 0"
+      (click)="print()"
+    >
+      {{ x.print }}
+    </button>
+  </div>
+
+  @if (message()) {
+    <p class="message no-print" role="status">{{ message() }}</p>
+  }
+  @for (d of duplicates(); track d) {
+    <p class="problem no-print" role="alert">{{ x.duplicate(d + '') }}</p>
+  }
+
+  <section class="stations no-print" aria-labelledby="badges-stations">
+    <div class="toolbar">
+      <h2 id="badges-stations">{{ x.stations }}</h2>
+      <button type="button" ahButton="secondary" size="sm" (click)="fromPlan()">
+        {{ x.fromPlan }}
+      </button>
+      @if (confirmingReset()) {
+        <div class="confirm" role="group" [attr.aria-label]="x.resetQ">
+          <p>{{ x.resetQ }}</p>
+          <button type="button" ahButton size="sm" (click)="reset()">
+            {{ x.resetYes }}
+          </button>
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="confirmingReset.set(false)"
+          >
+            {{ x.keep }}
+          </button>
+        </div>
+      } @else {
+        <button
+          type="button"
+          ahButton="ghost"
+          size="sm"
+          (click)="confirmingReset.set(true)"
+        >
+          {{ x.reset }}
+        </button>
+      }
+    </div>
+    <p class="muted small">{{ x.fromPlanHint }}</p>
+
+    <ol class="list">
+      @for (p of previews(); track p.badge.id; let i = $index, last = $last) {
+        @let b = p.badge;
+        <li class="station" [attr.data-id]="b.id">
+          <img
+            class="thumb"
+            [src]="p.url"
+            [alt]="p.label"
+            width="132"
+            height="132"
+          />
+          <div class="controls" role="group" [attr.aria-label]="stationName(b)">
+            <h3>{{ stationName(b) }}</h3>
+            <ah-switch
+              [label]="x.noNumber"
+              [hint]="x.noNumberHint"
+              [checked]="b.number === null"
+              (changed)="setNumbered(b, !$event)"
+            />
+            @if (b.number !== null) {
+              <label class="field num">
+                <span>{{ x.number }}</span>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="999"
+                  [value]="b.number"
+                  (change)="setNumber(b, $any($event.target).value)"
+                />
+              </label>
+            }
+            <ah-select
+              [label]="x.scene"
+              [options]="sceneOptions()"
+              [value]="b.scene"
+              (valueChange)="setScene(b, $event)"
+            />
+            <div class="people">
+              <span class="people-label">{{ x.people }}</span>
+              <ah-segmented-control
+                [label]="x.people"
+                [options]="peopleOptions"
+                [value]="b.maxPeople + ''"
+                (valueChange)="setPeople(b, $event)"
+              />
+              <small class="muted">{{ x.peopleHint }}</small>
+            </div>
+            @if (b.number !== null) {
+              <ah-switch
+                [label]="x.clip"
+                [hint]="x.clipHint"
+                [checked]="b.clipRule"
+                (changed)="setClip(b, $event)"
+              />
+            }
+            <div class="row-actions">
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                [disabled]="i === 0"
+                (click)="move(i, -1)"
+              >
+                ↑ {{ x.moveUp }}
+              </button>
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                [disabled]="last"
+                (click)="move(i, 1)"
+              >
+                ↓ {{ x.moveDown }}
+              </button>
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                [disabled]="busy()"
+                (click)="downloadPng(b)"
+              >
+                {{ x.png }}
+              </button>
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                (click)="downloadSvg(b)"
+              >
+                {{ x.svg }}
+              </button>
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                class="danger"
+                (click)="remove(b)"
+              >
+                {{ x.remove }}
+              </button>
+            </div>
+          </div>
+        </li>
+      }
+    </ol>
+    <div class="adds">
+      <button type="button" ahButton="secondary" (click)="add(true)">
+        + {{ x.add }}
+      </button>
+      <button type="button" ahButton="ghost" (click)="add(false)">
+        + {{ x.addFeature }}
+      </button>
+    </div>
+  </section>
+
+  <section class="pictures no-print" aria-labelledby="badges-pictures">
+    <h2 id="badges-pictures">{{ x.pictures }}</h2>
+    <p class="muted">{{ x.picturesLead }}</p>
+    <ul class="scene-list">
+      @for (scene of usedScenes(); track scene) {
+        @let own = pictureUrl(scene);
+        <li class="scene" [attr.data-scene]="scene">
+          <span class="name">{{ x.scenes[scene] }}</span>
+          <span class="badge-state" [class.own]="own">
+            {{ own ? x.yours : x.drawn }}
+          </span>
+          <input
+            #file
+            class="visually-hidden"
+            type="file"
+            tabindex="-1"
+            aria-hidden="true"
+            accept="image/*"
+            (change)="usePicture(scene, $event)"
+          />
+          <button
+            type="button"
+            ahButton="secondary"
+            size="sm"
+            (click)="file.click()"
+          >
+            {{ x.usePicture }}
+          </button>
+          @if (own) {
+            <button
+              type="button"
+              ahButton="ghost"
+              size="sm"
+              (click)="useDrawing(scene)"
+            >
+              {{ x.useDrawing }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- What prints: each badge at its real width, one after another. -->
+  <div
+    class="print-sheet"
+    [style.--badge-mm]="s.diameterMm + 'mm'"
+    aria-hidden="true"
+  >
+    @if (printing()) {
+      @for (p of previews(); track p.badge.id) {
+        <img class="print-badge" [src]="p.url" alt="" />
+      }
+    }
+  </div>
+}

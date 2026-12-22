@@ -2,6 +2,7 @@ import type { Localized } from '../models';
 import type { SeatingPlan } from './cinema';
 import { DEFAULT_OPEN_DAY, NO_DEAL, type OfferDeal } from './promos';
 import { suggestedWindows } from './seasons';
+import { DEFAULT_TICKETS } from './ticket-design';
 import type { SiteActivity, SiteContent, SiteOffer } from './site-content';
 import { SITE_SCHEMA } from './site-content';
 
@@ -556,4 +557,5 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   cinema: DEFAULT_CINEMA_PLAN,
   openDay: DEFAULT_OPEN_DAY,
   countdowns: [],
+  tickets: DEFAULT_TICKETS,
 };

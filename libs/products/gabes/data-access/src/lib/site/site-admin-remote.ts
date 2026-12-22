@@ -11,6 +11,7 @@ import {
   type Lang,
   type OpenDaySignup,
   type OpenDaySignupStatus,
+  payLapsed,
   readPlan,
   type SeatingPlan,
   TICKET_ALPHABET,
@@ -52,6 +53,8 @@ export interface SiteScreening {
   readonly trailerVideoUrl: string | null;
   /** Its own plan; null: the published site's. */
   readonly seating: SeatingPlan | null;
+  /** Hours a website booking has to pay; null: no limit. */
+  readonly payWithinHours: number | null;
   readonly booked: number;
 }
 
@@ -61,6 +64,7 @@ export interface ScreeningPublicFields {
   readonly synopsis: Localized | null;
   readonly trailerYoutube: string | null;
   readonly trailerVideoUrl: string | null;
+  readonly payWithinHours: number | null;
 }
 
 /** Tickets printed for chairs, and the chairs that were already taken. */
@@ -87,6 +91,21 @@ export interface SiteBooking {
   readonly status: BookingStatus;
   readonly staffNote: string;
   readonly createdAt: string;
+  /** When it must be paid by; null: no limit. */
+  readonly payBy: string | null;
+  /** When the team marked it paid; null: not paid yet. */
+  readonly paidAt: string | null;
+  /** The visitor's language, for a message to them. */
+  readonly lang: Lang;
+}
+
+/** Still holds its chairs: not cancelled, expired, or past its time to pay. */
+export function holdsSeats(b: SiteBooking, now = Date.now()): boolean {
+  return (
+    b.status !== 'cancelled' &&
+    b.status !== 'expired' &&
+    !payLapsed({ status: b.status, payBy: b.payBy, paid: !!b.paidAt }, now)
+  );
 }
 
 export interface SiteAdminRemote {
@@ -112,6 +131,8 @@ export interface SiteAdminRemote {
   screenings(): Promise<readonly SiteScreening[]>;
   setScreeningPublic(id: string, fields: ScreeningPublicFields): Promise<void>;
   bookings(): Promise<readonly SiteBooking[]>;
+  /** Marks a booking paid, or not; when it was paid (null: not). */
+  setBookingPaid(id: string, paid: boolean): Promise<string | null>;
   setBookingStatus(
     id: string,
     status: BookingStatus,
@@ -279,7 +300,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('screening')
         .select(
-          'id, title, starts_at, cancelled, licence_ref, capacity, published, poster_url, synopsis, trailer_youtube, trailer_video_url, seating',
+          'id, title, starts_at, cancelled, licence_ref, capacity, published, poster_url, synopsis, trailer_youtube, trailer_video_url, seating, pay_within_hours',
         )
         .gte('starts_at', since)
         .order('starts_at'),
@@ -296,10 +317,11 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       trailer_youtube: string | null;
       trailer_video_url: string | null;
       seating: unknown;
+      pay_within_hours: number | null;
     }[];
     const booked = new Map<string, number>();
     for (const b of await this.bookings()) {
-      if (b.status !== 'cancelled') {
+      if (holdsSeats(b)) {
         booked.set(b.screeningId, (booked.get(b.screeningId) ?? 0) + b.people);
       }
     }
@@ -316,6 +338,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       trailerYoutube: s.trailer_youtube,
       trailerVideoUrl: s.trailer_video_url,
       seating: s.seating ? readPlan(s.seating, { zones: [] }) : null,
+      payWithinHours: s.pay_within_hours ?? null,
       booked: booked.get(s.id) ?? 0,
     }));
   }
@@ -334,6 +357,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
           synopsis: f.synopsis,
           trailer_youtube: f.trailerYoutube,
           trailer_video_url: f.trailerVideoUrl,
+          pay_within_hours: f.payWithinHours,
         })
         .eq('id', id)
         .select('id'),
@@ -347,7 +371,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('cinema_booking')
         .select(
-          'id, code, screening_id, seats, people, total_millimes, name, phone, source, status, staff_note, created_at',
+          'id, code, screening_id, seats, people, total_millimes, name, phone, source, status, staff_note, created_at, pay_by, paid_at, lang',
         )
         .order('created_at', { ascending: false })
         .limit(500),
@@ -364,6 +388,9 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       status: BookingStatus;
       staff_note: string | null;
       created_at: string;
+      pay_by: string | null;
+      paid_at: string | null;
+      lang: Lang | null;
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -378,7 +405,17 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       status: r.status,
       staffNote: r.staff_note ?? '',
       createdAt: r.created_at,
+      payBy: r.pay_by ?? null,
+      paidAt: r.paid_at ?? null,
+      lang: r.lang ?? 'fr',
     }));
+  }
+
+  async setBookingPaid(id: string, paid: boolean): Promise<string | null> {
+    const db = await this.client();
+    return (await callPostgrest(
+      db.rpc('set_booking_paid', { booking: id, paid }),
+    )) as string | null;
   }
 
   async setBookingStatus(
@@ -549,6 +586,8 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         trailerYoutube: null,
         trailerVideoUrl: null,
         seating: null,
+        // Six hours to pay, so the demo shows paid and unpaid tickets.
+        payWithinHours: 6,
         booked: 4,
       },
       {
@@ -564,6 +603,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         trailerYoutube: null,
         trailerVideoUrl: null,
         seating: null,
+        payWithinHours: null,
         booked: 0,
       },
     ];
@@ -581,6 +621,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'booked',
         staffNote: '',
         createdAt: at(-1, 9),
+        payBy: new Date(now.getTime() + 3 * 3_600_000).toISOString(),
+        paidAt: null,
+        lang: 'fr',
       },
       {
         id: 'demo-b2',
@@ -595,6 +638,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'booked',
         staffNote: '',
         createdAt: at(0, 8),
+        payBy: new Date(now.getTime() + 5 * 3_600_000).toISOString(),
+        paidAt: at(0, 9),
+        lang: 'ar',
       },
     ];
     this.visitorRequests = [
@@ -708,9 +754,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   ): Promise<PrintedTickets> {
     const taken = new Set(
       this.seatBookings
-        .filter(
-          (b) => b.screeningId === screeningId && b.status !== 'cancelled',
-        )
+        .filter((b) => b.screeningId === screeningId && holdsSeats(b))
         .flatMap((b) => b.seats),
     );
     const skipped = seats.filter((s) => taken.has(s));
@@ -732,6 +776,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'booked',
         staffNote: '',
         createdAt: at,
+        payBy: null,
+        paidAt: at,
+        lang: 'fr',
       })),
       ...this.seatBookings,
     ];
@@ -746,7 +793,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
     const since = Date.now() - 2 * 86_400_000;
     const booked = new Map<string, number>();
     for (const b of this.seatBookings) {
-      if (b.status !== 'cancelled') {
+      if (holdsSeats(b)) {
         booked.set(b.screeningId, (booked.get(b.screeningId) ?? 0) + b.people);
       }
     }
@@ -766,6 +813,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         trailerYoutube: null,
         trailerVideoUrl: null,
         seating: null,
+        payWithinHours: null,
         ...this.publicOf.get(s.id),
         booked: booked.get(s.id) ?? 0,
       }));
@@ -787,6 +835,17 @@ export class DemoSiteAdmin implements SiteAdminRemote {
 
   async bookings(): Promise<readonly SiteBooking[]> {
     return this.seatBookings;
+  }
+
+  async setBookingPaid(id: string, paid: boolean): Promise<string | null> {
+    const b = this.seatBookings.find((x) => x.id === id);
+    if (!b) throw new RemoteError('rejected', 'not-found');
+    if (!holdsSeats(b)) throw new RemoteError('rejected', 'booking-expired');
+    const paidAt = paid ? (b.paidAt ?? new Date().toISOString()) : null;
+    this.seatBookings = this.seatBookings.map((x) =>
+      x.id === id ? { ...x, paidAt } : x,
+    );
+    return paidAt;
   }
 
   async setBookingStatus(

@@ -181,11 +181,150 @@ test.describe('movie nights reach the website', () => {
   });
 });
 
+test.describe('the movie ticket and its payment', () => {
+  test.beforeEach(async ({ page }) => {
+    // Printing opens the browser's dialog: here it only has to be asked.
+    await page.addInitScript(() => {
+      window.print = () => {
+        (window as unknown as { printed: number }).printed =
+          ((window as unknown as { printed?: number }).printed ?? 0) + 1;
+      };
+    });
+  });
+
+  test('the owner designs the ticket, and the chair tickets print with it', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/website`);
+    await page.getByRole('tab', { name: 'Billets', exact: true }).click();
+    const preview = page.locator('.the-ticket .ticket');
+    await expect(preview).toHaveAttribute('data-size', 'a6');
+    await expectNoSideScroll(page);
+
+    await page.locator('.preset[data-preset="night"]').click();
+    await expect(preview).toHaveAttribute('data-font', 'display');
+    // Text the same colour as the paper can't be read: it is said, and
+    // the site won't publish it.
+    const ink = page.locator('.color[data-color="ink"] input.hex');
+    await ink.fill('#141a33');
+    await ink.press('Enter');
+    await expect(page.locator('.problems')).toContainText('se lit mal');
+    await ink.fill('#f7efe0');
+    await ink.press('Enter');
+    await expect(page.locator('.problems')).toHaveCount(0);
+
+    // The film's block off: the preview drops it.
+    await page.locator('.block[data-field="film"] .show input').uncheck();
+    await expect(preview.locator('[data-field="film"]')).toHaveCount(0);
+    await page.locator('.block[data-field="film"] .show input').check();
+    // Saved as a draft: the park's printer uses it before it is published.
+    await page
+      .getByRole('button', { name: 'Enregistrer le brouillon' })
+      .click();
+    await expect(page.getByText('Brouillon enregistré.')).toBeVisible();
+
+    // The chair tickets printed at the park use the same design.
+    await openPage(page, '/requests');
+    await page.getByRole('tab', { name: 'Billets cinéma' }).click();
+    await page
+      .getByRole('button', { name: 'Imprimer les billets par chaise' })
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Rangée A' }).click();
+    // A row of chairs wider than a phone scrolls on its own: the page
+    // doesn't (it once did, and the phone's zoom sent taps to the chairs).
+    await expectNoSideScroll(page);
+    await page.getByRole('button', { name: /^Imprimer \d+ billets$/ }).click();
+    const sheet = page.locator('.sheet gs-ticket .ticket');
+    await expect(sheet.first()).toBeVisible();
+    await expect(sheet.first()).toHaveAttribute('data-font', 'display');
+    await expect(sheet.first().locator('[data-field="qr"] svg')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { printed?: number }).printed ?? 0,
+        ),
+      )
+      .toBeGreaterThan(0);
+  });
+
+  test('a night gives six hours to pay, and the team marks a booking paid', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/screenings`);
+    await planNight(page, 'E2E Délai', 3, true);
+    await openPage(page, '/website');
+    await page.getByRole('tab', { name: 'Cinéma' }).click();
+    const night = page.getByRole('region', { name: 'E2E Délai' });
+    await night.getByRole('combobox', { name: 'Délai pour payer' }).click();
+    await page.getByRole('option', { name: '6 h' }).click();
+    await night
+      .getByRole('button', { name: 'Enregistrer cette soirée' })
+      .click();
+    await expect(page.getByText('Soirée enregistrée')).toBeVisible();
+
+    await openPage(page, '/requests');
+    await page.getByRole('tab', { name: 'Billets cinéma' }).click();
+    const booking = page
+      .locator('li.ticket')
+      .filter({ hasText: 'Famille Ben Salah' });
+    await expect(booking.locator('.pay')).toContainText('À payer avant');
+    await expect(
+      booking.getByRole('link', { name: 'Rappeler sur WhatsApp' }),
+    ).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+    await booking.getByRole('button', { name: 'Marquer payé' }).click();
+    await expect(booking.locator('.pay')).toContainText('Payé');
+    await expect(
+      booking.getByRole('button', { name: 'Pas payé' }),
+    ).toBeVisible();
+    await expectNoSideScroll(page);
+  });
+});
+
+test.describe('the course station badges', () => {
+  test('makes the whole set, every badge drawn, on any screen', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/site/signs`);
+    await page.getByRole('link', { name: /Pastilles des ateliers/ }).click();
+    await expect(page).toHaveURL(/\/site\/signs\/sets\/course$/);
+    const badges = page.locator('li.station');
+    await expect(badges).toHaveCount(11);
+    await expectNoSideScroll(page);
+    // Each badge is a picture the browser can draw (a broken drawing would
+    // leave an empty frame, and the PDF would fail).
+    const drawn = await page.locator('li.station img').evaluateAll((imgs) =>
+      Promise.all(
+        (imgs as HTMLImageElement[]).map((img) =>
+          img.decode().then(
+            () => img.naturalWidth > 0,
+            () => false,
+          ),
+        ),
+      ),
+    );
+    expect(drawn).toEqual(Array(11).fill(true));
+
+    // A new station takes the next number.
+    await page
+      .getByRole('button', { name: '+ Ajouter un atelier numéroté' })
+      .click();
+    await expect(badges).toHaveCount(12);
+    await expect(badges.last().locator('h3')).toHaveText('Atelier 11');
+    await expect(badges.last().locator('img')).toHaveAttribute(
+      'alt',
+      /^Atelier 11 : Pont de planches\./,
+    );
+  });
+});
+
 test.describe('the team app on every screen', () => {
   for (const path of [
     '/today',
     '/screenings',
     '/website',
+    '/website?tab=tickets',
+    '/site/signs/sets/course',
     '/requests',
     '/team',
   ]) {

@@ -58,6 +58,8 @@ function demoScreenings(now: Date): PublicScreening[] {
       seating: null,
       capacityLeft: 80,
       bookable: true,
+      // Six hours to pay, so the demo shows the time to pay.
+      payWithinHours: 6,
     },
     {
       id: 'demo-night-2',
@@ -69,6 +71,7 @@ function demoScreenings(now: Date): PublicScreening[] {
       seating: null,
       capacityLeft: 80,
       bookable: true,
+      payWithinHours: null,
     },
   ];
 }
@@ -129,6 +132,14 @@ export class DemoSiteApi implements SiteApi {
       crypto.getRandomValues(new Uint8Array(8)),
       (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
     ).join('');
+    const payBy = show.payWithinHours
+      ? new Date(
+          Math.min(
+            Date.now() + show.payWithinHours * 3_600_000,
+            Date.parse(show.startsAt),
+          ),
+        ).toISOString()
+      : null;
     const booking: DemoBooking = {
       code,
       screeningId: show.id,
@@ -139,12 +150,15 @@ export class DemoSiteApi implements SiteApi {
       totalMillimes: selectionTotal(plan, b.seats),
       name: b.name,
       status: 'booked',
+      payBy,
+      paid: false,
     };
     this.save([...this.all(), booking]);
     return {
       code,
       people: booking.people,
       totalMillimes: booking.totalMillimes,
+      payBy,
     };
   }
 
@@ -231,6 +245,8 @@ export class DemoSiteApi implements SiteApi {
       totalMillimes: found.totalMillimes,
       name: found.name,
       status: found.status,
+      payBy: found.payBy ?? null,
+      paid: found.paid ?? false,
     };
   }
 

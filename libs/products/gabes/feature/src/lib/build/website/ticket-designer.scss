@@ -1,0 +1,258 @@
+// The ticket designer (Website page, Tickets tab).
+
+:host {
+  display: block;
+}
+
+.designer {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .designer {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  }
+
+  // The preview stays in sight while the controls scroll.
+  .preview {
+    position: sticky;
+    inset-block-start: var(--space-3);
+    order: 2;
+  }
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.intro h2,
+.card h3,
+.preview h3 {
+  margin: 0 0 var(--space-1);
+}
+
+.intro p {
+  margin: 0;
+}
+
+.grid2 {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  align-items: end;
+}
+
+.grid2 .span {
+  grid-column: 1 / -1;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-sunset-600);
+  border-radius: var(--radius-sm, 8px);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
+}
+
+// Ready-made designs, drawn small.
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.preset {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 12px);
+  background: var(--color-bg-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.preset:hover,
+.preset:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 40%);
+}
+
+.thumb {
+  display: block;
+  inline-size: 100%;
+  pointer-events: none;
+}
+
+.name {
+  font-weight: var(--font-weight-bold, 700);
+  font-size: var(--font-size-200, 0.9rem);
+}
+
+// Colours with their contrast.
+.colors {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.color {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pick {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pick input[type='color'] {
+  inline-size: 3rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm, 8px);
+  background: none;
+  cursor: pointer;
+}
+
+.hex {
+  inline-size: 6.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm, 8px);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: var(--color-bg-surface);
+  color: inherit;
+}
+
+.contrast {
+  font-size: var(--font-size-100, 0.8rem);
+  color: var(--color-green-800);
+}
+
+.contrast.bad {
+  color: var(--color-red-700);
+  font-weight: var(--font-weight-bold, 700);
+}
+
+.label {
+  font-weight: var(--font-weight-medium, 600);
+}
+
+// The blocks, in order.
+.block {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.block.off .show span {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.show,
+.accent-toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.show input,
+.accent-toggle input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  accent-color: var(--color-sunset-700);
+}
+
+.show span {
+  font-weight: var(--font-weight-bold, 700);
+}
+
+.block-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+}
+
+// The preview.
+.preview {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.preview-head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.preview-head p {
+  margin: 0;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-lg, 16px);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgb(0 0 0 / 3%) 0 10px,
+      transparent 10px 20px
+    ),
+    color-mix(in oklab, var(--color-text-default) 6%, transparent);
+}
+
+// A roll is narrow: shown at its size, not stretched.
+.stage[data-size='receipt-58'] .the-ticket {
+  max-inline-size: 15rem;
+}
+.stage[data-size='receipt-80'] .the-ticket {
+  max-inline-size: 20rem;
+}
+.stage[data-size='card'] .the-ticket {
+  max-inline-size: 26rem;
+}
+
+.problems {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-danger-subtle);
+  color: var(--color-red-800);
+}
+
+// "Print a test ticket": the preview's ticket alone, at its real size.
+@media print {
+  :host-context(body.printing-ticket) .controls,
+  :host-context(body.printing-ticket) .preview-head,
+  :host-context(body.printing-ticket) .problems,
+  :host-context(body.printing-ticket) button {
+    display: none;
+  }
+  :host-context(body.printing-ticket) .stage {
+    background: none;
+    padding: 0;
+  }
+  :host-context(body.printing-ticket) .the-ticket {
+    max-inline-size: none;
+  }
+}

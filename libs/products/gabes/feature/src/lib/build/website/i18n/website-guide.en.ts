@@ -138,6 +138,8 @@ export const GUIDE_EN: WebsiteGuideCopy = {
         'The nights come from the Movie nights page. Put a night on the website to open its booking.',
         'Add a trailer: a YouTube link, or a short video you upload.',
         'Print chair tickets for people who pay at the gate: each has its own QR code, and printing holds the chair.',
+        'Give a night a time to pay (for example 6 h): website bookings not paid in time go back on sale. Mark each booking paid in Requests and tickets.',
+        'In Tickets, design the ticket once: paper size, colours, picture and what it shows. Printed chair tickets and visitors’ tickets both use it.',
       ],
     },
     after: {

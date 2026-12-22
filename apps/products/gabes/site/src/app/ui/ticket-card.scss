@@ -1,16 +1,11 @@
 :host {
-  display: block;
-  inline-size: min(760px, 100%);
-  --night: var(--color-dusk-900);
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  inline-size: min(620px, 100%);
 }
 
-.ticket {
-  display: grid;
-
-  overflow: hidden;
-  border-radius: 22px;
-  background: var(--color-neutral-0);
-  box-shadow: var(--gs-shadow-lift);
+gs-ticket {
   animation: print-out 900ms var(--ease) both;
 }
 
@@ -24,150 +19,34 @@
   }
 }
 
-@media (min-width: 640px) {
-  .ticket {
-    grid-template-columns: 1.5fr 1fr;
-  }
-}
-
-.stub-main {
-  padding: 1.75rem;
-  color: var(--color-neutral-0);
-  background:
-    radial-gradient(
-      80% 90% at 100% 0%,
-      color-mix(in oklab, var(--glow) 50%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(160deg, var(--sky-0, var(--color-dusk-700)), var(--night));
-}
-
-.brand {
-  margin: 0;
-  font-size: 0.8rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.8;
-}
-
-.stub-main h2 {
-  margin: 0.5rem 0 0.25rem;
-  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.1rem);
-}
-
-.t-when {
-  margin: 0 0 1.25rem;
-  text-transform: capitalize;
-  color: var(--glow);
-  font-weight: 700;
-}
-
-.stub-main dl {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.stub-main dt {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  opacity: 0.7;
-}
-
-.stub-main dd {
-  margin: 0.2rem 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.seat-tag {
-  padding: 0.15rem 0.55rem;
-  border-radius: 6px;
-  background: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
-}
-
-.stub-qr {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  border-block-start: 2px dashed
-    color-mix(in oklab, var(--ink) 18%, transparent);
-}
-
-@media (min-width: 640px) {
-  .stub-qr {
-    border-block-start: 0;
-    border-inline-start: 2px dashed
-      color-mix(in oklab, var(--ink) 18%, transparent);
-  }
-}
-
-.stub-qr gs-qr-code {
-  inline-size: min(180px, 60vw);
-}
-
-.code {
-  margin: 0;
-  display: grid;
-  justify-items: center;
-}
-
-.code span {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: color-mix(in oklab, var(--ink) 60%, transparent);
-}
-
-.code strong {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-size: 1.6rem;
-  letter-spacing: 0.16em;
-}
-
-.show-hint {
-  margin: 0;
-  font-size: 0.85rem;
-  color: color-mix(in oklab, var(--ink) 65%, transparent);
-  text-align: center;
-}
-
-.status {
-  display: inline-block;
-  margin-block-start: 1rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-weight: 800;
-  background: var(--color-green-600);
-  color: var(--color-neutral-0);
-}
-
-.status[data-status='cancelled'],
-.status[data-status='used'] {
-  background: color-mix(in oklab, var(--color-neutral-0) 20%, transparent);
-}
-
-.ticket[data-status='cancelled'] .stub-qr,
-.ticket[data-status='used'] .stub-qr {
-  opacity: 0.35;
-  filter: grayscale(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ticket {
+  gs-ticket {
     animation: none;
   }
 }
 
+.pay {
+  inline-size: 100%;
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--gs-radius-sm, 12px);
+  background: color-mix(in oklab, var(--accent) 12%, var(--color-neutral-0));
+  border-inline-start: 4px solid var(--accent);
+  color: var(--ink);
+}
+.pay p {
+  margin: 0;
+}
+.pay-how {
+  margin-block-start: 0.35rem !important;
+}
+.pay.expired {
+  background: var(--color-danger-subtle);
+  border-color: var(--color-danger-default);
+}
+
 @media print {
-  .ticket {
-    box-shadow: none;
-    border: 1px solid var(--color-neutral-300);
+  gs-ticket {
     animation: none;
   }
 }

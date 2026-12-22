@@ -348,6 +348,10 @@ export const TOUR_FR: TourText = {
       title: 'Partir d’un modèle',
       body: 'Un par type de panneau, par activité du tableau et par élément du parcours. Touchez-en un : rien n’est gardé avant votre première modification.',
     },
+    'signs-stations': {
+      title: 'Les pastilles des ateliers',
+      body: 'Une pastille ronde par atelier, faite en série pour qu’elles se ressemblent : son numéro, combien de personnes à la fois, les deux mousquetons sur la ligne et l’image de l’atelier. Mettez vos propres images à la place des dessins.',
+    },
     'signs-canvas': {
       title: 'Touchez le panneau pour le modifier',
       body: 'Le panneau à ses vraies proportions. Touchez le titre, le texte, les symboles ou le logo pour modifier cette partie.',

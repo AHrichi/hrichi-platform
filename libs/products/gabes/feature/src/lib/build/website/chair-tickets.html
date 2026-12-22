@@ -33,42 +33,9 @@
       </div>
     </div>
 
-    <div class="sheet">
+    <div class="sheet" [attr.data-size]="design().size">
       @for (tk of sheet(); track tk.code) {
-        <article class="ticket">
-          <p class="brand">{{ t.tabs.cinema }}</p>
-          <p class="film">{{ night().title }}</p>
-          <p class="when">{{ copy.when(night().startsAt) }}</p>
-          <div class="chair-box">
-            <span class="chair-word">{{ c.chair }}</span>
-            <span class="chair" dir="ltr">{{ tk.chair }}</span>
-            @if (tk.zone) {
-              <span class="zone">{{ tk.zone }}</span>
-            }
-          </div>
-          <svg
-            class="qr"
-            role="img"
-            [attr.aria-label]="tk.code"
-            [attr.viewBox]="'0 0 ' + tk.qr.size + ' ' + tk.qr.size"
-            shape-rendering="crispEdges"
-          >
-            <rect
-              [attr.width]="tk.qr.size"
-              [attr.height]="tk.qr.size"
-              fill="white"
-            />
-            <path [attr.d]="tk.qr.d" fill="black" />
-          </svg>
-          <p class="code" dir="ltr">{{ tk.code }}</p>
-          <p class="small">
-            {{ c.admits(tk.people + '') }}
-            @if (tk.price) {
-              · <bdi>{{ tk.price }}</bdi>
-            }
-          </p>
-          <p class="small">{{ c.scan }}</p>
-        </article>
+        <gs-ticket class="sheet-ticket" [design]="design()" [face]="tk.face" />
       }
     </div>
   } @else if (!plan()) {

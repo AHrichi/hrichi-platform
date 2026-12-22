@@ -6,7 +6,7 @@ import { PreferencesStore } from '@ah/shared/state';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { RequestsScreen } from './requests-screen';
 import { SITE_ADMIN } from './site-admin.token';
-import { WEBSITE_COPY } from './website-i18n';
+import { TICKET_COPY, WEBSITE_COPY } from './website-i18n';
 import { WebsiteScreen } from './website-screen';
 
 /** Renders until `done()` holds: zoneless, and the remote is async. */
@@ -493,7 +493,9 @@ describe('chair tickets', () => {
     await until(harness, () => root.querySelector('.sheet .ticket') !== null);
     const tickets = root.querySelectorAll('.sheet .ticket');
     expect(tickets).toHaveLength(10);
-    expect(tickets[0]?.querySelector('.chair')?.textContent).toBe('A1');
+    expect(
+      tickets[0]?.querySelector('[data-field="seat"] .val')?.textContent,
+    ).toBe('A1');
     expect(tickets[0]?.querySelector('svg.qr path')?.getAttribute('d')).toMatch(
       /^M\d/,
     );
@@ -571,6 +573,115 @@ describe('the website pages’ words', () => {
         if (typeof v === 'string')
           expect(v.trim().length, k).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('the ticket designer', () => {
+  afterEach(() => localStorage.clear());
+
+  it('starts from a ready-made design, and publishes it', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Tickets').click();
+    await until(harness, () => !!root.querySelector('.preset'));
+    expect(
+      root.querySelector('.the-ticket .ticket')?.getAttribute('data-size'),
+    ).toBe('a6');
+    const night = root.querySelector<HTMLButtonElement>(
+      '.preset[data-preset="night"]',
+    );
+    night!.click();
+    await until(harness);
+    const ticket = root.querySelector<HTMLElement>('.the-ticket .ticket')!;
+    expect(ticket.style.getPropertyValue('--paper')).toBe('#141a33');
+    expect(ticket.dataset['font']).toBe('display');
+    button(root, 'Publish').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Published') ?? false,
+    );
+    const published = (await site.edition()).draft.tickets.design;
+    expect(published.paper).toBe('#141a33');
+  });
+
+  it('hides a block and warns when the gate could not read the ticket', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Tickets').click();
+    await until(harness, () => !!root.querySelector('.block'));
+    const toggle = (field: string) =>
+      root.querySelector<HTMLInputElement>(
+        `.block[data-field="${field}"] .show input`,
+      )!;
+    toggle('film').click();
+    await until(harness);
+    expect(root.querySelector('.the-ticket [data-field="film"]')).toBeNull();
+    toggle('qr').click();
+    toggle('code').click();
+    await until(harness);
+    expect(root.querySelector('.problems')?.textContent).toContain(
+      'the gate needs one',
+    );
+    // The page will not publish it.
+    expect(root.textContent).toContain('The ticket design has a problem');
+  });
+
+  it('prints black on white, one column, on a receipt roll', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Tickets').click();
+    await until(harness, () => !!root.querySelector('.preset'));
+    root
+      .querySelector<HTMLButtonElement>('.preset[data-preset="night"]')!
+      .click();
+    await until(harness);
+    root
+      .querySelector<HTMLButtonElement>('.preset[data-preset="receipt"]')!
+      .click();
+    await until(harness);
+    const ticket = root.querySelector<HTMLElement>('.the-ticket .ticket')!;
+    expect(ticket.dataset['size']).toBe('receipt-80');
+    expect(ticket.dataset['layout']).toBe('stack');
+    expect(ticket.style.getPropertyValue('--paper')).toBe('#ffffff');
+    expect(root.textContent).toContain('A receipt printer prints black only');
+  });
+});
+
+describe('a booking with a time to pay', () => {
+  afterEach(() => localStorage.clear());
+
+  it('is marked paid by the team, and can be reminded on WhatsApp', async () => {
+    const { harness, root } = await open('requests');
+    tab(root, 'Cinema tickets').click();
+    await until(harness, () => !!root.querySelector('.ticket'));
+    const card = [...root.querySelectorAll<HTMLElement>('.ticket')].find((c) =>
+      c.textContent?.includes('Famille Ben Salah'),
+    )!;
+    expect(card.querySelector('.pay')?.textContent).toContain('To pay by');
+    const remind = [...card.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Remind on WhatsApp'),
+    );
+    expect(remind?.getAttribute('href')).toMatch(
+      /^https:\/\/wa\.me\/21620000001/,
+    );
+    button(card, 'Mark paid').click();
+    await until(harness);
+    expect(card.querySelector('.pay')?.textContent).toContain('Paid');
+    const saved = (await site.bookings()).find((b) => b.code === 'DEMQ4K7P');
+    expect(saved?.paidAt).not.toBeNull();
+  });
+});
+
+describe('the ticket designer’s words', () => {
+  function keys(o: object, at = ''): string[] {
+    return Object.entries(o).flatMap(([k, v]) =>
+      v && typeof v === 'object'
+        ? keys(v as object, `${at}${k}.`)
+        : [`${at}${k}`],
+    );
+  }
+  it('says the same things in every language', () => {
+    const en = keys(TICKET_COPY.en).sort();
+    for (const copy of Object.values(TICKET_COPY)) {
+      expect(keys(copy).sort()).toEqual(en);
     }
   });
 });

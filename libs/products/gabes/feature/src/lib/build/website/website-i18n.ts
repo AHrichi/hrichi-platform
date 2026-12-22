@@ -5,6 +5,15 @@ import { BuildI18n } from '../build-i18n';
 import { WEBSITE_AR } from './i18n/website-copy.ar';
 import { type WebsiteCopy, WEBSITE_EN } from './i18n/website-copy.en';
 import { WEBSITE_FR } from './i18n/website-copy.fr';
+import { TICKET_AR } from './i18n/ticket-copy.ar';
+import { type TicketCopy, TICKET_EN } from './i18n/ticket-copy.en';
+import { TICKET_FR } from './i18n/ticket-copy.fr';
+
+const TICKETS: Readonly<Record<Lang, TicketCopy>> = {
+  en: TICKET_EN,
+  fr: TICKET_FR,
+  ar: TICKET_AR,
+};
 
 const COPY: Readonly<Record<Lang, WebsiteCopy>> = {
   en: WEBSITE_EN,
@@ -18,6 +27,8 @@ export class WebsiteI18n {
   readonly build = inject(BuildI18n);
   readonly lang = this.build.lang;
   readonly t = computed(() => COPY[this.lang()]);
+  /** The ticket designer's words. */
+  readonly tk = computed(() => TICKETS[this.lang()]);
 
   /** A failed call, said for the team. */
   failure(error: unknown): string {
@@ -52,3 +63,6 @@ export class WebsiteI18n {
 
 /** The words in every language, for the parity test. */
 export const WEBSITE_COPY = COPY;
+
+/** The ticket designer's words in every language, for the parity test. */
+export const TICKET_COPY = TICKETS;

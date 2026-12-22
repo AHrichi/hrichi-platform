@@ -742,3 +742,209 @@ describe('the open day (ADR-0043)', () => {
     });
   });
 });
+
+describe('a time to pay for movie seats', () => {
+  const ticket = async (s: Session, code: string) =>
+    (
+      await s.rows<{ t: Record<string, unknown> }>(
+        'select public.get_ticket($1) as t',
+        [code],
+      )
+    )[0]!.t;
+  const limit = (hours: number | null) =>
+    db.query(
+      'update public.screening set pay_within_hours = $2 where id = $1',
+      [SHOW, hours],
+    );
+  /** Moves a booking's time to pay into the past, as if hours went by. */
+  const lapse = (code: string) =>
+    db.query(
+      `update public.cinema_booking set pay_by = now() - interval '1 minute' where code = $1`,
+      [code],
+    );
+
+  it('gives no limit unless the night has one', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const [row] = await s.rows<{ r: { code: string; payBy: null } }>(
+        ...book(['deck:A1']),
+      );
+      expect(row!.r.payBy).toBeNull();
+      expect(await ticket(s, row!.r.code)).toMatchObject({
+        payBy: null,
+        paid: false,
+        status: 'booked',
+      });
+    });
+  });
+
+  it('holds the chairs for the hours set, never past the film', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await limit(6);
+      await s.as(null);
+      const [row] = await s.rows<{ r: { code: string; payBy: string } }>(
+        ...book(['deck:A1']),
+      );
+      const hours = (Date.parse(row!.r.payBy) - Date.now()) / 3_600_000;
+      expect(hours).toBeGreaterThan(5.9);
+      expect(hours).toBeLessThan(6.1);
+      await db.exec('reset role');
+      await limit(72); // longer than the day left: the film's start wins
+      await s.as(null);
+      const [late] = await s.rows<{ r: { payBy: string } }>(
+        ...book(['deck:A2'], '+21622999888'),
+      );
+      const [site] = await s.rows<{
+        site: { screenings: { startsAt: string; payWithinHours: number }[] };
+      }>('select public.public_site() as site');
+      expect(site!.site.screenings[0]!.payWithinHours).toBe(72);
+      expect(Date.parse(late!.r.payBy)).toBe(
+        Date.parse(site!.site.screenings[0]!.startsAt),
+      );
+    });
+  });
+
+  it("gives an unpaid booking's chairs back when its time runs out", async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await limit(6);
+      await s.as(null);
+      const [row] = await s.rows<{ r: { code: string } }>(
+        ...book(['deck:A1', 'deck:A2']),
+      );
+      const code = row!.r.code;
+      await db.exec('reset role');
+      await lapse(code);
+      await s.as(null);
+      // The site counts the chairs free at once, before any clean-up.
+      expect((await ticket(s, code))['status']).toBe('expired');
+      const [taken] = await s.rows<{ t: string[] }>(
+        'select public.taken_seats($1) as t',
+        [SHOW],
+      );
+      expect(taken!.t).toEqual([]);
+      // Someone else books the same chair: the old booking expires.
+      const [again] = await s.rows<{ r: { code: string } }>(
+        ...book(['deck:A1'], '+21655111222'),
+      );
+      expect(again!.r.code).not.toBe(code);
+      await s.as(OWNER);
+      const [old] = await s.rows<{ status: string }>(
+        'select status from public.cinema_booking where code = $1',
+        [code],
+      );
+      expect(old!.status).toBe('expired');
+      expect(
+        await s.error(
+          `update public.cinema_booking set status = 'booked' where code = $1`,
+          [code],
+        ),
+      ).toMatch(/stays cancelled/);
+    });
+  });
+
+  it('is marked paid by the bookings team, which keeps the chairs', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await limit(6);
+      await s.as(null);
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      const code = row!.r.code;
+      const id = async () =>
+        (
+          await s.rows<{ id: string }>(
+            'select id from public.cinema_booking where code = $1',
+            [code],
+          )
+        )[0]!.id;
+      await s.as(OWNER);
+      const booking = await id();
+      await s.as(OPERATOR);
+      expect(
+        await s.error('select public.set_booking_paid($1, true)', [booking]),
+      ).toMatch(/Not allowed/);
+      await s.as(null);
+      expect(
+        await s.error('select public.set_booking_paid($1, true)', [booking]),
+      ).toMatch(/permission denied/);
+      expect(
+        await s.error(
+          `update public.cinema_booking set paid_at = now() where code = $1`,
+          [code],
+        ),
+      ).toMatch(/permission denied/);
+      await s.as(OWNER);
+      await s.rows('select public.set_booking_paid($1, true)', [booking]);
+      await db.exec('reset role');
+      await lapse(code);
+      await s.as(null);
+      expect(await ticket(s, code)).toMatchObject({
+        paid: true,
+        status: 'booked',
+      });
+      expect(await s.error(...book(['deck:A1'], '+21655111222'))).toMatch(
+        /seat-taken/,
+      );
+      // Taken back, then too late to mark paid again.
+      await s.as(OWNER);
+      await s.rows('select public.set_booking_paid($1, false)', [booking]);
+      expect(
+        await s.error('select public.set_booking_paid($1, true)', [booking]),
+      ).toMatch(/booking-expired/);
+    });
+  });
+
+  it('counts printed tickets as paid, and a used ticket as paid at the gate', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await limit(6);
+      await s.as(OWNER);
+      const [printed] = await s.rows<{ r: { printed: { code: string }[] } }>(
+        'select public.print_chair_tickets($1, $2::text[]) as r',
+        [SHOW, ['deck:B1']],
+      );
+      await s.as(null);
+      expect(await ticket(s, printed!.r.printed[0]!.code)).toMatchObject({
+        paid: true,
+        payBy: null,
+      });
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      await s.as(OWNER);
+      await s.count(
+        `update public.cinema_booking set status = 'used' where code = $1`,
+        [row!.r.code],
+      );
+      await s.as(null);
+      expect(await ticket(s, row!.r.code)).toMatchObject({
+        paid: true,
+        status: 'used',
+      });
+    });
+  });
+
+  it('frees expired chairs before printing tickets for them', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await db.exec('reset role');
+      await limit(6);
+      await s.as(null);
+      const [row] = await s.rows<{ r: { code: string } }>(...book(['deck:A1']));
+      await db.exec('reset role');
+      await lapse(row!.r.code);
+      await s.as(OWNER);
+      const [done] = await s.rows<{
+        r: { printed: { seat: string }[]; skipped: string[] };
+      }>('select public.print_chair_tickets($1, $2::text[]) as r', [
+        SHOW,
+        ['deck:A1'],
+      ]);
+      expect(done!.r.skipped).toEqual([]);
+      expect(done!.r.printed.map((p) => p.seat)).toEqual(['deck:A1']);
+    });
+  });
+});

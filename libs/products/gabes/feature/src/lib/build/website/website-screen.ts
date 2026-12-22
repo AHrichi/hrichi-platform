@@ -54,6 +54,7 @@ import {
   type SiteContent,
   type SiteImage,
   type SiteTexts,
+  type TicketSettings,
   SITE_ACTIVITY_KINDS,
   SITE_URL,
   suggestedWindows,
@@ -68,6 +69,7 @@ import {
   AhFoldSection,
   AhNumberField,
   AhSegmentedControl,
+  AhSelect,
   AhStepper,
   AhSwitch,
   AhTabs,
@@ -80,6 +82,7 @@ import { LocField } from './loc-field';
 import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
+import { TicketDesigner } from './ticket-designer';
 import { TrailerField } from './trailer-field';
 import { WebsiteI18n } from './website-i18n';
 import { WebsiteGuide } from './website-guide';
@@ -95,7 +98,8 @@ export type WebsiteTab =
   | 'events'
   | 'faq'
   | 'contact'
-  | 'cinema';
+  | 'cinema'
+  | 'tickets';
 
 type Tab = WebsiteTab;
 
@@ -109,6 +113,7 @@ const TABS: readonly Tab[] = [
   'faq',
   'contact',
   'cinema',
+  'tickets',
   'guide',
 ];
 
@@ -171,6 +176,8 @@ function tabOf(at: string): Tab {
       return 'contact';
     case 'cinema':
       return 'cinema';
+    case 'tickets':
+      return 'tickets';
     default:
       return 'layout';
   }
@@ -203,12 +210,14 @@ function dinarsOf(millimes: number | null): string {
     AhFoldSection,
     AhNumberField,
     AhSegmentedControl,
+    AhSelect,
     AhStepper,
     AhSwitch,
     AhTabs,
     ImageField,
     LocField,
     SeasonMotif,
+    TicketDesigner,
     WebsiteGuide,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -382,6 +391,12 @@ export class WebsiteScreen {
 
   protected dinars(millimes: number | null): string {
     return dinarsOf(millimes);
+  }
+
+  protected setTickets(tickets: TicketSettings): void {
+    this.edit((d) => {
+      d.tickets = structuredClone(tickets) as unknown as Draft<TicketSettings>;
+    });
   }
 
   protected edit(change: (draft: Draft<SiteContent>) => void): void {
@@ -746,7 +761,25 @@ export class WebsiteScreen {
       synopsis: n.synopsis,
       trailerYoutube: n.trailerYoutube,
       trailerVideoUrl: n.trailerVideoUrl,
+      payWithinHours: n.payWithinHours,
     };
+  }
+
+  /** The times to pay a night can give, and "no limit". */
+  protected readonly payOptions = computed(() => {
+    const n = this.copy.t().nights;
+    return [
+      { value: '', label: n.payNone },
+      ...[2, 4, 6, 12, 24, 48].map((h) => ({
+        value: String(h),
+        label: n.payHours(h),
+      })),
+    ];
+  });
+
+  protected setPayWithin(id: string, value: string | null): void {
+    const hours = value ? Number(value) : null;
+    this.editNight(id, { payWithinHours: hours });
   }
 
   private async storeNight(n: SiteScreening): Promise<void> {

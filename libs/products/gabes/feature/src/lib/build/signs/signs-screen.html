@@ -3,6 +3,18 @@
 <h1>{{ l.title }}</h1>
 <p class="lead">{{ l.lead }}</p>
 
+<a
+  class="stations-link"
+  routerLink="/site/signs/sets/course"
+  data-tour="signs-stations"
+>
+  <img [src]="stationSample" alt="" width="72" height="72" />
+  <span>
+    <strong>{{ stations().open }}</strong>
+    <span class="muted small">{{ stations().openHint }}</span>
+  </span>
+</a>
+
 <section class="mine" aria-labelledby="signs-mine" data-tour="signs-mine">
   <div class="toolbar">
     <h2 id="signs-mine">{{ l.mine }}</h2>

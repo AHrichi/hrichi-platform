@@ -2,67 +2,51 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
 } from '@angular/core';
-import type { BookingStatus, Lang } from '@ah/products/gabes/domain/site';
+import {
+  type BookingStatus,
+  type Lang,
+  payByLabel,
+  type TicketFace,
+  text,
+} from '@ah/products/gabes/domain/site';
+import { GsTicket } from '@ah/products/gabes/site-ui';
+import { SiteStore } from '../data/site-store';
 import { UI } from '../i18n/ui-copy';
-import { QrCode } from './qr-code';
 
-/** A movie night's ticket: the night on one side, the QR code on the other. */
+/**
+ * A movie night's ticket, drawn from the owner's design (the same one the
+ * park prints its chair tickets with), and, while it waits to be paid,
+ * when to pay by and how.
+ */
 @Component({
   selector: 'gs-ticket-card',
-  imports: [QrCode],
+  imports: [GsTicket],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './ticket-card.scss',
   template: `
-    <article
-      class="ticket"
+    <gs-ticket
+      [design]="store.content().tickets.design"
+      [face]="face()"
       [attr.data-status]="status()"
-      [attr.aria-label]="ui().ticket.title"
-    >
-      <div class="stub-main">
-        <p class="brand">{{ brand() }} · {{ ui().nav.cinema }}</p>
-        <h2>{{ title() }}</h2>
-        @if (when()) {
-          <p class="t-when">{{ when() }}</p>
-        }
-        <dl>
-          <div>
-            <dt>{{ ui().ticket.seats }}</dt>
-            <dd>
-              @for (s of seats(); track s) {
-                <span class="seat-tag">{{ s }}</span>
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>{{ ui().cinema.total }}</dt>
-            <dd>
-              <bdi>{{ total() }}</bdi> · {{ ui().cinema.people(people()) }}
-            </dd>
-          </div>
-          @if (name()) {
-            <div>
-              <dt>{{ ui().cinema.yourName }}</dt>
-              <dd>{{ name() }}</dd>
-            </div>
-          }
-        </dl>
-        @if (status() !== 'booked') {
-          <p class="status" [attr.data-status]="status()">
-            {{ ui().ticket.status[status()] }}
+    />
+    @if (toPay()) {
+      <aside class="pay" role="note">
+        <p class="pay-by">
+          <strong>{{ ui().ticket.payBy(payByText()) }}</strong>
+        </p>
+        @if (payNote()) {
+          <p class="pay-how">
+            <span class="sr-only">{{ ui().ticket.payHow }}: </span
+            >{{ payNote() }}
           </p>
         }
-      </div>
-      <div class="stub-qr">
-        <gs-qr-code [text]="url()" [label]="ui().ticket.code + ' ' + code()" />
-        <p class="code">
-          <span>{{ ui().ticket.code }}</span>
-          <strong dir="ltr">{{ code() }}</strong>
-        </p>
-        <p class="show-hint">{{ ui().ticket.show }}</p>
-      </div>
-    </article>
+      </aside>
+    } @else if (status() === 'expired') {
+      <p class="pay expired" role="alert">{{ ui().ticket.expiredHelp }}</p>
+    }
   `,
 })
 export class TicketCard {
@@ -78,6 +62,49 @@ export class TicketCard {
   /** What the QR code holds: the ticket page's address. */
   readonly url = input.required<string>();
   readonly status = input<BookingStatus>('booked');
+  /** When it must be paid by; null: no limit. */
+  readonly payBy = input<string | null>(null);
+  readonly paid = input(false);
 
+  protected readonly store = inject(SiteStore);
   protected readonly ui = computed(() => UI[this.lang()]);
+
+  protected readonly toPay = computed(
+    () => this.status() === 'booked' && !this.paid() && !!this.payBy(),
+  );
+  protected readonly payByText = computed(() => {
+    const at = this.payBy();
+    return at ? payByLabel(at, this.lang()) : '';
+  });
+  protected readonly payNote = computed(() =>
+    text(this.store.content().tickets.payNote, this.lang()),
+  );
+
+  protected readonly face = computed<TicketFace>(() => {
+    const ui = this.ui();
+    const status = this.status();
+    return {
+      lang: this.lang(),
+      brand: this.brand(),
+      logoUrl: this.store.content().logoUrl,
+      film: this.title(),
+      when: this.when(),
+      seatLabel: ui.ticket.seats,
+      seat: this.seats().join(', '),
+      zone: '',
+      people: ui.cinema.people(this.people()),
+      price: this.total(),
+      name: this.name(),
+      pay: this.paid()
+        ? ui.ticket.paid
+        : this.toPay()
+          ? ui.ticket.payBy(this.payByText())
+          : '',
+      codeLabel: ui.ticket.code,
+      code: this.code(),
+      qrText: this.url(),
+      scan: ui.ticket.show,
+      stamp: status === 'booked' ? '' : ui.ticket.status[status],
+    };
+  });
 }

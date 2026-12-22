@@ -44,6 +44,8 @@ export interface Booked {
   readonly code: string;
   readonly people: number;
   readonly totalMillimes: number | null;
+  /** When it must be paid by; null: no limit (pay at the gate). */
+  readonly payBy: string | null;
 }
 
 export interface BookSeats {

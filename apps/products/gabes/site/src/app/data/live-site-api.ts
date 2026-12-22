@@ -39,22 +39,24 @@ export class LiveSiteApi implements SiteApi {
     return this.rpc<string[]>('taken_seats', { screening: screeningId });
   }
 
-  bookSeats(b: BookSeats): Promise<Booked> {
-    return this.rpc<Booked>('book_seats', {
+  async bookSeats(b: BookSeats): Promise<Booked> {
+    const r = await this.rpc<Booked>('book_seats', {
       screening: b.screeningId,
       seats: b.seats,
       name: b.name,
       phone: b.phone,
       lang: b.lang,
     });
+    return { ...r, payBy: r.payBy ?? null };
   }
 
   requestReservation(input: ReservationInput): Promise<string> {
     return this.rpc<string>('request_reservation', { payload: input });
   }
 
-  ticket(code: string): Promise<CinemaTicket | null> {
-    return this.rpc<CinemaTicket | null>('get_ticket', { code });
+  async ticket(code: string): Promise<CinemaTicket | null> {
+    const t = await this.rpc<CinemaTicket | null>('get_ticket', { code });
+    return t ? { ...t, payBy: t.payBy ?? null, paid: t.paid ?? false } : null;
   }
 
   async requestStatus(ref: string): Promise<RequestState | null> {

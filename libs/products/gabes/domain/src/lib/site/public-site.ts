@@ -92,6 +92,10 @@ export function readPublicSite(raw: unknown): PublicSite {
         capacityLeft:
           typeof x['capacityLeft'] === 'number' ? x['capacityLeft'] : 0,
         bookable: x['bookable'] === true,
+        payWithinHours:
+          typeof x['payWithinHours'] === 'number' && x['payWithinHours'] > 0
+            ? x['payWithinHours']
+            : null,
       })),
   };
 }

@@ -160,7 +160,8 @@
         </div>
         <ul class="list">
           @for (b of g.list; track b.id) {
-            <li class="card ticket" [attr.data-status]="b.status">
+            @let st = statusOf(b);
+            <li class="card ticket" [attr.data-status]="st">
               <div class="top">
                 <div>
                   <p class="who">
@@ -172,10 +173,15 @@
                     {{ r.people(b.people + '') }}
                   </p>
                 </div>
-                <span class="status" [attr.data-status]="b.status">{{
-                  r.bookingStatuses[b.status]
+                <span class="status" [attr.data-status]="st">{{
+                  r.bookingStatuses[st]
                 }}</span>
               </div>
+              @if (b.paidAt) {
+                <p class="pay" data-pay="paid">✓ {{ r.paid }}</p>
+              } @else if (toPay(b)) {
+                <p class="pay" data-pay="due">{{ r.payBy(payByText(b)) }}</p>
+              }
               <div class="contact">
                 @if (b.phone) {
                   <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
@@ -186,7 +192,27 @@
                 }
               </div>
               <div class="actions">
-                @if (b.status === 'booked') {
+                @if (st === 'booked' && (b.payBy || b.paidAt)) {
+                  <button
+                    [ahButton]="b.paidAt ? 'ghost' : 'primary'"
+                    type="button"
+                    [attr.aria-pressed]="!!b.paidAt"
+                    [disabled]="busy()"
+                    (click)="setPaid(b, !b.paidAt)"
+                  >
+                    {{ b.paidAt ? r.unmarkPaid : r.markPaid }}
+                  </button>
+                  @if (toPay(b) && remind(b); as link) {
+                    <a
+                      ahButton="ghost"
+                      [href]="link"
+                      target="_blank"
+                      rel="noopener"
+                      >{{ r.remindPay }}</a
+                    >
+                  }
+                }
+                @if (st === 'booked') {
                   <button
                     ahButton="secondary"
                     type="button"
@@ -204,7 +230,7 @@
                   >
                     {{ r.cancel }}
                   </button>
-                } @else {
+                } @else if (st === 'used') {
                   <button
                     ahButton="ghost"
                     type="button"

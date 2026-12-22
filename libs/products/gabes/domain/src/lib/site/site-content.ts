@@ -44,6 +44,11 @@ import {
   type SeasonId,
   type SiteTheme,
 } from './seasons';
+import {
+  readTickets,
+  ticketProblems,
+  type TicketSettings,
+} from './ticket-design';
 
 /**
  * Everything the public site shows that the owner edits (ADR-0041): texts,
@@ -270,6 +275,8 @@ export interface SiteContent {
   readonly openDay: OpenDay;
   /** What's coming to the park, counted down to on the home page. */
   readonly countdowns: readonly SiteCountdown[];
+  /** The movie ticket's design and how to pay (2026-12-24). */
+  readonly tickets: TicketSettings;
 }
 
 export const MAX_ACTIVITIES = 24;
@@ -330,7 +337,8 @@ export type ContentProblemKind =
   | 'bad-contact'
   | 'bad-cinema'
   | 'bad-link'
-  | 'bad-date';
+  | 'bad-date'
+  | 'bad-ticket';
 
 /** A problem and where it is, for the editor to point at. */
 export interface ContentProblem {
@@ -541,6 +549,10 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
 
   if (planProblems(c.cinema).length)
     out.push({ kind: 'bad-cinema', at: 'cinema' });
+  may(c.tickets.payNote, 'tickets.payNote', 400);
+  for (const p of ticketProblems(c.tickets.design)) {
+    out.push({ kind: 'bad-ticket', at: `tickets.design.${p}` });
+  }
 
   // The owner's own sections (ADR-0042).
   const custom = c.layout.sections.filter((s) => s.custom);
@@ -754,6 +766,7 @@ export function readSiteContent(raw: unknown, base: SiteContent): SiteContent {
     cinema,
     openDay: readOpenDay(raw['openDay'], base.openDay),
     countdowns: readCountdowns(raw['countdowns'], base.countdowns),
+    tickets: readTickets(raw['tickets'], base.tickets),
   };
 }
 
