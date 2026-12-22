@@ -346,6 +346,7 @@ const TEAM: readonly Visit[] = [
   { path: '/screenings' },
   { path: '/gate' },
   { path: '/gate/demo-screening-1' },
+  { path: '/notifications' },
   { path: '/team' },
 ];
 

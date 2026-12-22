@@ -13,3 +13,4 @@ export * from './lib/build/build-sync';
 export * from './lib/build/supabase-build-remote';
 export * from './lib/signs/sign-database';
 export * from './lib/site/site-admin-remote';
+export * from './lib/notifications/notice-remote';

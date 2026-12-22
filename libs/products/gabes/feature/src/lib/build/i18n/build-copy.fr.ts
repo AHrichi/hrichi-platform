@@ -61,6 +61,7 @@ export const BUILD_FR: BuildCopy = {
     requests: 'Demandes et billets',
     screenings: 'Soirées cinéma',
     gate: 'Entrée des billets',
+    notifications: 'Notifications',
     menu: 'Menu',
     areasLabel: 'Espaces',
   },
@@ -148,6 +149,7 @@ export const BUILD_FR: BuildCopy = {
       screenings:
         'Les films, leurs horaires et leur capacité, et le comptage à l’entrée',
       gate: 'Scanner les billets cinéma et faire entrer, même sans réseau',
+      notifications: 'Être prévenu sur ce téléphone dès qu’on réserve',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `Relevés : ${count}, non vérifiés : ${closed}`,

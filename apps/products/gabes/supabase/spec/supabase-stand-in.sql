@@ -57,3 +57,27 @@ create table storage.objects (
 grant select, insert, update, delete on storage.objects to authenticated;
 grant select on storage.buckets to authenticated;
 alter table storage.objects enable row level security;
+
+-- pg_net: Supabase sends these after commit; here they are only written
+-- down, so a test can read what would have been sent.
+create schema net;
+create table net.sent (
+  id bigint generated always as identity primary key,
+  url text not null,
+  headers jsonb,
+  body jsonb
+);
+create function net.http_post(
+  url text,
+  body jsonb default '{}'::jsonb,
+  params jsonb default '{}'::jsonb,
+  headers jsonb default '{"Content-Type": "application/json"}'::jsonb,
+  timeout_milliseconds integer default 5000
+)
+returns bigint
+language sql
+as $$
+  insert into net.sent (url, headers, body)
+  values (http_post.url, http_post.headers, http_post.body)
+  returning id;
+$$;

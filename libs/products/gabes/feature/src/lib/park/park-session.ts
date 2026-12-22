@@ -39,6 +39,7 @@ export class ParkSession {
   private readonly remote = inject(PARK_REMOTE);
   private readonly sync = inject(CheckSync);
   private started: Promise<void> | null = null;
+  private readonly leaving: (() => Promise<void>)[] = [];
 
   readonly enabled = this.client.enabled;
   readonly status = signal<SessionStatus>('starting');
@@ -104,12 +105,18 @@ export class ParkSession {
     }
   }
 
+  /** Something to undo while this person can still be named to the server. */
+  onSignOut(work: () => Promise<void>): void {
+    this.leaving.push(work);
+  }
+
   /**
    * Signs out on this phone only. Refused while events wait to be sent:
    * they belong to this person and would be refused under anyone else.
    */
   async signOut(): Promise<boolean> {
     if (this.sync.pendingCount() > 0) return false;
+    for (const work of this.leaving) await work().catch(() => undefined);
     if (this.enabled) {
       await (await this.client.get()).auth.signOut({ scope: 'local' });
     }

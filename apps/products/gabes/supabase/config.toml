@@ -46,6 +46,12 @@ verify_jwt = true
 [functions.weather-forecast]
 verify_jwt = true
 
+# Notices on the team's phones (ADR-0049): called by the database, which has
+# no JWT to show (it sends its own token), and by staff phones, whose rights
+# the function asks the database about.
+[functions.notices]
+verify_jwt = false
+
 [auth]
 enabled = true
 # The team app on workers.dev (ADR-0037), and its dev server.

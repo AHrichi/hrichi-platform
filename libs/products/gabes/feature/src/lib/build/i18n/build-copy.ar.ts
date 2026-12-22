@@ -61,6 +61,7 @@ export const BUILD_AR: BuildCopy = {
     requests: 'الطلبات والتذاكر',
     screenings: 'سهرات السينما',
     gate: 'مدخل التذاكر',
+    notifications: 'الإشعارات',
     menu: 'القائمة',
     areasLabel: 'الأقسام',
   },
@@ -137,6 +138,7 @@ export const BUILD_AR: BuildCopy = {
       requests: 'ما طلبه الزوّار، وتذاكر السينما',
       screenings: 'الأفلام ومواعيدها وسعتها، والعدّ عند المدخل',
       gate: 'مسح تذاكر السينما وإدخال الناس، حتى دون شبكة',
+      notifications: 'اعرف على هذا الهاتف فور أن يحجز أحد',
       elements: (count: string) => `${count} على المسار`,
       palms: (count: string, closed: string) =>
         `${count} نخلة، ${closed} غير مُتحقَّق منها`,

@@ -13,6 +13,8 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
 | `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
+| `functions/notices/`                                      | Edge Function: notifications on the team's phones when someone books (ADR-0049)                                  |
+| `migrations/…_push_notices.sql`                           | `push_device`, the queue and the triggers behind them                                                            |
 | `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                      |
 | `migrations/…_site_permissions.sql`, `…_public_site.sql`  | The public website (ADR-0041): `site_content`, `site-media`, cinema bookings and seats, booking requests         |
 | `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
@@ -80,6 +82,14 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `book_seats()` is the only way in for visitors: it takes the seats in one transaction (`cinema_seat`'s key is the seat, so a seat is sold once), checks the night is published, not cancelled, licensed and not past, and caps a phone at 6 bookings a day. It returns the ticket code. `get_ticket()` reads a ticket by its code. Cancelling a booking frees its seats (a trigger).
 - `request_reservation()` stores a visitor's request: 5 a day per phone, 300 a day for the park. The team reads and answers them with `bookings.manage`; who answered, and when, is stamped by a trigger.
 - `private.forget_old_visitors()` deletes old requests and bookings. It is **not scheduled**: the owner decides how long to keep them.
+
+## Notifications
+
+- `push_device` holds each device a person turned on: what it wants to hear about and its browser's push address, which must be Google's, Mozilla's, Apple's or Microsoft's. People see and delete their own; nobody reads the sending keys. `save_push_device()` needs `bookings.manage`.
+- A trigger on a new booking request, online movie booking or open-day sign-up writes `private.push_notice` and calls the `notices` function with `pg_net`, after the booking is committed. An error there never touches the booking.
+- `notices` claims what waits (`claim_notices`), sends one encrypted message per device whose person may still see it, and reports back (`finish_notices`). `verify_jwt` is off because the database has no JWT: it sends the token kept in `private.push_setup`; a phone's calls (`key`, `test`) are checked with `whoami()`.
+- The signing keys are made on first use and kept in `private.push_setup`. There is no secret to set.
+- **To deploy:** push the migration, then `supabase functions deploy notices`.
 
 ## Incidents
 

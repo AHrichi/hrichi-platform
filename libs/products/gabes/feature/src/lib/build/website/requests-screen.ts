@@ -2,9 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import type { Lang } from '@ah/products/gabes/domain';
 import {
   type BookingStatus,
@@ -25,11 +28,14 @@ import {
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
+import { NotificationInvite } from '../notifications/notification-invite';
+import { TeamNotifications } from '../notifications/team-notifications';
 import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
 
-type View = 'requests' | 'bookings' | 'openday';
+const VIEWS = ['requests', 'bookings', 'openday'] as const;
+type View = (typeof VIEWS)[number];
 type Filter = RequestStatus | 'all';
 
 /** A day as the visitor reads it, in their language. */
@@ -49,7 +55,13 @@ function dayIn(lang: Lang, day: string): string {
  */
 @Component({
   selector: 'ga-requests-screen',
-  imports: [AhButton, AhSegmentedControl, AhTabs, ChairTickets],
+  imports: [
+    AhButton,
+    AhSegmentedControl,
+    AhTabs,
+    ChairTickets,
+    NotificationInvite,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
   styleUrls: ['../build.scss', './requests-screen.scss'],
@@ -57,13 +69,19 @@ function dayIn(lang: Lang, day: string): string {
 export class RequestsScreen {
   protected readonly copy = inject(WebsiteI18n);
   private readonly remote = inject(SITE_ADMIN);
+  private readonly arrived = inject(TeamNotifications).arrived;
 
   protected readonly moves: readonly RequestStatus[] = [
     'confirmed',
     'declined',
     'done',
   ];
-  protected readonly view = signal<View>('requests');
+  /** `?view=`: the tab a notification opens. */
+  protected readonly view = signal<View>(
+    VIEWS.find(
+      (v) => v === inject(ActivatedRoute).snapshot.queryParamMap.get('view'),
+    ) ?? 'requests',
+  );
   protected readonly filter = signal<Filter>('new');
   protected readonly requests = signal<readonly ReservationRequest[]>([]);
   protected readonly bookings = signal<readonly SiteBooking[]>([]);
@@ -161,6 +179,12 @@ export class RequestsScreen {
 
   constructor() {
     void this.load();
+    // A notification while the page is open: the new booking shows by itself,
+    // and notes being typed stay.
+    effect(() => {
+      if (this.arrived())
+        untracked(() => void this.fetch(true).catch(() => null));
+    });
   }
 
   /** The limit, when the open day set on the site is this one. */
@@ -321,7 +345,7 @@ export class RequestsScreen {
     await this.run(() => this.fetch());
   }
 
-  private async fetch(): Promise<void> {
+  private async fetch(keepNotes = false): Promise<void> {
     const [requests, bookings, nights, signups, edition] = await Promise.all([
       this.remote.requests(),
       this.remote.bookings(),
@@ -335,7 +359,7 @@ export class RequestsScreen {
     this.nights.set(nights);
     this.signups.set(signups);
     this.openDay.set(edition?.draft.openDay ?? null);
-    this.notes.set({});
+    if (!keepNotes) this.notes.set({});
   }
 
   private async run(work: () => Promise<void>): Promise<void> {

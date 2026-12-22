@@ -1,8 +1,17 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-25)
+## 0. Where things stand (2026-12-22)
 
-**Branch `feat/gabes-form-protection`** (PR #128, 2026-12-22, ADR-0048, feature 35): the website's three public forms need a solved puzzle and room left for the connection. **Migration `20261226120000_form_protection.sql` goes to hosted after the merge** (the website falls back without it; at the owner's OK).
+**Branch `feat/gabes-push-and-icon`** (2026-12-22, ADR-0049, feature 17 for bookings): the owner asked for the app's icon to match the logo, and for a notification when someone books. **Before it is live:** migration `20261227120000_push_notices.sql` and the Edge Function `notices` go to hosted, both at the owner's OK (`supabase db push`, then `supabase functions deploy notices`). Without them the Notifications page says it didn't work; nothing else changes.
+
+- **Icon:** `node tools/scripts/gabes-icons.mjs` draws every icon of both apps from the logo (cream paper, the logo as large as a round mask allows). File names end in `-v2`: raise `VERSION` with a new drawing, so installed phones notice. An installed iPhone app keeps its old icon until it is removed and added again; Android takes a day or two; desktop Chrome never updates one.
+- **Database:** `push_device` (own rows only, never the keys), `save_push_device`, `private.push_setup` (token, keys, the function's address), `private.push_notice` (what waits). Triggers `tell_team` on `reservation_request`, `cinema_booking` (online), `open_day_signup`; errors are swallowed. `claim_notices` / `finish_notices` / `push_keys` for `service_role` only. A new topic: the two topic checks, `push_topic_right`, a trigger, `messages.ts`, `domain/notifications.ts` and the copy.
+- **Supabase's API roles refuse an update or delete without a WHERE** (`safeupdate`, error 21000); PGlite doesn't. Found by running on a real stack; `notices.spec.ts` now reads the migration for it.
+- **Function `functions/notices/`:** `index.ts` (nudge, `key`, `test`), `deliver.ts`, `messages.ts` (three languages, no name or phone), `web-push.ts` (a copy of the Learning Worker's).
+- **Team app:** `/notifications` (`build/notifications/`), the invitation on Requests, `?view=` on Requests, `TeamNotifications.keep()` once a day, `ParkSession.onSignOut`.
+- **Tests:** PGlite and pure `notices.spec.ts` (21), feature `notifications.spec.ts` (13). Checked end to end on 2026-12-22 on a throwaway Supabase stack with real Chrome and Google's push service: a visitor's request reached the browser in 0.75 s. Not tried on a phone.
+
+**Branch `feat/gabes-form-protection`** (PR #128, merged 2026-12-22, squash `3bcad846`, ADR-0048, feature 35): the website's three public forms need a solved puzzle and room left for the connection. Live, with migration `20261226120000_form_protection.sql` pushed after the deploy.
 
 - **Database:** `form_challenge()` (anon) hands out a signed sha256 puzzle (20 min, `max` from `private.form_guard.hardness`, 100,000). `book_seats`, `request_reservation`, `sign_up_open_day` moved to `private` unchanged; public wrappers with `proof jsonb default null` call `private.guard_form` (proof: `check-failed`; then `private.limit_client`: `too-many-tries`, limits in `private.form_limit`: 10 per 10 min, 40 a day, 4 bookings a night per connection). Connection = HMAC of `cf-connecting-ip` / first `x-forwarded-for` / `x-real-ip`, kept a day in `private.form_hit`. pgcrypto in `extensions` (PGlite loads `contrib/pgcrypto`). Edit the forms in `private.*` from now on.
 - **Website:** domain `site/form-proof.ts` (`solveChallenge`, `FormProver`, `sendWithProof`); `LiveSiteApi.guarded` sends with the proof, retries a refused one once, sends without on 404/no puzzle; pages call `api.prepareForm()` after first render; error kind `tries`.
