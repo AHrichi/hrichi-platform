@@ -65,7 +65,7 @@ importers:
       '@fontsource-variable/nunito':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource/bebas-neue':
+      '@fontsource-variable/oswald':
         specifier: 5.3.1
         version: 5.3.1
       '@nestjs/common':
@@ -2320,8 +2320,8 @@ packages:
   '@fontsource-variable/nunito@5.3.1':
     resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
 
-  '@fontsource/bebas-neue@5.3.1':
-    resolution: {integrity: sha512-HGNIidfZwrosUnhuajVMR76AsXsvCXqIAs4/dHcNri/kWXmKBKu08304SgqAIx3FVhLAimwpioSsBgNQGEFC8w==}
+  '@fontsource-variable/oswald@5.3.1':
+    resolution: {integrity: sha512-UDeUPQDpMDP9V1PKDAcbP7YOtdy/9Uu3Zardqx9ZOXsqEnlM2zPO0eMyN9M/OTJEGb8M4vkNGyWA63SigYvHhA==}
 
   '@formatjs/ecma402-abstract@2.3.6':
     resolution: {integrity: sha512-HJnTFeRM2kVFVr5gr5kH1XP6K0JcJtE7Lzvtr3FS/so5f1kpsqqqxy5JF+FRaO6H2qmcMfAUIox7AJteieRtVw==}
@@ -14230,7 +14230,7 @@ snapshots:
 
   '@fontsource-variable/nunito@5.3.1': {}
 
-  '@fontsource/bebas-neue@5.3.1': {}
+  '@fontsource-variable/oswald@5.3.1': {}
 
   '@formatjs/ecma402-abstract@2.3.6':
     dependencies:

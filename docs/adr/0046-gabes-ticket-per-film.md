@@ -66,7 +66,7 @@ The owner printed a visitor's ticket from the website (`/en/billet`) and asked f
 - One clock: `ticketWhen(startsAt, lang)` gives every ticket's night ("Wednesday 30 December · 20:30", 24-hour, Tunis time), and `payByLabel` is 24-hour too. The time after the last " · " never leaves its day.
 - `data-paper` (`darkPaper(paper)`): on dark paper the logo sits on a white plate, and on light paper it is blended in (`mix-blend-mode: multiply`), so an uploaded JPG's white background disappears.
 - The type is a little smaller (about 36 characters across an A6).
-- The lettering is shipped, not hoped for: both apps and the Storybook bundle Bebas Neue (`display`) and Nunito (`rounded`), both SIL Open Font License, fetched only when a ticket uses them. The owner's print came from Chrome on Android, which has neither and printed plain text. `sans` now names the bundled `Inter Variable`.
+- The lettering is shipped, not hoped for: both apps and the Storybook bundle Oswald (`display`; Bebas Neue, first in the old list, has no lowercase) and Nunito (`rounded`), both SIL Open Font License, fetched only when a ticket uses them. The owner's print came from Chrome on Android, which has neither and printed plain text. `sans` now names the bundled `Inter Variable`.
 
 **The website's printed page** (`TicketCard`, print only):
 
