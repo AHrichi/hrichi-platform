@@ -166,8 +166,8 @@ blockquote {
   font-weight: 600;
 }
 .pay[data-pay='paid'] {
-  color: var(--color-green-800, #1e6b3a);
+  color: var(--color-green-800);
 }
 .pay[data-pay='due'] {
-  color: var(--color-sunset-800, #8a3a10);
+  color: var(--color-sunset-800);
 }

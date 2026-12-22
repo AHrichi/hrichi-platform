@@ -896,6 +896,6 @@
   margin: 0;
   padding: 0.7rem 0.9rem;
   border-radius: var(--gs-radius-sm, 12px);
-  background: color-mix(in oklab, var(--accent) 12%, #fff);
+  background: color-mix(in oklab, var(--accent) 12%, var(--color-neutral-0));
   border-inline-start: 4px solid var(--accent);
 }

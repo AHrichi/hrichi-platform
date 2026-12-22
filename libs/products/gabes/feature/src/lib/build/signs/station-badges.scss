@@ -7,7 +7,7 @@
 
 .back {
   justify-self: start;
-  color: var(--color-text-link, inherit);
+  color: var(--color-accent-default);
 }
 
 .small {
@@ -53,12 +53,12 @@
 }
 
 .message {
-  background: var(--color-bg-subtle, #f1efe9);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
 }
 
 .problem {
-  background: var(--color-danger-subtle, #fde8e8);
-  color: var(--color-danger-default, #b42318);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-default);
 }
 
 .toolbar {
@@ -147,7 +147,7 @@
 }
 
 .danger {
-  color: var(--color-danger-default, #b42318);
+  color: var(--color-danger-default);
 }
 
 .adds {
@@ -179,12 +179,12 @@
 .badge-state {
   padding: 0.1rem var(--space-2);
   border-radius: 999px;
-  background: var(--color-bg-subtle, #f1efe9);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
   font-size: var(--font-size-200);
 
   &.own {
-    background: var(--color-success-subtle, #e3f5e8);
-    color: var(--color-success-default, #146c2e);
+    background: var(--color-success-subtle);
+    color: var(--color-success-default);
   }
 }
 

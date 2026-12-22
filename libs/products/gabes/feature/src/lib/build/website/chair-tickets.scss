@@ -179,7 +179,7 @@
   justify-items: center;
   padding: var(--space-3);
   border-radius: var(--radius-md, 12px);
-  background: var(--color-surface-sunken, #efe8de);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
 }
 
 .sheet[data-size^='receipt'] {

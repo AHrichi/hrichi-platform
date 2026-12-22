@@ -18,7 +18,8 @@
   isolation: isolate;
   box-shadow:
     0 1px 2px color-mix(in oklab, var(--ink) 10%, transparent),
-    0 14px 36px -14px color-mix(in oklab, #000 40%, transparent);
+    0 14px 36px -14px
+      color-mix(in oklab, var(--color-neutral-950) 40%, transparent);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
@@ -52,14 +53,14 @@
   mask:
     radial-gradient(
         circle at 0 50%,
-        #0000 var(--bite),
-        #000 calc(var(--bite) + 0.5px)
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
       )
       left / 51% 100% no-repeat,
     radial-gradient(
         circle at 100% 50%,
-        #0000 var(--bite),
-        #000 calc(var(--bite) + 0.5px)
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
       )
       right / 51% 100% no-repeat;
 }
@@ -69,14 +70,14 @@
   mask:
     radial-gradient(
         circle at var(--tear) 0,
-        #0000 var(--bite),
-        #000 calc(var(--bite) + 0.5px)
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
       )
       top / 100% 51% no-repeat,
     radial-gradient(
         circle at var(--tear) 100%,
-        #0000 var(--bite),
-        #000 calc(var(--bite) + 0.5px)
+        transparent var(--bite),
+        var(--color-neutral-950) calc(var(--bite) + 0.5px)
       )
       bottom / 100% 51% no-repeat;
 }
@@ -239,9 +240,9 @@
   inset-inline: 10%;
   margin: 0;
   padding: 1.5cqi;
-  border: 0.8cqi solid #b3261e;
-  color: #b3261e;
-  background: color-mix(in oklab, #fff 85%, transparent);
+  border: 0.8cqi solid var(--color-red-700);
+  color: var(--color-red-700);
+  background: color-mix(in oklab, var(--color-neutral-0) 85%, transparent);
   font:
     800 6cqi/1 system-ui,
     sans-serif;

@@ -53,9 +53,9 @@
 .note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  border-inline-start: 4px solid var(--color-sunset-600, #c2532a);
+  border-inline-start: 4px solid var(--color-sunset-600);
   border-radius: var(--radius-sm, 8px);
-  background: var(--color-surface-sunken, #f6f1ea);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
 }
 
 // Ready-made designs, drawn small.
@@ -71,9 +71,9 @@
   gap: var(--space-1);
   justify-items: center;
   padding: var(--space-2);
-  border: 1px solid var(--color-border, #d8cfc3);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md, 12px);
-  background: var(--color-surface, #fff);
+  background: var(--color-bg-surface);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -121,7 +121,7 @@
   inline-size: 3rem;
   block-size: 2.5rem;
   padding: 0;
-  border: 1px solid var(--color-border, #d8cfc3);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm, 8px);
   background: none;
   cursor: pointer;
@@ -131,20 +131,20 @@
   inline-size: 6.5rem;
   min-block-size: 2.5rem;
   padding-inline: var(--space-2);
-  border: 1px solid var(--color-border, #d8cfc3);
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-sm, 8px);
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  background: var(--color-surface, #fff);
+  background: var(--color-bg-surface);
   color: inherit;
 }
 
 .contrast {
   font-size: var(--font-size-100, 0.8rem);
-  color: var(--color-green-800, #1e6b3a);
+  color: var(--color-green-800);
 }
 
 .contrast.bad {
-  color: var(--color-red-700, #b3261e);
+  color: var(--color-red-700);
   font-weight: var(--font-weight-bold, 700);
 }
 
@@ -177,7 +177,7 @@
 .accent-toggle input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  accent-color: var(--color-sunset-700, #b4460f);
+  accent-color: var(--color-sunset-700);
 }
 
 .show span {
@@ -218,7 +218,7 @@
       rgb(0 0 0 / 3%) 0 10px,
       transparent 10px 20px
     ),
-    var(--color-surface-sunken, #efe8de);
+    color-mix(in oklab, var(--color-text-default) 6%, transparent);
 }
 
 // A roll is narrow: shown at its size, not stretched.
@@ -236,8 +236,8 @@
   margin: 0;
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
   border-radius: var(--radius-sm, 8px);
-  background: #fdecea;
-  color: var(--color-red-800, #8c1d18);
+  background: var(--color-danger-subtle);
+  color: var(--color-red-800);
 }
 
 // "Print a test ticket": the preview's ticket alone, at its real size.
