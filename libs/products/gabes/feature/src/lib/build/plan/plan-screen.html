@@ -342,7 +342,7 @@
         type="button"
         class="north"
         [class.turned]="turn() !== 0"
-        [attr.aria-label]="p.northUp"
+        [attr.aria-label]="p.north + ' · ' + p.northUp"
         [title]="p.northUp"
         (click)="northUp()"
       >

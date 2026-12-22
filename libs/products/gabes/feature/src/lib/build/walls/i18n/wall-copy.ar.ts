@@ -26,7 +26,7 @@ export const WALL_AR: WallCopy = {
   source: 'المصدر',
   place: 'ضعه على جدار',
 
-  back: '→ جدران التسلق',
+  back: 'جدران التسلق',
   notFound: 'هذا الجدار غير موجود، أو حُذف.',
   readOnly: 'المالك وحده يستطيع تعديل الجدار.',
   name: 'الاسم',

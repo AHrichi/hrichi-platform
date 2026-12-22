@@ -30,6 +30,19 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  // A <details> heading is a control: it shows it, and on a touch screen
+  // it is as tall as a button (44 px, WCAG 2.5.8).
+  summary {
+    cursor: pointer;
+  }
+
+  @media (pointer: coarse) {
+    summary {
+      min-block-size: 2.75rem;
+      padding-block: calc((2.75rem - 1lh) / 2);
+    }
+  }
+
   h1,
   h2,
   h3,

@@ -188,6 +188,11 @@
 .blk.accent {
   color: var(--accent);
 }
+// The accent colour is checked for large text (3:1, `MIN_ACCENT_CONTRAST`):
+// a block's small label stays in the ink.
+.blk.accent .lbl {
+  color: var(--ink);
+}
 
 .lbl {
   font-size: 0.62em;

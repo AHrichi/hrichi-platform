@@ -1,11 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { type CourseElement } from '@ah/products/gabes/domain';
 import {
   newClimbWall,
@@ -17,7 +18,7 @@ import {
   wallChecks,
   wallTower,
 } from '@ah/products/gabes/domain/howto';
-import { AhBadge, AhButton, AhFoldSection } from '@ah/ui';
+import { AH_REVEAL, AhBadge, AhButton, AhFoldSection } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { VideoCard } from '../shared/video-card';
@@ -112,87 +113,101 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
       </ul>
     }
 
-    <h2 id="library">{{ w.library }}</h2>
-    <p class="lead">{{ w.libraryLead }}</p>
-    <div class="chips" role="group" [attr.aria-label]="w.library">
-      <button
-        type="button"
-        class="chip"
-        [attr.aria-pressed]="group() === null"
-        (click)="group.set(null)"
-      >
-        {{ t.knots.all }}
-        <span class="count">{{ library.length }}</span>
-      </button>
-      @for (g of groups; track g) {
+    <!-- Reference: folded until opened, then remembered (ADR-0040). -->
+    <ah-fold-section
+      [heading]="w.library"
+      headingId="library"
+      key="gabes-walls-library"
+      [open]="false"
+    >
+      <span fold-meta class="muted small">{{ library.length }}</span>
+      <p class="lead">{{ w.libraryLead }}</p>
+      <div class="chips" role="group" [attr.aria-label]="w.library">
         <button
           type="button"
           class="chip"
-          [attr.aria-pressed]="group() === g"
-          (click)="group.set(group() === g ? null : g)"
+          [attr.aria-pressed]="group() === null"
+          (click)="group.set(null)"
         >
-          {{ w.groups[g] }} <span class="count">{{ count(g) }}</span>
+          {{ t.knots.all }}
+          <span class="count">{{ library.length }}</span>
         </button>
-      }
-    </div>
-    <ul class="entries">
-      @for (e of shown(); track e.id) {
-        <li class="panel entry" [id]="e.id">
-          <h3>
-            @if (e.kind) {
-              <span class="kind">{{ w.kinds[e.kind] }}</span>
-              <span class="sep" aria-hidden="true">·</span>
+        @for (g of groups; track g) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="group() === g"
+            (click)="group.set(group() === g ? null : g)"
+          >
+            {{ w.groups[g] }} <span class="count">{{ count(g) }}</span>
+          </button>
+        }
+      </div>
+      <ul class="entries">
+        @for (e of shown(); track e.id) {
+          <li class="panel entry" [id]="e.id">
+            <h3>
+              @if (e.kind) {
+                <span class="kind">{{ w.kinds[e.kind] }}</span>
+                <span class="sep" aria-hidden="true">·</span>
+              }
+              {{ i18n.local(e.name) }}
+            </h3>
+            <p>{{ i18n.local(e.use) }}</p>
+            @if (pictures(e.id).length > 0) {
+              <ul class="gallery">
+                @for (p of pictures(e.id); track p.file) {
+                  <li>
+                    <figure>
+                      <img
+                        [src]="url(p)"
+                        [alt]="i18n.local(p.caption)"
+                        [width]="p.width"
+                        [height]="p.height"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <figcaption>
+                        {{ i18n.local(p.caption) }}
+                        <span class="credit">
+                          <br />{{ p.author }} · {{ p.licence }} ·
+                          <a
+                            [href]="p.source"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >{{ w.source }}</a
+                          >
+                        </span>
+                      </figcaption>
+                    </figure>
+                  </li>
+                }
+              </ul>
             }
-            {{ i18n.local(e.name) }}
-          </h3>
-          <p>{{ i18n.local(e.use) }}</p>
-          @if (pictures(e.id).length > 0) {
-            <ul class="gallery">
-              @for (p of pictures(e.id); track p.file) {
-                <li>
-                  <figure>
-                    <img
-                      [src]="url(p)"
-                      [alt]="i18n.local(p.caption)"
-                      [width]="p.width"
-                      [height]="p.height"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <figcaption>
-                      {{ i18n.local(p.caption) }}
-                      <span class="credit">
-                        <br />{{ p.author }} · {{ p.licence }} ·
-                        <a
-                          [href]="p.source"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          >{{ w.source }}</a
-                        >
-                      </span>
-                    </figcaption>
-                  </figure>
-                </li>
+            <ul class="facts">
+              @for (tip of e.tips; track $index) {
+                <li>{{ i18n.local(tip) }}</li>
               }
             </ul>
-          }
-          <ul class="facts">
-            @for (tip of e.tips; track $index) {
-              <li>{{ i18n.local(tip) }}</li>
-            }
-          </ul>
-        </li>
-      }
-    </ul>
-
-    @if (videos().length > 0) {
-      <h2>{{ w.videos }}</h2>
-      <p class="muted">{{ w.videosNote }}</p>
-      <ul class="video-list">
-        @for (v of videos(); track v.youtubeId) {
-          <li><ga-video [video]="v" /></li>
+          </li>
         }
       </ul>
+    </ah-fold-section>
+
+    @if (videos().length > 0) {
+      <ah-fold-section
+        [heading]="w.videos"
+        key="gabes-walls-videos"
+        [open]="false"
+      >
+        <span fold-meta class="muted small">{{ videos().length }}</span>
+        <p class="muted">{{ w.videosNote }}</p>
+        <ul class="video-list">
+          @for (v of videos(); track v.youtubeId) {
+            <li><ga-video [video]="v" /></li>
+          }
+        </ul>
+      </ah-fold-section>
     }
   `,
   styleUrls: ['../build.scss', '../knots/knots.scss', './walls.scss'],
@@ -212,6 +227,18 @@ export class WallsScreen {
     return g ? WALL_LIBRARY.filter((e) => e.group === g) : WALL_LIBRARY;
   });
   protected readonly url = wallPictureUrl;
+
+  constructor() {
+    // A link to `#library` (the wall editor has one) opens the folded
+    // library, without remembering that as the person's choice.
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    afterNextRender(() => {
+      if (fragment !== 'library') return;
+      const heading = document.getElementById('library');
+      heading?.dispatchEvent(new CustomEvent(AH_REVEAL, { bubbles: true }));
+      heading?.scrollIntoView();
+    });
+  }
   protected readonly videos = computed(() =>
     tutorialsFor('wall', this.i18n.lang()),
   );

@@ -495,11 +495,11 @@ button.sname:hover {
   margin-inline: auto;
 }
 
+/* The whole name, on two lines if it needs them: never cut. */
 .sk b {
-  overflow: hidden;
   font-size: var(--font-size-200);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .bars {

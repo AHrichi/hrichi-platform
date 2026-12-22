@@ -47,6 +47,11 @@
   text-transform: capitalize;
 }
 
+// The time stays with its dot, on the date's line or the next.
+.when .at {
+  white-space: nowrap;
+}
+
 .steps {
   display: flex;
   gap: 0.4rem;
@@ -75,8 +80,9 @@
   font-size: 1.15rem;
 }
 
+// Readable on the page and on the grey panels too (4.5:1, WCAG 1.4.3).
 .muted {
-  color: color-mix(in oklab, var(--ink) 60%, transparent);
+  color: color-mix(in oklab, var(--ink) 70%, transparent);
 }
 
 .btn.big {
@@ -616,7 +622,7 @@
   border: 0;
   border-radius: 9px 9px 5px 5px;
   background: var(--zone);
-  color: color-mix(in oklab, var(--color-dusk-900) 70%, transparent);
+  color: var(--seat-ink, var(--color-dusk-900));
   font: inherit;
   font-size: 0.68rem;
   font-weight: 700;

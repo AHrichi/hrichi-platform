@@ -14,20 +14,6 @@ h1,
 
 .back {
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  color: var(--color-accent-default);
-  font-weight: var(--font-weight-semibold);
-
-  &::before {
-    content: '←';
-    margin-inline-end: var(--space-1);
-  }
-
-  &:dir(rtl)::before {
-    content: '→';
-  }
 }
 
 .counts {
