@@ -295,6 +295,9 @@ export interface WebsiteCopy {
     readonly allWritten: string;
   };
   readonly activities: {
+    readonly readyTitle: string;
+    readonly readyHint: string;
+    readonly readyAdded: (name: string) => string;
     readonly title: string;
     readonly lead: string;
     readonly slug: string;
@@ -899,6 +902,11 @@ export const WEBSITE_EN: WebsiteCopy = {
     allWritten: 'All written',
   },
   activities: {
+    readyTitle: 'Ready to add',
+    readyHint:
+      'Not on your site yet, with texts already written in three languages. Tap one, look it over, then publish.',
+    readyAdded: (name: string) =>
+      `“${name}” is added at the end of the list. Publish to show it.`,
     title: 'Activities',
     lead: 'Each has its own page that search engines find. Prices come from the park’s price list when the activity is linked.',
     slug: 'Address',

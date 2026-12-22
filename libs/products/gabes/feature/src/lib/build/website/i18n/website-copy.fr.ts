@@ -375,6 +375,11 @@ export const WEBSITE_FR: WebsiteCopy = {
     allWritten: 'Tout est écrit',
   },
   activities: {
+    readyTitle: 'Prêtes à ajouter',
+    readyHint:
+      'Pas encore sur votre site, avec des textes déjà écrits en trois langues. Touchez-en une, relisez, puis publiez.',
+    readyAdded: (name) =>
+      `« ${name} » est ajoutée en bas de la liste. Publiez pour l’afficher.`,
     title: 'Activités',
     lead: 'Chacune a sa page que les moteurs de recherche trouvent. Les prix viennent de la liste du parc quand l’activité y est liée.',
     slug: 'Adresse',

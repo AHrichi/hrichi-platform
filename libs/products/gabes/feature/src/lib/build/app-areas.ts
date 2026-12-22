@@ -43,6 +43,7 @@ export type NavKey =
   | 'requests'
   | 'screenings'
   | 'gate'
+  | 'camps'
   | 'notifications';
 
 export interface Area {
@@ -130,6 +131,7 @@ export const PAGES: readonly NavItem[] = [
   page('account', 'requests', { needs: 'bookings.manage' }),
   page('account', 'screenings', { needs: 'screenings.manage' }),
   page('account', 'gate', { needs: 'tickets.scan' }),
+  page('account', 'camps', { needs: 'camps.manage' }),
   page('account', 'notifications', { needs: 'bookings.manage' }),
   page('account', 'team', { needs: 'staff.manage' }),
 ];

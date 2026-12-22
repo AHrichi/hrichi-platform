@@ -651,6 +651,34 @@ export class WebsiteScreen {
 
   // ----------------------------------------------------------- activities --
 
+  /**
+   * The park's own activities the site doesn't have yet, texts and all: a
+   * site published before one was added (camping) gets it in one tap.
+   */
+  protected readonly readyActivities = computed(() => {
+    const mine = this.content().activities;
+    return DEFAULT_SITE_CONTENT.activities.filter(
+      (a) => !mine.some((m) => m.slug === a.slug || m.kind === a.kind),
+    );
+  });
+
+  /** Said where it was tapped: the page's own line says "not saved yet". */
+  protected readonly readyNote = signal('');
+
+  protected addReady(slug: string): void {
+    const ready = this.readyActivities().find((a) => a.slug === slug);
+    if (!ready || this.slugTaken(slug)) return;
+    this.edit((d) =>
+      d.activities.push({
+        ...structuredClone(ready),
+        visible: true,
+      } as Draft<SiteContent>['activities'][number]),
+    );
+    this.readyNote.set(
+      this.copy.t().activities.readyAdded(this.local(ready.name)),
+    );
+  }
+
   protected addActivity(): void {
     const slug = this.slugOf(this.newSlug());
     if (!isSlug(slug) || this.slugTaken(slug)) return;

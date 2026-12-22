@@ -50,6 +50,10 @@ export const NOTIFICATIONS_FR: NotificationsCopy = {
       name: 'Inscriptions aux portes ouvertes',
       hint: 'Quelqu’un s’inscrit aux portes ouvertes.',
     },
+    camps: {
+      name: 'Réservations camping',
+      hint: 'Quelqu’un réserve une place à un camp.',
+    },
   },
   lastTopic: 'Gardez-en au moins une, ou désactivez les notifications.',
   privacy:

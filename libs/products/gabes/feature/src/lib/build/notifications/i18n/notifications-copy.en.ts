@@ -32,6 +32,7 @@ export interface NotificationsCopy {
     readonly requests: { readonly name: string; readonly hint: string };
     readonly cinema: { readonly name: string; readonly hint: string };
     readonly 'open-day': { readonly name: string; readonly hint: string };
+    readonly camps: { readonly name: string; readonly hint: string };
   };
   readonly lastTopic: string;
   readonly privacy: string;
@@ -104,6 +105,10 @@ export const NOTIFICATIONS_EN: NotificationsCopy = {
     'open-day': {
       name: 'Open-day sign-ups',
       hint: 'Someone signs up for the open day.',
+    },
+    camps: {
+      name: 'Camping bookings',
+      hint: 'Someone books a place at a camp.',
     },
   },
   lastTopic: 'Keep at least one, or turn notifications off.',

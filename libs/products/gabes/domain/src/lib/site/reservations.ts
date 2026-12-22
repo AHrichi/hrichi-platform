@@ -215,6 +215,8 @@ export interface ReservationRequest extends ReservationInput {
   readonly status: RequestStatus;
   readonly createdAt: string;
   readonly staffNote: string;
+  /** The camp the team made of it (ADR-0050); null: none. */
+  readonly campId: string | null;
 }
 
 /**

@@ -70,6 +70,7 @@ export const TEAM_AR: TeamCopy = {
       'site.manage': 'تعديل الموقع الإلكتروني',
       'bookings.manage': 'الرد على الحجوزات',
       'tickets.scan': 'مسح التذاكر عند المدخل',
+      'camps.manage': 'تنظيم المخيّمات',
       'staff.manage': 'إدارة الفريق',
     },
     hints: {
@@ -90,6 +91,8 @@ export const TEAM_AR: TeamCopy = {
       'bookings.manage': 'طلبات الزوار وحجوزات السينما: تأكيد، رفض، استقبال',
       'tickets.scan':
         'التحقق من تذاكر السينما عند الباب وإدخال أصحابها، حتى دون شبكة',
+      'camps.manage':
+        'إعداد موقع التخييم والتخطيط للمخيّمات والرد على الراغبين والقيام بالمناداة.',
       'staff.manage': 'الحسابات والأدوار والصلاحيات ولوحة القيادة وسجل التدقيق',
     },
     count: (on: string, all: string) => `${on} من ${all} مسموحة`,

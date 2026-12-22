@@ -1,0 +1,290 @@
+@let t = i18n.t();
+<div class="no-print">
+  <a class="ah-back-link" routerLink="/camps">{{ t.back }}</a>
+
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+    @if (!store.loaded()) {
+      <button ahButton="secondary" type="button" (click)="store.load()">
+        {{ t.retry }}
+      </button>
+    }
+  }
+
+  @if (camp(); as c) {
+    @if (editing()) {
+      <ga-camp-form
+        [camp]="c"
+        (saved)="editing.set(false); message.set(t.form.saved)"
+        (closed)="editing.set(false)"
+      />
+    } @else {
+      <header class="camp-head" data-tour="camp-head">
+        <h1>{{ c.title }}</h1>
+        <p class="stay">{{ i18n.stay(c) }} · {{ c.arrive }} → {{ c.leave }}</p>
+        <p class="badges">
+          @if (c.cancelled) {
+            <ah-badge variant="danger">{{ t.cancelled }}</ah-badge>
+          } @else {
+            <ah-badge [variant]="phase() === 'now' ? 'accent' : 'info'">{{
+              t.phases[phase()]
+            }}</ah-badge>
+          }
+          <ah-badge>{{ t.kinds[c.kind] }}</ah-badge>
+        </p>
+        @if (c.cancelled) {
+          <p class="rule">{{ t.cancelledLead }}</p>
+        }
+      </header>
+
+      <section class="panel">
+        <p class="here">
+          {{ t.places(i18n.num(counts().people), i18n.num(c.capacity)) }}
+        </p>
+        <ah-progress-bar
+          [label]="t.places(i18n.num(counts().people), i18n.num(c.capacity))"
+          [value]="counts().people"
+          [max]="c.capacity"
+          [variant]="counts().people > c.capacity ? 'danger' : 'primary'"
+        />
+        @if (!c.cancelled && phase() !== 'past') {
+          <h2 class="small">{{ t.todo.title }}</h2>
+          <ul class="todos">
+            @for (todo of todos(); track todo.kind) {
+              <li>{{ i18n.todo(todo) }}</li>
+            } @empty {
+              <li class="is-done">✓ {{ t.todo.nothing }}</li>
+            }
+          </ul>
+          @if (c.kind === 'open') {
+            <ah-switch
+              [label]="t.onSite"
+              [hint]="t.form.publishedHint"
+              [checked]="c.published"
+              [disabled]="store.busy()"
+              (changed)="set({ published: $event })"
+            />
+          }
+        }
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="editing.set(true); message.set('')"
+          >
+            {{ t.edit }}
+          </button>
+          <button ahButton="secondary" type="button" (click)="print()">
+            {{ t.print }}
+          </button>
+          @if (c.cancelled) {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="set({ cancelled: false })"
+            >
+              {{ t.restoreCamp }}
+            </button>
+          } @else if (!cancelling()) {
+            <button
+              ahButton="ghost"
+              type="button"
+              (click)="cancelling.set(true)"
+            >
+              {{ t.cancelCamp }}
+            </button>
+          }
+        </div>
+        @if (cancelling()) {
+          <div class="confirm" role="alert">
+            <p>{{ t.cancelAsk(t.people(i18n.num(counts().people))) }}</p>
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                (click)="set({ cancelled: true, published: false })"
+              >
+                {{ t.cancelYes }}
+              </button>
+              <button
+                ahButton="ghost"
+                type="button"
+                (click)="cancelling.set(false)"
+              >
+                {{ t.cancelNo }}
+              </button>
+            </div>
+          </div>
+        }
+        <p class="message" role="status">{{ message() }}</p>
+      </section>
+
+      @if (nights().length && !c.cancelled) {
+        <section class="panel" aria-labelledby="camp-weather">
+          <h2 id="camp-weather" class="small">{{ t.weather.title }}</h2>
+          @if (knownNights().length) {
+            <ul class="nights">
+              @for (n of knownNights(); track n.day) {
+                @if (n.night; as w) {
+                  <li [class.is-wrong]="w.tooWindy">
+                    <strong>{{ i18n.day(n.day) }}</strong>
+                    @if (w.lowC !== null) {
+                      <span>{{ t.weather.low(i18n.num(w.lowC)) }}</span>
+                    }
+                    @if (w.windKmh !== null) {
+                      <span>{{ t.weather.wind(i18n.num(w.windKmh)) }}</span>
+                    }
+                    <span>{{
+                      w.rainMm
+                        ? t.weather.rain(i18n.amount(w.rainMm))
+                        : t.weather.dry
+                    }}</span>
+                    @if (w.tooWindy) {
+                      <p class="wrong">
+                        {{
+                          t.weather.tooWindy(
+                            i18n.num(store.settings().windLimitKmh ?? 0)
+                          )
+                        }}
+                      </p>
+                    }
+                  </li>
+                }
+              }
+            </ul>
+            <p class="hint">{{ t.weather.credit }}</p>
+          } @else {
+            <p class="muted">{{ t.weather.later }}</p>
+          }
+        </section>
+      }
+
+      <section class="panel" data-tour="camp-people">
+        <ah-fold-section
+          [heading]="t.folk.title"
+          key="gabes-camp-people"
+          headingId="camp-people"
+        >
+          <span fold-meta class="meta">{{
+            t.people(i18n.num(counts().people))
+          }}</span>
+          <ga-camp-people [camp]="c" [bookings]="bookings()" />
+        </ah-fold-section>
+      </section>
+
+      <section class="panel">
+        <ah-fold-section
+          [heading]="t.tents.title"
+          key="gabes-camp-tents"
+          headingId="camp-tents"
+        >
+          @if (store.settings().pitches.length && placed().all) {
+            <span fold-meta class="meta">{{
+              t.tents.summary(i18n.num(placed().done), i18n.num(placed().all))
+            }}</span>
+          }
+          <ga-camp-tents
+            [camp]="c"
+            [bookings]="bookings()"
+            (setUp)="toSettings()"
+          />
+        </ah-fold-section>
+      </section>
+
+      @if (empty() && !c.cancelled) {
+        <section class="panel starter" data-tour="camp-plan">
+          <p>{{ t.plan.readyHint }}</p>
+          <div class="actions">
+            <button ahButton type="button" (click)="fill()">
+              {{ t.plan.ready }}
+            </button>
+            @if (models().length) {
+              <div class="field">
+                <label for="copy-from">{{ t.plan.copy }}</label>
+                <select id="copy-from" (change)="copyFrom(value($event))">
+                  <option value="">{{ t.plan.copyFrom }}…</option>
+                  @for (m of models(); track m.id) {
+                    <option [value]="m.id">
+                      {{ m.title }} · {{ i18n.day(m.startsOn) }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @for (kind of lists; track kind) {
+        <section class="panel">
+          <ah-fold-section
+            [heading]="titleOf(kind)"
+            [key]="'gabes-camp-' + kind"
+            [headingId]="'camp-' + kind"
+            [open]="false"
+          >
+            <span fold-meta class="meta">{{ summary(kind, c.plan) }}</span>
+            <ga-camp-list
+              [camp]="c"
+              [bookings]="bookings()"
+              [kind]="kind"
+              [people]="crew()"
+            />
+          </ah-fold-section>
+        </section>
+      }
+
+      <section class="panel" data-tour="camp-roll">
+        <ah-fold-section
+          [heading]="t.roll.title"
+          key="gabes-camp-roll"
+          headingId="camp-roll"
+          [open]="phase() === 'now'"
+        >
+          <span fold-meta class="meta">{{ lastCall() }}</span>
+          <ga-camp-roll-call
+            [camp]="c"
+            [bookings]="bookings()"
+            [calls]="calls()"
+            (recorded)="loadCalls()"
+          />
+        </ah-fold-section>
+      </section>
+
+      @if (store.planState() !== 'idle') {
+        <p
+          class="plan-state"
+          role="status"
+          [attr.data-state]="store.planState()"
+        >
+          @switch (store.planState()) {
+            @case ('saving') {
+              {{ t.plan.saving }}
+            }
+            @case ('saved') {
+              ✓ {{ t.plan.saved }}
+            }
+            @case ('unsaved') {
+              {{ t.plan.unsaved }}
+              <button ahButton="ghost" type="button" (click)="store.flush()">
+                {{ t.retry }}
+              </button>
+            }
+          }
+        </p>
+      }
+    }
+  } @else if (store.loaded()) {
+    <h1>{{ t.title }}</h1>
+    <p>{{ t.notFound }}</p>
+  } @else if (!store.failure()) {
+    <h1>{{ t.title }}</h1>
+    <p class="muted" aria-busy="true">{{ t.loading }}</p>
+  }
+</div>
+
+@if (camp(); as c) {
+  <ga-camp-sheet class="print-only" [camp]="c" [bookings]="bookings()" />
+}

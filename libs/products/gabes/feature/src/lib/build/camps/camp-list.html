@@ -1,0 +1,403 @@
+@let p = i18n.t().plan;
+<datalist [id]="'camp-names-' + kind()">
+  @for (name of people(); track name) {
+    <option [value]="name"></option>
+  }
+</datalist>
+
+@switch (kind()) {
+  @case ('programme') {
+    @let t = p.programme;
+    @for (d of programme(); track d.label) {
+      <h3>{{ d.label }}</h3>
+      <ul class="lines">
+        @for (r of d.rows; track r.id) {
+          <li>
+            @if (editing() === r.id) {
+              <form class="inner-form" (submit)="close($event)">
+                <div class="fields">
+                  <div class="field wide">
+                    <label [for]="'line-' + r.id">{{ t.what }}</label>
+                    <input
+                      [id]="'line-' + r.id"
+                      type="text"
+                      maxlength="200"
+                      [value]="r.what"
+                      (change)="setProgramme(r.id, { what: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'day-' + r.id">{{ p.day }}</label>
+                    <select
+                      [id]="'day-' + r.id"
+                      (change)="setProgramme(r.id, { day: +value($event) })"
+                    >
+                      @for (x of days(); track x.day) {
+                        <option [value]="x.day" [selected]="x.day === r.day">
+                          {{ x.label }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [for]="'at-' + r.id">{{ t.at }}</label>
+                    <input
+                      [id]="'at-' + r.id"
+                      type="time"
+                      [value]="r.at"
+                      (change)="setProgramme(r.id, { at: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'who-' + r.id">{{ t.who }}</label>
+                    <input
+                      [id]="'who-' + r.id"
+                      type="text"
+                      [attr.list]="'camp-names-' + kind()"
+                      maxlength="80"
+                      [value]="r.who"
+                      (change)="setProgramme(r.id, { who: value($event) })"
+                    />
+                  </div>
+                </div>
+                <div class="actions">
+                  <button ahButton type="submit">{{ p.done }}</button>
+                  <button ahButton="ghost" type="button" (click)="remove(r.id)">
+                    {{ p.removeLine }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="line"
+                [attr.aria-label]="p.editLine(r.what)"
+                (click)="open(r.id)"
+              >
+                <span class="at" dir="ltr">{{ r.at }}</span>
+                <span class="text">{{ r.what }}</span>
+                @if (r.who) {
+                  <span class="aside">{{ r.who }}</span>
+                }
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @empty {
+      <p class="muted">{{ t.none }}</p>
+    }
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="full()"
+      (click)="add()"
+    >
+      {{ p.addLine }}
+    </button>
+  }
+
+  @case ('supplies') {
+    @let t = p.supplies;
+    <p class="muted">
+      {{
+        t.count(
+          i18n.num(size().people),
+          i18n.num(size().nights),
+          i18n.num(size().tents)
+        )
+      }}
+    </p>
+    @for (group of supplies(); track group.list) {
+      <h3>{{ t[group.list] }}</h3>
+      <ul class="lines">
+        @for (r of group.rows; track r.id) {
+          <li>
+            @if (editing() === r.id) {
+              <form class="inner-form" (submit)="close($event)">
+                <div class="fields">
+                  <div class="field wide">
+                    <label [for]="'line-' + r.id">{{ t.name }}</label>
+                    <input
+                      [id]="'line-' + r.id"
+                      type="text"
+                      maxlength="120"
+                      [value]="r.name"
+                      (change)="setSupply(r.id, { name: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'each-' + r.id">{{ t.each }}</label>
+                    <input
+                      [id]="'each-' + r.id"
+                      type="text"
+                      inputmode="decimal"
+                      dir="ltr"
+                      [value]="r.each"
+                      (change)="setEach(r, $event)"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'unit-' + r.id">{{ t.unit }}</label>
+                    <input
+                      [id]="'unit-' + r.id"
+                      type="text"
+                      maxlength="20"
+                      [placeholder]="t.unitHint"
+                      [value]="r.unit"
+                      (change)="setSupply(r.id, { unit: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'per-' + r.id">{{ t.per }}</label>
+                    <select
+                      [id]="'per-' + r.id"
+                      (change)="setSupply(r.id, { per: asPer($event) })"
+                    >
+                      @for (x of pers; track x) {
+                        <option [value]="x" [selected]="x === r.per">
+                          {{ t.pers[x] }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [for]="'list-' + r.id">{{ t.list }}</label>
+                    <select
+                      [id]="'list-' + r.id"
+                      (change)="setSupply(r.id, { list: asList($event) })"
+                    >
+                      @for (x of lists; track x) {
+                        <option [value]="x" [selected]="x === r.list">
+                          {{ t[x] }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button ahButton type="submit">{{ p.done }}</button>
+                  <button ahButton="ghost" type="button" (click)="remove(r.id)">
+                    {{ p.removeLine }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="tick">
+                <ah-check-item
+                  [label]="i18n.list([amount(r), r.name])"
+                  [hint]="rule(r)"
+                  [checked]="r.done"
+                  (changed)="setSupply(r.id, { done: $event })"
+                />
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  [attr.aria-label]="p.editLine(r.name)"
+                  (click)="open(r.id)"
+                >
+                  {{ i18n.t().edit }}
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ t.none }}</li>
+        }
+      </ul>
+      <button
+        ahButton="secondary"
+        type="button"
+        [disabled]="full()"
+        [attr.aria-label]="p.addLine + ': ' + t[group.list]"
+        (click)="add({ list: group.list })"
+      >
+        {{ p.addLine }}
+      </button>
+    }
+  }
+
+  @case ('shifts') {
+    @let t = p.team;
+    @for (d of shifts(); track d.label) {
+      <h3>{{ d.label }}</h3>
+      <ul class="lines">
+        @for (r of d.rows; track r.id) {
+          <li>
+            @if (editing() === r.id) {
+              <form class="inner-form" (submit)="close($event)">
+                <div class="fields">
+                  <div class="field">
+                    <label [for]="'line-' + r.id">{{ t.who }}</label>
+                    <input
+                      [id]="'line-' + r.id"
+                      type="text"
+                      [attr.list]="'camp-names-' + kind()"
+                      maxlength="80"
+                      [value]="r.who"
+                      (change)="setShift(r.id, { who: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'task-' + r.id">{{ t.task }}</label>
+                    <input
+                      [id]="'task-' + r.id"
+                      type="text"
+                      maxlength="120"
+                      [value]="r.task"
+                      (change)="setShift(r.id, { task: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'day-' + r.id">{{ p.day }}</label>
+                    <select
+                      [id]="'day-' + r.id"
+                      (change)="setShift(r.id, { day: +value($event) })"
+                    >
+                      @for (x of days(); track x.day) {
+                        <option [value]="x.day" [selected]="x.day === r.day">
+                          {{ x.label }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [for]="'from-' + r.id">{{ t.from }}</label>
+                    <input
+                      [id]="'from-' + r.id"
+                      type="time"
+                      [value]="r.from"
+                      (change)="setShift(r.id, { from: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'to-' + r.id">{{ t.to }}</label>
+                    <input
+                      [id]="'to-' + r.id"
+                      type="time"
+                      [value]="r.to"
+                      (change)="setShift(r.id, { to: value($event) })"
+                    />
+                  </div>
+                </div>
+                <div class="actions">
+                  <button ahButton type="submit">{{ p.done }}</button>
+                  <button ahButton="ghost" type="button" (click)="remove(r.id)">
+                    {{ p.removeLine }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <button
+                type="button"
+                class="line"
+                [class.is-open]="!r.who"
+                [attr.aria-label]="p.editLine(r.task)"
+                (click)="open(r.id)"
+              >
+                <span class="text">{{ r.task }}</span>
+                @if (hours(r); as h) {
+                  <span class="at" dir="ltr">{{ h }}</span>
+                }
+                <span class="aside">{{ r.who || t.nobody }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @empty {
+      <p class="muted">{{ t.none }}</p>
+    }
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="full()"
+      (click)="add()"
+    >
+      {{ p.addLine }}
+    </button>
+  }
+
+  @case ('checks') {
+    @let t = p.checks;
+    @for (group of checks(); track group.when) {
+      <h3>{{ t.moments[group.when] }}</h3>
+      <ul class="lines">
+        @for (r of group.rows; track r.id) {
+          <li>
+            @if (editing() === r.id) {
+              <form class="inner-form" (submit)="close($event)">
+                <div class="fields">
+                  <div class="field wide">
+                    <label [for]="'line-' + r.id">{{ t.text }}</label>
+                    <input
+                      [id]="'line-' + r.id"
+                      type="text"
+                      maxlength="200"
+                      [value]="r.text"
+                      (change)="setCheck(r.id, { text: value($event) })"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'when-' + r.id">{{ t.when }}</label>
+                    <select
+                      [id]="'when-' + r.id"
+                      (change)="setCheck(r.id, { when: asMoment($event) })"
+                    >
+                      @for (x of moments; track x) {
+                        <option [value]="x" [selected]="x === r.when">
+                          {{ t.moments[x] }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button ahButton type="submit">{{ p.done }}</button>
+                  <button ahButton="ghost" type="button" (click)="remove(r.id)">
+                    {{ p.removeLine }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="tick">
+                <ah-check-item
+                  [label]="r.text"
+                  [hint]="doneBy(r)"
+                  [checked]="!!r.doneAt"
+                  (changed)="tick(r, $event)"
+                />
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  [attr.aria-label]="p.editLine(r.text)"
+                  (click)="open(r.id)"
+                >
+                  {{ i18n.t().edit }}
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ t.none }}</li>
+        }
+      </ul>
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="full()"
+          [attr.aria-label]="p.addLine + ': ' + t.moments[group.when]"
+          (click)="add({ when: group.when })"
+        >
+          {{ p.addLine }}
+        </button>
+        @if (group.when === 'evening' && group.ticked && camp().nights > 1) {
+          <button ahButton="ghost" type="button" (click)="again('evening')">
+            {{ t.again }}
+          </button>
+        }
+      </div>
+    }
+  }
+}

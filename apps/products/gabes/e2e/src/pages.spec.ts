@@ -346,6 +346,10 @@ const TEAM: readonly Visit[] = [
   { path: '/screenings' },
   { path: '/gate' },
   { path: '/gate/demo-screening-1' },
+  { path: '/camps' },
+  { path: '/camps?tab=site' },
+  { path: '/camps/demo-camp-1' },
+  { path: '/camps/demo-camp-2' },
   { path: '/notifications' },
   { path: '/team' },
 ];

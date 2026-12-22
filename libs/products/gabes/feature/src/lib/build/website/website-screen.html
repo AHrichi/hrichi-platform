@@ -525,6 +525,26 @@
       @case ('activities') {
         @let a = t.activities;
         <p class="lead">{{ a.lead }}</p>
+        @if (
+          readyActivities().length && c.activities.length < limits.activities
+        ) {
+          <section class="ready" aria-labelledby="ready-activities">
+            <h3 id="ready-activities">{{ a.readyTitle }}</h3>
+            <p class="hint">{{ a.readyHint }}</p>
+            <div class="actions">
+              @for (r of readyActivities(); track r.slug) {
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  (click)="addReady(r.slug)"
+                >
+                  + {{ local(r.name) }}
+                </button>
+              }
+            </div>
+          </section>
+        }
+        <p class="message" role="status">{{ readyNote() }}</p>
         @for (
           act of c.activities;
           track act.slug;

@@ -50,6 +50,10 @@ export const NOTIFICATIONS_AR: NotificationsCopy = {
       name: 'التسجيل في اليوم المفتوح',
       hint: 'شخص يسجّل في اليوم المفتوح.',
     },
+    camps: {
+      name: 'حجوزات التخييم',
+      hint: 'شخص يحجز مكانًا في مخيّم.',
+    },
   },
   lastTopic: 'أبقِ واحدًا على الأقل، أو عطّل الإشعارات.',
   privacy:

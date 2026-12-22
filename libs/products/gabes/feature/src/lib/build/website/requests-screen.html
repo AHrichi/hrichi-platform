@@ -66,6 +66,9 @@
               @if (q.activities.length) {
                 <p class="acts">{{ activityNames(q) }}</p>
               }
+              @if (q.nights; as nights) {
+                <p class="acts">{{ camping().nights(nights + '') }}</p>
+              }
             </div>
             <span class="status" [attr.data-status]="q.status">{{
               r.statuses[q.status]
@@ -109,6 +112,30 @@
               (input)="setNote(q.id, value($event))"
             ></textarea>
           </div>
+          @if (mayCamp && wantsCamp(q)) {
+            @if (q.campId) {
+              <div class="actions">
+                <a ahButton="secondary" [routerLink]="['/camps', q.campId]">{{
+                  camping().open
+                }}</a>
+              </div>
+            } @else if (q.status === 'new' || q.status === 'confirmed') {
+              <div class="actions">
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  [attr.aria-describedby]="'camp-hint-' + q.id"
+                  [disabled]="busy()"
+                  (click)="makeCamp(q)"
+                >
+                  {{ camping().make }}
+                </button>
+                <span class="muted-line" [id]="'camp-hint-' + q.id">{{
+                  camping().makeHint
+                }}</span>
+              </div>
+            }
+          }
           <div class="actions">
             @for (s of moves; track s) {
               @if (q.status !== s) {
