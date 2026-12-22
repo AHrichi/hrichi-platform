@@ -42,7 +42,8 @@ export type NavKey =
   | 'website'
   | 'requests'
   | 'screenings'
-  | 'gate';
+  | 'gate'
+  | 'notifications';
 
 export interface Area {
   readonly key: MenuArea;
@@ -129,6 +130,7 @@ export const PAGES: readonly NavItem[] = [
   page('account', 'requests', { needs: 'bookings.manage' }),
   page('account', 'screenings', { needs: 'screenings.manage' }),
   page('account', 'gate', { needs: 'tickets.scan' }),
+  page('account', 'notifications', { needs: 'bookings.manage' }),
   page('account', 'team', { needs: 'staff.manage' }),
 ];
 

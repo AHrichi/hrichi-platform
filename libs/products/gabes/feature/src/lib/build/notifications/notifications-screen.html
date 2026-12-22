@@ -1,0 +1,115 @@
+@let c = t();
+@let state = n.state();
+<h1>{{ c.title }}</h1>
+<p class="lead">{{ c.lead }}</p>
+
+<section
+  class="panel device"
+  aria-labelledby="this-device"
+  data-tour="notifications-device"
+>
+  <h2 id="this-device">{{ c.thisDevice }}</h2>
+  <p class="state" role="status" [attr.data-state]="state">
+    <span class="dot" aria-hidden="true"></span>
+    {{ stateText() }}
+  </p>
+
+  @if (canTurnOn()) {
+    <div class="actions">
+      <button ahButton type="button" [disabled]="n.busy()" (click)="turnOn()">
+        {{ n.busy() ? c.turningOn : c.turnOn }}
+      </button>
+    </div>
+  } @else if (state === 'on') {
+    <div class="actions">
+      <button
+        ahButton="secondary"
+        type="button"
+        [disabled]="n.busy()"
+        (click)="test()"
+      >
+        {{ c.test }}
+      </button>
+      <button
+        ahButton="ghost"
+        type="button"
+        [disabled]="n.busy()"
+        (click)="turnOff()"
+      >
+        {{ c.turnOff }}
+      </button>
+    </div>
+  } @else if (state === 'blocked') {
+    <h3>{{ c.blockedHow }}</h3>
+    <ol>
+      @for (step of c.blockedSteps; track $index) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+  } @else if (state === 'install-first') {
+    <h3>{{ c.iphoneHow }}</h3>
+    <ol>
+      @for (step of c.iphoneSteps; track $index) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+  }
+
+  @if (n.problem(); as p) {
+    <p class="problem" role="alert">{{ c.problems[p] }}</p>
+  }
+  <p class="message" role="status">{{ message() }}</p>
+</section>
+
+@if (choosable()) {
+  <section class="panel" aria-labelledby="about-what">
+    <h2 id="about-what">{{ c.about }}</h2>
+    <p class="muted">{{ c.aboutHint }}</p>
+    <ul class="topics">
+      @for (topicId of n.offered(); track topicId) {
+        <li>
+          <ah-switch
+            [label]="c.topics[topicId].name"
+            [hint]="c.topics[topicId].hint"
+            [checked]="n.topics().includes(topicId)"
+            [disabled]="n.busy()"
+            (changed)="topic(topicId, $event)"
+          />
+        </li>
+      }
+    </ul>
+    <p class="muted privacy">{{ c.privacy }}</p>
+  </section>
+}
+
+@if (state !== 'demo' && state !== 'checking') {
+  <section class="panel" aria-labelledby="other-devices">
+    <h2 id="other-devices">{{ c.otherDevices }}</h2>
+    <ul class="devices">
+      @for (d of n.others(); track d.id) {
+        <li>
+          <div>
+            <p class="name" dir="auto">{{ d.label }}</p>
+            <p class="muted-line">
+              {{ topicNames(d) }} · {{ c.since(day(d.createdAt)) }}
+            </p>
+            <p class="muted-line">
+              {{ d.sentAt ? c.lastSent(when(d.sentAt)) : c.neverSent }}
+            </p>
+          </div>
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="n.busy()"
+            [attr.aria-label]="c.removeNamed(d.label)"
+            (click)="remove(d)"
+          >
+            {{ c.remove }}
+          </button>
+        </li>
+      } @empty {
+        <li class="muted">{{ c.noOthers }}</li>
+      }
+    </ul>
+  </section>
+}

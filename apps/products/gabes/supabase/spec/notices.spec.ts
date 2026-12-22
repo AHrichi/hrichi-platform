@@ -409,7 +409,10 @@ describe('the message', () => {
       tag: 'test',
       data: {
         onActionClick: {
-          default: { operation: 'navigateLastFocusedOrOpen', url: '/notices' },
+          default: {
+            operation: 'navigateLastFocusedOrOpen',
+            url: '/notifications',
+          },
         },
       },
     });

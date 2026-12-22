@@ -262,6 +262,15 @@ export const BUILD_ROUTES: Routes = [
           import('./gate/gate-night-screen').then((m) => m.GateNightScreen),
       },
       {
+        // Told on this phone when someone books (feature 17, ADR-0049).
+        path: 'notifications',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./notifications/notifications-screen').then(
+            (m) => m.NotificationsScreen,
+          ),
+      },
+      {
         path: 'guides/safety/:guideId',
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),

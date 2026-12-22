@@ -92,6 +92,7 @@ export const BUILD_EN = {
     requests: 'Requests and tickets',
     screenings: 'Movie nights',
     gate: 'Ticket gate',
+    notifications: 'Notifications',
     menu: 'Menu',
     areasLabel: 'Areas',
   },
@@ -170,6 +171,7 @@ export const BUILD_EN = {
       requests: 'What visitors asked for, and their cinema tickets',
       screenings: 'The films, their times and capacity, and the door count',
       gate: 'Scan movie tickets and let people in, even with no signal',
+      notifications: 'Know on this phone as soon as someone books',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>
         `${count} recorded, ${closed} not verified`,

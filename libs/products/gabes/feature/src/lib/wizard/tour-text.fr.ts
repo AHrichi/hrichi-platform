@@ -344,6 +344,10 @@ export const TOUR_FR: TourText = {
       title: 'Entrée des billets',
       body: 'Avant l’ouverture, téléchargez la liste de ce soir sur le téléphone : il vérifie ensuite le QR code de chaque billet, même sans réseau. Payé, déjà entré, annulé : il le dit tout de suite, et ce qu’il faut encaisser. Un billet entré sur deux téléphones est signalé à l’équipe des réservations.',
     },
+    'build-notifications': {
+      title: 'Notifications',
+      body: 'Activez-les une fois sur chaque téléphone : il vous prévient quand quelqu’un réserve ou demande à venir, même quand l’app est fermée. Un toucher ouvre la réservation. Sur un iPhone, ajoutez d’abord l’app à l’écran d’accueil.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',

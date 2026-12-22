@@ -18,6 +18,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { filter, map } from 'rxjs';
 import { ParkSession } from '../park/park-session';
+import { TeamNotifications } from './notifications/team-notifications';
 import { AREAS, areaOf, type NavItem, pagesIn } from './app-areas';
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
@@ -81,6 +82,8 @@ export class BuildLayout {
   protected readonly inMenu = computed(() => this.current() === 'account');
 
   constructor() {
+    // Here for its hold on sign-out, and to keep this phone's notifications.
+    void inject(TeamNotifications).keep();
     void this.store.start();
   }
 

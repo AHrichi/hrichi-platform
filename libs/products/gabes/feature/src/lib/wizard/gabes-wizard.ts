@@ -456,6 +456,12 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('gate'),
         route: { path: 'gate' },
       },
+      {
+        id: 'build-notifications',
+        needs: ['bookings.manage'],
+        targets: build('notifications'),
+        route: { path: 'notifications' },
+      },
     ],
   },
   {

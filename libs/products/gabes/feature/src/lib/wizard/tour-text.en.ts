@@ -343,6 +343,10 @@ export const TOUR_EN = {
       title: 'Ticket gate',
       body: 'Before the doors open, get tonight’s list on the phone: then it checks each ticket’s QR code with no signal. Paid, used, cancelled: it says so at once, and what to collect. Two phones that both let a ticket in are shown to the bookings team.',
     },
+    'build-notifications': {
+      title: 'Notifications',
+      body: 'Turn them on once on each phone: it then tells you when someone books or asks to come, even with the app closed. A tap opens the booking. On an iPhone, add the app to the Home Screen first.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',

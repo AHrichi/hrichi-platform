@@ -110,17 +110,17 @@ const TEST: Readonly<Record<Lang, NoticeText>> = {
   fr: {
     title: 'Les avis fonctionnent',
     body: 'Cet appareil vous préviendra des nouvelles réservations.',
-    url: '/notices',
+    url: '/notifications',
   },
   en: {
     title: 'Notices work',
     body: 'This device will tell you about new bookings.',
-    url: '/notices',
+    url: '/notifications',
   },
   ar: {
     title: 'الإشعارات تعمل',
     body: 'سيُعلمك هذا الجهاز بالحجوزات الجديدة.',
-    url: '/notices',
+    url: '/notifications',
   },
 };
 

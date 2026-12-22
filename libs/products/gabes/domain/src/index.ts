@@ -12,6 +12,7 @@ export * from './lib/errors';
 export * from './lib/incidents';
 export * from './lib/inspections';
 export * from './lib/models';
+export * from './lib/notifications';
 export * from './lib/park-info';
 export * from './lib/qualifications';
 export * from './lib/rides';
