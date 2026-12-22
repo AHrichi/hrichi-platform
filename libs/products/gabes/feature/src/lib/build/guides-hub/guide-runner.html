@@ -1,6 +1,6 @@
 @let c = i18n.t();
 <p>
-  <a routerLink="/guides">← {{ c.run.back }}</a>
+  <a class="ah-back-link" routerLink="/guides">{{ c.run.back }}</a>
 </p>
 @if (guide(); as g) {
   <header class="run-head">

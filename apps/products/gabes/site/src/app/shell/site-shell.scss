@@ -168,6 +168,16 @@ main {
   line-height: 1.4;
 }
 
+/* A finger's width on a touch screen (WCAG 2.5.8). */
+@media (pointer: coarse) {
+  .langs a {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+  }
+}
+
 .langs a.on {
   background: var(--color-neutral-0);
   box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 18%, transparent);
@@ -328,6 +338,19 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+}
+
+/* Each link a full row to tap on a touch screen (WCAG 2.5.8). */
+@media (pointer: coarse) {
+  .footer ul {
+    gap: 0;
+  }
+
+  .footer ul a,
+  .langs-foot a {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
 }
 
 .footer a:hover {

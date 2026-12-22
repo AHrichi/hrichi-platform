@@ -347,6 +347,19 @@ html[dir='rtl'][data-font] :is(h1, h2, h3) {
   transition: transform 160ms var(--ease);
 }
 
+/*
+ * On a touch screen a link on its own line, and a box to tick, are as tall
+ * as a button (44 px, WCAG 2.5.8): a finger finds them. A link in a
+ * sentence stays the size of its text.
+ */
+@media (pointer: coarse) {
+  .link-arrow,
+  .back,
+  .check {
+    min-block-size: 2.75rem;
+  }
+}
+
 [dir='rtl'] .link-arrow::after {
   content: '←';
 }

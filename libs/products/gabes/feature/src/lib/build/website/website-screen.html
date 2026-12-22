@@ -240,82 +240,88 @@
           </p>
         </fieldset>
 
-        <h2>{{ th.windows }}</h2>
-        <p class="muted">{{ th.windowsLead }}</p>
-        <div class="windows">
-          @for (w of c.theme.windows; track $index; let i = $index) {
-            <div class="window" [attr.data-bad]="!!windowProblem(i)">
-              <div class="field">
-                <label [for]="'w-season-' + i">{{ th.season }}</label>
-                <select
-                  [id]="'w-season-' + i"
-                  (change)="
-                    setAt('theme.windows.' + i + '.season', value($event))
-                  "
-                  [ahFixAt]="'theme.windows.' + i + '.season'"
-                >
-                  @for (id of seasonIds; track id) {
-                    @if (id !== 'none') {
-                      <option [value]="id" [selected]="w.season === id">
-                        {{ local(seasons[id].name) }}
-                      </option>
+        <ah-fold-section [heading]="th.windows" key="gabes-website-dates">
+          <span fold-meta class="muted small">{{
+            c.theme.windows.length
+          }}</span>
+          <p class="muted">{{ th.windowsLead }}</p>
+          <div class="windows">
+            @for (w of c.theme.windows; track $index; let i = $index) {
+              <div class="window" [attr.data-bad]="!!windowProblem(i)">
+                <div class="field">
+                  <label [for]="'w-season-' + i">{{ th.season }}</label>
+                  <select
+                    [id]="'w-season-' + i"
+                    (change)="
+                      setAt('theme.windows.' + i + '.season', value($event))
+                    "
+                    [ahFixAt]="'theme.windows.' + i + '.season'"
+                  >
+                    @for (id of seasonIds; track id) {
+                      @if (id !== 'none') {
+                        <option [value]="id" [selected]="w.season === id">
+                          {{ local(seasons[id].name) }}
+                        </option>
+                      }
                     }
-                  }
-                </select>
-              </div>
-              <div class="field">
-                <label [for]="'w-from-' + i">{{ th.from }}</label>
-                <input
-                  type="date"
-                  [id]="'w-from-' + i"
-                  [value]="w.from"
-                  (change)="
-                    setAt('theme.windows.' + i + '.from', value($event))
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'w-from-' + i">{{ th.from }}</label>
+                  <input
+                    type="date"
+                    [id]="'w-from-' + i"
+                    [value]="w.from"
+                    (change)="
+                      setAt('theme.windows.' + i + '.from', value($event))
+                    "
+                    [ahFixAt]="'theme.windows.' + i + '.from'"
+                  />
+                </div>
+                <div class="field">
+                  <label [for]="'w-to-' + i">{{ th.to }}</label>
+                  <input
+                    type="date"
+                    [id]="'w-to-' + i"
+                    [value]="w.to"
+                    [min]="w.from"
+                    (change)="
+                      setAt('theme.windows.' + i + '.to', value($event))
+                    "
+                    [ahFixAt]="'theme.windows.' + i + '.to'"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="icon-button"
+                  [attr.aria-label]="
+                    t.remove + ' ' + local(seasons[w.season].name)
                   "
-                  [ahFixAt]="'theme.windows.' + i + '.from'"
-                />
+                  (click)="removeAt('theme.windows', i)"
+                >
+                  ×
+                </button>
+                @if (windowProblem(i)) {
+                  <p class="bad" role="status">{{ windowProblem(i) }}</p>
+                }
               </div>
-              <div class="field">
-                <label [for]="'w-to-' + i">{{ th.to }}</label>
-                <input
-                  type="date"
-                  [id]="'w-to-' + i"
-                  [value]="w.to"
-                  [min]="w.from"
-                  (change)="setAt('theme.windows.' + i + '.to', value($event))"
-                  [ahFixAt]="'theme.windows.' + i + '.to'"
-                />
-              </div>
-              <button
-                type="button"
-                class="icon-button"
-                [attr.aria-label]="
-                  t.remove + ' ' + local(seasons[w.season].name)
-                "
-                (click)="removeAt('theme.windows', i)"
-              >
-                ×
-              </button>
-              @if (windowProblem(i)) {
-                <p class="bad" role="status">{{ windowProblem(i) }}</p>
-              }
-            </div>
-          }
-        </div>
-        <div class="actions">
-          <button
-            ahButton="secondary"
-            type="button"
-            (click)="addWindow()"
-            [disabled]="c.theme.windows.length >= limits.windows"
-          >
-            {{ t.add }}
-          </button>
-          <button ahButton="ghost" type="button" (click)="suggest()">
-            {{ th.suggest(suggestYear + '') }}
-          </button>
-        </div>
-        <p class="rule">{{ th.suggestNote }}</p>
+            }
+          </div>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="addWindow()"
+              [disabled]="c.theme.windows.length >= limits.windows"
+            >
+              {{ t.add }}
+            </button>
+            <button ahButton="ghost" type="button" (click)="suggest()">
+              {{ th.suggest(suggestYear + '') }}
+            </button>
+          </div>
+          <p class="rule">{{ th.suggestNote }}</p>
+        </ah-fold-section>
 
         @for (id of seasonIds; track id) {
           @if (id !== 'none') {

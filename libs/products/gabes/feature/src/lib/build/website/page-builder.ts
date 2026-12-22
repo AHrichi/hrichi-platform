@@ -41,7 +41,13 @@ import {
   type SiteLayout,
   styleOf,
 } from '@ah/products/gabes/domain/site';
-import { AhButton, AhReorderList, AhSegmentedControl, AhSwitch } from '@ah/ui';
+import {
+  AhButton,
+  AhFoldSection,
+  AhReorderList,
+  AhSegmentedControl,
+  AhSwitch,
+} from '@ah/ui';
 import { ImageField } from './image-field';
 import { LocField } from './loc-field';
 import { WebsiteI18n } from './website-i18n';
@@ -65,6 +71,7 @@ const DRAG_TYPE = 'application/x-gabes-section';
   selector: 'ga-page-builder',
   imports: [
     AhButton,
+    AhFoldSection,
     AhReorderList,
     AhSegmentedControl,
     AhSwitch,

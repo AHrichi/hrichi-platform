@@ -1,6 +1,6 @@
 @let w = wi.w();
 <p>
-  <a routerLink="/site/walls">{{ w.back }}</a>
+  <a class="ah-back-link" routerLink="/site/walls">{{ w.back }}</a>
 </p>
 @if (!element() || !isWall()) {
   <p class="panel">{{ w.notFound }}</p>

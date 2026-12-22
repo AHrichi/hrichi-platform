@@ -167,6 +167,51 @@
     }
   }
 
+  /* "Back to …" above a page's title: one style everywhere, its arrow
+     pointing back in either direction, a finger's height. */
+  .ah-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 2.75rem;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-accent-default);
+    text-decoration: none;
+
+    &::before {
+      content: '←';
+    }
+
+    &:hover {
+      color: var(--color-accent-hover);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    [dir='rtl'] &::before {
+      content: '→';
+    }
+  }
+
+  /* A link on its own line ("Open on YouTube", "See it in 3D"): plain link
+     text, a finger's height on a touch screen. */
+  .ah-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 2rem;
+    color: var(--color-accent-default);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      color: var(--color-accent-hover);
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
   .ah-eyebrow {
     font-size: var(--font-size-100);
     font-weight: var(--font-weight-semibold);

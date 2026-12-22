@@ -519,6 +519,9 @@ h1 {
 }
 
 .band-check {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   max-inline-size: 22rem;
   font-weight: 600;
   text-underline-offset: 3px;

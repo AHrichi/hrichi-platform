@@ -8,7 +8,13 @@
         <h1>{{ sc.title }}</h1>
         @if (when(); as w) {
           <p class="when">
-            <gs-icon name="calendar" /> {{ w.day }} · <bdi>{{ w.time }}</bdi>
+            <gs-icon name="calendar" />
+            <span
+              >{{ w.day
+              }}<span class="at">
+                · <bdi>{{ w.time }}</bdi></span
+              ></span
+            >
           </p>
         }
       </div>
@@ -122,6 +128,7 @@
           <div
             class="zone-view"
             [style.--zone]="z.zone.color"
+            [style.--seat-ink]="seatInk(z.zone.color)"
             [attr.data-kind]="z.zone.kind"
           >
             <div class="zone-head">
@@ -176,8 +183,11 @@
             </div>
 
             <div class="grid-scroll">
+              <!-- Dense: ten seats and an aisle fit a phone, each 24 px or
+                   more with room between them (WCAG 2.5.8). -->
               <div
                 class="seat-grid"
+                data-dense
                 role="group"
                 [attr.aria-label]="t(z.zone.name)"
                 [attr.aria-busy]="loadingSeats()"

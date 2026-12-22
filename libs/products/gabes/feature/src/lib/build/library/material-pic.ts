@@ -378,10 +378,12 @@ export function drawingFor(id: string, shape: ItemShape): Drawing {
         }
       </figure>
     } @else {
+      <!-- Without a label it only decorates a name beside it. -->
       <svg
         viewBox="0 0 120 80"
-        role="img"
-        [attr.aria-label]="label()"
+        [attr.role]="label() ? 'img' : null"
+        [attr.aria-label]="label() || null"
+        [attr.aria-hidden]="label() ? null : 'true'"
         [attr.data-category]="category()"
       >
         <rect class="bg" x="0" y="0" width="120" height="80" rx="8" />
