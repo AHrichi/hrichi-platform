@@ -28,12 +28,22 @@ import { Icon } from '../ui/icon';
 import { NotFoundBlock } from '../ui/not-found-block';
 import { PageHead } from '../ui/page-head';
 import { SiteCard } from '../ui/site-card';
+import { CAMPING } from '../i18n/camping-copy';
+import { CampingBlock } from './camping-block';
 import { activityChips, describe, IN_GABES, keywordsOf } from './page-kit';
 
 /** One activity: what it is, who can do it, its prices, and booking. */
 @Component({
   selector: 'gs-activity-page',
-  imports: [RouterLink, PageHead, SiteCard, ActivityArt, Icon, NotFoundBlock],
+  imports: [
+    RouterLink,
+    PageHead,
+    SiteCard,
+    ActivityArt,
+    CampingBlock,
+    Icon,
+    NotFoundBlock,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-page.html',
   styleUrl: './detail-page.scss',
@@ -52,6 +62,13 @@ export class ActivityPage {
 
   protected readonly activity = computed(
     () => shownActivities(this.c()).find((a) => a.slug === this.slug()) ?? null,
+  );
+  /** The camping site and its open camps, on camping's own page. */
+  protected readonly camping = computed(() =>
+    this.activity()?.kind === 'camping' ? this.store.site().camping : null,
+  );
+  protected readonly seeCamps = computed(() =>
+    this.camping()?.camps.length ? CAMPING[this.lang()].seeCamps : '',
   );
   protected readonly body = computed(() =>
     paragraphs(this.t(this.activity()?.body)),
@@ -101,6 +118,12 @@ export class ActivityPage {
         : []),
     ];
   });
+
+  protected toCamps(): void {
+    globalThis.document
+      ?.getElementById('camps')
+      ?.scrollIntoView({ behavior: 'smooth' });
+  }
 
   constructor() {
     effect(() => {

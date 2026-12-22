@@ -102,6 +102,17 @@
               (valueChange)="people.set('' + $event)"
             />
           </div>
+          @if (camping()) {
+            <gs-number-stepper
+              name="nights"
+              [label]="ui().book.nights"
+              [decreaseLabel]="ui().book.oneFewer"
+              [increaseLabel]="ui().book.oneMore"
+              [min]="1"
+              [max]="maxNights"
+              [(value)]="nights"
+            />
+          }
           <gs-choice-group
             name="slot"
             [label]="ui().book.slot"

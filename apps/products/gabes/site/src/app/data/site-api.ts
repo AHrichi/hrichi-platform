@@ -1,5 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import {
+  type CampBooked,
+  type CampBookingInput,
   type CinemaTicket,
   type OpenDaySignupInput,
   type PublicSite,
@@ -14,7 +16,7 @@ import { LiveSiteApi } from './live-site-api';
  * - `offline`: no network; try again;
  * - `unavailable`: the server has no such function yet (not migrated) or
  *   is down: the page offers WhatsApp or the phone instead;
- * - `closed`: booking for this screening has closed;
+ * - `closed`: booking for this screening or camp has closed;
  * - `taken`: someone else just took one of the seats;
  * - `full`: the venue's capacity is reached;
  * - `limit`: this phone has booked or asked enough for today;
@@ -77,6 +79,8 @@ export interface SiteApi {
   requestStatus(ref: string): Promise<RequestState | null>;
   /** Signs up for the open day; refused when closed, full or already in. */
   signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp>;
+  /** A place at an open camp (ADR-0050); refused when closed or full. */
+  bookCamp(input: CampBookingInput): Promise<CampBooked>;
   /**
    * A form is on screen: start the puzzle its sending needs (ADR-0048),
    * so it is solved by the time the visitor sends it.

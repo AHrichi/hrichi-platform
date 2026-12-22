@@ -1,4 +1,6 @@
 import {
+  type CampBooked,
+  type CampBookingInput,
   type CinemaTicket,
   type FormProof,
   FormProver,
@@ -81,6 +83,20 @@ export class LiveSiteApi implements SiteApi {
       name: input.name,
       phone: input.phone,
       people: input.people,
+      lang: input.lang,
+    });
+  }
+
+  bookCamp(input: CampBookingInput): Promise<CampBooked> {
+    return this.guarded<CampBooked>('book_camp', {
+      camp: input.camp,
+      adults: input.adults,
+      children: input.children,
+      own_tent: input.ownTent,
+      extras: input.extras,
+      name: input.name,
+      phone: input.phone,
+      note: input.note,
       lang: input.lang,
     });
   }
