@@ -17,7 +17,8 @@ export type AppPermission =
   | 'build.manage'
   | 'build.record'
   | 'site.manage'
-  | 'bookings.manage';
+  | 'bookings.manage'
+  | 'tickets.scan';
 
 export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'checks.record',
@@ -36,6 +37,7 @@ export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'build.record',
   'site.manage',
   'bookings.manage',
+  'tickets.scan',
 ];
 
 export interface Role {
@@ -128,7 +130,12 @@ export const PERMISSION_GROUPS: readonly {
   },
   {
     id: 'running',
-    permissions: ['activities.manage', 'rota.manage', 'screenings.manage'],
+    permissions: [
+      'activities.manage',
+      'rota.manage',
+      'screenings.manage',
+      'tickets.scan',
+    ],
   },
   {
     id: 'records',

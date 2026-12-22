@@ -69,6 +69,7 @@ export const TEAM_AR: TeamCopy = {
       'build.record': 'التسجيل في الموقع',
       'site.manage': 'تعديل الموقع الإلكتروني',
       'bookings.manage': 'الرد على الحجوزات',
+      'tickets.scan': 'مسح التذاكر عند المدخل',
       'staff.manage': 'إدارة الفريق',
     },
     hints: {
@@ -87,6 +88,8 @@ export const TEAM_AR: TeamCopy = {
       'build.record': 'فريق البناء: اليومية والقراءات والصور، دون قرارات',
       'site.manage': 'نصوص الموقع العام وصوره وطابعه وترتيبه؛ النشر',
       'bookings.manage': 'طلبات الزوار وحجوزات السينما: تأكيد، رفض، استقبال',
+      'tickets.scan':
+        'التحقق من تذاكر السينما عند الباب وإدخال أصحابها، حتى دون شبكة',
       'staff.manage': 'الحسابات والأدوار والصلاحيات ولوحة القيادة وسجل التدقيق',
     },
     count: (on: string, all: string) => `${on} من ${all} مسموحة`,

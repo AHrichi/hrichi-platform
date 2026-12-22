@@ -422,13 +422,15 @@ describe('RequestsScreen', () => {
     const { harness, root } = await open('requests');
     tab(root, 'Cinema tickets').click();
     await until(harness, () => root.querySelectorAll('.ticket').length > 0);
+    const cancelled = async () =>
+      (await site.bookings()).filter((b) => b.status === 'cancelled').length;
+    const before = await cancelled();
     button(
       root.querySelector('.ticket') as HTMLElement,
       'Cancel the ticket',
     ).click();
     await until(harness);
-    const first = (await site.bookings())[0];
-    expect(first?.status).toBe('cancelled');
+    expect(await cancelled()).toBe(before + 1);
   });
 });
 

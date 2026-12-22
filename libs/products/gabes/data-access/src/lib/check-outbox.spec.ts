@@ -1,6 +1,11 @@
 import 'fake-indexeddb/auto';
 import { type CheckEvent, SAMPLE_IDS } from '@ah/products/gabes/domain';
-import { CheckOutbox, IncidentOutbox, WindOutbox } from './check-outbox';
+import {
+  CheckOutbox,
+  IncidentOutbox,
+  ScanOutbox,
+  WindOutbox,
+} from './check-outbox';
 import { DemoParkRemote } from './demo-park-remote';
 import { ParkDatabase } from './park-database';
 import type { ParkRemote } from './park-remote';
@@ -371,5 +376,31 @@ describe('IncidentOutbox', () => {
     expect(await remote.incidentPhotoUrl(path)).toBe(
       'data:image/jpeg;base64,/9j/2Q==',
     );
+  });
+});
+
+describe('ScanOutbox (ADR-0045)', () => {
+  it('keeps the gate’s scans after sending them, by night', async () => {
+    const db = new ParkDatabase(`gate-${Math.random()}`);
+    const sent: string[] = [];
+    const box = new ScanOutbox(db, async (s) => {
+      sent.push(s.id);
+      return 'admitted';
+    });
+    const scan = (id: string, screeningId: string) => ({
+      id,
+      screeningId,
+      code: 'DEMG7TQ2',
+      at: NOW.toISOString(),
+      device: 'gate-1',
+      collectedMillimes: 0,
+    });
+    await box.save(scan('a', 'night-1'));
+    await box.save(scan('b', 'night-2'));
+    expect(await box.flush()).toMatchObject({ sent: 2, pending: 0 });
+    expect(sent).toEqual(['a', 'b']);
+    const kept = await box.ofNight('night-1');
+    expect(kept.map((r) => [r.id, r.status])).toEqual([['a', 'sent']]);
+    db.close();
   });
 });

@@ -450,6 +450,12 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('screenings'),
         route: { path: 'screenings' },
       },
+      {
+        id: 'build-gate',
+        needs: ['tickets.scan'],
+        targets: build('gate'),
+        route: { path: 'gate' },
+      },
     ],
   },
   {

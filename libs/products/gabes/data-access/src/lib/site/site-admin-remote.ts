@@ -16,7 +16,14 @@ import {
   type SeatingPlan,
   TICKET_ALPHABET,
 } from '@ah/products/gabes/domain/site';
-import type { Screening } from '@ah/products/gabes/domain';
+import type {
+  GateNight,
+  GateTicket,
+  ScanConflict,
+  ScanOutcome,
+  Screening,
+  TicketScan,
+} from '@ah/products/gabes/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RemoteError } from '../remote-error';
 import { callPostgrest } from '../supabase/postgrest';
@@ -138,6 +145,13 @@ export interface SiteAdminRemote {
     status: BookingStatus,
     staffNote: string,
   ): Promise<void>;
+  /** A night's tickets for the gate phone (`tickets.scan`, ADR-0045). */
+  gateNight(screeningId: string): Promise<GateNight>;
+  /** One ticket let in at the gate; what the server made of it. */
+  recordTicketScan(scan: TicketScan): Promise<ScanOutcome>;
+  /** Tickets let in twice, or after they were cancelled (`bookings.manage`). */
+  scanConflicts(): Promise<readonly ScanConflict[]>;
+  resolveScanConflict(id: string, note: string): Promise<void>;
   requests(): Promise<readonly ReservationRequest[]>;
   setRequestStatus(
     id: string,
@@ -186,6 +200,47 @@ interface ContentRow {
   body: unknown;
   version: number;
   updated_at: string;
+}
+
+/** The demo gate's scan, as `ticket_scan` keeps it. */
+interface DemoScan {
+  readonly scan: TicketScan;
+  readonly outcome: ScanOutcome;
+  resolved: boolean;
+}
+
+const DEMO_GATE_STAFF = 'Démo · Équipe de l’entrée';
+
+/** `gate_night`'s answer, checked: a list that doesn't read is no list. */
+export function readGateNight(raw: unknown): GateNight {
+  const r = raw as Partial<GateNight> | null;
+  if (
+    !r ||
+    typeof r.screeningId !== 'string' ||
+    typeof r.title !== 'string' ||
+    typeof r.startsAt !== 'string' ||
+    typeof r.fetchedAt !== 'string' ||
+    !Array.isArray(r.tickets)
+  ) {
+    throw new RemoteError('server', 'bad-gate-night');
+  }
+  return {
+    screeningId: r.screeningId,
+    title: r.title,
+    startsAt: r.startsAt,
+    fetchedAt: r.fetchedAt,
+    tickets: r.tickets.map((t) => ({
+      code: String(t.code),
+      seats: Array.isArray(t.seats) ? t.seats.map(String) : [],
+      people: Number(t.people) || 1,
+      name: String(t.name ?? ''),
+      status: t.status,
+      payBy: t.payBy ?? null,
+      paid: !!t.paid,
+      totalMillimes: t.totalMillimes ?? null,
+      usedAt: t.usedAt ?? null,
+    })),
+  };
 }
 
 export class SupabaseSiteAdmin implements SiteAdminRemote {
@@ -363,6 +418,39 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
         .select('id'),
     )) as unknown[];
     if (rows.length === 0) throw new RemoteError('rejected', 'not-allowed');
+  }
+
+  async gateNight(screeningId: string): Promise<GateNight> {
+    const db = await this.client();
+    return readGateNight(
+      await callPostgrest(db.rpc('gate_night', { screening: screeningId })),
+    );
+  }
+
+  async recordTicketScan(scan: TicketScan): Promise<ScanOutcome> {
+    const db = await this.client();
+    return (await callPostgrest(
+      db.rpc('record_ticket_scan', {
+        scan: scan.id,
+        code: scan.code,
+        screening: scan.screeningId,
+        scanned_at: scan.at,
+        device: scan.device,
+        collected_millimes: scan.collectedMillimes,
+      }),
+    )) as ScanOutcome;
+  }
+
+  async scanConflicts(): Promise<readonly ScanConflict[]> {
+    const db = await this.client();
+    return (await callPostgrest(db.rpc('scan_conflicts'))) as ScanConflict[];
+  }
+
+  async resolveScanConflict(id: string, note: string): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc('resolve_scan_conflict', { scan: id, note: note || null }),
+    );
   }
 
   async bookings(): Promise<readonly SiteBooking[]> {
@@ -554,6 +642,9 @@ export class DemoSiteAdmin implements SiteAdminRemote {
   private visitorRequests: ReservationRequest[];
   private signups: OpenDaySignup[];
   private videoBytes = 0;
+  /** The gate's scans, as `ticket_scan` keeps them (ADR-0045). */
+  private scans: DemoScan[] = [];
+  private usedAt = new Map<string, string>();
   /** What each of the park's nights shows on the site, by its id. */
   private publicOf = new Map<string, ScreeningPublicFields>();
 
@@ -643,6 +734,61 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         lang: 'ar',
       },
     ];
+    // DEMO PLACEHOLDERS: tickets for the demo park's film tonight
+    // (`demo-screening-1`), so the gate has something to scan.
+    this.seatBookings.push(
+      {
+        id: 'demo-g1',
+        code: 'DEMG7TQ2',
+        screeningId: 'demo-screening-1',
+        seats: ['chairs:C1', 'chairs:C2'],
+        people: 2,
+        totalMillimes: 24000,
+        name: 'Démo · Famille Gharbi',
+        phone: '+21620000007',
+        source: 'online',
+        status: 'booked',
+        staffNote: '',
+        createdAt: at(-1, 10),
+        payBy: null,
+        paidAt: at(-1, 11),
+        lang: 'fr',
+      },
+      {
+        id: 'demo-g2',
+        code: 'DEMG4WP8',
+        screeningId: 'demo-screening-1',
+        seats: ['chairs:C5'],
+        people: 1,
+        totalMillimes: 12000,
+        name: 'Démo · Karim',
+        phone: '+21620000008',
+        source: 'online',
+        status: 'booked',
+        staffNote: '',
+        createdAt: at(0, 8),
+        payBy: null,
+        paidAt: null,
+        lang: 'ar',
+      },
+      {
+        id: 'demo-g3',
+        code: 'DEMG9KX3',
+        screeningId: 'demo-screening-1',
+        seats: ['chairs:D1'],
+        people: 1,
+        totalMillimes: 12000,
+        name: 'Démo · Nour',
+        phone: '+21620000009',
+        source: 'online',
+        status: 'cancelled',
+        staffNote: '',
+        createdAt: at(-2, 9),
+        payBy: null,
+        paidAt: null,
+        lang: 'fr',
+      },
+    );
     this.visitorRequests = [
       {
         id: 'demo-r1',
@@ -856,6 +1002,111 @@ export class DemoSiteAdmin implements SiteAdminRemote {
     this.seatBookings = this.seatBookings.map((b) =>
       b.id === id ? { ...b, status, staffNote } : b,
     );
+  }
+
+  async gateNight(screeningId: string): Promise<GateNight> {
+    const show = (await this.screenings()).find((x) => x.id === screeningId);
+    if (!show) throw new RemoteError('rejected', 'not-found');
+    const now = Date.now();
+    // As the database does before giving out the list.
+    this.seatBookings = this.seatBookings.map((b) =>
+      b.screeningId === screeningId &&
+      b.status === 'booked' &&
+      !holdsSeats(b, now)
+        ? { ...b, status: 'expired' }
+        : b,
+    );
+    return {
+      screeningId,
+      title: show.title,
+      startsAt: show.startsAt,
+      fetchedAt: new Date(now).toISOString(),
+      tickets: this.seatBookings
+        .filter((b) => b.screeningId === screeningId)
+        .map((b): GateTicket => ({
+          code: b.code,
+          seats: b.seats,
+          people: b.people,
+          name: b.name,
+          status: b.status,
+          payBy: b.payBy,
+          paid: b.paidAt !== null || b.source === 'printed',
+          totalMillimes: b.totalMillimes,
+          usedAt: this.usedAt.get(b.id) ?? null,
+        }))
+        .sort((a, b) => a.code.localeCompare(b.code)),
+    };
+  }
+
+  async recordTicketScan(scan: TicketScan): Promise<ScanOutcome> {
+    const seen = this.scans.find((x) => x.scan.id === scan.id);
+    if (seen) return seen.outcome;
+    const b = this.seatBookings.find(
+      (x) => x.code === scan.code && x.screeningId === scan.screeningId,
+    );
+    if (!b) throw new RemoteError('rejected', 'not-found');
+    const at = new Date(
+      Math.min(Date.parse(scan.at), Date.now()),
+    ).toISOString();
+    const outcome: ScanOutcome =
+      b.status === 'used'
+        ? 'duplicate'
+        : !holdsSeats(b)
+          ? 'refused'
+          : 'admitted';
+    if (outcome === 'admitted') {
+      this.usedAt.set(b.id, at);
+      this.seatBookings = this.seatBookings.map((x) =>
+        x.id === b.id ? { ...x, status: 'used', paidAt: x.paidAt ?? at } : x,
+      );
+    }
+    this.scans.push({ scan: { ...scan, at }, outcome, resolved: false });
+    return outcome;
+  }
+
+  async scanConflicts(): Promise<readonly ScanConflict[]> {
+    const titles = new Map(
+      (await this.screenings()).map((x) => [x.id, x.title]),
+    );
+    return this.scans
+      .filter(
+        (x): x is DemoScan & { outcome: 'duplicate' | 'refused' } =>
+          x.outcome !== 'admitted' && !x.resolved,
+      )
+      .map((x) => {
+        const b = this.seatBookings.find(
+          (y) => y.code === x.scan.code && y.screeningId === x.scan.screeningId,
+        );
+        const first = this.scans.find(
+          (y) => y.scan.code === x.scan.code && y.outcome === 'admitted',
+        );
+        return {
+          id: x.scan.id,
+          outcome: x.outcome,
+          code: x.scan.code,
+          screeningId: x.scan.screeningId,
+          title: titles.get(x.scan.screeningId) ?? '',
+          seats: b?.seats ?? [],
+          people: b?.people ?? 0,
+          name: b?.name ?? '',
+          scannedAt: x.scan.at,
+          scannedBy: DEMO_GATE_STAFF,
+          device: x.scan.device,
+          collectedMillimes: x.scan.collectedMillimes,
+          firstAt: first?.scan.at ?? null,
+          firstBy: first ? DEMO_GATE_STAFF : null,
+          firstDevice: first?.scan.device ?? null,
+        };
+      })
+      .reverse();
+  }
+
+  async resolveScanConflict(id: string, _note: string): Promise<void> {
+    const x = this.scans.find(
+      (y) => y.scan.id === id && y.outcome !== 'admitted' && !y.resolved,
+    );
+    if (!x) throw new RemoteError('rejected', 'not-found');
+    x.resolved = true;
   }
 
   async requests(): Promise<readonly ReservationRequest[]> {

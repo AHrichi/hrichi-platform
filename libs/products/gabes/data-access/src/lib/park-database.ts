@@ -1,7 +1,9 @@
 import type {
   CheckEvent,
   DoorCount,
+  GateNight,
   Ride,
+  TicketScan,
   WindReading,
 } from '@ah/products/gabes/domain';
 import type { IncidentReport } from './park-remote';
@@ -45,6 +47,9 @@ export type DoorRow = Queued<DoorCount>;
 /** A ride tap waiting on the phone. */
 export type RideRow = Queued<Ride>;
 
+/** A ticket let in at the gate, waiting on the phone (ADR-0045). */
+export type ScanRow = Queued<TicketScan>;
+
 /** The phone's own database: events wait here until they're sent. */
 export class ParkDatabase extends Dexie {
   outbox!: Table<OutboxRow, string>;
@@ -52,6 +57,9 @@ export class ParkDatabase extends Dexie {
   incidentOutbox!: Table<IncidentRow, string>;
   doorOutbox!: Table<DoorRow, string>;
   rideOutbox!: Table<RideRow, string>;
+  scanOutbox!: Table<ScanRow, string>;
+  /** Nights' ticket lists, downloaded for the gate before the doors open. */
+  gateNights!: Table<GateNight, string>;
 
   constructor(name = 'gabes-park') {
     super(name);
@@ -79,6 +87,15 @@ export class ParkDatabase extends Dexie {
       incidentOutbox: 'id, status, savedAt',
       doorOutbox: 'id, status, savedAt',
       rideOutbox: 'id, status, savedAt',
+    });
+    this.version(6).stores({
+      outbox: 'id, status, savedAt',
+      windOutbox: 'id, status, savedAt',
+      incidentOutbox: 'id, status, savedAt',
+      doorOutbox: 'id, status, savedAt',
+      rideOutbox: 'id, status, savedAt',
+      scanOutbox: 'id, status, savedAt, screeningId',
+      gateNights: 'screeningId',
     });
   }
 }

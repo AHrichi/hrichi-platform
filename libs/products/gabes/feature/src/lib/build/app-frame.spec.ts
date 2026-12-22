@@ -100,6 +100,7 @@ describe('the app’s frame (ADR-0039)', () => {
       'Public website',
       'Requests and tickets',
       'Movie nights',
+      'Ticket gate',
       'Team and access',
     ]);
   });

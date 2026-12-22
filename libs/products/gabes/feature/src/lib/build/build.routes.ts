@@ -248,6 +248,20 @@ export const BUILD_ROUTES: Routes = [
           ),
       },
       {
+        // Movie tickets checked at the gate, offline first (ADR-0045): the
+        // nights to get ready, then one night's scanner.
+        path: 'gate',
+        canActivate: [allowedTo('tickets.scan')],
+        loadComponent: () =>
+          import('./gate/gate-screen').then((m) => m.GateScreen),
+      },
+      {
+        path: 'gate/:screeningId',
+        canActivate: [allowedTo('tickets.scan')],
+        loadComponent: () =>
+          import('./gate/gate-night-screen').then((m) => m.GateNightScreen),
+      },
+      {
         path: 'guides/safety/:guideId',
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),

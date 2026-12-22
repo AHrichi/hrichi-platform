@@ -71,6 +71,7 @@ export const TEAM_FR: TeamCopy = {
       'build.record': 'Saisir sur le chantier',
       'site.manage': 'Modifier le site web',
       'bookings.manage': 'Répondre aux réservations',
+      'tickets.scan': 'Scanner les billets à l’entrée',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -97,6 +98,8 @@ export const TEAM_FR: TeamCopy = {
         'Textes, photos, thème et mise en page du site public ; publier',
       'bookings.manage':
         'Demandes des visiteurs et réservations cinéma : confirmer, refuser, accueillir',
+      'tickets.scan':
+        'Vérifier les billets cinéma à l’entrée et faire entrer, même sans réseau',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },

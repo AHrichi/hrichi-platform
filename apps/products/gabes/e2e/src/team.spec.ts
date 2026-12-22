@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
-import { dayFromNow, expectNoSideScroll, OPS, watchErrors } from './support';
+import {
+  dayFromNow,
+  expectAccessible,
+  expectNoSideScroll,
+  OPS,
+  watchErrors,
+} from './support';
 
 /**
  * The team app (Gabès Adventure ops) on its demo build: the made-up owner,
@@ -21,6 +27,11 @@ test.afterEach(() => {
 
 /** Goes to one of the app's pages through its own menu, as staff do. */
 async function openPage(page: Page, path: string): Promise<void> {
+  // `count()` doesn't wait: right after a page loads, the menu may not be
+  // drawn yet, and a desktop would look for the phone's "Menu" button.
+  await expect(
+    page.getByRole('navigation', { name: 'Menu principal' }),
+  ).toBeVisible();
   const link = page.locator(`a[href="${path}"]:visible`).first();
   if (!(await link.count())) {
     // A phone's bottom bar: four areas, then "Menu" for the park's pages
@@ -318,6 +329,49 @@ test.describe('the course station badges', () => {
   });
 });
 
+test.describe('movie tickets at the gate (ADR-0045)', () => {
+  test('a paid ticket comes in once, an unpaid one after paying', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/screenings`);
+    await openPage(page, '/gate');
+    const tonight = page.locator('li.card').filter({ hasText: 'Ce soir' });
+    await expect(tonight).toContainText('3 billets');
+    await tonight.getByRole('link', { name: 'Ouvrir l’entrée' }).click();
+    await expect(page).toHaveURL(/\/gate\/demo-screening-1$/);
+
+    const code = page.getByLabel('Ou tapez le code');
+    const verdict = page.locator('[data-test="verdict"]');
+    await code.fill('demg 7tq2');
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(verdict).toContainText('Billet valable');
+    await expect(verdict).toContainText('Démo · Famille Gharbi · 2 entrés');
+    await expectNoSideScroll(page);
+    await expectAccessible(page);
+
+    // The same ticket again: already in.
+    await code.fill('DEMG7TQ2');
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(verdict).toContainText('Déjà utilisé à');
+    await expect(verdict).toContainText('Entré sur ce téléphone.');
+
+    // Not paid yet: what to collect first.
+    await code.fill('DEMG4WP8');
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(verdict).toContainText('À encaisser');
+    await expectAccessible(page);
+    await page
+      .getByRole('button', { name: 'Encaissé, faire entrer 1' })
+      .click();
+    await expect(verdict).toContainText('Billet valable');
+    await expect(page.locator('.count').first()).toContainText('3 / 3');
+
+    await code.fill('DEMG9KX3');
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(verdict).toContainText('Billet annulé');
+  });
+});
+
 test.describe('the team app on every screen', () => {
   for (const path of [
     '/today',
@@ -326,6 +380,8 @@ test.describe('the team app on every screen', () => {
     '/website?tab=tickets',
     '/site/signs/sets/course',
     '/requests',
+    '/gate',
+    '/gate/demo-screening-1',
     '/team',
   ]) {
     test(`${path} fits the screen`, async ({ page }) => {

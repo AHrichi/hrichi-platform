@@ -74,6 +74,7 @@ export const TEAM_EN = {
       'build.record': 'Record on site',
       'site.manage': 'Edit the website',
       'bookings.manage': 'Answer bookings',
+      'tickets.scan': 'Scan tickets at the gate',
       'staff.manage': 'Manage the team',
     } satisfies Record<AppPermission, string>,
     hints: {
@@ -95,6 +96,8 @@ export const TEAM_EN = {
         'Texts, photos, theme and layout of the public site; publish',
       'bookings.manage':
         'Visitors’ requests and movie bookings: confirm, decline, check in',
+      'tickets.scan':
+        'Check movie tickets at the door and let their holders in, even with no signal',
       'staff.manage': 'Accounts, roles, permissions, dashboard and audit log',
     } satisfies Record<AppPermission, string>,
     count: (on: string, all: string) => `${on} of ${all} allowed`,

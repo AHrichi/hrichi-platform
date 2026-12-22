@@ -340,6 +340,10 @@ export const TOUR_FR: TourText = {
       title: 'Soirées cinéma',
       body: 'Préparez chaque soirée : le film, l’heure, votre capacité et la licence de projection. Puis mettez-la sur le site depuis la page Site web, onglet Cinéma, pour ouvrir la réservation. Le soir même, comptez les entrées et les sorties à la porte.',
     },
+    'build-gate': {
+      title: 'Entrée des billets',
+      body: 'Avant l’ouverture, téléchargez la liste de ce soir sur le téléphone : il vérifie ensuite le QR code de chaque billet, même sans réseau. Payé, déjà entré, annulé : il le dit tout de suite, et ce qu’il faut encaisser. Un billet entré sur deux téléphones est signalé à l’équipe des réservations.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',

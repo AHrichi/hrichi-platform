@@ -179,6 +179,15 @@
           <p class="full">{{ n.full }}</p>
         }
       }
+      @if (row.state === 'today' && session.can('tickets.scan')) {
+        <a
+          ahButton="secondary"
+          class="to-gate"
+          [routerLink]="['/gate', row.s.id]"
+        >
+          {{ n.toGate }}
+        </a>
+      }
       @if (row.waiting > 0) {
         <p class="meta">{{ n.waiting(i18n.num(row.waiting)) }}</p>
       }
