@@ -16,6 +16,7 @@ import {
   type DaySlot,
   type Lang,
   type Localized,
+  MAX_CAMP_NIGHTS,
   MAX_DAYS_AHEAD,
   MAX_PEOPLE,
   pathOf,
@@ -100,6 +101,7 @@ export class BookPage {
   protected readonly slots = DAY_SLOTS;
   protected readonly kindArt = KIND_ART;
   protected readonly maxPeople = MAX_PEOPLE;
+  protected readonly maxNights = MAX_CAMP_NIGHTS;
 
   protected readonly kind = signal<VisitKind | null>(null);
   protected readonly chosen = signal<readonly string[]>([]);
@@ -112,6 +114,13 @@ export class BookPage {
   );
   protected readonly activityChoices = computed(() =>
     this.activities().map((a) => ({ value: a.slug, label: this.t(a.name) })),
+  );
+  /** Asked only when camping is among the activities chosen (ADR-0050). */
+  protected readonly nights = signal(1);
+  protected readonly camping = computed(() =>
+    this.activities().some(
+      (a) => a.kind === 'camping' && this.chosen().includes(a.slug),
+    ),
   );
   protected readonly name = signal('');
   protected readonly phone = signal('');
@@ -137,6 +146,7 @@ export class BookPage {
     name: this.name(),
     phone: this.phone(),
     note: this.note(),
+    nights: this.camping() ? this.nights() : null,
     consent: this.consent(),
   }));
   protected readonly problems = computed(() =>
@@ -160,6 +170,7 @@ export class BookPage {
       this.day() ? `${this.day()} (${ui.slots[this.slot()]})` : '',
       this.people() ? `${this.people()} ${ui.people.toLowerCase()}` : '',
       names.join(', '),
+      this.camping() ? `${this.nights()} × ${ui.night}` : '',
       this.name().trim(),
       this.note().trim(),
     ]

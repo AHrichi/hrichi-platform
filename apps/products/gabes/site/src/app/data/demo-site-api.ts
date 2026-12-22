@@ -1,10 +1,16 @@
 import {
+  type CampBooked,
+  type CampBookingInput,
+  campTotal,
   type CinemaTicket,
+  DEFAULT_CAMP_SETTINGS,
   DEFAULT_SITE_CONTENT,
   type OpenDaySignupInput,
   EMPTY_PUBLIC_SITE,
   isTicketCode,
   peopleOf,
+  type PublicCamp,
+  type PublicCamping,
   type PublicScreening,
   type PublicSite,
   readPublicSite,
@@ -35,6 +41,7 @@ interface DemoBooking extends CinemaTicket {
 const KEY = 'gabes-site.demo-bookings';
 const REQUESTS = 'gabes-site.demo-requests';
 const PRESET = 'gabes-site.demo-published';
+const CAMPERS = 'gabes-site.demo-campers';
 
 function demoScreenings(now: Date): PublicScreening[] {
   const at = (days: number) => {
@@ -76,6 +83,64 @@ function demoScreenings(now: Date): PublicScreening[] {
   ];
 }
 
+/** DEMO PLACEHOLDERS: a made-up camping site with two camps. */
+function demoCamping(now: Date): PublicCamping {
+  const on = (days: number) =>
+    new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const L = (fr: string, ar: string, en: string) => ({ fr, ar, en });
+  const camp = (over: Partial<PublicCamp>): PublicCamp => ({
+    id: '',
+    title: '',
+    startsOn: '',
+    nights: 1,
+    arrive: '17:00',
+    leave: '11:00',
+    story: null,
+    posterUrl: null,
+    adultMillimes: null,
+    childMillimes: null,
+    placesLeft: 0,
+    bookable: true,
+    ...over,
+  });
+  return {
+    site: {
+      ...DEFAULT_CAMP_SETTINGS,
+      childUnder: 12,
+      facilities: ['toilets', 'water', 'fire', 'lights', 'parking'],
+      extras: [
+        {
+          id: 'sleeping-bag',
+          name: L('Sac de couchage', 'كيس نوم', 'Sleeping bag'),
+          priceMillimes: 8_000,
+        },
+      ],
+    },
+    camps: [
+      camp({
+        id: 'demo-camp-1',
+        title: 'Démo · Nuit sous les palmiers',
+        startsOn: on(4),
+        nights: 2,
+        story: L(
+          'Un camp de démonstration : les vrais camps sont publiés par l’équipe.',
+          'مخيّم تجريبي: ينشر الفريق المخيّمات الحقيقية.',
+          'A demo camp: the team publishes the real ones.',
+        ),
+        adultMillimes: 90_000,
+        childMillimes: 60_000,
+        placesLeft: 10,
+      }),
+      camp({
+        id: 'demo-camp-2',
+        title: 'Démo · Camp du printemps',
+        startsOn: on(18),
+        placesLeft: 0,
+      }),
+    ],
+  };
+}
+
 export class DemoSiteApi implements SiteApi {
   private readonly started = new Date();
 
@@ -85,7 +150,12 @@ export class DemoSiteApi implements SiteApi {
       capacityLeft:
         s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
     }));
-    return { ...(this.preset() ?? EMPTY_PUBLIC_SITE), screenings };
+    const base = this.preset() ?? EMPTY_PUBLIC_SITE;
+    return {
+      ...base,
+      screenings,
+      camping: base.camping ?? this.camping(),
+    };
   }
 
   /**
@@ -159,6 +229,70 @@ export class DemoSiteApi implements SiteApi {
       people: booking.people,
       totalMillimes: booking.totalMillimes,
       payBy,
+    };
+  }
+
+  /** The demo's camps, less the places booked in this browser. */
+  private camping(): PublicCamping {
+    const demo = demoCamping(this.started);
+    const taken = this.campers();
+    return {
+      ...demo,
+      camps: demo.camps.map((c) => ({
+        ...c,
+        placesLeft: Math.max(0, c.placesLeft - (taken[c.id] ?? 0)),
+      })),
+    };
+  }
+
+  private campers(): Record<string, number> {
+    try {
+      return JSON.parse(
+        globalThis.localStorage?.getItem(CAMPERS) ?? '{}',
+      ) as Record<string, number>;
+    } catch {
+      return {};
+    }
+  }
+
+  async bookCamp(input: CampBookingInput): Promise<CampBooked> {
+    const camping = this.preset()?.camping ?? this.camping();
+    const camp = camping.camps.find((c) => c.id === input.camp);
+    const people = input.adults + input.children;
+    if (!camp?.bookable) throw new SiteError('closed');
+    if (people > camp.placesLeft) throw new SiteError('full');
+    const ref = Array.from(
+      crypto.getRandomValues(new Uint8Array(8)),
+      (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+    ).join('');
+    const state: RequestState = {
+      ref,
+      kind: 'camp',
+      day: camp.startsOn,
+      slot: 'any',
+      people,
+      status: 'new',
+    };
+    try {
+      const taken = this.campers();
+      globalThis.localStorage?.setItem(
+        CAMPERS,
+        JSON.stringify({
+          ...taken,
+          [camp.id]: (taken[camp.id] ?? 0) + people,
+        }),
+      );
+      globalThis.localStorage?.setItem(
+        REQUESTS,
+        JSON.stringify([...this.requests(), state]),
+      );
+    } catch {
+      // Not kept: the reference still shows now.
+    }
+    return {
+      ref,
+      people,
+      totalMillimes: campTotal(camp, camping.site.extras, input),
     };
   }
 

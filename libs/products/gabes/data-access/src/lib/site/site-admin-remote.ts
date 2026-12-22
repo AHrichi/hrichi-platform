@@ -528,7 +528,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('reservation_request')
         .select(
-          'id, ref, kind, activities, day, slot, people, name, phone, note, lang, status, staff_note, created_at',
+          'id, ref, kind, activities, day, slot, people, name, phone, note, lang, status, staff_note, created_at, nights, camp_id',
         )
         .order('created_at', { ascending: false })
         .limit(500),
@@ -547,6 +547,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       status: RequestStatus;
       staff_note: string;
       created_at: string;
+      nights: number | null;
+      camp_id: string | null;
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -563,6 +565,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       status: r.status,
       staffNote: r.staff_note,
       createdAt: r.created_at,
+      ...(r.nights ? { nights: r.nights } : {}),
+      campId: r.camp_id,
     }));
   }
 
@@ -805,6 +809,7 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'new',
         staffNote: '',
         createdAt: at(0, 7),
+        campId: null,
       },
       {
         id: 'demo-r2',
@@ -821,6 +826,25 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         status: 'confirmed',
         staffNote: 'Démo : rappelée lundi',
         createdAt: at(-2, 10),
+        campId: null,
+      },
+      {
+        id: 'demo-r3',
+        ref: 'DEMR6K9P',
+        kind: 'school',
+        activities: ['camping', 'accrobranche'],
+        day: day(18),
+        slot: 'any',
+        people: 28,
+        name: 'Démo · Lycée exemple',
+        phone: '+21620000007',
+        note: '',
+        lang: 'fr',
+        status: 'new',
+        staffNote: '',
+        createdAt: at(-1, 12),
+        nights: 1,
+        campId: null,
       },
     ];
     // DEMO PLACEHOLDERS: two made-up open-day sign-ups.

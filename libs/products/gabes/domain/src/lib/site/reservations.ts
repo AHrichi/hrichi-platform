@@ -45,6 +45,8 @@ export interface ReservationDraft {
   readonly name: string;
   readonly phone: string;
   readonly note: string;
+  /** Nights in the tents, when camping is asked for; null: no camping. */
+  readonly nights: number | null;
   /** Agreed to be contacted and to the data being kept (INPDP, feature 34). */
   readonly consent: boolean;
 }
@@ -115,6 +117,8 @@ export interface ReservationInput {
   readonly name: string;
   readonly phone: string;
   readonly note: string;
+  /** Left out unless camping is asked for (ADR-0050). */
+  readonly nights?: number;
   readonly lang: Lang;
 }
 
@@ -131,6 +135,7 @@ export function reservationInput(
     name: d.name.trim(),
     phone: normalizePhone(d.phone) ?? d.phone.trim(),
     note: d.note.trim(),
+    ...(d.nights ? { nights: d.nights } : {}),
     lang,
   };
 }
@@ -151,8 +156,11 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
  */
 export interface RequestState {
   readonly ref: string;
-  /** `open-day`: an open-day sign-up (ADR-0043), checked the same way. */
-  readonly kind: VisitKind | 'open-day';
+  /**
+   * `open-day`: an open-day sign-up (ADR-0043); `camp`: a place at a camp
+   * (ADR-0050). Both are checked the same way.
+   */
+  readonly kind: VisitKind | 'open-day' | 'camp';
   readonly day: string;
   readonly slot: DaySlot;
   readonly people: number;
@@ -170,7 +178,9 @@ export function readRequestState(raw: unknown): RequestState | null {
   if (
     typeof r['ref'] !== 'string' ||
     !(
-      kind === 'open-day' || (VISIT_KINDS as readonly unknown[]).includes(kind)
+      kind === 'open-day' ||
+      kind === 'camp' ||
+      (VISIT_KINDS as readonly unknown[]).includes(kind)
     ) ||
     typeof r['day'] !== 'string' ||
     !isDate(r['day']) ||
@@ -182,7 +192,7 @@ export function readRequestState(raw: unknown): RequestState | null {
     return null;
   return {
     ref: r['ref'],
-    kind: kind as VisitKind | 'open-day',
+    kind: kind as RequestState['kind'],
     day: r['day'],
     slot: slot as DaySlot,
     people,
@@ -205,6 +215,8 @@ export interface ReservationRequest extends ReservationInput {
   readonly status: RequestStatus;
   readonly createdAt: string;
   readonly staffNote: string;
+  /** The camp the team made of it (ADR-0050); null: none. */
+  readonly campId: string | null;
 }
 
 /**

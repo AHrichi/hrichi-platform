@@ -848,3 +848,19 @@ input[type='color'] {
     display: none !important;
   }
 }
+
+// Activities with their texts written, one tap away (ADR-0050).
+.ready {
+  margin-block-end: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+.ready h3 {
+  margin: 0 0 var(--space-1);
+}
+
+.ready .actions {
+  margin-block-start: var(--space-3);
+}

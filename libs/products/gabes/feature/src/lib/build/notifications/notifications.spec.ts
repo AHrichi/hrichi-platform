@@ -164,7 +164,7 @@ describe('the Notifications page', () => {
     expect(state(root)).toBe('On for this device');
     expect(server.list[0]).toMatchObject({
       endpoint: HERE,
-      topics: ['requests', 'cinema', 'open-day'],
+      topics: ['requests', 'cinema', 'open-day', 'camps'],
     });
 
     button(root, 'Send a test')?.click();
@@ -220,8 +220,10 @@ describe('the Notifications page', () => {
     ];
     flips()[0].click();
     await settle();
-    expect(server.list[0].topics).toEqual(['cinema', 'open-day']);
+    expect(server.list[0].topics).toEqual(['cinema', 'open-day', 'camps']);
     flips()[2].click();
+    await settle();
+    flips()[3].click();
     await settle();
     expect(server.list[0].topics).toEqual(['cinema']);
     flips()[1].click();

@@ -75,8 +75,14 @@
           <p class="muted">{{ ui().hours.noPrices }}</p>
         }
         <div class="side-cta">
+          @if (seeCamps(); as label) {
+            <button type="button" class="btn" (click)="toCamps()">
+              {{ label }}
+            </button>
+          }
           <a
             class="btn"
+            [class.ghost]="!!seeCamps()"
             [routerLink]="bookPath()"
             [queryParams]="bookQuery()"
             >{{ ui().common.bookThis }}</a
@@ -90,6 +96,10 @@
       </aside>
     </div>
   </section>
+
+  @if (camping(); as c) {
+    <gs-camping-block [lang]="lang()" [camping]="c" [slug]="a.slug" />
+  }
 
   @if (related().length) {
     <section class="section related" aria-labelledby="related-title">

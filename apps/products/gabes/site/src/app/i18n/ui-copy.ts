@@ -145,6 +145,11 @@ export interface UiCopy {
     readonly day: string;
     readonly slot: string;
     readonly people: string;
+    /** When camping is chosen: how many nights. */
+    readonly nights: string;
+    readonly night: string;
+    readonly oneFewer: string;
+    readonly oneMore: string;
     readonly contact: string;
     readonly name: string;
     readonly phone: string;
@@ -180,6 +185,7 @@ export interface UiCopy {
     readonly again: string;
     readonly mine: string;
     readonly openDay: string;
+    readonly camp: string;
   };
   readonly openDay: {
     readonly kicker: string;
@@ -393,6 +399,10 @@ const FR: UiCopy = {
     day: 'Date',
     slot: 'Moment de la journée',
     people: 'Nombre de personnes',
+    nights: 'Nuits au camping',
+    night: 'nuit de camping',
+    oneFewer: 'Une de moins',
+    oneMore: 'Une de plus',
     contact: 'Vos coordonnées',
     name: 'Nom',
     phone: 'Téléphone (WhatsApp)',
@@ -467,6 +477,7 @@ const FR: UiCopy = {
     again: 'Vérifier une autre référence',
     mine: 'Vos demandes depuis ce téléphone',
     openDay: 'Journée portes ouvertes',
+    camp: 'Camping',
   },
   openDay: {
     kicker: 'Journée portes ouvertes',
@@ -695,6 +706,10 @@ const EN: UiCopy = {
     day: 'Date',
     slot: 'Time of day',
     people: 'How many people',
+    nights: 'Nights camping',
+    night: 'night camping',
+    oneFewer: 'One fewer',
+    oneMore: 'One more',
     contact: 'Your details',
     name: 'Name',
     phone: 'Phone (WhatsApp)',
@@ -768,6 +783,7 @@ const EN: UiCopy = {
     again: 'Check another reference',
     mine: 'Your requests from this phone',
     openDay: 'Open day',
+    camp: 'Camping',
   },
   openDay: {
     kicker: 'Open day',
@@ -994,6 +1010,10 @@ const AR: UiCopy = {
     day: 'التاريخ',
     slot: 'وقت اليوم',
     people: 'عدد الأشخاص',
+    nights: 'عدد ليالي التخييم',
+    night: 'ليلة تخييم',
+    oneFewer: 'أقل بواحدة',
+    oneMore: 'أكثر بواحدة',
     contact: 'بياناتك',
     name: 'الاسم',
     phone: 'الهاتف (واتساب)',
@@ -1062,6 +1082,7 @@ const AR: UiCopy = {
     again: 'تحقّق من رقم آخر',
     mine: 'طلباتك من هذا الهاتف',
     openDay: 'يوم الأبواب المفتوحة',
+    camp: 'التخييم',
   },
   openDay: {
     kicker: 'يوم الأبواب المفتوحة',

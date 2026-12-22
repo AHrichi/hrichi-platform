@@ -1,0 +1,301 @@
+<section class="section camps" id="camps" aria-labelledby="camps-title">
+  <div class="wrap">
+    <h2 id="camps-title">{{ t().camps }}</h2>
+    @if (camps().length) {
+      <p class="lead">{{ t().campsLead }}</p>
+      <ul class="camp-list">
+        @for (c of camps(); track c.camp.id) {
+          <li class="card camp" [class.is-chosen]="chosen()?.id === c.camp.id">
+            @if (c.camp.posterUrl; as poster) {
+              <img
+                [src]="poster"
+                alt=""
+                width="640"
+                height="360"
+                loading="lazy"
+                decoding="async"
+              />
+            }
+            <div class="pad">
+              <h3>{{ c.camp.title }}</h3>
+              <p class="when">
+                <gs-icon name="calendar" />
+                <span>{{ c.from }} {{ c.until }}</span>
+              </p>
+              <p class="chips">
+                <span class="chip">{{ t().nights(c.camp.nights) }}</span>
+                @if (c.camp.placesLeft > 0) {
+                  <span class="chip" [class.few]="c.camp.placesLeft <= 5">{{
+                    t().left(c.camp.placesLeft)
+                  }}</span>
+                } @else {
+                  <span class="chip full">{{ t().full }}</span>
+                }
+              </p>
+              @if (c.story) {
+                <p class="story">{{ c.story }}</p>
+              }
+              <p class="price">
+                @if (c.camp.adultMillimes !== null) {
+                  <strong>{{ t().adult(money(c.camp.adultMillimes)) }}</strong>
+                  @if (
+                    c.camp.childMillimes !== null &&
+                    c.camp.childMillimes !== c.camp.adultMillimes
+                  ) {
+                    <span>{{
+                      t().child(money(c.camp.childMillimes), site().childUnder)
+                    }}</span>
+                  }
+                } @else {
+                  <strong>{{ t().askPrice }}</strong>
+                }
+              </p>
+              @if (c.open) {
+                <button
+                  type="button"
+                  class="btn"
+                  [attr.aria-label]="
+                    (chosen()?.id === c.camp.id ? t().chosen : t().choose) +
+                    ': ' +
+                    c.camp.title
+                  "
+                  (click)="choose(c.camp)"
+                >
+                  {{ chosen()?.id === c.camp.id ? t().chosen : t().choose }}
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="lead">{{ t().none }}</p>
+    }
+
+    <div class="form-top" #formTop tabindex="-1">
+      @if (done(); as d) {
+        <div class="sent card pad" role="status">
+          <span class="sent-mark" aria-hidden="true"
+            ><gs-icon name="check"
+          /></span>
+          <h3>{{ t().done }}</h3>
+          <p>{{ t().doneLead(d.people, d.camp) }}</p>
+          <p>{{ t().doneNext }}</p>
+          <p class="ref-label">{{ t().ref }}</p>
+          <p class="ref">
+            <bdi dir="ltr">{{ d.ref }}</bdi>
+          </p>
+          <a
+            class="btn ghost"
+            [routerLink]="checkPath()"
+            [queryParams]="{ ref: d.ref }"
+            >{{ t().follow }}</a
+          >
+        </div>
+      } @else if (chosen(); as c) {
+        <form
+          class="form card pad"
+          (submit)="$event.preventDefault(); send()"
+          novalidate
+        >
+          <h3>{{ t().form(c.title) }}</h3>
+          <div class="row">
+            <gs-number-stepper
+              name="adults"
+              [label]="t().adults"
+              [decreaseLabel]="t().fewer"
+              [increaseLabel]="t().more"
+              [min]="1"
+              [max]="most()"
+              [error]="has('no-adult') ? t().problems['no-adult'] : ''"
+              [(value)]="adults"
+            />
+            <gs-number-stepper
+              name="children"
+              [label]="t().children"
+              [decreaseLabel]="t().fewer"
+              [increaseLabel]="t().more"
+              [min]="0"
+              [max]="most()"
+              [hint]="
+                site().childUnder === null
+                  ? ''
+                  : t().childHint(site().childUnder!)
+              "
+              [error]="has('too-many') ? t().problems['too-many'] : ''"
+              [(value)]="children"
+            />
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              name="own-tent"
+              [checked]="ownTent()"
+              (change)="ownTent.set($any($event.target).checked)"
+            />
+            <span>{{ t().ownTent }}</span>
+          </label>
+
+          @if (site().extras.length) {
+            <fieldset class="extras">
+              <legend>{{ t().extras }}</legend>
+              <div class="row">
+                @for (x of site().extras; track x.id) {
+                  <gs-number-stepper
+                    [name]="'extra-' + x.id"
+                    [label]="nameOf(x)"
+                    [decreaseLabel]="t().fewer"
+                    [increaseLabel]="t().more"
+                    [min]="0"
+                    [max]="50"
+                    [hint]="
+                      x.priceMillimes === null
+                        ? ''
+                        : t().each(money(x.priceMillimes))
+                    "
+                    [value]="extras()[x.id] ?? 0"
+                    (valueChange)="setExtra(x.id, $event)"
+                  />
+                }
+              </div>
+            </fieldset>
+          }
+
+          <div class="row">
+            <label class="field">
+              <span>{{ t().name }}</span>
+              <input
+                class="input"
+                name="name"
+                autocomplete="name"
+                maxlength="80"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+                [attr.aria-invalid]="has('missing-name')"
+              />
+              @if (has('missing-name')) {
+                <small class="error-text">{{
+                  t().problems['missing-name']
+                }}</small>
+              }
+            </label>
+            <label class="field">
+              <span>{{ t().phone }}</span>
+              <input
+                class="input"
+                type="tel"
+                name="phone"
+                inputmode="tel"
+                autocomplete="tel"
+                dir="ltr"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                [attr.aria-invalid]="has('bad-phone')"
+              />
+              @if (has('bad-phone')) {
+                <small class="error-text">{{
+                  t().problems['bad-phone']
+                }}</small>
+              }
+            </label>
+          </div>
+          <label class="field">
+            <span>{{ t().note }}</span>
+            <textarea
+              class="input"
+              name="note"
+              rows="2"
+              maxlength="600"
+              [placeholder]="t().notePlaceholder"
+              [value]="note()"
+              (input)="note.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          <label class="check" [class.problem]="has('no-consent')">
+            <input
+              type="checkbox"
+              name="consent"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
+            <span>{{ t().consent }}</span>
+          </label>
+          @if (has('no-consent')) {
+            <small class="error-text">{{ t().problems['no-consent'] }}</small>
+          }
+          @if (has('no-camp')) {
+            <small class="error-text">{{ t().problems['no-camp'] }}</small>
+          }
+
+          <p class="total" role="status">
+            <strong>{{ total() }}</strong>
+            <span>{{ t().payLater }}</span>
+          </p>
+
+          @if (errorText(); as e) {
+            <div class="notice" role="alert">
+              <p>{{ e }}</p>
+              @if (whatsapp(); as wa) {
+                <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+                  <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
+                </a>
+              }
+            </div>
+          }
+          <button type="submit" class="btn big" [disabled]="sending()">
+            {{ sending() ? t().sending : t().send }}
+          </button>
+        </form>
+      }
+    </div>
+
+    <div class="own-group card pad">
+      <div>
+        <h3>{{ t().ownGroup }}</h3>
+        <p>{{ t().ownGroupBody }}</p>
+      </div>
+      <a
+        class="btn ghost"
+        [routerLink]="bookPath()"
+        [queryParams]="{ a: slug() }"
+        >{{ t().ownGroupCta }}</a
+      >
+    </div>
+  </div>
+</section>
+
+<section class="section know" aria-labelledby="know-title">
+  <div class="wrap">
+    <h2 id="know-title">{{ t().know }}</h2>
+    <div class="know-grid">
+      <div class="card pad">
+        <h3>{{ t().hours }}</h3>
+        <ul>
+          <li>{{ t().arrive(site().arrive) }}</li>
+          <li>{{ t().leave(site().leave) }}</li>
+          <li>{{ t().quiet(site().quietFrom, site().quietTo) }}</li>
+        </ul>
+      </div>
+      @if (site().facilities.length) {
+        <div class="card pad">
+          <h3>{{ t().onSite }}</h3>
+          <ul>
+            @for (f of site().facilities; track f) {
+              <li>{{ t().facilities[f] }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @for (l of lists(); track l.title) {
+        <div class="card pad">
+          <h3>{{ l.title }}</h3>
+          <ul>
+            @for (item of l.items; track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+</section>

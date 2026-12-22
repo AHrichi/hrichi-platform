@@ -262,6 +262,20 @@ export const BUILD_ROUTES: Routes = [
           import('./gate/gate-night-screen').then((m) => m.GateNightScreen),
       },
       {
+        // Camping (ADR-0050): the camps and the site's settings, then one
+        // camp with its people, tents, plan and roll call.
+        path: 'camps',
+        canActivate: [allowedTo('camps.manage')],
+        loadComponent: () =>
+          import('./camps/camps-screen').then((m) => m.CampsScreen),
+      },
+      {
+        path: 'camps/:id',
+        canActivate: [allowedTo('camps.manage')],
+        loadComponent: () =>
+          import('./camps/camp-screen').then((m) => m.CampScreen),
+      },
+      {
         // Told on this phone when someone books (feature 17, ADR-0049).
         path: 'notifications',
         canActivate: [allowedTo('bookings.manage')],

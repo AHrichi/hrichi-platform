@@ -344,6 +344,14 @@ export const TOUR_FR: TourText = {
       title: 'Entrée des billets',
       body: 'Avant l’ouverture, téléchargez la liste de ce soir sur le téléphone : il vérifie ensuite le QR code de chaque billet, même sans réseau. Payé, déjà entré, annulé : il le dit tout de suite, et ce qu’il faut encaisser. Un billet entré sur deux téléphones est signalé à l’équipe des réservations.',
     },
+    'build-camps': {
+      title: 'Camping',
+      body: 'Préparez un camp en une minute : un nom, la première nuit, le nombre de places. Chaque camp montre ensuite ce qui reste à faire : réservations à traiter, tentes à donner, matériel à préparer. Ouvrez-le pour ses inscrits, son programme, son équipe et l’appel, et imprimez sa feuille pour la nuit.',
+    },
+    'camps-site': {
+      title: 'Le camping',
+      body: 'À régler une fois : le nombre de couchages, les horaires, les prix, vos tentes et ce que lisent les visiteurs. Activez-le : la page Camping du site l’affiche avec les camps ouverts.',
+    },
     'build-notifications': {
       title: 'Notifications',
       body: 'Activez-les une fois sur chaque téléphone : il vous prévient quand quelqu’un réserve ou demande à venir, même quand l’app est fermée. Un toucher ouvre la réservation. Sur un iPhone, ajoutez d’abord l’app à l’écran d’accueil.',

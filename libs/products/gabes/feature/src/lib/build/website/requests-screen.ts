@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Lang } from '@ah/products/gabes/domain';
 import {
   type BookingStatus,
@@ -28,6 +28,9 @@ import {
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
+import { ParkSession } from '../../park/park-session';
+import { CAMP_REMOTE } from '../camps/camp-store';
+import { CAMPS_COPY } from '../camps/camps-i18n';
 import { NotificationInvite } from '../notifications/notification-invite';
 import { TeamNotifications } from '../notifications/team-notifications';
 import { ChairTickets } from './chair-tickets';
@@ -61,6 +64,7 @@ function dayIn(lang: Lang, day: string): string {
     AhTabs,
     ChairTickets,
     NotificationInvite,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
@@ -70,6 +74,13 @@ export class RequestsScreen {
   protected readonly copy = inject(WebsiteI18n);
   private readonly remote = inject(SITE_ADMIN);
   private readonly arrived = inject(TeamNotifications).arrived;
+  private readonly camps = inject(CAMP_REMOTE);
+  private readonly router = inject(Router);
+  /** Making a group's camp also needs `camps.manage`. */
+  protected readonly mayCamp = inject(ParkSession).can('camps.manage');
+  protected readonly camping = computed(
+    () => CAMPS_COPY[this.copy.lang()].request,
+  );
 
   protected readonly moves: readonly RequestStatus[] = [
     'confirmed',
@@ -257,6 +268,24 @@ export class RequestsScreen {
 
   protected activityNames(r: ReservationRequest): string {
     return r.activities.map((a) => a.replace(/-/g, ' ')).join(', ');
+  }
+
+  /** A night was asked for: by its count, or by the activity alone. */
+  protected wantsCamp(r: ReservationRequest): boolean {
+    return !!r.nights || r.activities.includes('camping');
+  }
+
+  /** Confirms the request with a camp of its own, and opens it. */
+  protected async makeCamp(r: ReservationRequest): Promise<void> {
+    await this.run(async () => {
+      const id = await this.camps.fromRequest(r.id, r.name, r.nights ?? 1);
+      this.requests.update((all) =>
+        all.map((x) =>
+          x.id === r.id ? { ...x, status: 'confirmed', campId: id } : x,
+        ),
+      );
+      await this.router.navigate(['/camps', id]);
+    });
   }
 
   /** WhatsApp, with a message in the visitor's own language. */

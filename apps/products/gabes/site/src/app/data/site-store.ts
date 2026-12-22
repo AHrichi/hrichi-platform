@@ -98,6 +98,7 @@ export class SiteStore {
                 week: fresh.week,
                 prices: fresh.prices,
                 exceptions: fresh.exceptions,
+                camping: fresh.camping,
               }
             : fresh,
         );

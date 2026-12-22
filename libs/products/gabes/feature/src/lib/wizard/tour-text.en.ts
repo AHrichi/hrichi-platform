@@ -343,6 +343,14 @@ export const TOUR_EN = {
       title: 'Ticket gate',
       body: 'Before the doors open, get tonight’s list on the phone: then it checks each ticket’s QR code with no signal. Paid, used, cancelled: it says so at once, and what to collect. Two phones that both let a ticket in are shown to the bookings team.',
     },
+    'build-camps': {
+      title: 'Camping',
+      body: 'Plan a camp in a minute: a name, the first night, how many places. Each camp then shows what is left to do: bookings to answer, tents to give, things to pack. Open one for its people, programme, team and roll call, and print its sheet for the night.',
+    },
+    'camps-site': {
+      title: 'The camping site',
+      body: 'Set it once: how many it sleeps, the hours, the prices, your tents, and what visitors read. Turn it on and the website’s camping page shows it with the open camps.',
+    },
     'build-notifications': {
       title: 'Notifications',
       body: 'Turn them on once on each phone: it then tells you when someone books or asks to come, even with the app closed. A tap opens the booking. On an iPhone, add the app to the Home Screen first.',

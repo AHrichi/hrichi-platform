@@ -1,0 +1,241 @@
+:host {
+  display: block;
+}
+
+.camps {
+  padding-block-start: 1rem;
+}
+
+.lead {
+  margin: 0 0 1.25rem;
+  max-inline-size: 42rem;
+}
+
+.camp-list {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camp {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+}
+
+.camp.is-chosen {
+  border-color: var(--accent);
+}
+
+.camp img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.camp .pad {
+  display: grid;
+  flex: 1;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.camp h3,
+.camp p {
+  margin: 0;
+}
+
+.camp .btn {
+  justify-self: start;
+  margin-block-start: 0.4rem;
+}
+
+.when {
+  display: flex;
+  gap: 0.5rem;
+  align-items: start;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  font-weight: 600;
+}
+
+.chip.few {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip.full {
+  background: var(--color-red-700);
+  color: var(--color-neutral-0);
+}
+
+.story {
+  white-space: pre-line;
+}
+
+.price {
+  display: grid;
+}
+
+/* The form comes under the sticky header when it is scrolled to. */
+.form-top {
+  scroll-margin-block-start: calc(var(--header-h) + 1rem);
+}
+
+.form-top:focus {
+  outline: none;
+}
+
+.form,
+.sent {
+  max-inline-size: 46rem;
+  margin-block-start: 1.5rem;
+}
+
+.form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.form h3,
+.sent h3,
+.sent p {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.extras {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.extras legend {
+  padding: 0;
+  margin-block-end: 0.6rem;
+  font-weight: 700;
+}
+
+.total {
+  display: grid;
+  margin: 0;
+}
+
+.total strong {
+  font-size: 1.25rem;
+}
+
+.total span,
+.own-group p {
+  color: color-mix(in oklab, var(--ink) 80%, transparent);
+}
+
+.notice {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.btn.big {
+  inline-size: 100%;
+  justify-content: center;
+  padding-block: 1rem;
+  font-size: 1.1rem;
+}
+
+.sent {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.sent-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: 50%;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
+  font-size: 1.8rem;
+}
+
+.ref-label {
+  font-weight: 700;
+}
+
+.ref {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.own-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 1.5rem;
+}
+
+.own-group > div {
+  flex: 1 1 18rem;
+}
+
+.own-group h3,
+.own-group p {
+  margin: 0;
+}
+
+.know-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.know-grid h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+}
+
+.know-grid ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}

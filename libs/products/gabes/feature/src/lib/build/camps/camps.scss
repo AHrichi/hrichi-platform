@@ -1,0 +1,523 @@
+// Shared by the camping pages (ADR-0050).
+
+.tabpanel {
+  padding-block-start: var(--space-4);
+}
+
+.hint,
+.muted-line,
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.field-problem,
+.wrong {
+  margin: 0;
+  color: var(--color-danger-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}
+
+h2.small {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size-300);
+}
+
+.panel > h2.small:first-child {
+  margin-block-start: 0;
+}
+
+// ---------------------------------------------------------------- lists --
+
+.rows,
+.lines,
+.bookings,
+.nights,
+.calls,
+.todos {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bookings {
+  gap: var(--space-3);
+}
+
+.card .head {
+  align-items: start;
+}
+
+.card .who,
+.group .who {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.what,
+.pay {
+  margin: 0;
+}
+
+.pay {
+  font-weight: var(--font-weight-medium);
+}
+
+.pay[data-pay='paid'] {
+  color: var(--color-success-default);
+}
+
+.ref {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-regular);
+}
+
+.card[data-status='new'] {
+  border-inline-start-color: var(--color-accent-default);
+}
+
+.card[data-status='confirmed'] {
+  border-inline-start-color: var(--color-success-default);
+}
+
+blockquote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+blockquote .label {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.card .actions,
+.more .actions {
+  margin-block-start: var(--space-2);
+}
+
+.more > .field {
+  margin-block: var(--space-3) var(--space-2);
+}
+
+summary {
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.past {
+  margin-block-start: var(--space-5);
+}
+
+.past .cards {
+  margin-block-start: var(--space-3);
+}
+
+// A phone's width of a card in the grid, a link as a whole.
+a.card {
+  block-size: 100%;
+  box-sizing: border-box;
+}
+
+.todos span,
+.todos li {
+  display: block;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-warning-default);
+}
+
+.todos .is-done {
+  border-color: var(--color-success-default);
+}
+
+.card .todos {
+  margin: var(--space-1) 0 0;
+  gap: var(--space-1);
+  font-size: var(--font-size-200);
+}
+
+// ---------------------------------------------------------------- forms --
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  margin-block: var(--space-3);
+}
+
+.fields .wide {
+  grid-column: 1 / -1;
+}
+
+.camp-form > .field {
+  margin-block: var(--space-3);
+}
+
+.field {
+  min-inline-size: 0;
+}
+
+.field input:not([type='checkbox']),
+.field select,
+.field textarea {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.field.short {
+  max-inline-size: 16rem;
+  margin-block: var(--space-3);
+}
+
+.inner-form {
+  margin-block: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.pair,
+.add-several {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.pair legend,
+.add-several legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.pair .field {
+  flex: 0 1 10rem;
+}
+
+.add-several {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.add-several .field {
+  flex: 1 1 9rem;
+}
+
+.pitch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+// Side by side, the kind gets the room: it is the longest text.
+@media (min-width: 64rem) {
+  .pitch {
+    grid-template-columns: minmax(5rem, 1fr) minmax(12rem, 2fr) 9rem auto auto;
+  }
+}
+
+.pitch.is-out {
+  color: var(--color-text-muted);
+}
+
+.extra {
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.facilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.texts {
+  display: grid;
+  gap: var(--space-5);
+  margin-block-start: var(--space-3);
+}
+
+.save-bar {
+  margin-block: var(--space-4);
+}
+
+// While something waits to be saved, the button stays within reach.
+.save-bar.is-dirty {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.save-bar .problem {
+  margin-block-end: var(--space-3);
+}
+
+.save-bar .message {
+  margin-block-end: 0;
+}
+
+// The phone's menu bar covers the bottom of the page.
+@media (max-width: 63.99rem) {
+  .save-bar.is-dirty {
+    inset-block-end: calc(var(--space-9) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+// ----------------------------------------------------------------- camp --
+
+.camp-head {
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.camp-head h1,
+.stay,
+.badges {
+  margin: 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.confirm {
+  margin-block-start: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: var(--space-1) solid var(--color-danger-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-subtle);
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: var(--space-1) solid var(--color-accent-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+}
+
+.banner span {
+  flex: 1 1 16rem;
+}
+
+.banner.is-wrong {
+  border-color: var(--color-danger-default);
+}
+
+.nights li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.nights .wrong {
+  flex-basis: 100%;
+}
+
+.starter p {
+  margin: 0;
+}
+
+.starter .actions {
+  align-items: end;
+}
+
+// ---------------------------------------------------------------- lines --
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.line:hover {
+  border-color: var(--color-border-control);
+}
+
+.line:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.line .at {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+}
+
+.line .text {
+  flex: 1 1 10rem;
+}
+
+.line .aside {
+  color: var(--color-text-muted);
+}
+
+.line.is-open .aside {
+  color: var(--color-warning-default);
+  font-weight: var(--font-weight-medium);
+}
+
+.tick {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tick ah-check-item {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.plan-state {
+  position: sticky;
+  inset-block-end: var(--space-3);
+  inline-size: fit-content;
+  margin: var(--space-3) 0 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-200);
+}
+
+.plan-state[data-state='unsaved'] {
+  border-color: var(--color-warning-default);
+}
+
+// ---------------------------------------------------------------- tents --
+
+.group {
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.given {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tent-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.tent {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  font-weight: var(--font-weight-regular);
+  cursor: pointer;
+}
+
+.tent small,
+.count-row small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.tent.is-mine {
+  border-color: var(--color-success-default);
+}
+
+// ------------------------------------------------------------ roll call --
+
+.count-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-border-default);
+}
+
+.count-row.is-full {
+  border-color: var(--color-success-default);
+}
+
+.count-row label {
+  flex: 1 1 10rem;
+}
+
+.roll-sum {
+  margin-block: var(--space-3);
+}
+
+.calls li {
+  display: grid;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-success-default);
+}
+
+.calls .is-wrong {
+  border-color: var(--color-danger-default);
+}
+
+.calls .muted {
+  margin: 0;
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+}

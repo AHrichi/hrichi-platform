@@ -13,6 +13,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
 | `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
+| `migrations/…_camp_permission.sql`, `…_camps.sql`         | Camping (ADR-0050): `camp_site`, `camp`, `camp_booking`, `camp_roll_call`                                        |
 | `functions/notices/`                                      | Edge Function: notifications on the team's phones when someone books (ADR-0049)                                  |
 | `migrations/…_push_notices.sql`                           | `push_device`, the queue and the triggers behind them                                                            |
 | `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                      |
@@ -82,6 +83,16 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `book_seats()` is the only way in for visitors: it takes the seats in one transaction (`cinema_seat`'s key is the seat, so a seat is sold once), checks the night is published, not cancelled, licensed and not past, and caps a phone at 6 bookings a day. It returns the ticket code. `get_ticket()` reads a ticket by its code. Cancelling a booking frees its seats (a trigger).
 - `request_reservation()` stores a visitor's request: 5 a day per phone, 300 a day for the park. The team reads and answers them with `bookings.manage`; who answered, and when, is stamped by a trigger.
 - `private.forget_old_visitors()` deletes old requests and bookings. It is **not scheduled**: the owner decides how long to keep them.
+
+## Camping
+
+- `camp_site` is one row, the camping site's settings; `camp` holds each camp, and is cancelled, never deleted. Both need `camps.manage`, like everything here. A `group` camp can't be published.
+- A camp's programme, supplies, team and checks are one document (`plan`), saved only through `save_camp_plan(camp, plan, version)`: `plan-changed` means someone else saved first.
+- `book_camp()` is the visitors' way in: behind the forms' guard, places counted under a lock, 2 bookings a phone for a camp and 5 a day. `add_camp_booking()` writes down someone who called, past the limit if the team says so.
+- The price is set by the database (`private.camp_total`), and set again when the party changes, unless the team gave its own price in the same change. Null as soon as one price isn't set.
+- `camp_roll_call` is append-only; a trigger stamps who and when.
+- `camp_from_request()` turns a group's request into its own camp, once.
+- **`public.public_site()` only wraps `private.public_site()`** and adds `camping`: change the private one.
 
 ## Notifications
 

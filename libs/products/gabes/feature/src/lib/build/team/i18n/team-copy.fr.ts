@@ -72,6 +72,7 @@ export const TEAM_FR: TeamCopy = {
       'site.manage': 'Modifier le site web',
       'bookings.manage': 'Répondre aux réservations',
       'tickets.scan': 'Scanner les billets à l’entrée',
+      'camps.manage': 'Organiser les camps',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -100,6 +101,8 @@ export const TEAM_FR: TeamCopy = {
         'Demandes des visiteurs et réservations cinéma : confirmer, refuser, accueillir',
       'tickets.scan':
         'Vérifier les billets cinéma à l’entrée et faire entrer, même sans réseau',
+      'camps.manage':
+        'Régler le camping, préparer les camps, répondre aux inscrits et faire l’appel.',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },
