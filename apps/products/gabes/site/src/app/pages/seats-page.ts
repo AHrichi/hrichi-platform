@@ -235,6 +235,8 @@ export class SeatsPage {
   });
 
   constructor() {
+    // The form's puzzle (ADR-0048) is solved while the visitor fills it in.
+    afterNextRender(() => this.api.prepareForm());
     effect(() => {
       const lang = this.lang();
       const sc = this.screening();

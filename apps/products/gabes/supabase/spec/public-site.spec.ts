@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { DEFAULT_SITE_CONTENT } from '@ah/products/gabes/domain/site';
 
 /**
@@ -19,7 +21,7 @@ const STRANGER = 'c0000000-0000-4000-8000-0000000000c1';
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await PGlite.create();
+  db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(
     readFileSync(join(root, 'spec', 'supabase-stand-in.sql'), 'utf8'),
   );
@@ -31,6 +33,9 @@ beforeAll(async () => {
   }
   // The local-development seed, so it can't drift from the schema.
   await db.exec(readFileSync(join(root, 'seed.sql'), 'utf8'));
+  // Puzzles whose answer is always 0, so a test can send a proof in SQL
+  // (PROOF); the form-protection tests make them hard again.
+  await db.exec('update private.form_guard set hardness = 1');
   await db.exec(`
     insert into auth.users (id, email) values
       ('${OWNER}', 'owner@example.test'),
@@ -158,9 +163,12 @@ async function screenings(s: Session) {
   await s.as(null);
 }
 
+/** A fresh puzzle, answered (puzzles are made easy for these tests). */
+const PROOF = `(select c || '{"number": 0}' from public.form_challenge() c)`;
+
 const book = (seats: string[], phone = '+21622123456') =>
   [
-    `select public.book_seats($1, $2::text[], 'Salma', $3, 'fr') as r`,
+    `select public.book_seats($1, $2::text[], 'Salma', $3, 'fr', ${PROOF}) as r`,
     [SHOW, seats, phone],
   ] as const;
 
@@ -333,7 +341,7 @@ describe('booking movie seats', () => {
       await screenings(s);
       expect(
         await s.error(
-          `select public.book_seats($1, '{deck:A1}', 'X', '+21622123456', 'fr')`,
+          `select public.book_seats($1, '{deck:A1}', 'X', '+21622123456', 'fr', ${PROOF})`,
           [DRAFT_SHOW],
         ),
       ).toMatch(/booking-closed/);
@@ -502,7 +510,7 @@ describe('trailers', () => {
 describe('visitors’ requests', () => {
   const request = (over: Record<string, unknown> = {}) =>
     [
-      'select public.request_reservation($1::jsonb) as ref',
+      `select public.request_reservation($1::jsonb, ${PROOF}) as ref`,
       [
         JSON.stringify({
           kind: 'team-building',
@@ -654,7 +662,7 @@ describe('the open day (ADR-0043)', () => {
   }
   const signUp = (people: number, phone = '+21622123456') =>
     [
-      `select public.sign_up_open_day('Salma', $1, $2, 'fr') as r`,
+      `select public.sign_up_open_day('Salma', $1, $2, 'fr', ${PROOF}) as r`,
       [phone, people],
     ] as const;
   const taken = async (s: Session) =>
@@ -1150,6 +1158,210 @@ describe('the door counts people let in with a ticket (ADR-0045)', () => {
       expect(
         await s.error(...count('f9100000-0000-4000-8000-000000000002')),
       ).toContain('door-closed: full');
+    });
+  });
+});
+
+describe('protection on the public forms (ADR-0048)', () => {
+  interface Challenge {
+    salt: string;
+    challenge: string;
+    max: number;
+    signature: string;
+  }
+  const challenge = async (s: Session): Promise<Challenge> => {
+    const [row] = await s.rows<{ c: Challenge }>(
+      'select public.form_challenge() as c',
+    );
+    if (!row) throw new Error('No puzzle');
+    return row.c;
+  };
+  const bookWith = (proof: unknown, seat = 'deck:A1', phone = '+21622123456') =>
+    [
+      `select public.book_seats($1, $2::text[], 'Salma', $3, 'fr', $4::jsonb) as r`,
+      [SHOW, [seat], phone, proof === null ? null : JSON.stringify(proof)],
+    ] as const;
+  /** Requests from this address from now on (null: none, as inside). */
+  const from = (headers: Record<string, string> | null) =>
+    db.query(`select set_config('request.headers', $1, true)`, [
+      headers ? JSON.stringify(headers) : '',
+    ]);
+  const hard = async (s: Session, hardness: number) => {
+    await db.exec('reset role');
+    await db.query('update private.form_guard set hardness = $1', [hardness]);
+    await s.as(null);
+  };
+
+  it('needs a solved puzzle on each of the three forms', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      expect(await s.error(...bookWith(null))).toMatch(/check-failed/);
+      expect(
+        await s.error(`select public.request_reservation('{}'::jsonb) as ref`),
+      ).toMatch(/check-failed/);
+      expect(
+        await s.error(
+          `select public.sign_up_open_day('Salma', '+21622123456', 1, 'fr')`,
+        ),
+      ).toMatch(/check-failed/);
+      // The forms themselves are out of reach.
+      expect(
+        await s.error(
+          `select private.book_seats($1, '{deck:A1}', 'X', '+21622123456', 'fr')`,
+          [SHOW],
+        ),
+      ).toMatch(/permission denied/);
+    });
+  });
+
+  it('takes an answer found by trying numbers, as the browser does, once', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await hard(s, 3000);
+      const c = await challenge(s);
+      expect(c.max).toBe(3000);
+      let answer = 0;
+      while (
+        createHash('sha256').update(`${c.salt}${answer}`).digest('hex') !==
+        c.challenge
+      ) {
+        answer += 1;
+      }
+      expect(answer).toBeLessThan(3000);
+      const wrong = { ...c, number: (answer + 1) % 3000 };
+      expect(await s.error(...bookWith(wrong))).toMatch(/check-failed/);
+      const proof = { ...c, number: answer };
+      const [row] = await s.rows<{ r: { code: string } }>(...bookWith(proof));
+      expect(row?.r.code).toMatch(/^[A-Z2-9]{8}$/);
+      // The same answer again: refused, whatever it is sent with.
+      expect(
+        await s.error(...bookWith(proof, 'deck:A2', '+21622000001')),
+      ).toMatch(/check-failed/);
+    });
+  });
+
+  it('refuses a puzzle that was changed, or that ran out', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      const c = await challenge(s);
+      const later = String(Number(c.salt.split('.')[1]) + 3600);
+      for (const changed of [
+        {
+          ...c,
+          signature: c.signature.replace(/^./, (x) => (x === 'a' ? 'b' : 'a')),
+        },
+        { ...c, salt: `${c.salt.split('.')[0]}.${later}` },
+        { ...c, challenge: createHash('sha256').update('x').digest('hex') },
+        { ...c, number: '0; drop table x' },
+      ]) {
+        expect(
+          await s.error(
+            ...bookWith({ ...changed, number: changed.number ?? 0 }),
+          ),
+        ).toMatch(/check-failed/);
+      }
+      // One signed by the database, but 20 minutes are over.
+      await db.exec('reset role');
+      const [old] = (
+        await db.query<{ p: unknown }>(`
+          select jsonb_build_object('salt', x.salt, 'number', 0,
+            'challenge', x.challenge,
+            'signature', encode(extensions.hmac(
+              convert_to(x.salt || ':' || x.challenge, 'UTF8'), g.key, 'sha256'), 'hex')) as p
+          from private.form_guard g, lateral (
+            select t.salt, encode(extensions.digest(t.salt || '0', 'sha256'), 'hex') as challenge
+            from (select repeat('ab', 12) || '.'
+              || floor(extract(epoch from now() - interval '1 minute'))::bigint as salt) t
+          ) x`)
+      ).rows;
+      await s.as(null);
+      expect(await s.error(...bookWith(old?.p))).toMatch(/check-failed/);
+    });
+  });
+
+  it('limits each connection, not only each phone', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await from({ 'x-forwarded-for': '197.0.0.1, 10.0.0.2' });
+      // Four bookings of one night from one address, each from a new phone.
+      for (let i = 1; i <= 4; i++) {
+        await s.rows(...book([`deck:A${i}`], `+2162200000${i}`));
+      }
+      expect(await s.error(...book(['deck:A5'], '+21622000005'))).toMatch(
+        /too-many-tries/,
+      );
+      // Another address books on.
+      await from({ 'x-forwarded-for': '197.0.0.9' });
+      await s.rows(...book(['deck:A5'], '+21622000005'));
+      // Cloudflare's own header counts first: it can't be made up.
+      await from({
+        'cf-connecting-ip': '197.0.0.1',
+        'x-forwarded-for': '203.0.113.7',
+      });
+      expect(await s.error(...book(['deck:A6'], '+21622000006'))).toMatch(
+        /too-many-tries/,
+      );
+    });
+  });
+
+  it('lets ten requests a quarter hour through from one address', async () => {
+    await scenario(async (s) => {
+      await from({ 'x-forwarded-for': '197.0.0.3' });
+      const day = new Date(Date.now() + 5 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const send = (n: number) =>
+        [
+          `select public.request_reservation($1::jsonb, ${PROOF}) as ref`,
+          [
+            JSON.stringify({
+              kind: 'birthday',
+              activities: [],
+              day,
+              slot: 'morning',
+              people: 8,
+              name: 'Salma',
+              phone: `+216220000${String(n).padStart(2, '0')}`,
+              note: '',
+              lang: 'fr',
+            }),
+          ],
+        ] as const;
+      for (let n = 1; n <= 10; n++) await s.rows(...send(n));
+      expect(await s.error(...send(11))).toMatch(/too-many-tries/);
+    });
+  });
+
+  it('keeps a hash of the address for a day, never the address', async () => {
+    await scenario(async (s) => {
+      await screenings(s);
+      await from({ 'x-forwarded-for': '197.0.0.4' });
+      await s.rows(...book(['deck:A1']));
+      await db.exec('reset role');
+      const hits = (
+        await db.query<{ client: string; action: string; scope: string }>(
+          'select client, action, scope from private.form_hit',
+        )
+      ).rows;
+      expect(hits).toEqual([
+        {
+          client: expect.stringMatching(/^[0-9a-f]{32}$/),
+          action: 'book',
+          scope: SHOW,
+        },
+      ]);
+      expect(JSON.stringify(hits)).not.toContain('197.0.0.4');
+      await s.as(null);
+      for (const table of [
+        'form_guard',
+        'form_hit',
+        'form_proof_used',
+        'form_limit',
+      ]) {
+        expect(await s.error(`select * from private.${table}`)).toMatch(
+          /permission denied/,
+        );
+      }
     });
   });
 });

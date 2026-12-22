@@ -53,6 +53,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0045](0045-gabes-ticket-gate.md)                 | Gabes Adventure: movie tickets scanned at the gate, offline first; the first scan the server receives wins                           |
 | [0046](0046-gabes-ticket-per-film.md)             | Gabes Adventure: a ticket design per film, a ticket that grows with its content and prints at its own size, the park's logo built in |
 | [0047](0047-show-me-the-fix.md)                   | "Show me the fix" (`@ah/ui`): a problem leads to its field, opened, focused and glowing, saying what to add                          |
+| [0048](0048-gabes-form-protection.md)             | Gabes Adventure: a proof of work and per-connection limits on the website's public forms, checked in the database                    |
 
 ## Proposed (written when the area is built)
 

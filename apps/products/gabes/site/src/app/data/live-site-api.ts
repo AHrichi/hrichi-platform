@@ -1,11 +1,15 @@
 import {
   type CinemaTicket,
+  type FormProof,
+  FormProver,
   type OpenDaySignupInput,
+  type ProofFailure,
   type PublicSite,
   readPublicSite,
   readRequestState,
   type RequestState,
   type ReservationInput,
+  sendWithProof,
 } from '@ah/products/gabes/domain/site';
 import {
   type Booked,
@@ -22,10 +26,19 @@ import {
  * download.
  */
 export class LiveSiteApi implements SiteApi {
+  /** The puzzle each form sends (ADR-0048), one at a time. */
+  private readonly prover = new FormProver(() =>
+    this.rpc<unknown>('form_challenge', {}),
+  );
+
   constructor(
     private readonly url: string,
     private readonly key: string,
   ) {}
+
+  prepareForm(): void {
+    this.prover.warm();
+  }
 
   async publicSite(): Promise<PublicSite | null> {
     try {
@@ -40,7 +53,7 @@ export class LiveSiteApi implements SiteApi {
   }
 
   async bookSeats(b: BookSeats): Promise<Booked> {
-    const r = await this.rpc<Booked>('book_seats', {
+    const r = await this.guarded<Booked>('book_seats', {
       screening: b.screeningId,
       seats: b.seats,
       name: b.name,
@@ -51,7 +64,7 @@ export class LiveSiteApi implements SiteApi {
   }
 
   requestReservation(input: ReservationInput): Promise<string> {
-    return this.rpc<string>('request_reservation', { payload: input });
+    return this.guarded<string>('request_reservation', { payload: input });
   }
 
   async ticket(code: string): Promise<CinemaTicket | null> {
@@ -64,12 +77,32 @@ export class LiveSiteApi implements SiteApi {
   }
 
   signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp> {
-    return this.rpc<SignedUp>('sign_up_open_day', {
+    return this.guarded<SignedUp>('sign_up_open_day', {
       name: input.name,
       phone: input.phone,
       people: input.people,
       lang: input.lang,
     });
+  }
+
+  /**
+   * A form, sent with its solved puzzle. A refused answer is tried once
+   * more with a new one; refused again, the page offers the phone.
+   */
+  private async guarded<T>(fn: string, body: object): Promise<T> {
+    try {
+      return await sendWithProof(
+        this.prover,
+        (proof: FormProof | null) =>
+          this.rpc<T>(fn, proof ? { ...body, proof } : body),
+        proofFailure,
+      );
+    } catch (error) {
+      if (proofFailure(error) === 'refused') {
+        throw new SiteError('unavailable', 'check-failed');
+      }
+      throw error;
+    }
   }
 
   private async rpc<T>(fn: string, body: object): Promise<T> {
@@ -98,6 +131,23 @@ export class LiveSiteApi implements SiteApi {
     } catch {
       // Not JSON: keep the status.
     }
+    if (/check-failed/.test(message)) throw new ProofRefused();
     throw new SiteError(errorKindOf(message), message);
   }
+}
+
+/** The server refused the form's puzzle answer (ADR-0048). */
+class ProofRefused extends Error {
+  constructor() {
+    super('check-failed');
+  }
+}
+
+function proofFailure(error: unknown): ProofFailure {
+  if (error instanceof ProofRefused) return 'refused';
+  // PostgREST answers 404 for a function without a `proof` argument.
+  if (error instanceof SiteError && error.message === 'HTTP 404') {
+    return 'no-proof';
+  }
+  return 'other';
 }

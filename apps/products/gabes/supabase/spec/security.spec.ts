@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import {
   ACTIVITY_KINDS,
   ALL_PERMISSIONS,
@@ -30,7 +31,7 @@ const CHECK = 'e0000000-0000-4000-8000-000000000001';
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await PGlite.create();
+  db = await PGlite.create({ extensions: { pgcrypto } });
   await db.exec(
     readFileSync(join(root, 'spec', 'supabase-stand-in.sql'), 'utf8'),
   );

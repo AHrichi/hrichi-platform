@@ -18,6 +18,7 @@ import { LiveSiteApi } from './live-site-api';
  * - `taken`: someone else just took one of the seats;
  * - `full`: the venue's capacity is reached;
  * - `limit`: this phone has booked or asked enough for today;
+ * - `tries`: this connection has sent enough for now (ADR-0048);
  * - `already`: this phone is already signed up for the open day;
  * - `bad`: the server refused what was sent (the page checked it first).
  */
@@ -28,6 +29,7 @@ export type SiteErrorKind =
   | 'taken'
   | 'full'
   | 'limit'
+  | 'tries'
   | 'already'
   | 'bad';
 
@@ -75,6 +77,11 @@ export interface SiteApi {
   requestStatus(ref: string): Promise<RequestState | null>;
   /** Signs up for the open day; refused when closed, full or already in. */
   signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp>;
+  /**
+   * A form is on screen: start the puzzle its sending needs (ADR-0048),
+   * so it is solved by the time the visitor sends it.
+   */
+  prepareForm(): void;
 }
 
 export const SITE_API = new InjectionToken<SiteApi>('SITE_API');
@@ -93,6 +100,7 @@ export function errorKindOf(message: string): SiteErrorKind {
   if (/booking-closed|open-day-closed/.test(message)) return 'closed';
   if (/already-signed-up/.test(message)) return 'already';
   if (/\bfull\b/.test(message)) return 'full';
+  if (/too-many-tries/.test(message)) return 'tries';
   if (/too-many/.test(message)) return 'limit';
   return 'bad';
 }
