@@ -144,16 +144,16 @@ import { CampsI18n } from './camps-i18n';
       :host {
         display: block;
         color: #000;
-        font-size: 10pt;
-        line-height: 1.35;
+        font-size: 9.5pt;
+        line-height: 1.3;
       }
       h1 {
         margin: 0;
         font-size: 18pt;
       }
       h2 {
-        margin: 5mm 0 2mm;
-        padding-block-end: 1mm;
+        margin: 3.5mm 0 1.5mm;
+        padding-block-end: 0.5mm;
         border-block-end: 1pt solid currentcolor;
         font-size: 12pt;
         break-after: avoid;
@@ -194,13 +194,16 @@ import { CampsI18n } from './camps-i18n';
       }
       .columns > * {
         break-inside: avoid;
-        margin-block-end: 1.5mm;
+        margin-block-end: 0.7mm;
       }
       .boxes li::before {
         content: '☐ ';
       }
+      b {
+        white-space: nowrap;
+      }
       footer {
-        margin-block-start: 6mm;
+        margin-block-start: 4mm;
         font-size: 8pt;
       }
     }

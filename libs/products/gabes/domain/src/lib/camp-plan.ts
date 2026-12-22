@@ -428,7 +428,8 @@ export function readyPlan(
         id: id(),
         task: s.task[lang],
         who: '',
-        day,
+        // Three in the morning of the first night is already the second day.
+        day: s.from && s.from < '12:00' ? day + 1 : day,
         from: s.from,
         to: s.to,
       })),

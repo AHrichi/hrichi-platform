@@ -536,6 +536,12 @@ describe('the ready-made plan', () => {
     );
     // Two watches and a cook every night, one leader for the camp.
     expect(plan.shifts).toHaveLength(2 + 3 * 2);
+    // The watch from 03:00 is on the day after the night began.
+    expect(
+      plan.shifts
+        .filter((s) => s.task.startsWith('Night watch'))
+        .map((s) => `${s.day} ${s.from}`),
+    ).toEqual(['0 23:00', '1 23:00', '1 03:00', '2 03:00']);
     expect(readCampPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
   });
 
