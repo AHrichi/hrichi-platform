@@ -130,6 +130,12 @@ export interface UiCopy {
     readonly paid: string;
     readonly expiredHelp: string;
     readonly payHow: string;
+    /** The printed page (2026-12-22): its title, notes and footer. */
+    readonly sheetTitle: string;
+    readonly goodToKnow: string;
+    readonly atGate: string;
+    readonly questions: (contact: string) => string;
+    readonly online: string;
   };
   readonly book: {
     readonly who: string;
@@ -372,6 +378,12 @@ const FR: UiCopy = {
     expiredHelp:
       'Le délai pour payer est passé : ces places sont de nouveau en vente. Vous pouvez réserver à nouveau.',
     payHow: 'Comment payer',
+    sheetTitle: 'Billet de cinéma',
+    goodToKnow: 'Bon à savoir',
+    atGate:
+      'Montrez ce billet à l’entrée, imprimé ou sur votre téléphone : son code QR fait entrer une seule fois les personnes du billet.',
+    questions: (contact) => `Une question ? ${contact}`,
+    online: 'Ce billet en ligne',
   },
   book: {
     who: 'Vous venez…',
@@ -668,6 +680,12 @@ const EN: UiCopy = {
     expiredHelp:
       'The time to pay has passed: these seats are on sale again. You can book again.',
     payHow: 'How to pay',
+    sheetTitle: 'Movie ticket',
+    goodToKnow: 'Good to know',
+    atGate:
+      'Show this ticket at the entrance, printed or on your phone: its QR code lets the people on it in once.',
+    questions: (contact) => `Questions? ${contact}`,
+    online: 'This ticket online',
   },
   book: {
     who: 'You’re coming…',
@@ -961,6 +979,12 @@ const AR: UiCopy = {
     expiredHelp:
       'انتهت مهلة الدفع: هذه المقاعد معروضة للبيع من جديد. يمكنك الحجز مرة أخرى.',
     payHow: 'طريقة الدفع',
+    sheetTitle: 'تذكرة سينما',
+    goodToKnow: 'معلومات مهمة',
+    atGate:
+      'اعرض هذه التذكرة عند المدخل، مطبوعة أو على هاتفك: رمز QR يُدخل أصحابها مرة واحدة فقط.',
+    questions: (contact) => `لديك سؤال؟ ${contact}`,
+    online: 'هذه التذكرة على الإنترنت',
   },
   book: {
     who: 'ستأتون…',

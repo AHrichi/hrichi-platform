@@ -91,10 +91,14 @@
 }
 
 .ticket[data-font='sans'] {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 .ticket[data-font='rounded'] {
-  font-family: 'Nunito', 'Varela Round', 'Segoe UI', system-ui, sans-serif;
+  // Both apps ship Nunito and Oswald (fetched only when a ticket uses
+  // them): a phone has neither, and printed plain text (2026-12-22).
+  font-family:
+    'Nunito Variable', 'Nunito', 'Varela Round', 'Segoe UI', system-ui,
+    sans-serif;
 }
 .ticket[data-font='serif'] {
   font-family: 'Georgia', 'Amiri', 'Times New Roman', serif;
@@ -103,7 +107,10 @@
   font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
 }
 .ticket[data-font='display'] {
-  font-family: 'Bebas Neue', 'Oswald', 'Impact', 'Arial Narrow', sans-serif;
+  // Oswald, not Bebas Neue: Bebas has no lowercase, and names and lines
+  // would print in capitals.
+  font-family:
+    'Oswald Variable', 'Oswald', 'Impact', 'Arial Narrow', sans-serif;
   letter-spacing: 0.02em;
 }
 
@@ -119,12 +126,13 @@
 .face {
   display: flex;
   flex: 1;
-  // The type grows with the ticket: about 30 characters across an A6.
-  font-size: 4.2cqi;
+  // The type grows with the ticket: about 36 characters across an A6,
+  // some 15 pt printed, as a cinema's ticket.
+  font-size: 3.6cqi;
   line-height: 1.2;
 }
 .ticket[data-size='card'] .face {
-  font-size: 5cqi;
+  font-size: 4.4cqi;
 }
 .ticket[data-size^='receipt'] .face {
   font-size: 7cqi;
@@ -188,6 +196,35 @@
 .blk.accent {
   color: var(--accent);
 }
+// The logo and the park's name, side by side: the ticket's masthead.
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-inline-size: 0;
+}
+.head .blk[data-field='logo'] {
+  flex: none;
+}
+.head .logo {
+  max-block-size: 2.6em;
+  max-inline-size: 7em;
+}
+
+// Small details two to a row, each under its label, below a thin rule.
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4cqi 3cqi;
+  padding-block-start: 1.6cqi;
+  border-block-start: 0.25cqi solid
+    color-mix(in oklab, var(--ink) 28%, transparent);
+}
+
+// The time stays with its day: "30 December · 20:30" never breaks before it.
+.tail {
+  white-space: nowrap;
+}
 // The accent colour is checked for large text (3:1, `MIN_ACCENT_CONTRAST`):
 // a block's small label stays in the ink.
 .blk.accent .lbl {
@@ -244,6 +281,17 @@
   max-block-size: 4em;
   max-inline-size: 60%;
   object-fit: contain;
+}
+// On light paper a logo's white background melts into the paper; on dark
+// paper the logo sits on a light plate, so a JPG's white box looks meant
+// and dark parts of a logo stay visible.
+.ticket[data-paper='light'] .logo {
+  mix-blend-mode: multiply;
+}
+.ticket[data-paper='dark'] .logo {
+  padding: 0.2em 0.35em;
+  border-radius: 0.35em;
+  background: var(--color-neutral-0);
 }
 .blk[data-size='s'] .logo {
   max-block-size: 2.4em;

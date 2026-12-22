@@ -65,6 +65,8 @@
         ],
         "styles": [
           "node_modules/@fontsource-variable/inter/index.css",
+          "node_modules/@fontsource-variable/oswald/index.css",
+          "node_modules/@fontsource-variable/nunito/index.css",
           "libs/design-system/tokens/src/generated/tokens.css",
           "libs/design-system/ui/src/styles/index.scss",
           "apps/products/gabes/ops/src/styles.scss"

@@ -614,7 +614,11 @@ export function ticketLines(d: TicketDesign, lang: Lang): string[] {
   );
 }
 
-/** The time to pay, as the reader says it: "18:00" today, else the day. */
+/**
+ * The time to pay, as the reader says it: "18:00" today, else the day.
+ * Always on the 24-hour clock, as the nights' times are (an English
+ * browser would otherwise say "06:00 PM" next to "20:30").
+ */
 export function payByLabel(
   payBy: string,
   lang: Lang,
@@ -629,8 +633,87 @@ export function payByLabel(
     ...(sameDay ? {} : { weekday: 'long', day: 'numeric', month: 'long' }),
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
     timeZone: 'Africa/Tunis',
   }).format(at);
+}
+
+/**
+ * When the night starts, as every ticket prints it: "Wednesday 30
+ * December · 20:30", on the 24-hour clock, in Tunis's time.
+ */
+export function ticketWhen(startsAt: string, lang: Lang): string {
+  const at = new Date(startsAt);
+  const locale = lang === 'ar' ? 'ar-TN' : lang;
+  const day = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Africa/Tunis',
+  }).format(at);
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Africa/Tunis',
+  }).format(at);
+  return `${day} · ${time}`;
+}
+
+/**
+ * The small word over each of a ticket's details, in the ticket's
+ * language (2026-12-22: a printed ticket says what each line is). The
+ * chair and the code take theirs from the face (`seatLabel`, `codeLabel`).
+ */
+const DETAIL_LABELS: Readonly<
+  Record<Lang, Partial<Readonly<Record<TicketField, string>>>>
+> = {
+  fr: {
+    when: 'Séance',
+    zone: 'Espace',
+    people: 'Entrées',
+    price: 'Prix',
+    name: 'Au nom de',
+    pay: 'Paiement',
+  },
+  en: {
+    when: 'Showing',
+    zone: 'Area',
+    people: 'Admits',
+    price: 'Price',
+    name: 'Name',
+    pay: 'Payment',
+  },
+  ar: {
+    when: 'موعد العرض',
+    zone: 'المنطقة',
+    people: 'الدخول',
+    price: 'السعر',
+    name: 'باسم',
+    pay: 'الدفع',
+  },
+};
+
+/** The label printed over a field, or '' for a field without one. */
+export function ticketFieldLabel(field: TicketField, lang: Lang): string {
+  return DETAIL_LABELS[lang][field] ?? '';
+}
+
+/**
+ * The small details that sit side by side, two to a row, when the owner
+ * puts them one after the other.
+ */
+export const DETAIL_FIELDS: readonly TicketField[] = [
+  'zone',
+  'people',
+  'price',
+  'name',
+  'pay',
+];
+
+/** A dark paper: the logo is printed on a light plate there. */
+export function darkPaper(paper: string): boolean {
+  return contrastRatio(paper, '#ffffff') > contrastRatio(paper, '#000000');
 }
 
 /** Booked, unpaid, and its time to pay is over. */
