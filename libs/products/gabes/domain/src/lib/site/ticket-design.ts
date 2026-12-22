@@ -5,6 +5,8 @@ import type { Lang, Localized } from '../models';
  * the chair tickets printed at the park and for the ticket a visitor opens,
  * saves or prints from the website. It lives in the site's content
  * document (`tickets`), so it is drafted and published with the rest.
+ * A film may have its own design (2026-12-22, ADR-0046): every night of
+ * that film prints it; the others print the default one.
  *
  * Unlike the site's sections, the owner picks real colours here (a ticket
  * is their brand on paper), so the checks hold the line instead: ink on
@@ -167,6 +169,18 @@ export interface TicketDesign {
   readonly lines: readonly Localized[];
 }
 
+/** The park's own logo, served by both apps (the owner's, 2026-12-22). */
+export const BUILT_IN_LOGO = '/brand/gabes-adventure-logo.png';
+
+/** A film's own ticket: every night of that film prints this design. */
+export interface FilmTicket {
+  /** The film, as its nights name it. */
+  readonly film: string;
+  readonly design: TicketDesign;
+}
+
+export const MAX_FILM_TICKETS = 40;
+
 /** The tickets part of the site's content. */
 export interface TicketSettings {
   /**
@@ -175,7 +189,55 @@ export interface TicketSettings {
    * `pay` block is on, on the ticket.
    */
   readonly payNote: Localized;
+  /** The default design: every film without its own. */
   readonly design: TicketDesign;
+  /** Films with their own design, each once. */
+  readonly films: readonly FilmTicket[];
+}
+
+/**
+ * A film's title as the nights may type it: case, accents, punctuation and
+ * spaces aside, « Le Roi Lion » and « le roi  lion » are one film.
+ */
+export function filmKey(title: string): string {
+  return title
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** The film's own ticket, if it has one. */
+export function filmTicket(
+  t: TicketSettings,
+  title: string,
+): FilmTicket | null {
+  const key = filmKey(title);
+  return (key && t.films.find((f) => filmKey(f.film) === key)) || null;
+}
+
+/** The design a night of this film prints: its own, or the default. */
+export function designFor(t: TicketSettings, title: string): TicketDesign {
+  return filmTicket(t, title)?.design ?? t.design;
+}
+
+/** Gives the film its own design, changes it, or (null) drops it. */
+export function withFilmDesign(
+  t: TicketSettings,
+  title: string,
+  design: TicketDesign | null,
+): TicketSettings {
+  const key = filmKey(title);
+  if (!key) return t;
+  const at = t.films.findIndex((f) => filmKey(f.film) === key);
+  if (design === null) {
+    return at < 0 ? t : { ...t, films: t.films.filter((_, i) => i !== at) };
+  }
+  const films = [...t.films];
+  if (at < 0) films.push({ film: title.trim(), design });
+  else films[at] = { film: films[at]!.film, design };
+  return { ...t, films };
 }
 
 // ------------------------------------------------------------- presets --
@@ -197,7 +259,7 @@ function block(
 }
 
 const CLASSIC_BLOCKS: readonly TicketBlock[] = [
-  block('logo', 'm', { visible: false }),
+  block('logo', 'm'),
   block('brand', 's', { accent: true }),
   block('film', 'xl'),
   block('when', 'm'),
@@ -261,7 +323,12 @@ export function ticketPreset(id: TicketPresetId): TicketDesign {
         paper: '#ffffff',
         ink: '#000000',
         accent: '#000000',
-        blocks: CLASSIC_BLOCKS.map((b) => ({ ...b, align: 'center' })),
+        // A roll prints black only: the logo would come out grey.
+        blocks: CLASSIC_BLOCKS.map((b) => ({
+          ...b,
+          align: 'center',
+          visible: b.field === 'logo' ? false : b.visible,
+        })),
       };
     case 'festive':
       return {
@@ -289,6 +356,7 @@ export const DEFAULT_TICKETS: TicketSettings = {
     en: 'Pay at the park’s front desk, or by transfer: message us on WhatsApp with your code.',
   },
   design: ticketPreset('classic'),
+  films: [],
 };
 
 // ------------------------------------------------------------- colours --
@@ -439,46 +507,72 @@ function readBlocks(
   return out;
 }
 
+function readDesign(raw: unknown, b: TicketDesign): TicketDesign {
+  const d = isObj(raw) ? raw : null;
+  const color = (v: unknown, x: string) =>
+    typeof v === 'string' && isHexColor(v) ? v.toLowerCase() : x;
+  const img = d && isObj(d['image']) ? d['image'] : null;
+  const lines = d && Array.isArray(d['lines']) ? d['lines'] : [];
+  return d
+    ? {
+        size: oneOf(d['size'], TICKET_SIZES, b.size),
+        layout: oneOf(d['layout'], TICKET_LAYOUTS, b.layout),
+        font: oneOf(d['font'], TICKET_FONTS, b.font),
+        border: oneOf(d['border'], TICKET_BORDERS, b.border),
+        corners: oneOf(d['corners'], TICKET_CORNERS, b.corners),
+        paper: color(d['paper'], b.paper),
+        ink: color(d['ink'], b.ink),
+        accent: color(d['accent'], b.accent),
+        image:
+          img && typeof img['url'] === 'string' && img['url']
+            ? {
+                url: img['url'],
+                placement: oneOf(img['placement'], IMAGE_PLACEMENTS, 'top'),
+                strength:
+                  typeof img['strength'] === 'number'
+                    ? Math.round(img['strength'])
+                    : 25,
+              }
+            : 'image' in d
+              ? null
+              : b.image,
+        blocks: readBlocks(d['blocks'], b.blocks),
+        lines: [0, 1, 2].map((i) => readLoc(lines[i], b.lines[i] ?? EMPTY)),
+      }
+    : b;
+}
+
+/** Films as saved: each with a name and a design, once, at most 40. */
+function readFilms(raw: unknown, base: TicketDesign): FilmTicket[] {
+  if (!Array.isArray(raw)) return [];
+  const out: FilmTicket[] = [];
+  const seen = new Set<string>();
+  for (const f of raw) {
+    if (!isObj(f) || typeof f['film'] !== 'string') continue;
+    const key = filmKey(f['film']);
+    if (!key || seen.has(key) || !isObj(f['design'])) continue;
+    seen.add(key);
+    out.push({
+      film: f['film'].trim().slice(0, 200),
+      design: readDesign(f['design'], base),
+    });
+    if (out.length === MAX_FILM_TICKETS) break;
+  }
+  return out;
+}
+
 export function readTickets(
   raw: unknown,
   base: TicketSettings,
 ): TicketSettings {
   if (!isObj(raw)) return base;
-  const d = isObj(raw['design']) ? raw['design'] : null;
-  const b = base.design;
-  const color = (v: unknown, x: string) =>
-    typeof v === 'string' && isHexColor(v) ? v.toLowerCase() : x;
-  const img = d && isObj(d['image']) ? d['image'] : null;
-  const lines = d && Array.isArray(d['lines']) ? d['lines'] : [];
+  const design = readDesign(raw['design'], base.design);
   return {
     payNote: readLoc(raw['payNote'], base.payNote),
-    design: d
-      ? {
-          size: oneOf(d['size'], TICKET_SIZES, b.size),
-          layout: oneOf(d['layout'], TICKET_LAYOUTS, b.layout),
-          font: oneOf(d['font'], TICKET_FONTS, b.font),
-          border: oneOf(d['border'], TICKET_BORDERS, b.border),
-          corners: oneOf(d['corners'], TICKET_CORNERS, b.corners),
-          paper: color(d['paper'], b.paper),
-          ink: color(d['ink'], b.ink),
-          accent: color(d['accent'], b.accent),
-          image:
-            img && typeof img['url'] === 'string' && img['url']
-              ? {
-                  url: img['url'],
-                  placement: oneOf(img['placement'], IMAGE_PLACEMENTS, 'top'),
-                  strength:
-                    typeof img['strength'] === 'number'
-                      ? Math.round(img['strength'])
-                      : 25,
-                }
-              : 'image' in d
-                ? null
-                : b.image,
-          blocks: readBlocks(d['blocks'], b.blocks),
-          lines: [0, 1, 2].map((i) => readLoc(lines[i], b.lines[i] ?? EMPTY)),
-        }
-      : b,
+    design,
+    // A film's design starts from the default: a field added later
+    // reads as the default has it.
+    films: 'films' in raw ? readFilms(raw['films'], design) : base.films,
   };
 }
 

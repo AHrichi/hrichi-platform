@@ -45,6 +45,9 @@ import {
   type SiteTheme,
 } from './seasons';
 import {
+  BUILT_IN_LOGO,
+  filmKey,
+  MAX_FILM_TICKETS,
   readTickets,
   ticketProblems,
   type TicketSettings,
@@ -316,6 +319,14 @@ export function isSlug(s: string): boolean {
 }
 
 /** An image link the site may show: https, or a path on the site itself. */
+/**
+ * The logo the site and its tickets show: the owner's upload, else the
+ * park's own, built into both apps.
+ */
+export function siteLogo(c: Pick<SiteContent, 'logoUrl'>): string {
+  return c.logoUrl || BUILT_IN_LOGO;
+}
+
 export function isImageUrl(url: string): boolean {
   if (url.startsWith('/') && !url.startsWith('//')) return true;
   try {
@@ -553,6 +564,17 @@ export function contentProblems(c: SiteContent): ContentProblem[] {
   for (const p of ticketProblems(c.tickets.design)) {
     out.push({ kind: 'bad-ticket', at: `tickets.design.${p}` });
   }
+  if (c.tickets.films.length > MAX_FILM_TICKETS) {
+    out.push({ kind: 'too-many', at: 'tickets.films' });
+  }
+  c.tickets.films.forEach((f, i) => {
+    if (!filmKey(f.film)) {
+      out.push({ kind: 'missing-text', at: `tickets.films.${i}.film` });
+    }
+    for (const p of ticketProblems(f.design)) {
+      out.push({ kind: 'bad-ticket', at: `tickets.films.${i}.design.${p}` });
+    }
+  });
 
   // The owner's own sections (ADR-0042).
   const custom = c.layout.sections.filter((s) => s.custom);

@@ -19,11 +19,7 @@
 <header class="header" [class.open]="menuOpen()">
   <div class="wrap bar">
     <a class="brand" [routerLink]="path('home')" (click)="closeMenu()">
-      @if (c().logoUrl) {
-        <img class="logo" [src]="c().logoUrl" alt="" width="40" height="40" />
-      } @else {
-        <gs-park-mark />
-      }
+      <img class="logo" [src]="logo()" alt="" width="45" height="40" />
       <span>{{ c().brandName }}</span>
     </a>
 
@@ -130,7 +126,14 @@
   <div class="wrap cols">
     <div class="about">
       <a class="brand" [routerLink]="path('home')">
-        <gs-park-mark />
+        <img
+          class="logo"
+          [src]="logo()"
+          alt=""
+          width="45"
+          height="40"
+          loading="lazy"
+        />
         <span>{{ c().brandName }}</span>
       </a>
       <p>{{ t(c().texts.tagline) }}</p>

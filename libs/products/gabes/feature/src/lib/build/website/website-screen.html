@@ -74,6 +74,17 @@
     >
       {{ busy() ? t.saving : t.save }}
     </button>
+    @if (fixes().length) {
+      <button
+        ahButton="ghost"
+        type="button"
+        class="fix-first"
+        (click)="showFirstFix()"
+      >
+        <span class="warn-mark" aria-hidden="true">!</span>
+        {{ t.fix.showFirst(fixes().length + '') }}
+      </button>
+    }
     <button
       ahButton
       type="button"
@@ -93,28 +104,18 @@
   <p class="rule">{{ t.status.rebuildNote }}</p>
 }
 
-@if (problemLines().length) {
-  <section
-    class="panel"
-    data-tone="warn"
+@if (fixes().length) {
+  <!-- What stops a publish, each line a way to its field (ADR-0047). -->
+  <ah-fix-list
     id="site-problems"
-    aria-labelledby="site-problems-title"
-  >
-    <h2 id="site-problems-title" class="small">{{ t.problemsTitle }}</h2>
-    <ul class="fixes">
-      @for (line of problemLines(); track line.tab + line.kind) {
-        <li>
-          <button type="button" class="link" (click)="setTab(line.tab)">
-            {{ tabNames()[line.tab] }}
-          </button>
-          : {{ t.problems[line.kind] }}
-          @if (line.count > 1) {
-            <span class="count">× {{ line.count }}</span>
-          }
-        </li>
-      }
-    </ul>
-  </section>
+    data-tour="website-fixes"
+    [heading]="t.problemsTitle"
+    [hint]="t.fix.hint"
+    [items]="fixes()"
+    [showLabel]="t.fix.showMe"
+    [moreLabel]="t.fix.more"
+    [lessLabel]="t.fix.less"
+  />
 }
 
 @if (!loaded()) {
@@ -134,6 +135,18 @@
     data-tour="website-panel"
     [attr.aria-label]="tabNames()[tab()]"
   >
+    @if (tab() !== 'guide') {
+      <!-- One box per text, in this language (2026-12-22). -->
+      <div class="write-in" data-tour="website-write-in">
+        <ah-segmented-control
+          [label]="t.writeIn"
+          [options]="writeInOptions()"
+          [value]="copy.editLang()"
+          (valueChange)="copy.setEditLang($event)"
+        />
+        <p class="hint">{{ t.writeInHint }}</p>
+      </div>
+    }
     @switch (tab()) {
       <!-- ============================================== the guide -->
       @case ('guide') {
@@ -166,7 +179,12 @@
           {{ c.theme.mode === 'auto' ? th.autoHint : th.fixedHint }}
         </p>
 
-        <div class="seasons" role="radiogroup" [attr.aria-label]="th.fixed">
+        <div
+          class="seasons"
+          role="radiogroup"
+          ahFixAt="theme.fixed"
+          [attr.aria-label]="th.fixed"
+        >
           @for (id of seasonIds; track id) {
             @let look = seasons[id];
             <button
@@ -200,12 +218,14 @@
             [options]="particleOptions()"
             [value]="c.theme.particles"
             (valueChange)="setAt('theme.particles', $event)"
+            [ahFixAt]="'theme.particles'"
           />
           <p class="hint">{{ th.particlesHint }}</p>
           <ah-switch
             [label]="th.motifs"
             [checked]="c.theme.motifs"
             (changed)="setAt('theme.motifs', $event)"
+            [ahFixAt]="'theme.motifs'"
           />
           <p class="hint">{{ th.motifsHint }}</p>
           <p
@@ -232,6 +252,7 @@
                   (change)="
                     setAt('theme.windows.' + i + '.season', value($event))
                   "
+                  [ahFixAt]="'theme.windows.' + i + '.season'"
                 >
                   @for (id of seasonIds; track id) {
                     @if (id !== 'none') {
@@ -251,6 +272,7 @@
                   (change)="
                     setAt('theme.windows.' + i + '.from', value($event))
                   "
+                  [ahFixAt]="'theme.windows.' + i + '.from'"
                 />
               </div>
               <div class="field">
@@ -261,6 +283,7 @@
                   [value]="w.to"
                   [min]="w.from"
                   (change)="setAt('theme.windows.' + i + '.to', value($event))"
+                  [ahFixAt]="'theme.windows.' + i + '.to'"
                 />
               </div>
               <button
@@ -313,6 +336,7 @@
                 [label]="th.heroImage"
                 [image]="heroOf(id)"
                 [withAlt]="false"
+                [ahFixAt]="'theme.heroImages.' + id"
                 (changed)="setSeasonHero(id, $event)"
               />
             </ah-fold-section>
@@ -362,6 +386,7 @@
 
         <ga-page-builder
           data-tour="website-builder"
+          ahFixAt="layout"
           [layout]="c.layout"
           [season]="showing()"
           [contact]="c.contact"
@@ -377,19 +402,28 @@
             maxlength="60"
             [value]="c.brandName"
             (input)="setAt('brandName', value($event))"
+            [ahFixAt]="'brandName'"
           />
         </div>
         <div class="images">
-          <ga-image-field
-            [label]="b.logo"
-            [image]="logo()"
-            [withAlt]="false"
-            (changed)="setAt('logoUrl', $event?.url ?? '')"
-          />
+          <div>
+            <ga-image-field
+              [label]="b.logo"
+              [image]="logo()"
+              [withAlt]="false"
+              [removable]="!!c.logoUrl"
+              (changed)="setAt('logoUrl', $event?.url ?? '')"
+              [ahFixAt]="'logoUrl'"
+            />
+            <p class="hint">
+              {{ c.logoUrl ? b.ownLogo : b.builtInLogo }}
+            </p>
+          </div>
           <ga-image-field
             [label]="b.heroImage"
             [image]="c.heroImage"
             (changed)="setAt('heroImage', $event)"
+            [ahFixAt]="'heroImage'"
           />
         </div>
 
@@ -406,6 +440,7 @@
                     ? setAt('gallery.' + i, $event)
                     : removeAt('gallery', i)
                 "
+                [ahFixAt]="'gallery.' + i"
               />
               <div class="row-tools">
                 <button
@@ -447,19 +482,35 @@
         @let tx = t.texts;
         <p class="lead">{{ tx.lead }}</p>
         <div class="stack">
-          @for (k of textKeys; track k.key) {
-            <div class="panel tight">
-              <ga-loc-field
-                [label]="tx.names[k.key]"
-                [hint]="k.key === 'banner' ? tx.bannerHint : ''"
-                [value]="c.texts[k.key]"
-                [multiline]="k.long"
-                [rows]="2"
-                [required]="k.required"
-                [max]="k.long ? 320 : 120"
-                (changed)="setAt('texts.' + k.key, $event)"
-              />
-            </div>
+          @for (g of textGroups; track g.id) {
+            @let left = toFinish(g.keys);
+            <section class="panel tight" [attr.data-group]="g.id">
+              <ah-fold-section
+                [heading]="tx.groups[g.id]"
+                [level]="3"
+                [key]="'gabes-site-texts-' + g.id"
+                [open]="g.id === 'top'"
+              >
+                <span fold-meta class="fold-meta" [class.warn]="left > 0">{{
+                  left ? tx.toFinish(left + '') : tx.allWritten
+                }}</span>
+                <div class="stack">
+                  @for (k of g.keys; track k.key) {
+                    <ga-loc-field
+                      [label]="tx.names[k.key]"
+                      [hint]="k.key === 'banner' ? tx.bannerHint : ''"
+                      [value]="c.texts[k.key]"
+                      [multiline]="k.long"
+                      [rows]="2"
+                      [required]="k.required"
+                      [max]="k.long ? 320 : 120"
+                      (changed)="setAt('texts.' + k.key, $event)"
+                      [ahFixAt]="'texts.' + k.key"
+                    />
+                  }
+                </div>
+              </ah-fold-section>
+            </section>
           }
         </div>
       }
@@ -474,6 +525,7 @@
           let i = $index, first = $first, last = $last
         ) {
           <ah-fold-section
+            [ahFixAt]="'activities.' + i"
             [heading]="
               (local(act.name) || act.slug) +
               (act.visible ? '' : ' · ' + a.hidden)
@@ -492,6 +544,7 @@
                     setAt('activities.' + i + '.slug', slugOf(value($event)))
                   "
                   [attr.aria-describedby]="'a-slug-hint-' + i"
+                  [ahFixAt]="'activities.' + i + '.slug'"
                 />
                 <small [id]="'a-slug-hint-' + i" class="hint">{{
                   a.slugHint
@@ -502,6 +555,7 @@
                 <select
                   [id]="'a-kind-' + i"
                   (change)="setAt('activities.' + i + '.kind', value($event))"
+                  [ahFixAt]="'activities.' + i + '.kind'"
                 >
                   @for (k of activityKinds; track k) {
                     <option [value]="k" [selected]="act.kind === k">
@@ -520,6 +574,7 @@
                       value($event) || null
                     )
                   "
+                  [ahFixAt]="'activities.' + i + '.activityId'"
                 >
                   <option value="" [selected]="!act.activityId">
                     {{ a.noLink }}
@@ -543,11 +598,13 @@
                 [label]="a.visible"
                 [checked]="act.visible"
                 (changed)="setAt('activities.' + i + '.visible', $event)"
+                [ahFixAt]="'activities.' + i + '.visible'"
               />
               <ah-switch
                 [label]="a.featured"
                 [checked]="act.featured"
                 (changed)="setAt('activities.' + i + '.featured', $event)"
+                [ahFixAt]="'activities.' + i + '.featured'"
               />
             </div>
             <ga-loc-field
@@ -555,12 +612,14 @@
               [value]="act.name"
               [max]="60"
               (changed)="setAt('activities.' + i + '.name', $event)"
+              [ahFixAt]="'activities.' + i + '.name'"
             />
             <ga-loc-field
               [label]="a.short"
               [value]="act.short"
               [max]="160"
               (changed)="setAt('activities.' + i + '.short', $event)"
+              [ahFixAt]="'activities.' + i + '.short'"
             />
             <ga-loc-field
               [label]="a.body"
@@ -570,6 +629,7 @@
               [rows]="5"
               [required]="false"
               (changed)="setAt('activities.' + i + '.body', $event)"
+              [ahFixAt]="'activities.' + i + '.body'"
             />
             <div class="grid">
               <div class="field">
@@ -584,6 +644,7 @@
                   (change)="
                     setAt('activities.' + i + '.minAge', numberOf($event))
                   "
+                  [ahFixAt]="'activities.' + i + '.minAge'"
                 />
               </div>
               <div class="field">
@@ -598,6 +659,7 @@
                   (change)="
                     setAt('activities.' + i + '.minHeightCm', numberOf($event))
                   "
+                  [ahFixAt]="'activities.' + i + '.minHeightCm'"
                 />
               </div>
               <div class="field">
@@ -612,6 +674,7 @@
                   (change)="
                     setAt('activities.' + i + '.durationMin', numberOf($event))
                   "
+                  [ahFixAt]="'activities.' + i + '.durationMin'"
                 />
               </div>
             </div>
@@ -619,6 +682,7 @@
               [label]="t.image.choose"
               [image]="act.image"
               (changed)="setAt('activities.' + i + '.image', $event)"
+              [ahFixAt]="'activities.' + i + '.image'"
             />
             <ga-loc-field
               [label]="a.keywords"
@@ -627,6 +691,7 @@
               [required]="false"
               [max]="300"
               (changed)="setAt('activities.' + i + '.keywords', $event)"
+              [ahFixAt]="'activities.' + i + '.keywords'"
             />
             <div class="actions">
               <button
@@ -692,6 +757,7 @@
           let i = $index, first = $first, last = $last
         ) {
           <ah-fold-section
+            [ahFixAt]="'offers.' + i"
             [heading]="
               (local(off.name) || off.slug) +
               (off.visible ? '' : ' · ' + a.hidden)
@@ -709,6 +775,7 @@
                   (change)="
                     setAt('offers.' + i + '.slug', slugOf(value($event)))
                   "
+                  [ahFixAt]="'offers.' + i + '.slug'"
                 />
               </div>
             </div>
@@ -717,6 +784,7 @@
                 [label]="a.visible"
                 [checked]="off.visible"
                 (changed)="setAt('offers.' + i + '.visible', $event)"
+                [ahFixAt]="'offers.' + i + '.visible'"
               />
             </div>
             <ga-loc-field
@@ -724,12 +792,14 @@
               [value]="off.name"
               [max]="60"
               (changed)="setAt('offers.' + i + '.name', $event)"
+              [ahFixAt]="'offers.' + i + '.name'"
             />
             <ga-loc-field
               [label]="a.short"
               [value]="off.short"
               [max]="160"
               (changed)="setAt('offers.' + i + '.short', $event)"
+              [ahFixAt]="'offers.' + i + '.short'"
             />
             <ga-loc-field
               [label]="a.body"
@@ -739,6 +809,7 @@
               [rows]="5"
               [required]="false"
               (changed)="setAt('offers.' + i + '.body', $event)"
+              [ahFixAt]="'offers.' + i + '.body'"
             />
             <ga-loc-field
               [label]="o.points"
@@ -749,6 +820,7 @@
               [required]="false"
               [max]="1200"
               (changed)="setAt('offers.' + i + '.points', $event)"
+              [ahFixAt]="'offers.' + i + '.points'"
             />
             <fieldset class="offer-acts">
               <legend>{{ o.activities }}</legend>
@@ -787,6 +859,7 @@
                         millimesOf($event)
                       )
                     "
+                    [ahFixAt]="'offers.' + i + '.priceMillimes'"
                   />
                 </div>
                 <div class="field">
@@ -799,6 +872,7 @@
                     (change)="
                       setAt('offers.' + i + '.wasMillimes', millimesOf($event))
                     "
+                    [ahFixAt]="'offers.' + i + '.wasMillimes'"
                   />
                 </div>
                 <div class="field">
@@ -808,6 +882,7 @@
                     [id]="'o-ends-' + i"
                     [value]="off.endsOn"
                     (change)="setAt('offers.' + i + '.endsOn', value($event))"
+                    [ahFixAt]="'offers.' + i + '.endsOn'"
                   />
                 </div>
               </div>
@@ -818,12 +893,14 @@
                 [required]="false"
                 [max]="40"
                 (changed)="setAt('offers.' + i + '.priceNote', $event)"
+                [ahFixAt]="'offers.' + i + '.priceNote'"
               />
             </fieldset>
             <ga-image-field
               [label]="t.image.choose"
               [image]="off.image"
               (changed)="setAt('offers.' + i + '.image', $event)"
+              [ahFixAt]="'offers.' + i + '.image'"
             />
             <ga-loc-field
               [label]="a.keywords"
@@ -832,6 +909,7 @@
               [required]="false"
               [max]="300"
               (changed)="setAt('offers.' + i + '.keywords', $event)"
+              [ahFixAt]="'offers.' + i + '.keywords'"
             />
             <div class="actions">
               <button
@@ -900,6 +978,7 @@
             [label]="ev.enabled"
             [checked]="od.enabled"
             (changed)="setAt('openDay.enabled', $event)"
+            [ahFixAt]="'openDay.enabled'"
           />
           <p class="hint">{{ ev.enabledHint }}</p>
           <div class="grid">
@@ -910,6 +989,7 @@
                 id="od-day"
                 [value]="od.day"
                 (change)="setAt('openDay.day', value($event))"
+                [ahFixAt]="'openDay.day'"
               />
             </div>
             <div class="field">
@@ -919,6 +999,7 @@
                 id="od-from"
                 [value]="od.from"
                 (change)="setAt('openDay.from', value($event))"
+                [ahFixAt]="'openDay.from'"
               />
             </div>
             <div class="field">
@@ -929,6 +1010,7 @@
                 [value]="od.to"
                 [min]="od.from"
                 (change)="setAt('openDay.to', value($event))"
+                [ahFixAt]="'openDay.to'"
               />
             </div>
           </div>
@@ -937,6 +1019,7 @@
             [value]="od.title"
             [max]="80"
             (changed)="setAt('openDay.title', $event)"
+            [ahFixAt]="'openDay.title'"
           />
           <ga-loc-field
             [label]="ev.body"
@@ -946,12 +1029,14 @@
             [required]="false"
             [max]="1200"
             (changed)="setAt('openDay.body', $event)"
+            [ahFixAt]="'openDay.body'"
           />
           <ah-segmented-control
             [label]="ev.entry"
             [options]="entryOptions()"
             [value]="od.entry"
             (valueChange)="setAt('openDay.entry', $event)"
+            [ahFixAt]="'openDay.entry'"
           />
           @if (od.entry === 'special') {
             <div class="field">
@@ -962,6 +1047,7 @@
                 dir="ltr"
                 [value]="dinars(od.priceMillimes)"
                 (change)="setAt('openDay.priceMillimes', millimesOf($event))"
+                [ahFixAt]="'openDay.priceMillimes'"
               />
             </div>
           }
@@ -976,6 +1062,7 @@
                 [max]="maxOpenDayLimit"
                 [value]="od.limit"
                 (change)="setAt('openDay.limit', numberOf($event) ?? 0)"
+                [ahFixAt]="'openDay.limit'"
               />
             </div>
             <div class="field">
@@ -988,6 +1075,7 @@
                 [max]="maxPerSignup"
                 [value]="od.perSignup"
                 (change)="setAt('openDay.perSignup', numberOf($event) ?? 0)"
+                [ahFixAt]="'openDay.perSignup'"
               />
             </div>
           </div>
@@ -996,11 +1084,13 @@
             [label]="ev.banner"
             [checked]="od.banner"
             (changed)="setAt('openDay.banner', $event)"
+            [ahFixAt]="'openDay.banner'"
           />
           <ga-image-field
             [label]="t.image.choose"
             [image]="od.image"
             (changed)="setAt('openDay.image', $event)"
+            [ahFixAt]="'openDay.image'"
           />
           <a ahButton="ghost" routerLink="/requests">{{ ev.seeSignups }}</a>
         </fieldset>
@@ -1013,6 +1103,7 @@
           let i = $index, first = $first, last = $last
         ) {
           <ah-fold-section
+            [ahFixAt]="'countdowns.' + i"
             [heading]="
               (local(x.title) || ev.untitled) +
               (x.visible ? '' : ' · ' + t.activities.hidden)
@@ -1025,6 +1116,7 @@
               [value]="x.title"
               [max]="80"
               (changed)="setAt('countdowns.' + i + '.title', $event)"
+              [ahFixAt]="'countdowns.' + i + '.title'"
             />
             <ga-loc-field
               [label]="ev.body"
@@ -1034,6 +1126,7 @@
               [required]="false"
               [max]="320"
               (changed)="setAt('countdowns.' + i + '.body', $event)"
+              [ahFixAt]="'countdowns.' + i + '.body'"
             />
             <div class="field">
               <label [for]="'cd-at-' + i">{{ ev.at }}</label>
@@ -1042,17 +1135,20 @@
                 [id]="'cd-at-' + i"
                 [value]="x.at"
                 (change)="setAt('countdowns.' + i + '.at', value($event))"
+                [ahFixAt]="'countdowns.' + i + '.at'"
               />
             </div>
             <ga-image-field
               [label]="t.image.choose"
               [image]="x.image"
               (changed)="setAt('countdowns.' + i + '.image', $event)"
+              [ahFixAt]="'countdowns.' + i + '.image'"
             />
             <ah-switch
               [label]="ev.visible"
               [checked]="x.visible"
               (changed)="setAt('countdowns.' + i + '.visible', $event)"
+              [ahFixAt]="'countdowns.' + i + '.visible'"
             />
             <div class="actions">
               <button
@@ -1081,20 +1177,31 @@
           track $index;
           let i = $index, first = $first, last = $last
         ) {
-          <div class="panel tight">
-            <ga-loc-field
-              [label]="t.faq.q + ' ' + (i + 1)"
-              [value]="f.q"
-              [max]="200"
-              (changed)="setAt('faq.' + i + '.q', $event)"
-            />
-            <ga-loc-field
-              [label]="t.faq.a"
-              [value]="f.a"
-              [multiline]="true"
-              [max]="1200"
-              (changed)="setAt('faq.' + i + '.a', $event)"
-            />
+          <div class="panel tight" data-item="faq" [ahFixAt]="'faq.' + i">
+            <ah-fold-section
+              [heading]="written(f.q) || t.faq.q + ' ' + (i + 1)"
+              [level]="3"
+              [open]="itemOpen('faq', i)"
+            >
+              @if (missingIn(f.q) || missingIn(f.a)) {
+                <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+              }
+              <ga-loc-field
+                [label]="t.faq.q + ' ' + (i + 1)"
+                [value]="f.q"
+                [max]="200"
+                (changed)="setAt('faq.' + i + '.q', $event)"
+                [ahFixAt]="'faq.' + i + '.q'"
+              />
+              <ga-loc-field
+                [label]="t.faq.a"
+                [value]="f.a"
+                [multiline]="true"
+                [max]="1200"
+                (changed)="setAt('faq.' + i + '.a', $event)"
+                [ahFixAt]="'faq.' + i + '.a'"
+              />
+            </ah-fold-section>
             <div class="row-tools">
               <button
                 type="button"
@@ -1139,21 +1246,32 @@
           track $index;
           let i = $index, first = $first, last = $last
         ) {
-          <div class="panel tight">
-            <ga-loc-field
-              [label]="t.why.itemTitle + ' ' + (i + 1)"
-              [value]="w.title"
-              [max]="120"
-              (changed)="setAt('why.' + i + '.title', $event)"
-            />
-            <ga-loc-field
-              [label]="t.why.itemBody"
-              [value]="w.body"
-              [multiline]="true"
-              [rows]="2"
-              [max]="320"
-              (changed)="setAt('why.' + i + '.body', $event)"
-            />
+          <div class="panel tight" data-item="why" [ahFixAt]="'why.' + i">
+            <ah-fold-section
+              [heading]="written(w.title) || t.why.itemTitle + ' ' + (i + 1)"
+              [level]="3"
+              [open]="itemOpen('why', i)"
+            >
+              @if (missingIn(w.title) || missingIn(w.body)) {
+                <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+              }
+              <ga-loc-field
+                [label]="t.why.itemTitle + ' ' + (i + 1)"
+                [value]="w.title"
+                [max]="120"
+                (changed)="setAt('why.' + i + '.title', $event)"
+                [ahFixAt]="'why.' + i + '.title'"
+              />
+              <ga-loc-field
+                [label]="t.why.itemBody"
+                [value]="w.body"
+                [multiline]="true"
+                [rows]="2"
+                [max]="320"
+                (changed)="setAt('why.' + i + '.body', $event)"
+                [ahFixAt]="'why.' + i + '.body'"
+              />
+            </ah-fold-section>
             <div class="row-tools">
               <button
                 type="button"
@@ -1206,6 +1324,7 @@
               autocomplete="off"
               [value]="c.contact.phone"
               (input)="setAt('contact.phone', value($event))"
+              [ahFixAt]="'contact.phone'"
             />
           </div>
           <div class="field">
@@ -1218,6 +1337,7 @@
               placeholder="+216"
               [value]="c.contact.whatsapp"
               (input)="setAt('contact.whatsapp', value($event))"
+              [ahFixAt]="'contact.whatsapp'"
             />
             <small class="hint">{{ k.whatsappHint }}</small>
           </div>
@@ -1230,6 +1350,7 @@
               autocomplete="off"
               [value]="c.contact.email"
               (input)="setAt('contact.email', value($event))"
+              [ahFixAt]="'contact.email'"
             />
           </div>
           <div class="field">
@@ -1241,6 +1362,7 @@
               placeholder="https://instagram.com/…"
               [value]="c.contact.instagram"
               (input)="setAt('contact.instagram', value($event))"
+              [ahFixAt]="'contact.instagram'"
             />
           </div>
           <div class="field">
@@ -1252,6 +1374,7 @@
               placeholder="https://facebook.com/…"
               [value]="c.contact.facebook"
               (input)="setAt('contact.facebook', value($event))"
+              [ahFixAt]="'contact.facebook'"
             />
           </div>
           <div class="field">
@@ -1263,6 +1386,7 @@
               placeholder="https://tiktok.com/@…"
               [value]="c.contact.tiktok"
               (input)="setAt('contact.tiktok', value($event))"
+              [ahFixAt]="'contact.tiktok'"
             />
           </div>
           <div class="field">
@@ -1274,6 +1398,7 @@
               placeholder="https://maps.app.goo.gl/…"
               [value]="c.contact.mapsUrl"
               (input)="setAt('contact.mapsUrl', value($event))"
+              [ahFixAt]="'contact.mapsUrl'"
             />
             <small class="hint">{{ k.mapsHint }}</small>
           </div>
@@ -1286,6 +1411,7 @@
               dir="ltr"
               [value]="c.contact.lat ?? ''"
               (change)="setAt('contact.lat', numberOf($event))"
+              [ahFixAt]="'contact.lat'"
             />
           </div>
           <div class="field">
@@ -1297,6 +1423,7 @@
               dir="ltr"
               [value]="c.contact.lng ?? ''"
               (change)="setAt('contact.lng', numberOf($event))"
+              [ahFixAt]="'contact.lng'"
             />
           </div>
         </div>
@@ -1306,53 +1433,69 @@
           [required]="false"
           [max]="200"
           (changed)="setAt('contact.address', $event)"
+          [ahFixAt]="'contact.address'"
         />
 
         @let s = t.seo;
-        <h2>{{ s.title }}</h2>
-        <p class="muted">{{ s.lead }}</p>
-        <ga-loc-field
-          [label]="s.pageTitle"
-          [value]="c.seo.title"
-          [max]="70"
-          (changed)="setAt('seo.title', $event)"
-        />
-        <ga-loc-field
-          [label]="s.description"
-          [hint]="s.descriptionHint"
-          [value]="c.seo.description"
-          [multiline]="true"
-          [rows]="2"
-          [max]="170"
-          (changed)="setAt('seo.description', $event)"
-        />
-        <ga-loc-field
-          [label]="s.keywords"
-          [hint]="s.keywordsHint"
-          [value]="c.seo.keywords"
-          [multiline]="true"
-          [rows]="2"
-          [required]="false"
-          [max]="600"
-          (changed)="setAt('seo.keywords', $event)"
-        />
-        <ga-image-field
-          [label]="s.shareImage"
-          [image]="shareImage()"
-          [withAlt]="false"
-          (changed)="setAt('seo.shareImage', $event?.url ?? '')"
-        />
-
-        <h3>{{ s.preview }}</h3>
-        <div class="serp" [attr.dir]="copy.lang() === 'ar' ? 'rtl' : 'ltr'">
-          <span class="serp-url" dir="ltr"
-            >{{ siteUrl }}/{{ copy.lang() }}/</span
+        <section class="panel seo">
+          <ah-fold-section
+            [heading]="s.title"
+            [level]="2"
+            key="gabes-site-seo"
+            [open]="false"
           >
-          <span class="serp-title">{{
-            local(c.seo.title) || c.brandName
-          }}</span>
-          <span class="serp-desc">{{ local(c.seo.description) }}</span>
-        </div>
+            @if (missingIn(c.seo.title) || missingIn(c.seo.description)) {
+              <span fold-meta class="fold-meta warn">{{ t.missing }}</span>
+            }
+            <p class="muted">{{ s.lead }}</p>
+            <ga-loc-field
+              [label]="s.pageTitle"
+              [value]="c.seo.title"
+              [max]="70"
+              (changed)="setAt('seo.title', $event)"
+              [ahFixAt]="'seo.title'"
+            />
+            <ga-loc-field
+              [label]="s.description"
+              [hint]="s.descriptionHint"
+              [value]="c.seo.description"
+              [multiline]="true"
+              [rows]="2"
+              [max]="170"
+              (changed)="setAt('seo.description', $event)"
+              [ahFixAt]="'seo.description'"
+            />
+            <ga-loc-field
+              [label]="s.keywords"
+              [hint]="s.keywordsHint"
+              [value]="c.seo.keywords"
+              [multiline]="true"
+              [rows]="2"
+              [required]="false"
+              [max]="600"
+              (changed)="setAt('seo.keywords', $event)"
+              [ahFixAt]="'seo.keywords'"
+            />
+            <ga-image-field
+              [label]="s.shareImage"
+              [image]="shareImage()"
+              [withAlt]="false"
+              (changed)="setAt('seo.shareImage', $event?.url ?? '')"
+              [ahFixAt]="'seo.shareImage'"
+            />
+
+            <h3>{{ s.preview }}</h3>
+            <div class="serp" [attr.dir]="copy.lang() === 'ar' ? 'rtl' : 'ltr'">
+              <span class="serp-url" dir="ltr"
+                >{{ siteUrl }}/{{ copy.lang() }}/</span
+              >
+              <span class="serp-title">{{
+                local(c.seo.title) || c.brandName
+              }}</span>
+              <span class="serp-desc">{{ local(c.seo.description) }}</span>
+            </div>
+          </ah-fold-section>
+        </section>
       }
 
       <!-- ========================================= the ticket design -->
@@ -1360,7 +1503,9 @@
         <ga-ticket-designer
           [tickets]="c.tickets"
           [brand]="c.brandName"
-          [logoUrl]="c.logoUrl"
+          [logoUrl]="logoUrl()"
+          [nights]="nights() ?? []"
+          [film]="ticketFilm()"
           (changed)="setTickets($event)"
         />
       }
@@ -1414,6 +1559,7 @@
                   (change)="
                     setAt('cinema.zones.' + i + '.id', slugOf(value($event)))
                   "
+                  [ahFixAt]="'cinema.zones.' + i + '.id'"
                 />
               </div>
               <div class="field">
@@ -1421,6 +1567,7 @@
                 <select
                   [id]="'z-kind-' + i"
                   (change)="setAt('cinema.zones.' + i + '.kind', value($event))"
+                  [ahFixAt]="'cinema.zones.' + i + '.kind'"
                 >
                   @for (k of zoneKinds; track k) {
                     <option [value]="k" [selected]="zone.kind === k">
@@ -1457,6 +1604,7 @@
                       numberOf($event) ?? 1
                     )
                   "
+                  [ahFixAt]="'cinema.zones.' + i + '.seatsPer'"
                 />
               </div>
               <div class="field">
@@ -1468,6 +1616,7 @@
                   (change)="
                     setAt('cinema.zones.' + i + '.color', value($event))
                   "
+                  [ahFixAt]="'cinema.zones.' + i + '.color'"
                 />
               </div>
             </div>
@@ -1483,6 +1632,7 @@
                     [max]="limits.rows"
                     [value]="zone.rows"
                     (valueChange)="setAt('cinema.zones.' + i + '.rows', $event)"
+                    [ahFixAt]="'cinema.zones.' + i + '.rows'"
                   />
                 </div>
                 <div class="field">
@@ -1511,6 +1661,7 @@
                       (valueChange)="
                         setAt('cinema.zones.' + i + '.blocks.' + b, $event)
                       "
+                      [ahFixAt]="'cinema.zones.' + i + '.blocks.' + b"
                     />
                   </div>
                 }
@@ -1528,6 +1679,7 @@
                     (valueChange)="
                       setAt('cinema.zones.' + i + '.aisle', $event ?? 0)
                     "
+                    [ahFixAt]="'cinema.zones.' + i + '.aisle'"
                   />
                 }
               </div>
@@ -1571,6 +1723,7 @@
               [value]="zone.name"
               [max]="40"
               (changed)="setAt('cinema.zones.' + i + '.name', $event)"
+              [ahFixAt]="'cinema.zones.' + i + '.name'"
             />
             <ga-loc-field
               [label]="z.blurb"
@@ -1580,6 +1733,7 @@
               [required]="false"
               [max]="200"
               (changed)="setAt('cinema.zones.' + i + '.blurb', $event)"
+              [ahFixAt]="'cinema.zones.' + i + '.blurb'"
             />
             <div class="actions">
               <button
@@ -1652,6 +1806,18 @@
                 @if (show.cancelled) {
                   <span class="tag bad">{{ n.cancelled }}</span>
                 }
+              </div>
+              <div class="night-ticket">
+                <span class="muted-line">{{
+                  hasOwnTicket(show.title) ? n.ownTicket : n.defaultTicket
+                }}</span>
+                <button
+                  type="button"
+                  class="link"
+                  (click)="designTicketOf(show.title)"
+                >
+                  {{ n.designTicket }}
+                </button>
               </div>
               <ah-switch
                 [label]="n.published"

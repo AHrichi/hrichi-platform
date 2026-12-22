@@ -7,8 +7,10 @@ import {
 } from '@angular/core';
 import {
   type BookingStatus,
+  designFor,
   type Lang,
   payByLabel,
+  siteLogo,
   type TicketFace,
   text,
 } from '@ah/products/gabes/domain/site';
@@ -28,7 +30,7 @@ import { UI } from '../i18n/ui-copy';
   styleUrl: './ticket-card.scss',
   template: `
     <gs-ticket
-      [design]="store.content().tickets.design"
+      [design]="design()"
       [face]="face()"
       [attr.data-status]="status()"
     />
@@ -68,6 +70,10 @@ export class TicketCard {
 
   protected readonly store = inject(SiteStore);
   protected readonly ui = computed(() => UI[this.lang()]);
+  /** The film's own design if it has one (ADR-0046), else the site's. */
+  protected readonly design = computed(() =>
+    designFor(this.store.content().tickets, this.title()),
+  );
 
   protected readonly toPay = computed(
     () => this.status() === 'booked' && !this.paid() && !!this.payBy(),
@@ -86,7 +92,7 @@ export class TicketCard {
     return {
       lang: this.lang(),
       brand: this.brand(),
-      logoUrl: this.store.content().logoUrl,
+      logoUrl: siteLogo(this.store.content()),
       film: this.title(),
       when: this.when(),
       seatLabel: ui.ticket.seats,

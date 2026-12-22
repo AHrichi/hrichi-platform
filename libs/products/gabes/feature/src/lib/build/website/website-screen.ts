@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -51,21 +52,28 @@ import {
   type SeasonId,
   SEASONS,
   seasonWindowProblem,
+  siteLogo,
   type SiteContent,
   type SiteImage,
   type SiteTexts,
   type TicketSettings,
   SITE_ACTIVITY_KINDS,
+  filmTicket,
+  SITE_LANGS,
   SITE_URL,
   suggestedWindows,
+  text as textIn,
   ZONE_KINDS,
 } from '@ah/products/gabes/domain/site';
+import type { TextGroup } from './i18n/website-copy.en';
 import type {
   SiteEdition,
   SiteScreening,
 } from '@ah/products/gabes/data-access';
 import {
   AhButton,
+  AhFixAt,
+  AhFixList,
   AhFoldSection,
   AhNumberField,
   AhSegmentedControl,
@@ -74,6 +82,7 @@ import {
   AhSwitch,
   AhTabs,
   type AhTabItem,
+  FixLocator,
 } from '@ah/ui';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PARK_REMOTE } from '../../park/park-remote.token';
@@ -84,7 +93,8 @@ import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
 import { TicketDesigner } from './ticket-designer';
 import { TrailerField } from './trailer-field';
-import { WebsiteI18n } from './website-i18n';
+import { type EditLang, WebsiteI18n } from './website-i18n';
+import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
 import { WizardService } from '../../wizard/wizard.service';
 
@@ -127,11 +137,13 @@ type Draft<T> = T extends readonly (infer U)[]
 const EMPTY: Localized = { ar: '', fr: '', en: '' };
 
 /** The texts, in the order the home page shows them; long ones get a box. */
-const TEXT_KEYS: readonly {
+interface TextKey {
   key: keyof SiteTexts;
   long: boolean;
   required: boolean;
-}[] = [
+}
+
+const TEXT_KEYS: readonly TextKey[] = [
   { key: 'banner', long: false, required: false },
   { key: 'tagline', long: false, required: false },
   { key: 'heroTitle', long: false, required: true },
@@ -153,35 +165,22 @@ const TEXT_KEYS: readonly {
   { key: 'bookIntro', long: true, required: false },
 ];
 
-/** Which tab a problem's place is on. */
-function tabOf(at: string): Tab {
-  const head = at.split('.')[0];
-  switch (head) {
-    case 'theme':
-      return 'theme';
-    case 'texts':
-      return 'texts';
-    case 'activities':
-      return 'activities';
-    case 'offers':
-      return 'offers';
-    case 'openDay':
-    case 'countdowns':
-      return 'events';
-    case 'faq':
-    case 'why':
-      return 'faq';
-    case 'contact':
-    case 'seo':
-      return 'contact';
-    case 'cinema':
-      return 'cinema';
-    case 'tickets':
-      return 'tickets';
-    default:
-      return 'layout';
-  }
-}
+/** The Texts tab in parts, as the home page runs (2026-12-22). */
+const TEXT_GROUPS: readonly {
+  id: TextGroup;
+  keys: readonly (keyof SiteTexts)[];
+}[] = [
+  {
+    id: 'top',
+    keys: ['banner', 'tagline', 'heroTitle', 'heroSubtitle', 'heroCta'],
+  },
+  { id: 'activities', keys: ['activitiesTitle', 'activitiesIntro'] },
+  { id: 'cinema', keys: ['cinemaTitle', 'cinemaIntro'] },
+  { id: 'offers', keys: ['offersTitle', 'offersIntro'] },
+  { id: 'why', keys: ['whyTitle', 'galleryTitle'] },
+  { id: 'hours', keys: ['hoursTitle', 'hoursNote', 'faqTitle'] },
+  { id: 'book', keys: ['locationTitle', 'bookTitle', 'bookIntro'] },
+];
 
 /** The demo keeps photos as `blob:` addresses; they pass the checks there. */
 function forChecks(c: SiteContent): SiteContent {
@@ -207,6 +206,8 @@ function dinarsOf(millimes: number | null): string {
     TrailerField,
     PageBuilder,
     AhButton,
+    AhFixAt,
+    AhFixList,
     AhFoldSection,
     AhNumberField,
     AhSegmentedControl,
@@ -221,6 +222,8 @@ function dinarsOf(millimes: number | null): string {
     WebsiteGuide,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // "Show me the fix" (ADR-0047): the page's fields, found from its list.
+  providers: [FixLocator],
   templateUrl: './website-screen.html',
   styleUrls: ['../build.scss', './website-screen.scss'],
 })
@@ -233,7 +236,22 @@ export class WebsiteScreen {
   protected readonly siteUrl = SITE_URL;
   protected readonly seasonIds = SEASON_IDS;
   protected readonly seasons = SEASONS;
-  protected readonly textKeys = TEXT_KEYS;
+  protected readonly textGroups = TEXT_GROUPS.map((g) => ({
+    id: g.id,
+    keys: g.keys.map((k) => TEXT_KEYS.find((t) => t.key === k)!),
+  }));
+  /** The "Write in" switch: one box per text, in this language. */
+  protected readonly writeInOptions = computed(() => {
+    const t = this.copy.t();
+    return [
+      ...SITE_LANGS.map((l) => ({ value: l as EditLang, label: t.langs[l] })),
+      { value: 'all' as EditLang, label: t.writeInAll },
+    ];
+  });
+  /** The film the Tickets tab opens on, from a night's "Its ticket". */
+  protected readonly ticketFilm = signal<string | null>(null);
+  /** A question or reason just added: it opens, the others stay folded. */
+  protected readonly justAdded = signal<string | null>(null);
   protected readonly activityKinds = SITE_ACTIVITY_KINDS;
   protected readonly zoneKinds = ZONE_KINDS;
   protected readonly limits = {
@@ -277,21 +295,16 @@ export class WebsiteScreen {
     return contentProblems(this.remote.demo ? forChecks(c) : c);
   });
 
-  /** One line per kind of problem and tab, so the list stays short. */
-  protected readonly problemLines = computed(() => {
-    const seen = new Map<
-      string,
-      { tab: Tab; kind: ContentProblem['kind']; count: number }
-    >();
-    for (const p of this.problems()) {
-      const tab = tabOf(p.at);
-      const key = `${tab}:${p.kind}`;
-      const line = seen.get(key);
-      if (line) line.count += 1;
-      else seen.set(key, { tab, kind: p.kind, count: 1 });
-    }
-    return [...seen.values()];
-  });
+  /** Each problem, where it is and what to do: a tap goes there. */
+  protected readonly fixes = computed(() =>
+    fixItems(this.problems(), this.content(), {
+      t: this.copy.t(),
+      tk: this.copy.tk(),
+      lang: this.copy.lang(),
+    }),
+  );
+  private readonly locator = inject(FixLocator);
+  private readonly designer = viewChild(TicketDesigner);
 
   protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
     const names = this.tabNames();
@@ -355,6 +368,16 @@ export class WebsiteScreen {
 
   constructor() {
     void this.load();
+    // A problem's tab first, and on the Tickets tab its film's ticket.
+    this.locator.setResolver((at) => {
+      this.setTab(tabOf(at));
+      const film = ticketOf(at, this.content());
+      if (film !== undefined) {
+        this.ticketFilm.set(film);
+        this.designer()?.pick(film);
+      }
+      return fixTarget(at);
+    });
     // `?tab=layout` opens that tab: the guide's links and the tour's steps.
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
@@ -375,6 +398,47 @@ export class WebsiteScreen {
 
   protected local(l: Localized): string {
     return this.copy.build.local(l);
+  }
+
+  /** A text as the owner writes it: in the "Write in" language. */
+  protected written(l: Localized): string {
+    const lang = this.copy.editLang();
+    return textIn(l, lang === 'all' ? this.copy.lang() : lang);
+  }
+
+  /** Texts of a Texts part still to write, in any language. */
+  protected toFinish(keys: readonly TextKey[]): number {
+    const texts = this.content().texts;
+    return keys.filter(
+      (k) => k.required && SITE_LANGS.some((l) => !texts[k.key][l].trim()),
+    ).length;
+  }
+
+  protected hasOwnTicket(title: string): boolean {
+    return !!filmTicket(this.content().tickets, title);
+  }
+
+  /** The savebar's "What to fix": the first problem, shown. */
+  protected showFirstFix(): void {
+    const first = this.fixes()[0];
+    if (first) void this.locator.go(first.path, first.what);
+  }
+
+  /** A night's "Its ticket": the Tickets tab, on that film. */
+  protected designTicketOf(title: string): void {
+    this.ticketFilm.set(title);
+    this.setTab('tickets');
+    globalThis.scrollTo?.({ top: 0 });
+  }
+
+  /** A text not yet written in one of the site's languages. */
+  protected missingIn(l: Localized): boolean {
+    return SITE_LANGS.some((lang) => !l[lang].trim());
+  }
+
+  /** One of a list's items, folded unless it was just added. */
+  protected itemOpen(path: string, index: number): boolean {
+    return this.justAdded() === `${path}.${index}`;
   }
 
   protected value(event: Event): string {
@@ -442,7 +506,11 @@ export class WebsiteScreen {
   }
 
   protected addTo(path: string, item: unknown): void {
-    this.edit((d) => this.listAt(d, path).push(structuredClone(item)));
+    let at = 0;
+    this.edit((d) => {
+      at = this.listAt(d, path).push(structuredClone(item)) - 1;
+    });
+    this.justAdded.set(`${path}.${at}`);
   }
 
   protected removeAt(path: string, index: number): void {
@@ -465,8 +533,10 @@ export class WebsiteScreen {
 
   protected setTab(id: Tab): void {
     this.tab.set(id);
-    // Fresh each time: nights are added on the Soirées cinéma page.
-    if (id === 'cinema') void this.loadNights();
+    if (id !== 'tickets') this.ticketFilm.set(null);
+    // Fresh each time: nights are added on the Soirées cinéma page. The
+    // Tickets tab lists their films, each of which may have its own ticket.
+    if (id === 'cinema' || id === 'tickets') void this.loadNights();
   }
 
   protected slugOf(text: string): string {
@@ -567,9 +637,11 @@ export class WebsiteScreen {
     this.edit((d) => (d.layout.cards = style));
   }
 
-  protected logo(): SiteImage | null {
-    const url = this.content().logoUrl;
-    return url ? { url, alt: EMPTY } : null;
+  /** The owner's logo, else the park's own (built into both apps). */
+  protected readonly logoUrl = computed(() => siteLogo(this.content()));
+
+  protected logo(): SiteImage {
+    return { url: this.logoUrl(), alt: EMPTY };
   }
 
   protected shareImage(): SiteImage | null {

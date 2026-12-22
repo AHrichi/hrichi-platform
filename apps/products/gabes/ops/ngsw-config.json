@@ -11,6 +11,7 @@
           "/favicon.svg",
           "/index.html",
           "/manifest.webmanifest",
+          "/brand/*.png",
           "/*.css",
           "/main-*.js",
           "/polyfills-*.js",

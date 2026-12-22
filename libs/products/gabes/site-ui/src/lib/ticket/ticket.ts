@@ -1,8 +1,14 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
+  inject,
   input,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -16,6 +22,7 @@ import {
   type TicketFace,
   ticketLines,
 } from '@ah/products/gabes/domain/site';
+import type { PrintedSize } from './ticket-print';
 
 /** A block ready to draw: its words, or `qr`. */
 interface Drawn {
@@ -30,6 +37,10 @@ interface Drawn {
  * ticket on the website, so both look the same. It is sized in millimetres
  * when printed and fits its box on a screen. The QR code is always black
  * on white, with its quiet zone, whatever the paper's colour.
+ *
+ * Its paper gives its width and its least height: a card grows taller when
+ * what it shows needs more room, and a roll is as long as its content
+ * (2026-12-22, ADR-0046). `printedSize` says how big it prints.
  */
 @Component({
   selector: 'gs-ticket',
@@ -51,7 +62,8 @@ interface Drawn {
       [style.--paper]="colors().paper"
       [style.--ink]="colors().ink"
       [style.--accent]="colors().accent"
-      [style.aspect-ratio]="ratio()"
+      [style.--h-per-w]="heightPerWidth()"
+      #sheet
     >
       @if (image(); as img) {
         @if (img.placement === 'background') {
@@ -148,11 +160,45 @@ export class GsTicket {
   readonly face = input.required<TicketFace>();
 
   protected readonly paper = computed(() => PAPER[this.design().size]);
-  /** A card has a fixed shape; a roll is as long as it needs. */
-  protected readonly ratio = computed(() => {
+  /** A card is at least its paper's height; a roll, as long as it needs. */
+  protected readonly heightPerWidth = computed(() => {
     const p = this.paper();
-    return p.heightMm ? `${p.widthMm} / ${p.heightMm}` : null;
+    return p.heightMm ? p.heightMm / p.widthMm : 0;
   });
+
+  private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
+  /** Height over width of the ticket as drawn; 0 until it is measured. */
+  private readonly drawnRatio = signal(0);
+
+  /**
+   * How big the ticket prints, in whole millimetres: its paper's width, and
+   * the height its content takes at that width (never less than a card's).
+   * The drawing scales with its width, so the screen's shape is the paper's.
+   */
+  readonly printedSize = computed<PrintedSize>(() => {
+    const p = this.paper();
+    const drawn = Math.ceil(p.widthMm * this.drawnRatio());
+    return {
+      widthMm: p.widthMm,
+      heightMm: Math.max(p.heightMm ?? 0, drawn),
+    };
+  });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.sheet()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const measure = () => {
+        const { width, height } = el.getBoundingClientRect();
+        if (width > 0) this.drawnRatio.set(height / width);
+      };
+      const watch = new ResizeObserver(measure);
+      watch.observe(el);
+      measure();
+      destroyRef.onDestroy(() => watch.disconnect());
+    });
+  }
   protected readonly colors = computed(() => printedColors(this.design()));
   protected readonly layout = computed(() => printedLayout(this.design()));
   protected readonly image = computed(() =>

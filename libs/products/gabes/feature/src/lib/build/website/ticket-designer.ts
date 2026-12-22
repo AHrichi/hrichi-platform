@@ -7,7 +7,9 @@ import {
   linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import type { SiteScreening } from '@ah/products/gabes/data-access';
 import {
   absolute,
   BLOCK_ALIGNS,
@@ -15,6 +17,8 @@ import {
   type BlockAlign,
   type BlockSize,
   contrastRatio,
+  filmKey,
+  filmTicket,
   IMAGE_PLACEMENTS,
   type ImagePlacement,
   type Lang,
@@ -38,14 +42,35 @@ import {
   ticketProblems,
   type TicketSettings,
   type SiteImage,
+  withFilmDesign,
 } from '@ah/products/gabes/domain/site';
-import { GsTicket } from '@ah/products/gabes/site-ui';
-import { AhButton, AhReorderList, AhSegmentedControl, AhSelect } from '@ah/ui';
+import { GsTicket, printTicketPages } from '@ah/products/gabes/site-ui';
+import {
+  AhButton,
+  AhReorderList,
+  AhSegmentedControl,
+  AhSelect,
+  AhFixAt,
+  AhFoldSection,
+} from '@ah/ui';
 import { TICKET_COPY, WebsiteI18n } from './website-i18n';
 import { ImageField } from './image-field';
 import { LocField } from './loc-field';
 
 type ColorKey = 'paper' | 'ink' | 'accent';
+
+/** A film the designer offers: from its nights, or with its own design. */
+interface FilmChoice {
+  readonly key: string;
+  readonly title: string;
+  /** Its next night (or last one), for the preview. */
+  readonly startsAt: string | null;
+  readonly poster: string | null;
+  readonly own: boolean;
+}
+
+/** A film's nights stay on the list this long after they start. */
+const RECENT_MS = 6 * 3600_000;
 
 /**
  * The movie ticket's designer (Website page, Tickets tab, 2026-12-24):
@@ -53,6 +78,11 @@ type ColorKey = 'paper' | 'ink' | 'accent';
  * contrast, a picture, and the blocks the ticket shows, put in order by
  * dragging. The preview is the very component that prints the chair
  * tickets and shows the visitor's ticket, so what is seen is what prints.
+ *
+ * 2026-12-22 (ADR-0046): a film may get its own design ("Ticket for"); the
+ * sections fold away, each saying what it holds; a block's settings open
+ * one at a time; and the preview tells the size the ticket prints at,
+ * which grows with what it shows.
  */
 @Component({
   selector: 'ga-ticket-designer',
@@ -61,6 +91,8 @@ type ColorKey = 'paper' | 'ink' | 'accent';
     AhReorderList,
     AhSegmentedControl,
     AhSelect,
+    AhFixAt,
+    AhFoldSection,
     GsTicket,
     ImageField,
     LocField,
@@ -73,6 +105,10 @@ export class TicketDesigner {
   readonly tickets = input.required<TicketSettings>();
   readonly brand = input.required<string>();
   readonly logoUrl = input('');
+  /** The movie nights the website knows, to offer their films. */
+  readonly nights = input<readonly SiteScreening[]>([]);
+  /** A film to open on (a night's "Its ticket"); null opens the default. */
+  readonly film = input<string | null>(null);
   readonly changed = output<TicketSettings>();
 
   protected readonly copy = inject(WebsiteI18n);
@@ -92,7 +128,93 @@ export class TicketDesigner {
    * hands the first one back builds on it, not on the older input.
    */
   protected readonly local = linkedSignal(() => this.tickets());
-  protected readonly design = computed(() => this.local().design);
+
+  /** Which ticket is edited: '' the default, else a film's key. */
+  protected readonly target = linkedSignal(() => filmKey(this.film() ?? ''));
+  /** The films to pick from: coming nights first, then past ones. */
+  protected readonly films = computed<FilmChoice[]>(() => {
+    const out = new Map<string, FilmChoice>();
+    const now = Date.now();
+    const nights = this.nights()
+      .filter((n) => !n.cancelled)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const coming = nights.filter(
+      (n) => Date.parse(n.startsAt) >= now - RECENT_MS,
+    );
+    const past = nights.filter((n) => !coming.includes(n)).reverse();
+    for (const n of [...coming, ...past]) {
+      const key = filmKey(n.title);
+      if (!key) continue;
+      const had = out.get(key);
+      if (!had) {
+        out.set(key, {
+          key,
+          title: n.title.trim(),
+          startsAt: n.startsAt,
+          poster: n.posterUrl,
+          own: false,
+        });
+      } else if (!had.poster && n.posterUrl) {
+        out.set(key, { ...had, poster: n.posterUrl });
+      }
+    }
+    for (const f of this.local().films) {
+      const key = filmKey(f.film);
+      const had = out.get(key);
+      out.set(
+        key,
+        had
+          ? { ...had, own: true }
+          : { key, title: f.film, startsAt: null, poster: null, own: true },
+      );
+    }
+    return [...out.values()];
+  });
+  /** The film being designed; null for the default ticket. */
+  protected readonly chosen = computed(
+    () => this.films().find((f) => f.key === this.target()) ?? null,
+  );
+  /** The chosen film's own ticket; null for the default or a film without. */
+  private readonly own = computed(() => {
+    const f = this.chosen();
+    return f ? filmTicket(this.local(), f.title) : null;
+  });
+  /** A film printing the default: nothing to edit until it gets its own. */
+  protected readonly usesDefault = computed(
+    () => !!this.chosen() && !this.own(),
+  );
+  /** The design the controls edit: the film's own, else the default. */
+  protected readonly design = computed(
+    () => this.own()?.design ?? this.local().design,
+  );
+  protected readonly targetOptions = computed(() => [
+    { value: '', label: this.copy.tk().everyFilm },
+    ...this.films().map((f) => ({
+      value: f.key,
+      label: f.title + (f.own ? this.copy.tk().ownMark : ''),
+    })),
+  ]);
+
+  /** A block whose size, alignment and colour are open; one at a time. */
+  protected readonly openBlock = signal<TicketBlock['field'] | null>(null);
+  protected readonly shownCount = computed(
+    () => this.design().blocks.filter((b) => b.visible).length,
+  );
+  protected readonly linesWritten = computed(
+    () =>
+      this.design().lines.filter((l) => (l.fr + l.ar + l.en).trim() !== '')
+        .length,
+  );
+
+  private readonly preview = viewChild<GsTicket>('previewTicket');
+  /** How big the edited ticket prints, measured from the preview. */
+  protected readonly printed = computed(() => this.preview()?.printedSize());
+  /** Taller than a card's paper: its content made it grow. */
+  protected readonly grown = computed(() => {
+    const paper = PAPER[this.design().size].heightMm;
+    const p = this.printed();
+    return paper !== null && !!p && p.heightMm > paper ? paper : null;
+  });
   protected readonly receipt = computed(
     () => PAPER[this.design().size].receipt,
   );
@@ -149,6 +271,44 @@ export class TicketDesigner {
 
   protected readonly blockName = (b: TicketBlock): string =>
     this.copy.tk().fields[b.field];
+
+  /** Opens a film's ticket, or the default one (null): "Show me". */
+  pick(film: string | null): void {
+    this.setTarget(film ? filmKey(film) : '');
+  }
+
+  protected setTarget(key: string | null): void {
+    this.target.set(key ?? '');
+    this.openBlock.set(null);
+  }
+
+  /** The chosen film starts its own design from the default. */
+  protected giveOwn(): void {
+    const f = this.chosen();
+    if (!f) return;
+    this.emit(withFilmDesign(this.local(), f.title, this.local().design));
+  }
+
+  /** The chosen film prints the default again. */
+  protected dropOwn(): void {
+    const f = this.chosen();
+    if (f) this.emit(withFilmDesign(this.local(), f.title, null));
+  }
+
+  protected usePoster(): void {
+    const poster = this.chosen()?.poster;
+    if (poster) this.setImage({ url: poster, alt: { fr: '', ar: '', en: '' } });
+  }
+
+  /** A block's size and alignment, said short on its line. */
+  protected blockSummary(b: TicketBlock): string {
+    const x = this.copy.tk();
+    return `${x.sizeNames[b.size]} · ${x.alignNames[b.align]}`;
+  }
+
+  protected toggleBlock(field: TicketBlock['field']): void {
+    this.openBlock.update((open) => (open === field ? null : field));
+  }
 
   /** A made-up ticket in the preview's language. */
   protected readonly face = computed<TicketFace>(() =>
@@ -258,18 +418,26 @@ export class TicketDesigner {
     this.emit({ ...this.local(), payNote: value });
   }
 
+  /** One test ticket, on a page of the ticket's own size. */
   protected printTest(): void {
+    const size = this.printed();
     document.body.classList.add('printing-ticket');
     const done = () => {
       document.body.classList.remove('printing-ticket');
       window.removeEventListener('afterprint', done);
     };
     window.addEventListener('afterprint', done);
-    window.print();
+    if (size) printTicketPages(size);
+    else window.print();
   }
 
   private setDesign(design: TicketDesign): void {
-    this.emit({ ...this.local(), design });
+    const f = this.chosen();
+    if (!f) {
+      this.emit({ ...this.local(), design });
+    } else if (this.own()) {
+      this.emit(withFilmDesign(this.local(), f.title, design));
+    }
   }
 
   private emit(next: TicketSettings): void {
@@ -295,11 +463,12 @@ export class TicketDesigner {
 
   private sampleFace(lang: Lang, unpaid: boolean): TicketFace {
     const s = TICKET_COPY[lang].sample;
+    const film = this.chosen();
     return {
       lang,
       brand: this.brand(),
       logoUrl: this.logoUrl(),
-      film: s.film,
+      film: film?.title ?? s.film,
       when: new Intl.DateTimeFormat(lang === 'ar' ? 'ar-TN' : lang, {
         weekday: 'long',
         day: 'numeric',
@@ -307,7 +476,7 @@ export class TicketDesigner {
         hour: '2-digit',
         minute: '2-digit',
         timeZone: 'Africa/Tunis',
-      }).format(new Date('2026-12-26T20:00:00Z')),
+      }).format(new Date(film?.startsAt ?? '2026-12-26T20:00:00Z')),
       seatLabel: s.seatLabel,
       seat: s.seat,
       zone: s.zone,

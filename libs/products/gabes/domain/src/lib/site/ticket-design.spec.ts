@@ -1,6 +1,11 @@
 import {
+  BUILT_IN_LOGO,
   contrastRatio,
   DEFAULT_TICKETS,
+  designFor,
+  filmKey,
+  filmTicket,
+  MAX_FILM_TICKETS,
   payLapsed,
   printedColors,
   printedLayout,
@@ -9,8 +14,9 @@ import {
   TICKET_PRESETS,
   ticketPreset,
   ticketProblems,
+  withFilmDesign,
 } from './ticket-design';
-import { contentProblems, readSiteContent } from './site-content';
+import { contentProblems, readSiteContent, siteLogo } from './site-content';
 import { DEFAULT_SITE_CONTENT } from './default-content';
 
 describe('the ticket design', () => {
@@ -119,6 +125,103 @@ describe('the ticket design', () => {
       kind: 'bad-ticket',
       at: 'tickets.design.low-contrast',
     });
+  });
+});
+
+describe('a film with its own ticket (ADR-0046)', () => {
+  const night = ticketPreset('night');
+
+  it('knows a film however its nights type its title', () => {
+    expect(filmKey('  Le Roi  Lion ! ')).toBe('le roi lion');
+    expect(filmKey('L’Été de Kikujirō')).toBe(filmKey('l ete de kikujiro'));
+    // Arabic keeps its letters; the short vowels marks are left out.
+    expect(filmKey('الأَسَد  الملك')).toBe(filmKey('الأسد الملك'));
+    expect(filmKey(' … ')).toBe('');
+  });
+
+  it('prints its own design on its nights, the default on the others', () => {
+    const t = withFilmDesign(DEFAULT_TICKETS, 'Le Roi Lion', night);
+    expect(t.films).toEqual([{ film: 'Le Roi Lion', design: night }]);
+    expect(designFor(t, 'le roi lion')).toEqual(night);
+    expect(designFor(t, 'Coco')).toEqual(DEFAULT_TICKETS.design);
+    expect(filmTicket(t, 'Coco')).toBeNull();
+    // Changed under another spelling: still one film, its first name kept.
+    const again = withFilmDesign(t, 'LE ROI LION', ticketPreset('festive'));
+    expect(again.films).toHaveLength(1);
+    expect(again.films[0]!.film).toBe('Le Roi Lion');
+    expect(designFor(again, 'Le Roi Lion')).toEqual(ticketPreset('festive'));
+    // Dropped: back to the default.
+    expect(withFilmDesign(again, 'le roi lion', null).films).toEqual([]);
+    // A blank title is no film.
+    expect(withFilmDesign(DEFAULT_TICKETS, '  ', night)).toBe(DEFAULT_TICKETS);
+  });
+
+  it('reads saved films whole, once each, at most forty', () => {
+    const many = Array.from({ length: MAX_FILM_TICKETS + 5 }, (_, i) => ({
+      film: `Film ${i}`,
+      design: night,
+    }));
+    const read = readTickets(
+      {
+        design: DEFAULT_TICKETS.design,
+        films: [
+          { film: 'Coco', design: { ...night, size: 'nope' } },
+          { film: 'coco', design: night },
+          { film: '', design: night },
+          { film: 'No design' },
+          'junk',
+          ...many,
+        ],
+      },
+      DEFAULT_TICKETS,
+    );
+    expect(read.films).toHaveLength(MAX_FILM_TICKETS);
+    // A broken field reads as the default design has it.
+    expect(read.films[0]).toEqual({
+      film: 'Coco',
+      design: { ...night, size: DEFAULT_TICKETS.design.size },
+    });
+    // Content saved before films existed has none.
+    expect(
+      readTickets(
+        { design: night, payNote: DEFAULT_TICKETS.payNote },
+        DEFAULT_TICKETS,
+      ).films,
+    ).toEqual([]);
+  });
+
+  it("checks each film's design before the site is published", () => {
+    const bad = {
+      ...DEFAULT_SITE_CONTENT,
+      tickets: {
+        ...DEFAULT_TICKETS,
+        films: [{ film: 'Coco', design: { ...night, ink: night.paper } }],
+      },
+    };
+    expect(contentProblems(bad)).toContainEqual({
+      kind: 'bad-ticket',
+      at: 'tickets.films.0.design.low-contrast',
+    });
+    const saved = JSON.parse(JSON.stringify(bad));
+    expect(
+      readSiteContent(saved, DEFAULT_SITE_CONTENT).tickets.films[0]!.film,
+    ).toBe('Coco');
+  });
+});
+
+describe("the park's logo", () => {
+  it('is on the ready-made tickets, but not on a roll (black only)', () => {
+    for (const id of TICKET_PRESETS) {
+      const logo = ticketPreset(id).blocks.find((b) => b.field === 'logo')!;
+      expect(logo.visible).toBe(id !== 'receipt');
+    }
+  });
+
+  it("is the park's own until the owner uploads theirs", () => {
+    expect(siteLogo({ logoUrl: '' })).toBe(BUILT_IN_LOGO);
+    expect(siteLogo({ logoUrl: 'https://x.test/mine.png' })).toBe(
+      'https://x.test/mine.png',
+    );
   });
 });
 

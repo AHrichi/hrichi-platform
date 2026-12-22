@@ -158,6 +158,24 @@ test.describe('a couple books the open-air cinema', () => {
     await expect(code).toHaveText(/^[A-Z0-9]{8}$/);
     const ticket = (await code.textContent())?.trim() ?? '';
     await expectNoSideScroll(page);
+    // The ticket grows with what it shows: nothing is cut off, and the
+    // code is on one line, even on a phone (it once was cut, 2026-12-22).
+    const cut = await page.locator('gs-ticket .ticket').evaluate((t) => {
+      const edge = t.getBoundingClientRect();
+      return [...t.querySelectorAll<HTMLElement>('.blk')]
+        .filter((b) => {
+          const r = b.getBoundingClientRect();
+          return r.bottom > edge.bottom + 0.5 || r.right > edge.right + 0.5;
+        })
+        .map((b) => b.dataset['field']);
+    });
+    expect(cut).toEqual([]);
+    const lines = await code.evaluate(
+      (el) =>
+        el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect(lines).toBeLessThan(1.5);
 
     await page.getByRole('link', { name: 'Votre billet' }).click();
     await expect(page).toHaveURL(new RegExp(`/fr/billet\\?code=${ticket}`));

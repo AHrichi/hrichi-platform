@@ -2,6 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoParkRemote, DemoSiteAdmin } from '@ah/products/gabes/data-access';
+import {
+  filmTicket,
+  ticketPreset,
+  withFilmDesign,
+} from '@ah/products/gabes/domain/site';
 import { PreferencesStore } from '@ah/shared/state';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { RequestsScreen } from './requests-screen';
@@ -37,6 +42,15 @@ function tab(root: HTMLElement, name: string): HTMLButtonElement {
   ].find((b) => b.textContent?.includes(name));
   if (!found) throw new Error(`No tab "${name}"`);
   return found;
+}
+
+/** Picks a language in the page's "Write in" switch. */
+function writeIn(root: HTMLElement, label: string): void {
+  const found = [
+    ...root.querySelectorAll<HTMLButtonElement>('.write-in [role="radio"]'),
+  ].find((b) => b.textContent?.trim() === label);
+  if (!found) throw new Error(`No "Write in" choice "${label}"`);
+  found.click();
 }
 
 let site: DemoSiteAdmin;
@@ -95,27 +109,99 @@ describe('WebsiteScreen', () => {
     const { harness, root } = await open('website');
     tab(root, 'Texts').click();
     await until(harness);
-    const arabic = root.querySelector<HTMLInputElement>(
-      'ga-loc-field input[lang="ar"]',
-    );
+    // One box per text, in the language written in: at first the app's.
+    expect(root.querySelector('ga-loc-field input[lang="ar"]')).toBeNull();
+    expect(
+      root.querySelectorAll('ga-loc-field input[lang="en"]').length,
+    ).toBeGreaterThan(0);
+
+    // Writing in Arabic instead: the Arabic boxes, the rest as chips.
+    writeIn(root, 'العربية');
+    await until(harness);
+    expect(root.querySelector('ga-loc-field input[lang="en"]')).toBeNull();
     // The banner is first and optional; the big title is the third field.
     const boxes = root.querySelectorAll<HTMLInputElement>(
       'ga-loc-field input[lang="ar"]',
     );
-    expect(arabic).not.toBeNull();
     const title = boxes[2] as HTMLInputElement;
     title.value = '';
     title.dispatchEvent(new Event('input'));
     await until(harness);
     expect(button(root, 'Publish').disabled).toBe(true);
-    expect(root.querySelector('#site-problems')?.textContent).toContain(
-      'A text is missing in one language',
-    );
+    // Each problem says where it is and what to write.
+    const fix = root.querySelector('#site-problems .ah-fix-list__item');
+    expect(fix?.textContent).toContain('Texts · Big title · العربية');
+    expect(fix?.textContent).toContain('Write it in العربية.');
     expect(root.textContent).toContain('missing');
+    expect(
+      root.querySelector('[data-group="top"] .fold-meta')?.textContent,
+    ).toContain('1 to finish');
+    // Remembered on this device.
+    expect(localStorage.getItem('gabes-site-edit-lang')).toBe('ar');
 
     button(root, 'Undo changes').click();
     await until(harness);
     expect(button(root, 'Publish').disabled).toBe(false);
+  });
+
+  it('takes the owner to the box a problem is in, glowing, with what to add', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Texts').click();
+    await until(harness);
+    writeIn(root, 'العربية');
+    await until(harness);
+    const title = root.querySelectorAll<HTMLInputElement>(
+      'ga-loc-field input[lang="ar"]',
+    )[2]!;
+    title.value = '';
+    title.dispatchEvent(new Event('input'));
+    // Back to English and to another tab: the Arabic box is out of sight.
+    writeIn(root, 'English');
+    tab(root, 'Contact').click();
+    await until(harness);
+    expect(root.querySelector('ga-loc-field input[lang="ar"]')).toBeNull();
+
+    const first = root.querySelector<HTMLButtonElement>('.fix-first')!;
+    expect(first.textContent).toContain('What to fix (1)');
+    first.click();
+    await until(harness, () => root.querySelector('.ah-fix-on') !== null, 80);
+    const field = root.querySelector<HTMLElement>('.ah-fix-on')!;
+    expect(field.tagName).toBe('GA-LOC-FIELD');
+    expect(tab(root, 'Texts').getAttribute('aria-selected')).toBe('true');
+    // The Arabic box opened by itself, and has the cursor.
+    const box = field.querySelector<HTMLInputElement>('input[lang="ar"]')!;
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(field.querySelector('.ah-fix-note')?.textContent).toBe(
+      'Write it in العربية.',
+    );
+
+    // Writing it: the glow goes, and so does the problem.
+    box.value = 'عنوان';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await until(harness);
+    expect(root.querySelector('.ah-fix-on')).toBeNull();
+    expect(root.querySelector('#site-problems')).toBeNull();
+  });
+
+  it('opens a language left out with a tap on its chip', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Texts').click();
+    await until(harness);
+    const field = root.querySelector('[data-group="top"] ga-loc-field');
+    const chips = [
+      ...(field?.querySelectorAll<HTMLButtonElement>('.chip') ?? []),
+    ];
+    expect(chips.map((c) => c.getAttribute('lang'))).toEqual(['ar', 'fr']);
+    chips[1].click();
+    await until(harness);
+    expect(field?.querySelector('input[lang="fr"]')).not.toBeNull();
+    expect(field?.querySelectorAll('.chip').length).toBe(1);
+
+    // "All three" shows every box again.
+    writeIn(root, 'All three');
+    await until(harness);
+    expect(root.querySelector('ga-loc-field .chip')).toBeNull();
   });
 
   it('adds an activity under a clean address', async () => {
@@ -512,6 +598,89 @@ describe('chair tickets', () => {
   });
 });
 
+describe('a film with its own ticket (ADR-0046)', () => {
+  afterEach(() => localStorage.clear());
+
+  it('is given its own ticket from its night, and the default stays', async () => {
+    const { harness, root } = await open('website');
+    tab(root, 'Cinema').click();
+    await until(harness, () => root.querySelector('.night-ticket') !== null);
+    const [first] = await site.screenings();
+    const panel = root.querySelector<HTMLElement>('.night-ticket')!;
+    expect(panel.textContent).toContain('Prints the default ticket');
+    button(panel, 'Design its ticket').click();
+    await until(harness, () => !!root.querySelector('.target'));
+    expect(root.querySelector('.target')?.textContent).toContain(
+      `“${first!.title}” prints the default ticket.`,
+    );
+    // Nothing to change until the film has its own: the controls wait.
+    expect(root.querySelector('.preset')).toBeNull();
+
+    button(root, 'Give this film its own ticket').click();
+    await until(harness, () => !!root.querySelector('.preset'));
+    root
+      .querySelector<HTMLButtonElement>('.preset[data-preset="night"]')!
+      .click();
+    await until(harness);
+    expect(
+      root
+        .querySelector<HTMLElement>('.the-ticket .ticket')!
+        .style.getPropertyValue('--paper'),
+    ).toBe('#141a33');
+    // The preview is the film's: its title, not the sample's.
+    expect(
+      root.querySelector('.the-ticket [data-field="film"]')?.textContent,
+    ).toContain(first!.title);
+    button(root, 'Save draft').click();
+    await until(
+      harness,
+      () => root.textContent?.includes('Draft saved') ?? false,
+    );
+    const saved = (await site.edition()).draft.tickets;
+    expect(filmTicket(saved, first!.title)?.design.paper).toBe('#141a33');
+    expect(saved.design.paper).not.toBe('#141a33');
+
+    // Back to the default: the film's own ticket goes.
+    button(root, 'Back to the default ticket').click();
+    await until(harness);
+    button(root, 'Save draft').click();
+    await until(harness);
+    expect((await site.edition()).draft.tickets.films).toEqual([]);
+  });
+
+  it('prints its chair tickets with its own design', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const { harness, root } = await open('requests');
+    tab(root, 'Cinema tickets').click();
+    await until(harness);
+    const opener = button(root, 'Print chair tickets');
+    // The heading is "<film> · <when>": the film is what comes first.
+    const heading = opener.closest('section')?.querySelector('h2')?.textContent;
+    const title = (await site.screenings()).find((n) =>
+      heading?.trim().startsWith(`${n.title} ·`),
+    )!.title;
+    const e = await site.edition();
+    await site.saveDraft({
+      ...e.draft,
+      tickets: withFilmDesign(e.draft.tickets, title, ticketPreset('night')),
+    });
+    opener.click();
+    await until(harness, () => root.querySelector('.seat') !== null);
+    root.querySelector<HTMLButtonElement>('[aria-label="Row A"]')!.click();
+    await until(harness);
+    button(root, 'Print 10 tickets').click();
+    await until(harness, () => root.querySelector('.sheet .ticket') !== null);
+    const ticket = root.querySelector<HTMLElement>('.sheet .ticket')!;
+    expect(ticket.dataset['font']).toBe('display');
+    // One ticket a page, each page the ticket's size.
+    expect(root.querySelector('[data-test="page-size"]')?.textContent).toMatch(
+      /Each page: \d+ × \d+ mm/,
+    );
+    expect(print).toHaveBeenCalled();
+    print.mockRestore();
+  });
+});
+
 describe('trailers', () => {
   afterEach(() => localStorage.clear());
 
@@ -623,8 +792,11 @@ describe('the ticket designer', () => {
     expect(root.querySelector('.problems')?.textContent).toContain(
       'the gate needs one',
     );
-    // The page will not publish it.
-    expect(root.textContent).toContain('The ticket design has a problem');
+    // The page will not publish it, and says where to fix it.
+    expect(button(root, 'Publish').disabled).toBe(true);
+    expect(
+      root.querySelector('#site-problems .ah-fix-list__where')?.textContent,
+    ).toBe('Tickets · Every film (the default ticket) · What the ticket shows');
   });
 
   it('prints black on white, one column, on a receipt roll', async () => {

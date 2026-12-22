@@ -25,6 +25,52 @@ import type {
   ZoneProblem,
 } from '@ah/products/gabes/domain/site';
 
+/** The fields a "To fix" line may name. */
+export type FixField =
+  | 'brandName'
+  | 'logoUrl'
+  | 'heroImage'
+  | 'title'
+  | 'body'
+  | 'short'
+  | 'keywords'
+  | 'points'
+  | 'name'
+  | 'slug'
+  | 'image'
+  | 'minAge'
+  | 'minHeightCm'
+  | 'durationMin'
+  | 'day'
+  | 'to'
+  | 'at'
+  | 'endsOn'
+  | 'limit'
+  | 'perSignup'
+  | 'priceMillimes'
+  | 'wasMillimes'
+  | 'banner'
+  | 'q'
+  | 'a'
+  | 'phone'
+  | 'whatsapp'
+  | 'email'
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'mapsUrl'
+  | 'lat'
+  | 'description'
+  | 'shareImage'
+  | 'fixed'
+  | 'windows'
+  | 'heroImages'
+  | 'sections';
+
+/** The Texts tab's parts, as the home page runs top to bottom. */
+export type TextGroup =
+  'top' | 'activities' | 'cinema' | 'offers' | 'why' | 'hours' | 'book';
+
 /** The words of the Website and Requests pages (ADR-0041). */
 export interface WebsiteCopy {
   readonly title: string;
@@ -61,6 +107,41 @@ export interface WebsiteCopy {
   readonly saving: string;
   readonly undo: string;
   readonly problemsTitle: string;
+  readonly fix: {
+    readonly hint: string;
+    readonly showMe: string;
+    readonly more: (n: string) => string;
+    readonly less: string;
+    readonly showFirst: (n: string) => string;
+    readonly write: string;
+    readonly writeIn: (lang: string) => string;
+    readonly shorten: string;
+    readonly shortenIn: (lang: string) => string;
+    readonly badImage: string;
+    readonly photo: (n: string) => string;
+    readonly dates: {
+      readonly day: string;
+      readonly to: string;
+      readonly at: string;
+      readonly endsOn: string;
+    };
+    readonly numbers: {
+      readonly limit: string;
+      readonly perSignup: string;
+      readonly priceMillimes: string;
+      readonly wasMillimes: string;
+      readonly minAge: string;
+      readonly minHeightCm: string;
+      readonly durationMin: string;
+    };
+    readonly contact: {
+      readonly phone: string;
+      readonly email: string;
+      readonly link: string;
+      readonly lat: string;
+    };
+    readonly fields: Readonly<Record<FixField, string>>;
+  };
   readonly problems: Readonly<Record<ContentProblemKind, string>>;
   readonly zoneProblems: Readonly<Record<ZoneProblem, string>>;
   readonly langs: {
@@ -69,6 +150,11 @@ export interface WebsiteCopy {
     readonly en: string;
   };
   readonly missing: string;
+  readonly written: string;
+  readonly notWritten: string;
+  readonly writeIn: string;
+  readonly writeInAll: string;
+  readonly writeInHint: string;
   readonly add: string;
   readonly remove: string;
   readonly up: string;
@@ -193,6 +279,8 @@ export interface WebsiteCopy {
     readonly title: string;
     readonly name: string;
     readonly logo: string;
+    readonly ownLogo: string;
+    readonly builtInLogo: string;
     readonly heroImage: string;
     readonly gallery: string;
     readonly galleryLead: string;
@@ -202,6 +290,9 @@ export interface WebsiteCopy {
     readonly lead: string;
     readonly names: Readonly<Record<keyof SiteTexts, string>>;
     readonly bannerHint: string;
+    readonly groups: Readonly<Record<TextGroup, string>>;
+    readonly toFinish: (n: string) => string;
+    readonly allWritten: string;
   };
   readonly activities: {
     readonly title: string;
@@ -298,6 +389,9 @@ export interface WebsiteCopy {
     readonly capacity: (seats: string, people: string) => string;
   };
   readonly nights: {
+    readonly defaultTicket: string;
+    readonly ownTicket: string;
+    readonly designTicket: string;
     readonly title: string;
     readonly lead: string;
     readonly plan: string;
@@ -343,6 +437,9 @@ export interface WebsiteCopy {
     readonly holding: string;
     readonly skipped: (seats: string) => string;
     readonly ready: (n: string) => string;
+    readonly printOn: string;
+    readonly printOnModes: { readonly tickets: string; readonly sheet: string };
+    readonly pageSize: (w: string, h: string) => string;
     readonly printSheet: string;
     readonly reprint: (n: string) => string;
     readonly back: string;
@@ -470,6 +567,81 @@ export const WEBSITE_EN: WebsiteCopy = {
   saving: 'Saving…',
   undo: 'Undo changes',
   problemsTitle: 'To fix before publishing',
+  fix: {
+    hint: 'A tap on a line takes you to the box: it glows and says what to add.',
+    showMe: 'Show me',
+    more: (n) => `Show all ${n}`,
+    less: 'Show fewer',
+    showFirst: (n) => `What to fix (${n})`,
+    write: 'Write it.',
+    writeIn: (l) => `Write it in ${l}.`,
+    shorten: 'Too long: shorten it.',
+    shortenIn: (l) => `Too long in ${l}: shorten it.`,
+    badImage: 'This picture didn’t upload well: choose it again.',
+    photo: (n) => `Photo ${n}`,
+    dates: {
+      day: 'Pick the date.',
+      to: 'Write the start and end times; the end must come after the start.',
+      at: 'Pick the day and the time it counts down to.',
+      endsOn: 'Pick a real last day, or leave it empty.',
+    },
+    numbers: {
+      limit: 'Write how many places: a whole number, at least 1.',
+      perSignup: 'Write how many people one sign-up may bring: at least 1.',
+      priceMillimes: 'Write a price, like 15 or 12.500.',
+      wasMillimes: 'Write the price before, higher than the new one.',
+      minAge: 'Write an age in years, or leave it empty.',
+      minHeightCm: 'Write a height in centimetres, or leave it empty.',
+      durationMin: 'Write a duration in minutes, or leave it empty.',
+    },
+    contact: {
+      phone: 'Write a phone number, like +216 20 000 000.',
+      email: 'Write an e-mail address, like contact@example.com.',
+      link: 'A link must start with https://.',
+      lat: 'Latitude between −90 and 90, longitude between −180 and 180.',
+    },
+    fields: {
+      brandName: 'Park name',
+      logoUrl: 'Logo',
+      heroImage: 'Big photo',
+      title: 'Title',
+      body: 'Text',
+      short: 'Short text',
+      keywords: 'Search words',
+      points: 'What’s included',
+      name: 'Name',
+      slug: 'Address',
+      image: 'Picture',
+      minAge: 'Minimum age',
+      minHeightCm: 'Minimum height',
+      durationMin: 'Duration',
+      day: 'Date',
+      to: 'Times',
+      at: 'Date and time',
+      endsOn: 'Last day',
+      limit: 'Places',
+      perSignup: 'Places per sign-up',
+      priceMillimes: 'Price',
+      wasMillimes: 'Price before',
+      banner: 'Banner',
+      q: 'Question',
+      a: 'Answer',
+      phone: 'Phone',
+      whatsapp: 'WhatsApp',
+      email: 'Email',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      tiktok: 'TikTok',
+      mapsUrl: 'Map link',
+      lat: 'Place on the map',
+      description: 'Description',
+      shareImage: 'Picture when shared',
+      fixed: 'Season',
+      windows: 'Season dates',
+      heroImages: 'Season photo',
+      sections: 'Home page parts',
+    },
+  },
   problems: {
     'missing-text': 'A text is missing in one language',
     'too-long': 'A text is too long',
@@ -495,6 +667,12 @@ export const WEBSITE_EN: WebsiteCopy = {
   },
   langs: { ar: 'العربية', fr: 'Français', en: 'English' },
   missing: 'missing',
+  written: 'written',
+  notWritten: 'not written',
+  writeIn: 'Write in',
+  writeInAll: 'All three',
+  writeInHint:
+    'Each text shows one box, in this language. The others are the chips under its name: ✓ written, ! missing; a tap opens one.',
   add: 'Add',
   remove: 'Remove',
   up: 'Move up',
@@ -675,6 +853,10 @@ export const WEBSITE_EN: WebsiteCopy = {
     title: 'Name and photos',
     name: 'Park name',
     logo: 'Logo',
+    ownLogo:
+      'Your logo, on the site and the tickets. Remove it to go back to the park’s own.',
+    builtInLogo:
+      'The park’s own logo, built into the site and the tickets. Upload another to replace it.',
     heroImage: 'Top photo',
     gallery: 'Photos',
     galleryLead: 'Real photos of the park, as many as you like (at most 40).',
@@ -704,6 +886,17 @@ export const WEBSITE_EN: WebsiteCopy = {
       banner: 'Banner at the very top',
     },
     bannerHint: 'Empty: no banner. For news: “Closed on Friday for the wind”.',
+    groups: {
+      top: 'Top of the page',
+      activities: 'Activities',
+      cinema: 'Movie nights',
+      offers: 'Groups',
+      why: 'Why us and photos',
+      hours: 'Hours and questions',
+      book: 'Finding us and booking',
+    },
+    toFinish: (n) => `${n} to finish`,
+    allWritten: 'All written',
   },
   activities: {
     title: 'Activities',
@@ -817,6 +1010,9 @@ export const WEBSITE_EN: WebsiteCopy = {
     capacity: (seats, people) => `${seats} seats, ${people} people`,
   },
   nights: {
+    defaultTicket: 'Prints the default ticket',
+    ownTicket: 'Prints its own ticket',
+    designTicket: 'Design its ticket',
     title: 'Movie nights on the website',
     lead: 'The nights come from the Movie nights page. The switch puts a night on the website (or takes it off) at once; its poster, story and trailer save with “Save this night” or Publish.',
     plan: 'Plan a movie night',
@@ -868,6 +1064,12 @@ export const WEBSITE_EN: WebsiteCopy = {
     skipped: (seats) => `Already taken, not printed: ${seats}`,
     ready: (n) =>
       `${n} tickets ready, chairs held. Print the sheet, then cut along the dashes.`,
+    printOn: 'Print on',
+    printOnModes: {
+      tickets: 'Ticket-size paper, one a page',
+      sheet: 'A4 sheets, to cut',
+    },
+    pageSize: (w, h) => `Each page: ${w} × ${h} mm, the ticket’s size`,
     printSheet: 'Print the sheet',
     reprint: (n) => `Sheet of the ${n} printed tickets`,
     back: 'Back to the tickets',

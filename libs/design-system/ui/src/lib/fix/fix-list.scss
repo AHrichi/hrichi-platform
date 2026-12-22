@@ -1,0 +1,144 @@
+// What to fix, each line a button to it (ADR-0047).
+
+:host {
+  display: block;
+}
+
+.ah-fix-list__panel {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-inline-start: 4px solid var(--color-warning-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.ah-fix-list__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-300);
+}
+
+.ah-fix-list__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.6em;
+  block-size: 1.6em;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-subtle);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+}
+
+.ah-fix-list__hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.ah-fix-list__items {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ah-fix-list__item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-easing-standard),
+    transform var(--motion-duration-fast) var(--motion-easing-standard);
+
+  &:hover {
+    border-color: var(--color-warning-default);
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ah-fix-list__text {
+  display: grid;
+  gap: 0.1rem;
+  min-inline-size: 0;
+}
+
+.ah-fix-list__where {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.ah-fix-list__what {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.ah-fix-list__go {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-accent-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+// Points the way the page reads: right, or left in Arabic.
+.ah-fix-list__arrow {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-block-start: 2px solid currentcolor;
+  border-inline-end: 2px solid currentcolor;
+  transform: rotate(45deg);
+
+  :host-context([dir='rtl']) & {
+    transform: rotate(-45deg);
+  }
+}
+
+.ah-fix-list__more {
+  margin-block-start: var(--space-2);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-default);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 30rem) {
+  .ah-fix-list__item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .ah-fix-list__go {
+    justify-content: flex-end;
+  }
+}

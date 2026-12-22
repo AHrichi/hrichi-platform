@@ -191,9 +191,24 @@
   break-inside: avoid;
 }
 
+.print-on {
+  display: grid;
+  gap: var(--space-1);
+}
+
 @media print {
   .no-print {
     display: none;
+  }
+
+  // Ticket-size paper: one ticket a page, nothing around it.
+  :host-context(body.gs-ticket-pages) .sheet {
+    display: block;
+    padding: 0;
+  }
+
+  :host-context(body.gs-ticket-pages) .sheet-ticket + .sheet-ticket {
+    break-before: page;
   }
 
   .sheet {

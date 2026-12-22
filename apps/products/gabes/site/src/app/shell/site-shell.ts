@@ -27,6 +27,7 @@ import {
   shownSections,
   shownOffers,
   openDayState,
+  siteLogo,
   tunisInstant,
 } from '@ah/products/gabes/domain/site';
 import { filter } from 'rxjs';
@@ -34,7 +35,6 @@ import { SiteStore } from '../data/site-store';
 import { LANG_NAMES, LANG_SHORT, UI } from '../i18n/ui-copy';
 import { Icon } from '../ui/icon';
 import { Motif } from '../ui/motif';
-import { ParkMark } from '../ui/park-mark';
 import { SeasonParticles } from '../ui/season-particles';
 import { Countdown } from '../ui/countdown';
 
@@ -68,7 +68,6 @@ export function swapLang(url: string, to: Lang): string {
     RouterLinkActive,
     Icon,
     Motif,
-    ParkMark,
     SeasonParticles,
     Countdown,
   ],
@@ -86,6 +85,8 @@ export class SiteShell {
 
   protected readonly ui = computed(() => UI[this.lang()]);
   protected readonly c = this.store.content;
+  /** The owner's logo, else the park's own (built into the site). */
+  protected readonly logo = computed(() => siteLogo(this.c()));
   protected readonly menuOpen = signal(false);
   protected readonly url = signal(this.router.url);
   protected readonly langs = SITE_LANGS;
