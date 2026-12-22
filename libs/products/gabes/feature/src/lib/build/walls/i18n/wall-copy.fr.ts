@@ -28,7 +28,7 @@ export const WALL_FR: WallCopy = {
   source: 'source',
   place: 'La poser sur un mur',
 
-  back: '← Murs d’escalade',
+  back: 'Murs d’escalade',
   notFound: 'Ce mur n’existe pas, ou a été supprimé.',
   readOnly: 'Seul le propriétaire peut modifier le mur.',
   name: 'Nom',

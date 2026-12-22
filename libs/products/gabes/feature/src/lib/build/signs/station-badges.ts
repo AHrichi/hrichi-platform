@@ -7,7 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AhButton, AhSegmentedControl, AhSelect, AhSwitch } from '@ah/ui';
+import {
+  AhButton,
+  AhFoldSection,
+  AhSegmentedControl,
+  AhSelect,
+  AhSwitch,
+} from '@ah/ui';
 import type { CourseElement, Lang } from '@ah/products/gabes/domain';
 import {
   BADGE_MAX_MM,
@@ -63,7 +69,14 @@ const byCode = (a: CourseElement, b: CourseElement) =>
  */
 @Component({
   selector: 'ga-station-badges',
-  imports: [AhButton, AhSegmentedControl, AhSelect, AhSwitch, RouterLink],
+  imports: [
+    AhButton,
+    AhFoldSection,
+    AhSegmentedControl,
+    AhSelect,
+    AhSwitch,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './station-badges.html',
   styleUrls: ['../build.scss', './station-badges.scss'],

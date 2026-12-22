@@ -302,6 +302,9 @@ h2.small {
 .windows {
   display: grid;
   gap: var(--space-2);
+  // The rows fold by the room they have, not the screen's: on a tablet the
+  // menu beside them leaves a phone's width.
+  container-type: inline-size;
 }
 
 .window {
@@ -335,8 +338,8 @@ h2.small {
   min-inline-size: 0;
 }
 
-/* On a phone: the season and its × on one row, the two dates below. */
-@media (max-width: 40rem) {
+/* With a phone's room: the season and its × on one row, the dates below. */
+@container (max-width: 36rem) {
   .window {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
     grid-template-areas:

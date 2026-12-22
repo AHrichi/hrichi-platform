@@ -48,7 +48,7 @@ export const WALL_EN = {
   place: 'Use it on a wall',
 
   // ------------------------------------------------------------ editor --
-  back: '← Climbing walls',
+  back: 'Climbing walls',
   notFound: 'This wall doesn’t exist, or was deleted.',
   readOnly: 'Only the owner can change the wall.',
   name: 'Name',

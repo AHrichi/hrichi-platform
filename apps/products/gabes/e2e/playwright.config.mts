@@ -11,7 +11,8 @@ export const OPS = 'http://localhost:4342';
 /**
  * Gabès Adventure end to end: the public website and the team app, each as
  * its demo build (no server, data kept in the browser), under its real
- * headers. Every scenario runs on a phone and on a desktop.
+ * headers. Every scenario runs on a phone and on a desktop; the page-by-page
+ * checks on a tablet too.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),
@@ -23,6 +24,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'fr-FR',
     timezoneId: 'Africa/Tunis',
+    // No service worker: on localhost Angular's holds every request until
+    // it has cached the whole app (every chunk and picture), and each test
+    // is a new browser that installs it again, so a tap's lazy page could
+    // wait past the test's timeout. No test here is about working offline.
+    serviceWorkers: 'block',
   },
   webServer: [
     {
@@ -43,5 +49,17 @@ export default defineConfig({
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    {
+      // A tablet held upright: only the page-by-page checks.
+      name: 'tablet',
+      testMatch: /pages\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 768, height: 1024 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
 });

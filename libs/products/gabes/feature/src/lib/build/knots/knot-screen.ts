@@ -42,7 +42,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
     @let k = t.knots;
     @let s = t.safety;
     <p>
-      <a routerLink="/guides/knots">← {{ t.nav.knots }}</a>
+      <a class="ah-back-link" routerLink="/guides/knots">{{ t.nav.knots }}</a>
     </p>
     @if (knot(); as x) {
       <div class="head">

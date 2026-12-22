@@ -30,7 +30,7 @@ import { VideoCard } from '../shared/video-card';
     @let t = i18n.t();
     @let s = t.safety;
     <p>
-      <a routerLink="/guides/safety">← {{ t.nav.safety }}</a>
+      <a class="ah-back-link" routerLink="/guides/safety">{{ t.nav.safety }}</a>
     </p>
     @if (guide(); as g) {
       <div class="head">

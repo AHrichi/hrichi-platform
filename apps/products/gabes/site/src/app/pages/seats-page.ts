@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import {
   absolute,
   type CinemaZone,
+  contrastRatio,
   findSeat,
   formatDinars,
   type Lang,
@@ -116,6 +117,16 @@ export class SeatsPage {
   protected readonly t = (l: Localized | null | undefined) =>
     text(l, this.lang());
   protected readonly cinemaPath = computed(() => pathOf(this.lang(), 'cinema'));
+  /**
+   * The seat numbers' colour on a zone's colour (the owner picks it): dark
+   * or white, whichever reads better (WCAG 1.4.3).
+   */
+  protected seatInk(zone: string): string {
+    const dark = '#120a22';
+    return contrastRatio(zone, dark) >= contrastRatio(zone, '#ffffff')
+      ? dark
+      : '#ffffff';
+  }
   protected readonly max = MAX_SEATS_PER_BOOKING;
 
   protected readonly screening = computed(

@@ -49,7 +49,9 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = {
           type="button"
           class="poster"
           [attr.data-topic]="v.topic"
-          [attr.aria-label]="h.play + ': ' + v.title"
+          [attr.aria-label]="
+            h.play + ': ' + v.title + ' · ' + langNames[v.lang]
+          "
           (click)="play()"
         >
           <span class="disc" aria-hidden="true">▶</span>
@@ -63,7 +65,7 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = {
           <span class="small problem" role="status">{{ h.offline }}</span>
         }
         <a
-          class="small"
+          class="small ah-text-link"
           [href]="watch()"
           target="_blank"
           rel="noopener noreferrer"
