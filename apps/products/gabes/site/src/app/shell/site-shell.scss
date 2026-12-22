@@ -56,10 +56,23 @@ main {
   position: sticky;
   inset-block-start: 0;
   z-index: 40;
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+}
+
+/*
+ * The frosted glass sits on a layer behind the bar, not on the header:
+ * a backdrop-filter on the header would make it the box the phone menu's
+ * "position: fixed" is measured from, and the menu would shrink to the
+ * header's height (one link, then the page showing through).
+ */
+.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: color-mix(in oklab, var(--sand) 82%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  border-block-end: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
 }
 
 .bar {
