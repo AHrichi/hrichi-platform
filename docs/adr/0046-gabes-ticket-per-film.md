@@ -54,3 +54,27 @@ The owner's logo (given 2026-12-22) is in the repo: `libs/products/gabes/site-ui
 - A film renamed between nights is a new film for its ticket: the designer lists it again, and the old name keeps its design until removed.
 - Printing at the ticket's size relies on the browser offering that paper size. Office printers may still scale it onto A4, which is why the chair sheet keeps A4 sheets to cut.
 - The design document grows by one design per film (a few hundred bytes each); 40 films is far below the content document's size.
+
+## Addendum (2026-12-22): a ticket that reads like one, and its printed page
+
+The owner printed a visitor's ticket from the website (`/en/billet`) and asked for it to look more professional. The PDF showed the logo in a white box, the night's time pushed to its own line, two clocks ("20:30" and "Pay by 07:33 PM"), "Pay by" said twice next to "Pay at the gate", details with no labels, and the screen's "keep this page" line on paper.
+
+**On every ticket** (`gs-ticket`: the website, the park's chair tickets, the designer's preview):
+
+- A small label over each detail: Showing, Area, Admits, Price, Name, Payment (`ticketFieldLabel`, `DETAIL_LABELS`, in the three languages). The film is the title and has none.
+- A run of two or more short details (`DETAIL_FIELDS`: zone, people, price, name, pay) is set two by two under a rule. The logo directly followed by the park's name sit side by side.
+- One clock: `ticketWhen(startsAt, lang)` gives every ticket's night ("Wednesday 30 December · 20:30", 24-hour, Tunis time), and `payByLabel` is 24-hour too. The time after the last " · " never leaves its day.
+- `data-paper` (`darkPaper(paper)`): on dark paper the logo sits on a white plate, and on light paper it is blended in (`mix-blend-mode: multiply`), so an uploaded JPG's white background disappears.
+- The type is a little smaller (about 36 characters across an A6).
+- The lettering is shipped, not hoped for: both apps and the Storybook bundle Bebas Neue (`display`) and Nunito (`rounded`), both SIL Open Font License, fetched only when a ticket uses them. The owner's print came from Chrome on Android, which has neither and printed plain text. `sans` now names the bundled `Inter Variable`.
+
+**The website's printed page** (`TicketCard`, print only):
+
+- On top, the park's logo, name and "Movie ticket", with its address and the phone, WhatsApp or email set in the Contact tab.
+- The ticket at its paper's width (148 mm for an A6) in a dashed frame to cut along.
+- "Good to know": when and how to pay (only while unpaid; the screen's pay box is not printed), what the QR code does, and who to ask (only when the park has a phone, WhatsApp or email).
+- At the foot, the ticket's address.
+- The "keep this page" hint and the buttons are not printed. `@page { margin: 12mm }`.
+- A ticket with a time to pay and no price shows no "pay at the entrance" price; a night without a time to pay still says it.
+
+e2e: "prints the ticket as a page of its own" (`emulateMedia('print')`: the page's parts, the hidden screen parts, a 148 mm ticket with nothing cut). The team app's test checks the chair tickets' labels and 24-hour time.

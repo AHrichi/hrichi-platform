@@ -91,10 +91,14 @@
 }
 
 .ticket[data-font='sans'] {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 .ticket[data-font='rounded'] {
-  font-family: 'Nunito', 'Varela Round', 'Segoe UI', system-ui, sans-serif;
+  // Both apps ship Nunito and Bebas Neue (fetched only when a ticket uses
+  // them): a phone has neither, and printed plain text (2026-12-22).
+  font-family:
+    'Nunito Variable', 'Nunito', 'Varela Round', 'Segoe UI', system-ui,
+    sans-serif;
 }
 .ticket[data-font='serif'] {
   font-family: 'Georgia', 'Amiri', 'Times New Roman', serif;
