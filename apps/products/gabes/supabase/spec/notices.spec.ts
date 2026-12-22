@@ -1,4 +1,6 @@
 import { createDecipheriv, createECDH, hkdfSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { type ClaimedNotice, deliver } from '../functions/notices/deliver';
 import {
   momentText,
@@ -331,6 +333,24 @@ describe('what only the function may do', () => {
       );
     }));
 
+  // Supabase's API roles run with `safeupdate`, which PGlite doesn't have:
+  // an update or delete with no WHERE fails there with 21000, and only there.
+  it('updates and deletes nothing without a where', () => {
+    const sql = readFileSync(
+      join(
+        import.meta.dirname,
+        '../migrations/20261227120000_push_notices.sql',
+      ),
+      'utf8',
+    ).replace(/--.*$/gm, '');
+    const writes = sql
+      .split(/;|\bas mine\b/)
+      .map((s) => /\b(?:update \w+\.\w+|delete from)\b[\s\S]*/i.exec(s)?.[0])
+      .filter((w) => w !== undefined);
+    expect(writes.length).toBeGreaterThan(4);
+    for (const w of writes) expect(w, w).toMatch(/\bwhere\b/i);
+  });
+
   it('gives two first callers the same keys', () =>
     park.scenario(async (s) => {
       await s.asService();
@@ -361,7 +381,9 @@ describe('the message', () => {
     expect(noticeText('requests', facts, 'en').body).toBe(
       'School or camp · 24 people · Sat 26 December, morning',
     );
-    expect(noticeText('requests', facts, 'ar').body).toContain('24 شخصًا');
+    expect(noticeText('requests', facts, 'ar').body).toMatch(
+      /24 شخصًا · .*ديسمبر، صباحًا$/,
+    );
     // "Any time" isn't worth a word on a locked screen.
     expect(noticeText('requests', { ...facts, slot: 'any' }, 'en').body).toBe(
       'School or camp · 24 people · Sat 26 December',

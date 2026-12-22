@@ -315,6 +315,7 @@ as $$
     url = push_keys.url,
     public_key = coalesce(s.public_key, push_keys.public_key),
     private_key = coalesce(s.private_key, push_keys.private_key)
+  where s.id -- the one row; Supabase refuses an update without a where
   returning jsonb_build_object(
     'publicKey', s.public_key, 'privateKey', s.private_key);
 $$;

@@ -84,7 +84,9 @@ export class NotificationsScreen {
   }
 
   protected topicNames(device: NoticeDevice): string {
-    return device.topics.map((x) => this.t().topics[x].name).join(', ');
+    return device.topics
+      .map((x) => this.t().topics[x].name)
+      .join(this.words.lang() === 'ar' ? '، ' : ', ');
   }
 
   protected day(iso: string): string {

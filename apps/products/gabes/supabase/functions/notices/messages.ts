@@ -22,6 +22,8 @@ const LOCALE: Readonly<Record<Lang, string>> = {
   en: 'en-GB',
 };
 
+const COMMA: Readonly<Record<Lang, string>> = { ar: '،', fr: ',', en: ',' };
+
 /** "Sat 26 December", from `2026-12-26`; '' when it isn't a day. */
 export function dayText(lang: Lang, day: unknown): string {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
@@ -49,7 +51,7 @@ export function momentText(lang: Lang, iso: unknown): string {
     hourCycle: 'h23',
     timeZone: TIME_ZONE,
   }).format(at);
-  return `${day}, ${time}`;
+  return `${day}${COMMA[lang]} ${time}`;
 }
 
 const KINDS: Readonly<Record<Lang, Readonly<Record<string, string>>>> = {
@@ -158,7 +160,7 @@ export function noticeText(
         body: line(
           KINDS[lang][str(facts['kind'])] ?? KINDS[lang]['other'],
           count,
-          slot && day ? `${day}, ${slot}` : day,
+          slot && day ? `${day}${COMMA[lang]} ${slot}` : day,
         ),
         url: '/requests?view=requests',
       };

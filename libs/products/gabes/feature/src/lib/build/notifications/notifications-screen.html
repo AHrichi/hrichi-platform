@@ -89,7 +89,9 @@
       @for (d of n.others(); track d.id) {
         <li>
           <div>
-            <p class="name" dir="auto">{{ d.label }}</p>
+            <p class="name">
+              <bdi>{{ d.label }}</bdi>
+            </p>
             <p class="muted-line">
               {{ topicNames(d) }} · {{ c.since(day(d.createdAt)) }}
             </p>
