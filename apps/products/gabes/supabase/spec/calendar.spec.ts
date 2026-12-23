@@ -413,6 +413,16 @@ describe('moving to another day', () => {
         '22:00',
       ]);
       expect((await events()).get('Concert')?.until).toBe('23:59');
+      await s.rows(move, [
+        'event',
+        before.get('Concert')?.id,
+        day(21),
+        '23:59',
+      ]);
+      expect((await events()).get('Concert')).toMatchObject({
+        at: '23:59',
+        until: null,
+      });
     }));
 
   it('refuses the past, what has begun, what is off, and no right', () =>

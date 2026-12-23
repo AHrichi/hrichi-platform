@@ -104,7 +104,7 @@
 }
 <div class="says" role="status">
   @if (message(); as said) {
-    <div class="message-bar">
+    <div class="message-bar" [class.is-failed]="said.failed">
       <p>{{ said.text }}</p>
       @if (said.undo) {
         <button

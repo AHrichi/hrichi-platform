@@ -483,6 +483,11 @@ describe('moving', () => {
     expect(dialog(root).open).toBe(false);
     const says = root.querySelector('.says') as HTMLElement;
     expect(says.textContent).toContain('“Concert” is now on');
+    // No signal: it says so, and the button stays.
+    fixed.saveEvent.mockRejectedValueOnce(new RemoteError('offline', 'x'));
+    button(says, 'Undo').click();
+    await settle();
+    expect(says.textContent).toContain('No connection: nothing was changed.');
     fixed.saveEvent.mockImplementationOnce(async () => {
       fixed.items = [event()];
     });

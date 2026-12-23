@@ -359,7 +359,8 @@ begin
     if event.starts_on < today then
       raise exception 'has-begun' using errcode = 'P0001';
     end if;
-    -- A later hour takes the end with it, within the day.
+    -- A later hour takes the end with it, within the day; at the day's
+    -- last minute there is no end left to have.
     length := event.ends_at - event.starts_at;
     update public.park_event e set
       starts_on = to_day,
@@ -372,7 +373,7 @@ begin
         when event.ends_on > event.starts_on then event.ends_at
         when (to_time - '00:00'::time) + length < interval '24 hours'
           then to_time + length
-        else '23:59'::time end
+        when to_time < '23:59'::time then '23:59'::time end
     where e.id = item;
   else
     raise exception 'bad-type' using errcode = '22023';

@@ -35,6 +35,7 @@ import {
   type AhMonthItem,
   type AhMonthMove,
   AhSegmentedControl,
+  injectReducedMotion,
   isRtl,
   monthDays,
   shiftMonth,
@@ -68,6 +69,8 @@ type Sheet =
 interface Message {
   readonly text: string;
   readonly undo: (() => Promise<unknown>) | null;
+  /** It didn't work: said as a warning, not as done. */
+  readonly failed?: boolean;
 }
 
 /** How far ahead "to look at" looks, in months from this one. */
@@ -125,6 +128,7 @@ export class CalendarScreen {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly arrived = inject(TeamNotifications).arrived;
+  private readonly still = injectReducedMotion();
   protected readonly keyOf = keyOf;
 
   protected readonly view = signal<View>(savedView());
@@ -521,9 +525,10 @@ export class CalendarScreen {
   private revealDay(): void {
     afterNextRender(
       () =>
-        this.host.nativeElement
-          .querySelector('.beside')
-          ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }),
+        this.host.nativeElement.querySelector('.beside')?.scrollIntoView?.({
+          block: 'nearest',
+          behavior: this.still() ? 'auto' : 'smooth',
+        }),
       { injector: this.injector },
     );
   }
@@ -630,7 +635,15 @@ export class CalendarScreen {
     const { undo } = message;
     if (!undo) return;
     const done = await this.store.run(undo);
-    if (!done) return;
+    if (!done) {
+      const why = this.store.problem() ?? 'failed';
+      this.message.set({
+        text: this.i18n.problem(why),
+        undo: why === 'offline' || why === 'failed' ? undo : null,
+        failed: true,
+      });
+      return;
+    }
     await this.store.refresh(this.day());
     this.keepAddress();
     this.message.set({ text: this.i18n.t().undone, undo: null });

@@ -169,6 +169,11 @@
   background: var(--color-success-subtle);
 }
 
+.message-bar.is-failed {
+  border-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
 // -------------------------------------------------------------- the views --
 
 .calendar {
