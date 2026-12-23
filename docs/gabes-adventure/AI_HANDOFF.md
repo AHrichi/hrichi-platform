@@ -1,8 +1,17 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-22)
+## 0. Where things stand (2026-12-23)
 
-**Branch `feat/gabes-camping`** (PR #132, 2026-12-22, ADR-0050; on top of `feat/gabes-push-and-icon`): camping as an activity, the camping site's settings, and what it takes to organise a camp. **Before it deploys:** migrations `20261228120000_camp_permission.sql` and `20261228120100_camps.sql` must be on hosted (the team app selects `reservation_request.nights` and `camp_id`), at the owner's OK.
+**Branch `feat/gabes-calendar`** (2026-12-23, ADR-0051, feature 37): the owner asked for "a calendar to manage everything like movies reservation camping and other events", the experience first and the interface right in every edge case. **Before it deploys:** migration `20261229120000_calendar.sql` must be on hosted, at the owner's OK (the Requests page selects `reservation_request.agreed_time` and `source`; without them it fails to load).
+
+- **Domain `calendar.ts`:** `CalendarItem` (film, camp, visit, event, openday), `readParkCalendar`, `itemsOn`, `flagsOf` / `toLookAt`, `canMove`, `parkEvents` (weekly copies), `teamBookingInput`. `ReservationRequest` has `phone: string | null`, `agreedTime`, `source`; `dayAndTime` words a day with its hour.
+- **Database:** see `supabase/README.md`, "The calendar". `request_status` also returns `time` (the visitor's check page says it).
+- **Data access `calendar/calendar-remote.ts`:** `SupabaseCalendar`, and `DemoCalendar`, which reads the demo's own films, camps, requests and open day.
+- **Team app `build/calendar/`:** `CalendarStore` (months in memory, `need`, `refresh`, `run`, `opened` when a page shows it), `CalendarScreen` (views, address, sheet), `CalendarDay`, `CalendarItemLine`, `CalendarSheet`, `CalendarMove`, `CalendarBooking`, `CalendarEvent`, `CalendarAdd`, `ComingUp` (on Today), `CalendarBack` / `CalendarReturn` (`?back=<day>` on Movie nights and Camping). Opening a sheet is one step in the history (`state.sheet`); closing goes back, so the phone's Back works. The frame gives `/calendar` 90rem (`is-wide`).
+- **Design system:** `ah-month-grid`, `ah-filter-chips`, the `special` tone, `data-autofocus` in `ah-modal`. Prettier adds a trailing comma to arrow functions in template events: use methods.
+- **Tests:** ui `month-grid.spec.ts` (16) and `filter-chips.spec.ts`, domain `calendar.spec.ts`, PGlite `calendar.spec.ts` (12), feature `calendar.spec.ts` (26), e2e `calendar.spec.ts` and the page checks.
+
+**Branch `feat/gabes-camping`** (PR #132, merged 2026-12-22, squash `14738406`, ADR-0050): camping as an activity, the camping site's settings, and what it takes to organise a camp. Live, with migrations `20261228120000_camp_permission.sql` and `20261228120100_camps.sql` on hosted. On 2026-12-23 the published site still had no camping: the owner has to publish it.
 
 - **After it is live, the owner:** Website → Activities → "+ Camping", then Publish (the published site was saved before camping's texts existed); Camping → The camping site: capacity, tents, prices, then "Show camping on the website".
 - **Domain:** `site/camping.ts` (settings, public camps, booking, `campTotal`; both apps), `camps.ts` (tents `placeEveryone` / `tentProblems`, supplies, roll call, `nightsWeather`, `campTodos`), `camp-plan.ts` (the ready-made plan in three languages).
@@ -11,7 +20,7 @@
 - **Website:** `pages/camping-block.*` on the activity page of kind `camping`, words in `i18n/camping-copy.ts`; the booking form asks for nights when camping is chosen.
 - **Tests:** domain `camps.spec.ts` (25), PGlite `camps.spec.ts` (17), feature `camps.spec.ts` (22), e2e `camping.spec.ts` + the page checks.
 
-**Branch `feat/gabes-push-and-icon`** (PR #131, 2026-12-22, ADR-0049, feature 17 for bookings): the owner asked for the app's icon to match the logo, and for a notification when someone books. **Before it is live:** migration `20261227120000_push_notices.sql` and the Edge Function `notices` go to hosted, both at the owner's OK (`supabase db push --remote`, then `supabase functions deploy notices`; with a local stack running, the CLI talks to that one unless told `--remote`). Without them the Notifications page says it didn't work; nothing else changes.
+**Branch `feat/gabes-push-and-icon`** (PR #131, merged 2026-12-22, squash `4da448c9`, ADR-0049, feature 17 for bookings): the owner asked for the app's icon to match the logo, and for a notification when someone books. Live, with migration `20261227120000_push_notices.sql` and the Edge Function `notices` on hosted. With a local stack running, the Supabase CLI talks to that one unless told `--remote`.
 
 - **Icon:** `node tools/scripts/gabes-icons.mjs` draws every icon of both apps from the logo (cream paper, the logo as large as a round mask allows). File names end in `-v2`: raise `VERSION` with a new drawing, so installed phones notice. An installed iPhone app keeps its old icon until it is removed and added again; Android takes a day or two; desktop Chrome never updates one.
 - **Database:** `push_device` (own rows only, never the keys), `save_push_device`, `private.push_setup` (token, keys, the function's address), `private.push_notice` (what waits). Triggers `tell_team` on `reservation_request`, `cinema_booking` (online), `open_day_signup`; errors are swallowed. `claim_notices` / `finish_notices` / `push_keys` for `service_role` only. A new topic: the two topic checks, `push_topic_right`, a trigger, `messages.ts`, `domain/notifications.ts` and the copy.

@@ -79,6 +79,8 @@ export class CampForm {
 
   /** The camp to change; null plans a new one. */
   readonly camp = input<Camp | null>(null);
+  /** A new camp's first night, when it is already known. */
+  readonly startsOn = input('');
   readonly saved = output<string>();
   readonly closed = output<void>();
 
@@ -104,7 +106,7 @@ export class CampForm {
       : {
           title: '',
           kind: 'open',
-          startsOn: '',
+          startsOn: this.startsOn(),
           nights: 1,
           arrive: s.arrive,
           leave: s.leave,

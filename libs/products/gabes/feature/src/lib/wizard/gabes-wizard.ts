@@ -348,6 +348,18 @@ export const CHAPTERS: readonly WizardChapter[] = [
     needs: ['site.manage', 'bookings.manage', 'screenings.manage'],
     steps: [
       {
+        id: 'build-calendar',
+        needs: ['bookings.manage'],
+        targets: build('calendar'),
+        route: { path: 'calendar' },
+      },
+      {
+        id: 'calendar-month',
+        needs: ['bookings.manage'],
+        targets: ['calendar-month'],
+        route: { path: 'calendar', query: { view: 'month' } },
+      },
+      {
         id: 'build-website',
         needs: ['site.manage'],
         targets: build('website'),

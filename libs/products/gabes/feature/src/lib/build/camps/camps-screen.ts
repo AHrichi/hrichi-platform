@@ -16,9 +16,11 @@ import {
   type CampPhase,
   campTodos,
   fullNights,
+  isDate,
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, AhProgressBar, AhTabs } from '@ah/ui';
 import { ParkSession } from '../../park/park-session';
+import { CalendarBack, CalendarReturn } from '../calendar/calendar-back';
 import { NotificationInvite } from '../notifications/notification-invite';
 import { TeamNotifications } from '../notifications/team-notifications';
 import { SITE_ADMIN } from '../website/site-admin.token';
@@ -40,6 +42,7 @@ type Tab = 'camps' | 'site';
     AhButton,
     AhProgressBar,
     AhTabs,
+    CalendarBack,
     CampForm,
     CampSettingsForm,
     NotificationInvite,
@@ -56,9 +59,13 @@ export class CampsScreen {
   private readonly site = inject(SITE_ADMIN);
   private readonly router = inject(Router);
   private readonly arrived = inject(TeamNotifications).arrived;
+  private readonly route = inject(ActivatedRoute);
+  private readonly toCalendar = inject(CalendarReturn);
 
   protected readonly tab = signal<Tab>('camps');
   protected readonly planning = signal(false);
+  /** The first night the calendar asked for. */
+  protected readonly firstNight = signal('');
   /** Groups that asked on the website for a night, not answered yet. */
   protected readonly asking = signal(0);
   /** False: visitors have no camping page to find; null: not known. */
@@ -108,11 +115,14 @@ export class CampsScreen {
   constructor() {
     void this.store.load();
     void this.look();
-    inject(ActivatedRoute)
-      .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((q) => {
-        this.tab.set(q.get('tab') === 'site' ? 'site' : 'camps');
-      });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
+      this.tab.set(q.get('tab') === 'site' ? 'site' : 'camps');
+      const day = q.get('new');
+      if (day && isDate(day)) {
+        this.firstNight.set(day);
+        this.planning.set(true);
+      }
+    });
     effect(() => {
       if (this.arrived()) untracked(() => void this.store.load());
     });
@@ -126,8 +136,16 @@ export class CampsScreen {
     });
   }
 
+  /** Cancelled: back to the calendar if that is where it came from. */
+  protected leave(): void {
+    this.planning.set(false);
+    this.toCalendar.go(this.route);
+  }
+
   protected planned(id: string): void {
     this.planning.set(false);
+    const camp = this.store.camps().find((c) => c.id === id);
+    if (this.toCalendar.go(this.route, camp?.startsOn)) return;
     void this.router.navigate(['/camps', id]);
   }
 

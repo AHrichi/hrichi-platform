@@ -34,7 +34,9 @@
           >
             <span class="number">{{ number(day) }}</span>
             @if (week.hidden[i]) {
-              <span class="more">{{ moreLabel()(week.hidden[i]) }}</span>
+              <span class="more" dir="auto" aria-hidden="true">{{
+                moreLabel()(week.hidden[i])
+              }}</span>
             }
           </button>
         </div>
@@ -59,12 +61,10 @@
           [style.grid-column]="bar.from + 1 + ' / span ' + bar.span"
           [style.grid-row]="bar.lane + 2"
         >
-          <span class="text">
-            @if (bar.item.time && bar.begins) {
-              <span class="time" dir="ltr">{{ bar.item.time }}</span>
-            }
-            {{ bar.item.label }}
-          </span>
+          @if (bar.item.time && bar.begins) {
+            <span class="time" dir="ltr">{{ bar.item.time }}</span>
+          }
+          <span class="text" dir="auto">{{ bar.item.label }}</span>
         </div>
       }
     </div>

@@ -1,0 +1,262 @@
+// The calendar's page (ADR-0051). Its own width decides, not the screen's:
+// a tablet with the side menu open has a phone's room.
+
+:host {
+  max-inline-size: none;
+  container-type: inline-size;
+}
+
+.top {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.top h1 {
+  margin: 0;
+}
+
+.lead {
+  margin-block: var(--space-1) var(--space-3);
+}
+
+// On a phone the month matters more than what the page is for.
+@container (max-width: 40rem) {
+  .lead {
+    display: none;
+  }
+
+  .top {
+    margin-block-end: var(--space-3);
+  }
+}
+
+// ------------------------------------------------------- what needs someone --
+
+.looks {
+  margin-block-end: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-inline-start: 4px solid var(--color-warning-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.looks summary {
+  min-block-size: 2.75rem;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.looks summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.looks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-2);
+  max-block-size: 24rem;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+// ------------------------------------------------------------ the controls --
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.turn {
+  display: flex;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.period {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-400);
+  text-align: center;
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-default);
+  cursor: pointer;
+}
+
+.arrow:hover {
+  background: var(--color-bg-raised);
+}
+
+.arrow:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+// The arrow points to the start; the other way for "next", and all of it
+// the other way round in Arabic.
+.turn .is-next ga-icon {
+  transform: scaleX(-1);
+}
+
+:host-context([dir='rtl']) .turn ga-icon {
+  transform: scaleX(-1);
+}
+
+:host-context([dir='rtl']) .turn .is-next ga-icon {
+  transform: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: center;
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.filters ah-filter-chips {
+  max-inline-size: 100%;
+}
+
+.filters .check {
+  min-block-size: 2.75rem;
+  font-size: var(--font-size-200);
+}
+
+// ----------------------------------------------------------- what it says --
+
+.trouble,
+.message-bar {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-block-end: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-warning-default);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-subtle);
+}
+
+.trouble p,
+.message-bar p {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.message-bar {
+  border-color: var(--color-success-default);
+  background: var(--color-success-subtle);
+}
+
+// -------------------------------------------------------------- the views --
+
+.calendar {
+  transition: opacity var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+// Not read yet: the days are there, and fade until what is on them is.
+.is-waiting .grid-wrap {
+  opacity: 0.6;
+}
+
+.month {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.beside {
+  scroll-margin-block: var(--space-4) calc(4rem + var(--space-4));
+}
+
+// Up and down stays the page's; sideways turns the month.
+.grid-wrap,
+.week {
+  touch-action: pan-y;
+}
+
+.week,
+.list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.earlier {
+  margin-block-end: var(--space-2);
+}
+
+// A line across a big screen is too long to follow.
+.list {
+  max-inline-size: 52rem;
+}
+
+.list > ga-calendar-day + ga-calendar-day {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+@container (min-width: 40rem) {
+  .turn {
+    flex: 0 1 auto;
+  }
+
+  .period {
+    min-inline-size: 11rem;
+  }
+
+  .views {
+    margin-inline-start: auto;
+  }
+}
+
+// Room for the day beside its month, and for seven days side by side.
+@container (min-width: 58rem) {
+  .month {
+    grid-template-columns: minmax(0, 1fr) 18.5rem;
+    align-items: start;
+  }
+
+  .beside {
+    position: sticky;
+    inset-block-start: 5rem;
+    max-block-size: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+
+  .week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+}
+
+@container (min-width: 40rem) and (max-width: 57.99rem) {
+  .week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar {
+    transition: none;
+  }
+}

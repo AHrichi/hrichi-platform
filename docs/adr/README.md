@@ -56,6 +56,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0048](0048-gabes-form-protection.md)             | Gabes Adventure: a proof of work and per-connection limits on the website's public forms, checked in the database                    |
 | [0049](0049-gabes-notifications.md)               | Gabes Adventure: notifications on the team's phones when someone books: web push from a Supabase function the database nudges        |
 | [0050](0050-gabes-camping.md)                     | Gabes Adventure: camping, with open camps on the website and a page to organise each one, down to the roll call                      |
+| [0051](0051-gabes-calendar.md)                    | Gabes Adventure: one calendar for films, bookings, camps, the open day and the team's own events                                     |
 
 ## Proposed (written when the area is built)
 

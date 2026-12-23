@@ -86,10 +86,13 @@ export interface CalendarCopy {
     readonly removeAsk: string;
     readonly removeYes: string;
     readonly keep: string;
-    readonly open: Readonly<Record<CalendarType, string>>;
+    readonly openCamp: string;
+    readonly openDay: string;
+    readonly signups: string;
     readonly tickets: string;
     readonly gate: string;
-    readonly makeCamp: string;
+    readonly licence: string;
+    readonly saveNote: string;
     readonly saved: string;
     readonly movedTell: (count: string) => string;
   };
@@ -177,6 +180,13 @@ export interface CalendarCopy {
   readonly fewer: string;
   readonly moreOf: string;
   readonly notAllowed: string;
+  readonly saveOffline: string;
+  readonly saveFailed: string;
+  readonly gone: string;
+  readonly moved: (what: string, day: string) => string;
+  readonly undo: string;
+  readonly undone: string;
+  readonly dismiss: string;
 
   /** On the Today page. */
   readonly soon: {
@@ -295,16 +305,13 @@ export const CALENDAR_EN: CalendarCopy = {
     removeAsk: 'Delete this event? It can’t be brought back.',
     removeYes: 'Yes, delete it',
     keep: 'Keep it',
-    open: {
-      film: 'Open the movie nights',
-      camp: 'Open the camp',
-      visit: 'Open in Requests',
-      event: '',
-      openday: 'Open the open day',
-    },
+    openCamp: 'Open the camp',
+    openDay: 'Open its settings',
+    signups: 'See who signed up',
     tickets: 'See its bookings',
     gate: 'Open the ticket gate',
-    makeCamp: 'Wants to camp: make their camp in Requests',
+    licence: 'Licence saved',
+    saveNote: 'Save the note',
     saved: 'Saved.',
     movedTell: (count) =>
       count === '1'
@@ -423,6 +430,14 @@ export const CALENDAR_EN: CalendarCopy = {
   fewer: 'One fewer',
   moreOf: 'One more',
   notAllowed: 'Your role doesn’t let you change this.',
+  saveOffline:
+    'No connection: nothing was changed. Try again when there is signal.',
+  saveFailed: 'That didn’t work. Try again.',
+  gone: 'It has changed since, or was deleted. Here is the calendar now.',
+  moved: (what, day) => `“${what}” is now on ${day}.`,
+  undo: 'Undo',
+  undone: 'Put back.',
+  dismiss: 'Close this message',
 
   soon: {
     title: 'Coming up',

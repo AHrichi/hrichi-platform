@@ -39,6 +39,7 @@ export type NavKey =
   | 'stock'
   | 'weather'
   | 'team'
+  | 'calendar'
   | 'website'
   | 'requests'
   | 'screenings'
@@ -127,6 +128,7 @@ export const PAGES: readonly NavItem[] = [
   page('tools', 'stock'),
   page('tools', 'weather'),
 
+  page('account', 'calendar', { needs: 'bookings.manage' }),
   page('account', 'website', { needs: 'site.manage' }),
   page('account', 'requests', { needs: 'bookings.manage' }),
   page('account', 'screenings', { needs: 'screenings.manage' }),

@@ -225,6 +225,14 @@ export const BUILD_ROUTES: Routes = [
           import('./team/team-screen').then((m) => m.TeamScreen),
       },
       {
+        // Everything planned, by day (ADR-0051): films, camps, bookings, the
+        // open day and the team's own events.
+        path: 'calendar',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./calendar/calendar-screen').then((m) => m.CalendarScreen),
+      },
+      {
         // The public website (ADR-0041): its content, then what visitors ask.
         path: 'website',
         canActivate: [allowedTo('site.manage')],

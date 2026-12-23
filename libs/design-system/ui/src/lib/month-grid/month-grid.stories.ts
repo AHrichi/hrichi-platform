@@ -14,7 +14,7 @@ import type { MonthItem } from './month-layout';
  * reachable with a mouse.
  */
 const meta: Meta<MonthGrid> = {
-  title: 'Data display/Month grid',
+  title: 'Display/Month grid',
   component: MonthGrid,
   args: {
     month: '2026-12',
@@ -67,7 +67,15 @@ const meta: Meta<MonthGrid> = {
         start: '2026-12-14',
         end: '2026-12-17',
         label: 'Zipline inspection',
-        tone: 'warning',
+        tone: 'neutral',
+      },
+      {
+        id: 'open',
+        start: '2026-12-20',
+        end: '2026-12-20',
+        time: '10:00',
+        label: 'Open day',
+        tone: 'special',
       },
       {
         id: 'off',
@@ -75,7 +83,7 @@ const meta: Meta<MonthGrid> = {
         end: '2026-12-05',
         time: '18:00',
         label: 'Concert',
-        tone: 'neutral',
+        tone: 'warning',
         cancelled: true,
       },
     ],

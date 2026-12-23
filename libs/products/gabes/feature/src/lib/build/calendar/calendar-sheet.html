@@ -1,0 +1,305 @@
+@let t = i18n.t();
+@let s = t.sheet;
+@let i = item();
+<div class="sheet" tabindex="-1" data-autofocus>
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  <p class="badges">
+    @if (i.type === 'visit') {
+      <ah-badge [variant]="statusTone(i.status)">{{
+        t.statuses[i.status]
+      }}</ah-badge>
+      <ah-badge>{{ i.source === 'team' ? t.fromTeam : t.fromSite }}</ah-badge>
+    } @else if (i.cancelled) {
+      <ah-badge>{{ t.isCancelled }}</ah-badge>
+    } @else if (i.type === 'film' || (i.type === 'camp' && !i.group)) {
+      <ah-badge [variant]="i.published ? 'success' : 'neutral'">{{
+        i.published ? t.onSite : t.offSite
+      }}</ah-badge>
+    } @else if (i.type === 'event') {
+      <ah-badge>{{ t.event.kinds[i.kind] }}</ah-badge>
+    }
+  </p>
+  @for (f of flags(); track f) {
+    @if (f !== 'off-site') {
+      <p class="flag">{{ i18n.flag(f) }}</p>
+    }
+  }
+
+  <dl>
+    <div>
+      <dt>{{ s.when }}</dt>
+      <dd>{{ i18n.when(i, store.today()) }}</dd>
+    </div>
+    @if (i.type === 'film' || i.type === 'camp' || i.type === 'openday') {
+      <div>
+        <dt>{{ s.people }}</dt>
+        <dd>
+          <ah-progress-bar
+            size="sm"
+            [label]="t.places(i18n.num(i.people), i18n.num(i.capacity))"
+            [value]="i.people"
+            [max]="i.capacity"
+            [variant]="i.people > i.capacity ? 'danger' : 'primary'"
+          />
+        </dd>
+      </div>
+    }
+    @if (i.type === 'visit') {
+      <div>
+        <dt>{{ s.people }}</dt>
+        <dd>
+          {{ t.people(i18n.num(i.people)) }} · {{ t.booking.kinds[i.kind] }}
+        </dd>
+      </div>
+      @if (i.activities.length || i.nights) {
+        <div>
+          <dt>{{ s.what }}</dt>
+          <dd>
+            {{ activities.names(i.activities) }}
+            @if (i.nights) {
+              <span class="line">{{
+                camping().nights(i18n.num(i.nights))
+              }}</span>
+            }
+          </dd>
+        </div>
+      }
+      @if (i.phone) {
+        <div>
+          <dt>{{ s.phone }}</dt>
+          <dd>
+            <bdi dir="ltr">{{ i.phone }}</bdi>
+          </dd>
+        </div>
+      }
+      <div>
+        <dt>{{ s.reference }}</dt>
+        <dd>
+          <bdi class="ref" dir="ltr">{{ i.ref }}</bdi>
+        </dd>
+      </div>
+      @if (i.note) {
+        <div>
+          <dt>{{ s.theirNote }}</dt>
+          <dd class="written" dir="auto">{{ i.note }}</dd>
+        </div>
+      }
+    }
+    @if (i.type === 'event') {
+      @if (i.place) {
+        <div>
+          <dt>{{ s.place }}</dt>
+          <dd>
+            <bdi>{{ i.place }}</bdi>
+          </dd>
+        </div>
+      }
+      @if (i.note) {
+        <div>
+          <dt>{{ s.note }}</dt>
+          <dd class="written" dir="auto">{{ i.note }}</dd>
+        </div>
+      }
+    }
+  </dl>
+
+  @if (i.type === 'visit') {
+    <div class="field">
+      <label for="calendar-note">{{ s.yourNote }}</label>
+      <textarea
+        id="calendar-note"
+        rows="2"
+        maxlength="500"
+        dir="auto"
+        [value]="note()"
+        (input)="note.set(value($event))"
+      ></textarea>
+      @if (note() !== i.staffNote) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="store.busy()"
+          (click)="answer(i, i.status)"
+        >
+          {{ s.saveNote }}
+        </button>
+      }
+    </div>
+    @if (wantsCamp(i)) {
+      <div class="aside">
+        <p>{{ camping().makeHint }}</p>
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="store.busy()"
+          (click)="makeCamp(i)"
+        >
+          {{ camping().make }}
+        </button>
+      </div>
+    }
+  }
+
+  @if (store.problem(); as why) {
+    <p class="problem" role="alert">{{ i18n.problem(why) }}</p>
+  }
+  <p class="saved" role="status">{{ saved() }}</p>
+
+  @if (deleting()) {
+    <div class="sheet-actions" role="group" [attr.aria-label]="s.remove">
+      <p>{{ s.removeAsk }}</p>
+      <button
+        ahButton="secondary"
+        class="danger"
+        type="button"
+        [disabled]="store.busy()"
+        (click)="remove()"
+      >
+        {{ s.removeYes }}
+      </button>
+      <button ahButton="ghost" type="button" (click)="deleting.set(false)">
+        {{ s.keep }}
+      </button>
+    </div>
+  } @else {
+    <div class="sheet-actions">
+      @switch (i.type) {
+        @case ('visit') {
+          @if (i.status === 'new') {
+            <button
+              ahButton
+              type="button"
+              [disabled]="store.busy()"
+              (click)="answer(i, 'confirmed')"
+            >
+              {{ s.confirm }}
+            </button>
+          }
+          @if (reply(i); as link) {
+            <a
+              [ahButton]="i.status === 'confirmed' ? 'primary' : 'secondary'"
+              [href]="link"
+              target="_blank"
+              rel="noopener"
+              >{{ s.whatsapp }}</a
+            >
+          }
+          @if (i.phone) {
+            <a ahButton="secondary" [href]="'tel:' + i.phone">{{ s.call }}</a>
+          }
+          @if (movable()) {
+            <button ahButton="secondary" type="button" (click)="move.emit()">
+              {{ s.setTime }}
+            </button>
+          }
+          @if (i.status === 'confirmed' && i.from <= store.today()) {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="answer(i, 'done')"
+            >
+              {{ s.done }}
+            </button>
+          }
+          @if (i.status === 'new' || i.status === 'confirmed') {
+            <button
+              ahButton="secondary"
+              class="danger"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="answer(i, 'declined')"
+            >
+              {{ s.decline }}
+            </button>
+          } @else {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="answer(i, i.status === 'done' ? 'confirmed' : 'new')"
+            >
+              {{ s.again }}
+            </button>
+          }
+        }
+        @case ('film') {
+          @if (atGate()) {
+            <a ahButton [routerLink]="['/gate', i.id]">{{ s.gate }}</a>
+          }
+          @if (session.can('screenings.manage')) {
+            <a
+              [ahButton]="atGate() ? 'secondary' : 'primary'"
+              routerLink="/screenings"
+              [queryParams]="{ edit: i.id, back: i.from }"
+              >{{ s.edit }}</a
+            >
+          }
+          @if (movable()) {
+            <button ahButton="secondary" type="button" (click)="move.emit()">
+              {{ s.move }}
+            </button>
+          }
+          <a
+            ahButton="secondary"
+            routerLink="/requests"
+            [queryParams]="{ view: 'bookings' }"
+            >{{ s.tickets }}</a
+          >
+        }
+        @case ('camp') {
+          @if (session.can('camps.manage')) {
+            <a
+              ahButton
+              [routerLink]="['/camps', i.id]"
+              [queryParams]="{ back: i.from }"
+              >{{ s.openCamp }}</a
+            >
+          }
+          @if (movable()) {
+            <button ahButton="secondary" type="button" (click)="move.emit()">
+              {{ s.move }}
+            </button>
+          }
+        }
+        @case ('event') {
+          <button ahButton type="button" (click)="edit.emit()">
+            {{ s.edit }}
+          </button>
+          @if (movable()) {
+            <button ahButton="secondary" type="button" (click)="move.emit()">
+              {{ s.move }}
+            </button>
+          }
+          <button
+            ahButton="secondary"
+            class="danger"
+            type="button"
+            (click)="deleting.set(true)"
+          >
+            {{ s.remove }}
+          </button>
+        }
+        @case ('openday') {
+          <a
+            ahButton
+            routerLink="/requests"
+            [queryParams]="{ view: 'openday' }"
+            >{{ s.signups }}</a
+          >
+          @if (session.can('site.manage')) {
+            <a
+              ahButton="secondary"
+              routerLink="/website"
+              [queryParams]="{ tab: 'events' }"
+              >{{ s.openDay }}</a
+            >
+          }
+        }
+      }
+    </div>
+  }
+</div>

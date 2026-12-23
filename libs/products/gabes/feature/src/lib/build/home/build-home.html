@@ -149,6 +149,10 @@
   </section>
 }
 
+@if (session.can('bookings.manage')) {
+  <ga-coming-up />
+}
+
 <ga-page-tiles [pages]="todayPages" [label]="t.areas.today.title" />
 
 <nav class="areas" [attr.aria-label]="t.nav.areasLabel">

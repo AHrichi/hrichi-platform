@@ -81,11 +81,52 @@ function write(key: string, value: unknown): void {
 export function monthsIn(from: string, to: string): string[] {
   const out: string[] = [];
   const last = to.slice(0, 7);
-  for (let d = `${from.slice(0, 7)}-01`; d.slice(0, 7) <= last; ) {
+  for (let d = `${from.slice(0, 7)}-01`; d.slice(0, 7) <= last;) {
     out.push(d.slice(0, 7));
     d = shiftMonth(d, 1);
   }
   return out;
+}
+
+const monthsOf = (days: readonly string[]): string[] => {
+  const sorted = [...days].sort();
+  const [first, second] = [days[0], days[1]];
+  const span = first && second ? monthsIn(first, second) : [];
+  return [...new Set([...span, ...sorted.map((d) => d.slice(0, 7))])];
+};
+
+/** Months in runs the server gives in one answer. */
+function together(months: readonly string[]): string[][] {
+  const runs: string[][] = [];
+  for (const m of months) {
+    const run = runs.at(-1);
+    const first = run?.[0];
+    if (
+      run &&
+      first &&
+      monthsIn(`${first}-01`, `${m}-01`).length <= MOST_MONTHS
+    ) {
+      run.push(m);
+    } else runs.push([m]);
+  }
+  return runs;
+}
+
+/** Why a change was refused, as the calendar says it. */
+export type CalendarProblem =
+  'offline' | 'not-allowed' | 'past' | 'begun' | 'gone' | 'failed';
+
+export function problemOf(error: unknown): CalendarProblem {
+  const kind = remoteErrorKind(error);
+  if (kind === 'offline') return 'offline';
+  const text = String((error as Error | null)?.message ?? error);
+  if (/past-day/.test(text)) return 'past';
+  if (/has-begun/.test(text)) return 'begun';
+  if (/not-there/.test(text)) return 'gone';
+  if (kind === 'auth' || /not-allowed|row-level|permission/i.test(text)) {
+    return 'not-allowed';
+  }
+  return 'failed';
 }
 
 /**
@@ -104,7 +145,15 @@ export class CalendarStore {
   private sequence = 0;
   private readonly waiting = signal(0);
 
+  /** Months asked for and not answered yet: not asked for twice. */
+  private readonly reading = new Set<string>();
+  private readonly shown = signal<readonly string[]>([]);
+
   readonly loading = computed(() => this.waiting() > 0);
+  /** A change on its way. */
+  readonly busy = signal(false);
+  /** Why the last change was refused. */
+  readonly problem = signal<CalendarProblem | null>(null);
   /** Why the last read failed; null once one worked. */
   readonly failure = signal<RemoteErrorKind | null>(null);
   readonly today = signal(parkDay(new Date()));
@@ -130,7 +179,8 @@ export class CalendarStore {
   /** The same, through the filters. */
   readonly items = computed(() =>
     this.all().filter(
-      (i) => !this.hidden().has(i.type) && (this.withCancelled() || !i.cancelled),
+      (i) =>
+        !this.hidden().has(i.type) && (this.withCancelled() || !i.cancelled),
     ),
   );
   readonly hours = computed(() => {
@@ -166,18 +216,23 @@ export class CalendarStore {
     const now = Date.now();
     const known = this.months();
     const missing = monthsIn(from, to).filter((m) => {
+      if (fresh) return true;
+      if (this.reading.has(m)) return false;
       const month = known.get(m);
-      return fresh || !month || month.stale || now - month.at > FRESH_MS;
+      return !month || month.stale || now - month.at > FRESH_MS;
     });
-    for (let i = 0; i < missing.length; i += MOST_MONTHS) {
-      await this.read(missing.slice(i, i + MOST_MONTHS));
-    }
+    await Promise.all(together(missing).map((months) => this.read(months)));
   }
 
-  /** After a change: what is on screen again, and the rest when seen. */
-  async refresh(from: string, to: string): Promise<void> {
+  /**
+   * After a change: what is on screen again now, the rest when it is next
+   * looked at. `also` is a day the change touched, on screen or not.
+   */
+  async refresh(also: string | null = null): Promise<void> {
+    const shown = this.shown();
+    const days = also ? [...shown, also] : shown;
+    const keep = new Set(monthsOf(days));
     // The change may have moved something out of a month not on screen.
-    const keep = new Set(monthsIn(from, to));
     this.months.update((all) => {
       const next = new Map(all);
       for (const [m, month] of all) {
@@ -185,7 +240,55 @@ export class CalendarStore {
       }
       return next;
     });
-    await this.need(from, to, true);
+    await Promise.all(
+      together([...keep].sort()).map((months) => this.read(months)),
+    );
+  }
+
+  /**
+   * The calendar is opened: what is known shows at once, and all of it is
+   * read again when looked at. A film saved on its own page a moment ago
+   * must be there on the way back.
+   */
+  opened(): void {
+    this.months.update(
+      (all) => new Map([...all].map(([m, v]) => [m, { ...v, stale: true }])),
+    );
+  }
+
+  /** The days on screen, first and last: what a change reads again. */
+  show(from: string, to: string): void {
+    this.shown.set([from, to]);
+  }
+
+  /**
+   * A change, then the calendar as it now is. False when it was refused,
+   * and `problem` says why; the calendar is read again then too when
+   * someone else had changed the item first.
+   */
+  async run(
+    work: () => Promise<unknown>,
+    also: string | null = null,
+  ): Promise<boolean> {
+    if (this.busy()) return false;
+    this.busy.set(true);
+    this.problem.set(null);
+    try {
+      await work();
+      await this.refresh(also);
+      return true;
+    } catch (error) {
+      const why = problemOf(error);
+      this.problem.set(why);
+      if (why === 'gone' || why === 'begun') await this.refresh();
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  itemOf(key: string): CalendarItem | null {
+    return this.all().find((i) => keyOf(i) === key) ?? null;
   }
 
   toggle(type: CalendarType): void {
@@ -214,7 +317,10 @@ export class CalendarStore {
     const mine = ++this.sequence;
     // From the first to the last: the ones between come along.
     const span = monthsIn(`${first}-01`, `${last}-01`);
-    for (const m of span) this.asked.set(m, mine);
+    for (const m of span) {
+      this.asked.set(m, mine);
+      this.reading.add(m);
+    }
     this.waiting.update((n) => n + 1);
     try {
       const from = `${first}-01`;
@@ -251,6 +357,9 @@ export class CalendarStore {
     } catch (error) {
       this.failure.set(remoteErrorKind(error));
     } finally {
+      for (const m of span) {
+        if (this.asked.get(m) === mine) this.reading.delete(m);
+      }
       this.waiting.update((n) => n - 1);
     }
   }

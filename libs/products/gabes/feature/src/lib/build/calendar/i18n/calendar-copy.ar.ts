@@ -145,16 +145,13 @@ export const CALENDAR_AR: CalendarCopy = {
     removeAsk: 'هل تحذفون هذه المناسبة؟ لا يمكن استرجاعها.',
     removeYes: 'نعم، احذفها',
     keep: 'الإبقاء عليها',
-    open: {
-      film: 'فتح سهرات السينما',
-      camp: 'فتح المخيّم',
-      visit: 'فتحه في الطلبات',
-      event: '',
-      openday: 'فتح اليوم المفتوح',
-    },
+    openCamp: 'فتح المخيّم',
+    openDay: 'فتح إعداداته',
+    signups: 'رؤية المسجّلين',
     tickets: 'رؤية حجوزاتها',
     gate: 'فتح مدخل التذاكر',
-    makeCamp: 'يريد التخييم: أنشئوا مخيّمه من صفحة الطلبات',
+    licence: 'الرخصة محفوظة',
+    saveNote: 'حفظ الملاحظة',
     saved: 'تم الحفظ.',
     movedTell: (count) =>
       counted(
@@ -278,6 +275,13 @@ export const CALENDAR_AR: CalendarCopy = {
   fewer: 'أقل بواحد',
   moreOf: 'أكثر بواحد',
   notAllowed: 'لا يسمح لكم دوركم بتغيير هذا.',
+  saveOffline: 'لا يوجد اتصال: لم يتغيّر شيء. أعيدوا المحاولة حين تعود الشبكة.',
+  saveFailed: 'لم ينجح ذلك. أعيدوا المحاولة.',
+  gone: 'لقد تغيّر منذ ذلك الحين أو حُذف. هذه هي الرزنامة الآن.',
+  moved: (what, day) => `«${what}» أصبح يوم ${day}.`,
+  undo: 'تراجع',
+  undone: 'أُعيد كما كان.',
+  dismiss: 'إغلاق هذه الرسالة',
 
   soon: {
     title: 'قريبًا',

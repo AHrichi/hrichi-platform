@@ -145,3 +145,10 @@ export {
   type MonthMove as AhMonthMove,
 } from './lib/month-grid/month-grid';
 export type { MonthItem as AhMonthItem } from './lib/month-grid/month-layout';
+
+export * from './lib/filter-chips/filter-chips';
+export {
+  FilterChips as AhFilterChips,
+  type FilterChip as AhFilterChip,
+} from './lib/filter-chips/filter-chips';
+export { isRtl } from './lib/direction';

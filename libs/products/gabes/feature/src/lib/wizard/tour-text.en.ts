@@ -271,6 +271,14 @@ export const TOUR_EN = {
       title: 'Team and access',
       body: 'Who signs in and what each role may do. Add a person with a one-time password you hand over in person, move someone to another role, or deactivate them. Each role has a switch per permission; the owner role is locked and keeps them all. The database checks every change and logs it.',
     },
+    'build-calendar': {
+      title: 'The calendar',
+      body: 'Movie nights, bookings, camps, the open day and your own events, in one place. What waits for an answer is at the top. See the month, a week, or a list.',
+    },
+    'calendar-month': {
+      title: 'A day at a time',
+      body: 'Tap a day to see what is on it, and tap an item to answer it, move it or change it. Add puts something on the day you chose: a movie night, a camp, a booking someone made by phone, or an event of yours.',
+    },
     'build-website': {
       title: 'The public website',
       body: 'Everything visitors see: texts in three languages, photos, the order of the home page, the season’s look (New Year, Ramadan, Eid, the Mawlid…), activities, offers and the cinema plan. Save a draft as you go; Publish puts it online once nothing is missing.',

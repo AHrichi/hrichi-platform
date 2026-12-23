@@ -46,6 +46,11 @@ const PATHS = {
   // A tent, its door and its ropes.
   camps: 'M12 4 3 20h18zM12 4l-1.5-2M12 4l1.5-2M12 12l4 8M12 12l-4 8',
   notifications: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3',
+  // A month's page, with a day marked on it.
+  calendar:
+    'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4M14 14h3v3h-3z',
+  add: 'M12 5v14M5 12h14',
+  back: 'M15 5l-7 7 7 7',
 } as const;
 
 export type BuildIconName = keyof typeof PATHS;

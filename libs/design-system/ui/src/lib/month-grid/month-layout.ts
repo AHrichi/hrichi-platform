@@ -4,8 +4,12 @@
  * `YYYY-MM-DD` strings and the arithmetic runs in UTC, so no time zone or
  * daylight-saving change can move one.
  */
+/**
+ * An item's colour. `special` is one more, told from all the others in every
+ * theme: use it for a kind rather than for good or bad news.
+ */
 export type MonthTone =
-  'accent' | 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+  'accent' | 'info' | 'success' | 'warning' | 'danger' | 'special' | 'neutral';
 
 /** Something on the calendar, from its first day to its last. */
 export interface MonthItem {

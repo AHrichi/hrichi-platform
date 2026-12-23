@@ -16,10 +16,11 @@ import {
   slotOf,
   type TeamBookingInput,
 } from '@ah/products/gabes/domain';
-import type {
-  DaySlot,
-  RequestStatus,
-  ReservationRequest,
+import {
+  type DaySlot,
+  type RequestStatus,
+  type ReservationRequest,
+  signedPeople,
 } from '@ah/products/gabes/domain/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CampRemote } from '../camps/camp-remote';
@@ -150,7 +151,11 @@ export interface DemoCalendarSources {
   readonly park: Pick<ParkRemote, 'screenings' | 'saveScreening'>;
   readonly site: Pick<
     SiteAdminRemote,
-    'requests' | 'screenings' | 'setRequestStatus'
+    | 'requests'
+    | 'screenings'
+    | 'setRequestStatus'
+    | 'edition'
+    | 'openDaySignups'
   >;
   readonly camps: Pick<CampRemote, 'camps' | 'bookings' | 'saveCamp'>;
 }
@@ -212,13 +217,17 @@ export class DemoCalendar implements CalendarRemote {
   }
 
   async load(from: string, to: string): Promise<ParkCalendar> {
-    const [log, nights, requests, camps, bookings] = await Promise.all([
-      this.from.park.screenings(),
-      this.from.site.screenings(),
-      this.from.site.requests(),
-      this.from.camps.camps(),
-      this.from.camps.bookings(),
-    ]);
+    const [log, nights, requests, camps, bookings, site, signups] =
+      await Promise.all([
+        this.from.park.screenings(),
+        this.from.site.screenings(),
+        this.from.site.requests(),
+        this.from.camps.camps(),
+        this.from.camps.bookings(),
+        this.from.site.edition(),
+        this.from.site.openDaySignups(),
+      ]);
+    const { openDay } = site.draft;
     const items: CalendarItem[] = [
       ...log.screenings.map((s) => this.film(s, nights)),
       ...camps.map((c) => this.camp(c, bookings)),
@@ -226,6 +235,24 @@ export class DemoCalendar implements CalendarRemote {
         .filter((r) => !r.campId)
         .map((r) => this.visit(r)),
       ...this.events,
+      ...(openDay.enabled && openDay.day
+        ? [
+            {
+              type: 'openday' as const,
+              id: 'openday',
+              title: openDay.title.fr || openDay.title.ar || openDay.title.en,
+              from: openDay.day,
+              to: openDay.day,
+              at: openDay.from,
+              until: openDay.to,
+              people: signedPeople(
+                signups.filter((s) => s.day === openDay.day),
+              ),
+              cancelled: false,
+              capacity: openDay.limit,
+            },
+          ]
+        : []),
     ];
     return {
       from,

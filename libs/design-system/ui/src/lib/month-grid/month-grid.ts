@@ -34,7 +34,7 @@ export interface MonthMove {
  * A month of days with what happens on them: bars across the days they
  * last, one under another, and "+2" for what doesn't fit.
  *
- * Give it room and it shows names; on a phone the same bars become thin
+ * Give it room (36rem) and it shows names; on a phone the same bars become thin
  * coloured lines, and the page lists the chosen day under it.
  *
  * Each day is a button. The arrow keys move between days (mirrored in

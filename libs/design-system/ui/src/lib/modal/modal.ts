@@ -34,7 +34,8 @@ const FOCUSABLE = [
  * The browser provides the accessibility contract: the page behind becomes
  * inert, focus stays inside, Escape fires `cancel`, and the dialog sits in the
  * top layer (above every z-index, never clipped). On top of that the modal:
- * - focuses the first field in the body (else the dialog itself) on open,
+ * - focuses the first control in the body on open, or whatever is marked
+ *   `data-autofocus` (a sheet to read first), else the dialog itself,
  * - returns focus to whatever opened it on close,
  * - locks page scroll while any modal is open,
  * - closes on a backdrop click when `closeOnBackdrop` is set.
@@ -109,7 +110,9 @@ export class Modal {
     }
     this.lockScroll(true);
     const body = dialog.querySelector<HTMLElement>('.ah-modal-body');
-    const first = body?.querySelector<HTMLElement>(FOCUSABLE);
+    const first =
+      body?.querySelector<HTMLElement>('[data-autofocus]') ??
+      body?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? dialog).focus();
   }
 

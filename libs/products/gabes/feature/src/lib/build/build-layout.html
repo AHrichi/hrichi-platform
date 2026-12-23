@@ -54,7 +54,7 @@
     <ng-container *ngTemplateOutlet="account" />
   </nav>
 
-  <div class="page">
+  <div class="page" [class.is-wide]="wide()">
     @if (!store.canManage()) {
       <p class="crew-note no-print">{{ i18n.t().crew.note }}</p>
     }

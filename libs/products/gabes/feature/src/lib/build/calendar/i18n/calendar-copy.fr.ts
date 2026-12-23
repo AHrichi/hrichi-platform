@@ -11,7 +11,11 @@ export const CALENDAR_FR: CalendarCopy = {
     week: 'Semaine précédente',
     list: 'Mois précédent',
   },
-  next: { month: 'Mois suivant', week: 'Semaine suivante', list: 'Mois suivant' },
+  next: {
+    month: 'Mois suivant',
+    week: 'Semaine suivante',
+    list: 'Mois suivant',
+  },
   today: 'Aujourd’hui',
   add: 'Ajouter',
   show: 'Afficher',
@@ -112,16 +116,13 @@ export const CALENDAR_FR: CalendarCopy = {
     removeAsk: 'Supprimer cet événement ? On ne pourra pas le récupérer.',
     removeYes: 'Oui, le supprimer',
     keep: 'Le garder',
-    open: {
-      film: 'Ouvrir les soirées cinéma',
-      camp: 'Ouvrir le camp',
-      visit: 'Ouvrir dans Demandes',
-      event: '',
-      openday: 'Ouvrir les portes ouvertes',
-    },
+    openCamp: 'Ouvrir le camp',
+    openDay: 'Ouvrir ses réglages',
+    signups: 'Voir les inscrits',
     tickets: 'Voir ses réservations',
     gate: 'Ouvrir l’entrée des billets',
-    makeCamp: 'Veut camper : créez son camp dans Demandes',
+    licence: 'Licence enregistrée',
+    saveNote: 'Enregistrer la note',
     saved: 'Enregistré.',
     movedTell: (count) =>
       count === '1'
@@ -241,6 +242,14 @@ export const CALENDAR_FR: CalendarCopy = {
   fewer: 'Un de moins',
   moreOf: 'Un de plus',
   notAllowed: 'Votre rôle ne permet pas de changer ceci.',
+  saveOffline:
+    'Pas de connexion : rien n’a été changé. Réessayez quand le réseau revient.',
+  saveFailed: 'Cela n’a pas marché. Réessayez.',
+  gone: 'Il a changé entre-temps, ou a été supprimé. Voici le calendrier à jour.',
+  moved: (what, day) => `« ${what} » est maintenant le ${day}.`,
+  undo: 'Annuler le déplacement',
+  undone: 'Remis comme avant.',
+  dismiss: 'Fermer ce message',
 
   soon: {
     title: 'À venir',
