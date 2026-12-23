@@ -40,6 +40,16 @@ import { BuildIcon } from './shared/build-icon';
 export type { NavItem, NavKey } from './app-areas';
 
 const UNFOLDED = 'gabes-menu-open';
+const NARROW = 'gabes-menu-narrow';
+
+/** The side menu as this device left it: wide, or icons only. */
+function savedNarrow(): boolean {
+  try {
+    return localStorage.getItem(NARROW) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /** The areas left open in the side menu: the visitors' at first. */
 function savedUnfolded(): ReadonlySet<AreaKey> {
@@ -93,6 +103,8 @@ export class BuildLayout {
     label: l.nativeName,
   }));
   private readonly open = signal(savedUnfolded());
+  /** The side menu shows only its icons: more room for the page. */
+  protected readonly narrow = signal(savedNarrow());
 
   private readonly calendar = inject(CalendarStore);
   private readonly answers = computed(() =>
@@ -150,6 +162,15 @@ export class BuildLayout {
       localStorage.setItem(UNFOLDED, JSON.stringify([...this.open()]));
     } catch {
       // Not remembered: the visitors' pages are open next time.
+    }
+  }
+
+  protected toggleNarrow(): void {
+    this.narrow.update((n) => !n);
+    try {
+      localStorage.setItem(NARROW, this.narrow() ? '1' : '0');
+    } catch {
+      // Private mode: the menu stays as it is for this visit.
     }
   }
 

@@ -50,6 +50,12 @@
   font-weight: var(--font-weight-semibold);
 }
 
+// The film's own limit, when it is lower than the free chairs.
+.limit {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -75,6 +75,8 @@ export const BUILD_AR: BuildCopy = {
     notifications: 'الإشعارات',
     menu: 'القائمة',
     open: (area: string) => `إظهار صفحات ${area}`,
+    fold: 'تصغير القائمة',
+    unfold: 'توسيع القائمة',
     waiting: (count: string) => `${count} في انتظاركم`,
     settings: 'اللغة والمظهر',
     tour: 'جولة في التطبيق',

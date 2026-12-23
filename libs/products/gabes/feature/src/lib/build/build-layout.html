@@ -1,7 +1,24 @@
 @let n = i18n.t().nav;
 @let a = i18n.app.t().app;
-<div class="frame">
-  <nav class="rail" data-tour="build-rail" [attr.aria-label]="n.label">
+<div class="frame" [class.is-narrow]="narrow()">
+  <nav
+    id="build-rail"
+    class="rail"
+    data-tour="build-rail"
+    [class.narrow]="narrow()"
+    [attr.aria-label]="n.label"
+  >
+    <button
+      type="button"
+      class="narrower"
+      aria-controls="build-rail"
+      [attr.aria-expanded]="!narrow()"
+      [attr.aria-label]="narrow() ? n.unfold : n.fold"
+      [attr.title]="narrow() ? n.unfold : n.fold"
+      (click)="toggleNarrow()"
+    >
+      <ga-icon name="sidebar" />
+    </button>
     @for (area of areas(); track area.key) {
       <div class="group">
         <div class="area-line">
@@ -12,9 +29,10 @@
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             ariaCurrentWhenActive="page"
+            [attr.title]="narrow() ? i18n.t().areas[area.key].title : null"
           >
             <ga-icon [name]="area.icon" />
-            <span>{{ i18n.t().areas[area.key].title }}</span>
+            <span class="name">{{ i18n.t().areas[area.key].title }}</span>
             @if (area.key === 'visitors' && waiting()) {
               <span class="tally">
                 <span aria-hidden="true">{{ i18n.n(waiting(), 0) }}</span>
@@ -45,9 +63,10 @@
                 [routerLink]="link.path"
                 routerLinkActive="active"
                 ariaCurrentWhenActive="page"
+                [attr.title]="narrow() ? n[link.key] : null"
               >
                 <ga-icon [name]="link.icon" />
-                <span>{{ n[link.key] }}</span>
+                <span class="name">{{ n[link.key] }}</span>
               </a>
             </li>
           }
@@ -63,15 +82,18 @@
               [routerLink]="link.path"
               routerLinkActive="active"
               ariaCurrentWhenActive="page"
+              [attr.title]="narrow() ? n[link.key] : null"
             >
               <ga-icon [name]="link.icon" />
-              <span>{{ n[link.key] }}</span>
+              <span class="name">{{ n[link.key] }}</span>
             </a>
           </li>
         }
       </ul>
     }
-    <ng-container *ngTemplateOutlet="account" />
+    @if (!narrow()) {
+      <ng-container *ngTemplateOutlet="account" />
+    }
   </nav>
 
   <div class="page" [class.is-wide]="wide()">

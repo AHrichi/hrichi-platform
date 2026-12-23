@@ -439,6 +439,8 @@ export interface WebsiteCopy {
     readonly title: string;
     readonly lead: string;
     readonly free: (free: string, total: string) => string;
+    /** The film's own limit, when it is lower than the free chairs. */
+    readonly limit: (n: string) => string;
     readonly allFree: string;
     readonly clear: string;
     readonly row: (letter: string) => string;
@@ -468,6 +470,21 @@ export interface WebsiteCopy {
     readonly lead: string;
     readonly tabRequests: string;
     readonly tabBookings: string;
+    /** The cinema tickets' filters: by state, and by a name, phone or code. */
+    readonly tickets: {
+      readonly show: string;
+      readonly states: Readonly<
+        Record<
+          'to-pay' | 'paid' | 'booked' | 'used' | 'cancelled' | 'expired',
+          string
+        >
+      >;
+      readonly search: string;
+      readonly searchHint: string;
+      readonly none: string;
+      readonly showing: (shown: string, all: string) => string;
+      readonly reset: string;
+    };
     readonly filterAll: string;
     readonly none: string;
     readonly people: (n: string) => string;
@@ -1088,6 +1105,8 @@ export const WEBSITE_EN: WebsiteCopy = {
     title: 'Chair tickets',
     lead: 'Pick the chairs to print. Each ticket has its own QR code, and printing holds the chair, so the website can’t sell it again.',
     free: (free, total) => `${free} of ${total} chairs free`,
+    limit: (n) =>
+      `This night lets in ${n} more people: the limit set on the film, lower than the free chairs.`,
     allFree: 'All free chairs',
     clear: 'None',
     row: (letter) => `Row ${letter}`,
@@ -1158,6 +1177,22 @@ export const WEBSITE_EN: WebsiteCopy = {
     lead: 'What visitors asked for on the website, and the cinema seats they booked. Answer on WhatsApp, then mark it.',
     tabRequests: 'Requests',
     tabBookings: 'Cinema tickets',
+    tickets: {
+      show: 'Show tickets',
+      states: {
+        'to-pay': 'To pay',
+        paid: 'Paid',
+        booked: 'Pay at the park',
+        used: 'Used',
+        cancelled: 'Cancelled',
+        expired: 'Expired',
+      },
+      search: 'Find a ticket',
+      searchHint: 'Name, phone or code',
+      none: 'No ticket matches these filters.',
+      showing: (shown, all) => `${shown} of ${all} tickets`,
+      reset: 'Show all',
+    },
     filterAll: 'All',
     none: 'Nothing here.',
     people: (n) => (n === '1' ? '1 person' : `${n} people`),

@@ -23,6 +23,9 @@ import {
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
 import {
+  TICKET_STATES,
+  type TicketState,
+  ticketState,
   type SiteBooking,
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
@@ -32,6 +35,9 @@ import {
   AhSegmentedControl,
   type AhTabItem,
   AhTabs,
+  type FilterChip,
+  type FilterChipTone,
+  FilterChips,
 } from '@ah/ui';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
@@ -61,6 +67,16 @@ function dayIn(lang: Lang, day: string): string {
   }).format(new Date(`${day}T12:00:00Z`));
 }
 
+/** A ticket state's colour, the same as its card's. */
+const TICKET_TONES: Record<TicketState, FilterChipTone> = {
+  'to-pay': 'warning',
+  paid: 'success',
+  booked: 'info',
+  used: 'neutral',
+  cancelled: 'danger',
+  expired: 'special',
+};
+
 /**
  * What visitors asked for on the website, and the cinema seats they booked
  * (ADR-0041). The team answers on WhatsApp, the free way, then marks the
@@ -81,6 +97,7 @@ function dayIn(lang: Lang, day: string): string {
     NightBookings,
     RefCard,
     NgTemplateOutlet,
+    FilterChips,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
@@ -157,6 +174,55 @@ export class RequestsScreen {
     return this.requests().filter((r) => f === 'all' || r.status === f);
   });
 
+  /** The cinema tickets' states shown: all at first. */
+  protected readonly ticketStates =
+    signal<readonly TicketState[]>(TICKET_STATES);
+  /** A name, phone or ticket code to find. */
+  protected readonly ticketQuery = signal('');
+  protected readonly filtering = computed(
+    () =>
+      this.ticketStates().length < TICKET_STATES.length ||
+      this.ticketQuery().trim().length > 0,
+  );
+  /** Each state's chip, with how many tickets are in it. */
+  protected readonly ticketChips = computed<FilterChip<TicketState>[]>(() => {
+    const words = this.copy.t().requests.tickets.states;
+    const count = new Map<TicketState, number>();
+    for (const b of this.bookings()) {
+      const s = ticketState(b);
+      count.set(s, (count.get(s) ?? 0) + 1);
+    }
+    return TICKET_STATES.map((value) => ({
+      value,
+      tone: TICKET_TONES[value],
+      label: `${words[value]} (${this.copy.build.n(count.get(value) ?? 0, 0)})`,
+    }));
+  });
+  /** The tickets the filters let through. */
+  private readonly shownBookings = computed(() => {
+    const on = new Set(this.ticketStates());
+    const q = this.ticketQuery().trim().toLowerCase();
+    const digits = q.replace(/\D/g, '');
+    return this.bookings().filter(
+      (b) =>
+        on.has(ticketState(b)) &&
+        (!q ||
+          b.name.toLowerCase().includes(q) ||
+          b.code.toLowerCase().includes(q) ||
+          (digits.length >= 3 &&
+            (b.phone ?? '').replace(/\D/g, '').includes(digits))),
+    );
+  });
+  protected readonly ticketCount = computed(() => ({
+    shown: this.shownBookings().length,
+    all: this.bookings().length,
+  }));
+
+  protected resetTickets(): void {
+    this.ticketStates.set(TICKET_STATES);
+    this.ticketQuery.set('');
+  }
+
   /** Every film's title and time, those the website has dropped too. */
   private readonly films = signal<readonly Screening[]>([]);
 
@@ -169,10 +235,14 @@ export class RequestsScreen {
     const nights = new Map(this.nights().map((n) => [n.id, n]));
     const films = new Map(this.films().map((f) => [f.id, f]));
     const lists = new Map<string, SiteBooking[]>();
-    for (const n of this.nights()) {
-      if (!n.cancelled && Date.parse(n.startsAt) > soon) lists.set(n.id, []);
+    // A coming night with no ticket shows, to print its chairs; not while
+    // the list is filtered, when only the tickets that match count.
+    if (!this.filtering()) {
+      for (const n of this.nights()) {
+        if (!n.cancelled && Date.parse(n.startsAt) > soon) lists.set(n.id, []);
+      }
     }
-    for (const b of this.bookings()) {
+    for (const b of this.shownBookings()) {
       const list = lists.get(b.screeningId) ?? [];
       list.push(b);
       lists.set(b.screeningId, list);
@@ -231,7 +301,7 @@ export class RequestsScreen {
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((q) => {
         const view = VIEWS.find((v) => v === q.get('view'));
-        if (view) this.view.set(view);
+        if (view) this.show(view);
         // The one looked for may be answered already.
         if (q.get('find')) this.filter.set('all');
       });
@@ -282,6 +352,12 @@ export class RequestsScreen {
         all.map((x) => (x.id === s.id ? { ...x, status } : x)),
       );
     });
+  }
+
+  /** Another tab: the chair tickets being printed are put away. */
+  protected show(view: View): void {
+    this.printing.set(null);
+    this.view.set(view);
   }
 
   /** A night can have chair tickets until it is over or cancelled. */

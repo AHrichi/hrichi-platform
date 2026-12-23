@@ -165,11 +165,21 @@ blockquote {
   margin: 0;
   font-weight: 600;
 }
+// The state's colour, pulled towards the text so it reads on light and
+// dark themes alike.
 .pay[data-pay='paid'] {
-  color: var(--color-green-800);
+  color: color-mix(
+    in oklab,
+    var(--color-success-default) 60%,
+    var(--color-text-default)
+  );
 }
 .pay[data-pay='due'] {
-  color: var(--color-sunset-800);
+  color: color-mix(
+    in oklab,
+    var(--color-warning-default) 55%,
+    var(--color-text-default)
+  );
 }
 
 .icon-button {
@@ -226,4 +236,46 @@ blockquote {
   display: inline-flex;
   gap: var(--space-3);
   align-items: center;
+}
+
+/* The cinema tickets' filters: by state, and a name, phone or code. */
+.ticket-filters {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+
+  .find {
+    display: grid;
+    gap: var(--space-1);
+    max-inline-size: 24rem;
+  }
+
+  .field-label {
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  input {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 1px;
+    }
+  }
+
+  .showing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--color-text-muted);
+  }
 }

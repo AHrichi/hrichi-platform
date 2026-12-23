@@ -54,7 +54,7 @@
   data-tour="requests-tabs"
   [tabs]="tabs()"
   [selectedId]="view()"
-  (selectedIdChange)="view.set($event)"
+  (selectedIdChange)="show($event)"
   [ariaLabel]="r.title"
 />
 
@@ -218,7 +218,7 @@
         <li class="muted">{{ r.none }}</li>
       }
     </ul>
-  } @else if (printingNight(); as pn) {
+  } @else if (view() === 'bookings' && printingNight(); as pn) {
     <ga-chair-tickets
       [night]="pn"
       [bookings]="printingBookings()"
@@ -227,10 +227,50 @@
     />
   } @else if (view() === 'bookings') {
     @let films = byNight();
+    @let tk = r.tickets;
+    @if (bookings().length) {
+      <div class="ticket-filters">
+        <ah-filter-chips
+          [label]="tk.show"
+          [chips]="ticketChips()"
+          [(value)]="ticketStates"
+        />
+        <div class="find">
+          <label class="field-label" for="ticket-find">{{ tk.search }}</label>
+          <input
+            id="ticket-find"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            [placeholder]="tk.searchHint"
+            [value]="ticketQuery()"
+            (input)="ticketQuery.set(value($event))"
+          />
+        </div>
+        @if (filtering()) {
+          <p class="showing" role="status">
+            {{
+              tk.showing(
+                copy.build.n(ticketCount().shown, 0),
+                copy.build.n(ticketCount().all, 0)
+              )
+            }}
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              (click)="resetTickets()"
+            >
+              {{ tk.reset }}
+            </button>
+          </p>
+        }
+      </div>
+    }
     @for (g of films.coming; track g.id) {
       <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
     } @empty {
-      <p class="muted">{{ r.none }}</p>
+      <p class="muted">{{ filtering() ? tk.none : r.none }}</p>
     }
     @if (films.past.length) {
       <details class="more past">

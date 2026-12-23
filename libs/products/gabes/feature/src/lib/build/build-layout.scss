@@ -11,6 +11,12 @@
     grid-template-columns: 15.5rem minmax(0, 1fr);
     align-items: start;
   }
+
+  @media (min-width: 48rem) {
+    &.is-narrow {
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+    }
+  }
 }
 
 .page {
@@ -139,6 +145,74 @@
 
   ul[hidden] {
     display: none;
+  }
+
+  // Narrows the menu to its icons, or widens it again.
+  .narrower {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin-block-end: var(--space-1);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg-surface);
+      color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  // Icons only: each name stays for screen readers, and shows on hover.
+  &.narrow {
+    padding-inline: var(--space-1);
+
+    .narrower {
+      align-self: center;
+    }
+
+    a,
+    .group ul a {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    .group ul a {
+      min-block-size: 2.5rem;
+    }
+
+    .name {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .unfold {
+      display: none;
+    }
+
+    a {
+      position: relative;
+    }
+
+    .tally {
+      position: absolute;
+      inset-block-start: 0.15rem;
+      inset-inline-end: 0.15rem;
+    }
   }
 
   .account {
