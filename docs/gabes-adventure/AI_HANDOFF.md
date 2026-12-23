@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-23)
 
-**Branch `feat/gabes-team-log-and-sessions`** (2026-12-23, from `feat/gabes-site-films-and-filters` at `63d2f236`, ADR-0055): the owner asked for an action log, better password management, who is signed in, and a resources page. **One migration, `20261231120000_team_sessions.sql`: not on hosted yet; push it only with the owner's yes, after #137's `20261230120000` (otherwise `supabase db push --include-all`).** No new event kind.
+**Branch `feat/gabes-team-log-and-sessions`** (2026-12-23, from `feat/gabes-site-films-and-filters` at `63d2f236`, ADR-0055): the owner asked for an action log, better password management, who is signed in, and a resources page. One migration, `20261231120000_team_sessions.sql`, pushed to hosted 2026-12-23 at the owner's yes, after #137's `20261230120000`. No new event kind.
 
 - **Database:** `private.staff_seen`; `i_am_here(device)`, `team_sessions()`, `sign_out_staff(target, one_session)`, `note_password(target, how)`, and `system_health()` with tables, buckets, connections, counts and version. PGlite `team-sessions.spec.ts` (7); the stand-in has `auth.sessions` and `auth.refresh_tokens`.
 - **Domain:** `team-log.ts` (`LOG_AREAS`, `logVerb`, `logDays`, `periodStart`), `sign-ins.ts` (`isOnNow` 5 min, `HERE_EVERY_MS` 2 min, `isQuiet` 30 days, `oneTimeTooOld` 7 days), `passwordChecks` / `passwordAllowed` in `access.ts`, `ServerHealth` extended.
@@ -465,7 +465,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Knots                      | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                                               |
 | Sign designer              | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only                       |
 | Site films and filters     | PR #139, merged 2026-12-23: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site                                                |
-| Log, sign-ins, resources   | Branch `feat/gabes-team-log-and-sessions` (ADR-0055), PR open: action log, who is on now, sign-outs, password change and rules, resources; migration not on hosted |
+| Log, sign-ins, resources   | Branch `feat/gabes-team-log-and-sessions` (ADR-0055), PR open: action log, who is on now, sign-outs, password change and rules, resources; migration on hosted |
 | Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                                             |
 
 **Verified (2026-11-30):**
@@ -600,7 +600,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Action log, sign-ins, passwords, resources (branch `feat/gabes-team-log-and-sessions`, ADR-0055):** with the owner's yes, push `20261231120000_team_sessions.sql` to hosted (after #137's, or with `--include-all`), then merge after CI. After the deploy, signed in as the owner: Team shows "Signed in now" with this device; `/team/log` lists today's changes; `/team/resources` shows the real sizes; change the own password from the menu; on a second phone, sign that device out from Team and see it leave within the hour.
+**Action log, sign-ins, passwords, resources (PR #140, ADR-0055):** migration `20261231120000_team_sessions.sql` on hosted (2026-12-23); merge after CI. After the deploy, signed in as the owner: Team shows "Signed in now" with this device; `/team/log` lists today's changes; `/team/resources` shows the real sizes; change the own password from the menu; on a second phone, sign that device out from Team and see it leave within the hour.
 
 - **Verified (2026-12-23):** PGlite 177 (team sessions 7: devices newest first and owner only, i_am_here for staff only and the private table refused, sign out one then all with the log line, own other devices kept, crew only themselves, password notes, resources); domain 606; data access 42; design system 167 (`hideLabel`); feature 348 (admin 6: the log in words by day with details, filters by kind and the Show everything reset, opening on one person, copy parity; resources; Team: on now, one device signed out, own other devices, reset asks then hands over with Copy and logs `reset`); lint (no errors), ops build. Demo build at 4317: the log in Arabic right to left, Resources in English (the bars named once), Team on a 375 px phone (Signed in now, the one-time password 9 days old with its warning). e2e page checks (size, touch, axe, first screen) on `/team/log`, `/team/resources`, `/account/password`: 18 of 18 on phone, tablet and desktop, French and Arabic. E2E_ALL
 - **Not verified:** against the hosted database (the functions read `auth.sessions`, which the stand-in only imitates); the current-password check with a real account; a device actually signed out on a real phone; the French and Arabic by fluent readers.
