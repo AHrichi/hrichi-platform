@@ -23,6 +23,7 @@ export type PageGroup =
 
 export type NavKey =
   | 'home'
+  | 'tasks'
   | 'diary'
   | 'plan'
   | 'park-3d'
@@ -117,6 +118,7 @@ function page(
 /** Every page, by area: the most used first, then by what goes together. */
 export const PAGES: readonly NavItem[] = [
   page('today', 'home'),
+  page('today', 'tasks'),
 
   page('visitors', 'calendar', {
     at: '',

@@ -38,7 +38,7 @@ export const GUIDES_FR: GuidesCopy = {
     finish: 'Terminé',
     done: 'Terminé',
     doneBody: (time: string) =>
-      `Toutes les étapes faites, à ${time}. Ce téléphone le garde ; l’équipe le verra quand les tâches arriveront.`,
+      `Toutes les étapes faites, à ${time}. Ouvert depuis une tâche ? Marquez-la faite ici et l’équipe le voit.`,
     again: 'Recommencer',
     card: 'La fiche complète',
     awake: 'L’écran reste allumé tant qu’un guide est ouvert.',

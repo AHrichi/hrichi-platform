@@ -58,6 +58,9 @@ const PATHS = {
   // A month's page, with a day marked on it.
   calendar:
     'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4M14 14h3v3h-3z',
+  // A list with ticks.
+  tasks:
+    'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9',
   add: 'M12 5v14M5 12h14',
   back: 'M15 5l-7 7 7 7',
 } as const;
