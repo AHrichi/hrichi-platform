@@ -20,7 +20,7 @@
         (closed)="editing.set(false)"
       />
     } @else {
-      <header class="camp-head" data-tour="course-date">
+      <header class="camp-head">
         <h1>
           <bdi>{{ i18n.name(course()) }}</bdi>
         </h1>
@@ -152,7 +152,7 @@
         <p class="message" role="status">{{ message() }}</p>
       </section>
 
-      <section class="panel" data-tour="course-requests">
+      <section class="panel">
         <ah-fold-section
           [heading]="t.folk.title"
           key="gabes-course-requests"
@@ -196,7 +196,7 @@
 
       @if (course(); as c) {
         @if (!s.cancelled) {
-          <section class="panel" data-tour="course-names">
+          <section class="panel">
             <ah-fold-section
               [heading]="t.names.title"
               key="gabes-course-names"

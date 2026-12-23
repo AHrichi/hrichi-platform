@@ -96,8 +96,10 @@
           }
         }
         @if (r.phone) {
-          <a ahButton="ghost" [href]="'tel:' + r.phone" dir="ltr"
-            >{{ t.call }} {{ r.phone }}</a
+          <a ahButton="ghost" [href]="'tel:' + r.phone"
+            ><span
+              >{{ t.call }} <bdi dir="ltr">{{ r.phone }}</bdi></span
+            ></a
           >
         }
       </div>

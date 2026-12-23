@@ -25,7 +25,7 @@
     <span>{{ t.own }}</span>
   </p>
 
-  <section class="panel texts" data-tour="course-words">
+  <section class="panel texts">
     <ga-loc-field
       [label]="t.name"
       [value]="d.title"
@@ -42,6 +42,14 @@
       [value]="d.body.summary"
       (changed)="setText('summary', $event)"
     />
+    @if (!d.archived) {
+      <ah-switch
+        [label]="t.published"
+        [hint]="missing() || t.publishedHint"
+        [checked]="d.published"
+        (changed)="patch({ published: $event })"
+      />
+    }
   </section>
 
   <section class="panel">
@@ -94,7 +102,7 @@
     </ah-fold-section>
   </section>
 
-  <section class="panel" data-tour="course-price">
+  <section class="panel">
     <ah-fold-section
       [heading]="t.details"
       [summary]="detailsSummary()"
@@ -224,15 +232,7 @@
     }
   </section>
 
-  <div class="save-bar" data-tour="course-publish">
-    @if (!d.archived) {
-      <ah-switch
-        [label]="t.published"
-        [hint]="missing() || t.publishedHint"
-        [checked]="d.published"
-        (changed)="patch({ published: $event })"
-      />
-    }
+  <div class="save-bar">
     @if (problems().length) {
       <ul class="problem" role="alert">
         @for (p of problems(); track p) {

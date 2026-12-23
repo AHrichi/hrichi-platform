@@ -54,7 +54,9 @@
               </form>
             } @else {
               <div class="person">
-                <bdi class="name">{{ p.fullName }}</bdi>
+                <span class="name"
+                  ><bdi>{{ p.fullName }}</bdi></span
+                >
                 @if (p.certificateNo; as no) {
                   <ah-badge variant="success"
                     ><bdi>{{ t.number(no) }}</bdi></ah-badge

@@ -4,7 +4,6 @@
 <ga-lead page="courses" />
 
 <ah-tabs
-  data-tour="courses-tabs"
   [tabs]="tabs()"
   [selectedId]="tab()"
   (selectedIdChange)="setTab($event)"
@@ -114,10 +113,10 @@
       />
     } @else {
       <div class="toolbar">
+        <!-- Someone waits: giving them a date comes first. -->
         <button
-          ahButton
+          [ahButton]="store.waiting().length ? 'secondary' : 'primary'"
           type="button"
-          data-tour="courses-plan"
           (click)="planning.set(true)"
         >
           {{ t.dates.add }}

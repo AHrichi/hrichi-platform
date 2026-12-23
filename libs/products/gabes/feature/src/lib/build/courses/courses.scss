@@ -48,8 +48,11 @@
   margin-block-start: var(--space-4);
 }
 
-.save-bar .actions {
-  margin-block-start: var(--space-3);
+.card .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: baseline;
 }
 
 // ---------------------------------------------------------------- names --
@@ -83,7 +86,9 @@
 .person summary {
   display: flex;
   align-items: center;
+  justify-content: center;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   color: var(--color-text-muted);
   font-size: var(--font-size-200);
 }
