@@ -21,6 +21,7 @@ export const TEAM_FR: TeamCopy = {
     none: 'Personne pour l’instant. Ajoutez la première personne ci-dessous.',
   },
   add: {
+    open: 'Ajouter une personne',
     title: 'Ajouter une personne',
     lead: 'Pas besoin d’e-mail : elle se connecte avec un nom et un mot de passe à usage unique que vous lui remettez en main propre.',
     fullName: 'Nom complet',
@@ -42,6 +43,7 @@ export const TEAM_FR: TeamCopy = {
     done: 'C’est fait, je l’ai remis',
   },
   roles: {
+    summary: (count: string) => `${count} rôles : ce que chacun peut faire.`,
     title: 'Les rôles et ce qu’ils peuvent faire',
     pick: 'Rôle',
     members: (n: string) => `${n} personnes`,

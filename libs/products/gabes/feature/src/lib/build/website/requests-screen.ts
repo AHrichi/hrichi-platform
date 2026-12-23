@@ -28,12 +28,19 @@ import {
   type SiteBooking,
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
-import { AhButton, AhSegmentedControl, AhTabs, type AhTabItem } from '@ah/ui';
+import {
+  AhButton,
+  AhHint,
+  AhSegmentedControl,
+  type AhTabItem,
+  AhTabs,
+} from '@ah/ui';
 import { ParkSession } from '../../park/park-session';
 import { CAMP_REMOTE } from '../camps/camp-store';
 import { CAMPS_COPY } from '../camps/camps-i18n';
 import { NotificationInvite } from '../notifications/notification-invite';
 import { TeamNotifications } from '../notifications/team-notifications';
+import { BuildIcon } from '../shared/build-icon';
 import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
@@ -68,6 +75,8 @@ function dayIn(lang: Lang, day: string): string {
     ChairTickets,
     NotificationInvite,
     RouterLink,
+    AhHint,
+    BuildIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
@@ -104,6 +113,8 @@ export class RequestsScreen {
   /** The open day as the site has it, for its limit (ADR-0043). */
   protected readonly openDay = signal<OpenDay | null>(null);
   protected readonly notes = signal<Readonly<Record<string, string>>>({});
+  /** The request just answered: said at the top, with a way back. */
+  protected readonly answered = signal<ReservationRequest | null>(null);
   protected readonly loaded = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
@@ -324,6 +335,22 @@ export class RequestsScreen {
         all.map((x) => (x.id === r.id ? { ...x, status, staffNote: note } : x)),
       );
     });
+  }
+
+  /** Yes or no, with what to do next: tell them, or take it back. */
+  protected async answer(
+    r: ReservationRequest,
+    status: 'confirmed' | 'declined',
+  ): Promise<void> {
+    this.answered.set(null);
+    await this.setStatus(r, status);
+    const now = this.requests().find((x) => x.id === r.id);
+    if (now?.status === status) this.answered.set(now);
+  }
+
+  protected async undoAnswer(r: ReservationRequest): Promise<void> {
+    await this.setStatus(r, 'new');
+    if (!this.problem()) this.answered.set(null);
   }
 
   protected async saveNote(r: ReservationRequest): Promise<void> {

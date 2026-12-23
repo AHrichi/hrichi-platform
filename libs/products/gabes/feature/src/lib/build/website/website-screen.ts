@@ -75,13 +75,14 @@ import {
   AhFixAt,
   AhFixList,
   AhFoldSection,
+  AhHint,
   AhNumberField,
   AhSegmentedControl,
   AhSelect,
   AhStepper,
   AhSwitch,
-  AhTabs,
   type AhTabItem,
+  AhTabs,
   FixLocator,
 } from '@ah/ui';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -126,6 +127,22 @@ const TABS: readonly Tab[] = [
   'cinema',
   'tickets',
   'guide',
+];
+
+type Group = 'look' | 'words' | 'cinema' | 'practical';
+
+/**
+ * The page's parts, by what someone wants to change (ADR-0052): eleven tabs
+ * in a row showed three on a phone.
+ */
+const GROUPS: readonly {
+  readonly id: Group;
+  readonly tabs: readonly [Tab, ...Tab[]];
+}[] = [
+  { id: 'look', tabs: ['theme', 'layout'] },
+  { id: 'words', tabs: ['texts', 'activities', 'offers', 'events', 'faq'] },
+  { id: 'cinema', tabs: ['cinema', 'tickets'] },
+  { id: 'practical', tabs: ['contact', 'guide'] },
 ];
 
 /** Plain JSON, deeply writable: what an edit may change in its copy. */
@@ -222,6 +239,7 @@ function dinarsOf(millimes: number | null): string {
     SeasonMotif,
     TicketDesigner,
     WebsiteGuide,
+    AhHint,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // "Show me the fix" (ADR-0047): the page's fields, found from its list.
@@ -308,19 +326,43 @@ export class WebsiteScreen {
   private readonly locator = inject(FixLocator);
   private readonly designer = viewChild(TicketDesigner);
 
-  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
-    const names = this.tabNames();
+  /** How many things to fix each tab has. */
+  private readonly toFix = computed(() => {
     const counts = new Map<Tab, number>();
     for (const p of this.problems()) {
       const t = tabOf(p.at);
       counts.set(t, (counts.get(t) ?? 0) + 1);
     }
-    return TABS.map((id) => ({
+    return counts;
+  });
+  protected readonly group = computed<Group>(
+    () => GROUPS.find((g) => g.tabs.includes(this.tab()))?.id ?? 'look',
+  );
+  protected readonly groups = computed(() =>
+    GROUPS.map(({ id, tabs }) => {
+      const n = tabs.reduce((sum, t) => sum + (this.toFix().get(t) ?? 0), 0);
+      const name = this.copy.t().groups[id];
+      return { value: id, label: n ? `${name} (${n})` : name };
+    }),
+  );
+  /** The tabs of the part chosen. */
+  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
+    const names = this.tabNames();
+    const shown = GROUPS.find((g) => g.id === this.group())?.tabs ?? TABS;
+    return shown.map((id) => ({
       id,
       label: names[id],
-      count: counts.get(id) || undefined,
+      count: this.toFix().get(id) || undefined,
     }));
   });
+  /** Each part opens where it was left. */
+  private readonly lastIn = new Map<Group, Tab>();
+
+  protected setGroup(id: Group): void {
+    const first = GROUPS.find((g) => g.id === id)?.tabs[0];
+    const tab = this.lastIn.get(id) ?? first;
+    if (tab) this.setTab(tab);
+  }
 
   protected readonly tabNames = computed<Readonly<Record<Tab, string>>>(
     () => this.copy.t().tabs,
@@ -534,6 +576,8 @@ export class WebsiteScreen {
   protected readonly blankWhy = { title: EMPTY, body: EMPTY };
 
   protected setTab(id: Tab): void {
+    const group = GROUPS.find((g) => g.tabs.includes(id))?.id;
+    if (group) this.lastIn.set(group, id);
     this.tab.set(id);
     if (id !== 'tickets') this.ticketFilm.set(null);
     // Fresh each time: nights are added on the Soirées cinéma page. The

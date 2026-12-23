@@ -25,6 +25,7 @@ export const TEAM_EN = {
     none: 'Nobody yet. Add the first person below.',
   },
   add: {
+    open: 'Add a person',
     title: 'Add a person',
     lead: 'No email is needed: they sign in with a name and a one-time password you hand over in person.',
     fullName: 'Full name',
@@ -45,6 +46,7 @@ export const TEAM_EN = {
     done: 'Done, I handed it over',
   },
   roles: {
+    summary: (count: string) => `${count} roles: what each one may do.`,
     title: 'Roles and what they may do',
     pick: 'Role',
     members: (n: string) => `${n} people`,

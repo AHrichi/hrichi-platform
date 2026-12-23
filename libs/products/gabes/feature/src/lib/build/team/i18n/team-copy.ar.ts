@@ -21,6 +21,7 @@ export const TEAM_AR: TeamCopy = {
     none: 'لا أحد بعد. أضف أوّل شخص في الأسفل.',
   },
   add: {
+    open: 'إضافة شخص',
     title: 'أضف شخصًا',
     lead: 'لا حاجة إلى بريد إلكتروني: يدخل باسم وكلمة مرور مؤقتة تسلّمها له يدًا بيد.',
     fullName: 'الاسم الكامل',
@@ -40,6 +41,7 @@ export const TEAM_AR: TeamCopy = {
     done: 'تمّ، سلّمتها',
   },
   roles: {
+    summary: (count: string) => `${count} أدوار: ما يجوز لكل منها.`,
     title: 'الأدوار وما يحقّ لكل منها',
     pick: 'الدور',
     members: (n: string) => `عدد الأشخاص: ${n}`,

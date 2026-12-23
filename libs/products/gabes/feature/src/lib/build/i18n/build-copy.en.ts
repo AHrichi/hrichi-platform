@@ -33,6 +33,8 @@ import type { KnotGroup, TutorialTopic } from '@ah/products/gabes/domain/howto';
  */
 export const BUILD_EN = {
   common: {
+    showMore: (count: string) => `Show more (${count})`,
+    findWord: 'Search a word',
     save: 'Save',
     cancel: 'Cancel',
     edit: 'Edit',

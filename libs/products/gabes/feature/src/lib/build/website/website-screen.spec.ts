@@ -36,10 +36,31 @@ function button(root: HTMLElement, text: string): HTMLButtonElement {
   return found;
 }
 
+/** The part of the Website page each tab is in (ADR-0052). */
+const PART: Readonly<Record<string, string>> = {
+  Seasons: 'Look',
+  'Layout and photos': 'Look',
+  Texts: 'Content',
+  Activities: 'Content',
+  Offers: 'Content',
+  'Open day and coming soon': 'Content',
+  Questions: 'Content',
+  Cinema: 'Cinema',
+  Tickets: 'Cinema',
+  Contact: 'Practical',
+  'Contact and search': 'Practical',
+};
+
+/** A tab, its part opened first, as someone on the page does. */
 function tab(root: HTMLElement, name: string): HTMLButtonElement {
+  [...root.querySelectorAll<HTMLButtonElement>('.parts [role="radio"]')]
+    .find((b) => b.textContent?.trim().startsWith(PART[name] ?? '-'))
+    ?.click();
+  TestBed.tick();
+  const label = name === 'Cinema' ? 'Seats and films' : name;
   const found = [
     ...root.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-  ].find((b) => b.textContent?.includes(name));
+  ].find((b) => b.textContent?.includes(label));
   if (!found) throw new Error(`No tab "${name}"`);
   return found;
 }
@@ -474,11 +495,26 @@ describe('RequestsScreen', () => {
     await until(harness, () => root.querySelectorAll('.card').length > 0);
     const fresh = (await site.requests()).filter((r) => r.status === 'new');
     expect(root.querySelectorAll('.card').length).toBe(fresh.length);
-    button(root.querySelector('.card') as HTMLElement, 'Confirmed').click();
+    // Yes or no comes first on the card; the rest is folded.
+    const card = root.querySelector('.card') as HTMLElement;
+    expect(card.querySelector('.actions button')?.textContent?.trim()).toBe(
+      'Confirm',
+    );
+    expect(card.querySelector('details')?.open).toBe(false);
+    button(card, 'Confirm').click();
     await until(harness);
-    expect(
-      (await site.requests()).find((r) => r.id === fresh[0]?.id)?.status,
-    ).toBe('confirmed');
+    const status = async () =>
+      (await site.requests()).find((r) => r.id === fresh[0]?.id)?.status;
+    expect(await status()).toBe('confirmed');
+    expect(root.querySelectorAll('.card').length).toBe(fresh.length - 1);
+    // What to do next, and the way back.
+    const said = root.querySelector('.answered') as HTMLElement;
+    expect(said.textContent).toContain('confirmed. Tell them on WhatsApp.');
+    expect(said.querySelector('a')?.href).toContain('wa.me');
+    button(said, 'Undo').click();
+    await until(harness);
+    expect(await status()).toBe('new');
+    expect(root.querySelector('.answered')).toBeNull();
   });
 
   it('answers on WhatsApp in the visitor’s own language', async () => {
@@ -492,9 +528,9 @@ describe('RequestsScreen', () => {
     ].find((b) => b.textContent?.includes('All'));
     all?.click();
     await until(harness);
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('a.wa')].map(
-      (a) => decodeURIComponent(a.href),
-    );
+    const links = [
+      ...root.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"]'),
+    ].map((a) => decodeURIComponent(a.href));
     const arabic = (await site.requests()).find((r) => r.lang === 'ar');
     expect(
       links.some(

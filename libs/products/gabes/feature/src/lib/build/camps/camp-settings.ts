@@ -24,9 +24,11 @@ import {
   sleepsIn,
 } from '@ah/products/gabes/domain/site';
 import {
+  AhBadge,
   AhButton,
   AhCheckItem,
   AhFoldSection,
+  AhHint,
   AhStepper,
   AhSwitch,
 } from '@ah/ui';
@@ -45,9 +47,11 @@ type Typed = Readonly<Record<string, string>>;
 @Component({
   selector: 'ga-camp-settings',
   imports: [
+    AhBadge,
     AhButton,
     AhCheckItem,
     AhFoldSection,
+    AhHint,
     AhStepper,
     AhSwitch,
     LocField,
@@ -78,6 +82,48 @@ export class CampSettingsForm {
   protected readonly letter = signal('T');
 
   protected readonly beds = computed(() => sleepsIn(this.draft().pitches));
+
+  // What each part says while it is folded.
+  protected readonly basicsSummary = computed(() => {
+    const d = this.draft();
+    const people = this.i18n.t().people(this.i18n.num(d.capacity));
+    return `${people} · ${d.arrive} → ${d.leave}`;
+  });
+  protected readonly pricesSummary = computed(() => {
+    const d = this.draft();
+    const t = this.i18n.t().site;
+    const priced = [
+      [t.adult, d.adultMillimes] as const,
+      [t.child, d.childMillimes] as const,
+    ].flatMap(([name, m]) =>
+      m === null ? [] : [`${name}: ${this.i18n.money(m)}`],
+    );
+    return priced.join(' · ') || t.priceUnset;
+  });
+  protected readonly extrasSummary = computed(() => {
+    const names = this.draft().extras.map((x) => this.i18n.local(x.name));
+    return (
+      this.i18n.list(names.filter(Boolean)) || this.i18n.t().site.extrasNone
+    );
+  });
+  protected readonly facilitiesSummary = computed(() => {
+    const t = this.i18n.t().site;
+    return (
+      this.i18n.list(this.draft().facilities.map((f) => t.facility[f])) ||
+      t.facilitiesNone
+    );
+  });
+  /** Which languages a text is missing in, or that all are written. */
+  protected readonly textsSummary = computed(() => {
+    const d = this.draft();
+    const t = this.i18n.t().site;
+    const missing = (['ar', 'fr', 'en'] as const).filter((l) =>
+      [d.included, d.bring, d.rules].some((text) => !text[l].trim()),
+    );
+    return missing.length
+      ? t.textsMissing(this.i18n.list(missing.map((l) => t.langs[l])))
+      : t.textsReady;
+  });
   protected readonly changed = computed(
     () =>
       Object.keys(this.typed()).length > 0 ||

@@ -52,8 +52,22 @@ h3.ah-fold-heading {
   }
 }
 
+.ah-fold-words {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
 .ah-fold-title {
   min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ah-fold-summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--font-line-height-normal, 1.5);
   overflow-wrap: anywhere;
 }
 

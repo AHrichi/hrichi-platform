@@ -333,6 +333,11 @@ export const CAMPS_FR: CampsCopy = {
       'Noms et numéros de visiteurs : gardez cette feuille dans l’équipe et détruisez-la après le camp.',
   },
   site: {
+    priceUnset: 'Pas encore de prix : « demandez-nous » sur le site.',
+    facilitiesNone: 'Rien de choisi pour l’instant.',
+    textsMissing: (langs: string) => `Manque en ${langs}.`,
+    textsReady: 'Écrits dans les trois langues.',
+    langs: { ar: 'arabe', fr: 'français', en: 'anglais' },
     lead: 'À régler une fois. Les nouveaux camps en partent, et le site l’affiche quand vous l’activez.',
     published: 'Montrer le camping sur le site',
     publishedHint:

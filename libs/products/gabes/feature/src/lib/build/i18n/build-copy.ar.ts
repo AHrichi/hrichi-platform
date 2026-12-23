@@ -2,6 +2,8 @@ import type { BuildCopy } from './build-copy.en';
 
 export const BUILD_AR: BuildCopy = {
   common: {
+    showMore: (count: string) => `إظهار المزيد (${count})`,
+    findWord: 'ابحث بكلمة',
     save: 'حفظ',
     cancel: 'إلغاء',
     edit: 'تعديل',

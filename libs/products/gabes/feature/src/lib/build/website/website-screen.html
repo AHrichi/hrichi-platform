@@ -121,13 +121,21 @@
 @if (!loaded()) {
   <p class="muted" aria-busy="true">…</p>
 } @else {
-  <ah-tabs
-    data-tour="website-tabs"
-    [tabs]="tabs()"
-    [selectedId]="tab()"
-    (selectedIdChange)="setTab($event)"
-    [ariaLabel]="t.title"
-  />
+  <!-- Four parts, then what is in the one chosen (ADR-0052). -->
+  <div class="parts" data-tour="website-tabs">
+    <ah-segmented-control
+      [label]="t.title"
+      [options]="groups()"
+      [value]="group()"
+      (valueChange)="setGroup($event)"
+    />
+    <ah-tabs
+      [tabs]="tabs()"
+      [selectedId]="tab()"
+      (selectedIdChange)="setTab($event)"
+      [ariaLabel]="t.groups[group()]"
+    />
+  </div>
 
   <div
     class="tabpanel"
@@ -144,7 +152,7 @@
           [value]="copy.editLang()"
           (valueChange)="copy.setEditLang($event)"
         />
-        <p class="hint">{{ t.writeInHint }}</p>
+        <ah-hint [label]="t.writeIn" [text]="t.writeInHint" />
       </div>
     }
     @switch (tab()) {

@@ -20,6 +20,7 @@ import { BuildStore } from '../build-store';
 import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
 import { PageLead } from '../help/page-lead';
+import { inParts, More } from '../shared/in-parts';
 
 /**
  * The knots a rescuer and the building crew use (ADR-0037): the rescue
@@ -28,7 +29,7 @@ import { PageLead } from '../help/page-lead';
  */
 @Component({
   selector: 'ga-knots-screen',
-  imports: [PageLead, GearSketchView, AhBadge, RouterLink],
+  imports: [More, PageLead, GearSketchView, AhBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
@@ -72,7 +73,7 @@ import { PageLead } from '../help/page-lead';
     </p>
 
     <ul class="cards">
-      @for (x of shown(); track x.id) {
+      @for (x of parts.items(); track x.id) {
         <li>
           <a
             class="card knot-card"
@@ -107,6 +108,7 @@ import { PageLead } from '../help/page-lead';
         </li>
       }
     </ul>
+    <ga-more [rest]="parts.rest()" (more)="parts.more()" />
   `,
   styleUrls: ['../build.scss', './knots.scss'],
 })
@@ -122,6 +124,7 @@ export class KnotsScreen {
     const g = this.group();
     return g ? KNOTS.filter((k) => k.group === g) : KNOTS;
   });
+  protected readonly parts = inParts(this.shown, 8);
   protected readonly approvedCount = computed(
     () => KNOTS.filter((k) => this.approved(k.id)).length,
   );

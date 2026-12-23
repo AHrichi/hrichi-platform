@@ -78,6 +78,15 @@ function card(page: Page, film: string) {
   });
 }
 
+/** A tab of the Website page, its part opened first (ADR-0052). */
+async function websiteTab(page: Page, part: string, tab: string) {
+  await page
+    .locator('.parts')
+    .getByRole('radio', { name: new RegExp(`^${part}`) })
+    .click();
+  await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+}
+
 test.describe('movie nights reach the website', () => {
   test('several films planned at once are all on the website', async ({
     page,
@@ -106,7 +115,7 @@ test.describe('movie nights reach the website', () => {
 
     // The website page's Cinema tab shows the same nights, switched on.
     await openPage(page, '/website');
-    await page.getByRole('tab', { name: 'Cinéma' }).click();
+    await websiteTab(page, 'Cinéma', 'Places et films');
     for (const film of [
       'E2E Les Palmiers',
       'E2E Nuit du désert',
@@ -144,7 +153,7 @@ test.describe('movie nights reach the website', () => {
     await page.goto(`${OPS}/screenings`);
     await planNight(page, 'E2E Retiré', 4, true);
     await openPage(page, '/website');
-    await page.getByRole('tab', { name: 'Cinéma' }).click();
+    await websiteTab(page, 'Cinéma', 'Places et films');
     const sw = page
       .getByRole('region', { name: 'E2E Retiré' })
       .getByRole('switch', { name: 'Sur le site, réservation ouverte' });
@@ -208,7 +217,7 @@ test.describe('the movie ticket and its payment', () => {
     page,
   }) => {
     await page.goto(`${OPS}/website`);
-    await page.getByRole('tab', { name: 'Billets', exact: true }).click();
+    await websiteTab(page, 'Cinéma', 'Billets');
     const preview = page.locator('.the-ticket .ticket');
     await expect(preview).toHaveAttribute('data-size', 'a6');
     await expectNoSideScroll(page);
@@ -274,9 +283,7 @@ test.describe('the movie ticket and its payment', () => {
     page,
   }) => {
     await page.goto(`${OPS}/website`);
-    await page
-      .getByRole('tab', { name: 'Portes ouvertes et nouveautés' })
-      .click();
+    await websiteTab(page, 'Contenu', 'Portes ouvertes et nouveautés');
     const on = page.getByRole('switch', {
       name: 'La journée portes ouvertes est active',
     });
@@ -286,7 +293,7 @@ test.describe('the movie ticket and its payment', () => {
     await page.locator('#od-to').fill('17:00');
     await page.locator('#od-to').blur();
     // Somewhere else on the page: the boxes are out of sight.
-    await page.getByRole('tab', { name: 'Textes', exact: true }).click();
+    await websiteTab(page, 'Contenu', 'Textes');
     await expect(page.locator('#od-day')).toHaveCount(0);
 
     const list = page.locator('#site-problems');
@@ -318,7 +325,7 @@ test.describe('the movie ticket and its payment', () => {
     await page.goto(`${OPS}/screenings`);
     await planNight(page, 'E2E Délai', 3, true);
     await openPage(page, '/website');
-    await page.getByRole('tab', { name: 'Cinéma' }).click();
+    await websiteTab(page, 'Cinéma', 'Places et films');
     const night = page.getByRole('region', { name: 'E2E Délai' });
     await night.getByRole('combobox', { name: 'Délai pour payer' }).click();
     await page.getByRole('option', { name: '6 h' }).click();

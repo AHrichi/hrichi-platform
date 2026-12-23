@@ -5,6 +5,12 @@ export const WEBSITE_FR: WebsiteCopy = {
   lead: 'Ce que les visiteurs voient sur le site du parc : textes, photos, ordre de la page d’accueil, ambiance de la saison, activités et offres, soirées cinéma. Enregistrez un brouillon au fil de l’eau ; Publier le met en ligne.',
   view: 'Ouvrir le site',
   guideButton: 'Guide d’utilisation',
+  groups: {
+    look: 'Apparence',
+    words: 'Contenu',
+    cinema: 'Cinéma',
+    practical: 'Pratique',
+  },
   tabs: {
     theme: 'Saisons',
     layout: 'Mise en page et photos',
@@ -14,7 +20,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     events: 'Portes ouvertes et nouveautés',
     faq: 'Questions',
     contact: 'Contact et recherche',
-    cinema: 'Cinéma',
+    cinema: 'Places et films',
     guide: 'Guide',
     tickets: 'Billets',
   },
@@ -640,6 +646,14 @@ export const WEBSITE_FR: WebsiteCopy = {
     staffNote: 'Note de l’équipe',
     whatsapp: 'Répondre sur WhatsApp',
     call: 'Appeler',
+    confirm: 'Confirmer',
+    decline: 'Refuser',
+    undo: 'Annuler',
+    more: 'Téléphone, note et plus',
+    mark: (status) => `Marquer « ${status} »`,
+    staffNoteHint: 'Seule l’équipe voit cette note, jamais le visiteur.',
+    confirmedNow: (name) => `${name} : confirmé. Prévenez sur WhatsApp.`,
+    declinedNow: (name) => `${name} : refusé. Prévenez sur WhatsApp.`,
     replyConfirm: (name, day) =>
       `Bonjour ${name}, ici Gabès Adventure. Votre visite du ${day} est confirmée. À bientôt !`,
     replyAsk: (name) =>

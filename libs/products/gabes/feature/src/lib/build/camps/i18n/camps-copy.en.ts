@@ -371,6 +371,11 @@ export const CAMPS_EN = {
   },
   /** The camping site's settings. */
   site: {
+    priceUnset: 'No price yet: "ask us" on the website.',
+    facilitiesNone: 'Nothing chosen yet.',
+    textsMissing: (langs: string) => `Missing in ${langs}.`,
+    textsReady: 'Written in the three languages.',
+    langs: { ar: 'Arabic', fr: 'French', en: 'English' },
     lead: 'Set this once. New camps start from it, and the website shows it when you turn it on.',
     published: 'Show camping on the website',
     publishedHint:

@@ -48,7 +48,11 @@
           <h2 class="small">{{ t.todo.title }}</h2>
           <ul class="todos">
             @for (todo of todos(); track todo.kind) {
-              <li>{{ i18n.todo(todo) }}</li>
+              <li>
+                <button type="button" class="todo" (click)="goTo(todo.kind)">
+                  {{ i18n.todo(todo) }}
+                </button>
+              </li>
             } @empty {
               <li class="is-done">✓ {{ t.todo.nothing }}</li>
             }
@@ -163,6 +167,7 @@
           [heading]="t.folk.title"
           key="gabes-camp-people"
           headingId="camp-people"
+          [open]="counts().toAnswer > 0"
         >
           <span fold-meta class="meta">{{
             t.people(i18n.num(counts().people))
@@ -176,6 +181,7 @@
           [heading]="t.tents.title"
           key="gabes-camp-tents"
           headingId="camp-tents"
+          [open]="false"
         >
           @if (store.settings().pitches.length && placed().all) {
             <span fold-meta class="meta">{{

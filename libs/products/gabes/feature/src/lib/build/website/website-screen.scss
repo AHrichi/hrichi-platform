@@ -864,3 +864,16 @@ input[type='color'] {
 .ready .actions {
   margin-block-start: var(--space-3);
 }
+
+// Which part, then what is in it.
+.parts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.write-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
