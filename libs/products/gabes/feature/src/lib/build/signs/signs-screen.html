@@ -1,14 +1,26 @@
 @let t = i18n.t();
 @let l = t.list;
 <h1>{{ l.title }}</h1>
-<p class="lead">{{ l.lead }}</p>
+<ga-lead page="signs" />
+
+<a
+  class="stations-link"
+  routerLink="/site/signs/sets/course"
+  data-tour="signs-stations"
+>
+  <img [src]="stationSample" alt="" width="72" height="72" />
+  <span>
+    <strong>{{ stations().open }}</strong>
+    <span class="muted small">{{ stations().openHint }}</span>
+  </span>
+</a>
 
 <section class="mine" aria-labelledby="signs-mine" data-tour="signs-mine">
   <div class="toolbar">
     <h2 id="signs-mine">{{ l.mine }}</h2>
     <input
       #designFile
-      class="visually-hidden"
+      class="ah-visually-hidden"
       type="file"
       tabindex="-1"
       aria-hidden="true"
@@ -119,7 +131,7 @@
         }
       </div>
       <label class="search">
-        <span class="visually-hidden">{{ l.search }}</span>
+        <span class="ah-visually-hidden">{{ l.search }}</span>
         <input
           type="search"
           [placeholder]="l.search"
@@ -133,7 +145,7 @@
       <p class="empty">{{ l.noMatch }}</p>
     }
     <ul class="gallery">
-      @for (s of shown(); track s.entry.key) {
+      @for (s of parts.items(); track s.entry.key) {
         <li>
           <a
             class="template"
@@ -148,5 +160,6 @@
         </li>
       }
     </ul>
+    <ga-more [rest]="parts.rest()" (more)="parts.more()" />
   </ah-fold-section>
 </section>

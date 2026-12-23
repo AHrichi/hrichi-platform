@@ -23,6 +23,9 @@
 }
 
 .segment {
+  // Big enough to tap: 32 px with a mouse, 44 px (like the buttons) on a
+  // touch screen (WCAG 2.5.8).
+  min-block-size: 2rem;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
   border: 0;
@@ -37,6 +40,13 @@
   flex-shrink: 0;
   transition: background-color var(--motion-duration-fast)
     var(--motion-easing-standard);
+}
+
+@media (pointer: coarse) {
+  .segment {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
 }
 
 .segment:hover {

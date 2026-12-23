@@ -1,0 +1,68 @@
+@let t = i18n.t().tents;
+@if (!pitches().length) {
+  <p class="muted">{{ t.none }}</p>
+  <button ahButton="secondary" type="button" (click)="setUp.emit()">
+    {{ t.setUp }}
+  </button>
+} @else {
+  @if (waiting()) {
+    <button
+      ahButton
+      type="button"
+      [disabled]="store.busy()"
+      (click)="placeAll()"
+    >
+      {{ t.placeAll }}
+    </button>
+  }
+  <p class="message" role="status">{{ message() }}</p>
+  <ul class="rows">
+    @for (b of groups(); track b.id) {
+      <li class="group" [class.is-wrong]="problems().has(b.id)">
+        <div class="head">
+          <p class="who">
+            {{ b.name }} <span class="muted">· {{ i18n.people(b) }}</span>
+          </p>
+          <div class="given">
+            @for (id of b.pitches; track id) {
+              <ah-badge variant="info">{{ nameOf(id) }}</ah-badge>
+            }
+            <button
+              ahButton="secondary"
+              type="button"
+              [attr.aria-expanded]="choosing() === b.id"
+              [attr.aria-label]="i18n.t().edit + ': ' + t.choose(b.name)"
+              (click)="choosing.set(choosing() === b.id ? null : b.id)"
+            >
+              {{ i18n.t().edit }}
+            </button>
+          </div>
+        </div>
+        @for (p of problemsOf(b); track p) {
+          <p class="wrong">{{ p }}</p>
+        }
+        @if (choosing() === b.id) {
+          <fieldset class="tent-choice">
+            <legend class="ah-visually-hidden">{{ t.choose(b.name) }}</legend>
+            @for (c of choices(); track c.pitch.id) {
+              <label class="tent" [class.is-mine]="c.mine">
+                <input
+                  type="checkbox"
+                  [checked]="c.mine"
+                  [disabled]="store.busy() || (!!c.holder && !c.mine)"
+                  (change)="toggle(b, c.pitch.id)"
+                />
+                <span>
+                  <strong>{{ label(c.pitch) }}</strong>
+                  <small>{{ c.holder ?? t.free }}</small>
+                </span>
+              </label>
+            }
+          </fieldset>
+        }
+      </li>
+    } @empty {
+      <li class="muted">{{ i18n.t().folk.none }}</li>
+    }
+  </ul>
+}

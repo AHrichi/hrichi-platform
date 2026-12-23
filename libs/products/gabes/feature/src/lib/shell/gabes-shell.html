@@ -1,24 +1,45 @@
 @let t = i18n.t();
 <a class="skip" href="#gabes-main">{{ t.app.skip }}</a>
-<header class="header" [class.focused]="focused()">
+<header
+  #top
+  class="header"
+  [class.focused]="focused()"
+  [class.signed-in]="session.ready()"
+>
   <a class="brand" routerLink="/">
     <ga-mark />
     <span>{{ t.app.name }}</span>
   </a>
   @if (focused()) {
     <span class="nav"></span>
-    <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
-      t.app.tour
-    }}</a>
-    <button
-      #helpButton
-      type="button"
-      class="tour-link help"
-      [attr.aria-label]="t.tour.helpLabel"
-      (click)="help(helpButton)"
-    >
-      {{ t.tour.help }}
-    </button>
+    @if (session.ready()) {
+      <button
+        type="button"
+        class="ask find"
+        data-tour="shell-search"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K"
+        (click)="searching.set(true)"
+      >
+        <ga-icon name="search" />
+        <span class="word">{{ t.app.search }}</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button
+        type="button"
+        class="ask"
+        data-tour="shell-help"
+        aria-haspopup="dialog"
+        (click)="helping.set(true)"
+      >
+        <span aria-hidden="true">?</span>
+        <span class="word">{{ t.tour.help }}</span>
+      </button>
+    } @else {
+      <a class="tour-link" routerLink="/tour" data-tour="shell-tour">{{
+        t.app.tour
+      }}</a>
+    }
     <ga-theme-picker data-tour="shell-theme" />
     <label class="lang" data-tour="shell-lang">
       <span class="ah-visually-hidden">{{ t.app.language }}</span>
@@ -295,6 +316,19 @@
 >
   <router-outlet />
 </main>
+
+<!-- The name of every button that is only an icon, on hover. -->
+<ah-tips />
+
+<!-- The "?" of the page on screen: its words load the first time. -->
+@if (focused()) {
+  @defer (when searching()) {
+    <ga-search [(open)]="searching" />
+  }
+  @defer (when helping()) {
+    <ga-page-help [(open)]="helping" (tour)="help(top)" />
+  }
+}
 
 <!-- The app tour (wizard) and its video: loaded when a tour starts. -->
 @defer (when tour.active()) {

@@ -17,10 +17,12 @@ import {
   poursDue,
 } from '@ah/products/gabes/domain';
 import { AhButton, AhFoldSection } from '@ah/ui';
+import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
-import { HUBS, pagesIn } from '../app-areas';
-import { PageTiles } from '../area/page-tiles';
+import { HUBS } from '../app-areas';
 import { BuildStore } from '../build-store';
+import { VisitorsToday } from '../calendar/visitors-today';
+import { PageLead } from '../help/page-lead';
 import { BuildIcon } from '../shared/build-icon';
 import {
   guideSteps,
@@ -36,7 +38,14 @@ import {
  */
 @Component({
   selector: 'ga-build-home',
-  imports: [AhFoldSection, AhButton, BuildIcon, PageTiles, RouterLink],
+  imports: [
+    AhFoldSection,
+    AhButton,
+    BuildIcon,
+    PageLead,
+    RouterLink,
+    VisitorsToday,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-home.html',
   styleUrls: ['../build.scss', './build-home.scss'],
@@ -44,9 +53,9 @@ import {
 export class BuildHome {
   protected readonly i18n = inject(BuildI18n);
   protected readonly store = inject(BuildStore);
+  protected readonly session = inject(ParkSession);
   protected readonly stages = ELEMENT_STAGES;
-  /** Today's own pages, and a way into each of the other areas. */
-  protected readonly todayPages = pagesIn('today');
+  /** A way into each of the other areas. */
   protected readonly areas = HUBS;
 
   protected readonly installed = signal(

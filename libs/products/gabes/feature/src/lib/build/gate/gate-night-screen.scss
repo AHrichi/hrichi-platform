@@ -1,0 +1,117 @@
+// One night's gate (ADR-0045): big answers, readable at arm's length.
+
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 40rem;
+}
+
+h1,
+.lead,
+.rule {
+  margin-block-end: 0;
+}
+
+.back {
+  justify-self: start;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.count {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+
+  strong {
+    font-size: var(--font-size-600);
+    line-height: 1;
+  }
+
+  span {
+    color: var(--color-text-muted);
+  }
+}
+
+.verdict-slot:empty {
+  display: none;
+}
+
+.verdict {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.verdict[data-tone='ok'] {
+  border-color: var(--color-success-default);
+  background: var(--color-success-subtle);
+}
+
+.verdict[data-tone='warn'] {
+  border-color: var(--color-warning-default);
+  background: var(--color-warning-subtle);
+}
+
+.verdict[data-tone='bad'] {
+  border-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
+.big-word {
+  font-size: var(--font-size-600);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.who {
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+}
+
+.verdict .actions {
+  justify-content: center;
+}
+
+.verdict .code {
+  letter-spacing: 0.08em;
+}
+
+.scan {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.typed .row {
+  display: flex;
+  gap: var(--space-2);
+
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-400);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+.hint {
+  margin: 0;
+}

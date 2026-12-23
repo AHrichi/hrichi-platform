@@ -1,0 +1,230 @@
+// Chair tickets printed at the park (ADR-0041, 2026-12-22).
+
+:host {
+  display: block;
+  // In the requests page's grid: never wider than the screen.
+  min-inline-size: 0;
+}
+
+.chairs {
+  display: grid;
+  // One column the page's width: a wide row of chairs scrolls in its
+  // grid instead of making the whole page wider than a phone.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.bar h2,
+.bar p,
+.pick p,
+.done p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.problem,
+.warn {
+  color: var(--color-danger-default);
+}
+
+.pick,
+.done {
+  display: grid;
+  // As `.chairs`: the rows of chairs scroll, the page doesn't.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.count {
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.legend li {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dot {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.dot.taken {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.dot.chosen {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+}
+
+.zone-block h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-300);
+}
+
+// The chairs as they stand: rows of blocks, the aisle between.
+.grid {
+  display: grid;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.block {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.row-label,
+.seat {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.row-label {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.seat.on {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+}
+
+// Taken: crossed out and faded, so it reads at a glance in both themes.
+.seat.taken {
+  border-style: dashed;
+  border-color: var(--color-border-default);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.row-label:focus-visible,
+.seat:focus-visible {
+  outline: 2px solid var(--color-accent-default);
+  outline-offset: 2px;
+}
+
+.go {
+  position: sticky;
+  inset-block-end: var(--space-3);
+  // Over the chairs scrolling under it: they are positioned too.
+  z-index: 2;
+
+  // Above the phone's bottom bar, or the bar covers the print button.
+  @media (max-width: 47.99rem) {
+    inset-block-end: calc(
+      var(--build-bar, 4rem) + env(safe-area-inset-bottom) + var(--space-2)
+    );
+  }
+}
+
+// The sheet: the owner's tickets, as many to an A4 page as their size
+// takes (two A6 across, two cards across, one roll ticket per page), cut
+// along the gaps.
+.sheet {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  justify-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 12px);
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
+}
+
+.sheet[data-size^='receipt'] {
+  grid-template-columns: minmax(0, 20rem);
+  justify-content: center;
+}
+
+.sheet-ticket {
+  break-inside: avoid;
+}
+
+.print-on {
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  // Ticket-size paper: one ticket a page, nothing around it.
+  :host-context(body.gs-ticket-pages) .sheet {
+    display: block;
+    padding: 0;
+  }
+
+  :host-context(body.gs-ticket-pages) .sheet-ticket + .sheet-ticket {
+    break-before: page;
+  }
+
+  .sheet {
+    gap: 4mm;
+    padding: 0;
+    background: none;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: center;
+  }
+
+  // A roll prints one ticket, then the printer cuts.
+  .sheet[data-size^='receipt'] {
+    grid-template-columns: max-content;
+  }
+
+  .sheet[data-size^='receipt'] .sheet-ticket {
+    break-after: page;
+  }
+}

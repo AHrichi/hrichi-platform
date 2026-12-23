@@ -50,6 +50,10 @@ export const TOUR_FR: TourText = {
       title: 'Équipe et accès',
       body: 'Qui se connecte, son rôle, et ce que chaque rôle peut faire.',
     },
+    website: {
+      title: 'Visiteurs',
+      body: 'Réservations, soirées cinéma, entrée des billets, camping et site web.',
+    },
     signs: {
       title: 'Panneaux',
       body: 'Concevez les panneaux du parc : modèles, normes vérifiées en direct, impression à la taille réelle.',
@@ -70,7 +74,11 @@ export const TOUR_FR: TourText = {
     },
     menu: {
       title: 'Se repérer',
-      body: 'L’app a quatre espaces : Aujourd’hui, Chantier, Guides et Outils. Sur un téléphone, ce sont les onglets du bas ; chacun ouvre une page avec une tuile pour tout ce qu’il contient. Vous ne voyez que ce que votre rôle permet ; demandez au propriétaire s’il vous manque quelque chose.',
+      body: 'L’app a quatre espaces. Aujourd’hui : ce qui vous attend. Visiteurs : réservations, cinéma, camping et site web. Chantier : les travaux. Guides : comment faire, avec les outils. Sur un téléphone, ce sont les onglets du bas, et Menu contient l’équipe et les réglages. Vous ne voyez que ce que votre rôle permet.',
+    },
+    search: {
+      title: 'Tout rechercher',
+      body: 'Tapez un nom, un code de réservation, la fin d’un téléphone ou une page, et ouvrez-le aussitôt. Sur un ordinateur, Ctrl et K l’ouvrent de partout.',
     },
     offline: {
       title: 'Marche sans réseau',
@@ -86,7 +94,7 @@ export const TOUR_FR: TourText = {
     },
     again: {
       title: 'La visite, à tout moment',
-      body: 'Revenez ici pour refaire toute la visite, ou seulement les parties utiles, comme les écrans du chantier ou l’administration.',
+      body: 'Le « ? » en haut explique la page où vous êtes, en trois étapes, et peut vous montrer sur la page. Toutes les visites et vidéos y sont aussi.',
     },
     checks: {
       title: 'Contrôles d’ouverture et de fermeture',
@@ -186,7 +194,7 @@ export const TOUR_FR: TourText = {
     },
     'build-home': {
       title: 'Aujourd’hui',
-      body: 'Là où l’app s’ouvre : ce qui demande votre attention, ce qui attend d’être envoyé, si ce téléphone est prêt à marcher sans réseau, et l’entrée de chaque espace.',
+      body: 'Là où l’app s’ouvre. D’abord ceux qui vous attendent, avec le bouton pour leur répondre. Puis ce qui se passe aujourd’hui et ensuite, et le chantier après.',
     },
     'guides-search': {
       title: 'Trouver un guide',
@@ -268,6 +276,98 @@ export const TOUR_FR: TourText = {
       title: 'Équipe et accès',
       body: 'Qui se connecte et ce que chaque rôle peut faire. Ajoutez une personne avec un mot de passe à usage unique remis en main propre, changez quelqu’un de rôle ou désactivez-le. Chaque rôle a un interrupteur par permission ; le rôle de propriétaire est verrouillé et les garde toutes. La base de données vérifie chaque changement et le consigne.',
     },
+    'build-calendar': {
+      title: 'Le calendrier',
+      body: 'Soirées cinéma, réservations, camps, portes ouvertes et vos propres événements, au même endroit. Ce qui attend une réponse est en haut. Affichez le mois, une semaine ou une liste.',
+    },
+    'calendar-month': {
+      title: 'Un jour à la fois',
+      body: 'Touchez un jour pour voir ce qui s’y passe, et un élément pour répondre, le déplacer ou le modifier. Ajouter le place au jour choisi : une soirée cinéma, un camp, une réservation prise au téléphone ou votre propre événement.',
+    },
+    'build-website': {
+      title: 'Le site web',
+      body: 'Tout ce que voient les visiteurs : textes en trois langues, photos, ordre de la page d’accueil, ambiance de la saison (Nouvel An, Ramadan, Aïd, Mouled…), activités, offres et plan du cinéma. Enregistrez un brouillon au fil de l’eau ; Publier le met en ligne quand rien ne manque.',
+    },
+    'website-publish': {
+      title: 'Brouillon, puis publication',
+      body: 'Vos changements sont un brouillon tant que vous n’appuyez pas sur Publier. Enregistrez le brouillon au fur et à mesure ; Publier reste grisé tant qu’il manque quelque chose, et la liste au-dessus dit quoi.',
+    },
+    'website-view': {
+      title: 'Le voir comme les visiteurs',
+      body: 'Ouvre le site public dans un nouvel onglet, dans la langue de l’app.',
+    },
+    'website-guide': {
+      title: 'Le guide',
+      body: 'Un guide pas à pas de cette page, partie par partie. Chaque partie ouvre son onglet, ou lance cette visite à cette partie.',
+    },
+    'website-tabs': {
+      title: 'Un onglet par partie du site',
+      body: 'Saisons, mise en page, textes, activités, offres, portes ouvertes, questions, contact et cinéma. Commencez par le premier et avancez.',
+    },
+    'website-seasons': {
+      title: 'L’ambiance de la saison',
+      body: 'Choisissez l’ambiance selon les dates ou gardez-en une, donnez ses jours à chaque saison, et activez ou non les dessins et la décoration qui flotte.',
+    },
+    'website-layout': {
+      title: 'Composer la page d’accueil',
+      body: 'Faites glisser les sections par leur poignée pour les ordonner, touchez-en une pour changer son allure, et glissez une section toute faite pour ajouter la vôtre. Le croquis montre le résultat.',
+    },
+    'website-texts': {
+      title: 'Les textes',
+      body: 'Les mots de la page d’accueil en français, en arabe et en anglais, et le bandeau pour les nouvelles. Les trois langues sont demandées pour publier.',
+    },
+    'website-activities': {
+      title: 'Les activités',
+      body: 'Affichez ou masquez chaque activité, mettez-en en premier, et ajoutez une photo, les âges, la durée et des mots de recherche. Les prix viennent de la grille du parc.',
+    },
+    'website-offers': {
+      title: 'Offres et formules',
+      body: 'Chaque offre a sa page. Cochez ses activités, donnez un prix et le prix d’avant pour montrer l’économie, et un dernier jour pour la terminer.',
+    },
+    'website-events': {
+      title: 'Portes ouvertes et nouveautés',
+      body: 'Activez la journée portes ouvertes, avec son jour, ses heures, son entrée et ses places. Les inscriptions arrivent dans Demandes. Ajoutez un compte à rebours pour chaque nouveauté.',
+    },
+    'website-faq': {
+      title: 'Questions',
+      body: 'Ce que les visiteurs demandent le plus, dans l’ordre avec les flèches. Google peut les montrer sous le nom du parc.',
+    },
+    'website-contact': {
+      title: 'Contact et recherche',
+      body: 'Le téléphone et le numéro WhatsApp des boutons du site, le lien de la carte, les réseaux sociaux, et ce que Google affiche.',
+    },
+    'website-cinema': {
+      title: 'Le cinéma',
+      body: 'Le plan des places, les soirées sur le site, leurs bandes-annonces, et les billets par chaise avec un code QR pour l’entrée.',
+    },
+    'build-requests': {
+      title: 'Demandes et billets',
+      body: 'Les demandes de réservation du site et les places de cinéma réservées. Répondez sur WhatsApp en un geste : le message est prêt dans la langue du visiteur. Puis marquez-la confirmée, refusée ou faite.',
+    },
+    'requests-tabs': {
+      title: 'Demandes, billets cinéma, portes ouvertes',
+      body: 'Les demandes de réservation, les places de cinéma et les inscriptions aux portes ouvertes ont chacune leur onglet. Répondez sur WhatsApp, puis marquez chacune.',
+    },
+    'build-screenings': {
+      title: 'Soirées cinéma',
+      body: 'Préparez chaque soirée : le film, l’heure, votre capacité et la licence de projection. Puis mettez-la sur le site depuis la page Site web, onglet Cinéma, pour ouvrir la réservation. Le soir même, comptez les entrées et les sorties à la porte.',
+    },
+    'build-gate': {
+      title: 'Entrée des billets',
+      body: 'Avant l’ouverture, téléchargez la liste de ce soir sur le téléphone : il vérifie ensuite le QR code de chaque billet, même sans réseau. Payé, déjà entré, annulé : il le dit tout de suite, et ce qu’il faut encaisser. Un billet entré sur deux téléphones est signalé à l’équipe des réservations.',
+    },
+    'build-camps': {
+      title: 'Camping',
+      body: 'Préparez un camp en une minute : un nom, la première nuit, le nombre de places. Chaque camp montre ensuite ce qui reste à faire : réservations à traiter, tentes à donner, matériel à préparer. Ouvrez-le pour ses inscrits, son programme, son équipe et l’appel, et imprimez sa feuille pour la nuit.',
+    },
+    'camps-site': {
+      title: 'Le camping',
+      body: 'À régler une fois : le nombre de couchages, les horaires, les prix, vos tentes et ce que lisent les visiteurs. Activez-le : la page Camping du site l’affiche avec les camps ouverts.',
+    },
+    'build-notifications': {
+      title: 'Notifications',
+      body: 'Activez-les une fois sur chaque téléphone : il vous prévient quand quelqu’un réserve ou demande à venir, même quand l’app est fermée. Un toucher ouvre la réservation. Sur un iPhone, ajoutez d’abord l’app à l’écran d’accueil.',
+    },
     'signs-open': {
       title: 'Le créateur de panneaux',
       body: 'Tous les panneaux du parc : mode d’emploi de chaque jeu, panneaux de sécurité, règlement, directions. Il est avec les écrans du chantier.',
@@ -275,6 +375,10 @@ export const TOUR_FR: TourText = {
     'signs-templates': {
       title: 'Partir d’un modèle',
       body: 'Un par type de panneau, par activité du tableau et par élément du parcours. Touchez-en un : rien n’est gardé avant votre première modification.',
+    },
+    'signs-stations': {
+      title: 'Les pastilles des ateliers',
+      body: 'Une pastille ronde par atelier, faite en série pour qu’elles se ressemblent : son numéro, combien de personnes à la fois, les deux mousquetons sur la ligne et l’image de l’atelier. Mettez vos propres images à la place des dessins.',
     },
     'signs-canvas': {
       title: 'Touchez le panneau pour le modifier',

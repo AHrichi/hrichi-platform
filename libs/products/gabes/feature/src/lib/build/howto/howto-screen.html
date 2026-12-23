@@ -1,9 +1,21 @@
 @let h = i18n.t().howto;
 <h1>{{ h.title }}</h1>
-<p class="lead">{{ h.lead }}</p>
+<ga-lead page="howto" />
 <p class="rule small">
   {{ h.note }} <a routerLink="/guides/safety">{{ h.toGuides }}</a>
 </p>
+
+<div class="field find">
+  <label for="howto-find">{{ i18n.t().common.findWord }}</label>
+  <input
+    id="howto-find"
+    type="search"
+    autocomplete="off"
+    enterkeyhint="search"
+    [value]="word()"
+    (input)="word.set($any($event.target).value)"
+  />
+</div>
 
 <div class="filters">
   <div class="chips" role="group" [attr.aria-label]="h.topic">
@@ -57,7 +69,8 @@
   <p>{{ h.none }}</p>
 }
 <ul class="videos">
-  @for (v of videos(); track v.youtubeId) {
+  @for (v of parts.items(); track v.youtubeId) {
     <li><ga-video [video]="v" /></li>
   }
 </ul>
+<ga-more [rest]="parts.rest()" (more)="parts.more()" />

@@ -9,16 +9,31 @@ import { GABES_FOCUS } from '../../park/focus';
 import { PARK_DATABASE, PARK_REMOTE } from '../../park/park-remote.token';
 import { GUIDES_COPY } from './guides-i18n';
 
+/**
+ * Lets the page settle: until `done` holds or, with no `done`, until the
+ * page stays the same three rounds running. (Waiting all 60 rounds after
+ * every click made the long runner tests pass the 5 s limit.)
+ */
 async function until(
   harness: RouterTestingHarness,
-  done: () => boolean = () => false,
+  done?: () => boolean,
   rounds = 60,
 ) {
+  const page = harness.fixture.nativeElement as HTMLElement;
+  let last = '';
+  let same = 0;
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await harness.fixture.whenStable();
     harness.fixture.detectChanges();
-    if (done()) return;
+    if (done) {
+      if (done()) return;
+      continue;
+    }
+    const now = page.innerHTML;
+    same = now === last ? same + 1 : 0;
+    last = now;
+    if (same >= 3) return;
   }
 }
 
@@ -70,11 +85,11 @@ afterEach(async () => {
 describe('the guides hub (ADR-0040)', () => {
   it('finds a guide by a word in any language and opens it step by step', async () => {
     const { harness, root } = await open('/guides');
-    expect(root.querySelector('h1')?.textContent).toBe('Guides');
+    expect(root.querySelector('h1')?.textContent).toBe('Guides and tools');
     expect(root.querySelector('label[for="guide-search"]')?.textContent).toBe(
       'Find a guide',
     );
-    expect(root.querySelectorAll('.tile').length).toBe(5);
+    expect(root.querySelectorAll('.tile').length).toBe(8);
 
     await type(harness, root, 'echelle');
     const first = root.querySelector<HTMLAnchorElement>('.results a');

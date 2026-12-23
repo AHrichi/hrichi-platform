@@ -6,7 +6,12 @@
     [attr.aria-controls]="bodyId"
     (click)="toggle()"
   >
-    <span class="ah-fold-title">{{ heading() }}</span>
+    <span class="ah-fold-words">
+      <span class="ah-fold-title">{{ heading() }}</span>
+      @if (summary() && !open()) {
+        <span class="ah-fold-summary">{{ summary() }}</span>
+      }
+    </span>
     <span class="ah-fold-chevron" aria-hidden="true"></span>
   </button>
 </ng-template>

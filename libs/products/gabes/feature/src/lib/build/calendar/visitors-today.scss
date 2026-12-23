@@ -1,0 +1,122 @@
+:host {
+  display: block;
+}
+
+section {
+  margin-block-end: var(--space-5);
+}
+
+h2 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+}
+
+.count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-200);
+  font-variant-numeric: tabular-nums;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.need {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.need > div:first-child {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.calm {
+  font-size: inherit;
+}
+
+.flag {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}
+
+.flag::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-default);
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lines li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+
+  ga-calendar-item {
+    justify-self: stretch;
+  }
+}
+
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-block-end: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-success-default);
+  border-radius: var(--radius-md);
+  background: var(--color-success-subtle);
+
+  p {
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+
+  &.is-failed {
+    border-color: var(--color-danger-default);
+    background: var(--color-danger-subtle);
+  }
+}

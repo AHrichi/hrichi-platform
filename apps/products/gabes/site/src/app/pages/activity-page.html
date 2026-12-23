@@ -1,0 +1,127 @@
+@if (activity(); as a) {
+  <gs-page-head
+    [title]="t(a.name)"
+    [lead]="t(a.short)"
+    [trail]="trail()"
+    [trailLabel]="ui().crumbs.label"
+  >
+    @if (chips().length) {
+      <ul class="chips head-chips">
+        @for (c of chips(); track c) {
+          <li class="chip">{{ c }}</li>
+        }
+      </ul>
+    }
+  </gs-page-head>
+
+  <section class="section detail">
+    <div class="wrap detail-grid">
+      <div class="main">
+        <figure class="media">
+          @if (a.image; as img) {
+            <img
+              [src]="img.url"
+              [alt]="t(img.alt) || t(a.name)"
+              width="1200"
+              height="750"
+              fetchpriority="high"
+            />
+          } @else {
+            <gs-activity-art [kind]="a.kind" />
+          }
+        </figure>
+        <div class="prose">
+          @for (p of body(); track $index) {
+            <p>{{ p }}</p>
+          }
+        </div>
+      </div>
+
+      <aside class="side card pad">
+        <h2>{{ ui().common.facts }}</h2>
+        <dl class="facts">
+          @if (a.minAge !== null) {
+            <div>
+              <dt>{{ ui().common.minAge(a.minAge) }}</dt>
+            </div>
+          }
+          @if (a.minHeightCm !== null) {
+            <div>
+              <dt>{{ ui().common.minHeight(a.minHeightCm) }}</dt>
+            </div>
+          }
+          @if (a.durationMin !== null) {
+            <div>
+              <dt>
+                <gs-icon name="clock" />
+                {{ ui().common.duration(a.durationMin) }}
+              </dt>
+            </div>
+          }
+        </dl>
+        <h3>{{ ui().hours.prices }}</h3>
+        @if (prices().length) {
+          <ul class="prices">
+            @for (p of prices(); track $index) {
+              <li>
+                <span>{{ p.name }}</span
+                ><strong
+                  ><bdi>{{ p.amount }}</bdi></strong
+                >
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ ui().hours.noPrices }}</p>
+        }
+        <div class="side-cta">
+          @if (seeCamps(); as label) {
+            <button type="button" class="btn" (click)="toCamps()">
+              {{ label }}
+            </button>
+          }
+          <a
+            class="btn"
+            [class.ghost]="!!seeCamps()"
+            [routerLink]="bookPath()"
+            [queryParams]="bookQuery()"
+            >{{ ui().common.bookThis }}</a
+          >
+          @if (whatsapp(); as wa) {
+            <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+              <gs-icon name="whatsapp" /> {{ ui().common.askUs }}
+            </a>
+          }
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  @if (camping(); as c) {
+    <gs-camping-block [lang]="lang()" [camping]="c" [slug]="a.slug" />
+  }
+
+  @if (related().length) {
+    <section class="section related" aria-labelledby="related-title">
+      <div class="wrap">
+        <h2 id="related-title">{{ ui().common.related }}</h2>
+        <ul class="cards">
+          @for (r of related(); track r.slug) {
+            <li>
+              <gs-site-card
+                [lang]="lang()"
+                [name]="t(r.name)"
+                [short]="t(r.short)"
+                [link]="path(r.slug)"
+                [image]="r.image"
+                [art]="r.kind"
+              />
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+} @else {
+  <gs-not-found-block [lang]="lang()" />
+}

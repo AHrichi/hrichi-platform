@@ -21,6 +21,7 @@ export const TEAM_AR: TeamCopy = {
     none: 'لا أحد بعد. أضف أوّل شخص في الأسفل.',
   },
   add: {
+    open: 'إضافة شخص',
     title: 'أضف شخصًا',
     lead: 'لا حاجة إلى بريد إلكتروني: يدخل باسم وكلمة مرور مؤقتة تسلّمها له يدًا بيد.',
     fullName: 'الاسم الكامل',
@@ -40,6 +41,7 @@ export const TEAM_AR: TeamCopy = {
     done: 'تمّ، سلّمتها',
   },
   roles: {
+    summary: (count: string) => `${count} أدوار: ما يجوز لكل منها.`,
     title: 'الأدوار وما يحقّ لكل منها',
     pick: 'الدور',
     members: (n: string) => `عدد الأشخاص: ${n}`,
@@ -51,6 +53,7 @@ export const TEAM_AR: TeamCopy = {
       records: 'المعدات والسجلات',
       build: 'البناء',
       admin: 'الإدارة',
+      website: 'الموقع العام',
     },
     names: {
       'checks.record': 'تسجيل الفحوصات',
@@ -66,6 +69,10 @@ export const TEAM_AR: TeamCopy = {
       'qualifications.manage': 'إدارة المؤهلات',
       'build.manage': 'إدارة البناء',
       'build.record': 'التسجيل في الموقع',
+      'site.manage': 'تعديل الموقع الإلكتروني',
+      'bookings.manage': 'الرد على الحجوزات',
+      'tickets.scan': 'مسح التذاكر عند المدخل',
+      'camps.manage': 'تنظيم المخيّمات',
       'staff.manage': 'إدارة الفريق',
     },
     hints: {
@@ -82,6 +89,12 @@ export const TEAM_AR: TeamCopy = {
       'qualifications.manage': 'شهادات الموظفين وتواريخ انتهائها',
       'build.manage': 'كل ما يخص البناء: المخطط والنخيل والاعتمادات والمخزون',
       'build.record': 'فريق البناء: اليومية والقراءات والصور، دون قرارات',
+      'site.manage': 'نصوص الموقع العام وصوره وطابعه وترتيبه؛ النشر',
+      'bookings.manage': 'طلبات الزوار وحجوزات السينما: تأكيد، رفض، استقبال',
+      'tickets.scan':
+        'التحقق من تذاكر السينما عند الباب وإدخال أصحابها، حتى دون شبكة',
+      'camps.manage':
+        'إعداد موقع التخييم والتخطيط للمخيّمات والرد على الراغبين والقيام بالمناداة.',
       'staff.manage': 'الحسابات والأدوار والصلاحيات ولوحة القيادة وسجل التدقيق',
     },
     count: (on: string, all: string) => `${on} من ${all} مسموحة`,

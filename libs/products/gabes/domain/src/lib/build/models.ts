@@ -1,4 +1,5 @@
 import type { Localized } from '../models';
+import type { CinemaSeating } from './cinema-element';
 import type { ClimbWall } from './climb-wall';
 import type { PaintballField } from './paintball';
 
@@ -262,7 +263,9 @@ export type ElementKind =
   | 'side-gate'
   | 'toilet'
   | 'kitchen'
-  | 'meeting-room';
+  | 'meeting-room'
+  /** The open-air cinema: its ground, screen and chairs (`cinema-element.ts`). */
+  | 'cinema';
 
 export const ELEMENT_KINDS: readonly ElementKind[] = [
   'tower',
@@ -290,6 +293,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'toilet',
   'kitchen',
   'meeting-room',
+  'cinema',
 ];
 
 /**
@@ -306,6 +310,7 @@ export const SITE_KINDS: ReadonlySet<ElementKind> = new Set<ElementKind>([
   'kitchen',
   'meeting-room',
   'house',
+  'cinema',
 ]);
 
 /** The games, in the order the tray shows them. */
@@ -414,6 +419,8 @@ export interface CourseElement {
   readonly wall?: ClimbWall;
   /** A paintball field's layout (`paintball.ts`). */
   readonly field?: PaintballField;
+  /** The cinema's rows of chairs (`cinema-element.ts`). */
+  readonly seating?: CinemaSeating;
   /** A building's or a gate's size, set by the owner (`element-shape.ts`). */
   readonly size?: ElementSize | null;
   /**

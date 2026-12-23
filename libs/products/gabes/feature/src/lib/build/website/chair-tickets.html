@@ -1,0 +1,141 @@
+@let t = copy.t();
+@let c = t.chairs;
+<section class="chairs" [attr.aria-label]="c.title">
+  <div class="bar no-print">
+    <div>
+      <h2>{{ c.title }} · {{ night().title }}</h2>
+      <p class="muted">{{ copy.when(night().startsAt) }}</p>
+    </div>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ c.back }}
+    </button>
+  </div>
+
+  @if (problem()) {
+    <p class="problem no-print" role="alert">{{ problem() }}</p>
+  }
+
+  @if (sheet().length) {
+    <div class="done no-print" role="status">
+      <p>{{ c.ready(sheet().length + '') }}</p>
+      @if (skipped().length) {
+        <p class="warn">
+          {{ c.skipped(skipped().join(', ')) }}
+        </p>
+      }
+      <div class="print-on">
+        <ah-segmented-control
+          [label]="c.printOn"
+          [options]="printOnOptions()"
+          [value]="printOn()"
+          (valueChange)="setPrintOn($event)"
+        />
+        @if (printOn() === 'tickets' && pageSize(); as size) {
+          <p class="muted" data-test="page-size">
+            {{ c.pageSize(size.widthMm + '', size.heightMm + '') }}
+          </p>
+        }
+      </div>
+      <div class="actions">
+        <button ahButton type="button" (click)="printSheet()">
+          {{ c.printSheet }}
+        </button>
+        <button ahButton="secondary" type="button" (click)="backToPicking()">
+          {{ c.open }}
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      [attr.data-size]="design().size"
+      [attr.data-print-on]="printOn()"
+    >
+      @for (tk of sheet(); track tk.code) {
+        <gs-ticket class="sheet-ticket" [design]="design()" [face]="tk.face" />
+      }
+    </div>
+  } @else if (!plan()) {
+    <p class="muted" aria-busy="true">…</p>
+  } @else if (!zones().length) {
+    <p class="muted">{{ c.noPlan }}</p>
+  } @else {
+    <div class="pick">
+      <p class="lead">{{ c.lead }}</p>
+      <p class="count">
+        {{ c.free(freeCount() + '', totalCount() + '') }}
+      </p>
+      <div class="actions">
+        <button ahButton="secondary" type="button" (click)="chooseAll()">
+          {{ c.allFree }}
+        </button>
+        <button ahButton="ghost" type="button" (click)="clear()">
+          {{ c.clear }}
+        </button>
+        @if (printedBefore().length) {
+          <button ahButton="ghost" type="button" (click)="reprint()">
+            {{ c.reprint(printedBefore().length + '') }}
+          </button>
+        }
+      </div>
+
+      <ul class="legend" aria-hidden="true">
+        <li><span class="dot free"></span>{{ c.legendFree }}</li>
+        <li><span class="dot taken"></span>{{ c.legendTaken }}</li>
+        <li><span class="dot chosen"></span>{{ c.legendChosen }}</li>
+      </ul>
+
+      @for (z of zones(); track z.id) {
+        <div class="zone-block">
+          @if (zones().length > 1) {
+            <h3>{{ z.name }}</h3>
+          }
+          <div class="grid" dir="ltr">
+            @for (row of z.rows; track row.letter) {
+              <div class="row">
+                <button
+                  type="button"
+                  class="row-label"
+                  [disabled]="!row.free.length"
+                  [attr.aria-label]="c.row(row.letter)"
+                  (click)="toggleRow(row)"
+                >
+                  {{ row.letter }}
+                </button>
+                @for (block of row.blocks; track $index) {
+                  <div class="block">
+                    @for (s of block; track s.id) {
+                      <button
+                        type="button"
+                        class="seat"
+                        [class.taken]="taken().has(s.id)"
+                        [class.on]="isChosen(s.id)"
+                        [disabled]="taken().has(s.id)"
+                        [attr.aria-pressed]="isChosen(s.id)"
+                        [attr.aria-label]="chairName(s)"
+                        (click)="toggle(s.id)"
+                      >
+                        {{ s.n + 1 }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="go">
+        <button
+          ahButton
+          type="button"
+          [disabled]="busy() || !chosen().size"
+          (click)="printChosen()"
+        >
+          {{ busy() ? c.holding : c.print(chosen().size + '') }}
+        </button>
+      </div>
+    </div>
+  }
+</section>

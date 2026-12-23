@@ -317,3 +317,24 @@ The owner chose this monorepo over a new Nx workspace.
   - PDF of one page at the sign's size, with jsPDF loaded only on export.
     The CSP allows `data:` images only, so images and rasterising use data URLs. Text uses the device's fonts; the export panel says so.
 - **Weight:** the editor (51 kB), the copy and the domain are lazy. The shared `@ah/ui` controls the editor adds (tabs, select, colour swatch, and the new reorder list) are hoisted into the initial chunk by Angular's chunk optimizer once two lazy chunks share them: +35 kB raw, +7 kB compressed. The error budget is far off.
+
+## Addendum (2026-12-22): the course station badges
+
+- **What the owner asked:** to "generate identical signs" from the park's printed badges, which are round, one per crossing. Each badge has:
+  - the station's number on a yellow disc ringed in green;
+  - how many people may be on the crossing at once: green rings with a tick for each number allowed, then the next number crossed out in red;
+  - "both carabiners on the line", on a yellow disc ringed in red;
+  - the crossing itself, in a green ring.
+    The climbing wall's badge has no number: its picture is large, with the people limit beside it.
+- **A generator, not the board layout:** the badges have no words, so `layoutSign`'s text engine doesn't fit them. `station-badge.ts` (domain, signs entry point) instead holds:
+  - a `StationBadge`: number or null, scene, people at once (1 to 3), carabiner disc;
+  - a `StationBadgeSet`: name, diameter 150 to 1200 mm, badges, and the owner's pictures by scene;
+  - `badgeSvg`, which draws a badge from those fields alone in a 1000 × 1000 box. The parts sit where the printed badges have them, and the colours are the printed ones.
+    So every badge of a set matches, and changing one field changes nothing else.
+- **Pictures:** each of the 11 crossings has a flat drawing in `station-scenes.ts`, with one climber in the park's look: orange helmet, yellow shirt, blue shorts, a harness. The owner can upload a picture once per crossing, and every badge of that crossing uses it. It stays in the phone's sign database (`images`); the park's own illustrations are not in the repo. A test parses every drawing as SVG: a broken tag makes the browser refuse the image, and the PDF with it.
+- **The set:**
+  - It starts as the park's printed set: plank bridge, plank steps, net, barrel, hanging discs, hanging logs, swinging steps, sky bike, tube slide and zip line, numbered 1 to 10, then the climbing wall without a number.
+  - People at once default by crossing: 2 on bridges and nets, 1 in the barrel, on the bike, the slide, the zip line and the wall.
+  - "Make from the course plan" makes one badge per crossing on the plan, in the order of the plan's codes (`SCENE_FOR_KIND`).
+  - Two badges with one number are flagged.
+- **Where:** `/site/signs/sets/:setId` (`StationBadges`; the park starts with the set `course`, a tour step in the signs chapter points at it), linked from the signs page. It is kept in a new Dexie table, `badgeSets`, version 2 of `gabes-signs`; nothing is sent. Exports are a PNG or an SVG per badge, a PDF of the set with one page per badge at its real size (jsPDF, loaded on export), and the browser's print.

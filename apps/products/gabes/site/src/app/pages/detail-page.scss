@@ -1,0 +1,176 @@
+:host {
+  display: block;
+}
+
+.head-chips {
+  margin-block-start: 1.25rem;
+}
+
+.detail {
+  padding-block-start: 2rem;
+}
+
+.detail-grid {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+  .side {
+    position: sticky;
+    inset-block-start: calc(var(--header-h) + 1rem);
+  }
+}
+
+.media {
+  margin: 0 0 1.75rem;
+  border-radius: var(--gs-radius);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  box-shadow: var(--gs-shadow);
+}
+
+.media img,
+.media gs-activity-art {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prose {
+  font-size: 1.12rem;
+  line-height: 1.7;
+  max-inline-size: 42rem;
+}
+
+.prose p {
+  margin: 0 0 1.1rem;
+}
+
+.side h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.side h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.facts dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.facts dt::before {
+  content: '';
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.facts dt:has(gs-icon)::before {
+  display: none;
+}
+
+.prices,
+.points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.prices li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.45rem;
+  border-block-end: 1px dashed color-mix(in oklab, var(--ink) 15%, transparent);
+}
+
+.muted {
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
+  margin: 0;
+}
+
+.side-cta {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 1.5rem;
+}
+
+.points li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: start;
+  font-size: 1.05rem;
+}
+
+.points gs-icon {
+  color: var(--accent);
+  flex: none;
+  margin-block-start: 0.2rem;
+}
+
+.related {
+  background: var(--color-neutral-0);
+}
+
+.related h2 {
+  margin-block-end: 1.5rem;
+}
+
+/* An offer's price (ADR-0043). */
+.deal {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+.deal p {
+  margin: 0;
+}
+
+.deal .save {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-red-700);
+  color: var(--color-neutral-0);
+  font-weight: 800;
+  direction: ltr;
+}
+
+.deal .price b {
+  font-size: 1.8rem;
+  color: var(--accent);
+}
+
+.deal .price span,
+.deal .was,
+.deal .until {
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
+}
+
+.deal .until.ended {
+  font-weight: 700;
+  color: var(--color-red-700);
+}

@@ -5,6 +5,9 @@
 
 .list {
   display: grid;
+  // One column the list's width: a wide field in a row (a long select)
+  // can't push the rows past the screen.
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
   padding: 0;

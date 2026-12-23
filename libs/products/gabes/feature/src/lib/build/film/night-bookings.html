@@ -1,0 +1,92 @@
+@let t = copy.t();
+@let r = t.requests;
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+<ul class="list">
+  @for (b of bookings(); track b.id) {
+    @let st = statusOf(b);
+    <li class="card ticket" [gaRef]="b.code" [attr.data-status]="st">
+      <div class="top">
+        <div>
+          <p class="who">
+            {{ b.name }} <span class="ref" dir="ltr">{{ b.code }}</span>
+          </p>
+          <p class="what">
+            {{ r.seats }}:
+            <span dir="ltr">{{ seatsOf(b.seats, night()) }}</span> ·
+            {{ r.people(b.people + '') }}
+          </p>
+        </div>
+        <span class="status" [attr.data-status]="st">{{
+          r.bookingStatuses[st]
+        }}</span>
+      </div>
+      @if (b.paidAt) {
+        <p class="pay" data-pay="paid">✓ {{ r.paid }}</p>
+      } @else if (toPay(b)) {
+        <p class="pay" data-pay="due">{{ r.payBy(payByText(b)) }}</p>
+      }
+      @if (!b.phone) {
+        <p class="muted-line">{{ t.chairs.printed }}</p>
+      }
+      <div class="actions">
+        @if (st === 'booked' && (b.payBy || b.paidAt)) {
+          <button
+            [ahButton]="b.paidAt ? 'secondary' : 'primary'"
+            type="button"
+            [attr.aria-pressed]="!!b.paidAt"
+            [disabled]="busy()"
+            (click)="setPaid(b, !b.paidAt)"
+          >
+            {{ b.paidAt ? r.unmarkPaid : r.markPaid }}
+          </button>
+          @if (toPay(b) && remind(b); as link) {
+            <a
+              ahButton="secondary"
+              [href]="link"
+              target="_blank"
+              rel="noopener"
+              >{{ r.remindPay }}</a
+            >
+          }
+        }
+        @if (st === 'booked') {
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="setBooking(b, 'used')"
+          >
+            {{ r.markUsed }}
+          </button>
+        }
+        @if (b.phone) {
+          <a ahButton="secondary" [href]="'tel:' + b.phone"
+            >{{ r.call }} <bdi dir="ltr">{{ b.phone }}</bdi></a
+          >
+        }
+        @if (st === 'booked') {
+          <button
+            ahButton="secondary"
+            class="danger"
+            type="button"
+            [disabled]="busy()"
+            (click)="setBooking(b, 'cancelled')"
+          >
+            {{ r.cancel }}
+          </button>
+        } @else if (st === 'used') {
+          <button
+            ahButton="ghost"
+            type="button"
+            [disabled]="busy()"
+            (click)="setBooking(b, 'booked')"
+          >
+            {{ r.restore }}
+          </button>
+        }
+      </div>
+    </li>
+  }
+</ul>

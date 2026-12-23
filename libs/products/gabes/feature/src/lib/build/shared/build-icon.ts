@@ -34,8 +34,29 @@ const PATHS = {
   signs:
     'M5 3h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 14v7M9 21h6M12 6l3 5H9z',
   team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5.5 5.5 0 0 1 3.5 6',
+  website:
+    'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 8h18M6 5.5h.01M9 5.5h.01M7 12h10M7 16h6',
+  requests: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',
+  screenings:
+    'M3 8h18v12H3zM3 8l3-4h3l-3 4M10 8l3-4h3l-3 4M10.5 11.5v5l4.5-2.5z',
   howto:
     'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 9v6l5-3z',
+  // A QR code in a scanner's corners: tickets checked at the gate.
+  gate: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 7h4v4H7zM13 13h4v4h-4zM13 7h4M7 13v4M15 10h2',
+  // A tent, its door and its ropes.
+  camps: 'M12 4 3 20h18zM12 4l-1.5-2M12 4l1.5-2M12 12l4 8M12 12l-4 8',
+  notifications: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3',
+  // Two people coming in.
+  visitors:
+    'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20v-1.5a5.5 5.5 0 0 1 11 0V20M16.5 11.5a2.5 2.5 0 1 0 0-5M16 14.2a5 5 0 0 1 5.5 4.8v1',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 17h.01',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3 21 21',
+  fold: 'M6 9l6 6 6-6',
+  // A month's page, with a day marked on it.
+  calendar:
+    'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4M14 14h3v3h-3z',
+  add: 'M12 5v14M5 12h14',
+  back: 'M15 5l-7 7 7 7',
 } as const;
 
 export type BuildIconName = keyof typeof PATHS;

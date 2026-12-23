@@ -1,0 +1,179 @@
+:host {
+  display: block;
+}
+
+.openday {
+  padding-block-start: 2rem;
+}
+
+.narrow {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.empty {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.event {
+  overflow: hidden;
+  padding: 0;
+}
+
+.photo {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.facts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.facts p {
+  margin: 0;
+}
+
+.kicker {
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  font-weight: 600;
+}
+
+.chip.entry {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip.full {
+  background: var(--color-red-700);
+  color: var(--color-neutral-0);
+}
+
+.count {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 1rem;
+  border-radius: var(--gs-radius);
+  background: var(--ink);
+  color: var(--color-neutral-0);
+}
+
+.now {
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+
+.form {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.form h2 {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hint {
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
+}
+
+/* The number of people stays narrow, as on paper. */
+gs-number-stepper {
+  max-inline-size: 16rem;
+}
+
+.notice {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.btn.big {
+  inline-size: 100%;
+  justify-content: center;
+  padding-block: 1rem;
+  font-size: 1.1rem;
+}
+
+.sent {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  padding: 2.5rem 1.5rem;
+}
+
+.sent h2,
+.sent p {
+  margin: 0;
+}
+
+.sent-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: 50%;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
+  font-size: 1.8rem;
+}
+
+.ref-label {
+  font-weight: 700;
+}
+
+.ref {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}

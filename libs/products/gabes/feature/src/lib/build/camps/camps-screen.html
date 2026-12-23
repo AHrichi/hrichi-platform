@@ -1,0 +1,172 @@
+@let t = i18n.t();
+<ga-calendar-back />
+<h1>{{ t.title }}</h1>
+<ga-lead page="camps" />
+
+<ah-tabs
+  data-tour="camps-tabs"
+  [tabs]="tabs()"
+  [selectedId]="tab()"
+  (selectedIdChange)="setTab($event)"
+  [ariaLabel]="t.title"
+/>
+
+<div class="tabpanel" role="tabpanel" [attr.aria-label]="t.tabs[tab()]">
+  @if (tab() === 'site') {
+    @if (store.loaded()) {
+      <ga-camp-settings />
+    } @else if (store.failure(); as why) {
+      <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+      <button ahButton="secondary" type="button" (click)="store.load()">
+        {{ t.retry }}
+      </button>
+    } @else {
+      <p class="muted" aria-busy="true">{{ t.loading }}</p>
+    }
+  } @else {
+    <ga-notification-invite />
+
+    @if (store.failure() && !planning()) {
+      <p class="problem" role="alert">{{ i18n.failure(store.failure()!) }}</p>
+      <button ahButton="secondary" type="button" (click)="store.load()">
+        {{ t.retry }}
+      </button>
+    }
+
+    @if (store.loaded()) {
+      @if (!store.settings().published) {
+        <p class="banner">
+          <span>{{ t.banner.hidden }}</span>
+          <button ahButton="secondary" type="button" (click)="setTab('site')">
+            {{ t.banner.hiddenAction }}
+          </button>
+        </p>
+      }
+      @if (inActivities() === false) {
+        <p class="banner">
+          <span>{{ t.banner.noActivity }}</span>
+          <a
+            ahButton="secondary"
+            routerLink="/website"
+            [queryParams]="{ tab: 'activities' }"
+            >{{ t.banner.noActivityAction }}</a
+          >
+        </p>
+      }
+      @if (asking()) {
+        <p class="banner">
+          <span>{{ t.banner.requests(i18n.num(asking())) }}</span>
+          <a ahButton="secondary" routerLink="/requests">{{
+            t.banner.requestsAction
+          }}</a>
+        </p>
+      }
+      @for (n of full(); track n.night) {
+        <p class="banner is-wrong">
+          {{
+            t.banner.full(
+              i18n.day(n.night),
+              i18n.num(n.people),
+              i18n.num(store.settings().capacity)
+            )
+          }}
+        </p>
+      }
+
+      @if (planning()) {
+        <ga-camp-form
+          [startsOn]="firstNight()"
+          (saved)="planned($event)"
+          (closed)="leave()"
+        />
+      } @else {
+        <div class="toolbar">
+          <button
+            ahButton
+            type="button"
+            data-tour="camps-add"
+            (click)="planning.set(true)"
+          >
+            {{ t.add }}
+          </button>
+        </div>
+      }
+
+      <h2>{{ t.coming }}</h2>
+      <ul class="cards">
+        @for (r of coming(); track r.camp.id) {
+          <li>
+            <a
+              class="card"
+              [routerLink]="['/camps', r.camp.id]"
+              [attr.data-tone]="r.todos.length ? 'warn' : 'ok'"
+            >
+              <span class="head">
+                <strong>{{ r.camp.title }}</strong>
+                <ah-badge
+                  [variant]="r.phase === 'now' ? 'accent' : 'neutral'"
+                  >{{
+                    r.phase === 'now'
+                      ? t.phases.now
+                      : r.camp.kind === 'group'
+                        ? t.kinds.group
+                        : r.camp.published
+                          ? t.onSite
+                          : t.offSite
+                  }}</ah-badge
+                >
+              </span>
+              <span>{{ i18n.stay(r.camp) }}</span>
+              <ah-progress-bar
+                size="sm"
+                [label]="
+                  t.places(i18n.num(r.people), i18n.num(r.camp.capacity))
+                "
+                [value]="r.people"
+                [max]="r.camp.capacity"
+                [variant]="r.people > r.camp.capacity ? 'danger' : 'primary'"
+              />
+              @if (r.todos.length) {
+                <span class="todos">
+                  @for (todo of r.todos; track todo.kind) {
+                    <span>{{ i18n.todo(todo) }}</span>
+                  }
+                </span>
+              } @else {
+                <span class="muted-line">✓ {{ t.todo.nothing }}</span>
+              }
+            </a>
+          </li>
+        } @empty {
+          <li class="muted">{{ t.none }}</li>
+        }
+      </ul>
+
+      @if (past().length) {
+        <details class="past">
+          <summary>{{ t.past(i18n.num(past().length)) }}</summary>
+          <ul class="cards">
+            @for (r of past(); track r.camp.id) {
+              <li>
+                <a class="card" [routerLink]="['/camps', r.camp.id]">
+                  <span class="head">
+                    <strong>{{ r.camp.title }}</strong>
+                    <ah-badge>{{ phaseText(r.camp, r.phase) }}</ah-badge>
+                  </span>
+                  <span>{{ i18n.stay(r.camp) }}</span>
+                  <span class="muted-line">{{
+                    t.people(i18n.num(r.people))
+                  }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    } @else if (!store.failure()) {
+      <p class="muted" aria-busy="true">{{ t.loading }}</p>
+    }
+  }
+</div>
+
+<ga-unsaved [dirty]="dirty()" [save]="saveFirst" />

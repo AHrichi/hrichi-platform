@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lang } from '@ah/products/gabes/domain';
+import { foldForSearch, type Lang } from '@ah/products/gabes/domain';
 import {
   TUTORIAL_TOPICS,
   type TutorialTopic,
@@ -14,6 +14,8 @@ import {
 } from '@ah/products/gabes/domain/howto';
 import { BuildI18n } from '../build-i18n';
 import { LANG_NAMES, VideoCard } from '../shared/video-card';
+import { PageLead } from '../help/page-lead';
+import { inParts, More } from '../shared/in-parts';
 
 /**
  * How-to videos (ADR-0037): other people's YouTube videos on using the
@@ -22,7 +24,7 @@ import { LANG_NAMES, VideoCard } from '../shared/video-card';
  */
 @Component({
   selector: 'ga-howto-screen',
-  imports: [RouterLink, VideoCard],
+  imports: [More, PageLead, RouterLink, VideoCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './howto-screen.html',
   styleUrls: ['../build.scss', './howto-screen.scss'],
@@ -36,9 +38,17 @@ export class HowtoScreen {
   protected readonly topic = signal<TutorialTopic | null>(null);
   protected readonly only = signal<Lang | null>(null);
 
-  protected readonly videos = computed(() =>
-    tutorialsFor(this.topic(), this.i18n.lang(), this.only()),
-  );
+  protected readonly word = signal('');
+
+  protected readonly videos = computed(() => {
+    const all = tutorialsFor(this.topic(), this.i18n.lang(), this.only());
+    const word = foldForSearch(this.word());
+    return word
+      ? all.filter((v) => foldForSearch(JSON.stringify(v)).includes(word))
+      : all;
+  });
+  /** Six at first: the page was thirty screens of videos on a phone. */
+  protected readonly parts = inParts(this.videos, 6);
 
   protected count(topic: TutorialTopic | null): number {
     return tutorialsFor(topic, this.i18n.lang(), this.only()).length;

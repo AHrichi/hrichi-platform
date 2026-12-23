@@ -1,0 +1,214 @@
+// The course's station badges (signs addendum, 2026-12-22).
+
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ah-back-link {
+  justify-self: start;
+}
+
+.small {
+  font-size: var(--font-size-200);
+}
+
+.setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+
+  .muted {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+
+  input {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    color: inherit;
+    font: inherit;
+  }
+}
+
+.num input {
+  max-inline-size: 7rem;
+}
+
+.message,
+.problem {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.message {
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
+}
+
+.problem {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-default);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    margin-inline-end: auto;
+  }
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.station {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+
+  // Its settings need the whole width of a phone.
+  @media (max-width: 30rem) {
+    &:has(details[open]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.thumb {
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+}
+
+.controls {
+  align-self: center;
+  min-inline-size: 0;
+
+  h3 {
+    display: inline;
+    margin: 0;
+  }
+
+  > :not(summary) {
+    margin-block-start: var(--space-3);
+  }
+}
+
+.people {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.people-label {
+  font-weight: 600;
+}
+
+.row-actions,
+.adds,
+.export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.danger {
+  color: var(--color-danger-default);
+}
+
+.adds {
+  margin-block-start: var(--space-3);
+}
+
+.scene-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-default);
+
+  .name {
+    font-weight: 600;
+    margin-inline-end: auto;
+  }
+}
+
+.badge-state {
+  padding: 0.1rem var(--space-2);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-text-default) 6%, transparent);
+  font-size: var(--font-size-200);
+
+  &.own {
+    background: var(--color-success-subtle);
+    color: var(--color-success-default);
+  }
+}
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  :host {
+    display: block;
+  }
+
+  .print-sheet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4mm;
+    justify-content: center;
+  }
+
+  .print-badge {
+    inline-size: var(--badge-mm, 400mm);
+    block-size: var(--badge-mm, 400mm);
+    max-inline-size: 100%;
+    break-inside: avoid;
+  }
+}

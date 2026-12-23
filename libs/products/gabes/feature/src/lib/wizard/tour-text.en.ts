@@ -49,6 +49,10 @@ export const TOUR_EN = {
       title: 'Team and access',
       body: 'Who signs in, their roles, and what each role may do.',
     },
+    website: {
+      title: 'Visitors',
+      body: 'Bookings, movie nights, the gate, camping and the public website.',
+    },
     signs: {
       title: 'Signs',
       body: 'Design the park’s signs: templates, the norms checked live, print at the real size.',
@@ -69,7 +73,11 @@ export const TOUR_EN = {
     },
     menu: {
       title: 'Finding your way',
-      body: 'The app has four areas: Today, Site, Guides and Tools. On a phone they are the tabs at the bottom; each opens a page with a tile for everything in it. You only see what your role allows; ask the owner if something you need is missing.',
+      body: 'The app has four areas. Today: what needs you now. Visitors: bookings, movie nights, camping and the website. Site: the building work. Guides: how to do things, with the tools. On a phone they are the tabs at the bottom, and Menu has the team and the settings. You only see what your role allows.',
+    },
+    search: {
+      title: 'Search for anything',
+      body: 'Type a name, a booking code, the end of a phone number or a page, and open it straight away. On a computer, Ctrl and K open it from anywhere.',
     },
     offline: {
       title: 'Works with no signal',
@@ -85,7 +93,7 @@ export const TOUR_EN = {
     },
     again: {
       title: 'The tour, any time',
-      body: 'Come back here to take the whole tour again, or only the parts you need, such as the construction screens or the admin panel.',
+      body: 'The “?” at the top explains the page you are on, in three steps, and can show you on the page. All the tours and videos are there too.',
     },
     checks: {
       title: 'Opening and closing checks',
@@ -185,7 +193,7 @@ export const TOUR_EN = {
     },
     'build-home': {
       title: 'Today',
-      body: 'Where the app opens: what needs attention now, what waits to be sent, whether this phone is ready to work with no signal, and the way into each area.',
+      body: 'Where the app opens. First, who is waiting for you, with the button that answers them. Then what is on today and next, and the building work after it.',
     },
     'guides-search': {
       title: 'Find a guide',
@@ -267,6 +275,98 @@ export const TOUR_EN = {
       title: 'Team and access',
       body: 'Who signs in and what each role may do. Add a person with a one-time password you hand over in person, move someone to another role, or deactivate them. Each role has a switch per permission; the owner role is locked and keeps them all. The database checks every change and logs it.',
     },
+    'build-calendar': {
+      title: 'The calendar',
+      body: 'Movie nights, bookings, camps, the open day and your own events, in one place. What waits for an answer is at the top. See the month, a week, or a list.',
+    },
+    'calendar-month': {
+      title: 'A day at a time',
+      body: 'Tap a day to see what is on it, and tap an item to answer it, move it or change it. Add puts something on the day you chose: a movie night, a camp, a booking someone made by phone, or an event of yours.',
+    },
+    'build-website': {
+      title: 'The public website',
+      body: 'Everything visitors see: texts in three languages, photos, the order of the home page, the season’s look (New Year, Ramadan, Eid, the Mawlid…), activities, offers and the cinema plan. Save a draft as you go; Publish puts it online once nothing is missing.',
+    },
+    'website-publish': {
+      title: 'Draft, then publish',
+      body: 'Your changes are a draft until you press Publish. Save the draft as you go; Publish stays greyed out while something is missing, and the list above says what.',
+    },
+    'website-view': {
+      title: 'See it as visitors do',
+      body: 'Opens the public website in a new tab, in the app’s language.',
+    },
+    'website-guide': {
+      title: 'The guide',
+      body: 'A step-by-step guide to this page, part by part. Each part opens its tab, or starts this tour at that part.',
+    },
+    'website-tabs': {
+      title: 'One tab per part of the site',
+      body: 'Seasons, layout, texts, activities, offers, the open day, questions, contact and the cinema. Start with the first and go right.',
+    },
+    'website-seasons': {
+      title: 'The season’s look',
+      body: 'Choose the look by the dates or keep one, give each season its days, and turn the drawings and the floating decoration on or off.',
+    },
+    'website-layout': {
+      title: 'Put the home page together',
+      body: 'Drag sections by their handle to order them, tap one to change its look, and drag a ready-made section in to add your own. The sketch shows the result.',
+    },
+    'website-texts': {
+      title: 'The texts',
+      body: 'The home page’s words in French, Arabic and English, and the banner line for news. All three languages are needed to publish.',
+    },
+    'website-activities': {
+      title: 'The activities',
+      body: 'Show or hide each activity, put some first, and add a photo, ages, duration and search words. Prices come from the park’s price list.',
+    },
+    'website-offers': {
+      title: 'Offers and bundles',
+      body: 'Each offer has its own page. Tick its activities, give a price and the price before to show the saving, and a last day to end it.',
+    },
+    'website-events': {
+      title: 'Open day and coming soon',
+      body: 'Switch the open day on, with its day, hours, entry and places. Sign-ups arrive in Requests. Add a countdown for each new thing.',
+    },
+    'website-faq': {
+      title: 'Questions',
+      body: 'What visitors ask most, in order with the arrows. Google can show them under the park’s name.',
+    },
+    'website-contact': {
+      title: 'Contact and search',
+      body: 'The phone and WhatsApp number behind the site’s buttons, the map link, social pages, and what Google shows.',
+    },
+    'website-cinema': {
+      title: 'The cinema',
+      body: 'The seating plan, the nights on the website, their trailers, and chair tickets with a QR code for the gate.',
+    },
+    'build-requests': {
+      title: 'Requests and tickets',
+      body: 'Booking requests from the website and the cinema seats people booked. Answer on WhatsApp with one tap: the message is ready in the visitor’s language. Then mark it confirmed, declined or done.',
+    },
+    'requests-tabs': {
+      title: 'Requests, cinema tickets, open day',
+      body: 'Booking requests, cinema seats and open-day sign-ups each have their tab. Answer on WhatsApp, then mark each one.',
+    },
+    'build-screenings': {
+      title: 'Movie nights',
+      body: 'Plan each night: the film, when it starts, your capacity and the screening licence. Then put it on the website from the Website page, Cinema tab, to open its booking. On the night, count people in and out at the door.',
+    },
+    'build-gate': {
+      title: 'Ticket gate',
+      body: 'Before the doors open, get tonight’s list on the phone: then it checks each ticket’s QR code with no signal. Paid, used, cancelled: it says so at once, and what to collect. Two phones that both let a ticket in are shown to the bookings team.',
+    },
+    'build-camps': {
+      title: 'Camping',
+      body: 'Plan a camp in a minute: a name, the first night, how many places. Each camp then shows what is left to do: bookings to answer, tents to give, things to pack. Open one for its people, programme, team and roll call, and print its sheet for the night.',
+    },
+    'camps-site': {
+      title: 'The camping site',
+      body: 'Set it once: how many it sleeps, the hours, the prices, your tents, and what visitors read. Turn it on and the website’s camping page shows it with the open camps.',
+    },
+    'build-notifications': {
+      title: 'Notifications',
+      body: 'Turn them on once on each phone: it then tells you when someone books or asks to come, even with the app closed. A tap opens the booking. On an iPhone, add the app to the Home Screen first.',
+    },
     'signs-open': {
       title: 'The sign designer',
       body: 'Every sign the park needs: how to use each game, safety signs, the rules board, directions. It lives with the build screens.',
@@ -274,6 +374,10 @@ export const TOUR_EN = {
     'signs-templates': {
       title: 'Start from a template',
       body: 'One for each kind of sign, each activity on the board and each course element. Tap one: nothing is kept until you change it.',
+    },
+    'signs-stations': {
+      title: 'The course’s station badges',
+      body: 'One round badge per crossing, made as a set that matches: its number, how many people at once, both carabiners on the line, and the crossing’s picture. Put your own pictures in place of the drawings.',
     },
     'signs-canvas': {
       title: 'Tap the sign to change it',

@@ -1,0 +1,178 @@
+@let g = t();
+<a class="back ah-back-link" routerLink="/gate">{{ g.back }}</a>
+
+@if (!loaded()) {
+  <p class="muted" role="status">…</p>
+} @else if (night(); as n) {
+  <div class="head">
+    <div>
+      <h1>{{ n.title }}</h1>
+      <p class="lead">
+        {{ time(n.startsAt) }} ·
+        {{ g.listAt(time(n.fetchedAt), num(n.tickets.length)) }}
+      </p>
+    </div>
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="updating()"
+      (click)="update()"
+    >
+      {{ updating() ? g.updating : g.update }}
+    </button>
+  </div>
+
+  @if (stale()) {
+    <p class="rule">{{ g.offlineList(time(n.fetchedAt)) }}</p>
+  }
+
+  @if (counts(); as c) {
+    <div class="counts" data-tour="gate-counts">
+      <p class="count">
+        <strong
+          ><bdi dir="ltr"
+            >{{ num(c.peopleIn) }} / {{ num(c.people) }}</bdi
+          ></strong
+        >
+        <span>{{ g.inside }}</span>
+      </p>
+      <p class="count">
+        <strong
+          ><bdi dir="ltr"
+            >{{ num(c.ticketsIn) }} / {{ num(c.tickets) }}</bdi
+          ></strong
+        >
+        <span>{{ g.ticketsIn }}</span>
+      </p>
+    </div>
+  }
+
+  <div class="verdict-slot" aria-live="assertive" role="status">
+    @if (shown(); as s) {
+      <section class="verdict" [attr.data-tone]="tone(s)" data-test="verdict">
+        @switch (s.kind) {
+          @case ('in') {
+            <p class="big-word">{{ g.welcome }}</p>
+            <p class="who">
+              <bdi>{{ s.ticket.name }}</bdi> ·
+              {{ g.admitted(num(s.ticket.people)) }}
+            </p>
+            <p class="seats">{{ g.seats(seats(s.ticket)) }}</p>
+          }
+          @case ('admit') {
+            <p class="big-word">
+              @if (s.due !== null) {
+                {{ g.toCollect(money(s.due)) }}
+              } @else {
+                {{ g.toCollectNoPrice }}
+              }
+            </p>
+            <p class="who">
+              <bdi>{{ s.ticket.name }}</bdi> ·
+              {{ g.people(num(s.ticket.people)) }}
+            </p>
+            <p class="seats">{{ g.seats(seats(s.ticket)) }}</p>
+            <div class="actions">
+              <button
+                ahButton
+                type="button"
+                [disabled]="busy()"
+                (click)="admit(s.ticket, s.due ?? 0)"
+              >
+                {{ g.collectedLetIn(num(s.ticket.people)) }}
+              </button>
+              <button ahButton="ghost" type="button" (click)="dismiss()">
+                {{ g.cancel }}
+              </button>
+            </div>
+          }
+          @case ('used') {
+            <p class="big-word">{{ g.used(time(s.at)) }}</p>
+            <p class="who">
+              <bdi>{{ s.ticket.name }}</bdi> ·
+              {{ g.people(num(s.ticket.people)) }}
+            </p>
+            <p class="seats">{{ s.here ? g.usedHere : g.usedElsewhere }}</p>
+          }
+          @case ('cancelled') {
+            <p class="big-word">{{ g.cancelled }}</p>
+            <p class="who">
+              <bdi>{{ s.ticket.name }}</bdi>
+            </p>
+          }
+          @case ('expired') {
+            <p class="big-word">{{ g.expired }}</p>
+            <p class="who">
+              <bdi>{{ s.ticket.name }}</bdi>
+            </p>
+          }
+          @case ('unknown') {
+            <p class="big-word">{{ g.unknown }}</p>
+            <p class="who">
+              <bdi dir="ltr" class="code">{{ s.code }}</bdi>
+            </p>
+            <p class="seats">{{ g.unknownHint }}</p>
+          }
+          @case ('not-a-ticket') {
+            <p class="big-word">{{ g.notATicket }}</p>
+          }
+        }
+      </section>
+    }
+  </div>
+
+  <div class="scan">
+    @if (camera() === 'ready') {
+      <ga-ticket-scanner
+        [scanLabel]="g.scan"
+        [stopLabel]="g.stopScan"
+        [hint]="g.scanHint"
+        (scanned)="check($event)"
+        (refused)="camera.set('refused')"
+      />
+    } @else {
+      <p class="muted">
+        {{ camera() === 'none' ? g.noCamera : g.cameraRefused }}
+      </p>
+    }
+
+    <form class="typed" (submit)="submitTyped($event)" novalidate>
+      <div class="field">
+        <label for="gate-code">{{ g.typeCode }}</label>
+        <div class="row">
+          <input
+            id="gate-code"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="12"
+            aria-describedby="gate-code-hint"
+            [value]="typed()"
+            (input)="typed.set(value($event))"
+          />
+          <button ahButton="secondary" type="submit" [disabled]="busy()">
+            {{ g.check }}
+          </button>
+        </div>
+        <p id="gate-code-hint" class="muted hint">{{ g.typeHint }}</p>
+      </div>
+    </form>
+  </div>
+
+  @if (waiting() > 0) {
+    <p class="muted">{{ g.waiting(num(waiting())) }}</p>
+  }
+  @if (refused() > 0) {
+    <p class="problem">{{ g.refused(num(refused())) }}</p>
+  }
+} @else {
+  <h1>{{ g.title }}</h1>
+  @if (updating()) {
+    <p class="muted" role="status">{{ g.updating }}</p>
+  } @else {
+    <p class="rule">{{ g.noList }}</p>
+    <button ahButton type="button" (click)="update()">{{ g.update }}</button>
+  }
+}

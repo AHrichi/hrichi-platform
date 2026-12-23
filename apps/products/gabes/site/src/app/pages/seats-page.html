@@ -1,0 +1,431 @@
+<section class="flow" [attr.data-step]="step()">
+  <div class="wrap top">
+    <a class="back" [routerLink]="cinemaPath()">
+      <gs-icon name="back" /> {{ ui().cinema.programme }}
+    </a>
+    @if (ready() && screening(); as sc) {
+      <div class="show">
+        <h1>{{ sc.title }}</h1>
+        @if (when(); as w) {
+          <p class="when">
+            <gs-icon name="calendar" />
+            <span
+              >{{ w.day
+              }}<span class="at">
+                · <bdi>{{ w.time }}</bdi></span
+              ></span
+            >
+          </p>
+        }
+      </div>
+      <ol class="steps" aria-hidden="true">
+        <li [class.on]="step() === 'map' || step() === 'zone'"></li>
+        <li [class.on]="step() === 'details'"></li>
+        <li [class.on]="step() === 'done'"></li>
+      </ol>
+    } @else {
+      <h1 class="sr-only">{{ ui().cinema.pickSeats }}</h1>
+    }
+  </div>
+
+  @if (!ready() || (!store.live() && !screening())) {
+    <div class="wrap">
+      <div class="skeleton" role="status">
+        <span class="sk-screen"></span>
+        <span class="sk-row"></span>
+        <span class="sk-row"></span>
+        <span class="sk-row"></span>
+        <span class="sr-only">{{ ui().common.loading }}</span>
+      </div>
+    </div>
+  } @else if (!screening()) {
+    <div class="wrap message">
+      <p>{{ ui().cinema.notFound }}</p>
+      <a class="btn" [routerLink]="cinemaPath()">{{ ui().cinema.programme }}</a>
+    </div>
+  } @else if (
+    step() !== 'done' &&
+    (!screening()!.bookable || screening()!.capacityLeft <= 0)
+  ) {
+    <div class="wrap message">
+      <p>
+        {{ screening()!.bookable ? ui().cinema.soldOut : ui().cinema.notOpen }}
+      </p>
+      <a class="btn" [routerLink]="cinemaPath()">{{ ui().cinema.programme }}</a>
+    </div>
+  } @else {
+    @if (step() === 'map' || step() === 'zone') {
+      <div class="stage" [class.zoomed]="step() === 'zone'">
+        <!-- The cinema from above, at dusk. -->
+        <div class="overview" [attr.inert]="step() === 'zone' ? '' : null">
+          <div class="dusk" aria-hidden="true">
+            <span class="moon"></span>
+          </div>
+          <p class="pick">
+            <strong>{{ ui().cinema.pickZone }}</strong>
+            <span>{{ ui().cinema.pickZoneHint }}</span>
+          </p>
+          <div
+            class="world"
+            [style.transform-origin]="'50% ' + (focused()?.centerY ?? 50) + '%'"
+          >
+            <div class="screen3d" aria-hidden="true">
+              <span>{{ ui().cinema.screen }}</span>
+            </div>
+            <div class="ground">
+              @for (z of zones(); track z.zone.id; let i = $index) {
+                <button
+                  type="button"
+                  class="tile"
+                  [attr.data-kind]="z.zone.kind"
+                  [style.--zone]="z.zone.color"
+                  [style.--cols]="z.cols"
+                  [style.--aisle]="z.zone.aisle"
+                  [style.--rows]="z.zone.rows"
+                  [style.--i]="i"
+                  [class.focus]="zoneId() === z.zone.id"
+                  [disabled]="z.free === 0"
+                  (click)="openZone(z.zone.id)"
+                >
+                  <span class="dots" aria-hidden="true">
+                    @for (row of z.rows; track row.letter) {
+                      <span class="dot-row">
+                        @for (
+                          block of row.blocks;
+                          track $index;
+                          let lastBlock = $last
+                        ) {
+                          @for (seat of block; track seat.id) {
+                            <i
+                              [class.t]="seat.taken"
+                              [class.c]="isChosen(seat.id)"
+                            ></i>
+                          }
+                          @if (!lastBlock) {
+                            <b class="aisle"></b>
+                          }
+                        }
+                      </span>
+                    }
+                  </span>
+                  <span class="tile-label">
+                    <strong>{{ t(z.zone.name) }}</strong>
+                    <span
+                      >{{ ui().cinema.free(z.free) }}
+                      @if (z.price) {
+                        · {{ z.price }}
+                      }
+                    </span>
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Inside one zone. -->
+        @if (step() === 'zone' && focused(); as z) {
+          <div
+            class="zone-view"
+            [style.--zone]="z.zone.color"
+            [style.--seat-ink]="seatInk(z.zone.color)"
+            [attr.data-kind]="z.zone.kind"
+          >
+            <div class="zone-head">
+              <button
+                type="button"
+                class="btn small ghost"
+                (click)="backToMap()"
+              >
+                <gs-icon name="back" /> {{ ui().cinema.backToMap }}
+              </button>
+              @if (zones().length > 1) {
+                <div
+                  class="zone-switch"
+                  role="group"
+                  [attr.aria-label]="ui().cinema.pickZone"
+                >
+                  @for (o of zones(); track o.zone.id) {
+                    <button
+                      type="button"
+                      class="zchip"
+                      [style.--zone]="o.zone.color"
+                      [attr.aria-pressed]="o.zone.id === z.zone.id"
+                      [disabled]="o.free === 0"
+                      (click)="openZone(o.zone.id)"
+                    >
+                      {{ t(o.zone.name) }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            <div class="zone-intro">
+              <h2>{{ t(z.zone.name) }}</h2>
+              <p>{{ t(z.zone.blurb) }}</p>
+              <p class="zone-price">
+                <span class="kind">{{
+                  ui().cinema.zoneKinds[z.zone.kind]
+                }}</span>
+                @if (z.price) {
+                  <strong>{{ ui().cinema.perSeat(z.price) }}</strong>
+                  @if (z.zone.seatsPer > 1) {
+                    <span>({{ ui().cinema.forTwo }})</span>
+                  }
+                } @else {
+                  <span>{{ ui().common.payOnSite }}</span>
+                }
+              </p>
+            </div>
+
+            <div class="screen-bar" aria-hidden="true">
+              <span>{{ ui().cinema.screen }}</span>
+            </div>
+
+            <div class="grid-scroll">
+              <!-- Dense: ten seats and an aisle fit a phone, each 24 px or
+                   more with room between them (WCAG 2.5.8). -->
+              <div
+                class="seat-grid"
+                data-dense
+                role="group"
+                [attr.aria-label]="t(z.zone.name)"
+                [attr.aria-busy]="loadingSeats()"
+                [style.--cols]="z.cols"
+                [style.--aisle]="z.zone.aisle"
+                (keydown)="onGridKey($event)"
+              >
+                @for (row of z.rows; track row.letter; let r = $index) {
+                  <div class="seat-row">
+                    <span class="row-letter" aria-hidden="true">{{
+                      row.letter
+                    }}</span>
+                    @for (
+                      block of row.blocks;
+                      track $index;
+                      let lastBlock = $last
+                    ) {
+                      @for (seat of block; track seat.id) {
+                        <button
+                          type="button"
+                          class="seat"
+                          [attr.data-seat]="seat.id"
+                          [class.taken]="seat.taken"
+                          [class.chosen]="isChosen(seat.id)"
+                          [attr.aria-pressed]="isChosen(seat.id)"
+                          [attr.aria-disabled]="seat.taken"
+                          [attr.aria-label]="seatLabel(seat.id, seat.taken)"
+                          [attr.tabindex]="focusSeat() === seat.id ? 0 : -1"
+                          [style.--d]="(r * 3 + seat.n) * 12 + 'ms'"
+                          (click)="toggle(seat.id)"
+                        >
+                          <span aria-hidden="true">{{ seat.n + 1 }}</span>
+                        </button>
+                      }
+                      @if (!lastBlock) {
+                        <span class="aisle" aria-hidden="true"></span>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <ul class="legend">
+              <li><i class="seat-mini"></i> {{ ui().cinema.legend.free }}</li>
+              <li>
+                <i class="seat-mini taken"></i> {{ ui().cinema.legend.taken }}
+              </li>
+              <li>
+                <i class="seat-mini chosen"></i> {{ ui().cinema.legend.chosen }}
+              </li>
+            </ul>
+          </div>
+        }
+      </div>
+
+      @if (step() === 'zone') {
+        <div
+          class="summary"
+          role="region"
+          [attr.aria-label]="ui().cinema.yourSeats"
+        >
+          <div class="wrap summary-in">
+            <div class="picked">
+              <strong>{{ ui().cinema.yourSeats }}</strong>
+              @if (chosen().length) {
+                <ul class="picked-list">
+                  @for (x of chosen(); track x.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="pchip"
+                        (click)="toggle(x.id)"
+                      >
+                        {{ x.label }} <span aria-hidden="true">×</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <span class="muted">{{ ui().cinema.none }}</span>
+              }
+              @if (selection().length && problem(); as p) {
+                <p class="error-text" role="alert">
+                  {{ ui().cinema.problems[p] }}
+                </p>
+              }
+              @if (error(); as e) {
+                <p class="error-text" role="alert">{{ ui().errors[e] }}</p>
+              }
+            </div>
+            <div class="sum-total">
+              @if (selection().length) {
+                <span>{{ ui().cinema.people(people()) }}</span>
+                <strong
+                  ><bdi>{{ totalText() }}</bdi></strong
+                >
+              }
+              <button
+                type="button"
+                class="btn"
+                [disabled]="!!problem()"
+                (click)="toDetails()"
+              >
+                {{ ui().cinema.continue }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    @if (step() === 'details') {
+      <div class="wrap details">
+        <aside class="recap card pad">
+          <h2>{{ ui().cinema.yourSeats }}</h2>
+          <ul class="recap-seats">
+            @for (x of chosen(); track x.id) {
+              <li>{{ x.label }}</li>
+            }
+          </ul>
+          <p class="recap-total">
+            <span>{{ ui().cinema.people(people()) }}</span>
+            <strong
+              ><bdi>{{ totalText() }}</bdi></strong
+            >
+          </p>
+          <button
+            type="button"
+            class="btn small ghost"
+            (click)="step.set('zone')"
+          >
+            <gs-icon name="back" /> {{ ui().common.back }}
+          </button>
+        </aside>
+        <form
+          class="card pad form"
+          (submit)="$event.preventDefault(); book()"
+          novalidate
+        >
+          <label class="field">
+            <span>{{ ui().cinema.yourName }}</span>
+            <input
+              class="input"
+              name="name"
+              autocomplete="name"
+              maxlength="80"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+              [attr.aria-invalid]="
+                tried() && detailsProblems().includes('name')
+              "
+            />
+            @if (tried() && detailsProblems().includes('name')) {
+              <small class="error-text">{{
+                ui().book.problems['missing-name']
+              }}</small>
+            }
+          </label>
+          <label class="field">
+            <span>{{ ui().cinema.yourPhone }}</span>
+            <input
+              class="input"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              dir="ltr"
+              [value]="phone()"
+              (input)="phone.set($any($event.target).value)"
+              [attr.aria-invalid]="
+                tried() && detailsProblems().includes('phone')
+              "
+            />
+            <small>{{ ui().cinema.phoneHint }}</small>
+            @if (tried() && detailsProblems().includes('phone')) {
+              <small class="error-text">{{
+                ui().book.problems['bad-phone']
+              }}</small>
+            }
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
+            <span>{{ ui().cinema.consent }}</span>
+          </label>
+          @if (tried() && detailsProblems().includes('consent')) {
+            <small class="error-text">{{
+              ui().book.problems['no-consent']
+            }}</small>
+          }
+          @if (screening()?.payWithinHours; as h) {
+            <p class="pay-within" role="note">{{ ui().cinema.payWithin(h) }}</p>
+          }
+          @if (error(); as e) {
+            <p class="error-text" role="alert">{{ ui().errors[e] }}</p>
+          }
+          <button type="submit" class="btn big" [disabled]="sending()">
+            <gs-icon name="ticket" />
+            {{ sending() ? ui().cinema.booking : ui().cinema.getTicket }}
+          </button>
+        </form>
+      </div>
+    }
+
+    @if (step() === 'done' && booked(); as b) {
+      <div class="wrap done">
+        <gs-ticket-card
+          [lang]="lang()"
+          [brand]="c().brandName"
+          [title]="screening()!.title"
+          [when]="when() ? when()!.day + ' · ' + when()!.time : ''"
+          [seats]="seatLabels()"
+          [total]="b.totalMillimes === null ? '' : totalText()"
+          [people]="b.people"
+          [name]="name().trim()"
+          [code]="b.code"
+          [url]="ticketUrl()"
+          [payBy]="b.payBy"
+        />
+        <p class="save no-print">{{ ui().ticket.saveHint }}</p>
+        <div class="done-cta no-print">
+          @if (ticketLink(); as l) {
+            <a class="btn" [routerLink]="l.path" [queryParams]="l.query"
+              ><gs-icon name="ticket" /> {{ ui().ticket.title }}</a
+            >
+          }
+          <a class="btn wa" [href]="shareLink()" target="_blank" rel="noopener"
+            ><gs-icon name="whatsapp" /> {{ ui().ticket.share }}</a
+          >
+          <button type="button" class="btn ghost" (click)="print()">
+            {{ ui().ticket.print }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

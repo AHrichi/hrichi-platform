@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoParkRemote, ParkDatabase } from '@ah/products/gabes/data-access';
 import { PreferencesStore } from '@ah/shared/state';
@@ -75,6 +75,10 @@ describe('movie nights', () => {
     expect(tonight.textContent).toContain('12 of 60 in');
     expect(tonight.textContent).toContain('Licence: DEMO-LICENCE-001');
     expect(tonight.textContent).toContain('Today');
+    // Tonight's tickets are scanned on the gate page (ADR-0045).
+    expect(tonight.querySelector('a.to-gate')?.getAttribute('href')).toBe(
+      '/gate/demo-screening-1',
+    );
     const next = cardOf(root, NEXT);
     expect(next.textContent).toContain(
       'No screening licence noted: the doors stay shut.',
@@ -148,10 +152,14 @@ describe('movie nights', () => {
     type(root.querySelector('#show-licence') as HTMLInputElement, 'L-9');
     await until(harness);
     byText(root, 'Save the movie night').click();
+    // On to the film's own page, for the rest of its evening.
     await until(
       harness,
-      () => root.textContent?.includes('Saved: Small room.') ?? false,
+      () => root.querySelector('h1')?.textContent?.trim() === 'Small room',
     );
+    expect(TestBed.inject(Router).url).toMatch(/^\/screenings\/.+/);
+    await harness.navigateByUrl('/screenings');
+    await until(harness, () => !!root.querySelector('.cards article'));
 
     byText(cardOf(root, 'Small room'), '+1 in').click();
     await until(
@@ -162,27 +170,49 @@ describe('movie nights', () => {
     expect(byText(cardOf(root, 'Small room'), '+1 in').disabled).toBe(true);
   });
 
-  it('cancels a show only after asking, and can restore it', async () => {
+  it('puts a new show on the website in the same step, or keeps it off', async () => {
     const { harness, root } = await open();
-    byText(cardOf(root, NEXT), `Cancel the screening: ${NEXT}`).click();
-    await until(harness);
-    byText(cardOf(root, NEXT), 'Keep it').click();
-    await until(harness);
-    expect(cardOf(root, NEXT).textContent).not.toContain('Cancelled');
+    const plan = async (title: string, onSite: boolean) => {
+      byText(root, 'Plan a movie night').click();
+      await until(harness, () => !!root.querySelector('#show-title'));
+      type(root.querySelector('#show-title') as HTMLInputElement, title);
+      type(root.querySelector('#show-capacity') as HTMLInputElement, '50');
+      type(root.querySelector('#show-licence') as HTMLInputElement, 'L-1');
+      const box = root.querySelector('[role=switch]') as HTMLButtonElement;
+      expect(box.getAttribute('aria-checked')).toBe('true');
+      if (!onSite) box.click();
+      await until(harness);
+      byText(root, 'Save the movie night').click();
+      await until(
+        harness,
+        () => root.querySelector('h1')?.textContent?.trim() === title,
+      );
+      await harness.navigateByUrl('/screenings');
+      await until(harness, () => !!root.querySelector('.cards article'));
+    };
+    await plan('First', true);
+    await plan('Second', true);
+    await plan('Hidden', false);
+    await until(
+      harness,
+      () => cardOf(root, 'Hidden').textContent?.includes('Not on') ?? false,
+    );
+    expect(cardOf(root, 'First').textContent).toContain('On the website');
+    expect(cardOf(root, 'Second').textContent).toContain('On the website');
+    expect(cardOf(root, 'Hidden').textContent).toContain('Not on the website');
+    // The demo's own nights were never put on the website.
+    expect(cardOf(root, NEXT).textContent).toContain('Not on the website');
+  });
 
-    byText(cardOf(root, NEXT), `Cancel the screening: ${NEXT}`).click();
-    await until(harness);
-    byText(cardOf(root, NEXT), 'Yes, cancel it').click();
-    await until(
-      harness,
-      () => root.textContent?.includes('Screening cancelled.') ?? false,
+  it('says what each night still needs, and leads to its page', async () => {
+    const { harness, root } = await open();
+    await until(harness, () => !!root.querySelector('.left'));
+    expect(cardOf(root, NEXT).textContent).toContain(
+      'Still to do: the licence',
     );
-    expect(cardOf(root, NEXT).textContent).toContain('Cancelled');
-    byText(cardOf(root, NEXT), `Restore: ${NEXT}`).click();
-    await until(
-      harness,
-      () => root.textContent?.includes('Screening restored.') ?? false,
-    );
-    expect(cardOf(root, NEXT).textContent).toContain('Coming up');
+    const links = [
+      ...cardOf(root, NEXT).querySelectorAll<HTMLAnchorElement>('a.to-film'),
+    ];
+    expect(links[0]?.getAttribute('href')).toMatch(/^\/screenings\/.+/);
   });
 });

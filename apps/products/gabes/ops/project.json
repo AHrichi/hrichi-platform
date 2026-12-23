@@ -51,14 +51,22 @@
         "browser": "apps/products/gabes/ops/src/main.ts",
         "tsConfig": "apps/products/gabes/ops/tsconfig.app.json",
         "inlineStyleLanguage": "scss",
+        "allowedCommonJsDependencies": ["jsqr"],
         "assets": [
           {
             "glob": "**/*",
             "input": "apps/products/gabes/ops/public"
+          },
+          {
+            "glob": "*.png",
+            "input": "libs/products/gabes/site-ui/src/brand",
+            "output": "brand"
           }
         ],
         "styles": [
           "node_modules/@fontsource-variable/inter/index.css",
+          "node_modules/@fontsource-variable/oswald/index.css",
+          "node_modules/@fontsource-variable/nunito/index.css",
           "libs/design-system/tokens/src/generated/tokens.css",
           "libs/design-system/ui/src/styles/index.scss",
           "apps/products/gabes/ops/src/styles.scss"
@@ -151,7 +159,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --youtube --media-blob --connect https://jhnvdtigogfztcxkbldj.supabase.co",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --youtube --media-blob --media https://jhnvdtigogfztcxkbldj.supabase.co --connect https://jhnvdtigogfztcxkbldj.supabase.co --img https://jhnvdtigogfztcxkbldj.supabase.co",
           "wrangler deploy --config apps/products/gabes/ops/wrangler.jsonc"
         ],
         "parallel": false

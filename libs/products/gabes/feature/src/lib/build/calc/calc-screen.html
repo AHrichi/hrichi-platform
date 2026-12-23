@@ -2,7 +2,7 @@
 @let c = t.calc;
 <header class="head">
   <h1>{{ c.title }}</h1>
-  <p class="lead">{{ c.lead }}</p>
+  <ga-lead page="calc" />
 </header>
 
 <nav class="picker" [attr.aria-label]="c.pick">
@@ -282,7 +282,7 @@
               />
             </div>
             <a
-              class="phone-link"
+              class="phone-link ah-text-link"
               routerLink="/tools/measure"
               [queryParams]="{ tab: 'compass' }"
               >{{ c.bearingWithPhone }}</a

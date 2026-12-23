@@ -1,16 +1,19 @@
 @let t = i18n.t();
 @let e = t.editor;
-<a class="back" routerLink="/site/signs">{{ e.back }}</a>
+<a class="ah-back-link" routerLink="/site/signs">{{ e.back }}</a>
 
 @if (missing()) {
+  <h1>{{ t.list.title }}</h1>
   <p class="empty" role="alert">{{ e.notFound }}</p>
 } @else {
   @if (design(); as d) {
     @let l = layout()!;
     <div class="editor">
       <header class="head">
+        <!-- The page's heading for screen readers: the name field shows it. -->
+        <h1 class="ah-visually-hidden">{{ t.list.title }} · {{ d.name }}</h1>
         <label class="name">
-          <span class="visually-hidden">{{ e.name }}</span>
+          <span class="ah-visually-hidden">{{ e.name }}</span>
           <input
             type="text"
             maxlength="120"
@@ -71,9 +74,12 @@
               [outline]="true"
             />
             @for (p of picks(); track p.part) {
+              <!-- A shortcut to a part's fields, the size of that part:
+                   the fields beside do the same (WCAG 2.5.8, equivalent). -->
               <button
                 type="button"
                 class="pick"
+                data-equivalent
                 [style.inset-inline-start.%]="p.x"
                 [style.inset-block-start.%]="p.y"
                 [style.inline-size.%]="p.w"
@@ -502,7 +508,7 @@
               <div class="row">
                 <input
                   #logoFile
-                  class="visually-hidden"
+                  class="ah-visually-hidden"
                   type="file"
                   tabindex="-1"
                   aria-hidden="true"
@@ -542,7 +548,7 @@
               <div class="row">
                 <input
                   #photoFile
-                  class="visually-hidden"
+                  class="ah-visually-hidden"
                   type="file"
                   tabindex="-1"
                   aria-hidden="true"

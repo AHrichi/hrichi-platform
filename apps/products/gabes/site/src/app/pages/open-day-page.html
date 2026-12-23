@@ -1,0 +1,162 @@
+<gs-page-head
+  [title]="title()"
+  [lead]="lead()"
+  [trail]="trail()"
+  [trailLabel]="ui().crumbs.label"
+/>
+
+<section class="section openday">
+  <div class="narrow">
+    @switch (state()) {
+      @case ('off') {
+        <div class="card pad empty">
+          <p>{{ ui().openDay.none }}</p>
+          <a class="btn ghost" [routerLink]="homePath()">{{
+            ui().notFound.home
+          }}</a>
+        </div>
+      }
+      @case ('past') {
+        <div class="card pad empty">
+          <p>{{ ui().openDay.past }}</p>
+          <a class="btn ghost" [routerLink]="homePath()">{{
+            ui().notFound.home
+          }}</a>
+        </div>
+      }
+      @default {
+        @if (done(); as d) {
+          <div class="sent card pad" role="status">
+            <span class="sent-mark" aria-hidden="true"
+              ><gs-icon name="check"
+            /></span>
+            <h2>{{ ui().openDay.done }}</h2>
+            <p>{{ ui().openDay.doneLead(d.people, when()) }}</p>
+            <p class="ref-label">{{ ui().openDay.ref }}</p>
+            <p class="ref">
+              <bdi dir="ltr">{{ d.ref }}</bdi>
+            </p>
+            <p class="muted">{{ ui().openDay.keep }}</p>
+            <a
+              class="btn ghost"
+              [routerLink]="checkPath()"
+              [queryParams]="{ ref: d.ref }"
+              >{{ ui().openDay.follow }}</a
+            >
+          </div>
+        }
+        <article class="event card">
+          @if (od().image; as img) {
+            <img
+              class="photo"
+              [src]="img.url"
+              [alt]="t(img.alt)"
+              width="960"
+              height="540"
+              decoding="async"
+            />
+          }
+          <div class="pad facts">
+            @if (title() !== ui().openDay.kicker) {
+              <p class="kicker">{{ ui().openDay.kicker }}</p>
+            }
+            <p class="when"><gs-icon name="calendar" /> {{ when() }}</p>
+            <p class="chips">
+              <span class="chip entry">{{ entry() }}</span>
+              @if (left() > 0) {
+                <span class="chip">{{ places() }}</span>
+              } @else {
+                <span class="chip full">{{ ui().openDay.full }}</span>
+              }
+            </p>
+            @if (state() === 'soon') {
+              <div class="count">
+                <span>{{ ui().openDay.startsIn }}</span>
+                <gs-countdown [target]="start()" [lang]="lang()" />
+              </div>
+            } @else {
+              <p class="now">{{ ui().openDay.now }}</p>
+            }
+          </div>
+        </article>
+
+        @if (!done() && open()) {
+          <form
+            class="form card pad"
+            (submit)="$event.preventDefault(); send()"
+            novalidate
+          >
+            <h2>{{ ui().openDay.form }}</h2>
+            <div class="row">
+              <label class="field">
+                <span>{{ ui().openDay.name }}</span>
+                <input
+                  class="input"
+                  name="name"
+                  autocomplete="name"
+                  maxlength="80"
+                  [value]="name()"
+                  (input)="name.set($any($event.target).value)"
+                  [attr.aria-invalid]="has('missing-name')"
+                />
+                @if (has('missing-name')) {
+                  <small class="error-text">{{
+                    ui().openDay.problems['missing-name']
+                  }}</small>
+                }
+              </label>
+              <label class="field">
+                <span>{{ ui().openDay.phone }}</span>
+                <input
+                  class="input"
+                  type="tel"
+                  name="phone"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  dir="ltr"
+                  [value]="phone()"
+                  (input)="phone.set($any($event.target).value)"
+                  [attr.aria-invalid]="has('bad-phone')"
+                />
+                <small class="hint">{{ ui().openDay.phoneHint }}</small>
+                @if (has('bad-phone')) {
+                  <small class="error-text">{{
+                    ui().openDay.problems['bad-phone']
+                  }}</small>
+                }
+              </label>
+            </div>
+            <gs-number-stepper
+              name="people"
+              [label]="ui().openDay.people"
+              [decreaseLabel]="ui().common.onePersonFewer"
+              [increaseLabel]="ui().common.onePersonMore"
+              [min]="1"
+              [max]="max()"
+              [hint]="ui().openDay.peopleHint(max())"
+              [error]="
+                has('bad-people') ? ui().openDay.problems['bad-people'] : ''
+              "
+              [(value)]="people"
+            />
+
+            @if (error(); as e) {
+              <div class="notice" role="alert">
+                <p>{{ ui().errors[e] }}</p>
+                @if (whatsapp(); as wa) {
+                  <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+                    <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
+                  </a>
+                }
+              </div>
+            }
+
+            <button type="submit" class="btn big" [disabled]="sending()">
+              {{ sending() ? ui().openDay.sending : ui().openDay.send }}
+            </button>
+          </form>
+        }
+      }
+    }
+  </div>
+</section>

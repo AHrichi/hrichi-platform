@@ -25,6 +25,7 @@ export const TEAM_EN = {
     none: 'Nobody yet. Add the first person below.',
   },
   add: {
+    open: 'Add a person',
     title: 'Add a person',
     lead: 'No email is needed: they sign in with a name and a one-time password you hand over in person.',
     fullName: 'Full name',
@@ -45,6 +46,7 @@ export const TEAM_EN = {
     done: 'Done, I handed it over',
   },
   roles: {
+    summary: (count: string) => `${count} roles: what each one may do.`,
     title: 'Roles and what they may do',
     pick: 'Role',
     members: (n: string) => `${n} people`,
@@ -56,6 +58,7 @@ export const TEAM_EN = {
       records: 'Equipment and records',
       build: 'Construction',
       admin: 'Administration',
+      website: 'Public website',
     } satisfies Record<PermissionGroup, string>,
     names: {
       'checks.record': 'Record checks',
@@ -71,6 +74,10 @@ export const TEAM_EN = {
       'qualifications.manage': 'Manage qualifications',
       'build.manage': 'Run the build',
       'build.record': 'Record on site',
+      'site.manage': 'Edit the website',
+      'bookings.manage': 'Answer bookings',
+      'tickets.scan': 'Scan tickets at the gate',
+      'camps.manage': 'Organise camps',
       'staff.manage': 'Manage the team',
     } satisfies Record<AppPermission, string>,
     hints: {
@@ -88,6 +95,14 @@ export const TEAM_EN = {
       'qualifications.manage': 'Staff certificates and when they expire',
       'build.manage': 'All of construction: plan, palms, sign-offs, stock',
       'build.record': 'Building crew: diary, readings and photos, no decisions',
+      'site.manage':
+        'Texts, photos, theme and layout of the public site; publish',
+      'bookings.manage':
+        'Visitors’ requests and movie bookings: confirm, decline, check in',
+      'tickets.scan':
+        'Check movie tickets at the door and let their holders in, even with no signal',
+      'camps.manage':
+        'Set up the camping site, plan camps, answer who wants to come, and count people in.',
       'staff.manage': 'Accounts, roles, permissions, dashboard and audit log',
     } satisfies Record<AppPermission, string>,
     count: (on: string, all: string) => `${on} of ${all} allowed`,

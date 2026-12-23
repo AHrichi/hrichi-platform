@@ -51,6 +51,9 @@ export const KIND_ICONS: Readonly<Record<ElementKind, string>> = {
   'meeting-room':
     'M3 14h18M6 14v7M18 14v7M3 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   house: 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6',
+  // A screen on two legs over two rows of chairs.
+  cinema:
+    'M3 3h18v8H3zM6 11v3M18 11v3M4 17h3M10.5 17h3M17 17h3M4 21h3M10.5 21h3M17 21h3',
 };
 
 /** A palm seen from the side: fronds over a trunk. */

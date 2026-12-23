@@ -35,6 +35,8 @@ function write(key: string, open: boolean): void {
  * h2 or h3 (the page keeps its outline) holding the disclosure button.
  * With a `key`, the section remembers whether it was open on this device.
  * What is folded stays in the page, hidden, so nothing typed in it is lost.
+ * It opens by itself when "Show me" leads to a field inside (`ah-reveal`),
+ * without remembering that as the person's choice.
  */
 @Component({
   selector: 'ah-fold-section',
@@ -43,6 +45,8 @@ function write(key: string, open: boolean): void {
   host: {
     class: 'ah-fold-section',
     '[class.ah-fold-section--closed]': '!open()',
+    // "Show me the fix" (ADR-0047): a field inside is being shown.
+    '(ah-reveal)': 'open.set(true)',
   },
   templateUrl: './fold-section.html',
   styleUrl: './fold-section.scss',
@@ -53,6 +57,11 @@ export class FoldSection {
   /** Remembers open or folded on this device under this name. */
   readonly key = input<string>();
   readonly open = model(true);
+  /**
+   * What is in it, in a few words, shown while it is folded: "32 people,
+   * 17:00 to 11:00". Someone reads a setting without opening it.
+   */
+  readonly summary = input<string>();
   /** Lets a <section aria-labelledby> point at the heading. */
   readonly headingId = input<string>();
 

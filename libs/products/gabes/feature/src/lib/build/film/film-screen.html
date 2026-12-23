@@ -1,0 +1,210 @@
+@let c = t();
+@let s = n();
+<div class="no-print">
+  @if (backTo) {
+    <ga-calendar-back />
+  } @else {
+    <a class="ah-back-link" routerLink="/screenings">{{ c.back }}</a>
+  }
+
+  @if (problem()) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+    <button ahButton="secondary" type="button" (click)="load()">
+      {{ copy.t().requests.refresh }}
+    </button>
+  }
+
+  @if (film(); as f) {
+    <header class="top">
+      <div>
+        <h1>
+          <bdi>{{ f.title }}</bdi>
+        </h1>
+        <p class="when">
+          {{ when() }}
+          <ah-badge
+            [variant]="
+              state() === 'today'
+                ? 'accent'
+                : state() === 'upcoming'
+                  ? 'info'
+                  : 'neutral'
+            "
+            >{{ s.states[state()] }}</ah-badge
+          >
+        </p>
+      </div>
+      @if (state() === 'today' && session.can('tickets.scan')) {
+        <a ahButton [routerLink]="['/gate', f.id]">{{ s.toGate }}</a>
+      }
+    </header>
+    <p class="message" role="status">{{ message() }}</p>
+
+    @if (state() === 'today' || state() === 'upcoming') {
+      <!-- What is left, each a way to where it is done. -->
+      <section class="panel ready" aria-labelledby="film-ready">
+        <h2 id="film-ready">{{ left().length ? c.left : c.ready }}</h2>
+        <ul>
+          @for (x of steps(); track x.step) {
+            <li [class.is-done]="x.done">
+              @if (x.done) {
+                <span class="step">
+                  <span class="mark" aria-hidden="true">✓</span>
+                  {{ c.steps[x.step] }}
+                  <span class="ah-visually-hidden">({{ c.done }})</span>
+                </span>
+              } @else {
+                <button type="button" class="step" (click)="goTo(x.step)">
+                  <span class="mark" aria-hidden="true"></span>
+                  {{ c.steps[x.step] }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (session.can('screenings.manage')) {
+      <section class="panel">
+        <ah-fold-section
+          [heading]="c.night"
+          [summary]="nightSummary()"
+          [(open)]="editing"
+          headingId="film-night"
+        >
+          <ga-screening-form
+            [screening]="f"
+            (saved)="onSaved($event)"
+            (closed)="leave()"
+          />
+        </ah-fold-section>
+      </section>
+    }
+
+    @if (night(); as onSite) {
+      @if (session.can('screenings.manage') && state() !== 'past') {
+        <section class="panel">
+          <ah-fold-section
+            [heading]="c.site"
+            [summary]="siteSummary()"
+            [open]="false"
+            headingId="film-site"
+          >
+            <ga-night-website [night]="onSite" (changed)="onNight($event)" />
+          </ah-fold-section>
+        </section>
+      }
+    }
+
+    @if (session.can('bookings.manage')) {
+      <section class="panel">
+        <ah-fold-section
+          [heading]="c.bookings"
+          [summary]="bookedSummary()"
+          [open]="bookings().length > 0"
+          headingId="film-bookings"
+        >
+          @if (bookings().length) {
+            <p class="muted">{{ bookedSummary() }}</p>
+            <ga-night-bookings
+              [night]="night()"
+              [bookings]="bookings()"
+              (changed)="onBooking($event)"
+            />
+          } @else {
+            <p class="muted">{{ c.noBookings }}</p>
+          }
+        </ah-fold-section>
+      </section>
+    }
+
+    @if (night()) {
+      @if (
+        session.can('bookings.manage') &&
+        state() !== 'past' &&
+        state() !== 'cancelled'
+      ) {
+        <section class="panel" aria-labelledby="film-tickets">
+          <div class="with-hint">
+            <h2 id="film-tickets">{{ c.tickets }}</h2>
+            <ah-hint [label]="c.tickets" [text]="c.ticketsHint" />
+          </div>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="printing.set(true)"
+            >
+              {{ copy.t().chairs.open }}
+            </button>
+            @if (session.can('site.manage')) {
+              <a
+                ahButton="secondary"
+                routerLink="/website"
+                [queryParams]="{ tab: 'tickets', film: f.title }"
+                >{{ copy.t().nights.designTicket }}</a
+              >
+            }
+          </div>
+        </section>
+      }
+    }
+
+    @if (session.can('screenings.manage') && state() !== 'past') {
+      @if (state() === 'cancelled') {
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="busy()"
+          (click)="setCancelled(false)"
+        >
+          {{ s.restore(f.title) }}
+        </button>
+      } @else if (cancelling()) {
+        <div class="panel" data-tone="warn" role="alert">
+          <p>{{ s.confirmCancel }}</p>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              class="danger"
+              type="button"
+              [disabled]="busy()"
+              (click)="setCancelled(true)"
+            >
+              {{ s.yesCancel }}
+            </button>
+            <button
+              ahButton="ghost"
+              type="button"
+              (click)="cancelling.set(false)"
+            >
+              {{ s.keep }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <button ahButton="ghost" type="button" (click)="cancelling.set(true)">
+          {{ s.cancelShow(f.title) }}
+        </button>
+      }
+    }
+  } @else if (loaded() && !problem()) {
+    <h1>{{ c.back }}</h1>
+    <p>{{ c.notFound }}</p>
+  } @else if (!loaded()) {
+    <h1>{{ c.back }}</h1>
+    <p class="muted" aria-busy="true">{{ c.loading }}</p>
+  }
+</div>
+
+@if (printing() && night(); as onSite) {
+  <ga-chair-tickets
+    [night]="onSite"
+    [bookings]="bookings()"
+    (closed)="printing.set(false)"
+    (changed)="load()"
+  />
+}
+
+<ga-unsaved [dirty]="dirty()" [save]="saveFirst" />

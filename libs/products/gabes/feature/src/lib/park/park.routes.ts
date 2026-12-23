@@ -3,6 +3,7 @@ import { ChecklistScreen } from '../checklist/checklist-screen';
 import { EmergencyScreen } from '../emergency/emergency-screen';
 import { StatusBoard } from '../board/status-board';
 import { allowedTo } from './guards';
+import { askBeforeLeaving } from '../build/shared/unsaved';
 
 /**
  * Running the park: the status board, checklists, wind, rota, registers,
@@ -74,6 +75,12 @@ export const PARK_SCREENS: Routes = [
     path: 'screenings',
     loadComponent: () =>
       import('../screenings/screenings-screen').then((m) => m.ScreeningsScreen),
+  },
+  {
+    path: 'screenings/:id',
+    canDeactivate: [askBeforeLeaving],
+    loadComponent: () =>
+      import('../build/film/film-screen').then((m) => m.FilmScreen),
   },
   {
     path: 'incidents',

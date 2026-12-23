@@ -431,6 +431,117 @@
       "950": {
         "$value": "#4c0519"
       }
+    },
+    "dusk": {
+      "50": {
+        "$value": "#f6eef4"
+      },
+      "100": {
+        "$value": "#ecdcea"
+      },
+      "200": {
+        "$value": "#d7b9d2"
+      },
+      "300": {
+        "$value": "#b98bb0"
+      },
+      "400": {
+        "$value": "#94608b"
+      },
+      "500": {
+        "$value": "#6b3a5e"
+      },
+      "600": {
+        "$value": "#4e2a52"
+      },
+      "700": {
+        "$value": "#2b1d3a"
+      },
+      "800": {
+        "$value": "#24152c"
+      },
+      "850": {
+        "$value": "#1b1030"
+      },
+      "900": {
+        "$value": "#120a22"
+      },
+      "950": {
+        "$value": "#0a0614"
+      },
+      "$description": "Plum dusk over the palms: Gabes Adventure's public site, the cinema at night (ADR-0041)."
+    },
+    "sunset": {
+      "50": {
+        "$value": "#fff4d6"
+      },
+      "100": {
+        "$value": "#ffe6a8"
+      },
+      "200": {
+        "$value": "#ffd27a"
+      },
+      "300": {
+        "$value": "#f0b36b"
+      },
+      "400": {
+        "$value": "#ffb347"
+      },
+      "500": {
+        "$value": "#f6b04a"
+      },
+      "600": {
+        "$value": "#e0892f"
+      },
+      "700": {
+        "$value": "#c2532a"
+      },
+      "800": {
+        "$value": "#b4460f"
+      },
+      "900": {
+        "$value": "#8a3209"
+      },
+      "950": {
+        "$value": "#5a1f05"
+      },
+      "$description": "The sun going down over the oasis: glows and embers for Gabes Adventure's public site (ADR-0041)."
+    },
+    "palm": {
+      "50": {
+        "$value": "#eef6e6"
+      },
+      "100": {
+        "$value": "#dcedc8"
+      },
+      "200": {
+        "$value": "#c2dd9b"
+      },
+      "300": {
+        "$value": "#a5c66b"
+      },
+      "400": {
+        "$value": "#79ad66"
+      },
+      "500": {
+        "$value": "#579a5f"
+      },
+      "600": {
+        "$value": "#3d8b5a"
+      },
+      "700": {
+        "$value": "#2f6e47"
+      },
+      "800": {
+        "$value": "#255638"
+      },
+      "900": {
+        "$value": "#1d3326"
+      },
+      "950": {
+        "$value": "#12211a"
+      },
+      "$description": "Palm and lawn greens for Gabes Adventure's public site (ADR-0041)."
     }
   },
   "font": {

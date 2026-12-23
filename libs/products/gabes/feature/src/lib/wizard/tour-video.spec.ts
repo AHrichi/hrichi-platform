@@ -74,6 +74,20 @@ describe('help for the page on screen', () => {
     tour.close('skipped');
     expect(wizard.startHere('/nowhere-at-all')).toBe(false);
   });
+
+  it('starts at a given step for a guide’s “Show me”', async () => {
+    await setUp();
+    const wizard = TestBed.inject(WizardService);
+    const tour = TestBed.inject(TourService);
+    expect(wizard.startAt('website-offers')).toBe(true);
+    expect(tour.step()?.id).toBe('website-offers');
+    expect(tour.step()?.route).toEqual({
+      path: 'website',
+      query: { tab: 'offers' },
+    });
+    tour.close('skipped');
+    expect(wizard.startAt('no-such-step')).toBe(false);
+  });
 });
 
 describe('the demo videos', () => {

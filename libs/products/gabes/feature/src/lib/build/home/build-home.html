@@ -2,6 +2,7 @@
 @let h = t.home;
 <header class="top">
   <h1>{{ t.areas.today.title }}</h1>
+  <ga-lead page="home" />
   <div class="sync" role="status">
     @if (store.pending() > 0) {
       <span class="dot waiting" aria-hidden="true"></span>
@@ -25,6 +26,11 @@
   }
 </header>
 
+@if (session.can('bookings.manage')) {
+  <ga-visitors-today />
+}
+
+<h2 class="part">{{ t.areas.site.title }}</h2>
 @let gd = guide();
 <a class="guide-card" routerLink="/guides/build">
   <ga-icon name="guide" />
@@ -148,8 +154,6 @@
     </ah-fold-section>
   </section>
 }
-
-<ga-page-tiles [pages]="todayPages" [label]="t.areas.today.title" />
 
 <nav class="areas" [attr.aria-label]="t.nav.areasLabel">
   @for (area of areas; track area.key) {

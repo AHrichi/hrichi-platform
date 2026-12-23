@@ -45,6 +45,13 @@ export class PageFacts {
       houses: f.houses(n(this.count('house'))),
       signs: f.signs,
       team: f.team,
+      calendar: f.calendar,
+      website: f.website,
+      requests: f.requests,
+      screenings: f.screenings,
+      gate: f.gate,
+      camps: f.camps,
+      notifications: f.notifications,
     };
   });
 }

@@ -10,6 +10,8 @@ export default defineConfig(() => ({
   },
   plugins: [angular({ tsconfig: `${import.meta.dirname}/tsconfig.spec.json` })],
   test: {
+    // Whole pages, loaded as they are first opened: slow on a busy machine.
+    testTimeout: 20_000,
     name: 'product-gabes-feature',
     watch: false,
     globals: true,

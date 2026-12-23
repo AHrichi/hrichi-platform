@@ -16,23 +16,6 @@
   overflow-wrap: anywhere;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  color: var(--color-accent-default);
-  font-weight: var(--font-weight-semibold);
-
-  &::before {
-    content: '←';
-    margin-inline-end: var(--space-1);
-  }
-
-  &:dir(rtl)::before {
-    content: '→';
-  }
-}
-
 .empty {
   padding: var(--space-4);
   border: 1px dashed var(--color-border-control);
@@ -231,6 +214,13 @@
   flex-direction: column;
   gap: var(--space-2);
   align-items: stretch;
+  min-inline-size: 0;
+
+  select,
+  textarea {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
 
   > button {
     align-self: flex-start;
@@ -457,15 +447,6 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

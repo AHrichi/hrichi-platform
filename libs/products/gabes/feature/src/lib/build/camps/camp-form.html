@@ -1,0 +1,178 @@
+@let t = i18n.t().form;
+@let d = draft();
+<form class="panel camp-form" (submit)="save($event)" novalidate>
+  <h2>{{ camp() ? t.titleEdit : t.titleNew }}</h2>
+
+  <div class="field">
+    <label for="camp-name">{{ t.name }}</label>
+    <input
+      id="camp-name"
+      type="text"
+      maxlength="120"
+      aria-describedby="camp-name-hint"
+      [value]="d.title"
+      [attr.aria-invalid]="has('title') ? 'true' : null"
+      (input)="patch({ title: value($event) })"
+    />
+    <p id="camp-name-hint" class="hint">{{ t.nameHint }}</p>
+    @if (has('title')) {
+      <p class="field-problem">{{ t.problems.title }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <ah-segmented-control
+      [label]="t.kind"
+      [options]="kinds()"
+      [value]="d.kind"
+      (valueChange)="patch({ kind: $event })"
+    />
+    <p class="hint">{{ t.kindHints[d.kind] }}</p>
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <label for="camp-day">{{ t.startsOn }}</label>
+      <input
+        id="camp-day"
+        type="date"
+        [min]="earliest()"
+        [max]="latest()"
+        [value]="d.startsOn"
+        [attr.aria-invalid]="has('day') || has('past') ? 'true' : null"
+        (input)="patch({ startsOn: value($event) })"
+      />
+      @if (has('day')) {
+        <p class="field-problem">{{ t.problems.day }}</p>
+      } @else if (has('past')) {
+        <p class="field-problem">{{ t.problems.past }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="camp-nights">{{ t.nights }}</label>
+      <ah-stepper
+        inputId="camp-nights"
+        [min]="1"
+        [max]="14"
+        [value]="d.nights"
+        [decreaseLabel]="i18n.t().roll.fewer"
+        [increaseLabel]="i18n.t().roll.more"
+        (valueChange)="patch({ nights: $event })"
+      />
+    </div>
+    <div class="field">
+      <label for="camp-arrive">{{ t.arrive }}</label>
+      <input
+        id="camp-arrive"
+        type="time"
+        [value]="d.arrive"
+        [attr.aria-invalid]="has('time') ? 'true' : null"
+        (input)="patch({ arrive: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label for="camp-leave">{{ t.leave }}</label>
+      <input
+        id="camp-leave"
+        type="time"
+        [value]="d.leave"
+        [attr.aria-invalid]="has('time') ? 'true' : null"
+        (input)="patch({ leave: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label for="camp-capacity">{{ t.capacity }}</label>
+      <ah-stepper
+        inputId="camp-capacity"
+        [min]="1"
+        [max]="500"
+        [value]="d.capacity"
+        [describedBy]="beds() ? 'camp-capacity-hint' : null"
+        [decreaseLabel]="i18n.t().roll.fewer"
+        [increaseLabel]="i18n.t().roll.more"
+        (valueChange)="patch({ capacity: $event })"
+      />
+      @if (beds()) {
+        <p id="camp-capacity-hint" class="hint">
+          {{ t.capacityHint(i18n.num(beds())) }}
+        </p>
+      }
+    </div>
+  </div>
+  @if (has('time')) {
+    <p class="field-problem">{{ t.problems.time }}</p>
+  }
+
+  <div class="fields">
+    <div class="field">
+      <label for="camp-adult">{{ t.adult }}</label>
+      <input
+        id="camp-adult"
+        type="text"
+        inputmode="decimal"
+        dir="ltr"
+        aria-describedby="camp-price-hint"
+        [value]="adult()"
+        [attr.aria-invalid]="has('price') ? 'true' : null"
+        (input)="patch({ adult: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label for="camp-child">{{ t.child }}</label>
+      <input
+        id="camp-child"
+        type="text"
+        inputmode="decimal"
+        dir="ltr"
+        aria-describedby="camp-child-hint"
+        [value]="child()"
+        [attr.aria-invalid]="has('price') ? 'true' : null"
+        (input)="patch({ child: value($event) })"
+      />
+      <p id="camp-child-hint" class="hint">{{ t.childHint }}</p>
+    </div>
+  </div>
+  <p id="camp-price-hint" class="hint">{{ t.priceHint }}</p>
+  @if (has('price')) {
+    <p class="field-problem">{{ t.problems.price }}</p>
+  }
+
+  @if (d.kind === 'open') {
+    <ah-switch
+      [label]="t.published"
+      [hint]="t.publishedHint"
+      [checked]="d.published"
+      (changed)="patch({ published: $event })"
+    />
+    <ga-loc-field
+      [label]="t.story"
+      [hint]="t.storyHint"
+      [multiline]="true"
+      [rows]="4"
+      [max]="1500"
+      [required]="false"
+      [value]="d.story"
+      (changed)="patch({ story: $event })"
+    />
+    @if (session.can('site.manage')) {
+      <ga-image-field
+        [label]="t.poster"
+        [image]="poster()"
+        [withAlt]="false"
+        (changed)="patch({ posterUrl: $event?.url ?? null })"
+      />
+    }
+  }
+
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ camp() ? t.save : t.create }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ t.cancel }}
+    </button>
+  </div>
+</form>

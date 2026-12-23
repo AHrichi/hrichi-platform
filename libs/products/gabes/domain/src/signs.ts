@@ -10,3 +10,5 @@ export * from './lib/signs/sign-text';
 export * from './lib/signs/sign-layout';
 export * from './lib/signs/sign-templates';
 export * from './lib/signs/sign-norms';
+export * from './lib/signs/station-scenes';
+export * from './lib/signs/station-badge';

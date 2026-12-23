@@ -1,0 +1,422 @@
+@let x = copy.tk();
+<div class="designer">
+  <div class="controls">
+    <header class="intro">
+      <h2>{{ x.title }}</h2>
+      <p class="muted">{{ x.lead }}</p>
+    </header>
+
+    <!-- Which ticket: the default one, or a film's own (ADR-0046). -->
+    <section
+      class="card pad target"
+      data-tour="ticket-film"
+      ahFixAt="tickets.target"
+    >
+      <ah-select
+        [label]="x.designFor"
+        [options]="targetOptions()"
+        [value]="target()"
+        (valueChange)="setTarget($event)"
+      />
+      @if (chosen(); as f) {
+        @if (usesDefault()) {
+          <p class="muted">{{ x.usesDefault(f.title) }}</p>
+          <div class="actions">
+            <button ahButton type="button" (click)="giveOwn()">
+              {{ x.giveOwn }}
+            </button>
+          </div>
+          <p class="muted small">{{ x.giveOwnHint }}</p>
+        } @else {
+          <p class="note" role="note">{{ x.ownNote(f.title) }}</p>
+          <div class="actions">
+            <button ahButton="ghost" type="button" (click)="dropOwn()">
+              {{ x.dropOwn }}
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="muted small">{{ x.filmsHint }}</p>
+      }
+    </section>
+
+    @if (!usesDefault()) {
+      <section class="card pad">
+        <ah-fold-section
+          [heading]="x.presets"
+          [level]="3"
+          key="gabes-ticket-presets"
+          [open]="false"
+        >
+          <p class="muted small">{{ x.presetsHint }}</p>
+          <div class="presets">
+            @for (p of presetDesigns(); track p.id) {
+              <button
+                type="button"
+                class="preset"
+                [attr.data-preset]="p.id"
+                (click)="applyPreset(p.id)"
+              >
+                <span class="thumb" aria-hidden="true">
+                  <gs-ticket [design]="p.design" [face]="smallFace()" />
+                </span>
+                <span class="name">{{ x.presetNames[p.id] }}</span>
+              </button>
+            }
+          </div>
+        </ah-fold-section>
+      </section>
+
+      <section class="card pad">
+        <ah-fold-section
+          [heading]="x.paperTitle"
+          [level]="3"
+          key="gabes-ticket-paper"
+        >
+          <span fold-meta class="meta">{{ x.sizes[design().size] }}</span>
+          <div class="grid2">
+            <ah-select
+              [label]="x.size"
+              [options]="sizeOptions()"
+              [value]="design().size"
+              (valueChange)="$event && set('size', $event)"
+            />
+            <ah-select
+              [label]="x.font"
+              [options]="fontOptions()"
+              [value]="design().font"
+              (valueChange)="$event && set('font', $event)"
+            />
+            @if (receipt()) {
+              <p class="note span" role="note">{{ x.receiptNote }}</p>
+            } @else {
+              <div class="span">
+                <ah-segmented-control
+                  [label]="x.layout"
+                  [options]="layoutOptions()"
+                  [value]="design().layout"
+                  (valueChange)="set('layout', $event)"
+                />
+              </div>
+            }
+            <ah-select
+              [label]="x.border"
+              [options]="borderOptions()"
+              [value]="design().border"
+              (valueChange)="$event && set('border', $event)"
+            />
+            <ah-segmented-control
+              [label]="x.corners"
+              [options]="cornerOptions()"
+              [value]="design().corners"
+              (valueChange)="set('corners', $event)"
+            />
+          </div>
+        </ah-fold-section>
+      </section>
+
+      @if (!receipt()) {
+        <section class="card pad">
+          <ah-fold-section
+            ahFixAt="tickets.design.colors"
+            [heading]="x.colorsTitle"
+            [level]="3"
+            key="gabes-ticket-colors"
+            [open]="false"
+          >
+            <span fold-meta class="meta swatches">
+              @for (k of colorKeys; track k) {
+                <span
+                  class="swatch"
+                  [style.background]="design()[k]"
+                  aria-hidden="true"
+                ></span>
+              }
+              @if (!contrasts().ink.ok || !contrasts().accent.ok) {
+                <span class="bad">{{ x.hardToRead }}</span>
+              }
+            </span>
+            <div class="colors">
+              @for (k of colorKeys; track k) {
+                @let c = contrasts()[k];
+                <label class="color" [attr.data-color]="k">
+                  <span class="label">{{ x[k] }}</span>
+                  <span class="pick">
+                    <input
+                      type="color"
+                      [value]="design()[k]"
+                      (input)="setColor(k, $event)"
+                      [attr.aria-label]="x[k]"
+                    />
+                    <input
+                      class="hex"
+                      dir="ltr"
+                      maxlength="7"
+                      spellcheck="false"
+                      [value]="design()[k]"
+                      (change)="setColor(k, $event)"
+                      [attr.aria-label]="x[k] + ' (#rrggbb)'"
+                    />
+                  </span>
+                  @if (c) {
+                    <span class="contrast" [class.bad]="!c.ok" role="status">
+                      {{ c.ok ? '✓' : '⚠' }} {{ x.contrast(c.ratio) }}
+                    </span>
+                  }
+                </label>
+              }
+            </div>
+          </ah-fold-section>
+        </section>
+
+        <section class="card pad">
+          <ah-fold-section
+            ahFixAt="tickets.design.image"
+            [heading]="x.imageTitle"
+            [level]="3"
+            key="gabes-ticket-image"
+            [open]="false"
+          >
+            <span fold-meta class="meta">{{
+              design().image
+                ? x.placements[design().image!.placement]
+                : x.noImage
+            }}</span>
+            <p class="muted small">{{ x.imageHint }}</p>
+            <ga-image-field
+              [label]="x.imageTitle"
+              [image]="
+                design().image
+                  ? {
+                      url: design().image!.url,
+                      alt: { fr: '', ar: '', en: '' },
+                    }
+                  : null
+              "
+              [withAlt]="false"
+              (changed)="setImage($event)"
+            />
+            @if (chosen()?.poster; as poster) {
+              @if (design().image?.url !== poster) {
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  (click)="usePoster()"
+                >
+                  {{ x.usePoster }}
+                </button>
+              }
+            }
+            @if (design().image; as img) {
+              <div class="grid2">
+                <ah-segmented-control
+                  [label]="x.placement"
+                  [options]="placementOptions()"
+                  [value]="img.placement"
+                  (valueChange)="setPlacement($event)"
+                />
+                @if (img.placement === 'background') {
+                  <label class="field">
+                    <span class="label"
+                      >{{ x.strength }} · {{ img.strength }} %</span
+                    >
+                    <input
+                      type="range"
+                      min="10"
+                      max="60"
+                      step="5"
+                      [value]="img.strength"
+                      (input)="setStrength($event)"
+                    />
+                  </label>
+                }
+              </div>
+            }
+          </ah-fold-section>
+        </section>
+      }
+
+      <section class="card pad">
+        <ah-fold-section
+          ahFixAt="tickets.design.blocks"
+          [heading]="x.blocksTitle"
+          [level]="3"
+          key="gabes-ticket-blocks"
+        >
+          <span fold-meta class="meta">{{
+            x.shownMeta(shownCount() + '', design().blocks.length + '')
+          }}</span>
+          <p class="muted small">{{ x.blocksHint }}</p>
+          <ah-reorder-list
+            [items]="design().blocks"
+            (itemsChange)="setBlocks($event)"
+            [label]="x.blocksTitle"
+            [itemLabel]="blockName"
+            [dragLabel]="x.drag"
+          >
+            <ng-template let-b>
+              <div
+                class="block"
+                [class.off]="!b.visible"
+                [attr.data-field]="b.field"
+              >
+                <div class="block-row">
+                  <label class="show">
+                    <input
+                      type="checkbox"
+                      [checked]="b.visible"
+                      (change)="
+                        editBlock(b.field, {
+                          visible: $any($event.target).checked,
+                        })
+                      "
+                      [attr.aria-label]="x.show(blockName(b))"
+                    />
+                    <span>{{ blockName(b) }}</span>
+                  </label>
+                  @if (b.visible) {
+                    <button
+                      type="button"
+                      class="block-toggle"
+                      [attr.aria-expanded]="openBlock() === b.field"
+                      [attr.aria-label]="
+                        x.blockOptions(blockName(b)) + ' · ' + blockSummary(b)
+                      "
+                      (click)="toggleBlock(b.field)"
+                    >
+                      <span class="sum" aria-hidden="true">{{
+                        blockSummary(b)
+                      }}</span>
+                      <span class="chev" aria-hidden="true"></span>
+                    </button>
+                  }
+                </div>
+                @if (b.visible && openBlock() === b.field) {
+                  <div class="block-opts">
+                    <ah-segmented-control
+                      [label]="x.blockSize"
+                      [options]="blockSizeOptions()"
+                      [value]="b.size"
+                      (valueChange)="setBlockSize(b.field, $event)"
+                    />
+                    <ah-segmented-control
+                      [label]="x.align"
+                      [options]="alignOptions()"
+                      [value]="b.align"
+                      (valueChange)="setBlockAlign(b.field, $event)"
+                    />
+                    @if (b.field !== 'qr' && b.field !== 'logo') {
+                      <label class="accent-toggle">
+                        <input
+                          type="checkbox"
+                          [checked]="b.accent"
+                          (change)="
+                            editBlock(b.field, {
+                              accent: $any($event.target).checked,
+                            })
+                          "
+                        />
+                        <span>{{ x.accentBlock }}</span>
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            </ng-template>
+          </ah-reorder-list>
+        </ah-fold-section>
+      </section>
+
+      <section class="card pad">
+        <ah-fold-section
+          [heading]="x.linesTitle"
+          [level]="3"
+          key="gabes-ticket-lines"
+          [open]="false"
+        >
+          <span fold-meta class="meta">{{
+            x.linesMeta(linesWritten() + '')
+          }}</span>
+          @for (l of design().lines; track $index) {
+            <ga-loc-field
+              [label]="x.line($index + 1 + '')"
+              [value]="l"
+              [required]="false"
+              [max]="120"
+              (changed)="setLine($index, $event)"
+            />
+          }
+        </ah-fold-section>
+      </section>
+    }
+
+    <section class="card pad">
+      <ah-fold-section
+        [heading]="x.payTitle"
+        [level]="3"
+        key="gabes-ticket-pay"
+        [open]="false"
+      >
+        <ga-loc-field
+          [label]="x.payNote"
+          [hint]="x.payNoteHint"
+          [value]="local().payNote"
+          [multiline]="true"
+          [rows]="3"
+          [required]="false"
+          [max]="400"
+          (changed)="setPayNote($event)"
+        />
+      </ah-fold-section>
+    </section>
+  </div>
+
+  <aside class="preview" [attr.aria-label]="x.preview">
+    <div class="preview-head">
+      <h3>{{ x.preview }}</h3>
+      <p class="muted small">{{ x.previewHint }}</p>
+      <ah-segmented-control
+        [label]="x.previewLang"
+        [options]="langOptions()"
+        [value]="previewLang()"
+        (valueChange)="previewLang.set($event)"
+      />
+      <label class="accent-toggle">
+        <input
+          type="checkbox"
+          [checked]="previewUnpaid()"
+          (change)="previewUnpaid.set($any($event.target).checked)"
+        />
+        <span>{{ x.previewPay }}</span>
+      </label>
+    </div>
+    <div class="stage" [attr.data-size]="design().size">
+      <gs-ticket
+        #previewTicket
+        class="the-ticket"
+        [design]="design()"
+        [face]="face()"
+      />
+    </div>
+    @if (printed(); as size) {
+      <p class="size" data-test="printed-size">
+        {{ x.printsAt(size.widthMm + '', size.heightMm + '') }}
+      </p>
+    }
+    @if (grown(); as paper) {
+      <p class="note" role="note" data-test="grown">
+        {{ x.taller(paper + '') }}
+      </p>
+    }
+    @if (problems().length) {
+      <ul class="problems" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ x.problems[p] }}</li>
+        }
+      </ul>
+    }
+    <button ahButton="secondary" type="button" (click)="printTest()">
+      {{ x.testPrint }}
+    </button>
+  </aside>
+</div>

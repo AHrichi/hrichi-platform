@@ -21,6 +21,7 @@ export const TEAM_FR: TeamCopy = {
     none: 'Personne pour l’instant. Ajoutez la première personne ci-dessous.',
   },
   add: {
+    open: 'Ajouter une personne',
     title: 'Ajouter une personne',
     lead: 'Pas besoin d’e-mail : elle se connecte avec un nom et un mot de passe à usage unique que vous lui remettez en main propre.',
     fullName: 'Nom complet',
@@ -42,6 +43,7 @@ export const TEAM_FR: TeamCopy = {
     done: 'C’est fait, je l’ai remis',
   },
   roles: {
+    summary: (count: string) => `${count} rôles : ce que chacun peut faire.`,
     title: 'Les rôles et ce qu’ils peuvent faire',
     pick: 'Rôle',
     members: (n: string) => `${n} personnes`,
@@ -53,6 +55,7 @@ export const TEAM_FR: TeamCopy = {
       records: 'Matériel et registres',
       build: 'Construction',
       admin: 'Administration',
+      website: 'Site web public',
     },
     names: {
       'checks.record': 'Enregistrer les contrôles',
@@ -68,6 +71,10 @@ export const TEAM_FR: TeamCopy = {
       'qualifications.manage': 'Gérer les qualifications',
       'build.manage': 'Diriger le chantier',
       'build.record': 'Saisir sur le chantier',
+      'site.manage': 'Modifier le site web',
+      'bookings.manage': 'Répondre aux réservations',
+      'tickets.scan': 'Scanner les billets à l’entrée',
+      'camps.manage': 'Organiser les camps',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -90,6 +97,14 @@ export const TEAM_FR: TeamCopy = {
         'Toute la construction : plan, palmiers, validations, stock',
       'build.record':
         'Équipe de construction : journal, relevés et photos, sans décisions',
+      'site.manage':
+        'Textes, photos, thème et mise en page du site public ; publier',
+      'bookings.manage':
+        'Demandes des visiteurs et réservations cinéma : confirmer, refuser, accueillir',
+      'tickets.scan':
+        'Vérifier les billets cinéma à l’entrée et faire entrer, même sans réseau',
+      'camps.manage':
+        'Régler le camping, préparer les camps, répondre aux inscrits et faire l’appel.',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },

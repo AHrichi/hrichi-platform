@@ -15,7 +15,11 @@ export type AppPermission =
   | 'drills.record'
   | 'screenings.manage'
   | 'build.manage'
-  | 'build.record';
+  | 'build.record'
+  | 'site.manage'
+  | 'bookings.manage'
+  | 'tickets.scan'
+  | 'camps.manage';
 
 export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'checks.record',
@@ -32,6 +36,10 @@ export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'screenings.manage',
   'build.manage',
   'build.record',
+  'site.manage',
+  'bookings.manage',
+  'tickets.scan',
+  'camps.manage',
 ];
 
 export interface Role {
@@ -107,7 +115,7 @@ export interface RoleAccess {
 
 /** How the team page groups the permissions, in the order of the work. */
 export type PermissionGroup =
-  'safety' | 'running' | 'records' | 'build' | 'admin';
+  'safety' | 'running' | 'records' | 'build' | 'website' | 'admin';
 
 export const PERMISSION_GROUPS: readonly {
   readonly id: PermissionGroup;
@@ -124,7 +132,13 @@ export const PERMISSION_GROUPS: readonly {
   },
   {
     id: 'running',
-    permissions: ['activities.manage', 'rota.manage', 'screenings.manage'],
+    permissions: [
+      'activities.manage',
+      'rota.manage',
+      'screenings.manage',
+      'tickets.scan',
+      'camps.manage',
+    ],
   },
   {
     id: 'records',
@@ -136,6 +150,7 @@ export const PERMISSION_GROUPS: readonly {
     ],
   },
   { id: 'build', permissions: ['build.manage', 'build.record'] },
+  { id: 'website', permissions: ['site.manage', 'bookings.manage'] },
   { id: 'admin', permissions: ['staff.manage'] },
 ];
 

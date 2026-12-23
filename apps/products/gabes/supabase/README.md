@@ -2,22 +2,27 @@
 
 The Postgres schema, row-level security and Edge Function behind the team app ([ADR-0035](../../../../docs/adr/0035-gabes-adventure.md)). The demo build never calls Supabase; the `local` build uses the stack below, and the production build uses the venue's project once it exists.
 
-| File                                                      | What it holds                                                                                                    |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `migrations/…_gabes_core.sql`                             | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards                  |
-| `migrations/…_checklists.sql`                             | `checklist_item`, `save_checklist()`, `check_event.answers`                                                      |
-| `migrations/…_rota_permission.sql`, `…_board_inputs.sql`  | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                                             |
-| `migrations/…_accounts.sql`                               | `staff.sign_in_name`, `whoami()`                                                                                 |
-| `migrations/…_backup_log.sql`                             | `backup_log`: each nightly backup records itself                                                                 |
-| `migrations/…_activity_settings.sql`                      | `activity.active` (archiving), names, posts and wind-limit rules                                                 |
-| `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage` |
-| `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                   |
-| `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                    |
-| `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                      |
-| `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                          |
-| `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                            |
-| `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                |
-| `spec/supabase-stand-in.sql`                              | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables                             |
+| File                                                      | What it holds                                                                                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `migrations/…_gabes_core.sql`                             | Roles and permissions, staff, activities, the check log, `private.has_permission()`, the guards                                    |
+| `migrations/…_checklists.sql`                             | `checklist_item`, `save_checklist()`, `check_event.answers`                                                                        |
+| `migrations/…_rota_permission.sql`, `…_board_inputs.sql`  | `rota.manage`, `wind_reading`, `duty`, `save_rota()`                                                                               |
+| `migrations/…_accounts.sql`                               | `staff.sign_in_name`, `whoami()`                                                                                                   |
+| `migrations/…_backup_log.sql`                             | `backup_log`: each nightly backup records itself                                                                                   |
+| `migrations/…_activity_settings.sql`                      | `activity.active` (archiving), names, posts and wind-limit rules                                                                   |
+| `migrations/…_register_permissions.sql`, `…_register.sql` | `equipment`, `equipment_check`, `inspection_plan`, `inspection_record`; `equipment.manage`, `inspections.manage`                   |
+| `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                                     |
+| `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                                      |
+| `migrations/…_camp_permission.sql`, `…_camps.sql`         | Camping (ADR-0050): `camp_site`, `camp`, `camp_booking`, `camp_roll_call`                                                          |
+| `migrations/…_calendar.sql`                               | The calendar (ADR-0051): `park_event`, `agreed_time` and `source` on requests, `park_calendar`, `move_planned`, `add_team_booking` |
+| `functions/notices/`                                      | Edge Function: notifications on the team's phones when someone books (ADR-0049)                                                    |
+| `migrations/…_push_notices.sql`                           | `push_device`, the queue and the triggers behind them                                                                              |
+| `migrations/…_park_info.sql`                              | `price`, `opening_period`, `opening_exception`, `park_text` and their saves                                                        |
+| `migrations/…_site_permissions.sql`, `…_public_site.sql`  | The public website (ADR-0041): `site_content`, `site-media`, cinema bookings and seats, booking requests                           |
+| `scripts/local-owner.mjs`                                 | The first owner on the local stack only                                                                                            |
+| `seed.sql`                                                | The demo park's five activities, for local development, with no staff                                                              |
+| `spec/security.spec.ts`                                   | The migrations and seed run against PGlite, acting as each person                                                                  |
+| `spec/supabase-stand-in.sql`                              | The bits of Supabase the tests stand in for: API roles, `auth.uid()`, storage tables                                               |
 
 ## Who can do what
 
@@ -70,6 +75,40 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `screening` holds each show: film, start, capacity, screening licence. Owners and supervisors plan them (`screenings.manage`); a show is cancelled, never deleted.
 - `door_count` is append-only: +1 or −1, made on the phone with its id, recorded as yourself with `checks.record`.
 - **A trigger refuses a count** when the show is cancelled, has no licence, isn't today (park time), would go past capacity, or would go below zero (`door-closed: …`). It locks the screening's row first, so two phones at two doors can't overfill it. A resend of a count already stored passes, so `on conflict do nothing` keeps it once.
+
+## The public website
+
+- `site_content` holds two rows, `draft` and `published`; `save_site_draft()` and `publish_site()` need `site.manage`, and each publish is logged in `site_publish_log` with its version. Visitors read only the published copy, through `public_site()`: no table is open to `anon`.
+- `site-media` is a public bucket for the site's photos (JPEG, PNG, WebP, AVIF; no SVG; 5 MB); only `site.manage` may upload or delete.
+- A screening is shown on the site when `published` is set (`screenings.manage`), with its poster, story and an optional seating plan of its own.
+- `book_seats()` is the only way in for visitors: it takes the seats in one transaction (`cinema_seat`'s key is the seat, so a seat is sold once), checks the night is published, not cancelled, licensed and not past, and caps a phone at 6 bookings a day. It returns the ticket code. `get_ticket()` reads a ticket by its code. Cancelling a booking frees its seats (a trigger).
+- `request_reservation()` stores a visitor's request: 5 a day per phone, 300 a day for the park. The team reads and answers them with `bookings.manage`; who answered, and when, is stamped by a trigger.
+- `private.forget_old_visitors()` deletes old requests and bookings. It is **not scheduled**: the owner decides how long to keep them.
+
+## Camping
+
+- `camp_site` is one row, the camping site's settings; `camp` holds each camp, and is cancelled, never deleted. Both need `camps.manage`, like everything here. A `group` camp can't be published.
+- A camp's programme, supplies, team and checks are one document (`plan`), saved only through `save_camp_plan(camp, plan, version)`: `plan-changed` means someone else saved first.
+- `book_camp()` is the visitors' way in: behind the forms' guard, places counted under a lock, 2 bookings a phone for a camp and 5 a day. `add_camp_booking()` writes down someone who called, past the limit if the team says so.
+- The price is set by the database (`private.camp_total`), and set again when the party changes, unless the team gave its own price in the same change. Null as soon as one price isn't set.
+- `camp_roll_call` is append-only; a trigger stamps who and when.
+- `camp_from_request()` turns a group's request into its own camp, once.
+- **`public.public_site()` only wraps `private.public_site()`** and adds `camping`: change the private one.
+
+## The calendar
+
+- `park_calendar(from, to)` answers with every kind the caller's role opens, at most 155 days. A new kind goes here, in `domain/calendar.ts` (the union, `readParkCalendar`) and in the calendar's copy; an app that doesn't know a kind leaves it out.
+- `park_event` is read by active staff and changed with `bookings.manage`. A weekly event is stored as separate rows.
+- `move_planned(type, item, day, time)` raises `past-day`, `has-begun`, `not-there`, `not-allowed` or `bad-type`; the app words each one.
+- `reservation_request.source` is `team` for a booking the team wrote down: no notification goes out for it, and its phone may be null.
+
+## Notifications
+
+- `push_device` holds each device a person turned on: what it wants to hear about and its browser's push address, which must be Google's, Mozilla's, Apple's or Microsoft's. People see and delete their own; nobody reads the sending keys. `save_push_device()` needs `bookings.manage`.
+- A trigger on a new booking request, online movie booking or open-day sign-up writes `private.push_notice` and calls the `notices` function with `pg_net`, after the booking is committed. An error there never touches the booking.
+- `notices` claims what waits (`claim_notices`), sends one encrypted message per device whose person may still see it, and reports back (`finish_notices`). `verify_jwt` is off because the database has no JWT: it sends the token kept in `private.push_setup`; a phone's calls (`key`, `test`) are checked with `whoami()`.
+- The signing keys are made on first use and kept in `private.push_setup`. There is no secret to set.
+- **To deploy:** push the migration, then `supabase functions deploy notices`.
 
 ## Incidents
 

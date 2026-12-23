@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let l = t.library;
 <p>
-  <a routerLink="/guides/library">← {{ t.nav.library }}</a>
+  <a class="ah-back-link" routerLink="/guides/library">{{ t.nav.library }}</a>
 </p>
 @if (item(); as it) {
   @if (editing()) {

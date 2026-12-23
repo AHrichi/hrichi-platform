@@ -56,6 +56,7 @@ describe('3D shapes from what was recorded', () => {
       movable: true,
       turnDeg: 0,
       size: { widthM: 3, depthM: 2, heightM: 7 },
+      seating: null,
       palmTrunkM: null,
       planned: false,
     };

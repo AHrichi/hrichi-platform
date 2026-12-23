@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.book {
+  padding-block-start: 2rem;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Who: big tappable cards with a drawing. */
+.kinds {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
+}
+
+.kind {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+  border-radius: var(--gs-radius-sm);
+  border: 2px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  text-align: center;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease),
+    background 160ms var(--ease);
+}
+
+.kind:hover {
+  transform: translateY(-2px);
+}
+
+.kind.on {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--color-neutral-0));
+}
+
+.kind input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.kind:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kind gs-activity-art {
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+textarea.input {
+  resize: vertical;
+  min-block-size: 5rem;
+}
+
+.check.problem {
+  color: var(--color-red-700);
+}
+
+.notice {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.send {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.btn.big {
+  inline-size: 100%;
+  justify-content: center;
+  padding-block: 1rem;
+  font-size: 1.1rem;
+}
+
+.sent {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.5rem;
+  animation: pop 500ms var(--ease) both;
+}
+
+.sent h2 {
+  margin: 0;
+}
+
+.sent-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: 50%;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
+  font-size: 1.8rem;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sent {
+    animation: none;
+  }
+}

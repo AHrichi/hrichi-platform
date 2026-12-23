@@ -22,6 +22,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { ParkSession } from '../../park/park-session';
 import { BuildPhotos } from '../shared/build-photos';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The site diary (ADR-0037): a page a day. The app fills in what was
@@ -31,7 +32,14 @@ import { BuildPhotos } from '../shared/build-photos';
  */
 @Component({
   selector: 'ga-diary-screen',
-  imports: [AhFoldSection, AhButton, AhNumberField, BuildPhotos, RouterLink],
+  imports: [
+    PageLead,
+    AhFoldSection,
+    AhButton,
+    AhNumberField,
+    BuildPhotos,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './diary-screen.html',
   styleUrls: ['../build.scss', './diary-screen.scss'],

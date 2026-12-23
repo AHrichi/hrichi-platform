@@ -8,6 +8,7 @@ import {
 import { allowedTo } from '../park/guards';
 import { movedFrom } from './app-areas';
 import { BuildLayout } from './build-layout';
+import { askBeforeLeaving } from './shared/unsaved';
 
 /** `/build` and everything under it: the addresses before the areas. */
 const before: UrlMatcher = (segments: UrlSegment[]) =>
@@ -44,7 +45,9 @@ export const BUILD_ROUTES: Routes = [
         loadComponent: () =>
           import('./home/build-home').then((m) => m.BuildHome),
       },
-      ...(['site', 'tools'] as const).map((area) => ({
+      // Tools are under Guides now (ADR-0052).
+      { path: 'tools', pathMatch: 'full', redirectTo: 'guides' },
+      ...(['visitors', 'site'] as const).map((area) => ({
         path: area,
         data: { area },
         loadComponent: () =>
@@ -146,6 +149,12 @@ export const BUILD_ROUTES: Routes = [
           import('./signs/sign-editor').then((m) => m.SignEditor),
       },
       {
+        // A set of the course's round station badges (`course` for now).
+        path: 'site/signs/sets/:setId',
+        loadComponent: () =>
+          import('./signs/station-badges').then((m) => m.StationBadges),
+      },
+      {
         path: 'site/signs/:id',
         loadComponent: () =>
           import('./signs/sign-editor').then((m) => m.SignEditor),
@@ -217,6 +226,85 @@ export const BUILD_ROUTES: Routes = [
         canActivate: [allowedTo('staff.manage')],
         loadComponent: () =>
           import('./team/team-screen').then((m) => m.TeamScreen),
+      },
+      {
+        // Everything planned, by day (ADR-0051): films, camps, bookings, the
+        // open day and the team's own events.
+        path: 'calendar',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./calendar/calendar-screen').then((m) => m.CalendarScreen),
+      },
+      {
+        // The public website (ADR-0041): its content, then what visitors ask.
+        path: 'website',
+        canActivate: [allowedTo('site.manage')],
+        canDeactivate: [askBeforeLeaving],
+        loadComponent: () =>
+          import('./website/website-screen').then((m) => m.WebsiteScreen),
+      },
+      {
+        path: 'requests',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./website/requests-screen').then((m) => m.RequestsScreen),
+      },
+      {
+        // Movie nights (ADR-0039, the first park page back): the film, the
+        // time, the capacity and the licence; the door count on the night.
+        path: 'screenings',
+        canActivate: [allowedTo('screenings.manage')],
+        loadComponent: () =>
+          import('../screenings/screenings-screen').then(
+            (m) => m.ScreeningsScreen,
+          ),
+      },
+      {
+        // One film: its facts, the website, who booked, its tickets
+        // (ADR-0052).
+        path: 'screenings/:id',
+        canActivate: [allowedTo('screenings.manage')],
+        canDeactivate: [askBeforeLeaving],
+        loadComponent: () =>
+          import('./film/film-screen').then((m) => m.FilmScreen),
+      },
+      {
+        // Movie tickets checked at the gate, offline first (ADR-0045): the
+        // nights to get ready, then one night's scanner.
+        path: 'gate',
+        canActivate: [allowedTo('tickets.scan')],
+        loadComponent: () =>
+          import('./gate/gate-screen').then((m) => m.GateScreen),
+      },
+      {
+        path: 'gate/:screeningId',
+        canActivate: [allowedTo('tickets.scan')],
+        loadComponent: () =>
+          import('./gate/gate-night-screen').then((m) => m.GateNightScreen),
+      },
+      {
+        // Camping (ADR-0050): the camps and the site's settings, then one
+        // camp with its people, tents, plan and roll call.
+        path: 'camps',
+        canActivate: [allowedTo('camps.manage')],
+        canDeactivate: [askBeforeLeaving],
+        loadComponent: () =>
+          import('./camps/camps-screen').then((m) => m.CampsScreen),
+      },
+      {
+        path: 'camps/:id',
+        canActivate: [allowedTo('camps.manage')],
+        loadComponent: () =>
+          import('./camps/camp-screen').then((m) => m.CampScreen),
+      },
+      {
+        // Told on this phone when someone books (feature 17, ADR-0049).
+        path: 'notifications',
+        canActivate: [allowedTo('bookings.manage')],
+        loadComponent: () =>
+          import('./notifications/notifications-screen').then(
+            (m) => m.NotificationsScreen,
+          ),
       },
       {
         path: 'guides/safety/:guideId',

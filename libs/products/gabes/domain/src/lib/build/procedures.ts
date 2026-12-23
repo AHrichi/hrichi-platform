@@ -1,4 +1,5 @@
 import type { Lang, Localized } from '../models';
+import { foldForSearch } from '../search';
 import { GUIDES, type Guide } from './guides';
 import { KNOTS, TIED_GROUPS, type Knot } from './knots';
 
@@ -73,26 +74,6 @@ export const PROCEDURES: readonly Procedure[] = [
 
 export function procedureById(id: string): Procedure | undefined {
   return PROCEDURES.find((p) => p.id === id);
-}
-
-/**
- * Text folded for search: case, Latin accents, Arabic short vowels and
- * tatweel, the forms of alef, final yeh and teh marbuta, Arabic-Indic
- * digits. So "echelle" finds "Échelle" and "سلم" finds "سُلّم".
- */
-export function foldForSearch(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\u064b-\u065f\u0670\u0640]/g, '')
-    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
-    .replace(/\u0649/g, '\u064a')
-    .replace(/\u0629/g, '\u0647')
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[’'`]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 const ALL: readonly Lang[] = ['ar', 'fr', 'en'];

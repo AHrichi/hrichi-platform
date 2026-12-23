@@ -1,6 +1,6 @@
 # ADR-0039: Gabes Adventure, one app in four areas, built from one map
 
-- **Status:** Accepted
+- **Status:** Accepted; the areas and their pages were reordered by [ADR-0052](0052-gabes-first-glance.md)
 - **Date:** 2026-12-19
 - **Milestone:** M2
 

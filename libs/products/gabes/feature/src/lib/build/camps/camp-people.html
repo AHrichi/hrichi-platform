@@ -1,0 +1,277 @@
+@let t = i18n.t().folk;
+@let roll = i18n.t().roll;
+@let sum = counts();
+@if (sum.people) {
+  <p class="muted-line">
+    {{
+      t.summary(
+        i18n.num(sum.people),
+        i18n.num(sum.adults),
+        i18n.num(sum.children)
+      )
+    }}
+  </p>
+}
+@if (sum.paidMillimes || sum.unpaidMillimes) {
+  <p class="muted-line">
+    {{ t.money(i18n.money(sum.paidMillimes), i18n.money(sum.unpaidMillimes)) }}
+  </p>
+}
+@if (wanted()) {
+  <p class="muted-line">{{ t.extras }}: {{ wanted() }}</p>
+}
+
+@if (draft(); as d) {
+  <form class="inner-form" (submit)="save($event)" novalidate>
+    <h3>{{ d.id ? t.change : t.addTitle }}</h3>
+    <div class="fields">
+      <div class="field">
+        <label for="guest-name">{{ t.name }}</label>
+        <input
+          id="guest-name"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          [value]="d.name"
+          [attr.aria-invalid]="problems().includes('name') ? 'true' : null"
+          (input)="patch({ name: value($event) })"
+        />
+        @if (problems().includes('name')) {
+          <p class="field-problem">{{ t.problems.name }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="guest-phone">{{ t.phone }}</label>
+        <input
+          id="guest-phone"
+          type="tel"
+          dir="ltr"
+          autocomplete="off"
+          aria-describedby="guest-phone-hint"
+          [value]="d.phone"
+          [attr.aria-invalid]="problems().includes('phone') ? 'true' : null"
+          (input)="patch({ phone: value($event) })"
+        />
+        <p id="guest-phone-hint" class="hint">{{ t.phoneHint }}</p>
+        @if (problems().includes('phone')) {
+          <p class="field-problem">{{ t.problems.phone }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="guest-adults">{{ t.adults }}</label>
+        <ah-stepper
+          inputId="guest-adults"
+          [min]="0"
+          [max]="500"
+          [value]="d.adults"
+          [decreaseLabel]="roll.fewer"
+          [increaseLabel]="roll.more"
+          (valueChange)="patch({ adults: $event })"
+        />
+      </div>
+      <div class="field">
+        <label for="guest-children">{{ t.children }}</label>
+        <ah-stepper
+          inputId="guest-children"
+          [min]="0"
+          [max]="500"
+          [value]="d.children"
+          [decreaseLabel]="roll.fewer"
+          [increaseLabel]="roll.more"
+          (valueChange)="patch({ children: $event })"
+        />
+      </div>
+      @for (x of extras(); track x.id) {
+        <div class="field">
+          <label [for]="'guest-extra-' + x.id">{{ i18n.local(x.name) }}</label>
+          <ah-stepper
+            [inputId]="'guest-extra-' + x.id"
+            [min]="0"
+            [max]="500"
+            [value]="d.extras[x.id] ?? 0"
+            [decreaseLabel]="roll.fewer"
+            [increaseLabel]="roll.more"
+            (valueChange)="setExtra(x.id, $event)"
+          />
+        </div>
+      }
+      @if (!d.id) {
+        <div class="field">
+          <label for="guest-lang">{{ t.language }}</label>
+          <select id="guest-lang" (change)="patch({ lang: asLang($event) })">
+            @for (l of langs; track l) {
+              <option [value]="l" [selected]="l === d.lang">
+                {{ langName(l) }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+    @if (problems().includes('people')) {
+      <p class="field-problem">{{ t.problems.people }}</p>
+    }
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="d.ownTent"
+        (change)="patch({ ownTent: !d.ownTent })"
+      />
+      {{ t.ownTent }}
+    </label>
+    <div class="field">
+      <label for="guest-note">{{ t.note }}</label>
+      <textarea
+        id="guest-note"
+        rows="2"
+        maxlength="600"
+        [placeholder]="t.noteHint"
+        [value]="d.note"
+        (input)="patch({ note: value($event) })"
+      ></textarea>
+    </div>
+    <div class="actions">
+      <button ahButton type="submit" [disabled]="store.busy()">
+        {{ d.id ? t.saveChange : t.save }}
+      </button>
+      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+        {{ t.cancel }}
+      </button>
+    </div>
+  </form>
+} @else if (!camp().cancelled) {
+  <button ahButton="secondary" type="button" (click)="add()">
+    {{ t.add }}
+  </button>
+}
+
+<ul class="bookings">
+  @for (b of rows(); track b.id) {
+    <li class="card" [gaRef]="b.ref" [attr.data-status]="b.status">
+      <div class="head">
+        <p class="who">
+          {{ b.name }} <span class="ref" dir="ltr">{{ b.ref }}</span>
+        </p>
+        <ah-badge [variant]="variant(b)">{{ t.statuses[b.status] }}</ah-badge>
+      </div>
+      <p class="what">
+        {{ i18n.party(b) }}
+        @if (b.ownTent) {
+          · {{ t.ownTentTag }}
+        }
+        @if (named(b.extras); as more) {
+          · {{ more }}
+        }
+      </p>
+      @if (b.note) {
+        <blockquote
+          [attr.lang]="b.lang"
+          [dir]="b.lang === 'ar' ? 'rtl' : 'ltr'"
+        >
+          <span class="label">{{ t.visitorNote }}</span>
+          {{ b.note }}
+        </blockquote>
+      }
+      @if (b.status !== 'cancelled') {
+        <p class="pay" [attr.data-pay]="b.paidAt ? 'paid' : 'due'">
+          @if (b.paidAt) {
+            ✓ {{ t.paid }}
+          } @else if (b.totalMillimes !== null) {
+            {{ t.total(i18n.money(b.totalMillimes)) }}
+          } @else {
+            {{ t.noTotal }}
+          }
+        </p>
+      }
+      <div class="actions">
+        @if (b.status === 'new') {
+          <button
+            ahButton
+            type="button"
+            [disabled]="store.busy()"
+            (click)="change(b, { status: 'confirmed' })"
+          >
+            {{ t.confirm }}
+          </button>
+        }
+        @if (b.status !== 'cancelled') {
+          @if (reply(b); as link) {
+            <a
+              ahButton="secondary"
+              class="wa"
+              [href]="link"
+              target="_blank"
+              rel="noopener"
+              >{{ t.whatsapp }}</a
+            >
+          }
+        }
+        @if (b.phone) {
+          <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
+            >{{ t.call }} {{ b.phone }}</a
+          >
+        }
+      </div>
+      <details class="more">
+        <summary>{{ t.more }}</summary>
+        <div class="actions">
+          @if (b.status === 'confirmed') {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="setPaid(b)"
+            >
+              {{ b.paidAt ? t.unmarkPaid : t.markPaid }}
+            </button>
+          }
+          @if (b.status !== 'cancelled') {
+            <button ahButton="secondary" type="button" (click)="edit(b)">
+              {{ t.change }}
+            </button>
+            <button
+              ahButton="secondary"
+              class="danger"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="change(b, { status: 'cancelled' })"
+            >
+              {{ t.decline }}
+            </button>
+          } @else {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="change(b, { status: 'confirmed' })"
+            >
+              {{ t.restore }}
+            </button>
+          }
+        </div>
+        <div class="field">
+          <label [for]="'staff-note-' + b.id">{{ t.staffNote }}</label>
+          <textarea
+            [id]="'staff-note-' + b.id"
+            rows="2"
+            maxlength="500"
+            [value]="noteOf(b)"
+            (input)="setNote(b.id, $event)"
+          ></textarea>
+        </div>
+        @if (noteOf(b) !== b.staffNote) {
+          <button
+            ahButton
+            type="button"
+            [disabled]="store.busy()"
+            (click)="saveNote(b)"
+          >
+            {{ t.saveNote }}
+          </button>
+        }
+      </details>
+    </li>
+  } @empty {
+    <li class="muted">{{ t.none }}</li>
+  }
+</ul>

@@ -2,7 +2,7 @@
 @let d = t.diary;
 <header class="intro">
   <h1>{{ d.title }}</h1>
-  <p class="muted">{{ d.lead }}</p>
+  <ga-lead page="diary" />
 </header>
 
 @if (store.conflicts().length > 0) {

@@ -1,0 +1,355 @@
+@let t = copy.t();
+@let r = t.requests;
+<div class="head no-print">
+  <div>
+    <h1>{{ r.title }}</h1>
+    <ga-lead page="requests" />
+  </div>
+  <button
+    type="button"
+    class="icon-button"
+    [attr.aria-label]="r.refresh"
+    [disabled]="busy()"
+    (click)="refresh()"
+  >
+    <ga-icon name="sync" />
+  </button>
+</div>
+
+<ga-notification-invite class="no-print" />
+
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+<div class="says no-print" role="status">
+  @if (answered(); as a) {
+    <div class="answered">
+      <p>
+        {{
+          a.status === 'confirmed'
+            ? r.confirmedNow(a.name)
+            : r.declinedNow(a.name)
+        }}
+      </p>
+      @if (reply(a); as link) {
+        <a ahButton size="sm" [href]="link" target="_blank" rel="noopener">{{
+          r.whatsapp
+        }}</a>
+      }
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        [disabled]="busy()"
+        (click)="undoAnswer(a)"
+      >
+        {{ r.undo }}
+      </button>
+    </div>
+  }
+</div>
+
+<ah-tabs
+  class="no-print"
+  data-tour="requests-tabs"
+  [tabs]="tabs()"
+  [selectedId]="view()"
+  (selectedIdChange)="view.set($event)"
+  [ariaLabel]="r.title"
+/>
+
+<div
+  class="tabpanel"
+  role="tabpanel"
+  [attr.aria-label]="
+    view() === 'requests'
+      ? r.tabRequests
+      : view() === 'bookings'
+        ? r.tabBookings
+        : r.tabOpenDay
+  "
+>
+  @if (!loaded()) {
+    <p class="muted" aria-busy="true">…</p>
+  } @else if (view() === 'requests') {
+    <ah-segmented-control
+      [label]="r.tabRequests"
+      [options]="filters()"
+      [value]="filter()"
+      (valueChange)="filter.set($event)"
+    />
+    <ul class="list">
+      @for (q of shown(); track q.id) {
+        <li class="card" [gaRef]="q.ref" [attr.data-status]="q.status">
+          <div class="top">
+            <div>
+              <p class="who">
+                {{ q.name }} <span class="ref" dir="ltr">{{ q.ref }}</span>
+              </p>
+              <p class="what">
+                <strong>{{ r.kinds[q.kind] }}</strong> · {{ copy.day(q.day) }} ·
+                {{ q.agreedTime ?? r.slots[q.slot] }} ·
+                {{ r.people(q.people + '') }}
+              </p>
+              @if (q.activities.length) {
+                <p class="acts">{{ activityNames(q) }}</p>
+              }
+              @if (q.nights; as nights) {
+                <p class="acts">{{ camping().nights(nights + '') }}</p>
+              }
+            </div>
+            <span class="status" [attr.data-status]="q.status">{{
+              r.statuses[q.status]
+            }}</span>
+          </div>
+          @if (q.note) {
+            <blockquote
+              [attr.lang]="q.lang"
+              [attr.dir]="q.lang === 'ar' ? 'rtl' : 'ltr'"
+            >
+              <span class="label">{{ r.note }}</span>
+              {{ q.note }}
+            </blockquote>
+          }
+          <div class="actions answer">
+            @if (q.status === 'new') {
+              <button
+                ahButton
+                type="button"
+                [disabled]="busy()"
+                (click)="answer(q, 'confirmed')"
+              >
+                {{ r.confirm }}
+              </button>
+              <button
+                ahButton="secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="answer(q, 'declined')"
+              >
+                {{ r.decline }}
+              </button>
+            }
+            @if (reply(q); as link) {
+              <a
+                [ahButton]="q.status === 'confirmed' ? 'primary' : 'secondary'"
+                [href]="link"
+                target="_blank"
+                rel="noopener"
+                >{{ r.whatsapp }}</a
+              >
+            }
+          </div>
+          <!-- What isn't needed to answer: one tap away. -->
+          <details class="more">
+            <summary>{{ r.more }}</summary>
+            <p class="muted-line">
+              {{ r.received(copy.when(q.createdAt)) }} · {{ r.lang }}:
+              {{ t.langs[q.lang] }}
+            </p>
+            @if (q.phone) {
+              <a ahButton="secondary" size="sm" [href]="'tel:' + q.phone"
+                >{{ r.call }} <bdi dir="ltr">{{ q.phone }}</bdi></a
+              >
+            }
+            <div class="field">
+              <span class="with-hint">
+                <label [for]="'note-' + q.id">{{ r.staffNote }}</label>
+                <ah-hint [label]="r.staffNote" [text]="r.staffNoteHint" />
+              </span>
+              <textarea
+                [id]="'note-' + q.id"
+                rows="2"
+                maxlength="500"
+                [value]="noteOf(q)"
+                (input)="setNote(q.id, value($event))"
+              ></textarea>
+            </div>
+            @if (noteOf(q) !== q.staffNote) {
+              <button
+                ahButton
+                size="sm"
+                type="button"
+                [disabled]="busy()"
+                (click)="saveNote(q)"
+              >
+                {{ r.saveNote }}
+              </button>
+            }
+            <div class="actions">
+              @for (s of moves; track s) {
+                @if (q.status !== s && !(q.status === 'new' && s !== 'done')) {
+                  <button
+                    ahButton="secondary"
+                    size="sm"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setStatus(q, s)"
+                  >
+                    {{ r.mark(r.statuses[s]) }}
+                  </button>
+                }
+              }
+            </div>
+          </details>
+          @if (mayCamp && wantsCamp(q)) {
+            @if (q.campId) {
+              <div class="actions">
+                <a ahButton="secondary" [routerLink]="['/camps', q.campId]">{{
+                  camping().open
+                }}</a>
+              </div>
+            } @else if (q.status === 'new' || q.status === 'confirmed') {
+              <div class="actions">
+                <button
+                  ahButton="secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="makeCamp(q)"
+                >
+                  {{ camping().make }}
+                </button>
+                <ah-hint [label]="camping().make" [text]="camping().makeHint" />
+              </div>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="muted">{{ r.none }}</li>
+      }
+    </ul>
+  } @else if (printingNight(); as pn) {
+    <ga-chair-tickets
+      [night]="pn"
+      [bookings]="printingBookings()"
+      (closed)="printing.set(null)"
+      (changed)="reload()"
+    />
+  } @else if (view() === 'bookings') {
+    @let films = byNight();
+    @for (g of films.coming; track g.id) {
+      <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
+    } @empty {
+      <p class="muted">{{ r.none }}</p>
+    }
+    @if (films.past.length) {
+      <details class="more past">
+        <summary>{{ r.pastFilms(films.past.length + '') }}</summary>
+        @for (g of films.past; track g.id) {
+          <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
+        }
+      </details>
+    }
+  } @else {
+    <!-- The open day's sign-ups (ADR-0043). -->
+    @for (g of signupsByDay(); track g.day) {
+      <section class="night" [attr.aria-label]="dayTitle(g.day)">
+        <div class="night-head">
+          <h2>{{ dayTitle(g.day) }}</h2>
+          @let limit = limitFor(g.day);
+          <p class="count" role="status">
+            {{
+              limit === null
+                ? r.people(g.people + '')
+                : r.openDayCount(g.people + '', limit + '')
+            }}
+          </p>
+        </div>
+        <ul class="list">
+          @for (s of g.list; track s.id) {
+            <li
+              class="card ticket"
+              [gaRef]="s.ref"
+              [attr.data-status]="cardStatus(s)"
+            >
+              <div class="top">
+                <div>
+                  <p class="who">
+                    {{ s.name }} <span class="ref" dir="ltr">{{ s.ref }}</span>
+                  </p>
+                  <p class="what">{{ r.people(s.people + '') }}</p>
+                </div>
+                <span class="status" [attr.data-status]="cardStatus(s)">{{
+                  r.signupStatuses[s.status]
+                }}</span>
+              </div>
+              <div class="contact">
+                @if (replySignup(s); as wa) {
+                  <a
+                    ahButton="secondary"
+                    class="wa"
+                    [href]="wa"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ r.whatsapp }}</a
+                  >
+                }
+                <a ahButton="ghost" [href]="'tel:' + s.phone" dir="ltr"
+                  >{{ r.call }} {{ s.phone }}</a
+                >
+              </div>
+              <div class="actions">
+                @if (s.status === 'signed') {
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'came')"
+                  >
+                    {{ r.markCame }}
+                  </button>
+                  <button
+                    ahButton="secondary"
+                    class="danger"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'cancelled')"
+                  >
+                    {{ r.cancelSignup }}
+                  </button>
+                } @else {
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setSignup(s, 'signed')"
+                  >
+                    {{ r.restore }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="muted">{{ r.noSignups }}</p>
+    }
+  }
+</div>
+
+<ng-template #film let-g>
+  <section class="night" [attr.aria-label]="g.title">
+    <div class="night-head">
+      <h2>
+        @if (mayFilm && g.startsAt) {
+          <a class="ah-text-link" [routerLink]="['/screenings', g.id]">{{
+            g.title
+          }}</a>
+        } @else {
+          {{ g.title }}
+        }
+      </h2>
+      @if (printable(g.night)) {
+        <button ahButton="secondary" type="button" (click)="printing.set(g.id)">
+          {{ t.chairs.open }}
+        </button>
+      }
+    </div>
+    <ga-night-bookings
+      [night]="g.night"
+      [bookings]="g.list"
+      (changed)="bookingChanged($event)"
+    />
+  </section>
+</ng-template>

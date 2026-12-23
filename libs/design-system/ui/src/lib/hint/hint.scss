@@ -1,0 +1,67 @@
+@layer components {
+  :host {
+    display: inline-flex;
+    vertical-align: middle;
+  }
+
+  /* A finger's target around a small mark. */
+  .dot {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin: -0.625rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    cursor: help;
+
+    span {
+      display: grid;
+      place-items: center;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border: 1.5px solid currentcolor;
+      border-radius: var(--radius-pill);
+      font-size: 0.8125rem;
+      font-weight: var(--font-weight-semibold);
+      line-height: 1;
+    }
+
+    &:hover,
+    &[aria-expanded='true'] {
+      color: var(--color-accent-default);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      span {
+        outline: var(--focus-ring-width) solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .bubble {
+    position: fixed;
+    inset: auto;
+    display: grid;
+    gap: var(--space-1);
+    inline-size: max-content;
+    max-inline-size: min(20rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    color: var(--color-text-default);
+    box-shadow: var(--shadow-overlay);
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--font-line-height-normal, 1.5);
+    text-align: start;
+  }
+}

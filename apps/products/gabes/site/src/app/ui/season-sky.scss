@@ -1,0 +1,190 @@
+:host {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --silhouette: color-mix(
+    in oklab,
+    var(--sky-0, var(--color-dusk-700)) 70%,
+    var(--color-neutral-950)
+  );
+}
+
+.sky {
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.ground,
+.ground-fill {
+  fill: var(--silhouette);
+}
+
+.tower {
+  fill: none;
+  stroke: var(--silhouette);
+}
+
+.cable {
+  stroke: var(--silhouette);
+  stroke-width: 2.5;
+}
+
+.limbs {
+  fill: none;
+  stroke: var(--silhouette);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+/* The rider glides down the cable, (268,462) to (1240,560), and back. */
+.rider {
+  animation: glide 9s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+@keyframes glide {
+  0%,
+  8% {
+    transform: translate(300px, 465px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  78% {
+    transform: translate(1190px, 555px);
+    opacity: 1;
+  }
+  86%,
+  100% {
+    transform: translate(1215px, 557px);
+    opacity: 0;
+  }
+}
+
+.sun {
+  animation: breathe 6s ease-in-out infinite alternate;
+  transform-origin: 1010px 500px;
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.04);
+  }
+}
+
+.stars circle,
+.sparkle {
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.burst {
+  animation: burst 4.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+@keyframes burst {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  12% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0;
+    scale: 1.25;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+.lantern {
+  animation: sway 5s ease-in-out infinite alternate;
+  transform-box: view-box;
+}
+
+@keyframes sway {
+  from {
+    rotate: -2.5deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+
+.waves path {
+  animation: roll 7s linear infinite;
+}
+
+@keyframes roll {
+  to {
+    transform: translateX(-120px);
+  }
+}
+
+.flag path:first-child {
+  animation: wave 3s ease-in-out infinite alternate;
+  transform-origin: left center;
+  transform-box: fill-box;
+}
+
+@keyframes wave {
+  to {
+    transform: skewY(-2deg) scaleX(0.97);
+  }
+}
+
+.garland .bulb {
+  animation: glint 2.8s ease-in-out infinite alternate;
+}
+
+.garland .halo {
+  animation: twinkle 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes glint {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bauble {
+  animation: sway 6s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+  .rider {
+    transform: translate(760px, 510px);
+  }
+  .burst {
+    opacity: 1;
+  }
+}

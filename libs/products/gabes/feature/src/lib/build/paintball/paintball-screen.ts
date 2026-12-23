@@ -23,6 +23,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { SceneI18n } from '../three-d/scene-i18n';
 import { FieldDrawing } from './field-drawing';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The paintball fields (ADR-0037, paintball addendum): each field on the
@@ -32,12 +33,12 @@ import { FieldDrawing } from './field-drawing';
  */
 @Component({
   selector: 'ga-paintball-screen',
-  imports: [AhBadge, AhButton, FieldDrawing, RouterLink],
+  imports: [PageLead, AhBadge, AhButton, FieldDrawing, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = copy();
     <h1>{{ p.title }}</h1>
-    <p class="lead">{{ p.lead }}</p>
+    <ga-lead [page]="house() ? 'houses' : 'paintball'" />
     <p class="rule">{{ p.note }}</p>
 
     @if (store.canManage()) {
@@ -58,7 +59,9 @@ import { FieldDrawing } from './field-drawing';
 
     <div class="toolbar">
       <h2>{{ p.title }}</h2>
-      <a routerLink="/site/park-3d">{{ si.s().pb.park3d }}</a>
+      <a class="ah-text-link" routerLink="/site/park-3d">{{
+        si.s().pb.park3d
+      }}</a>
     </div>
     @if (fields().length === 0) {
       <section class="panel">

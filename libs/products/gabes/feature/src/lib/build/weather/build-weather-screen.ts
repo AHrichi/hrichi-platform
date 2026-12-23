@@ -21,12 +21,14 @@ import {
 import {
   AhBadge,
   AhButton,
+  AhFoldSection,
   AhSegmentedControl,
   type BadgeVariant,
 } from '@ah/ui';
 import { ForecastStore } from '../../weather/forecast-store';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { PageLead } from '../help/page-lead';
 
 const TONE: Record<TaskWeather, BadgeVariant> = {
   ok: 'success',
@@ -41,7 +43,14 @@ const TONE: Record<TaskWeather, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-build-weather-screen',
-  imports: [AhBadge, AhButton, AhSegmentedControl, RouterLink],
+  imports: [
+    PageLead,
+    AhBadge,
+    AhButton,
+    AhSegmentedControl,
+    RouterLink,
+    AhFoldSection,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-weather-screen.html',
   styleUrl: '../build.scss',

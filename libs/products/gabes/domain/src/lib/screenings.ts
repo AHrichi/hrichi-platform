@@ -18,6 +18,11 @@ export interface Screening {
   /** Who granted it, what it covers. */
   readonly licenceNote: string | null;
   readonly cancelled: boolean;
+  /**
+   * People let in with a ticket at the gate (ADR-0045): they fill the
+   * capacity like those counted in by hand. Missing: none yet.
+   */
+  readonly ticketEntries?: number;
 }
 
 /**
@@ -32,12 +37,16 @@ export interface DoorCount {
   readonly by: string;
 }
 
-/** How many are in now: every count added up, never below 0. */
+/**
+ * How many are in now: every count added up, never below 0. `from`: those
+ * already in otherwise (let in with a ticket), whom a count out can follow.
+ */
 export function headcount(
   screeningId: string,
   counts: readonly DoorCount[],
+  from = 0,
 ): number {
-  let n = 0;
+  let n = from;
   for (const c of [...counts]
     .filter((c) => c.screeningId === screeningId)
     .sort((a, b) => a.at.localeCompare(b.at))) {
@@ -118,7 +127,10 @@ export function screeningProblems(draft: ScreeningDraft): ScreeningProblem[] {
   return problems;
 }
 
-export type ScreeningInput = Omit<Screening, 'id' | 'cancelled'> & {
+export type ScreeningInput = Omit<
+  Screening,
+  'id' | 'cancelled' | 'ticketEntries'
+> & {
   readonly id: string | null;
 };
 

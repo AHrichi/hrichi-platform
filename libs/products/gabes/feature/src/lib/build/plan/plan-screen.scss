@@ -117,6 +117,29 @@
   opacity: 0.18;
 }
 
+// The open-air cinema to scale: the screen along the back, every chair.
+.cinema {
+  pointer-events: none;
+
+  .screen {
+    stroke: var(--color-text-default);
+    stroke-width: 4px;
+    stroke-linecap: round;
+  }
+
+  .chair {
+    fill: var(--color-sunset-700);
+    stroke: none;
+  }
+
+  // Chairs spilling out of the cinema's ground: shown, and flagged.
+  &.overflow .chair {
+    fill: var(--color-danger-default);
+    stroke: var(--color-bg-surface);
+    stroke-width: 0.5px;
+  }
+}
+
 // A field or a house to scale: its ground, its netting line, its walls.
 .layout {
   pointer-events: none;
@@ -903,7 +926,18 @@
   }
 }
 
-.menu .shape-size {
+.menu .seat-field {
+  display: grid;
+  gap: var(--space-1);
+
+  label {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-100);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.shape-size {
   margin-inline: var(--space-3);
 }
 

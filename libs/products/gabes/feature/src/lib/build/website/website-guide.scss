@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+.guide {
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: 48rem;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.intro h2,
+.intro p {
+  margin: 0;
+}
+
+.tour {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  margin-block-start: var(--space-2);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.contents {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.contents h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-200);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-default);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.part {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-default);
+  scroll-margin-block-start: var(--space-5);
+}
+
+.part h3 {
+  margin: 0;
+}
+
+/* Numbered steps, a round number before each (not build.scss's .steps). */
+.how {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+  display: grid;
+  gap: var(--space-2);
+  line-height: 1.5;
+}
+
+.how li {
+  counter-increment: how;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.how li::before {
+  content: counter(how);
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-default);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-200);
+}
+
+.tip {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 4px solid var(--color-accent-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

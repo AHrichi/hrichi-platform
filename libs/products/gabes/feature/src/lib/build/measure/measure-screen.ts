@@ -54,6 +54,7 @@ import {
   PhoneCalibration,
 } from '../shared/phone-calibration';
 import { type Sighting, SightingTool } from '../shared/sighting';
+import { PageLead } from '../help/page-lead';
 
 type Tab = 'level' | 'lean' | 'height' | 'compass' | 'tension' | 'gps';
 type Sensors = 'off' | 'on' | 'denied' | 'none';
@@ -110,6 +111,7 @@ interface OrientationPermission {
 @Component({
   selector: 'ga-measure-screen',
   imports: [
+    PageLead,
     AhFoldSection,
     AhBubbleLevel,
     AhButton,

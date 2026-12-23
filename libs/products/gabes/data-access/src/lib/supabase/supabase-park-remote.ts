@@ -64,6 +64,7 @@ import type {
   ScreeningLog,
 } from '../park-remote';
 import { RemoteError } from '../remote-error';
+import { functionError } from './function-error';
 import { callPostgrest } from './postgrest';
 
 /**
@@ -1347,7 +1348,7 @@ function toRecord(r: RecordRow): InspectionRecord {
 
 /** Postgres writes `+00:00`; the app compares and shows ISO `Z` times. */
 const SCREENING_COLUMNS =
-  'id, title, starts_at, capacity, licence_ref, licence_note, cancelled';
+  'id, title, starts_at, capacity, licence_ref, licence_note, cancelled, ticket_entries';
 
 interface ScreeningRow {
   id: string;
@@ -1357,6 +1358,7 @@ interface ScreeningRow {
   licence_ref: string | null;
   licence_note: string | null;
   cancelled: boolean;
+  ticket_entries?: number;
 }
 
 function toScreening(r: ScreeningRow): Screening {
@@ -1368,6 +1370,7 @@ function toScreening(r: ScreeningRow): Screening {
     licenceRef: r.licence_ref,
     licenceNote: r.licence_note,
     cancelled: r.cancelled,
+    ticketEntries: r.ticket_entries ?? 0,
   };
 }
 
@@ -1426,23 +1429,4 @@ function toCheck(row: CheckRow): CheckEvent {
     ...(row.note === null ? {} : { note: row.note }),
     ...(row.answers === null ? {} : { answers: row.answers }),
   };
-}
-
-/** An Edge Function failure as a `RemoteError`, with its reason code. */
-async function functionError(error: unknown): Promise<RemoteError> {
-  const e = error as { name?: string; message?: string; context?: Response };
-  if (e.name === 'FunctionsHttpError' && e.context) {
-    const status = e.context.status;
-    let code = 'failed';
-    try {
-      code = ((await e.context.json()) as { error?: string }).error ?? code;
-    } catch {
-      // Not JSON: keep "failed".
-    }
-    if (status === 401) return new RemoteError('auth', code);
-    if (status >= 500) return new RemoteError('server', code);
-    return new RemoteError('rejected', code);
-  }
-  // FunctionsFetchError / FunctionsRelayError: no reply from the function.
-  return new RemoteError('offline', e.message ?? String(error));
 }

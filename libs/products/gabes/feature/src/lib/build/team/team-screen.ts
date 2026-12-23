@@ -25,11 +25,12 @@ import {
   roleNameProblems,
   type StaffMember,
 } from '@ah/products/gabes/domain';
-import { AhButton, AhFoldSection, AhSwitch } from '@ah/ui';
+import { AhButton, AhFoldSection, AhHint, AhSwitch } from '@ah/ui';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { TeamI18n } from './team-i18n';
+import { PageLead } from '../help/page-lead';
 
 /** A one-time password on screen, with whose it is. */
 interface HandOver extends Credentials {
@@ -54,7 +55,7 @@ const EMPTY_NAME: Localized = { ar: '', fr: '', en: '' };
  */
 @Component({
   selector: 'ga-team-screen',
-  imports: [AhButton, AhFoldSection, AhSwitch],
+  imports: [AhButton, AhFoldSection, AhHint, AhSwitch, PageLead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-screen.html',
   styleUrls: ['../build.scss', './team-screen.scss'],
@@ -80,7 +81,8 @@ export class TeamScreen {
   protected readonly handOver = signal<HandOver | null>(null);
   protected readonly pending = signal<Pending | null>(null);
 
-  // Adding a person.
+  // Adding a person: folded until asked for, at the top of the page.
+  protected readonly adding = signal(false);
   protected readonly fullName = signal('');
   protected readonly signInName = signal('');
   protected readonly newRoleOf = signal('');
@@ -118,6 +120,11 @@ export class TeamScreen {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;
+  }
+
+  protected startAdding(): void {
+    this.adding.set(true);
+    setTimeout(() => document.getElementById('team-full-name')?.focus());
   }
 
   protected roleName(id: string): string {

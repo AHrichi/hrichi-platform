@@ -24,11 +24,17 @@
 //   --connect <origin>    Also allow <origin> in connect-src: an app's own
 //                         backend, such as the Gabes app's Supabase project
 //                         (ADR-0035). Repeat it for more than one
+//   --img <origin>        Also allow <origin> in img-src: pictures an app
+//                         shows from its own backend's storage, such as the
+//                         Gabes public site's photos (ADR-0041). Repeatable
 //   --youtube             Let the page frame YouTube's nocookie player (Study
 //                         Track's Watch view, ADR-0036); every other app can't
 //   --media-blob          Let the page play videos it fetched itself (blob:
 //                         URLs; Gabes' tour videos, which Cloudflare can't
 //                         serve seekably)
+//   --media <origin>      Also allow <origin> in media-src: videos an app
+//                         plays from its own backend's storage, such as the
+//                         Gabes movie nights' trailers (ADR-0041). Repeatable
 //   --headers-only        Write only _headers, still allowing the origins that
 //                         --federation and --site-config name. serve-static.mjs
 //                         applies it, so e2e tests and Lighthouse run under the
@@ -66,8 +72,10 @@ const { positionals, values } = parseArgs({
     'headers-only': { type: 'boolean', default: false },
     microphone: { type: 'boolean', default: false },
     connect: { type: 'string', multiple: true, default: [] },
+    img: { type: 'string', multiple: true, default: [] },
     youtube: { type: 'boolean', default: false },
     'media-blob': { type: 'boolean', default: false },
+    media: { type: 'string', multiple: true, default: [] },
   },
 });
 const writeFiles = !values['headers-only'];
@@ -314,12 +322,16 @@ const csp = [
   `frame-src ${[self, turnstile, youtube].join(' ').trim() || "'none'"}`,
   // The remotes: an embedded app's own images (SerraCalc's Science photos)
   // are served from its origin.
-  `img-src 'self' data: ${tiles} ${remotes}`,
+  `img-src 'self' data: ${tiles} ${remotes} ${values.img.join(' ')}`,
   "font-src 'self'",
   // Without it media falls back to default-src. --media-blob adds blob: for
   // videos the page fetched whole (Cloudflare's static assets ignore Range
   // requests, so a video linked directly can't be seeked).
-  ...(values['media-blob'] ? ["media-src 'self' blob:"] : []),
+  ...(values['media-blob'] || values.media.length
+    ? [
+        `media-src 'self'${values['media-blob'] ? ' blob:' : ''} ${values.media.join(' ')}`.trim(),
+      ]
+    : []),
   "manifest-src 'self'",
   // 'self' for the service worker; blob: for workers a page builds itself.
   // No remote starts a Web Worker since the Orbit lab's orbit worker went

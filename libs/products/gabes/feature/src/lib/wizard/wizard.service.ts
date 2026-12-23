@@ -132,6 +132,25 @@ export class WizardService {
     return true;
   }
 
+  /**
+   * The chapter that holds `stepId`, from that step: a guide's "Show me".
+   * False when this person can't take that step.
+   */
+  startAt(stepId: string, opener: HTMLElement | null = null): boolean {
+    const chapter = this.chapters().find((c) =>
+      c.steps.some((s) => s.id === stepId),
+    );
+    if (!chapter) return false;
+    const definition = wizardTour([chapter.id], this.viewer());
+    const at = definition.steps.findIndex((s) => s.id === stepId);
+    this.running = [chapter];
+    this.definition = definition;
+    this.seen = new Set();
+    this.save({ ...this.kept(), answered: true });
+    this.tour.start(definition, opener, Math.max(0, at));
+    return true;
+  }
+
   /** "Not now" on the board's invitation. */
   dismiss(): void {
     this.save({ ...this.kept(), answered: true });

@@ -2,7 +2,7 @@
 @let u = unit();
 <header class="head">
   <h1>{{ p.title }}</h1>
-  <p class="muted">{{ p.lead }}</p>
+  <ga-lead page="plan" />
 </header>
 
 <div class="workspace">
@@ -82,6 +82,26 @@
                   [attr.data-team]="pc.team"
                   [attr.points]="points(pc.points)"
                 />
+              }
+            </g>
+          }
+
+          @for (cin of cinemas(); track cin.id) {
+            <g
+              class="cinema"
+              [class.selected]="isSelected(elementRef(cin.id))"
+              [class.overflow]="!cin.fits"
+              aria-hidden="true"
+            >
+              <line
+                class="screen"
+                [attr.x1]="cin.screen[0].x"
+                [attr.y1]="-cin.screen[0].y"
+                [attr.x2]="cin.screen[1].x"
+                [attr.y2]="-cin.screen[1].y"
+              />
+              @for (ch of cin.chairs; track ch.label) {
+                <polygon class="chair" [attr.points]="points(ch.points)" />
               }
             </g>
           }
@@ -322,7 +342,7 @@
         type="button"
         class="north"
         [class.turned]="turn() !== 0"
-        [attr.aria-label]="p.northUp"
+        [attr.aria-label]="p.north + ' · ' + p.northUp"
         [title]="p.northUp"
         (click)="northUp()"
       >
@@ -952,6 +972,112 @@
                     [value]="z.heightM"
                     (valueChange)="resizeSelected('heightM', $event)"
                   />
+                }
+                @if (e.kind === 'cinema') {
+                  <p class="muted small">
+                    {{ p.shape.seating.heightIsScreen }}
+                  </p>
+                }
+              </fieldset>
+            }
+            @if (seatingOf(e); as st) {
+              @let ps = p.shape.seating;
+              <fieldset class="shape-size seating">
+                <legend>
+                  {{ ps.title }} ·
+                  {{ ps.sum(i18n.n(chairCount(st), 0)) }}
+                </legend>
+                <div class="seat-field">
+                  <label [for]="'seat-rows-' + e.id">{{ ps.rows }}</label>
+                  <ah-stepper
+                    [inputId]="'seat-rows-' + e.id"
+                    [decreaseLabel]="i18n.t().calc.info.less"
+                    [increaseLabel]="i18n.t().calc.info.more"
+                    [min]="seatingLimits.rows.min"
+                    [max]="seatingLimits.rows.max"
+                    [value]="st.rows"
+                    (valueChange)="reseatSelected({ rows: $event })"
+                  />
+                </div>
+                <div class="seat-field">
+                  <label [for]="'seat-blocks-' + e.id">{{ ps.blocks }}</label>
+                  <ah-stepper
+                    [inputId]="'seat-blocks-' + e.id"
+                    [decreaseLabel]="i18n.t().calc.info.less"
+                    [increaseLabel]="i18n.t().calc.info.more"
+                    [min]="seatingLimits.blocks.min"
+                    [max]="seatingLimits.blocks.max"
+                    [value]="st.blocks.length"
+                    (valueChange)="setBlockCount(st, $event)"
+                  />
+                </div>
+                @for (n of st.blocks; track $index; let b = $index) {
+                  <div class="seat-field">
+                    <label [for]="'seat-block-' + e.id + '-' + b">{{
+                      st.blocks.length === 2
+                        ? b === 0
+                          ? ps.leftBlock
+                          : ps.rightBlock
+                        : ps.blockSeats(b + 1 + '')
+                    }}</label>
+                    <ah-stepper
+                      [inputId]="'seat-block-' + e.id + '-' + b"
+                      [decreaseLabel]="i18n.t().calc.info.less"
+                      [increaseLabel]="i18n.t().calc.info.more"
+                      [min]="seatingLimits.perBlock.min"
+                      [max]="seatingLimits.perBlock.max"
+                      [value]="n"
+                      (valueChange)="setBlockSeats(st, b, $event)"
+                    />
+                  </div>
+                }
+                @if (st.blocks.length > 1) {
+                  <ah-number-field
+                    [label]="ps.aisle"
+                    [unit]="ps.aisleUnit"
+                    [min]="seatingLimits.aisle.min"
+                    [max]="seatingLimits.aisle.max"
+                    [step]="0.5"
+                    [value]="st.aisle"
+                    (valueChange)="reseatNumber('aisle', $event)"
+                  />
+                }
+                <ah-number-field
+                  [label]="ps.seat"
+                  [unit]="p.shape.m"
+                  [min]="seatingLimits.seatM.min"
+                  [max]="seatingLimits.seatM.max"
+                  [step]="0.05"
+                  [value]="st.seatM"
+                  (valueChange)="reseatNumber('seatM', $event)"
+                />
+                <ah-number-field
+                  [label]="ps.row"
+                  [unit]="p.shape.m"
+                  [min]="seatingLimits.rowM.min"
+                  [max]="seatingLimits.rowM.max"
+                  [step]="0.05"
+                  [value]="st.rowM"
+                  (valueChange)="reseatNumber('rowM', $event)"
+                />
+                <ah-number-field
+                  [label]="ps.firstRow"
+                  [unit]="p.shape.m"
+                  [min]="seatingLimits.firstRowM.min"
+                  [max]="seatingLimits.firstRowM.max"
+                  [step]="0.5"
+                  [value]="st.firstRowM"
+                  (valueChange)="reseatNumber('firstRowM', $event)"
+                />
+                @if (!cinemaFits(e)) {
+                  <p class="bad small" role="status">{{ ps.tooBig }}</p>
+                  <button
+                    ahButton="secondary"
+                    type="button"
+                    (click)="fitCinema()"
+                  >
+                    {{ ps.fit }}
+                  </button>
                 }
               </fieldset>
             }

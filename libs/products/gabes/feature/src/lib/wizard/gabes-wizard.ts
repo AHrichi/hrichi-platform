@@ -26,6 +26,7 @@ export type ChapterId =
   | 'guides'
   | 'tools'
   | 'team'
+  | 'website'
   | 'signs';
 
 export interface WizardStep extends TourStep {
@@ -33,6 +34,8 @@ export interface WizardStep extends TourStep {
   readonly needs?: readonly AppPermission[];
   /** Hidden in the build-only app: its screen isn't there. */
   readonly parkOnly?: boolean;
+  /** Only in the build app: the park's own menu doesn't have it. */
+  readonly buildOnly?: boolean;
 }
 
 export interface WizardChapter {
@@ -73,10 +76,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
       },
       { id: 'gust', targets: ['board-gust'], parkOnly: true },
       { id: 'menu', targets: ['shell-nav', 'build-rail', 'build-bar'] },
+      { id: 'search', targets: ['shell-search'], buildOnly: true },
       { id: 'offline', targets: ['shell-waiting'], placement: 'block-end' },
-      { id: 'language', targets: ['shell-lang'] },
-      { id: 'look', targets: ['shell-theme'] },
-      { id: 'again', targets: ['shell-tour'] },
+      { id: 'language', targets: ['shell-lang', 'build-more'] },
+      { id: 'look', targets: ['shell-theme', 'build-more'] },
+      { id: 'again', targets: ['shell-help', 'shell-tour'] },
     ],
   },
   {
@@ -215,10 +219,151 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('home'),
         route: { path: 'today' },
       },
+    ],
+  },
+  {
+    // The public website and what visitors ask on it (ADR-0041).
+    id: 'website',
+    needs: ['site.manage', 'bookings.manage', 'screenings.manage'],
+    steps: [
       {
-        id: 'build-diary',
-        targets: build('diary'),
-        route: { path: 'today/diary' },
+        id: 'build-calendar',
+        needs: ['bookings.manage'],
+        targets: build('calendar'),
+        route: { path: 'calendar' },
+      },
+      {
+        id: 'calendar-month',
+        needs: ['bookings.manage'],
+        targets: ['calendar-month'],
+        route: { path: 'calendar', query: { view: 'month' } },
+      },
+      {
+        id: 'build-website',
+        needs: ['site.manage'],
+        targets: build('website'),
+        route: { path: 'website' },
+      },
+      // Inside the Website page (the site guide's "Show me" starts here).
+      {
+        id: 'website-publish',
+        needs: ['site.manage'],
+        targets: ['website-savebar'],
+        route: { path: 'website' },
+      },
+      {
+        id: 'website-view',
+        needs: ['site.manage'],
+        targets: ['website-view'],
+        route: { path: 'website' },
+      },
+      {
+        id: 'website-guide',
+        needs: ['site.manage'],
+        targets: ['website-guide-button'],
+        route: { path: 'website' },
+      },
+      {
+        id: 'website-tabs',
+        needs: ['site.manage'],
+        targets: ['website-tabs'],
+        route: { path: 'website' },
+      },
+      {
+        id: 'website-seasons',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'theme' } },
+      },
+      {
+        id: 'website-layout',
+        needs: ['site.manage'],
+        targets: ['website-builder', 'website-panel'],
+        route: { path: 'website', query: { tab: 'layout' } },
+      },
+      {
+        id: 'website-texts',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'texts' } },
+      },
+      {
+        id: 'website-activities',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'activities' } },
+      },
+      {
+        id: 'website-offers',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'offers' } },
+      },
+      {
+        id: 'website-events',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'events' } },
+      },
+      {
+        id: 'website-faq',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'faq' } },
+      },
+      {
+        id: 'website-contact',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'contact' } },
+      },
+      {
+        id: 'website-cinema',
+        needs: ['site.manage'],
+        targets: ['website-panel'],
+        route: { path: 'website', query: { tab: 'cinema' } },
+      },
+      {
+        id: 'build-requests',
+        needs: ['bookings.manage'],
+        targets: build('requests'),
+        route: { path: 'requests' },
+      },
+      {
+        id: 'requests-tabs',
+        needs: ['bookings.manage'],
+        targets: ['requests-tabs'],
+        route: { path: 'requests' },
+      },
+      {
+        id: 'build-screenings',
+        needs: ['screenings.manage'],
+        targets: build('screenings'),
+        route: { path: 'screenings' },
+      },
+      {
+        id: 'build-gate',
+        needs: ['tickets.scan'],
+        targets: build('gate'),
+        route: { path: 'gate' },
+      },
+      {
+        id: 'build-camps',
+        needs: ['camps.manage'],
+        targets: build('camps'),
+        route: { path: 'camps' },
+      },
+      {
+        id: 'camps-site',
+        needs: ['camps.manage'],
+        targets: ['camps-site'],
+        route: { path: 'camps', query: { tab: 'site' } },
+      },
+      {
+        id: 'build-notifications',
+        needs: ['bookings.manage'],
+        targets: build('notifications'),
+        route: { path: 'notifications' },
       },
     ],
   },
@@ -250,6 +395,16 @@ export const CHAPTERS: readonly WizardChapter[] = [
         id: 'build-tests',
         targets: build('tests'),
         route: { path: 'site/tests' },
+      },
+      {
+        id: 'build-diary',
+        targets: build('diary'),
+        route: { path: 'today/diary' },
+      },
+      {
+        id: 'build-stock',
+        targets: build('stock'),
+        route: { path: 'tools/stock' },
       },
       {
         id: 'build-walls',
@@ -319,11 +474,6 @@ export const CHAPTERS: readonly WizardChapter[] = [
         route: { path: 'tools/measure' },
       },
       {
-        id: 'build-stock',
-        targets: build('stock'),
-        route: { path: 'tools/stock' },
-      },
-      {
         id: 'build-weather',
         targets: build('weather'),
         route: { path: 'tools/weather' },
@@ -355,6 +505,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
       {
         id: 'signs-templates',
         targets: ['signs-templates'],
+        route: { path: 'site/signs' },
+      },
+      {
+        id: 'signs-stations',
+        targets: ['signs-stations'],
         route: { path: 'site/signs' },
       },
       {
@@ -396,7 +551,8 @@ export function chapterFor(
   if (chapter.parkOnly && viewer.focused) return null;
   if (!allowed(chapter.needs, viewer)) return null;
   const steps = chapter.steps.filter(
-    (s) => allowed(s.needs, viewer) && !(s.parkOnly && viewer.focused),
+    (s) =>
+      allowed(s.needs, viewer) && !(viewer.focused ? s.parkOnly : s.buildOnly),
   );
   return steps.length === 0 ? null : { ...chapter, steps };
 }
@@ -423,7 +579,10 @@ export function wizardTour(
   const steps = chaptersFor(viewer)
     .filter((c) => pick.has(c.id))
     .flatMap((c) =>
-      c.steps.map(({ needs: _needs, parkOnly: _park, ...step }) => step),
+      c.steps.map(
+        ({ needs: _needs, parkOnly: _park, buildOnly: _build, ...step }) =>
+          step,
+      ),
     );
   return { app: 'gabes', id: 'wizard', version: WIZARD_VERSION, steps };
 }

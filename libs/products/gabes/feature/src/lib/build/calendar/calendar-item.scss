@@ -1,0 +1,139 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.item {
+  --tone: var(--color-text-muted);
+
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-inline-start: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--color-bg-raised);
+}
+
+.item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.item[data-tone='accent'] {
+  --tone: var(--color-accent-default);
+}
+
+.item[data-tone='info'] {
+  --tone: var(--color-info-default);
+}
+
+.item[data-tone='success'] {
+  --tone: var(--color-success-default);
+}
+
+.item[data-tone='special'] {
+  --tone: color-mix(
+    in oklab,
+    var(--color-info-default),
+    var(--color-danger-default)
+  );
+}
+
+.is-tentative {
+  border-style: dashed;
+  border-color: var(--tone);
+  border-inline-start-style: solid;
+}
+
+.when,
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.hour {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.date,
+.about {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+// Two lines are enough to know it by; the whole name is on its sheet.
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.is-cancelled .name,
+.is-cancelled .hour {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.flag,
+.off {
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}
+
+.flag::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-default);
+}
+
+.flag.is-quiet {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.flag.is-quiet::before {
+  background: var(--color-border-strong);
+}
+
+// A week's column, or a very small phone: the hour goes over the name.
+@container (max-width: 15rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--space-2);
+  }
+
+  .when {
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+}

@@ -1,0 +1,103 @@
+@let g = t();
+<h1>{{ g.title }}</h1>
+<ga-lead page="gate" />
+
+<p class="message" role="status">{{ message() }}</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+<h2>{{ g.nights }}</h2>
+@if (rows(); as list) {
+  @if (list.length === 0) {
+    <p class="muted">{{ g.noNights }}</p>
+  } @else {
+    <ul class="cards" data-tour="gate-nights">
+      @for (r of list; track r.id) {
+        <li class="card" [attr.data-tone]="r.saved ? 'ok' : 'warn'">
+          <div class="head">
+            <h3>{{ r.title }}</h3>
+            @if (r.today) {
+              <ah-badge variant="accent">{{ g.tonight }}</ah-badge>
+            }
+          </div>
+          <p class="when">{{ when(r.startsAt) }}</p>
+          <p class="muted state">
+            @if (r.saved; as s) {
+              {{ g.ready(time(s.fetchedAt), num(s.tickets.length)) }}
+            } @else {
+              {{ g.notReady }}
+            }
+          </p>
+          @if (r.saved) {
+            <a ahButton [routerLink]="['/gate', r.id]">{{ g.open }}</a>
+          }
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="muted" role="status">…</p>
+}
+
+@if (conflicts(); as list) {
+  <h2>{{ g.conflicts }}</h2>
+  <p class="muted">{{ g.conflictsLead }}</p>
+  @if (list.length === 0) {
+    <p class="muted">{{ g.noConflicts }}</p>
+  } @else {
+    <ul class="cards">
+      @for (c of list; track c.id) {
+        <li class="card" data-tone="bad">
+          <div class="head">
+            <h3>
+              <bdi>{{ c.name }}</bdi>
+            </h3>
+            <ah-badge variant="danger">
+              {{ c.outcome === 'duplicate' ? g.duplicate : g.refusedConflict }}
+            </ah-badge>
+          </div>
+          <p class="when">
+            {{ c.title }} · <bdi dir="ltr" class="code">{{ c.code }}</bdi>
+          </p>
+          <p class="muted">
+            {{ g.seats(seats(c)) }} · {{ g.people(num(c.people)) }}
+          </p>
+          <ul class="facts">
+            @if (c.firstAt) {
+              <li>
+                {{
+                  g.firstScan(
+                    time(c.firstAt),
+                    c.firstBy ?? '',
+                    c.firstDevice ?? ''
+                  )
+                }}
+              </li>
+            }
+            <li>{{ g.thisScan(time(c.scannedAt), c.scannedBy, c.device) }}</li>
+            @if (c.collectedMillimes > 0) {
+              <li>{{ g.collectedThere(money(c.collectedMillimes)) }}</li>
+            }
+          </ul>
+          <label class="note" [for]="'note-' + c.id">{{ g.note }}</label>
+          <textarea
+            [id]="'note-' + c.id"
+            rows="2"
+            maxlength="500"
+            [value]="notes()[c.id] ?? ''"
+            (input)="note(c.id, $event)"
+          ></textarea>
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="busy() === c.id"
+            (click)="resolve(c)"
+          >
+            {{ g.resolve }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}

@@ -1,0 +1,396 @@
+@let x = b();
+@let t = copy.t();
+<ah-fold-section [heading]="x.title" key="gabes-website-builder">
+  <div
+    class="builder"
+    [style.--sk-accent]="look().accent"
+    [style.--sk-on-accent]="look().onAccent"
+    [style.--sk-sky-0]="look().sky[0]"
+    [style.--sk-sky-1]="look().sky[2]"
+  >
+    <p class="lead">{{ x.lead }}</p>
+
+    <!-- ------------------------------------------- the whole site's look -->
+    <section class="look" aria-labelledby="pb-look">
+      <h3 id="pb-look" class="small">{{ x.look }}</h3>
+      <div class="look-row">
+        <div class="look-one">
+          <ah-segmented-control
+            [label]="x.font"
+            [options]="fontOptions()"
+            [value]="layout().design.font"
+            (valueChange)="setDesign({ font: $event })"
+          />
+          <span class="sample" [attr.data-font]="layout().design.font"
+            >Aa · أب</span
+          >
+        </div>
+        <div class="look-one">
+          <ah-segmented-control
+            [label]="x.corners"
+            [options]="cornerOptions()"
+            [value]="layout().design.corners"
+            (valueChange)="setDesign({ corners: $event })"
+          />
+          <span
+            class="corner-sample"
+            [attr.data-corners]="layout().design.corners"
+            aria-hidden="true"
+          ></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- ------------------------------------------------- the palette -->
+      <section class="palette" aria-labelledby="pb-add">
+        <h3 id="pb-add" class="small">{{ x.add }}</h3>
+        <p class="hint">{{ x.addHint }}</p>
+        <ul class="templates">
+          @for (id of templates; track id) {
+            <li>
+              <button
+                type="button"
+                class="template"
+                draggable="true"
+                [attr.data-template]="id"
+                [disabled]="full()"
+                (dragstart)="dragStart($event, id)"
+                (click)="add(id)"
+              >
+                <span
+                  class="thumb"
+                  [attr.data-template]="id"
+                  aria-hidden="true"
+                >
+                  <i></i><i></i><i></i>
+                </span>
+                <span class="tname">{{ x.templates[id].name }}</span>
+                <span class="thint">{{ x.templates[id].hint }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (full()) {
+          <p class="hint">{{ x.full }}</p>
+        }
+      </section>
+
+      <!-- ---------------------------------------------------- the page -->
+      <section class="page" aria-labelledby="pb-page">
+        <h3 id="pb-page" class="small">{{ x.page }}</h3>
+        <p class="hint">{{ x.pageHint }}</p>
+        <div class="fixed-row">
+          <span class="order">1</span>
+          <span class="sname">{{ t.layout.sections.hero }}</span>
+          <span class="tag">{{ x.top }}</span>
+        </div>
+        <div
+          #pageList
+          class="page-list"
+          [class.dropping]="dropIndex() !== null"
+          (dragover)="dragOver($event)"
+          (dragleave)="dragLeave($event)"
+          (drop)="drop($event)"
+        >
+          <ah-reorder-list
+            [items]="rest()"
+            (itemsChange)="reorder($event)"
+            [label]="x.page"
+            [itemLabel]="nameOf"
+            [moveUpLabel]="t.up"
+            [moveDownLabel]="t.down"
+            [dragLabel]="x.drag"
+            [movedMessage]="moved"
+          >
+            <ng-template let-s let-i="index">
+              <div
+                class="sec"
+                [class.picked]="picked() === s.id"
+                [attr.data-hidden]="!s.visible"
+              >
+                <span class="order">{{ i + 2 }}</span>
+                <span class="swatch" [attr.data-tone]="styleOf(s).tone"></span>
+                <button
+                  type="button"
+                  class="sname"
+                  [attr.aria-pressed]="picked() === s.id"
+                  (click)="pick(s.id)"
+                >
+                  <span class="vh">{{ x.edit }}: </span>
+                  <span class="sname-text">{{ nameOf(s) }}</span>
+                  @if (s.custom) {
+                    <span class="tag mine">{{ x.yours }}</span>
+                  }
+                  @if (!s.visible) {
+                    <span class="tag">{{ x.hidden }}</span>
+                  }
+                  <svg class="pen" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
+                  </svg>
+                </button>
+                <ah-switch
+                  class="shown"
+                  [label]="t.layout.shown"
+                  [checked]="s.visible"
+                  (changed)="setVisible(s.id, $event)"
+                />
+              </div>
+            </ng-template>
+          </ah-reorder-list>
+          @if (dropIndex() !== null) {
+            <div class="drop-line" [style.top.px]="dropTop()">
+              <span>{{ x.drop((dropIndex() ?? 0) + 2) }}</span>
+            </div>
+          }
+        </div>
+        <p class="live" aria-live="polite">{{ notice() }}</p>
+      </section>
+
+      <!-- -------------------------------------------------- the sketch -->
+      <section class="sketch-box" aria-labelledby="pb-preview">
+        <h3 id="pb-preview" class="small">{{ x.preview }}</h3>
+        <p class="hint">{{ x.previewHint }}</p>
+        <div
+          class="sketch"
+          [attr.data-corners]="layout().design.corners"
+          [attr.data-font]="layout().design.font"
+        >
+          <div class="sk-hero" [attr.data-hero]="layout().hero">
+            <b>{{ t.layout.sections.hero }}</b>
+          </div>
+          @for (s of rest(); track s.id) {
+            @if (s.visible) {
+              @let st = styleOf(s);
+              <button
+                type="button"
+                class="sk"
+                [class.picked]="picked() === s.id"
+                [attr.data-tone]="st.tone"
+                [attr.data-width]="st.width"
+                [attr.data-space]="st.space"
+                [attr.data-align]="st.align"
+                [attr.data-kind]="s.custom ? s.custom.layout : s.id"
+                [attr.aria-label]="x.edit + ': ' + nameOf(s)"
+                (click)="pick(s.id)"
+              >
+                <span class="sk-in">
+                  <b>{{ nameOf(s) }}</b>
+                  <span class="bars" aria-hidden="true"
+                    ><i></i><i></i><i></i
+                  ></span>
+                </span>
+              </button>
+            }
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- ------------------------------------------------- the inspector -->
+    <section #inspector class="inspector" aria-live="polite">
+      @if (current(); as s) {
+        @let st = styleOf(s);
+        <header class="ins-head">
+          <h3>{{ x.editing(nameOf(s)) }}</h3>
+          <button ahButton="ghost" size="sm" type="button" (click)="pick(null)">
+            {{ x.close }}
+          </button>
+        </header>
+
+        <div class="field">
+          <span class="label" id="pb-tone">{{ x.tone }}</span>
+          <div class="tones" role="radiogroup" aria-labelledby="pb-tone">
+            @for (tone of tones; track tone) {
+              <button
+                type="button"
+                role="radio"
+                class="tone"
+                [attr.data-tone]="tone"
+                [attr.aria-checked]="st.tone === tone"
+                (click)="setStyle(s.id, { tone })"
+              >
+                <span class="chip" aria-hidden="true"></span>
+                {{ x.tones[tone] }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="three">
+          <ah-segmented-control
+            [label]="x.width"
+            [options]="widthOptions()"
+            [value]="st.width"
+            (valueChange)="setStyle(s.id, { width: $event })"
+          />
+          <ah-segmented-control
+            [label]="x.space"
+            [options]="spaceOptions()"
+            [value]="st.space"
+            (valueChange)="setStyle(s.id, { space: $event })"
+          />
+          <ah-segmented-control
+            [label]="x.align"
+            [options]="alignOptions()"
+            [value]="st.align"
+            (valueChange)="setStyle(s.id, { align: $event })"
+          />
+        </div>
+
+        @if (s.custom; as c) {
+          <ah-segmented-control
+            [label]="x.layout"
+            [options]="layoutOptions()"
+            [value]="c.layout"
+            (valueChange)="setLayout(s.id, $event)"
+          />
+          <ga-loc-field
+            [label]="c.layout === 'quote' ? x.quoteBy : x.heading"
+            [value]="c.title"
+            [max]="120"
+            (changed)="setCustom(s.id, { title: $event })"
+          />
+          @if (c.layout !== 'cards') {
+            <ga-loc-field
+              [label]="c.layout === 'quote' ? x.quote : x.body"
+              [hint]="x.bodyHint"
+              [value]="c.body"
+              [multiline]="true"
+              [rows]="4"
+              [required]="c.layout === 'quote'"
+              [max]="c.layout === 'quote' ? 600 : 4000"
+              (changed)="setCustom(s.id, { body: $event })"
+            />
+          }
+          @if (c.layout === 'photo-start' || c.layout === 'photo-end') {
+            <ga-image-field
+              [label]="x.photo"
+              [image]="c.image"
+              (changed)="setCustom(s.id, { image: $event })"
+            />
+          }
+          @if (c.layout === 'cards') {
+            <h4 class="small">{{ x.cards }}</h4>
+            <ol class="cards">
+              @for (it of c.items; track $index; let i = $index) {
+                <li>
+                  <div class="card-head">
+                    <strong>{{ x.card(i + 1) }}</strong>
+                    <button
+                      type="button"
+                      ahButton="ghost"
+                      size="sm"
+                      [disabled]="c.items.length <= 1"
+                      (click)="removeItem(s.id, i)"
+                    >
+                      {{ x.removeCard }}
+                    </button>
+                  </div>
+                  <ga-loc-field
+                    [label]="x.cardTitle"
+                    [value]="it.title"
+                    [max]="80"
+                    (changed)="setItem(s.id, i, { title: $event })"
+                  />
+                  <ga-loc-field
+                    [label]="x.cardBody"
+                    [value]="it.body"
+                    [multiline]="true"
+                    [rows]="2"
+                    [required]="false"
+                    [max]="320"
+                    (changed)="setItem(s.id, i, { body: $event })"
+                  />
+                  <ga-image-field
+                    [label]="x.cardPhoto"
+                    [image]="it.image"
+                    (changed)="setItem(s.id, i, { image: $event })"
+                  />
+                </li>
+              }
+            </ol>
+            <button
+              type="button"
+              ahButton="secondary"
+              [disabled]="c.items.length >= maxItems"
+              (click)="addItem(s.id)"
+            >
+              {{ x.addCard }}
+            </button>
+          }
+
+          <ah-switch
+            [label]="x.withButton"
+            [checked]="!!c.button"
+            (changed)="setButton(s.id, $event)"
+          />
+          @if (c.button; as btn) {
+            <div class="button-box">
+              <ga-loc-field
+                [label]="x.buttonLabel"
+                [value]="btn.label"
+                [max]="40"
+                (changed)="changeButton(s.id, { label: $event })"
+              />
+              <label class="field">
+                <span class="label">{{ x.target }}</span>
+                <select
+                  class="input"
+                  [value]="btn.target"
+                  (change)="changeButton(s.id, { target: targetOf($event) })"
+                >
+                  @for (target of targets; track target) {
+                    <option [value]="target" [selected]="btn.target === target">
+                      {{ x.targets[target] }}
+                    </option>
+                  }
+                </select>
+              </label>
+              @if (noNumber(btn.target)) {
+                <p class="problem">{{ x.noNumber }}</p>
+              }
+              @if (btn.target === 'url') {
+                <label class="field">
+                  <span class="label">{{ x.url }}</span>
+                  <input
+                    class="input"
+                    type="url"
+                    inputmode="url"
+                    dir="ltr"
+                    [value]="btn.url"
+                    [attr.aria-invalid]="badUrl(btn.url) || null"
+                    (input)="changeButton(s.id, { url: value($event) })"
+                  />
+                </label>
+                @if (badUrl(btn.url)) {
+                  <p class="problem">{{ x.urlBad }}</p>
+                }
+              }
+            </div>
+          }
+
+          <div class="ins-actions">
+            <button
+              type="button"
+              ahButton="secondary"
+              [disabled]="full()"
+              (click)="duplicate(s.id)"
+            >
+              {{ x.duplicate }}
+            </button>
+            <button
+              type="button"
+              ahButton="secondary"
+              class="danger"
+              (click)="remove(s.id)"
+            >
+              {{ x.remove }}
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="hint">{{ x.nothing }}</p>
+      }
+    </section>
+  </div>
+</ah-fold-section>

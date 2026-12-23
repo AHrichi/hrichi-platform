@@ -39,7 +39,12 @@ import {
   type WallItem,
   wallsBox,
 } from '@ah/products/gabes/domain/scene';
-import { SIZE_DEFAULTS } from '@ah/products/gabes/domain';
+import {
+  CHAIR_M,
+  cinemaLayout,
+  SCREEN_FOOT_M,
+  SIZE_DEFAULTS,
+} from '@ah/products/gabes/domain';
 
 /**
  * The park's things as 3D shapes (ADR-0037, 3D addendum): simple, solid
@@ -636,6 +641,10 @@ export function spotShape(kit: MeshKit, s: SpotItem): Object3D {
       }
       break;
     }
+    case 'cinema': {
+      g.add(cinema(kit, s));
+      break;
+    }
     default: {
       // Anything else: a marker post with a star on top.
       g.add(at(kit.box(0.1, 1.6, 0.1, 'darkWood'), 0, 0.8, 0));
@@ -651,6 +660,68 @@ export function spotShape(kit: MeshKit, s: SpotItem): Object3D {
   }
   // Which way it faces: its front (its door) is +z, towards the south.
   if (s.turnDeg) g.rotation.y = (s.turnDeg * Math.PI) / 180;
+  return g;
+}
+
+/**
+ * The open-air cinema: its ground, the screen on two legs along the back,
+ * and the chairs in their rows facing it, the aisle between the blocks.
+ * Its own axes: x across, plan y north is -z here; the way in (+z) south.
+ */
+function cinema(kit: MeshKit, s: SpotItem): Group {
+  const g = new Group();
+  const layout = cinemaLayout({
+    kind: 'cinema',
+    size: s.size,
+    seating: s.seating ?? undefined,
+  });
+  if (!layout) return g;
+  const { widthM: w, depthM: d } = layout.size;
+  // The ground it takes, a hair above the grass so it never flickers.
+  const pad = kit.mesh(new PlaneGeometry(w, d), kit.m('sand'));
+  pad.rotation.x = -Math.PI / 2;
+  g.add(at(pad, 0, 0.02, 0));
+
+  // The screen: a white sheet in a dark frame, on two posts.
+  const { x0, x1, y } = layout.screen;
+  const sw = x1 - x0;
+  const top = Math.max(layout.screenTopM, SCREEN_FOOT_M + 1);
+  const sh = top - SCREEN_FOOT_M;
+  const z = -y;
+  for (const x of [x0 - 0.1, x1 + 0.1]) {
+    g.add(
+      at(kit.box(0.12, top + 0.15, 0.12, 'darkWood'), x, (top + 0.15) / 2, z),
+    );
+  }
+  g.add(
+    at(
+      kit.box(sw + 0.3, sh + 0.2, 0.06, 'darkWood'),
+      0,
+      SCREEN_FOOT_M + sh / 2,
+      z - 0.04,
+    ),
+  );
+  g.add(at(kit.box(sw, sh, 0.02, 'line'), 0, SCREEN_FOOT_M + sh / 2, z + 0.01));
+
+  // The chairs: a seat, a back on the side away from the screen, legs.
+  const seat = kit.hex('c2532a');
+  const c = CHAIR_M;
+  for (const chair of layout.chairs) {
+    const cz = -chair.y;
+    g.add(at(kit.box(c, 0.05, c, seat), chair.x, 0.45, cz));
+    g.add(at(kit.box(c, 0.42, 0.04, seat), chair.x, 0.68, cz + c / 2 - 0.02));
+    // Two folding legs, one each side.
+    for (const side of [-1, 1]) {
+      g.add(
+        at(
+          kit.box(0.03, 0.45, c - 0.06, 'steel'),
+          chair.x + side * (c / 2 - 0.03),
+          0.225,
+          cz,
+        ),
+      );
+    }
+  }
   return g;
 }
 

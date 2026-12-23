@@ -21,6 +21,11 @@ export { Tooltip as AhTooltip } from './lib/tooltip/tooltip';
 export * from './lib/accordion-item/accordion-item';
 export { AccordionItem as AhAccordionItem } from './lib/accordion-item/accordion-item';
 export * from './lib/fold-section/fold-section';
+export * from './lib/fix/fix-locator';
+export * from './lib/fix/fix-at';
+export { FixAt as AhFixAt } from './lib/fix/fix-at';
+export * from './lib/fix/fix-list';
+export { FixList as AhFixList } from './lib/fix/fix-list';
 export { FoldSection as AhFoldSection } from './lib/fold-section/fold-section';
 export * from './lib/check-item/check-item';
 export { CheckItem as AhCheckItem } from './lib/check-item/check-item';
@@ -133,3 +138,21 @@ export {
   ReorderList as AhReorderList,
   type ReorderContext as AhReorderContext,
 } from './lib/reorder-list/reorder-list';
+export * from './lib/month-grid/month-layout';
+export * from './lib/month-grid/month-grid';
+export {
+  MonthGrid as AhMonthGrid,
+  type MonthMove as AhMonthMove,
+} from './lib/month-grid/month-grid';
+export type { MonthItem as AhMonthItem } from './lib/month-grid/month-layout';
+
+export * from './lib/filter-chips/filter-chips';
+export {
+  FilterChips as AhFilterChips,
+  type FilterChip as AhFilterChip,
+} from './lib/filter-chips/filter-chips';
+export { isRtl } from './lib/direction';
+export * from './lib/hint/hint';
+export { Hint as AhHint } from './lib/hint/hint';
+export * from './lib/hint/tips';
+export { Tips as AhTips } from './lib/hint/tips';

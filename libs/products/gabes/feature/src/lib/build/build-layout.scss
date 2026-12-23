@@ -26,6 +26,10 @@
   }
 }
 
+.page.is-wide {
+  max-inline-size: 90rem;
+}
+
 /* ---- The side menu (tablet and desktop) ---- */
 
 .rail {
@@ -88,15 +92,92 @@
     font-size: var(--font-size-200);
   }
 
+  .area-line {
+    display: flex;
+    align-items: center;
+  }
+
   .area {
+    flex: 1;
+    min-inline-size: 0;
     color: var(--color-text-default);
     font-weight: var(--font-weight-semibold);
+  }
+
+  .unfold {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: -2px;
+    }
+
+    ga-icon {
+      font-size: 1rem;
+      transition: rotate var(--motion-duration-fast)
+        var(--motion-easing-standard);
+    }
+
+    &[aria-expanded='true'] ga-icon {
+      rotate: 180deg;
+    }
+  }
+
+  ul[hidden] {
+    display: none;
   }
 
   .account {
     margin-block-start: var(--space-4);
     padding-block-start: var(--space-4);
     border-block-start: 1px solid var(--color-border-default);
+  }
+}
+
+/* How many need someone, on the Visitors area. */
+.tally {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline-start: auto;
+  padding-inline: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-100, 0.75rem);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  position: relative;
+  display: grid;
+
+  .tally {
+    position: absolute;
+    inset-block-start: -0.4rem;
+    inset-inline-start: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail .unfold ga-icon {
+    transition: none;
   }
 }
 
@@ -108,7 +189,8 @@
   inset-block-end: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   min-block-size: var(--build-bar);
   padding-block-end: env(safe-area-inset-bottom);
   border-block-start: 1px solid var(--color-border-default);
@@ -153,6 +235,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  // The smallest phones (320 px): every tab's name whole.
+  @media (max-width: 22rem) {
+    a,
+    button {
+      padding-inline: 0;
+    }
+
+    .label {
+      font-size: 0.6875rem;
+      letter-spacing: -0.02em;
+    }
+  }
 }
 
 /* ---- The Menu (phone) ---- */
@@ -171,7 +266,9 @@
     var(--build-bar) + env(safe-area-inset-bottom) + var(--space-3)
   );
   z-index: 42;
+  max-block-size: calc(100dvh - var(--build-bar) - 6rem);
   padding: var(--space-3);
+  overflow-y: auto;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-raised);
@@ -213,6 +310,33 @@
       color: var(--color-accent-default);
     }
   }
+}
+
+.settings {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-default);
+
+  summary {
+    padding-block: var(--space-2);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+
+  ah-segmented-control,
+  ga-theme-picker {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-end: var(--space-3);
+  }
+}
+
+.to-tour {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-text-default);
+  font-weight: var(--font-weight-medium);
 }
 
 .sheet .account {

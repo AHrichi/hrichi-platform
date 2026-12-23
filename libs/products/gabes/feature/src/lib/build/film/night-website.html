@@ -1,0 +1,54 @@
+@let n = copy.t().nights;
+@let e = shown();
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+}
+<ah-switch
+  [label]="n.published"
+  [hint]="night().licensed ? n.publishedHint : n.noLicence"
+  [checked]="e.published"
+  [disabled]="night().cancelled || busy()"
+  (changed)="setOnSite($event)"
+/>
+<ga-image-field
+  [label]="n.poster"
+  [image]="poster()"
+  [withAlt]="false"
+  (changed)="edit({ posterUrl: $event?.url ?? null })"
+/>
+<ga-loc-field
+  [label]="n.synopsis"
+  [value]="e.synopsis ?? empty"
+  [multiline]="true"
+  [rows]="3"
+  [required]="false"
+  [max]="1000"
+  (changed)="edit({ synopsis: $event })"
+/>
+<ga-trailer-field
+  [youtube]="e.trailerYoutube"
+  [videoUrl]="e.trailerVideoUrl"
+  (changed)="edit($event)"
+/>
+<div class="pay-within">
+  <ah-select
+    [label]="n.payWithin"
+    [options]="payOptions()"
+    [value]="e.payWithinHours === null ? '' : e.payWithinHours + ''"
+    (valueChange)="setPayWithin($event)"
+  />
+  <ah-hint [label]="n.payWithin" [text]="n.payWithinHint" />
+</div>
+@if (edited()) {
+  <button
+    ahButton="secondary"
+    type="button"
+    [disabled]="busy()"
+    (click)="save()"
+  >
+    {{ n.saveNight }}
+  </button>
+}

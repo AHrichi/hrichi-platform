@@ -1,0 +1,173 @@
+@let t = i18n.t();
+@let b = t.booking;
+@let d = draft();
+<form class="sheet" (submit)="save($event)" novalidate>
+  <div class="field">
+    <label for="booking-name">{{ b.name }}</label>
+    <input
+      id="booking-name"
+      type="text"
+      autocomplete="off"
+      dir="auto"
+      [attr.maxlength]="max.MAX_NAME"
+      [value]="d.name"
+      [attr.aria-invalid]="has('missing-name') ? 'true' : null"
+      [attr.aria-describedby]="
+        has('missing-name') ? 'booking-name-problem' : null
+      "
+      (input)="patch({ name: value($event) })"
+    />
+    @if (has('missing-name')) {
+      <p id="booking-name-problem" class="field-problem">
+        {{ b.problems['missing-name'] }}
+      </p>
+    }
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <label for="booking-people">{{ b.people }}</label>
+      <ah-stepper
+        inputId="booking-people"
+        [min]="1"
+        [max]="max.MAX_PEOPLE"
+        [value]="d.people"
+        [adaptive]="true"
+        [decreaseLabel]="t.fewer"
+        [increaseLabel]="t.moreOf"
+        (valueChange)="patch({ people: $event })"
+      />
+      @if (has('bad-people')) {
+        <p class="field-problem">{{ b.problems['bad-people'] }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="booking-kind">{{ b.kind }}</label>
+      <select id="booking-kind" (change)="setKind($event)">
+        @for (k of kinds; track k) {
+          <option [value]="k" [selected]="k === d.kind">
+            {{ b.kinds[k] }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="booking-day">{{ b.day }}</label>
+      <input
+        id="booking-day"
+        type="date"
+        aria-describedby="booking-day-hint"
+        [min]="store.today()"
+        [max]="latest()"
+        [value]="d.day"
+        [attr.aria-invalid]="has('bad-day') || has('past-day') ? 'true' : null"
+        (input)="patch({ day: value($event) })"
+      />
+      @if (has('bad-day')) {
+        <p id="booking-day-hint" class="field-problem">
+          {{ b.problems['bad-day'] }}
+        </p>
+      } @else if (has('past-day')) {
+        <p id="booking-day-hint" class="field-problem">
+          {{ b.problems['past-day'] }}
+        </p>
+      } @else {
+        <p id="booking-day-hint" class="hint">{{ opening() }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="booking-time">{{ b.time }}</label>
+      <input
+        id="booking-time"
+        type="time"
+        aria-describedby="booking-time-hint"
+        [value]="d.at"
+        (input)="patch({ at: value($event) })"
+      />
+      <p id="booking-time-hint" class="hint">{{ b.timeHint }}</p>
+    </div>
+  </div>
+
+  @if (!d.at) {
+    <div class="field">
+      <span class="label" aria-hidden="true">{{ b.slot }}</span>
+      <ah-segmented-control
+        [label]="b.slot"
+        [options]="slots()"
+        [value]="d.slot"
+        (valueChange)="patch({ slot: $event })"
+      />
+    </div>
+  }
+
+  <div class="field">
+    <label for="booking-phone">{{ b.phone }}</label>
+    <input
+      id="booking-phone"
+      type="tel"
+      dir="ltr"
+      autocomplete="off"
+      maxlength="30"
+      aria-describedby="booking-phone-hint"
+      [value]="d.phone"
+      [attr.aria-invalid]="has('bad-phone') ? 'true' : null"
+      (input)="patch({ phone: value($event) })"
+    />
+    @if (has('bad-phone')) {
+      <p id="booking-phone-hint" class="field-problem">
+        {{ b.problems['bad-phone'] }}
+      </p>
+    } @else {
+      <p id="booking-phone-hint" class="hint">{{ b.phoneHint }}</p>
+    }
+  </div>
+
+  @if (d.phone) {
+    <div class="field">
+      <span class="label" aria-hidden="true">{{ b.language }}</span>
+      <ah-segmented-control
+        [label]="b.language"
+        [options]="langs()"
+        [value]="d.lang"
+        (valueChange)="patch({ lang: $event })"
+      />
+    </div>
+  }
+
+  @if (activities.options().length) {
+    <div class="field">
+      <span class="label" aria-hidden="true">{{ b.activities }}</span>
+      <ah-filter-chips
+        [label]="b.activities"
+        [chips]="activities.options()"
+        [value]="d.activities"
+        (valueChange)="setActivities($event)"
+      />
+    </div>
+  }
+
+  <div class="field">
+    <label for="booking-note">{{ b.note }}</label>
+    <textarea
+      id="booking-note"
+      rows="2"
+      dir="auto"
+      [attr.maxlength]="max.MAX_NOTE"
+      [placeholder]="b.noteHint"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+
+  @if (store.problem(); as why) {
+    <p class="problem" role="alert">{{ i18n.problem(why) }}</p>
+  }
+  <div class="sheet-actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ b.save }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ t.cancel }}
+    </button>
+  </div>
+</form>

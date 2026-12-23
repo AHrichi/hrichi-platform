@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../wizard/gabes-wizard';
-import { AREAS, movedFrom, PAGES } from './app-areas';
+import { AREAS, movedFrom, pageAt, PAGES } from './app-areas';
 import { BUILD_ROUTES } from './build.routes';
 import { BUILD_AR } from './i18n/build-copy.ar';
 import { BUILD_EN } from './i18n/build-copy.en';
+import { helpKeyAt, PAGE_HELP } from './help/page-help';
 import { BUILD_FR } from './i18n/build-copy.fr';
 
 /** The app's pages, from the routes: every path with no parameter. */
 function routed(): string[] {
   const frame = BUILD_ROUTES.find((r) => r.children);
   return (frame?.children ?? [])
+    .filter((r) => !r.redirectTo)
     .map((r) => r.path ?? '')
     .filter((p) => p !== '' && !p.includes(':') && !p.includes('/new'));
 }
@@ -25,9 +27,38 @@ describe('the app’s map and its pages stay in step (ADR-0039)', () => {
     for (const path of paths) expect(known, path).toContain(path);
   });
 
-  it('puts every page in its area’s address', () => {
-    for (const p of PAGES.filter((p) => p.area !== 'account')) {
-      expect(p.path.startsWith(`/${p.area}`), p.key).toBe(true);
+  it('keeps the address of a page that changed area (ADR-0052)', () => {
+    const at = (key: string) => PAGES.find((p) => p.key === key);
+    expect(at('diary')).toMatchObject({ area: 'site', path: '/today/diary' });
+    expect(at('stock')).toMatchObject({ area: 'site', path: '/tools/stock' });
+    expect(at('calc')).toMatchObject({ area: 'guides', path: '/tools/calc' });
+    expect(at('requests')).toMatchObject({
+      area: 'visitors',
+      path: '/requests',
+    });
+    expect(new Set(PAGES.map((p) => p.path)).size).toBe(PAGES.length);
+    expect(pageAt('/camps/C-1?tab=x')?.key).toBe('camps');
+    expect(pageAt('/tools/calc#top')?.key).toBe('calc');
+    expect(pageAt('/visitors')).toBeNull();
+  });
+
+  it('explains every page and area behind its “?”, in every language', () => {
+    for (const { path } of [...PAGES, ...AREAS]) {
+      const key = helpKeyAt(path);
+      expect(key, path).not.toBeNull();
+      if (!key) continue;
+      for (const [lang, copy] of Object.entries(PAGE_HELP)) {
+        const { line, steps } = copy.pages[key];
+        const where = `${lang} ${key}`;
+        // Read at a glance: one short line, three short steps.
+        expect(line.split(/\s+/).length, where).toBeLessThanOrEqual(12);
+        expect(steps, where).toHaveLength(3);
+        for (const step of steps) {
+          expect(step.split(/\s+/).length, `${where}: ${step}`).toBeLessThan(
+            18,
+          );
+        }
+      }
     }
   });
 

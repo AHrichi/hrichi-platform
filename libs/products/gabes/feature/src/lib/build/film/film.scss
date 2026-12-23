@@ -1,0 +1,115 @@
+// One film's page (ADR-0052).
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: start;
+  justify-content: space-between;
+  margin-block: var(--space-2);
+}
+
+.top h1 {
+  overflow-wrap: anywhere;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.ready h2,
+.with-hint h2 {
+  margin: 0;
+}
+
+.ready ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  // Four steps: two and two, or all in a row.
+  @media (min-width: 64rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// A step: ticked once done, a button to where it is done until then.
+.step {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font: inherit;
+  line-height: var(--font-line-height-snug);
+  text-align: start;
+}
+
+button.step {
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-accent-default);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.is-done .step {
+  border-color: transparent;
+  background: var(--color-success-subtle);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-bold);
+}
+
+.is-done .mark {
+  border-color: var(--color-success-default);
+  color: var(--color-success-default);
+}
+
+.with-hint,
+.pay-within {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.pay-within ah-select {
+  flex: 0 1 24rem;
+}
+
+ga-night-website,
+ah-fold-section [id^='film-'] {
+  scroll-margin-block-start: 6rem;
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+}

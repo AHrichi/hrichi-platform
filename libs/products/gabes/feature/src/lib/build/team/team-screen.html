@@ -1,9 +1,13 @@
 @let t = team.t();
 @let p = t.people;
 @let r = t.roles;
-<h1>{{ t.title }}</h1>
-<p class="lead">{{ t.lead }}</p>
-<p class="note">{{ t.takesEffect }}</p>
+<div class="top">
+  <h1>{{ t.title }}</h1>
+  <button ahButton type="button" (click)="startAdding()">
+    {{ t.add.open }}
+  </button>
+</div>
+<ga-lead page="team" />
 
 @if (pending(); as ask) {
   <div
@@ -68,8 +72,9 @@
   key="gabes-team-people"
   headingId="team-people"
 >
-  <span fold-meta class="muted small">
+  <span fold-meta class="muted small counted">
     {{ p.count(i18n.n(activeCount(), 0), i18n.n(staff().length, 0)) }}
+    <ah-hint [label]="p.title" [text]="t.takesEffect" />
   </span>
   @if (loaded() && staff().length === 0) {
     <p class="muted">{{ p.none }}</p>
@@ -77,52 +82,57 @@
   <ul class="people">
     @for (m of staff(); track m.id) {
       <li class="person" [class.off]="!m.active">
-        <div class="who">
-          <strong dir="auto">{{ m.fullName }}</strong>
-          @if (isMe(m)) {
-            <span class="tag">{{ p.you }}</span>
-          }
-          <span class="tag" [attr.data-state]="m.active ? 'on' : 'off'">
-            {{ m.active ? p.active : p.inactive }}
-          </span>
-          @if (m.signInName) {
-            <span class="muted small">{{ p.signsInAs(m.signInName) }}</span>
-          }
-        </div>
-        <select
-          class="role-of"
-          [attr.aria-label]="p.role(m.fullName)"
-          [disabled]="busy()"
-          (change)="changeRole(m, $event)"
-        >
-          @for (role of roles(); track role.id) {
-            <option [value]="role.id" [selected]="role.id === m.roleId">
-              {{ i18n.local(role.name) }}
-            </option>
-          }
-        </select>
-        <div class="row-actions">
-          <button
-            ahButton="ghost"
-            size="sm"
-            type="button"
-            [disabled]="busy() || !m.active"
-            (click)="reset(m)"
-          >
-            {{ p.reset }}
-          </button>
-          @if (!isMe(m)) {
-            <button
-              ahButton="ghost"
-              size="sm"
-              type="button"
+        <details>
+          <summary class="who">
+            <strong dir="auto">{{ m.fullName }}</strong>
+            @if (isMe(m)) {
+              <span class="tag">{{ p.you }}</span>
+            }
+            <span class="tag" [attr.data-state]="m.active ? 'on' : 'off'">
+              {{ m.active ? p.active : p.inactive }}
+            </span>
+            <span class="muted small role-name">{{ roleName(m.roleId) }}</span>
+          </summary>
+          <div class="person-more">
+            @if (m.signInName) {
+              <p class="muted small">{{ p.signsInAs(m.signInName) }}</p>
+            }
+            <select
+              class="role-of"
+              [attr.aria-label]="p.role(m.fullName)"
               [disabled]="busy()"
-              (click)="setActive(m, !m.active)"
+              (change)="changeRole(m, $event)"
             >
-              {{ m.active ? p.deactivate : p.reactivate }}
-            </button>
-          }
-        </div>
+              @for (role of roles(); track role.id) {
+                <option [value]="role.id" [selected]="role.id === m.roleId">
+                  {{ i18n.local(role.name) }}
+                </option>
+              }
+            </select>
+            <div class="row-actions">
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [disabled]="busy() || !m.active"
+                (click)="reset(m)"
+              >
+                {{ p.reset }}
+              </button>
+              @if (!isMe(m)) {
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="setActive(m, !m.active)"
+                >
+                  {{ m.active ? p.deactivate : p.reactivate }}
+                </button>
+              }
+            </div>
+          </div>
+        </details>
       </li>
     }
   </ul>
@@ -130,8 +140,9 @@
 
 <ah-fold-section
   [heading]="t.add.title"
-  key="gabes-team-add"
+  key="gabes-team-new"
   headingId="team-add"
+  [(open)]="adding"
 >
   <form class="panel add" (submit)="create($event)" novalidate>
     <p class="muted">{{ t.add.lead }}</p>
@@ -185,7 +196,9 @@
 
 <ah-fold-section
   [heading]="r.title"
-  key="gabes-team-roles"
+  [summary]="r.summary(i18n.n(roles().length, 0))"
+  [open]="false"
+  key="gabes-team-all-roles"
   headingId="team-roles"
 >
   <div class="role-pick" role="group" [attr.aria-label]="r.pick">

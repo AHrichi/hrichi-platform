@@ -1,6 +1,216 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-19)
+## 0. Where things stand (2026-12-23)
+
+**Branch `fix/gabes-menu-under-banner`** (PR #134, merged 2026-12-23, squash `8c837740`): the owner's screenshot showed the website's phone menu covering its own close button while the open day's countdown banner was on. The menu now hangs from the header (`position: absolute`, `inset-block-start: 100%`) and `--menu-top`, measured when it opens, gives its height. e2e: "leaves its close button in reach under a countdown banner"; the demo site takes what is "published" from `localStorage['gabes-site.demo-published']`.
+
+**Branch `feat/gabes-first-glance`** (2026-12-23, ADR-0052, feature 38): the owner asked for the best practices of similar admin dashboards, "tooltips info less click and scrolls", and that anyone understands a page at first glance; they approved the plan in five steps and left the names and order to us. No migration.
+
+- **Areas:** Today, Visitors (new), Site, Guides, from `app-areas.ts` (`group`, `at`: pages that moved keep their address). `/tools` redirects to `/guides`. The side menu folds (`gabes-menu-open`); the tally of who waits is on Visitors.
+- **Today:** `VisitorsToday` ("Needs you" with Confirm, WhatsApp, Undo; "On today"; "Coming up"), then the building work.
+- **A page's words:** `build/help/i18n/page-help.*`: one line (12 words at most) and three steps for each page; `<ga-lead page="…" />` under every h1, `ga-page-help` behind the "?". `build-sync.spec` checks the lengths and that no page lacks them.
+- **Design system:** `ah-hint` (ⓘ), `ah-tips` (the name of icon buttons on hover), `ah-fold-section [summary]`.
+- **Shorter pages:** `inParts(list, step)` with `<ga-more>`; camping settings, team, weather, library, signs, knots, how-to videos, season dates. The website's eleven tabs are in four groups (`website/website-tabs.ts`). `ga-rescue-rules` opens on every rescue knot.
+- **One page per film:** `build/film/` (`FilmScreen` at `/screenings/:id`, `NightWebsite`, `NightBookings`, also used by Requests) and `screenings/screening-form.ts`; domain `filmLeft`. The website's Cinema tab only lists the nights; publishing the site no longer saves a night's unsaved words (they have their own Save, next to them). `?edit=1` opens the facts, `?back=<day>` returns to the calendar, `/screenings?edit=<id>` still works.
+- **Save before leaving:** `ga-unsaved` and `askBeforeLeaving` (`build/shared/unsaved.ts`) on `/website`, `/screenings/:id` and `/camps`: a new page with a Save bar needs both. The page checks its own `dirty` first.
+- **Quick search:** `build/search/` (`QuickSearch`, `SearchSheet`), domain `search.ts` (`searchScore`, `searchIn`; `foldForSearch` moved there). `[gaRef]="code"` on a booking's card answers `?find=<code>`: a new kind of booking card needs it.
+- **Fixed on the way:** Requests showed an internal number as the name of a film over for two days, first in the list; a guide or a film page kept its old content when only its address changed; "Not paid" on a button that marks a ticket not paid read like a status.
+- **The rules (`e2e/src/pages.spec.ts`, `AT_FIRST`):** on a phone, 170 words at most in the first screen, something to do there, one main button, seven screens at most, Save in view.
+- **Checked 2026-12-23:** unit (team app 338, domain 597, design system 166), Storybook 867, and every browser test (599, 7 skipped) on a phone, a tablet and a desktop.
+
+**Branch `feat/gabes-calendar`** (PR #133, merged 2026-12-23, squash `9f7f519e`, ADR-0051, feature 37): the owner asked for "a calendar to manage everything like movies reservation camping and other events", the experience first and the interface right in every edge case. Live, with migration `20261229120000_calendar.sql` on hosted. On 2026-12-23 the published site has camping and one open camp; its phone, WhatsApp and email are still empty.
+
+- **Domain `calendar.ts`:** `CalendarItem` (film, camp, visit, event, openday), `readParkCalendar`, `itemsOn`, `flagsOf` / `toLookAt`, `canMove`, `parkEvents` (weekly copies), `teamBookingInput`. `ReservationRequest` has `phone: string | null`, `agreedTime`, `source`; `dayAndTime` words a day with its hour.
+- **Database:** see `supabase/README.md`, "The calendar". `request_status` also returns `time` (the visitor's check page says it).
+- **Data access `calendar/calendar-remote.ts`:** `SupabaseCalendar`, and `DemoCalendar`, which reads the demo's own films, camps, requests and open day.
+- **Team app `build/calendar/`:** `CalendarStore` (months in memory, `need`, `refresh`, `run`, `opened` when a page shows it), `CalendarScreen` (views, address, sheet), `CalendarDay`, `CalendarItemLine`, `CalendarSheet`, `CalendarMove`, `CalendarBooking`, `CalendarEvent`, `CalendarAdd`, `VisitorsToday` (on Today, ADR-0052), `CalendarBack` / `CalendarReturn` (`?back=<day>` on Movie nights and Camping). Opening a sheet is one step in the history (`state.sheet`); closing goes back, so the phone's Back works. The frame gives `/calendar` 90rem (`is-wide`).
+- **Design system:** `ah-month-grid`, `ah-filter-chips`, the `special` tone, `data-autofocus` in `ah-modal`. Prettier adds a trailing comma to arrow functions in template events: use methods.
+- **Tests:** ui `month-grid.spec.ts` (17) and `filter-chips.spec.ts`, domain `calendar.spec.ts`, PGlite `calendar.spec.ts` (12), data access `calendar-remote.spec.ts` (3, and 4 on a real local stack: `GABES_SUPABASE_URL`, `_ANON_KEY`, `_SERVICE_KEY`), feature `calendar.spec.ts` (26), e2e `calendar.spec.ts` and the page checks.
+
+**Branch `feat/gabes-camping`** (PR #132, merged 2026-12-22, squash `14738406`, ADR-0050): camping as an activity, the camping site's settings, and what it takes to organise a camp. Live, with migrations `20261228120000_camp_permission.sql` and `20261228120100_camps.sql` on hosted. On 2026-12-23 the published site still had no camping: the owner has to publish it.
+
+- **After it is live, the owner:** Website → Activities → "+ Camping", then Publish (the published site was saved before camping's texts existed); Camping → The camping site: capacity, tents, prices, then "Show camping on the website".
+- **Domain:** `site/camping.ts` (settings, public camps, booking, `campTotal`; both apps), `camps.ts` (tents `placeEveryone` / `tentProblems`, supplies, roll call, `nightsWeather`, `campTodos`), `camp-plan.ts` (the ready-made plan in three languages).
+- **Database:** `camp_site`, `camp`, `camp_booking`, `camp_roll_call` (append-only), `save_camp_plan` (version check), `add_camp_booking`, `camp_from_request`, `book_camp` (anon, guarded). `public_site()` is now a wrapper: **edit `private.public_site()`**; `private.public_camping()` adds `camping`. `private.request_reservation` takes `nights`. References are unique across the three forms (`private.new_reference`).
+- **Team app `build/camps/`:** `/camps`, `/camps/:id`. `CampStore.changePlan(id, change)`: `change` may run again on a newer plan, so find rows by id. The printed sheet is `camp-sheet.ts` (print only). Requests: "Make their camp". Website → Activities: `readyActivities()` offers any built-in activity the site lacks.
+- **Website:** `pages/camping-block.*` on the activity page of kind `camping`, words in `i18n/camping-copy.ts`; the booking form asks for nights when camping is chosen.
+- **Tests:** domain `camps.spec.ts` (25), PGlite `camps.spec.ts` (17), feature `camps.spec.ts` (22), e2e `camping.spec.ts` + the page checks.
+
+**Branch `feat/gabes-push-and-icon`** (PR #131, merged 2026-12-22, squash `4da448c9`, ADR-0049, feature 17 for bookings): the owner asked for the app's icon to match the logo, and for a notification when someone books. Live, with migration `20261227120000_push_notices.sql` and the Edge Function `notices` on hosted. With a local stack running, the Supabase CLI talks to that one unless told `--remote`.
+
+- **Icon:** `node tools/scripts/gabes-icons.mjs` draws every icon of both apps from the logo (cream paper, the logo as large as a round mask allows). File names end in `-v2`: raise `VERSION` with a new drawing, so installed phones notice. An installed iPhone app keeps its old icon until it is removed and added again; Android takes a day or two; desktop Chrome never updates one.
+- **Database:** `push_device` (own rows only, never the keys), `save_push_device`, `private.push_setup` (token, keys, the function's address), `private.push_notice` (what waits). Triggers `tell_team` on `reservation_request`, `cinema_booking` (online), `open_day_signup`; errors are swallowed. `claim_notices` / `finish_notices` / `push_keys` for `service_role` only. A new topic: the two topic checks, `push_topic_right`, a trigger, `messages.ts`, `domain/notifications.ts` and the copy.
+- **Supabase's API roles refuse an update or delete without a WHERE** (`safeupdate`, error 21000); PGlite doesn't. Found by running on a real stack; `notices.spec.ts` now reads the migration for it.
+- **Function `functions/notices/`:** `index.ts` (nudge, `key`, `test`), `deliver.ts`, `messages.ts` (three languages, no name or phone), `web-push.ts` (a copy of the Learning Worker's).
+- **Team app:** `/notifications` (`build/notifications/`), the invitation on Requests, `?view=` on Requests, `TeamNotifications.keep()` once a day, `ParkSession.onSignOut`.
+- **Tests:** PGlite and pure `notices.spec.ts` (21), feature `notifications.spec.ts` (13). Checked end to end on 2026-12-22 on a throwaway Supabase stack with real Chrome and Google's push service: a visitor's request reached the browser in 0.75 s. Not tried on a phone.
+
+**Branch `feat/gabes-form-protection`** (PR #128, merged 2026-12-22, squash `3bcad846`, ADR-0048, feature 35): the website's three public forms need a solved puzzle and room left for the connection. Live, with migration `20261226120000_form_protection.sql` pushed after the deploy.
+
+- **Database:** `form_challenge()` (anon) hands out a signed sha256 puzzle (20 min, `max` from `private.form_guard.hardness`, 100,000). `book_seats`, `request_reservation`, `sign_up_open_day` moved to `private` unchanged; public wrappers with `proof jsonb default null` call `private.guard_form` (proof: `check-failed`; then `private.limit_client`: `too-many-tries`, limits in `private.form_limit`: 10 per 10 min, 40 a day, 4 bookings a night per connection). Connection = HMAC of `cf-connecting-ip` / first `x-forwarded-for` / `x-real-ip`, kept a day in `private.form_hit`. pgcrypto in `extensions` (PGlite loads `contrib/pgcrypto`). Edit the forms in `private.*` from now on.
+- **Website:** domain `site/form-proof.ts` (`solveChallenge`, `FormProver`, `sendWithProof`); `LiveSiteApi.guarded` sends with the proof, retries a refused one once, sends without on 404/no puzzle; pages call `api.prepareForm()` after first render; error kind `tries`.
+- **Tests:** PGlite `public-site.spec.ts` "protection on the public forms" (6; puzzles made easy with `hardness = 1` and `PROOF` for the other tests), domain `form-proof.spec.ts` (9). Checked once on `supabase/postgres:17.12.0.002` + PostgREST v16.5 in throwaway containers (404 `PGRST202` for an unknown argument, solved proof 200, replay `check-failed`, `x-forwarded-for` counted).
+
+**Branch `feat/gabes-ticket-print`** (PR #130, merged 2026-12-22, squash `fe4c2934`; ADR-0046 addendum): the owner printed a visitor's ticket (PDF) and asked for it to look more professional. No migration.
+
+- **Every ticket** (`gs-ticket`, so the website, the chair tickets and the designer's preview): a label over each detail (`ticketFieldLabel`), the short details two by two (`DETAIL_FIELDS`), the logo next to the park's name, one 24-hour clock (`ticketWhen`, `payByLabel`), the time kept with its day (`.tail`). The logo sits on a plate on dark paper and is blended into light paper (`darkPaper`). Both apps and the Storybook now bundle Oswald and Nunito (`@fontsource-variable/oswald`, `@fontsource-variable/nunito`, OFL; not Bebas Neue, which has no lowercase) for the `display` and `rounded` lettering: Android has neither, so the owner's print fell back to plain text. The live logo is the owner's uploaded JPG with a white background; removing the upload would bring back the transparent built-in one.
+- **The website's printed page** (`TicketCard`, print-only parts): a header (logo, name, "Movie ticket", address and contact), the ticket at its size in a dashed frame, "Good to know" (pay by and how, only while unpaid; the QR code; who to ask), and the ticket's address at the foot. The screen's pay box, the save hint and the buttons are not printed. The price shows '' when a time to pay is set and the total is unknown (callers pass '' for no price).
+- **Tests:** domain `ticket-design.spec.ts` (labels, `darkPaper`, `ticketWhen`, the 24-hour pay-by), site-ui `ticket.spec.ts` (12), e2e "prints the ticket as a page of its own" (site), and the chair tickets' labels (team).
+
+**Branch `feat/gabes-ui-pass`** (PR #129, merged 2026-12-22, squash `2dae85ba`): the owner asked for a page-by-page test that the UI isn't breaking, big sections that fold, clear buttons, and one design system. No migration.
+
+- **The check:** `apps/products/gabes/e2e/src/pages.spec.ts` opens every page of both apps (team app 48 visits in fr and ar, website 28 in fr, ar, en, including a made-up address) on a phone, a tablet (new Playwright project `tablet`, 768 × 1024, touch) and a desktop: 366 runs. Each page must have nothing past the screen's edge (`wide`), no text cut by its box (`cut`) or spilling out of a button, link, tab, chip or heading (`spills`), no tap target under 32 px on a touch screen (`small`; 24 px inside `[data-dense]`, a cinema's seats; skipped for inline links in a sentence and for `[data-equivalent]` shortcuts), no button the browser drew (`unstyled`), and axe WCAG 2.2 AA. It also reports, without failing, an h2 section outside a fold that stays over 1.5 screens (`long`). `GABES_PAGES_OUT=<folder>` writes a full-page screenshot and the findings per page. Visits can make an item first (`make: 'tap' | 'form'`) and follow links (`pick`). The e2e config blocks service workers: on localhost Angular's holds every request until the whole app is cached, and each test is a new browser, so a tap's lazy page could time out (CI's one retry hid it).
+- **Design system (`@ah/ui`):** `.ah-back-link` (← or → in Arabic, 44 px) and `.ah-text-link` (32 px, 44 px on touch), story "Actions/Links"; every back link of the team app uses it. Segments are 44 × 44 on touch; `summary` is 44 px on touch and has a pointer; the badge wraps to a rounded box instead of cutting its text; the reorder list's rows can't widen the page.
+- **Folded:** the station badges' stations and pictures, the Website page's Dates and page builder, the walls' hold library and videos (folded by default; `/site/walls#library` opens it). The public website's marketing sections (activities, groups, an offer's activities) stay open on purpose: visitors scroll a public page, and folding what the park sells hides it.
+- **Fixed on the way:** sign editor had no h1 and its reorder rows widened the phone; Website season dates scrolled a tablet sideways (container query now); the website's footer and language links, the check and arrow links are 44 px on touch; axe label-content-name-mismatch on the plan's north button, video posters and the ticket designer's block buttons; decorative material pictures no longer claim to be images; ticket labels in the accent colour failed contrast (they stay in the ink); seat numbers pick dark or white ink on the zone's colour; grey text on the seats page; the seats page's date kept its time on the same line.
+
+**Branch `feat/gabes-tickets-per-film`** (PR #127, 2026-12-22, ADR-0046 and ADR-0047; auto-merge on at the owner's word, after #126): the owner asked for a ticket per film, prints at the ticket's size, a ticket that fits its content, the park's logo, folding sections, a calmer Website page, and problems that lead to their field. No migration.
+
+- **A ticket per film:** content `tickets.films` (`{ film, design }`, ≤ 40, keyed by `filmKey(title)`); `designFor`, `filmTicket`, `withFilmDesign` in `domain/site/ticket-design.ts`. The designer's "Ticket for" lists the default and the nights' films (the Tickets tab now loads the nights); "Give this film its own ticket", "Use the film's poster", "Back to the default ticket". Each night on the Cinema tab says which ticket it prints and opens it ("Design its ticket"). The site's `TicketCard` and the chair sheet use `designFor`.
+- **Size:** `gs-ticket` no longer has a fixed `aspect-ratio`: the paper's shape is its least height (`--h-per-w`), and content makes it taller. That fixed the visitor's ticket on phones, which cut the date, the second seat and the code (live bug, screenshot 2026-12-22). The code never wraps and shrinks in the stub. `printedSize()` measures it; `printTicketPages(size)` (site-ui `ticket-print.ts`) prints one ticket a page at that size. The designer says "Prints at W × H mm" and warns when it grew past its paper; the chair sheet prints on ticket-size pages or "A4 sheets, to cut" (`gabes-chair-print-on`).
+- **Logo:** the owner's logo, made transparent (house kept white), is `site-ui/src/brand/gabes-adventure-logo.png`, copied to `/brand/` by both apps (ngsw caches it). The site's header and footer, both apps' favicons and PWA icons, the team app's `ga-mark`, and the ticket's logo block (now visible by default; `BUILT_IN_LOGO`, `siteLogo(content)`). `park-mark.ts` is gone.
+- **Calmer Website page:** "Write in" (`WebsiteI18n.editLang`, `gabes-site-edit-lang`; default the app's language): one box per text, the other languages as chips (✓ written, ! missing) that open in place. Texts grouped by page part in folds with "n to finish"; questions and reasons fold to one line; search engines folds away. The designer's sections fold with summaries; one block's settings open at a time.
+- **Show me the fix (ADR-0047, `@ah/ui` `lib/fix/`):** `FixLocator` (provided by the page), `[ahFixAt]`, `ah-fix-list`, global `styles/_fix.scss`; `ah-fold-section` and `ah-accordion-item` open on `ah-reveal`. The Website page tags its 79 `setAt` fields and list items; `website-fixes.ts` words each problem (where · what); the resolver opens the tab and the film's ticket; "What to fix (N)" sits next to Publish. `ga-loc-field` opens the language a problem is in and marks empty required boxes `aria-invalid`.
+- **Tests:** domain per-film and logo (75 in `site/`), site-ui `ticket.spec.ts` (5), ui `fix.spec.ts` (8), feature `website-fixes.spec.ts` (4) and `website-screen.spec.ts` (30: one-language boxes, chips, a film's own ticket, its chair tickets, Show me). e2e: designer folds; "what stops a publish is shown in its box, glowing"; the visitor's ticket has nothing cut off and its code on one line.
+
+**Branch `fix/gabes-picture-previews`** (PR #126, merged 2026-12-22, squash `2f9d2670`): the owner said pictures didn't show after upload. The upload worked; the team app's CSP blocked the picture. Its `img-src` had no `https://jhnvdtigogfztcxkbldj.supabase.co` (the `site-media` bucket), though its `media-src` and `connect-src` had it and the website's `img-src` did. The ops deploy now passes `--img` for it, as the site's does. e2e `hosting.spec.ts` reads both apps' deploy commands: every Supabase project in `--connect` must be in `--img`. (The e2e demo builds keep photos as `blob:` addresses and are served with `--headers-only`, so no browser test could see this.)
+
+**Branch `feat/gabes-gate-scan`** (PR #125, ADR-0045, feature 28): merged (squash `49f2e8a7`) and live 2026-12-22, after #124 merged (squash `62de5149`): movie tickets scanned at the gate, offline first. Not yet tried on a real iPhone. **Hosted database ready:** `20261225120000_ticket_scan_permission.sql` and `20261225120100_ticket_scan.sql` were pushed on 2026-12-22 at the owner's OK (from this worktree, linked by copying `apps/products/gabes/supabase/.temp` from the gabes-season-decor worktree). The live app ignores the new permission until this deploys.
+
+- **Permission `tickets.scan`** (owner, supervisor, operator). Conflicts need `bookings.manage`.
+- **Database:** `gate_night(screening)` gives the night's tickets without phones (and frees lapsed ones first). `record_ticket_scan(...)` is idempotent by scan id; it locks the night then the booking; the first scan received uses the ticket (`used`, `used_at`, `paid_at`) and answers `admitted`; later ones are `duplicate`, and cancelled, expired or lapsed ones are `refused`, kept in `ticket_scan`. `scan_conflicts()` / `resolve_scan_conflict(scan, note)`. `screening.ticket_entries` (people let in with a ticket; only a scan changes it) now counts in the door's capacity rule (`private.door_count_allowed` replaced) and on Soirées cinéma (`headcount(id, counts, from)`).
+- **Phone:** Dexie v6 (`gateNights`, `scanOutbox`). `ScanOutbox` keeps sent rows so the phone knows what it let in; `CheckSync.saveScan` / `scansOf` / `waitingScans` (queue kind `scan`). `GateStore` lists today's and the next 7 days' nights and downloads each list; lists go 36 h after their night. Domain `gate.ts`: `ticketCodeFrom`, `gateVerdict`, `gateCounts`.
+- **Pages:** `/gate` (account menu, `GateScreen`: nights to get ready, "À vérifier" for `bookings.manage`) and `/gate/:screeningId` (`GateNightScreen`: camera with `ga-ticket-scanner`, which keeps reading: `BarcodeDetector` on Chrome for Android, jsQR (`jsqr@1.4.0`, lazy, CommonJS allowed in the ops app) on iPhones and desktops; typed code; a paid ticket comes straight in, an unpaid one shows what to collect first; the list is refetched every minute and after each send). Copy in `build/gate/i18n/gate-copy.{en,fr,ar}.ts`; tour step `build-gate` (77 steps).
+- **Demo:** three tickets on `demo-screening-1`: DEMG7TQ2 (paid, 2 people), DEMG4WP8 (unpaid, 12 DT), DEMG9KX3 (cancelled).
+- **Tests:** PGlite `public-site.spec.ts` gate (4) + door capacity with ticket entries (1); domain `gate.spec.ts` (11); data-access demo gate + `ScanOutbox`; feature `build/gate/gate.spec.ts` (5) and `ticket-scanner.spec.ts` (jsQR reads a uqr-made ticket QR, light or dark); e2e "movie tickets at the gate", "scanned with the camera" (a canvas stream as the camera, no `BarcodeDetector`, so jsQR reads it) + `/gate` pages fit the screen.
+- **Hosted database:** #124's `20261224120000` and the two gate migrations are all pushed (2026-12-22). `gate_night` refuses an anonymous call (42501).
+
+**Branch `feat/gabes-ticket-hold-and-design`** (ADR-0044): a time to pay for website movie bookings, and the owner's ticket design. **Migration `20261224120000_ticket_payment.sql` must be pushed to hosted before the merge deploys** (the team app selects `pay_by`, `paid_at`, `lang`, `pay_within_hours`). The owner chose "pay at the park or by transfer, staff marks paid" and "one design for printed and online tickets".
+
+- **Time to pay:** `screening.pay_within_hours` (Website → Cinéma, per night). `pay_by = least(now()+h, starts_at)`. A lapsed booking (`private.lapsed`) is treated as gone by `booked_people`, `taken_seats` and `get_ticket` (status `expired`). Its chairs are released lazily by `private.release_unpaid` inside `book_seats` and `print_chair_tickets`; there is no cron job (free plan). `set_booking_paid` (bookings.manage) refuses expired or lapsed bookings. Printed tickets are paid at print, and a used ticket is paid at the gate (trigger). The team's list has Mark paid, Not paid and a WhatsApp reminder (`replyPay`, in the visitor's `lang`).
+- **Ticket design:** `domain/site/ticket-design.ts`, content key `tickets` ({ payNote, design }), checked by `ticketProblems`: ink contrast ≥ 4.5, used accent ≥ 3, QR or code shown. Receipt rolls print black and white in one column. A shared `gs-ticket` in `site-ui` draws it for the website ticket (`TicketCard`), the chair-ticket sheet and the designer preview. The designer is `ticket-designer.*`, the Website tab "Tickets"; it keeps a `linkedSignal` of the settings so quick edits stack. Storybook: "Gabes Adventure/Movie ticket".
+- **Tests:** PGlite `public-site.spec.ts` "a time to pay" (6), domain `ticket-design.spec.ts`, data-access `holdsSeats` and mark-paid, feature designer and mark-paid specs, and e2e: the site's booking shows the 6 h note and "À payer avant"; the team designs the night preset, gets the contrast warning, and the chair sheet prints with the design; the team marks a booking paid.
+- **Course station badges (same branch, 2026-12-22, ADR-0035 addendum):** the owner sent the park's round station badges and asked to generate identical ones. `domain/signs/station-badge.ts` + `station-scenes.ts` draw a badge (number, people at once with the next number crossed out, the carabiner disc, the crossing's picture) in a 1000-unit box. `/site/signs/sets/:setId` (`StationBadges`; the park starts with the set `course`, a tour step in the signs chapter points at it) edits the set, takes the owner's pictures per crossing (IndexedDB only), and exports PNG, SVG, a real-size PDF and print. It is stored in a new Dexie v2 table, `badgeSets`. Tests: domain `station-badge.spec.ts` (jsdom: parses every scene), feature `signs.spec.ts` "the course station badges", e2e "the course station badges".
+- **Chair-ticket sheet on phones:** the `.chairs`/`.pick` grids had `auto` columns, so a row of chairs widened the whole page. The phone zoomed out and taps landed on chairs instead of the print button. They are now `minmax(0, 1fr)`, the sticky print bar sits above the bottom bar, and the e2e test checks the page doesn't scroll sideways.
+- **Found by the Storybook baselines (2026-12-22):**
+  - `gs-ticket`'s bites, corners and borders were in `cqi` on the `.ticket` itself. A container can't measure itself, so they followed the page's width, and the bites cut into the chair number. The host is now the size box (`container-type`, `--w-mm`), and the bites sit at the ends of the tear line when the ticket has a stub.
+  - In Arabic, a code or chair was a `dir="ltr"` span, which aligned it to the left; it is now a `<bdi>` inside the value.
+  - Storybook resolves `@ah/...` paths only for files a tsconfig includes, so site-ui's `tsconfig.lib.json` no longer excludes `*.stories.ts` (as system-design/ui).
+- **Axe in e2e:** `expectAccessible` runs finite animations to their end first; the home hero's 0.9 s fade-in made its "Réserver" button fail colour contrast now and then.
+- **Also on 2026-12-22:** #122 and #123 merged. The main deploy of #122 failed only on the portfolio worker (Cloudflare API code 10013 on its assets upload, on Cloudflare's side). A `workflow_dispatch` with `deploy_all=true` redeployed every app (run 50977553991).
+
+**Branch `fix/gabes-site-phone-menu`** (PR #123, merged 2026-12-22): the website's phone menu showed only « Accueil », then the page.
+
+- **Cause:** the header's `backdrop-filter` makes it the containing block of the menu's `position: fixed`, so `inset: var(--header-h) 0 0` measured from the header and the menu was ~132 px tall. The frosted glass now sits on `.header::before` (z-index -1), so the menu fills the screen under the header again.
+- **Tests:** `site.spec.ts` "the phone menu": the open menu reaches the bottom of the screen, is opaque, its last link scrolls into view, in fr/ar/en; a link opens its page and closes the menu. Proven to fail before the fix (menu bottom at 132 px of 838). The language-picker test now taps the header's switch (`header .langs a[hreflang="en"]`): the footer's sits behind the open menu.
+
+**CI cause found on #122 (commit `93263aff`):** an earlier site build in the same CI job (not offline) fills `published.json` from the live database, and `GABES_SITE_OFFLINE=1` keeps what the file holds, so the demo site was built with the live films and no open day. `start-demo.mjs` now writes the committed snapshot (`git show HEAD:`) before each build, retries if it was rewritten during the build, and puts the file back afterwards. Reproduced locally with live content in the file: 45 of 46 passed, and the one left was the language-picker test above.
+
+**Branch `fix/gabes-cinema-and-e2e`** (PR #122, merged 2026-12-22): films reach the website, and an end-to-end suite for visitors and staff. No migration.
+
+- **The bug the owner hit ("several films, 0 on the site"):** a film made on Soirées cinéma starts off the site (`screening.published` defaults false). The Website page's Cinéma switch only changed the page; it took that night's "Enregistrer cette soirée" to save, Publier ignored it, and leaving the page lost it. Now:
+  - the switch saves at once (`setNightOnSite`), with "« … » est maintenant sur le site" and a count "n soirée(s) à venir sur le site, sur m";
+  - Publier also saves any night edit still waiting (poster, story, trailer);
+  - the Cinéma tab reloads its nights each time it opens;
+  - Soirées cinéma has a "Mettre sur le site" switch when planning or editing (on for a new film; an old one keeps its state), and each coming film shows "Sur le site" / "Pas sur le site" with a link to its poster and trailer.
+- **Demo:** `DemoSiteAdmin(now, parkNights)` lists the demo park's own films, as the real database does (one `screening` table seen from both pages). `SITE_ADMIN` passes them in.
+- **Site fixes found by the e2e tests:**
+  - after a refused send, the booking form now scrolls to the first thing to fix (it ran before Angular drew the errors, so nothing moved on the first try); `afterNextRender` also for the scroll to the top after sending;
+  - the home page's map link is named with the text it shows (WCAG 2.5.3);
+  - grey text (`rgb(36 21 44 / 55–65%)`) on the check, ticket and info pages, the hours table and cards failed contrast; now `color-mix(in oklab, var(--ink) 80%, transparent)`.
+- **Demo site preset:** the demo site reads `localStorage['gabes-site.demo-published']` (a `public_site()` answer) so a test or the tour can show an open day or offers; the demo nights stay.
+- **E2E:** new project `apps/products/gabes/e2e` (`product-gabes-e2e`, see its README). It builds both demo apps, serves them under their real headers (site: 404 page and YouTube as deployed), and runs 21 scenarios on a Pixel 7 and a desktop (42 runs). Run: `pnpm nx e2e product-gabes-e2e`. CI runs it through `nx affected -t e2e`.
+- **Phone check:** every site page in fr, ar and en at 320, 375 and 768 px: no sideways scroll.
+
+**Branch `feat/gabes-site-forms`** (PR open): the website's form controls are one library, in the Storybook.
+
+- New lib `libs/products/gabes/site-ui` (`@ah/products/gabes/site-ui`, prefix `gs`): `gs-step-card`, `gs-number-stepper`, `gs-choice-group`, `gs-toggle-chips`. They read the site's `--accent`, `--ink`, `--gs-radius`… and fall back to the tokens.
+- The booking form (`book-page`) uses all four; the open-day sign-up uses the stepper. Their copied styles are gone.
+- Fixes: four time-of-day choices make two even rows on a phone (not three and a lone "Peu importe"); − and + stop at the limits and are read as "One person fewer / One more person" (`ui-copy` `common.onePersonFewer/More`); an emptied people box stays empty.
+- Storybook: "Gabes Adventure/Site forms" (6 stories; the lib is in `.storybook/main.ts`, the Storybook's tsconfig and implicit deps). Baselines made with `node tools/scripts/visual-baselines.mjs`.
+
+**Branch `fix/gabes-mobile-headers`** (PR open): phone headers.
+
+- Site: under 30rem the header shows the park's mark alone (name for screen readers), so the menu button no longer sits off a 375 px screen.
+- Team app: the bottom bar's columns are `minmax(0, 1fr)`; under 24rem the top bar drops its spacer and tightens, so the language list fits at 320 px. The Website page's two head buttons share one row; the season date rows stack on a phone.
+- Checked: no sideways scroll at 320–768 px in fr, ar and en, on 10 team-app pages and 5 site pages.
+
+**Branch `feat/gabes-website-guide`** (PR open): a site guide and tour steps for the Website page.
+
+- `website/website-guide.ts` (+ `i18n/website-guide.{en,fr,ar}.ts`): the Guide tab, 11 parts in the order of a first setup; each opens its tab and has "Show me" (`WizardService.startAt(stepId)`).
+- The Website page opens a tab from `?tab=<id>` (the guide's links, the tour's steps).
+- Tour: the `website` chapter gained 13 steps inside the page (`website-publish` … `website-cinema`, targets `website-savebar`, `website-view`, `website-guide-button`, `website-tabs`, `website-panel`, `website-builder`) and `requests-tabs`. The whole tour is 75 steps now (`tour-screen.spec.ts`). No demo videos for the new steps yet.
+
+**PR #117** (`feat/gabes-offers-open-day`, merged): part 4 of 4, [ADR-0043](../adr/0043-gabes-open-day-countdowns-bundles.md): an open day with sign-up, countdowns, and bundles (offer price, saving, last day).
+
+- Domain `promos.ts` (+ `promos.spec.ts`); `SiteContent.openDay` / `countdowns`; `SiteOffer extends OfferDeal`; sections `openday` (under hero) and `soon`; `shownOffers(c, now)` hides ended offers.
+- Migration `20261223120000_open_day.sql` (table `open_day_signup`, `sign_up_open_day`, `request_status` and `public_site` replaced, `openDayTaken`). Pushed to hosted 2026-12-21 (owner's OK); live `public_site` returns `openDayTaken`.
+- Team app: Requests "Open day" tab (came/cancel/restore, WhatsApp); Website tab "Open day and coming soon"; offer price fields.
+- Site: `/fr|ar/portes-ouvertes`, `/en/open-day` (`open-day-page`), `gs-countdown` (ticks in the browser only), the banner line with the countdown, home sections, deal on `gs-site-card` and the offer page (ended note), check page label.
+- Preview with a sample open day: copy a partial `published.json` with `openDay` / `countdowns` / offers by slug, build `-c demo` offline, then `git checkout` the file. Never commit it.
+
+**Branch `fix/gabes-cancel-button-check-camping`** (on main after #115): fixes the owner asked for from a screenshot on 2026-12-21. No migration.
+
+- **Cancel button:** `button.danger[ahButton]` in `build/build.scss` was filled red, and Requests and tickets' own `.danger { color }` made it red on red (blank). It is now outlined: red text and border, a light red on hover, on every screen that uses it.
+- **Seats as people read them:** `seatsLabel(ids, plan, lang)` in `trailers-tickets.ts`: "A4, A5, A6" in order, zone names only when a booking spans zones; used on the cinema tickets list (was "chairs:A6"). "1 personne" / "1 person" / Arabic dual and plural.
+- **Check my booking from anywhere:** the site header has a ticket button to the check page ("Ma réservation" on wide screens, icon on phones), the phone menu a "Suivre ma réservation" link, and the home page's booking band a line "Déjà réservé ? …".
+- **Offers name their activities:** `SiteOffer.activities` (slugs, max 12, `MAX_OFFER_ACTIVITIES`); empty keeps the old page. `offerActivities(c, o)` gives the shown ones in order. The offer page shows them under "Les activités de cette offre", and its quote button passes `?k=…&a=slug,slug`, which the form now reads as a list. Team app: chips under each offer (`toggleOfferActivity`). Defaults: team building = ropes, zipline, paintball, cinema, camping; schools = ropes, climbing, archery, camping. Saved content without the field takes the default list for that slug.
+- **Camping:** new `SiteActivityKind` `'camping'`, a tent drawing in `activity-art.ts`, and a default activity `camping` (three languages). The live content has its own list, so the owner adds it on Website → Activities (kind Camping) before it shows on the live site.
+- Test speed: `guides-hub.spec.ts`'s `until()` with no condition now stops when the page holds still 3 rounds (it ran all 60 every time; the runner tests went past 5 s on slow machines). Those tests now take about 0.5 s each.
+- Checked: domain 481, feature 208; lint, stylelint, format; both builds. Browser: Cancel button outlined in light Sand; seats "B4, B5"; team building's activities and the form's pre-picks against the live content; header in fr (wide) and ar (375 px, no overflow); the offer chips toggle.
+
+**PR #114** (`feat/gabes-chair-tickets-trailers`, on main after #113): part 2 of 4. Next: part 3, the design engine (new ADR), then part 4, offers, open day and countdowns.
+
+**Branch `feat/gabes-site-design-engine`** (on main after #114): part 3 of 4, the design engine ([ADR-0042](../adr/0042-gabes-site-design-engine.md)). Next: part 4, offers and bundles, the open day with sign-up and a limit, countdowns.
+
+- **Domain:** `site/site-design.ts`: section looks (tone, width, room, alignment), the owner's sections (`custom-…` ids; layouts text, photo-start, photo-end, banner, cards, quote; a button), six templates, the site-wide font and corners, readers and checks (`bad-link`). `SectionSetting` gained optional `style` and `custom`; `SiteLayout.design`; `pageSections(c)` for the home page. Old content reads unchanged.
+- **Team app:** `build/website/page-builder.*` (`ga-page-builder`) replaces the Layout tab's up/down list: palette (drag in or tap), `ah-reorder-list` for the order, a sketch in the season's colours, the picked section's editor.
+- **Site:** every home section sits in a `.blk` with data attributes; the styles are global (`styles.scss`); `ui/custom-section.ts` draws the owner's sections; the shell sets `data-font` / `data-corners` on `<html>`.
+- No migration: the content stays one document.
+
+**PR #114** (merged 2026-12-21): part 2 of 4, chair tickets and trailers.
+
+- **Chair tickets:** `build/website/chair-tickets.*` (`ga-chair-tickets`), opened from Requests and tickets, Cinema tickets, per coming night. RPC `print_chair_tickets` holds each chair as a `source = 'printed'` booking with no phone (`cinema_booking.phone` is now nullable for printed ones only). `qrPath` moved to the domain (`trailers-tickets.ts`), shared by the site's `gs-qr-code`.
+- **Trailers:** `screening.trailer_youtube` / `trailer_video_url`, bucket `site-video` (MP4, 50 MB), `site_storage_used()`; `public_site()` returns `trailerYoutube` / `trailerVideoUrl`. Team side `build/website/trailer-field.ts`; site side `ui/trailer-player.ts` (dialog, loads on tap). `prepare-hosting.mjs` gained `--media <origin>`; the site now passes `--youtube --media <supabase>`, the team app `--media <supabase>`.
+- Migration `20261222120000_chair_tickets_trailers.sql`: pushed to the hosted database 2026-12-21 (the owner's OK); `print_chair_tickets` and `site_storage_used` refuse anon.
+- Checked: domain 476, data-access 30, feature 208, supabase 100; lint, stylelint, format, zoneless, both demo builds. In the browser: the site's trailer under its real CSP (no YouTube request before the tap, plays, closing removes it); the team app in Arabic: 47 of 50 free, row C picked, 10 tickets with QR codes, print called once.
+- Note: a site demo build fetches the live content (version 13 now), which wins over the demo's nights; use `GABES_SITE_OFFLINE=1` to see the demo nights.
+
+**Branch `feat/gabes-site-check-and-nights`** (PR open, on main after #112): the first of four parts the owner asked for on 2026-12-21.
+
+- **Movie nights back** in the live team app: `/screenings` in the account menu (`screenings.manage`), with its tile line, its tour step (`build-screenings`) and a "Plan a movie night" link on the Website page's Cinema tab.
+- **Hidden cinema leaves the menus:** `shownSections` (domain) drops the cinema when its section or its activity is hidden; the site's header, phone menu, footer, home page and sitemap use it. The owner had hidden the cinema activity (published version 13) and still saw Cinéma in the header.
+- **Check a booking** on the site: `/fr/suivi`, `/ar/suivi`, `/en/check`; migration `20261221120000_request_status.sql` (`request_status(ref)`, no personal fields). **Not pushed to the hosted database yet**; until it is, the page says the server can't answer.
+- Offer slugs may not be a page word (`RESERVED_SLUGS`, `site-paths.ts`).
+- Checked: domain 472, feature 206, supabase 13, lint, stylelint, format, zoneless, site and ops demo builds; the check page in fr (desktop) and ar (375 px, no overflow), a ticket code opening the ticket, an unknown code; the header with the live content.
+- **Next parts (asked 2026-12-21):** (2) per-chair tickets with QR printed from the team app, holding the chairs, and trailers (YouTube on tap, or MP4 up to 50 MB with the storage used shown); (3) a drag-and-drop design engine for the site's sections, predefined and custom (new ADR); (4) offers and bundles, an open day with sign-up up to a limit, and countdowns.
+
+PRs #110 (season decor), #111 (cinema plan element) and #112 (Lighthouse one app at a time) are merged and live.
+
+**Main after PR #109, merged 2026-12-21** (`cdaab503`): **the public website** ([ADR-0041](../adr/0041-gabes-public-site.md)).
+
+- **The site:** a new app, `apps/products/gabes/site` (`product-gabes-site`, port 4319), prerendered in fr, ar and en. It has:
+  - the home page in the owner's section order and the season's look;
+  - a page per activity and per offer;
+  - the cinema programme and the seat booking adapted from the owner's reel (the cinema from above → a zone → seats → a ticket with a QR code);
+  - a ticket page, a booking-request form and a practical-info page;
+  - hreflang, canonical links, JSON-LD, a sitemap and robots.
+- **Run from the team app:** two new pages in the account menu.
+  - **Public website** (`/website`, `site.manage`): seasons (New Year, Ramadan, Eid, the Mawlid…), layout and photos, texts, activities, offers, questions, contact and SEO, the cinema plan and the nights. Save a draft, then publish; publishing stays off while anything is missing in a language.
+  - **Requests and tickets** (`/requests`, `bookings.manage`): WhatsApp replies in the visitor's language, statuses, the tickets by night.
+- **Database:** migrations `20261220120000_site_permissions.sql` and `20261220120100_public_site.sql`, **pushed to the hosted project on 2026-12-21** at the owner's request (a dry run first listed only these two). Checked with the public key: `public_site()` answers (nothing published yet), `site_content` and `cinema_booking` refuse visitors, the `site-media` bucket exists.
+- **Cinema seating (2026-12-21):** the park's own cinema is 50 chairs, 5 rows of two blocks of 5 with an aisle. A zone's row is now cut into `blocks` with an `aisle` between, both set on the Website page (steppers, a slider, a live preview); seat ids run across the whole row, and an older `perRow` plan reads as one block.
+- **Deploy:** merging deploys the site to workers.dev (the CI's `affected -t deploy`).
+
+**Branch `feat/gabes-cinema-element`** (merged via PR #111): **the open-air cinema as a plan element** (ADR-0037, addendum 2026-12-21). It adds a `cinema` kind with a screen and chairs, drawn to scale on the flat plan and in the 3D park; the chairs are set in the plan's sheet (rows, blocks, aisle, spacing), defaulting to the park's 50. Tests: domain 464 (cinema 6), feature 205. Checked in the ops demo build: placed, three blocks spill out in red, fit grows the ground, and 3D shows the screen and chairs.
+
+**Branch `feat/gabes-season-decor`** (merged via PR #110, `9a169133`, 2026-12-21): **season drawings and particles** (ADR-0041, Seasons).
+
+- A **Christmas** season (Dec 18–26; New Year now Dec 27–Jan 3), with a garland of lights and baubles in the hero.
+- **Drawings:** `domain/src/lib/site/season-motifs.ts`, one line set on a 24 grid (fanous, baklawa, sheep, assida, jasmine, pine, bauble, gift…), three per season: by the greeting, over the home titles, a row above the footer.
+- **Particles:** `site/src/app/ui/season-particles.ts`, one canvas (snow, sparkles, rising stars, confetti, embers, jasmine, dust). Faint; starts 1.2 s after the page shows; paused while hidden; none for reduced motion or on the booking, seat and ticket pages.
+- **Owner settings** on the Website page, Seasons tab, under "Decoration": particles none / a little (default) / more, and drawings on or off, with a preview. Each look card shows its drawing.
+- Checked: domain 461 tests, feature 206; every season looked at in the browser (desktop; Christmas in Arabic on a 375 px phone, no overflow).
 
 **Main after PR #106, live 2026-12-19** (`4f587307`; next work: branch
 from main): **phase 2, the guides hub** (ADR-0040). `/guides`
@@ -370,6 +580,29 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Public website (branch `feat/gabes-public-site`, ADR-0041):** with the owner, in this order:
+
+1. PR #109 is merged (2026-12-21): the Website and Requests pages reach the live team app with the deploy.
+2. Put real content in the Public website page and publish: contact details, WhatsApp, prices linked from the park's activities, photos, the Hijri dates for 2027 once announced.
+3. Decide the retention term for visitors' data, then schedule `private.forget_old_visitors`.
+4. Pick a domain: change `SITE_URL` in `domain/src/lib/site/site-seo.ts`, then submit the sitemap in Google Search Console.
+5. Publishing shows at once for visitors, but search engines need a site build after each publish: consider a scheduled CI build.
+
+- **Verified (2026-12-20):**
+  - Tests: domain 454, data-access 30 (site admin 4: safe photo names, the demo's draft and versions, marking requests and tickets), feature 204 (website and requests 9, plus build-sync, wizard, tour and frame updated for the two pages), supabase 92 on PGlite (public site 10).
+  - Lint: no new warnings. Format: done.
+  - Builds: site demo build (56 pages prerendered) and ops demo build.
+  - Site demo build at 4319: home with no console errors; the full seat flow on desktop (zone, a taken seat refused, details checked, ticket with QR, ticket page); a phone in Arabic, right to left; the booking form's presets from `?k=&a=`.
+  - Ops demo build at 4320, in French and Arabic: the Website page; a fixed season, published as version 1; the activities editor; the cinema plan and the nights. The Requests page: a request confirmed; WhatsApp links in French and in Arabic, each in its visitor's language.
+- **Not verified:**
+  - against the hosted database;
+  - a photo upload to `site-media` (demo only: `blob:` addresses);
+  - the booking form actually sent;
+  - the site on a real phone;
+  - Lighthouse on the site;
+  - the Arabic and French by fluent readers;
+  - the 2027 Hijri dates (estimates).
 
 **Guides hub (live, PR #106, ADR-0040):** checked live (signed in as the owner, Arabic): "echelle" found the ladder guide and the torque wrench guide; the ladder guide's runner opened with five ticks and Start held, no draft note (approved in Arabic). Still to do on a real phone: search a word in each language, open a guide, tick, put the phone to sleep mid-guide and come back to the same step; check the screen stays on while the runner is open. Then **phase 3, tasks**: asked on 2026-12-19, not answered yet; ask the owner again first (it needs a new event kind on the server, `task.saved`, and a migration): who does what, when, where, with which guide (a procedure id), opened from Today and done with the runner.
 

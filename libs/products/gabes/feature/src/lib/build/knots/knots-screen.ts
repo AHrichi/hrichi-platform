@@ -12,38 +12,31 @@ import {
   KNOTS,
   type Knot,
   type KnotGroup,
-  RESCUE_RULES,
 } from '@ah/products/gabes/domain/howto';
 import { AhBadge } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
+import { PageLead } from '../help/page-lead';
+import { inParts, More } from '../shared/in-parts';
+import { RescueRules } from './rescue-rules';
 
 /**
- * The knots a rescuer and the building crew use (ADR-0037): the rescue
- * rules first, then every knot by group, each a draft in a language until
- * the owner approves it there, like the safety guides.
+ * The knots a rescuer and the building crew use (ADR-0037), by group, each
+ * a draft in a language until the owner approves it there, like the safety
+ * guides. The rescue rules open with the rescue knots.
  */
 @Component({
   selector: 'ga-knots-screen',
-  imports: [GearSketchView, AhBadge, RouterLink],
+  imports: [More, PageLead, GearSketchView, AhBadge, RouterLink, RescueRules],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
     @let k = t.knots;
     <h1>{{ k.title }}</h1>
-    <p class="lead">{{ k.lead }}</p>
+    <ga-lead page="knots" />
     <p class="rule">{{ k.note }}</p>
-
-    <section class="panel" data-tone="bad">
-      <h2>{{ k.rules }}</h2>
-      <ul class="facts">
-        @for (r of rules; track $index) {
-          <li>{{ i18n.local(r) }}</li>
-        }
-      </ul>
-    </section>
 
     <div class="chips" role="group" [attr.aria-label]="k.group">
       <button
@@ -65,13 +58,15 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         </button>
       }
     </div>
+    <!-- Open for the rescue knots, one tap away for the others. -->
+    <ga-rescue-rules [open]="group() === 'rescue'" />
     <p class="muted" role="status">
       {{ k.count(shown().length) }} ·
       {{ k.approved(approvedCount(), knots.length) }}
     </p>
 
     <ul class="cards">
-      @for (x of shown(); track x.id) {
+      @for (x of parts.items(); track x.id) {
         <li>
           <a
             class="card knot-card"
@@ -106,6 +101,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         </li>
       }
     </ul>
+    <ga-more [rest]="parts.rest()" (more)="parts.more()" />
   `,
   styleUrls: ['../build.scss', './knots.scss'],
 })
@@ -113,7 +109,6 @@ export class KnotsScreen {
   protected readonly i18n = inject(BuildI18n);
   private readonly store = inject(BuildStore);
 
-  protected readonly rules = RESCUE_RULES;
   protected readonly knots = KNOTS;
   protected readonly groups = KNOT_GROUPS;
   protected readonly group = signal<KnotGroup | null>(null);
@@ -121,6 +116,7 @@ export class KnotsScreen {
     const g = this.group();
     return g ? KNOTS.filter((k) => k.group === g) : KNOTS;
   });
+  protected readonly parts = inParts(this.shown, 8);
   protected readonly approvedCount = computed(
     () => KNOTS.filter((k) => this.approved(k.id)).length,
   );

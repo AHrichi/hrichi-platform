@@ -4,34 +4,54 @@
   <nav class="rail" data-tour="build-rail" [attr.aria-label]="n.label">
     @for (area of areas(); track area.key) {
       <div class="group">
-        <a
-          class="area"
-          [attr.data-tour]="'build-rail-' + area.key"
-          [routerLink]="area.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-        >
-          <ga-icon [name]="area.icon" />
-          <span>{{ i18n.t().areas[area.key].title }}</span>
-        </a>
-        @if (area.pages.length) {
-          <ul>
-            @for (link of area.pages; track link.key) {
-              <li>
-                <a
-                  [attr.data-tour]="'build-rail-' + link.key"
-                  [routerLink]="link.path"
-                  routerLinkActive="active"
-                  ariaCurrentWhenActive="page"
-                >
-                  <ga-icon [name]="link.icon" />
-                  <span>{{ n[link.key] }}</span>
-                </a>
-              </li>
+        <div class="area-line">
+          <a
+            class="area"
+            [attr.data-tour]="'build-rail-' + area.key"
+            [routerLink]="area.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+          >
+            <ga-icon [name]="area.icon" />
+            <span>{{ i18n.t().areas[area.key].title }}</span>
+            @if (area.key === 'visitors' && waiting()) {
+              <span class="tally">
+                <span aria-hidden="true">{{ i18n.n(waiting(), 0) }}</span>
+                <span class="ah-visually-hidden">{{
+                  n.waiting(i18n.n(waiting(), 0))
+                }}</span>
+              </span>
             }
-          </ul>
-        }
+          </a>
+          @if (area.pages.length) {
+            <button
+              type="button"
+              class="unfold"
+              [attr.aria-expanded]="unfolded(area.key)"
+              [attr.aria-label]="n.open(i18n.t().areas[area.key].title)"
+              [attr.aria-controls]="'rail-' + area.key"
+              (click)="toggleArea(area.key)"
+            >
+              <ga-icon name="fold" />
+            </button>
+          }
+        </div>
+        <ul [id]="'rail-' + area.key" [hidden]="!unfolded(area.key)">
+          @for (link of area.pages; track link.key) {
+            <li>
+              <a
+                [attr.data-tour]="'build-rail-' + link.key"
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+              >
+                <ga-icon [name]="link.icon" />
+                <span>{{ n[link.key] }}</span>
+              </a>
+            </li>
+          }
+        </ul>
       </div>
     }
     @if (accountPages().length) {
@@ -54,7 +74,7 @@
     <ng-container *ngTemplateOutlet="account" />
   </nav>
 
-  <div class="page">
+  <div class="page" [class.is-wide]="wide()">
     @if (!store.canManage()) {
       <p class="crew-note no-print">{{ i18n.t().crew.note }}</p>
     }
@@ -84,8 +104,20 @@
       [attr.aria-current]="current() === area.key ? 'true' : null"
       (click)="closeMore()"
     >
-      <ga-icon [name]="area.icon" />
-      <span class="label">{{ i18n.t().areas[area.key].title }}</span>
+      <span class="mark">
+        <ga-icon [name]="area.icon" />
+        @if (area.key === 'visitors' && waiting()) {
+          <span class="tally" aria-hidden="true">{{
+            i18n.n(waiting(), 0)
+          }}</span>
+        }
+      </span>
+      <span class="label">{{ i18n.t().areas[area.key].short }}</span>
+      @if (area.key === 'visitors' && waiting()) {
+        <span class="ah-visually-hidden">{{
+          n.waiting(i18n.n(waiting(), 0))
+        }}</span>
+      }
     </a>
   }
   <button
@@ -128,6 +160,17 @@
         }
       </div>
     }
+    <details class="settings">
+      <summary>{{ n.settings }}</summary>
+      <ah-segmented-control
+        [options]="languages"
+        [value]="i18n.lang()"
+        (valueChange)="i18n.app.setLanguage($event)"
+        [label]="i18n.app.t().app.language"
+      />
+      <ga-theme-picker [laidOpen]="true" />
+    </details>
+    <a class="to-tour" routerLink="/tour" (click)="closeMore()">{{ n.tour }}</a>
     <ng-container *ngTemplateOutlet="account" />
   </div>
 }

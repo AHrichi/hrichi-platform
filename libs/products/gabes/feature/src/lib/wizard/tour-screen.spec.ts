@@ -68,6 +68,7 @@ describe('the tour page', () => {
       'Setting up the park',
       'Running the app',
       'Today',
+      'Visitors',
       'Site',
       'Guides',
       'Tools',
@@ -75,7 +76,7 @@ describe('the tour page', () => {
       'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
-      /58 steps, about 20 min/,
+      /82 steps, about 28 min/,
     );
   });
 
@@ -150,6 +151,7 @@ describe('the tour page', () => {
     expect(names(root)).toEqual([
       'The basics',
       'Today',
+      'Visitors',
       'Site',
       'Guides',
       'Tools',
