@@ -19,7 +19,8 @@ export type AppPermission =
   | 'site.manage'
   | 'bookings.manage'
   | 'tickets.scan'
-  | 'camps.manage';
+  | 'camps.manage'
+  | 'courses.manage';
 
 export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'checks.record',
@@ -40,6 +41,7 @@ export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'bookings.manage',
   'tickets.scan',
   'camps.manage',
+  'courses.manage',
 ];
 
 export interface Role {
@@ -204,6 +206,7 @@ export const PERMISSION_GROUPS: readonly {
       'screenings.manage',
       'tickets.scan',
       'camps.manage',
+      'courses.manage',
     ],
   },
   {

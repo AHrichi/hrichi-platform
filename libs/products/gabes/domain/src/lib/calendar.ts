@@ -17,13 +17,15 @@ import {
 
 /**
  * Everything the park has planned, on one calendar (ADR-0051): movie
- * nights, camps, visitors' bookings, the open day, and the team's own
- * events. Each keeps its own page; this is where they meet.
+ * nights, camps, courses, visitors' bookings, the open day, and the team's
+ * own events. Each keeps its own page; this is where they meet.
  */
-export type CalendarType = 'film' | 'camp' | 'visit' | 'event' | 'openday';
+export type CalendarType =
+  'film' | 'camp' | 'course' | 'visit' | 'event' | 'openday';
 export const CALENDAR_TYPES: readonly CalendarType[] = [
   'film',
   'camp',
+  'course',
   'visit',
   'event',
   'openday',
@@ -57,6 +59,19 @@ export interface PlannedCamp extends Planned {
   readonly group: boolean;
   readonly published: boolean;
   /** Bookings nobody has answered. */
+  readonly toAnswer: number;
+}
+
+/** A date of a course (ADR-0056). */
+export interface PlannedCourse extends Planned {
+  readonly type: 'course';
+  readonly capacity: number;
+  /** One group's own; false: open to everyone. */
+  readonly group: boolean;
+  readonly published: boolean;
+  readonly place: string;
+  readonly instructor: string;
+  /** Requests nobody has answered. */
   readonly toAnswer: number;
 }
 
@@ -101,7 +116,12 @@ export interface PlannedOpenDay extends Planned {
 }
 
 export type CalendarItem =
-  PlannedFilm | PlannedCamp | PlannedVisit | PlannedEvent | PlannedOpenDay;
+  | PlannedFilm
+  | PlannedCamp
+  | PlannedCourse
+  | PlannedVisit
+  | PlannedEvent
+  | PlannedOpenDay;
 
 /** One of a kind: a film and a camp may share an id, a calendar key never. */
 export const keyOf = (i: Pick<CalendarItem, 'type' | 'id'>): string =>
@@ -234,8 +254,13 @@ export function flagsOf(
   if (i.cancelled || i.to < today) return [];
   const out: CalendarFlag[] = [];
   if (i.type === 'visit' && i.status === 'new') out.push('answer');
-  if (i.type === 'camp' && i.toAnswer > 0) out.push('answer');
-  if ((i.type === 'film' || i.type === 'camp') && i.people > i.capacity) {
+  if ((i.type === 'camp' || i.type === 'course') && i.toAnswer > 0) {
+    out.push('answer');
+  }
+  if (
+    (i.type === 'film' || i.type === 'camp' || i.type === 'course') &&
+    i.people > i.capacity
+  ) {
     out.push('over');
   }
   if (i.type === 'film' && !i.licensed) out.push('no-licence');

@@ -10,7 +10,8 @@ export const PATH_WORDS: Readonly<
     | 'info'
     | 'ticket'
     | 'check'
-    | 'openday',
+    | 'openday'
+    | 'courses',
     Readonly<Record<Lang, string>>
   >
 > = {
@@ -22,6 +23,7 @@ export const PATH_WORDS: Readonly<
   ticket: { fr: 'billet', ar: 'billet', en: 'ticket' },
   check: { fr: 'suivi', ar: 'suivi', en: 'check' },
   openday: { fr: 'portes-ouvertes', ar: 'portes-ouvertes', en: 'open-day' },
+  courses: { fr: 'formations', ar: 'formations', en: 'courses' },
 };
 
 /**

@@ -30,15 +30,16 @@ export type SitePage =
   | 'info'
   | 'ticket'
   | 'check'
-  | 'openday';
+  | 'openday'
+  | 'courses';
 
 export { PATH_WORDS } from './site-paths';
 
 /**
- * A page's path, from the site root, with no trailing slash. Seat picking
- * and tickets are one prerendered page each, told which screening or
- * ticket by the query: the site is static, with no server to answer
- * `/cinema/<any id>`.
+ * A page's path, from the site root, with no trailing slash. Seat picking,
+ * tickets and courses are one prerendered page each, told which screening,
+ * ticket or course by the query: the site is static, with no server to
+ * answer `/cinema/<any id>`, and a course the owner adds shows at once.
  */
 export function pathOf(lang: Lang, page: SitePage, id?: string): string {
   const w = (k: keyof typeof PATH_WORDS) => PATH_WORDS[k][lang];
@@ -65,6 +66,8 @@ export function pathOf(lang: Lang, page: SitePage, id?: string): string {
       return `/${lang}/${w('check')}${id ? `?ref=${encodeURIComponent(id)}` : ''}`;
     case 'openday':
       return `/${lang}/${w('openday')}`;
+    case 'courses':
+      return `/${lang}/${w('courses')}${id ? `?c=${encodeURIComponent(id)}` : ''}`;
   }
 }
 

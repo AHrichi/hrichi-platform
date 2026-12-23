@@ -4,7 +4,8 @@
  * shows on a locked screen.
  */
 export type Lang = 'ar' | 'fr' | 'en';
-export type NoticeTopic = 'requests' | 'cinema' | 'open-day' | 'camps';
+export type NoticeTopic =
+  'requests' | 'cinema' | 'open-day' | 'camps' | 'courses';
 
 export interface NoticeText {
   readonly title: string;
@@ -93,18 +94,21 @@ const TITLES: Readonly<Record<Lang, Readonly<Record<NoticeTopic, string>>>> = {
     cinema: 'Nouvelle réservation cinéma',
     'open-day': 'Nouvelle inscription aux portes ouvertes',
     camps: 'Nouvelle réservation camping',
+    courses: 'Nouvelle demande de formation',
   },
   en: {
     requests: 'New booking request',
     cinema: 'New movie booking',
     'open-day': 'New open-day sign-up',
     camps: 'New camping booking',
+    courses: 'New course request',
   },
   ar: {
     requests: 'طلب حجز جديد',
     cinema: 'حجز سينما جديد',
     'open-day': 'تسجيل جديد لليوم المفتوح',
     camps: 'حجز تخييم جديد',
+    courses: 'طلب دورة تدريبية جديد',
   },
 };
 
@@ -143,6 +147,13 @@ function line(...parts: (string | undefined)[]): string {
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** A course's name is in three languages: the device's, or one it has. */
+function named(lang: Lang, v: unknown): string {
+  if (!v || typeof v !== 'object') return '';
+  const t = v as Record<string, unknown>;
+  return str(t[lang]) || str(t['fr']) || str(t['en']) || str(t['ar']);
+}
 
 export function noticeText(
   topic: NoticeTopic,
@@ -186,6 +197,18 @@ export function noticeText(
         title,
         body: line(str(facts['title']), count, dayText(lang, facts['day'])),
         url: str(facts['camp']) ? `/camps/${str(facts['camp'])}` : '/camps',
+      };
+    case 'courses':
+      return {
+        title,
+        body: line(
+          named(lang, facts['title']),
+          count,
+          dayText(lang, facts['day']),
+        ),
+        url: str(facts['session'])
+          ? `/courses/${str(facts['session'])}`
+          : '/courses',
       };
   }
 }

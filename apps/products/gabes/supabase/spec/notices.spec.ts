@@ -409,6 +409,30 @@ describe('the message', () => {
     });
   });
 
+  it('names a course in the device’s language, and opens its date', () => {
+    const facts = {
+      title: { fr: 'Démo', en: '', ar: 'تجربة' },
+      people: 3,
+      day: '2026-12-26',
+      session: 'S-1',
+    };
+    expect(noticeText('courses', facts, 'fr')).toEqual({
+      title: 'Nouvelle demande de formation',
+      body: 'Démo · 3 personnes · sam. 26 décembre',
+      url: '/courses/S-1',
+    });
+    // No English name: the French one.
+    expect(noticeText('courses', facts, 'en').body).toMatch(/^Démo · /);
+    expect(noticeText('courses', facts, 'ar').body).toMatch(/^تجربة · /);
+    // Asked without a date: the list of who waits for one.
+    const { title, people } = facts;
+    expect(noticeText('courses', { title, people }, 'fr')).toEqual({
+      title: 'Nouvelle demande de formation',
+      body: 'Démo · 3 personnes',
+      url: '/courses',
+    });
+  });
+
   it('counts people the Arabic way', () => {
     const body = (people: number) =>
       noticeText('open-day', { people }, 'ar').body;
