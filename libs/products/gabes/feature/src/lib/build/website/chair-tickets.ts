@@ -10,9 +10,10 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import type {
-  SiteBooking,
-  SiteScreening,
+import {
+  holdsSeats,
+  type SiteBooking,
+  type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import {
   absolute,
@@ -127,10 +128,25 @@ export class ChairTickets {
 
   protected readonly taken = computed(() => {
     const out = new Set(this.held());
+    // As the website counts: an expired booking, or one past its time to
+    // pay, frees its chairs (the server frees them before printing).
     for (const b of this.bookings()) {
-      if (b.status !== 'cancelled') for (const s of b.seats) out.add(s);
+      if (holdsSeats(b)) for (const s of b.seats) out.add(s);
     }
     return out;
+  });
+
+  /**
+   * People the night may still let in: its own limit, which can be lower
+   * than the plan's chairs. Printing more is refused.
+   */
+  protected readonly limitLeft = computed(() => {
+    const holding = this.bookings().filter(holdsSeats);
+    const booked = holding.reduce((n, b) => n + b.people, 0);
+    // Printed here and not in the list yet: one person a chair.
+    const listed = new Set(holding.flatMap((b) => b.seats));
+    const printed = [...this.held()].filter((s) => !listed.has(s)).length;
+    return Math.max(0, this.night().capacity - booked - printed);
   });
 
   protected readonly zones = computed(() => {

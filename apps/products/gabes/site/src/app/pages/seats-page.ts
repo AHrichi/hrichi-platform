@@ -33,6 +33,7 @@ import {
   selectionProblem,
   selectionTotal,
   text,
+  nightPlacesLeft,
   zoneFree,
 } from '@ah/products/gabes/domain/site';
 import {
@@ -140,9 +141,22 @@ export class SeatsPage {
     () => this.screening()?.seating ?? this.c().cinema,
   );
 
+  /**
+   * The places this night still has: its free seats, never more than its
+   * own limit. The programme says the same number.
+   */
+  protected readonly left = computed(() =>
+    nightPlacesLeft(
+      this.plan(),
+      this.taken(),
+      this.screening()?.capacityLeft ?? 0,
+    ),
+  );
+
   protected readonly zones = computed<ZoneView[]>(() => {
     const zs = this.plan().zones;
     const taken = this.taken();
+    const left = this.left();
     const gap = 1.2;
     const total =
       zs.reduce((s, z) => s + z.rows, 0) + gap * Math.max(0, zs.length - 1);
@@ -153,7 +167,8 @@ export class SeatsPage {
       const seats = seatsOf(zone);
       return {
         zone,
-        free: zoneFree(zone, taken),
+        // A zone offers no more seats than the night has places left.
+        free: Math.min(zoneFree(zone, taken), Math.floor(left / zone.seatsPer)),
         price:
           zone.priceMillimes === null
             ? null

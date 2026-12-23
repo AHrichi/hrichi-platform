@@ -78,8 +78,12 @@ function writeIn(root: HTMLElement, label: string): void {
 
 let site: DemoSiteAdmin;
 
-async function open(path: 'website' | 'requests' | `website?${string}`) {
+async function open(
+  path: 'website' | 'requests' | `website?${string}` | `requests?${string}`,
+  prepare?: (site: DemoSiteAdmin) => void,
+) {
   site = new DemoSiteAdmin();
+  prepare?.(site);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
@@ -543,6 +547,54 @@ describe('RequestsScreen', () => {
     ).toBe(true);
   });
 
+  it('filters the cinema tickets by state, and finds one by name', async () => {
+    const { harness, root } = await open('requests?view=bookings');
+    await until(harness, () => root.querySelectorAll('.ticket').length > 0);
+    const all = await site.bookings();
+    const cards = () => root.querySelectorAll('ga-night-bookings .ticket');
+    expect(cards()).toHaveLength(all.length);
+    const chip = (word: string) =>
+      [
+        ...root.querySelectorAll<HTMLButtonElement>('ah-filter-chips button'),
+      ].find((b) => b.textContent?.trim().startsWith(word));
+    // Each chip says how many it holds; a tap leaves those tickets out.
+    const paid = all.filter((b) => b.paidAt && b.status === 'booked').length;
+    expect(chip('Paid')?.textContent).toContain(`(${paid})`);
+    chip('Paid')?.click();
+    await until(harness);
+    expect(cards()).toHaveLength(all.length - paid);
+    expect(root.textContent).toContain(
+      `${all.length - paid} of ${all.length} tickets`,
+    );
+    button(root, 'Show all').click();
+    await until(harness);
+    expect(cards()).toHaveLength(all.length);
+
+    const one = all[0]!;
+    const find = root.querySelector<HTMLInputElement>('#ticket-find')!;
+    find.value = one.code.toLowerCase();
+    find.dispatchEvent(new Event('input'));
+    await until(harness);
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]?.textContent).toContain(one.name);
+  });
+
+  it('puts the chair tickets away when another tab is picked', async () => {
+    const { harness, root } = await open('requests?view=bookings');
+    await until(harness, () => root.querySelector('.night-head') !== null);
+    button(root, 'Print chair tickets').click();
+    await until(harness, () => root.querySelector('ga-chair-tickets') !== null);
+    tab(root, 'Requests').click();
+    await until(harness);
+    expect(root.querySelector('ga-chair-tickets')).toBeNull();
+    expect(root.querySelector('ah-segmented-control')).not.toBeNull();
+    tab(root, 'Cinema tickets').click();
+    await until(harness);
+    // Back on the tickets, the list shows, not the chairs left open.
+    expect(root.querySelector('ga-chair-tickets')).toBeNull();
+    expect(root.querySelector('ga-night-bookings')).not.toBeNull();
+  });
+
   it('cancels a cinema ticket', async () => {
     const { harness, root } = await open('requests');
     tab(root, 'Cinema tickets').click();
@@ -610,6 +662,8 @@ describe('chair tickets', () => {
     await until(harness, () => root.querySelector('.seat') !== null);
     // The demo night has B4, B5 and D6 booked: 47 of the 50 chairs free.
     expect(root.textContent).toContain('47 of 50 chairs free');
+    // It lets in 60 people: more than the chairs, so no limit is said.
+    expect(root.querySelector('ga-chair-tickets .limit')).toBeNull();
     const taken = root.querySelectorAll<HTMLButtonElement>('.seat.taken');
     expect(taken).toHaveLength(3);
     expect(taken[0]?.disabled).toBe(true);
@@ -634,6 +688,28 @@ describe('chair tickets', () => {
       true,
     );
     print.mockRestore();
+  });
+});
+
+describe('a night that lets in fewer people than its chairs', () => {
+  afterEach(() => localStorage.clear());
+
+  it('says the limit beside the free chairs', async () => {
+    const { harness, root } = await open('requests?view=bookings', (demo) => {
+      const read = demo.screenings.bind(demo);
+      vi.spyOn(demo, 'screenings').mockImplementation(async () =>
+        (await read()).map((n) => ({ ...n, capacity: 20 })),
+      );
+    });
+    await until(harness, () => root.querySelector('.night-head') !== null);
+    button(root, 'Print chair tickets').click();
+    await until(harness, () => root.querySelector('.seat') !== null);
+    // 20 people, 3 of them booked (B4, B5, D6): 17 more, fewer than the
+    // 47 free chairs.
+    expect(root.textContent).toContain('47 of 50 chairs free');
+    expect(
+      root.querySelector('ga-chair-tickets .limit')?.textContent,
+    ).toContain('lets in 17 more people');
   });
 });
 

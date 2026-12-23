@@ -37,6 +37,7 @@ import {
   seasonGreeting,
   seasonWindowProblem,
   selectionProblem,
+  nightPlacesLeft,
   selectionTotal,
   suggestedWindows,
   visibleSections,
@@ -221,6 +222,15 @@ describe('cinema seats', () => {
     ).toBe('too-many');
     expect(selectionProblem(plan, taken, ['vip:A1'], 1)).toBe('over-capacity');
     expect(selectionProblem(plan, taken, ['deck:A2', 'vip:A1'], 3)).toBeNull();
+  });
+
+  it('says one number of places left: the night’s limit or the free seats', () => {
+    const taken = new Set(['deck:A1', 'vip:A1']);
+    // 47 free deckchairs + 5 free daybeds for two = 57 people.
+    expect(nightPlacesLeft(plan, taken, 100)).toBe(57);
+    // A night that lets in fewer people than the plan seats: its limit wins.
+    expect(nightPlacesLeft(plan, taken, 39)).toBe(39);
+    expect(nightPlacesLeft(plan, taken, -3)).toBe(0);
   });
 
   it('has no total while a zone has no price', () => {

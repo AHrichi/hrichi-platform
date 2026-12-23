@@ -291,8 +291,28 @@ h1 {
 
 .when {
   font-size: 0.9rem;
-  opacity: 0.8;
   text-transform: capitalize;
+}
+
+// How near the night is; the rest of the line stays quieter.
+.when strong,
+.when bdi {
+  opacity: 0.8;
+}
+
+.soon {
+  margin-inline-end: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: none;
+
+  &[data-soon='tonight'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
 }
 
 .title {

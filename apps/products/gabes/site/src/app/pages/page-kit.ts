@@ -86,6 +86,29 @@ export function screeningWhen(
   };
 }
 
+/** The day a night is on, in Gabès: `YYYY-MM-DD`. */
+export function filmDay(startsAt: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Tunis',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(startsAt));
+}
+
+export type FilmSoon = 'tonight' | 'tomorrow' | 'week' | 'later';
+
+/** How near a night is, from the park's today (both `YYYY-MM-DD`). */
+export function filmSoon(day: string, today: string): FilmSoon {
+  const days = Math.round(
+    (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
+      86_400_000,
+  );
+  if (days <= 0) return 'tonight';
+  if (days === 1) return 'tomorrow';
+  return days < 7 ? 'week' : 'later';
+}
+
 /** The directions link: the owner's, else the map pin, else a search. */
 export function directionsOf(c: SiteContent): string {
   const k = c.contact;

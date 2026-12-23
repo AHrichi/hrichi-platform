@@ -76,6 +76,8 @@ export const BUILD_FR: BuildCopy = {
     notifications: 'Notifications',
     menu: 'Menu',
     open: (area: string) => `Afficher les pages de ${area}`,
+    fold: 'Réduire le menu',
+    unfold: 'Agrandir le menu',
     waiting: (count: string) =>
       count === '1' ? '1 vous attend' : `${count} vous attendent`,
     settings: 'Langue et apparence',

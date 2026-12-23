@@ -50,6 +50,8 @@ import {
   longDay,
   offerArt,
   screeningWhen,
+  filmDay,
+  filmSoon,
 } from './page-kit';
 
 /**
@@ -142,7 +144,11 @@ export class HomePage {
     this.store
       .site()
       .screenings.slice(0, 3)
-      .map((s) => ({ s, when: screeningWhen(s.startsAt, this.lang()) })),
+      .map((s) => ({
+        s,
+        when: screeningWhen(s.startsAt, this.lang()),
+        soon: filmSoon(filmDay(s.startsAt), this.store.today()),
+      })),
   );
 
   protected readonly directions = computed(() => directionsOf(this.c()));

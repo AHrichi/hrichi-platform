@@ -117,7 +117,10 @@
                   [queryParams]="link('seats', n.s.id).query"
                 >
                   <span class="when"
-                    ><strong>{{ n.when.day }}</strong> ·
+                    ><span class="soon" [attr.data-soon]="n.soon">{{
+                      ui().cinema.soon[n.soon]
+                    }}</span>
+                    <strong>{{ n.when.day }}</strong> ·
                     <bdi>{{ n.when.time }}</bdi></span
                   >
                   <span class="title">{{ n.s.title }}</span>

@@ -5,6 +5,8 @@ import {
   effect,
   inject,
   input,
+  signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -13,16 +15,22 @@ import {
   type Lang,
   type Localized,
   pathOf,
+  nightPlacesLeft,
   screeningsJsonLd,
   text,
 } from '@ah/products/gabes/domain/site';
+import { GsChoiceGroup } from '@ah/products/gabes/site-ui';
+import { SITE_API } from '../data/site-api';
 import { SiteStore } from '../data/site-store';
+import { type CalendarFilm, FilmCalendar } from '../ui/film-calendar';
 import { UI } from '../i18n/ui-copy';
 import { PageMetaService } from '../seo/page-meta';
 import { TrailerPlayer } from '../ui/trailer-player';
 import { PageHead } from '../ui/page-head';
 import {
   describe,
+  filmDay,
+  filmSoon,
   IN_GABES,
   keywordsOf,
   linkOf,
@@ -32,7 +40,7 @@ import {
 /** The open-air cinema: the coming nights and the places to sit. */
 @Component({
   selector: 'gs-cinema-page',
-  imports: [RouterLink, PageHead, TrailerPlayer],
+  imports: [RouterLink, PageHead, TrailerPlayer, GsChoiceGroup, FilmCalendar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cinema-page.scss',
   template: `
@@ -46,72 +54,95 @@ import {
 
     <section class="section programme" aria-labelledby="programme-title">
       <div class="wrap">
-        <h2 id="programme-title">{{ ui().cinema.programme }}</h2>
+        <div class="programme-head">
+          <h2 id="programme-title">{{ ui().cinema.programme }}</h2>
+          @if (nights().length) {
+            <gs-choice-group
+              class="views"
+              name="cinema-view"
+              [label]="ui().cinema.view.label"
+              [options]="views()"
+              [(value)]="view"
+            />
+          }
+        </div>
         @if (!store.live() && !nights().length) {
           <p class="muted">{{ ui().common.loading }}</p>
         }
-        <ol class="nights">
-          @for (n of nights(); track n.s.id) {
-            <li class="night">
-              <div class="poster" [class.blank]="!n.s.posterUrl">
-                @if (n.s.posterUrl) {
-                  <img
-                    [src]="n.s.posterUrl"
-                    [alt]="n.s.title"
-                    loading="lazy"
-                    width="400"
-                    height="600"
-                  />
-                } @else {
-                  <span aria-hidden="true">{{ n.s.title.charAt(0) }}</span>
-                }
-              </div>
-              <div class="info">
-                <p class="when">
-                  <time [attr.datetime]="n.s.startsAt"
-                    >{{ n.when.day }} · <bdi>{{ n.when.time }}</bdi></time
-                  >
-                </p>
-                <h3>{{ n.s.title }}</h3>
-                @if (t(n.s.synopsis); as syn) {
-                  <p class="syn">{{ syn }}</p>
-                }
-                <div class="act">
-                  @if (n.s.trailer; as tr) {
-                    <gs-trailer-player
-                      [trailer]="tr"
-                      [lang]="lang()"
-                      [label]="ui().cinema.trailer"
-                      [title]="ui().cinema.trailerOf(n.s.title)"
-                      [closeLabel]="ui().cinema.closeTrailer"
+        @if (view() === 'calendar' && nights().length) {
+          <gs-film-calendar
+            [films]="calendar()"
+            [lang]="lang()"
+            [today]="store.today()"
+          />
+        } @else {
+          <ol class="nights">
+            @for (n of nights(); track n.s.id) {
+              <li class="night">
+                <div class="poster" [class.blank]="!n.s.posterUrl">
+                  @if (n.s.posterUrl) {
+                    <img
+                      [src]="n.s.posterUrl"
+                      [alt]="n.s.title"
+                      loading="lazy"
+                      width="400"
+                      height="600"
                     />
-                  }
-                  @if (!n.s.bookable) {
-                    <span class="chip">{{ ui().cinema.notOpen }}</span>
-                  } @else if (n.s.capacityLeft <= 0) {
-                    <span class="chip out">{{ ui().cinema.soldOut }}</span>
                   } @else {
-                    <a
-                      class="btn"
-                      [routerLink]="n.link.path"
-                      [queryParams]="n.link.query"
-                      >{{ ui().cinema.pickSeats }}</a
-                    >
-                    @if (n.s.capacityLeft <= 20) {
-                      <span class="left">{{
-                        ui().cinema.left(n.s.capacityLeft)
-                      }}</span>
-                    }
+                    <span aria-hidden="true">{{ n.s.title.charAt(0) }}</span>
                   }
                 </div>
-              </div>
-            </li>
-          } @empty {
-            @if (store.live()) {
-              <li class="empty card pad">{{ ui().home.noNights }}</li>
+                <div class="info">
+                  <p class="when">
+                    <span class="soon" [attr.data-soon]="n.soon">{{
+                      ui().cinema.soon[n.soon]
+                    }}</span>
+                    <time [attr.datetime]="n.s.startsAt"
+                      >{{ n.when.day }} · <bdi>{{ n.when.time }}</bdi></time
+                    >
+                  </p>
+                  <h3>{{ n.s.title }}</h3>
+                  @if (t(n.s.synopsis); as syn) {
+                    <p class="syn">{{ syn }}</p>
+                  }
+                  <div class="act">
+                    @if (n.s.trailer; as tr) {
+                      <gs-trailer-player
+                        [trailer]="tr"
+                        [lang]="lang()"
+                        [label]="ui().cinema.trailer"
+                        [title]="ui().cinema.trailerOf(n.s.title)"
+                        [closeLabel]="ui().cinema.closeTrailer"
+                      />
+                    }
+                    @if (!n.s.bookable) {
+                      <span class="chip">{{ ui().cinema.notOpen }}</span>
+                    } @else if (n.places === 0) {
+                      <span class="chip out">{{ ui().cinema.soldOut }}</span>
+                    } @else {
+                      <a
+                        class="btn"
+                        [routerLink]="n.link.path"
+                        [queryParams]="n.link.query"
+                        >{{ ui().cinema.pickSeats }}</a
+                      >
+                      <!-- Said once the seats are known: the seat plan's number. -->
+                      @if (n.places !== null) {
+                        <span class="left">{{
+                          ui().cinema.left(n.places)
+                        }}</span>
+                      }
+                    }
+                  </div>
+                </div>
+              </li>
+            } @empty {
+              @if (store.live()) {
+                <li class="empty card pad">{{ ui().home.noNights }}</li>
+              }
             }
-          }
-        </ol>
+          </ol>
+        }
       </div>
     </section>
 
@@ -156,13 +187,71 @@ export class CinemaPage {
   protected readonly t = (l: Localized | null | undefined) =>
     text(l, this.lang());
 
-  protected readonly nights = computed(() =>
-    this.store.site().screenings.map((s) => ({
-      s,
-      when: screeningWhen(s.startsAt, this.lang()),
-      link: linkOf(pathOf(this.lang(), 'seats', s.id)),
-    })),
-  );
+  private readonly api = inject(SITE_API);
+
+  /** The programme as a list (the default) or as a month's calendar. */
+  protected readonly view = signal<'list' | 'calendar'>('list');
+  protected readonly views = computed(() => {
+    const v = this.ui().cinema.view;
+    return [
+      { value: 'list' as const, label: v.list },
+      { value: 'calendar' as const, label: v.calendar },
+    ];
+  });
+
+  /** The seats taken on each bookable night, once the browser asked. */
+  private readonly taken = signal<
+    Readonly<Record<string, ReadonlySet<string>>>
+  >({});
+
+  protected readonly nights = computed(() => {
+    const lang = this.lang();
+    const today = this.store.today();
+    const taken = this.taken();
+    const live = this.store.live();
+    return this.store.site().screenings.map((s) => {
+      const day = filmDay(s.startsAt);
+      const seats = taken[s.id];
+      return {
+        s,
+        day,
+        soon: filmSoon(day, today),
+        when: screeningWhen(s.startsAt, lang),
+        link: linkOf(pathOf(lang, 'seats', s.id)),
+        // Null until the browser knows: the built page's count is old.
+        places:
+          !live || !s.bookable
+            ? null
+            : s.capacityLeft <= 0
+              ? 0
+              : seats
+                ? nightPlacesLeft(
+                    s.seating ?? this.c().cinema,
+                    seats,
+                    s.capacityLeft,
+                  )
+                : null,
+      };
+    });
+  });
+
+  protected readonly calendar = computed<CalendarFilm[]>(() => {
+    const u = this.ui().cinema;
+    return this.nights().map((n) => ({
+      id: n.s.id,
+      title: n.s.title,
+      day: n.day,
+      time: n.when.time,
+      link: n.s.bookable && n.places !== 0 ? n.link : null,
+      state: !n.s.bookable
+        ? u.notOpen
+        : n.places === 0
+          ? u.soldOut
+          : n.places === null
+            ? ''
+            : u.left(n.places),
+    }));
+  });
   protected readonly zones = computed(() =>
     this.c().cinema.zones.map((z) => ({
       ...z,
@@ -178,6 +267,27 @@ export class CinemaPage {
   ]);
 
   constructor() {
+    // Each bookable night's taken seats, so its places left match the plan.
+    effect(() => {
+      if (!this.store.live()) return;
+      const ids = this.store
+        .site()
+        .screenings.filter((s) => s.bookable && s.capacityLeft > 0)
+        .map((s) => s.id);
+      untracked(() => {
+        for (const id of ids) {
+          if (this.taken()[id]) continue;
+          this.api
+            .takenSeats(id)
+            .then((seats) =>
+              this.taken.update((all) => ({ ...all, [id]: new Set(seats) })),
+            )
+            .catch(() => {
+              // Not known: the line stays away rather than say a wrong number.
+            });
+        }
+      });
+    });
     effect(() => {
       const lang = this.lang();
       const c = this.c();
