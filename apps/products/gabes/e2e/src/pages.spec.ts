@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
-import { OPS, SITE, watchErrors } from './support';
+import { OPS, publishOpenDay, SITE, watchErrors } from './support';
 
 /**
  * Every page of both apps, on a phone, a tablet and a desktop, in the
@@ -267,11 +267,119 @@ async function checkFirst(page: Page, info: TestInfo) {
   expect.soft(first.looseSaves, `Save scrolls away ${on}`).toEqual([]);
 }
 
+/**
+ * Boxes side by side that don't line up: one starts lower than the other, or
+ * is taller. A note under one of them, or a label on two lines, does it when
+ * their row isn't an `.ah-field-row`. Self-contained too.
+ */
+function uneven(): string[] {
+  const shown = (el: Element) =>
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !el.closest('[inert], [aria-hidden="true"]');
+  const scope = document.querySelector('dialog[open]') ?? document.body;
+  const boxes = [
+    ...scope.querySelectorAll(
+      'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea, [role="combobox"]',
+    ),
+  ].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return shown(el) && r.width > 40 && r.height > 20;
+  });
+  /** What someone sees as the box: its own line, or the one around it. */
+  const frame = (el: Element): Element => {
+    let at: Element | null = el;
+    for (let n = 0; at && n < 4; n++, at = at.parentElement) {
+      const s = getComputedStyle(at);
+      if (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') {
+        return at;
+      }
+    }
+    return el;
+  };
+  /** Laid out next to each other: the nearest thing around both is a row. */
+  const together = (a: Element, b: Element): boolean => {
+    let up = a.parentElement;
+    for (let n = 0; up && n < 5; n++, up = up.parentElement) {
+      if (up.contains(b)) return /grid|flex/.test(getComputedStyle(up).display);
+    }
+    return false;
+  };
+  const called = (el: Element) =>
+    el.id || el.getAttribute('name') || el.getAttribute('aria-label') || '?';
+  const out: string[] = [];
+  boxes.forEach((a, i) => {
+    for (const b of boxes.slice(i + 1)) {
+      const [one, two] = [frame(a), frame(b)];
+      if (one === two) continue;
+      const p = one.getBoundingClientRect();
+      const q = two.getBoundingClientRect();
+      const beside = p.right <= q.left + 1 || q.right <= p.left + 1;
+      const shared = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+      if (!beside || shared < Math.min(p.height, q.height) * 0.3) continue;
+      if (!together(a, b)) continue;
+      const lower = Math.abs(p.top - q.top);
+      const taller = a.matches('textarea') || b.matches('textarea');
+      const higher = taller ? 0 : Math.abs(p.height - q.height);
+      if (lower > 1.5 || higher > 1.5) {
+        out.push(
+          `${called(a)} / ${called(b)}: ${lower.toFixed(1)} px lower, ${higher.toFixed(1)} px taller`,
+        );
+      }
+    }
+  });
+  // A row's fields share six lines: a seventh would fall on the last one.
+  for (const f of scope.querySelectorAll(
+    '.ah-field-row > .field, .ah-field-row > .ah-field-host > .field',
+  )) {
+    const lines = [...f.children].filter(shown).length;
+    if (lines > 6) out.push(`${lines} lines in a field of a row`);
+  }
+  return out;
+}
+
+/**
+ * Every box on the page lines up with those beside it: as it opens, with all
+ * that folds open, then with each form sent empty and saying what is missing.
+ */
+async function checkFields(page: Page) {
+  const look = async (when: string) =>
+    expect
+      .soft(await page.evaluate(uneven), `boxes ${when} on ${page.url()}`)
+      .toEqual([]);
+  await look('as it opens');
+  await page.evaluate(async () => {
+    // What a fold holds may fold too.
+    for (let i = 0; i < 3; i++) {
+      document
+        .querySelectorAll('details:not([open])')
+        .forEach((d) => d.setAttribute('open', ''));
+      document
+        .querySelectorAll<HTMLElement>('.ah-fold-toggle[aria-expanded="false"]')
+        .forEach((b) => b.click());
+      await new Promise((done) => setTimeout(done, 80));
+    }
+  });
+  await look('with everything open');
+  const sent = await page.evaluate(async () => {
+    const forms = [
+      ...document.querySelectorAll<HTMLFormElement>('main form, dialog form'),
+    ].filter((f) => f.checkVisibility() && f.getAttribute('role') !== 'search');
+    for (const f of forms) {
+      f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+    await new Promise((done) => setTimeout(done, 150));
+    return forms.length;
+  });
+  if (sent) await look('with what is missing said');
+}
+
 /** A page, and how to reach it from the address it starts at. */
 interface Visit {
   readonly path: string;
   /** Make one first (the demo starts with none): its form, or a tap. */
   readonly make?: 'tap' | 'form';
+  /** Tapped once the page is open: what opens a form in it. */
+  readonly tap?: string;
   /** Then follow the first link like each of these, in turn. */
   readonly pick?: readonly RegExp[];
 }
@@ -292,6 +400,10 @@ async function open(page: Page, base: string, visit: Visit) {
     // Made: its page opens.
     if (!visit.pick) await expect(page).not.toHaveURL(before);
     await expect(h1).toBeVisible();
+  }
+  if (visit.tap) {
+    await page.locator(visit.tap).first().click();
+    await expect(page.locator('main form').first()).toBeVisible();
   }
   for (const pick of visit.pick ?? []) {
     // There already (a new one opens by itself), or a link to it shows.
@@ -413,6 +525,7 @@ const TEAM: readonly Visit[] = [
   { path: '/guides/knots' },
   { path: '/guides/knots', pick: [/^\/guides\/knots\/[^/?]+$/] },
   { path: '/guides/library' },
+  { path: '/guides/library', tap: 'main button.ah-button--primary' },
   { path: '/guides/library', pick: [/^\/guides\/library\/[^/?]+$/] },
   { path: '/tools' },
   { path: '/tools/calc' },
@@ -433,12 +546,14 @@ const TEAM: readonly Visit[] = [
   { path: '/requests' },
   { path: '/requests?view=bookings&find=DEMG7TQ2' },
   { path: '/screenings' },
+  { path: '/screenings?new=2027-01-10' },
   { path: '/screenings/demo-screening-1' },
   { path: '/screenings/demo-screening-2?edit=1' },
   { path: '/gate' },
   { path: '/gate/demo-screening-1' },
   { path: '/camps' },
   { path: '/camps?tab=site' },
+  { path: '/camps?new=2027-01-10' },
   { path: '/camps/demo-camp-1' },
   { path: '/camps/demo-camp-2' },
   { path: '/calendar' },
@@ -450,6 +565,7 @@ const TEAM: readonly Visit[] = [
   { path: '/calendar?open=film:demo-screening-1' },
   { path: '/notifications' },
   { path: '/team' },
+  { path: '/team', tap: 'main button.ah-button--primary' },
 ];
 
 /** A file name for a visit: its address, and where it went from there. */
@@ -457,6 +573,7 @@ const slugOf = (v: Visit) =>
   [
     v.path,
     v.make ? 'new' : '',
+    v.tap ? 'open' : '',
     ...(v.pick ?? []).map((r) => r.source.replace(/\W+/g, '')),
   ]
     .filter(Boolean)
@@ -468,6 +585,7 @@ const titleOf = (v: Visit) =>
   [
     v.path,
     v.make && `(${v.make} a new one)`,
+    v.tap && '(its form open)',
     ...(v.pick ?? []).map((r) => `→ ${r.source}`),
   ]
     .filter(Boolean)
@@ -490,8 +608,29 @@ for (const lang of ['fr', 'ar'] as const) {
         await open(page, OPS, visit);
         await checkFirst(page, info);
         await check(page, info, `team-${lang}/${slugOf(visit)}`);
+        await checkFields(page);
       });
     }
+  });
+}
+
+/** The open day's sign-up, which the demo has only once one is published. */
+for (const lang of ['fr', 'ar'] as const) {
+  test(`the open day's sign-up form (${lang})`, async ({ page }, info) => {
+    await publishOpenDay(page);
+    await open(page, SITE, { path: `/${lang}/portes-ouvertes` });
+    await expect(page.locator('main form')).toBeVisible();
+    await check(page, info, `site-${lang}/open-day-form`);
+    await checkFields(page);
+    // What is missing is said in red, not in the grey of a note.
+    const colour = (q: string) =>
+      page
+        .locator(q)
+        .first()
+        .evaluate((e) => getComputedStyle(e).color);
+    expect(await colour('.field .error-text')).not.toBe(
+      await colour('.field small:not(.error-text)'),
+    );
   });
 }
 
@@ -569,6 +708,7 @@ for (const lang of ['fr', 'ar', 'en'] as const) {
         await open(page, SITE, { path: `/${lang}${path}` });
         if (path === '/nulle-part') errors.length = 0;
         await check(page, info, `site-${lang}/${slugOf({ path })}`);
+        await checkFields(page);
       });
     }
   });

@@ -4,6 +4,7 @@ import {
   expectAccessible,
   expectNoSideScroll,
   PHONE,
+  publishOpenDay,
   SITE,
   watchErrors,
 } from './support';
@@ -21,18 +22,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => {
   expect(errors, 'errors in the browser').toEqual([]);
 });
-
-/** Where the demo keeps what the owner "published" (`demo-site-api.ts`). */
-const PRESET = 'gabes-site.demo-published';
-
-/** The site as published with an open day to come, its banner on. */
-const withOpenDay = (day: string) =>
-  JSON.stringify({
-    version: 1,
-    content: {
-      openDay: { enabled: true, day, from: '10:00', to: '18:00', banner: true },
-    },
-  });
 
 /** The site's own menu: a drawer on a phone, a bar on a desktop. */
 async function openMenuIfFolded(page: Page): Promise<void> {
@@ -399,10 +388,7 @@ test.describe('the phone menu', () => {
       isMobile,
     }) => {
       test.skip(!isMobile, 'the desktop shows the bar instead');
-      await page.addInitScript(
-        ({ key, site }) => localStorage.setItem(key, site),
-        { key: PRESET, site: withOpenDay(dayFromNow(3)) },
-      );
+      await publishOpenDay(page);
       await page.goto(`${SITE}/${lang}`);
       await expect(page.locator('.od-line')).toBeVisible();
       const burger = page.locator('button[aria-controls="site-menu"]');

@@ -6,7 +6,8 @@
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: 2.75rem;
-  padding: var(--space-1);
+  // With its line, as high as any other box beside it.
+  padding: calc(var(--space-1) - 1px);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
   background: var(--color-bg-canvas);

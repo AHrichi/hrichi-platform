@@ -1,0 +1,50 @@
+// Fields side by side (`.ah-field-row` on the grid that holds them). Their
+// labels end on one line, their boxes start on the next, and the notes come
+// under those, whatever each field has: a label on two lines or a note under
+// one of them doesn't push its neighbour's box.
+//
+// Each field spans the same six lines of the row. Lines nobody uses take no
+// room, so the space is set by margins, not by the grid's gap.
+//
+// Not in a cascade layer, and the class three times: it must win over a
+// component's own `.row { gap }`, which carries an attribute and comes later.
+.ah-field-row.ah-field-row.ah-field-row {
+  align-items: start;
+
+  @supports (grid-template-rows: subgrid) {
+    row-gap: 0;
+    // The last margin is taken back: what follows sets its own distance.
+    margin-block-end: var(
+      --field-row-end,
+      calc(-1 * var(--field-row-gap, var(--space-3)))
+    );
+
+    // A component that is a field with its own label: the field inside it
+    // is what lines up (`class: 'ah-field-host'` on its host).
+    > .ah-field-host {
+      display: contents;
+    }
+
+    > .field,
+    > .ah-field-host > .field,
+    > ah-number-field {
+      display: grid;
+      grid-row: span 6;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      margin-block-end: var(--field-row-gap, var(--space-3));
+
+      > * + * {
+        margin-block-start: var(--space-1);
+      }
+
+      > :first-child {
+        align-self: end;
+      }
+    }
+
+    > :not(.field, .ah-field-host, ah-number-field) {
+      margin-block-end: var(--field-row-gap, var(--space-3));
+    }
+  }
+}

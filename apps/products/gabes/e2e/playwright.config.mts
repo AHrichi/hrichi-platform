@@ -4,9 +4,14 @@ import { workspaceRoot } from '@nx/devkit';
 
 const isCI = !!process.env['CI'];
 
-/** Where each demo app is served. */
-export const SITE = 'http://localhost:4341';
-export const OPS = 'http://localhost:4342';
+/**
+ * Where each demo app is served; the team app on the next port. Another copy
+ * of the repository testing at the same time needs its own (`GABES_E2E_PORT`):
+ * a server already running is reused, whatever code it serves.
+ */
+const port = Number(process.env['GABES_E2E_PORT'] ?? 4341);
+export const SITE = `http://localhost:${port}`;
+export const OPS = `http://localhost:${port + 1}`;
 
 /**
  * Gabès Adventure end to end: the public website and the team app, each as
@@ -32,14 +37,14 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'node apps/products/gabes/e2e/start-demo.mjs site 4341',
+      command: `node apps/products/gabes/e2e/start-demo.mjs site ${port}`,
       url: `${SITE}/fr/`,
       reuseExistingServer: !isCI,
       cwd: workspaceRoot,
       timeout: 600_000,
     },
     {
-      command: 'node apps/products/gabes/e2e/start-demo.mjs ops 4342',
+      command: `node apps/products/gabes/e2e/start-demo.mjs ops ${port + 1}`,
       url: `${OPS}/`,
       reuseExistingServer: !isCI,
       cwd: workspaceRoot,

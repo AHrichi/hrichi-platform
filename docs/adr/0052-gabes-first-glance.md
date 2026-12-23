@@ -60,6 +60,8 @@ The page-by-page browser tests now hold every page of the team app, on a phone, 
 - seven screens at most;
 - a bar with Save in it never scrolls away.
 
+On every size of screen, and on the website too, boxes side by side start at the same height and are as high as each other (`ah-field-row`): as the page opens, with everything unfolded, and with the errors of a form sent empty.
+
 A new page that breaks one fails the build.
 
 ## Consequences

@@ -15,7 +15,7 @@
           <li>
             @if (editing() === r.id) {
               <form class="inner-form" (submit)="close($event)">
-                <div class="fields">
+                <div class="fields ah-field-row">
                   <div class="field wide">
                     <label [for]="'line-' + r.id">{{ t.what }}</label>
                     <input
@@ -111,7 +111,7 @@
           <li>
             @if (editing() === r.id) {
               <form class="inner-form" (submit)="close($event)">
-                <div class="fields">
+                <div class="fields ah-field-row">
                   <div class="field wide">
                     <label [for]="'line-' + r.id">{{ t.name }}</label>
                     <input
@@ -222,7 +222,7 @@
           <li>
             @if (editing() === r.id) {
               <form class="inner-form" (submit)="close($event)">
-                <div class="fields">
+                <div class="fields ah-field-row">
                   <div class="field">
                     <label [for]="'line-' + r.id">{{ t.who }}</label>
                     <input
@@ -323,7 +323,7 @@
           <li>
             @if (editing() === r.id) {
               <form class="inner-form" (submit)="close($event)">
-                <div class="fields">
+                <div class="fields ah-field-row">
                   <div class="field wide">
                     <label [for]="'line-' + r.id">{{ t.text }}</label>
                     <input

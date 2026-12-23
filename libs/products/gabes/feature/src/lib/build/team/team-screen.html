@@ -146,7 +146,7 @@
 >
   <form class="panel add" (submit)="create($event)" novalidate>
     <p class="muted">{{ t.add.lead }}</p>
-    <div class="grid">
+    <div class="grid ah-field-row">
       <div class="field">
         <label for="team-full-name">{{ t.add.fullName }}</label>
         <input
@@ -246,7 +246,7 @@
       @if (!role.locked) {
         <form class="rename" (submit)="rename($event)" novalidate>
           <h4>{{ r.edit }}</h4>
-          <div class="grid">
+          <div class="grid ah-field-row">
             @for (l of langs; track l) {
               <div class="field">
                 <label [attr.for]="'team-rename-' + l">{{ r.nameIn[l] }}</label>
@@ -289,7 +289,7 @@
 
   <form class="panel new-role" (submit)="createRole($event)" novalidate>
     <h3>{{ r.newRole }}</h3>
-    <div class="grid">
+    <div class="grid ah-field-row">
       @for (l of langs; track l) {
         <div class="field">
           <label [attr.for]="'team-new-' + l">{{ r.nameIn[l] }}</label>

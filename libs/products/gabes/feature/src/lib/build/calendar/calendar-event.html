@@ -32,7 +32,7 @@
     </select>
   </div>
 
-  <div class="fields">
+  <div class="fields ah-field-row">
     <div class="field">
       <label for="event-from">{{ e.from }}</label>
       <input
@@ -79,7 +79,7 @@
     (changed)="patch({ allDay: $event })"
   />
   @if (!d.allDay) {
-    <div class="fields">
+    <div class="fields ah-field-row">
       <div class="field">
         <label for="event-at">{{ e.at }}</label>
         <input

@@ -48,7 +48,7 @@
             (change)="saveSite({ address: value($event) })"
           ></textarea>
         </div>
-        <div class="grid">
+        <div class="grid ah-field-row">
           <div class="field">
             <label for="em-hospital">{{ s.emergency.hospital }}</label>
             <input
@@ -124,7 +124,7 @@
     </div>
     @if (permit(); as p) {
       <form class="panel" (submit)="issue($event)" novalidate>
-        <div class="grid">
+        <div class="grid ah-field-row">
           <div class="field">
             <label for="pm-kind">{{ s.permitKind }}</label>
             <select
@@ -275,7 +275,7 @@
     </div>
     @if (talk(); as d) {
       <form class="panel" (submit)="saveTalk($event)" novalidate>
-        <div class="grid">
+        <div class="grid ah-field-row">
           <div class="field">
             <label for="tk-on">{{ t.palms.testOn }}</label>
             <input

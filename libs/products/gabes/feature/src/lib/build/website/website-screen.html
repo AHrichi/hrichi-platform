@@ -571,7 +571,7 @@
             [level]="3"
             [open]="false"
           >
-            <div class="grid">
+            <div class="grid ah-field-row">
               <div class="field">
                 <label [for]="'a-slug-' + i">{{ a.slug }}</label>
                 <input
@@ -669,7 +669,7 @@
               (changed)="setAt('activities.' + i + '.body', $event)"
               [ahFixAt]="'activities.' + i + '.body'"
             />
-            <div class="grid">
+            <div class="grid ah-field-row">
               <div class="field">
                 <label [for]="'a-age-' + i">{{ a.minAge }}</label>
                 <input
@@ -803,7 +803,7 @@
             [level]="3"
             [open]="false"
           >
-            <div class="grid">
+            <div class="grid ah-field-row">
               <div class="field">
                 <label [for]="'o-slug-' + i">{{ a.slug }}</label>
                 <input
@@ -883,7 +883,7 @@
             <fieldset class="deal">
               <legend>{{ t.events.deal }}</legend>
               <p class="muted">{{ t.events.dealHint }}</p>
-              <div class="grid">
+              <div class="grid ah-field-row">
                 <div class="field">
                   <label [for]="'o-price-' + i">{{ t.events.price }}</label>
                   <input
@@ -1019,7 +1019,7 @@
             [ahFixAt]="'openDay.enabled'"
           />
           <p class="hint">{{ ev.enabledHint }}</p>
-          <div class="grid">
+          <div class="grid ah-field-row">
             <div class="field">
               <label for="od-day">{{ ev.day }}</label>
               <input
@@ -1089,7 +1089,7 @@
               />
             </div>
           }
-          <div class="grid">
+          <div class="grid ah-field-row">
             <div class="field">
               <label for="od-limit">{{ ev.limit }}</label>
               <input
@@ -1352,7 +1352,7 @@
       <!-- ============================== contact and search engines -->
       @case ('contact') {
         @let k = t.contact;
-        <div class="grid">
+        <div class="grid ah-field-row">
           <div class="field">
             <label for="c-phone">{{ k.phone }}</label>
             <input
@@ -1586,7 +1586,7 @@
             [level]="3"
             [open]="false"
           >
-            <div class="grid">
+            <div class="grid ah-field-row">
               <div class="field">
                 <label [for]="'z-id-' + i">{{ z.id }}</label>
                 <input
@@ -1661,7 +1661,7 @@
             <!-- The rows as the seats stand: blocks, an aisle between. -->
             <fieldset class="layout">
               <legend>{{ z.layout }}</legend>
-              <div class="layout-grid">
+              <div class="layout-grid ah-field-row">
                 <div class="field">
                   <label [for]="'z-rows-' + i">{{ z.rows }}</label>
                   <ah-stepper

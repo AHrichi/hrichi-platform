@@ -136,7 +136,7 @@ export interface TrailerChange {
     .input {
       inline-size: 100%;
       box-sizing: border-box;
-      min-block-size: var(--space-8);
+      min-block-size: var(--control-height-md);
       padding: var(--space-2) var(--space-3);
       border: 1px solid var(--color-border-control);
       border-radius: var(--radius-sm);

@@ -51,8 +51,9 @@
 
 .exact {
   flex: 1;
+  align-self: stretch;
   min-inline-size: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 0 var(--space-3);
   border: 0;
   background: none;
   color: var(--color-text-default);

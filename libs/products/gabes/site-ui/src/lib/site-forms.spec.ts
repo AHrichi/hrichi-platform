@@ -110,6 +110,18 @@ describe('the site form controls', () => {
     );
   });
 
+  it('shows 0 where none is an answer, as with children', async () => {
+    const fixture = TestBed.createComponent(GsNumberStepper);
+    fixture.componentRef.setInput('label', 'Children');
+    fixture.componentRef.setInput('decreaseLabel', 'One fewer');
+    fixture.componentRef.setInput('increaseLabel', 'One more');
+    fixture.componentRef.setInput('min', 0);
+    fixture.componentRef.setInput('value', 0);
+    await fixture.whenStable();
+    const box = fixture.nativeElement.querySelector('input');
+    expect(box.value).toBe('0');
+  });
+
   it('keeps one time of day, labelled by the group', async () => {
     const { root, host, settle } = await setUp();
     const group = root.querySelector('[role="radiogroup"]') as HTMLElement;

@@ -99,7 +99,7 @@
           novalidate
         >
           <h3>{{ t().form(c.title) }}</h3>
-          <div class="row">
+          <div class="row ah-field-row">
             <gs-number-stepper
               name="adults"
               [label]="t().adults"
@@ -139,7 +139,7 @@
           @if (site().extras.length) {
             <fieldset class="extras">
               <legend>{{ t().extras }}</legend>
-              <div class="row">
+              <div class="row ah-field-row">
                 @for (x of site().extras; track x.id) {
                   <gs-number-stepper
                     [name]="'extra-' + x.id"
@@ -161,7 +161,7 @@
             </fieldset>
           }
 
-          <div class="row">
+          <div class="row ah-field-row">
             <label class="field">
               <span>{{ t().name }}</span>
               <input

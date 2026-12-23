@@ -3,7 +3,7 @@
 @let d = draft();
 <form class="panel" (submit)="save($event)" novalidate>
   <h2>{{ item() ? l.editItem(i18n.local(d.name)) : l.newItem }}</h2>
-  <div class="grid">
+  <div class="grid ah-field-row">
     @for (lang of langs; track lang) {
       <div class="field">
         <label [for]="'it-name-' + lang">{{
@@ -102,7 +102,7 @@
   </div>
 
   <h3>{{ l.specs }}</h3>
-  <div class="grid">
+  <div class="grid ah-field-row">
     @for (k of specKeys; track k) {
       <div class="field">
         <label [for]="'it-spec-' + k">{{ l.specNames[k] }}</label>

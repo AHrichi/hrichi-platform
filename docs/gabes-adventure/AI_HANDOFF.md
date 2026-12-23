@@ -2,9 +2,17 @@
 
 ## 0. Where things stand (2026-12-23)
 
+**Branch `fix/gabes-field-alignment`** (2026-12-23): the owner's screenshot showed the open day's name box lower and taller than the phone box beside it, and asked for other misaligned boxes to be found. No migration.
+
+- **Cause:** a `.field` that is a grid stretched when its neighbour had a note under it; a label on two lines pushed its own box down; number boxes, steppers and plain inputs were 44, 45, 46 and 48 px high.
+- **Design system:** `styles/_field-row.scss`, class `ah-field-row` on the grid that holds the fields (story "Forms/Fields side by side"): labels, boxes and notes each on one line, through `subgrid`. `--field-row-gap`, `--field-row-end`; a component with a `.field` inside joins with `ah-field-host` on its host (`gs-number-stepper` does). `ah-number-field` and `ah-stepper` are 44 px high, like `ah-select`.
+- **Both apps:** every grid of fields has the class; plain inputs of the team app are 44 px high. The website's error messages were grey (`.field small` won over `.error-text`): red again. A count that may be 0 shows 0.
+- **The check:** `uneven()` in `e2e/src/pages.spec.ts` runs on every page of both apps, with all that folds open, then with each form sent empty. More forms are opened (`tap`, `?new=`), and the open day's sign-up (`publishOpenDay`).
+- **Traps:** `product-gabes-site` reads style files of the design system that Nx can't see: they are `implicitDependencies` now, or the cache keeps an old build. The e2e reuses a server already running, whatever code it serves: `GABES_E2E_PORT=4351` when another copy is testing.
+
 **Branch `fix/gabes-menu-under-banner`** (PR #134, merged 2026-12-23, squash `8c837740`): the owner's screenshot showed the website's phone menu covering its own close button while the open day's countdown banner was on. The menu now hangs from the header (`position: absolute`, `inset-block-start: 100%`) and `--menu-top`, measured when it opens, gives its height. e2e: "leaves its close button in reach under a countdown banner"; the demo site takes what is "published" from `localStorage['gabes-site.demo-published']`.
 
-**Branch `feat/gabes-first-glance`** (2026-12-23, ADR-0052, feature 38): the owner asked for the best practices of similar admin dashboards, "tooltips info less click and scrolls", and that anyone understands a page at first glance; they approved the plan in five steps and left the names and order to us. No migration.
+**Branch `feat/gabes-first-glance`** (PR #135, merged and live 2026-12-23, squash `88e5662f`, ADR-0052, feature 38): the owner asked for the best practices of similar admin dashboards, "tooltips info less click and scrolls", and that anyone understands a page at first glance; they approved the plan in five steps and left the names and order to us. No migration.
 
 - **Areas:** Today, Visitors (new), Site, Guides, from `app-areas.ts` (`group`, `at`: pages that moved keep their address). `/tools` redirects to `/guides`. The side menu folds (`gabes-menu-open`); the tally of who waits is on Visitors.
 - **Today:** `VisitorsToday` ("Needs you" with Confirm, WhatsApp, Undo; "On today"; "Coming up"), then the building work.

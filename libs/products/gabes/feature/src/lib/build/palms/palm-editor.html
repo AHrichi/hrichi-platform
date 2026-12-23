@@ -3,7 +3,7 @@
 @let d = draft();
 <form class="panel" (submit)="save($event)" novalidate>
   <h2>{{ palm() ? d.code : p.newPalm }}</h2>
-  <div class="grid">
+  <div class="grid ah-field-row">
     <div class="field">
       <label for="pm-code">{{ p.code }}</label>
       <input

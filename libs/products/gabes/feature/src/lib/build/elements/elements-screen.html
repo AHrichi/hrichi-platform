@@ -90,7 +90,7 @@
           </button>
         }
       </fieldset>
-      <div class="grid">
+      <div class="grid ah-field-row">
         <div class="field">
           <label for="el-code">{{ e.code }}</label>
           <input
@@ -151,7 +151,7 @@
 
       <h3>{{ e.plan }}</h3>
       @for (line of d.plan; track $index; let i = $index) {
-        <div class="grid">
+        <div class="grid ah-field-row">
           <div class="field">
             <label [for]="'el-it-' + i">{{ t.stock.item }}</label>
             <select

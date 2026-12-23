@@ -5,6 +5,8 @@
   "prefix": "gs",
   "sourceRoot": "apps/products/gabes/site/src",
   "tags": ["scope:product-gabes", "type:app", "runtime:browser"],
+  "// implicitDependencies": "Its styles read files of these two (project.json `styles`, `@use` in styles.scss), which Nx can't see: without this, a change there leaves an old build in the cache.",
+  "implicitDependencies": ["design-system-tokens", "design-system-ui"],
   "// targets": "The public website (ADR-0041): prerendered at build time from the content the owner last published (`content` fetches it), so search engines read full pages; deployed to workers.dev until the venue's domain exists.",
   "targets": {
     "content": {
