@@ -18,6 +18,16 @@ import { ProgressBar } from './progress-bar';
 })
 class Host {}
 
+@Component({
+  imports: [ProgressBar],
+  template: `<ah-progress-bar
+    [value]="20"
+    label="Database"
+    [hideLabel]="true"
+  />`,
+})
+class Named {}
+
 describe('ProgressBar', () => {
   it('renders progressbar with correct ARIA attributes and percentage width', async () => {
     TestBed.configureTestingModule({
@@ -35,5 +45,18 @@ describe('ProgressBar', () => {
     const fill = fixture.nativeElement.querySelector('.ah-progress-fill');
     expect(fill.style.width).toBe('75%');
     expect(fill.className).toContain('ah-progress-fill--accent');
+  });
+
+  it('can keep its label for screen readers only', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection()],
+    });
+    const fixture = TestBed.createComponent(Named);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.ah-progress-label')).toBeNull();
+    expect(
+      root.querySelector('[role="progressbar"]')?.getAttribute('aria-label'),
+    ).toBe('Database');
   });
 });

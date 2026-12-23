@@ -107,6 +107,72 @@ export function isStrongEnough(password: string): boolean {
   return password.length >= MIN_PASSWORD_LENGTH && /\S/.test(password);
 }
 
+/** The rules a new password is checked against while it is typed. */
+export type PasswordCheck = 'length' | 'not-name' | 'not-simple';
+export const PASSWORD_CHECKS: readonly PasswordCheck[] = [
+  'length',
+  'not-name',
+  'not-simple',
+];
+
+/** Words people try first, in the park's three languages and on keyboards. */
+const GUESSED = [
+  'password',
+  'motdepasse',
+  'azerty',
+  'qwerty',
+  'gabes',
+  'adventure',
+  'admin',
+  'welcome',
+  'bienvenue',
+  'tunisie',
+  'tunisia',
+];
+const RUNS = [
+  '01234567890',
+  'abcdefghijklmnopqrstuvwxyz',
+  'azertyuiop',
+  'qwertyuiop',
+];
+
+function isRun(text: string): boolean {
+  if (text.length < 4) return false;
+  return RUNS.some(
+    (r) => r.includes(text) || [...r].reverse().join('').includes(text),
+  );
+}
+
+/**
+ * Which rules a new password meets. `names` are the person's sign-in name
+ * and full name: a password with them in it is the first one tried.
+ */
+export function passwordChecks(
+  password: string,
+  names: readonly string[] = [],
+): Record<PasswordCheck, boolean> {
+  const folded = password.toLowerCase();
+  const letters = folded.replace(/[^\p{L}]/gu, '');
+  const parts = names
+    .flatMap((n) => n.toLowerCase().split(/[\s._-]+/))
+    .filter((n) => n.length >= 3);
+  return {
+    length: isStrongEnough(password),
+    'not-name': !parts.some((n) => folded.includes(n)),
+    'not-simple':
+      new Set(folded).size >= 4 &&
+      !isRun(folded) &&
+      !GUESSED.some((w) => letters.includes(w)),
+  };
+}
+
+export function passwordAllowed(
+  password: string,
+  names: readonly string[] = [],
+): boolean {
+  return Object.values(passwordChecks(password, names)).every(Boolean);
+}
+
 /** What one role may do, as `role_permission` holds it. */
 export interface RoleAccess {
   readonly roleId: string;

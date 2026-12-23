@@ -1,0 +1,186 @@
+@let t = admin.t().resources;
+<div class="top">
+  <h1>{{ t.title }}</h1>
+  <button
+    ahButton="secondary"
+    type="button"
+    [disabled]="loading()"
+    (click)="check()"
+  >
+    {{ t.check }}
+  </button>
+</div>
+<ga-lead page="resources" />
+
+<p class="muted small" role="status">
+  @if (checkedAt(); as at) {
+    {{ t.checked(i18n.app.time(at)) }}
+  }
+</p>
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+
+@if (server(); as s) {
+  <section class="panel" aria-labelledby="res-server">
+    <h2 id="res-server">{{ t.server }}</h2>
+    <ul class="meters">
+      @for (m of meters(); track m.key) {
+        <li>
+          <div class="head">
+            <h3>{{ t[m.key] }}</h3>
+            <ah-badge [variant]="badge(m.level)" [dot]="true">{{
+              t.levels[m.level]
+            }}</ah-badge>
+          </div>
+          <ah-progress-bar
+            [value]="percent(m)"
+            [hideLabel]="true"
+            [label]="t[m.key]"
+            [variant]="bar(m.level)"
+            size="sm"
+          />
+          <p class="small">{{ usedText(m) }}</p>
+        </li>
+      }
+      <li>
+        <div class="head">
+          <h3>{{ t.backup }}</h3>
+          @if (backup(); as level) {
+            <ah-badge [variant]="badge(level)" [dot]="true">{{
+              t.levels[level]
+            }}</ah-badge>
+          }
+        </div>
+        @if (s.lastBackup; as last) {
+          <p class="small">
+            {{ when(last.finishedAt) }} · {{ admin.bytes(last.sizeBytes) }}
+          </p>
+          @if (backup() !== 'ok') {
+            <p class="muted small">{{ t.backupLate }}</p>
+          }
+        } @else {
+          <p class="small">{{ t.noBackup }}</p>
+        }
+      </li>
+      @if (s.connections !== undefined && s.maxConnections !== undefined) {
+        <li>
+          <div class="head">
+            <h3>{{ t.connections }}</h3>
+            @if (connections(); as level) {
+              <ah-badge [variant]="badge(level)" [dot]="true">{{
+                t.levels[level]
+              }}</ah-badge>
+            }
+          </div>
+          <p class="small">
+            {{
+              t.connectionsOf(
+                i18n.n(s.connections, 0),
+                i18n.n(s.maxConnections, 0)
+              )
+            }}
+          </p>
+          @if (s.version) {
+            <p class="muted small">{{ t.version(s.version) }}</p>
+          }
+        </li>
+      }
+    </ul>
+    <p class="muted small">{{ t.limits }}</p>
+  </section>
+
+  @if (s.counts; as c) {
+    <dl class="counts">
+      @for (k of countKeys; track k) {
+        <div>
+          <dt class="small">{{ t.counts[k] }}</dt>
+          <dd>{{ i18n.n(c[k], 0) }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  @if (s.tables?.length) {
+    <section class="panel" aria-labelledby="res-tables">
+      <h2 id="res-tables">{{ t.tables }}</h2>
+      <ol class="sizes">
+        @for (row of s.tables; track row.name) {
+          <li>
+            <span class="name" dir="ltr">{{ row.name }}</span>
+            <span class="bar" aria-hidden="true"
+              ><span
+                [style.inline-size.%]="(100 * row.bytes) / biggest()"
+              ></span
+            ></span>
+            <span class="small">{{ admin.bytes(row.bytes) }}</span>
+            <span class="muted small">{{ t.rows(i18n.n(row.rows, 0)) }}</span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (s.buckets?.length) {
+    <section class="panel" aria-labelledby="res-buckets">
+      <h2 id="res-buckets">{{ t.buckets }}</h2>
+      <ul class="sizes buckets">
+        @for (b of s.buckets; track b.name) {
+          <li>
+            <span class="name" dir="ltr">{{ b.name }}</span>
+            <span class="small">{{ admin.bytes(b.bytes) }}</span>
+            <span class="muted small">{{ t.files(i18n.n(b.files, 0)) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+<section class="panel" aria-labelledby="res-errors">
+  <h2 id="res-errors">{{ t.errors }}</h2>
+  @if (errors().length === 0) {
+    <p class="muted small">{{ t.noErrors }}</p>
+  } @else {
+    <ul class="errors">
+      @for (e of errors(); track e.fingerprint) {
+        <li>
+          <strong dir="ltr">{{ e.name }}</strong>
+          <span class="message small" dir="ltr">{{ e.message }}</span>
+          <span class="muted small"
+            >{{ t.times(i18n.n(e.count, 0)) }} · {{ t.lastAt(ago(e.lastAt)) }} ·
+            <span dir="ltr">{{ e.route }}</span></span
+          >
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="panel" aria-labelledby="res-phone">
+  <h2 id="res-phone">{{ t.phone }}</h2>
+  <dl class="facts">
+    <div>
+      <dt>{{ t.app }}</dt>
+      <dd dir="ltr">{{ build }}</dd>
+    </div>
+    <div>
+      <dt>{{ t.connection }}</dt>
+      <dd>{{ online() ? t.online : t.noSignal }}</dd>
+    </div>
+    <div>
+      <dt>{{ t.waiting }}</dt>
+      <dd>{{ i18n.n(store.pending(), 0) }}</dd>
+    </div>
+    <div>
+      <dt>{{ t.space }}</dt>
+      <dd>
+        @if (space(); as sp) {
+          {{ t.spaceOf(admin.bytes(sp.used), admin.bytes(sp.quota)) }}
+        } @else {
+          {{ t.unknown }}
+        }
+      </dd>
+    </div>
+  </dl>
+</section>

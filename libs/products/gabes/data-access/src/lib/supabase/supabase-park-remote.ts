@@ -2,6 +2,10 @@ import {
   type Activity,
   type ActivitySetting,
   type AuditEntry,
+  type AuditFilter,
+  deviceOf,
+  type StaffSignIn,
+  SYSTEM_ACTOR,
   type EquipmentCheck,
   type EquipmentItem,
   type EquipmentKind,
@@ -801,8 +805,10 @@ export class SupabaseParkRemote implements ParkRemote {
   async auditLog(
     beforeId: number | null,
     limit: number,
-    table: string | null = null,
+    filter: string | AuditFilter | null = null,
   ): Promise<AuditEntry[]> {
+    const f: AuditFilter =
+      typeof filter === 'string' ? { tables: [filter] } : (filter ?? {});
     const db = await this.client();
     let query = db
       .from('audit_log')
@@ -812,7 +818,10 @@ export class SupabaseParkRemote implements ParkRemote {
       .order('id', { ascending: false })
       .limit(limit);
     if (beforeId !== null) query = query.lt('id', beforeId);
-    if (table !== null) query = query.eq('table_name', table);
+    if (f.tables?.length) query = query.in('table_name', [...f.tables]);
+    if (f.actor === SYSTEM_ACTOR) query = query.is('actor', null);
+    else if (f.actor) query = query.eq('actor', f.actor);
+    if (f.since) query = query.gte('at', f.since);
     const rows = (await callPostgrest(query)) as {
       id: number;
       at: string;
@@ -906,13 +915,93 @@ export class SupabaseParkRemote implements ParkRemote {
     return forecastFromServer(reply.data);
   }
 
+  async signIns(): Promise<readonly StaffSignIn[]> {
+    const db = await this.client();
+    const rows = (await callPostgrest(db.rpc('team_sessions'))) as {
+      staff_id: string;
+      seen_at: string | null;
+      seen_device: string | null;
+      last_sign_in: string | null;
+      one_time_password: boolean;
+      password_at: string | null;
+      password_how: string | null;
+      devices: {
+        id: string;
+        since: string;
+        last: string | null;
+        device: string;
+        mine: boolean;
+      }[];
+    }[];
+    return rows.map((r) => ({
+      staffId: r.staff_id,
+      seenAt: r.seen_at ? iso(r.seen_at) : null,
+      seenDevice: r.seen_device || null,
+      lastSignIn: r.last_sign_in ? iso(r.last_sign_in) : null,
+      oneTimePassword: r.one_time_password,
+      passwordAt: r.password_at ? iso(r.password_at) : null,
+      passwordHow:
+        r.password_how === 'chosen' || r.password_how === 'reset'
+          ? r.password_how
+          : null,
+      devices: (r.devices ?? []).map((d) => ({
+        id: d.id,
+        since: iso(d.since),
+        last: d.last ? iso(d.last) : null,
+        device: deviceOf(d.device ?? ''),
+        mine: d.mine === true,
+      })),
+    }));
+  }
+
+  async iAmHere(device: string): Promise<void> {
+    try {
+      const db = await this.client();
+      await callPostgrest(db.rpc('i_am_here', { device }));
+    } catch {
+      // Only a hint for the owner: never worth an error on this phone.
+    }
+  }
+
+  async signOut(
+    staffId: string,
+    sessionId: string | null = null,
+  ): Promise<number> {
+    const db = await this.client();
+    return Number(
+      await callPostgrest(
+        db.rpc('sign_out_staff', { target: staffId, one_session: sessionId }),
+      ),
+    );
+  }
+
+  async notePassword(staffId: string, how: 'chosen' | 'reset'): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(db.rpc('note_password', { target: staffId, how }));
+  }
+
   async systemHealth(): Promise<ServerHealth> {
     const db = await this.client();
     const h = (await callPostgrest(db.rpc('system_health'))) as {
       database_bytes: number | string;
       storage_bytes: number | string;
       last_backup: { finished_at: string; size_bytes: number | string } | null;
+      tables?: {
+        name: string;
+        bytes: number | string;
+        rows: number | string;
+      }[];
+      buckets?: {
+        name: string;
+        files: number | string;
+        bytes: number | string;
+      }[];
+      connections?: number | string;
+      max_connections?: number | string;
+      counts?: Record<string, number | string>;
+      version?: string;
     };
+    const c = h.counts;
     return {
       databaseBytes: Number(h.database_bytes),
       storageBytes: Number(h.storage_bytes),
@@ -922,6 +1011,31 @@ export class SupabaseParkRemote implements ParkRemote {
             sizeBytes: Number(h.last_backup.size_bytes),
           }
         : null,
+      tables: h.tables?.map((t) => ({
+        name: t.name,
+        bytes: Number(t.bytes),
+        rows: Number(t.rows),
+      })),
+      buckets: h.buckets?.map((b) => ({
+        name: b.name,
+        files: Number(b.files),
+        bytes: Number(b.bytes),
+      })),
+      connections:
+        h.connections === undefined ? undefined : Number(h.connections),
+      maxConnections:
+        h.max_connections === undefined ? undefined : Number(h.max_connections),
+      counts: c
+        ? {
+            staff: Number(c['staff'] ?? 0),
+            devices: Number(c['devices'] ?? 0),
+            onNow: Number(c['on_now'] ?? 0),
+            audit: Number(c['audit'] ?? 0),
+            errorsWeek: Number(c['errors_week'] ?? 0),
+            pushDevices: Number(c['push_devices'] ?? 0),
+          }
+        : undefined,
+      version: h.version,
     };
   }
 

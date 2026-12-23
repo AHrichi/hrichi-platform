@@ -263,5 +263,21 @@ export const PAGE_HELP_FR: PageHelpCopy = {
         'Désactivez qui part : ses relevés restent.',
       ],
     },
+    log: {
+      line: 'Qui a fait quoi, et quand : le serveur l’écrit.',
+      steps: [
+        'Choisissez une personne, un type de changement ou une période.',
+        'Ouvrez « Ce qui a changé » pour voir avant et après.',
+        'Voir plus ancien pour remonter le temps.',
+      ],
+    },
+    resources: {
+      line: 'Le remplissage du serveur, et l’état de ce téléphone.',
+      steps: [
+        'Cherchez un badge « À surveiller » ou « À traiter ».',
+        'Les plus grandes tables et dossiers montrent ce qui prend la place.',
+        'Vérifiez à nouveau après un gros import ou un nettoyage.',
+      ],
+    },
   },
 };

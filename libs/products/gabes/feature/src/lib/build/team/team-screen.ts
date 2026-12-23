@@ -3,10 +3,12 @@ import {
   Component,
   computed,
   type ElementRef,
+  DestroyRef,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { remoteErrorKind } from '@ah/products/gabes/data-access';
 import {
   ALL_PERMISSIONS,
@@ -24,6 +26,12 @@ import {
   roleIdFor,
   roleNameProblems,
   type StaffMember,
+  byLastSeen,
+  isOnNow,
+  isQuiet,
+  oneTimeTooOld,
+  type StaffDevice,
+  type StaffSignIn,
 } from '@ah/products/gabes/domain';
 import { AhButton, AhFoldSection, AhHint, AhSwitch } from '@ah/ui';
 import { PARK_REMOTE } from '../../park/park-remote.token';
@@ -31,6 +39,7 @@ import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { TeamI18n } from './team-i18n';
 import { PageLead } from '../help/page-lead';
+import { AdminI18n } from '../admin/admin-i18n';
 
 /** A one-time password on screen, with whose it is. */
 interface HandOver extends Credentials {
@@ -55,7 +64,7 @@ const EMPTY_NAME: Localized = { ar: '', fr: '', en: '' };
  */
 @Component({
   selector: 'ga-team-screen',
-  imports: [AhButton, AhFoldSection, AhHint, AhSwitch, PageLead],
+  imports: [AhButton, AhFoldSection, AhHint, AhSwitch, PageLead, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-screen.html',
   styleUrls: ['../build.scss', './team-screen.scss'],
@@ -63,6 +72,7 @@ const EMPTY_NAME: Localized = { ar: '', fr: '', en: '' };
 export class TeamScreen {
   protected readonly i18n = inject(BuildI18n);
   protected readonly team = inject(TeamI18n);
+  private readonly admin = inject(AdminI18n);
   private readonly remote = inject(PARK_REMOTE);
   private readonly session = inject(ParkSession);
 
@@ -79,6 +89,12 @@ export class TeamScreen {
   protected readonly problem = signal('');
   protected readonly message = signal('');
   protected readonly handOver = signal<HandOver | null>(null);
+  protected readonly copied = signal(false);
+  /** Each person's devices and when last seen (ADR-0055); empty if unknown. */
+  protected readonly signIns = signal<ReadonlyMap<string, StaffSignIn>>(
+    new Map(),
+  );
+  protected readonly now = signal(new Date());
   protected readonly pending = signal<Pending | null>(null);
 
   // Adding a person: folded until asked for, at the top of the page.
@@ -114,8 +130,78 @@ export class TeamScreen {
     return this.staff().filter((s) => s.roleId === id);
   });
 
+  /** Who has the app open now, last seen first. */
+  protected readonly onNow = computed(() =>
+    [...this.signIns().values()]
+      .filter((s) => isOnNow(s.seenAt, this.now()))
+      .sort(byLastSeen)
+      .map((s) => ({
+        sign: s,
+        member: this.staff().find((m) => m.id === s.staffId),
+      }))
+      .filter((x) => x.member !== undefined),
+  );
+
   constructor() {
     void this.load();
+    // Who is on now changes while the page is open.
+    const every = setInterval(() => {
+      this.now.set(new Date());
+      void this.loadSignIns();
+    }, 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(every));
+  }
+
+  protected signIn(member: StaffMember): StaffSignIn | null {
+    return this.signIns().get(member.id) ?? null;
+  }
+
+  protected on(member: StaffMember): boolean {
+    return isOnNow(this.signIn(member)?.seenAt ?? null, this.now());
+  }
+
+  protected ago(iso: string): string {
+    return this.admin.ago(iso, this.now());
+  }
+
+  protected quiet(device: StaffDevice): boolean {
+    return isQuiet(device, this.now());
+  }
+
+  protected oldOneTime(member: StaffMember): boolean {
+    const s = this.signIn(member);
+    return s !== null && oneTimeTooOld(s, this.now());
+  }
+
+  protected async copy(text: string): Promise<void> {
+    try {
+      await globalThis.navigator.clipboard.writeText(text);
+      this.copied.set(true);
+    } catch {
+      // No clipboard here: the password stays on screen to read out.
+    }
+  }
+
+  protected signOutDevice(member: StaffMember, device: StaffDevice): void {
+    this.clear();
+    void this.act(async () => {
+      const n = await this.remote.signOut(member.id, device.id);
+      this.message.set(this.team.t().signIns.signedOut(this.i18n.n(n, 0)));
+    });
+  }
+
+  protected signOutAll(member: StaffMember): void {
+    this.clear();
+    const t = this.team.t().signIns;
+    const run = async () => {
+      const n = await this.remote.signOut(member.id);
+      this.message.set(t.signedOut(this.i18n.n(n, 0)));
+    };
+    if (this.isMe(member)) {
+      void this.act(run);
+      return;
+    }
+    this.ask(t.confirmAll(member.fullName), run);
   }
 
   protected value(event: Event): string {
@@ -191,10 +277,16 @@ export class TeamScreen {
     });
   }
 
-  protected async reset(member: StaffMember): Promise<void> {
+  /** A new one-time password; their devices are signed out with it. */
+  protected reset(member: StaffMember): void {
     this.clear();
-    await this.act(async () => {
+    this.ask(this.team.t().signIns.confirmReset(member.fullName), async () => {
       const made = await this.remote.resetPassword(member.id);
+      // The password is changed: what follows only tidies and tells.
+      await this.remote.notePassword(member.id, 'reset').catch(() => undefined);
+      if (!this.isMe(member)) {
+        await this.remote.signOut(member.id).catch(() => 0);
+      }
       this.handOver.set({ ...made, fullName: member.fullName });
     });
   }
@@ -342,6 +434,7 @@ export class TeamScreen {
     this.problem.set('');
     this.message.set('');
     this.handOver.set(null);
+    this.copied.set(false);
   }
 
   /** Runs a change, reloads, and says what went wrong if it did. */
@@ -380,6 +473,17 @@ export class TeamScreen {
     return e.failed;
   }
 
+  /** An older server has no sign-ins: the page goes on without them. */
+  private async loadSignIns(): Promise<void> {
+    try {
+      const list = await this.remote.signIns();
+      this.signIns.set(new Map(list.map((s) => [s.staffId, s])));
+      this.now.set(new Date());
+    } catch {
+      // Left as they were.
+    }
+  }
+
   private async load(): Promise<void> {
     try {
       const [staff, roles, access, me] = await Promise.all([
@@ -397,6 +501,7 @@ export class TeamScreen {
       if (!roles.some((r) => r.id === this.selected())) {
         this.pick(roles.find((r) => !r.locked)?.id ?? roles[0]?.id ?? '');
       }
+      await this.loadSignIns();
     } catch {
       this.problem.set(this.team.t().errors.offline);
     } finally {

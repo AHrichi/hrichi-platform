@@ -60,6 +60,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0052](0052-gabes-first-glance.md)                | Gabes Adventure: the team app understood at first glance (areas by who they are for, page help, one page per film, a search over everything) |
 | [0053](0053-study-track-explain.md)               | Study Track's Explain: an AI beside what you read, from the owner's own Ollama unless he chooses online                                      |
 | [0054](0054-gabes-tasks.md)                       | Gabes Adventure: tasks (who does what, when, where, with which guide; the owner plans, anyone takes a task forward)                          |
+| [0055](0055-gabes-team-log-sign-ins-resources.md) | Gabes Adventure: the action log, who is signed in, passwords, resources                                                                      |
 
 ## Proposed (written when the area is built)
 

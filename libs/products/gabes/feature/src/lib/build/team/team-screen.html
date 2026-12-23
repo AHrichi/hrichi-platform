@@ -1,11 +1,18 @@
 @let t = team.t();
 @let p = t.people;
 @let r = t.roles;
+@let si = t.signIns;
 <div class="top">
   <h1>{{ t.title }}</h1>
-  <button ahButton type="button" (click)="startAdding()">
-    {{ t.add.open }}
-  </button>
+  <div class="top-actions">
+    <a ahButton="ghost" size="sm" routerLink="/team/log">{{ si.log }}</a>
+    <a ahButton="ghost" size="sm" routerLink="/team/resources">{{
+      si.resources
+    }}</a>
+    <button ahButton type="button" (click)="startAdding()">
+      {{ t.add.open }}
+    </button>
+  </div>
 </div>
 <ga-lead page="team" />
 
@@ -61,11 +68,40 @@
         <dd dir="ltr">{{ h.temporaryPassword }}</dd>
       </div>
     </dl>
-    <button ahButton type="button" (click)="handOver.set(null)">
-      {{ ho.done }}
-    </button>
+    <div class="actions">
+      <button
+        ahButton="secondary"
+        type="button"
+        (click)="copy(h.temporaryPassword)"
+      >
+        {{ ho.copy }}
+      </button>
+      <button ahButton type="button" (click)="handOver.set(null)">
+        {{ ho.done }}
+      </button>
+    </div>
+    <p class="muted small" role="status">{{ copied() ? ho.copied : '' }}</p>
   </section>
 }
+
+<section class="panel on-now" aria-labelledby="team-on-now">
+  <h2 id="team-on-now">{{ si.title }}</h2>
+  @if (onNow().length === 0) {
+    <p class="muted small">{{ si.nobody }}</p>
+  } @else {
+    <ul class="on-now-list">
+      @for (x of onNow(); track x.sign.staffId) {
+        <li>
+          <span class="dot" aria-hidden="true"></span>
+          <strong dir="auto">{{ x.member?.fullName }}</strong>
+          @if (x.sign.seenDevice) {
+            <span class="muted small" dir="ltr">{{ x.sign.seenDevice }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
 
 <ah-fold-section
   [heading]="p.title"
@@ -91,6 +127,9 @@
             <span class="tag" [attr.data-state]="m.active ? 'on' : 'off'">
               {{ m.active ? p.active : p.inactive }}
             </span>
+            @if (on(m)) {
+              <span class="tag" data-state="here">{{ si.onNow }}</span>
+            }
             <span class="muted small role-name">{{ roleName(m.roleId) }}</span>
           </summary>
           <div class="person-more">
@@ -109,7 +148,93 @@
                 </option>
               }
             </select>
+            @if (signIn(m); as sign) {
+              <div class="sign-ins">
+                <p class="small">
+                  @if (sign.oneTimePassword) {
+                    <span [class.warn]="oldOneTime(m)">{{
+                      sign.passwordAt
+                        ? si.oneTime(ago(sign.passwordAt))
+                        : si.oneTime('')
+                    }}</span>
+                    @if (oldOneTime(m)) {
+                      <span class="warn"> {{ si.oneTimeOld }}</span>
+                    }
+                  } @else if (sign.passwordAt) {
+                    {{ si.chosen(ago(sign.passwordAt)) }}
+                  } @else if (sign.lastSignIn) {
+                    {{ si.ownPassword }}
+                  }
+                </p>
+                <p class="small muted">
+                  @if (on(m)) {
+                    {{ si.onNow }}
+                  } @else if (sign.seenAt) {
+                    {{ si.seen(ago(sign.seenAt)) }}
+                  } @else if (!sign.lastSignIn) {
+                    {{ si.never }}
+                  }
+                </p>
+                <h3 class="small">{{ si.devices }}</h3>
+                @if (sign.devices.length === 0) {
+                  <p class="muted small">{{ si.noDevice }}</p>
+                } @else {
+                  <ul class="devices">
+                    @for (d of sign.devices; track d.id) {
+                      <li>
+                        <span class="device" dir="ltr">{{ d.device }}</span>
+                        <span class="muted small">
+                          {{ si.since(i18n.day(d.since.slice(0, 10))) }}
+                          @if (d.last) {
+                            · {{ si.last(ago(d.last)) }}
+                          }
+                        </span>
+                        @if (d.mine) {
+                          <span class="tag" data-state="here">{{
+                            si.thisDevice
+                          }}</span>
+                        } @else {
+                          @if (quiet(d)) {
+                            <span class="tag" data-state="off">{{
+                              si.quiet
+                            }}</span>
+                          }
+                          <button
+                            ahButton="ghost"
+                            size="sm"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="signOutDevice(m, d)"
+                          >
+                            {{ si.signOutOne }}
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  @if (sign.devices.length > (isMe(m) ? 1 : 0)) {
+                    <button
+                      ahButton="secondary"
+                      size="sm"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="signOutAll(m)"
+                    >
+                      {{ isMe(m) ? si.signOutOthers : si.signOutAll }}
+                    </button>
+                  }
+                  <p class="muted small">{{ si.takesEffect }}</p>
+                }
+              </div>
+            }
             <div class="row-actions">
+              <a
+                ahButton="ghost"
+                size="sm"
+                routerLink="/team/log"
+                [queryParams]="{ who: m.id }"
+                >{{ si.seeLog }}</a
+              >
               <button
                 ahButton="ghost"
                 size="sm"

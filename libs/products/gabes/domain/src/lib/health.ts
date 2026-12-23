@@ -59,6 +59,46 @@ export interface ServerHealth {
     readonly finishedAt: string;
     readonly sizeBytes: number;
   } | null;
+  /** From ADR-0055 on; an older server leaves these out. */
+  readonly tables?: readonly TableSize[];
+  readonly buckets?: readonly BucketSize[];
+  readonly connections?: number;
+  readonly maxConnections?: number;
+  readonly counts?: ServerCounts;
+  readonly version?: string;
+}
+
+/** One of the biggest tables: its size with indexes, and about its rows. */
+export interface TableSize {
+  readonly name: string;
+  readonly bytes: number;
+  readonly rows: number;
+}
+
+/** The files of one storage bucket. */
+export interface BucketSize {
+  readonly name: string;
+  readonly files: number;
+  readonly bytes: number;
+}
+
+export interface ServerCounts {
+  /** Active members of staff. */
+  readonly staff: number;
+  /** Signed-in devices, everyone's. */
+  readonly devices: number;
+  readonly onNow: number;
+  readonly audit: number;
+  readonly errorsWeek: number;
+  readonly pushDevices: number;
+}
+
+/**
+ * Connections in use against the plan's limit: the free plan's database
+ * takes 60 direct connections, and Supabase's own services use some.
+ */
+export function connectionLevel(used: number, max: number): HealthLevel {
+  return max > 0 ? usageLevel(used, max) : 'ok';
 }
 
 /** What waits on this phone, from every outbox. */

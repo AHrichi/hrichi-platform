@@ -42,4 +42,22 @@ export class ParkClient {
     );
     return this.client;
   }
+
+  /**
+   * A client that keeps nothing: to check a password without touching the
+   * app's own sign-in. Sign it out after, which ends its session.
+   */
+  async probe(): Promise<SupabaseClient> {
+    const config = this.config;
+    if (!config) throw new Error('No Supabase project is configured');
+    const { createClient } = await import('@supabase/supabase-js');
+    return createClient(config.url, config.anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: 'gabes-ops-probe',
+      },
+    });
+  }
 }

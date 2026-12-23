@@ -1,5 +1,7 @@
 export * from './lib/access';
 export * from './lib/audit';
+export * from './lib/team-log';
+export * from './lib/sign-ins';
 export * from './lib/activity-settings';
 export * from './lib/calendar';
 export * from './lib/film';

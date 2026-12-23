@@ -1,4 +1,8 @@
-import { type CheckEvent, SAMPLE_IDS } from '@ah/products/gabes/domain';
+import {
+  type CheckEvent,
+  SAMPLE_IDS,
+  SYSTEM_ACTOR,
+} from '@ah/products/gabes/domain';
 import { DemoParkRemote } from './demo-park-remote';
 
 const NOW = new Date('2026-12-01T10:00:00Z');
@@ -75,5 +79,37 @@ describe('DemoParkRemote', () => {
       'ticket-desk',
     );
     await expect(remote.deleteRole('owner')).rejects.toThrow('locked');
+  });
+
+  it('signs people out, notes passwords, and filters the log (ADR-0055)', async () => {
+    const remote = new DemoParkRemote(() => NOW);
+    const people = await remote.signIns();
+    const [me, second] = people;
+    expect(me?.devices.filter((d) => d.mine)).toHaveLength(1);
+    // Oneself: every device but this one.
+    expect(await remote.signOut(me?.staffId ?? '')).toBe(1);
+    expect((await remote.signIns())[0]?.devices.map((d) => d.mine)).toEqual([
+      true,
+    ]);
+    expect(await remote.signOut(second?.staffId ?? '', 'demo-session-3')).toBe(
+      1,
+    );
+    await remote.notePassword(second?.staffId ?? '', 'reset');
+
+    const team = await remote.auditLog(null, 50, {
+      tables: ['staff_session', 'staff_password'],
+    });
+    expect(team.map((e) => e.table)).toContain('staff_password');
+    expect(
+      team.every((e) => ['staff_session', 'staff_password'].includes(e.table)),
+    ).toBe(true);
+    const nobody = await remote.auditLog(null, 50, { actor: SYSTEM_ACTOR });
+    expect(nobody.every((e) => e.actorId === null)).toBe(true);
+    expect(nobody.length).toBeGreaterThan(0);
+    const since = new Date(Date.now() - 3_600_000).toISOString();
+    const recent = await remote.auditLog(null, 50, { since });
+    expect(recent.every((e) => e.at >= since)).toBe(true);
+    const old = await remote.auditLog(null, 50, 'qualification');
+    expect(old.map((e) => e.table)).toEqual(['qualification']);
   });
 });

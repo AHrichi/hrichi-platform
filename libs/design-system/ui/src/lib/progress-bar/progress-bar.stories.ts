@@ -16,6 +16,7 @@ const meta: Meta<ProgressBar> = {
           [value]="value"
           [max]="max"
           [label]="label"
+          [hideLabel]="hideLabel"
           [variant]="variant"
           [size]="size"
           [showValue]="showValue"
@@ -29,6 +30,7 @@ const meta: Meta<ProgressBar> = {
     value: 65,
     max: 100,
     label: 'Database Capacity Quota',
+    hideLabel: false,
     variant: 'primary',
     size: 'md',
     showValue: true,
@@ -78,7 +80,9 @@ export const SmallSubtle: StoryObj<ProgressBar> = {
   args: {
     value: 40,
     max: 100,
-    label: undefined,
+    // A heading beside it names the bar: screen readers still hear it.
+    label: 'Storage',
+    hideLabel: true,
     variant: 'accent',
     size: 'sm',
     showValue: false,

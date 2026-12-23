@@ -578,6 +578,9 @@ const TEAM: readonly Visit[] = [
   { path: '/notifications' },
   { path: '/team' },
   { path: '/team', tap: 'main button.ah-button--primary' },
+  { path: '/team/log' },
+  { path: '/team/resources' },
+  { path: '/account/password' },
 ];
 
 /** A file name for a visit: its address, and where it went from there. */

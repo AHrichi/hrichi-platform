@@ -29,6 +29,8 @@ export class ProgressBar {
   readonly value = input.required<number>();
   readonly max = input<number>(100);
   readonly label = input<string>();
+  /** Keeps the label for screen readers only, when a heading already names the bar. */
+  readonly hideLabel = input<boolean>(false);
   readonly variant = input<ProgressBarVariant>('primary');
   readonly size = input<ProgressBarSize>('md');
   readonly showValue = input<boolean>(false);
