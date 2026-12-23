@@ -192,11 +192,8 @@ export class FilmScreen {
   private readonly unsaved = viewChild.required(Unsaved);
   /** Something typed on the page isn't saved. */
   protected readonly dirty = computed(
-    () =>
-      (!this.done() && !!this.form()?.changed()) || !!this.website()?.edited(),
+    () => !!this.form()?.changed() || !!this.website()?.edited(),
   );
-  /** The form was saved or given up: nothing in it to ask about. */
-  private readonly done = signal(false);
   private leaving = false;
 
   /** Leaving asks first when something isn't saved. */
@@ -234,7 +231,6 @@ export class FilmScreen {
   protected async onSaved(saved: Screening): Promise<void> {
     // Saved on the way out: they already chose where to go.
     if (this.leaving) return;
-    this.done.set(true);
     if (this.toCalendar.go(this.route, screeningDay(saved))) return;
     this.editing.set(false);
     this.message.set(this.t().saved);
@@ -242,7 +238,6 @@ export class FilmScreen {
   }
 
   protected leave(): void {
-    this.done.set(true);
     if (!this.toCalendar.go(this.route)) this.editing.set(false);
   }
 

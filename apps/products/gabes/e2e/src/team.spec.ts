@@ -35,12 +35,13 @@ async function openPage(page: Page, path: string): Promise<void> {
   ).toBeVisible();
   const link = page.locator(`a[href="${path}"]:visible`).first();
   if (!(await link.count())) {
-    // A phone's bottom bar: four areas, then "Menu" for the park's pages
-    // (website, requests, cinema, team).
+    // A phone's bottom bar has the four areas; the visitors' pages (website,
+    // requests, cinema, gate) are tiles on theirs.
     await page
       .getByRole('navigation', { name: 'Menu principal' })
-      .getByRole('button', { name: 'Menu' })
+      .getByRole('link', { name: 'Visiteurs' })
       .click();
+    await expect(page).toHaveURL(/\/visitors$/);
   }
   await page.locator(`a[href="${path}"]:visible`).first().click();
   // The test server compresses each file on its first request: the
@@ -50,7 +51,10 @@ async function openPage(page: Page, path: string): Promise<void> {
   });
 }
 
-/** Plans a movie night on "Soirées cinéma"; `onSite` ticks the box. */
+/**
+ * Plans a movie night on "Soirées cinéma"; `onSite` ticks the box. The
+ * film's own page opens; this goes back to the list.
+ */
 async function planNight(
   page: Page,
   film: string,
@@ -61,15 +65,31 @@ async function planNight(
   await page.getByRole('button', { name: 'Prévoir une soirée cinéma' }).click();
   await page.getByRole('textbox', { name: 'Film', exact: true }).fill(film);
   await page.getByLabel('Début').fill(`${dayFromNow(days)}T20:30`);
-  await page.getByLabel('Capacité').fill('60');
-  await page.getByLabel('Référence de la licence de projection').fill(licence);
+  await page.getByLabel('Capacité', { exact: true }).fill('60');
+  await page
+    .getByLabel('Référence de la licence de projection', { exact: true })
+    .fill(licence);
   const box = page.getByRole('switch', { name: 'Mettre sur le site' });
   await expect(box).toHaveAttribute('aria-checked', 'true');
   if (!onSite) await box.click();
   await page.getByRole('button', { name: 'Enregistrer la soirée' }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: film }),
+    page.getByRole('heading', { name: film, level: 1 }),
   ).toBeVisible();
+  await page.getByRole('link', { name: 'Soirées cinéma' }).last().click();
+  await expect(
+    page.getByRole('heading', { name: 'Soirées cinéma', level: 1 }),
+  ).toBeVisible();
+}
+
+/** A film's own page, from its card on the list, its website part open. */
+async function openFilm(page: Page, film: string) {
+  await card(page, film).getByRole('link', { name: 'Ouvrir ce film' }).click();
+  await expect(
+    page.getByRole('heading', { name: film, level: 1 }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^Ce que voient/ }).click();
+  return page.getByRole('switch', { name: 'Sur le site, réservation ouverte' });
 }
 
 function card(page: Page, film: string) {
@@ -106,75 +126,102 @@ test.describe('movie nights reach the website', () => {
       'E2E Nuit du désert',
       'E2E Le Phare',
     ]) {
-      await expect(card(page, film).getByText('Sur le site')).toBeVisible();
+      await expect(
+        card(page, film).getByText('Sur le site', { exact: true }),
+      ).toBeVisible();
     }
     await expect(
       card(page, 'E2E Brouillon').getByText('Pas sur le site'),
     ).toBeVisible();
     await expectNoSideScroll(page);
 
-    // The website page's Cinema tab shows the same nights, switched on.
+    // The website page's Cinema tab lists the same nights, and leads to them.
     await openPage(page, '/website');
     await websiteTab(page, 'Cinéma', 'Places et films');
+    const night = (film: string) =>
+      page.locator('.nights li').filter({ hasText: film });
     for (const film of [
       'E2E Les Palmiers',
       'E2E Nuit du désert',
       'E2E Le Phare',
     ]) {
-      await expect(
-        page
-          .getByRole('region', { name: film })
-          .getByRole('switch', { name: 'Sur le site, réservation ouverte' }),
-      ).toHaveAttribute('aria-checked', 'true');
+      await expect(night(film).locator('.tag')).toHaveText('Sur le site');
     }
-    const draft = page
-      .getByRole('region', { name: 'E2E Brouillon' })
-      .getByRole('switch', { name: 'Sur le site, réservation ouverte' });
-    await expect(draft).toHaveAttribute('aria-checked', 'false');
+    await expect(night('E2E Brouillon').locator('.tag')).toHaveText(
+      'Pas sur le site',
+    );
+    await night('E2E Brouillon').getByRole('link').click();
 
-    // The switch saves at once: no other button to find.
-    await draft.click();
+    // What is left says it, and leads to the switch, which saves at once.
+    await page
+      .locator('.ready')
+      .getByRole('button', { name: 'Sur le site' })
+      .click();
+    const sw = page.getByRole('switch', {
+      name: 'Sur le site, réservation ouverte',
+    });
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    await sw.click();
     await expect(
       page.getByText('« E2E Brouillon » est maintenant sur le site.'),
     ).toBeVisible();
-    await expect(draft).toHaveAttribute('aria-checked', 'true');
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
     await expectNoSideScroll(page);
+    await expectAccessible(page);
 
-    // And the cinema page agrees.
+    // And the list agrees.
     await openPage(page, '/screenings');
     await expect(
       card(page, 'E2E Brouillon').getByText('Sur le site', { exact: true }),
     ).toBeVisible();
   });
 
-  test('a film taken off the website says so on both pages', async ({
+  test('a film taken off the website says so in both places', async ({
     page,
   }) => {
     await page.goto(`${OPS}/screenings`);
     await planNight(page, 'E2E Retiré', 4, true);
-    await openPage(page, '/website');
-    await websiteTab(page, 'Cinéma', 'Places et films');
-    const sw = page
-      .getByRole('region', { name: 'E2E Retiré' })
-      .getByRole('switch', { name: 'Sur le site, réservation ouverte' });
+    const sw = await openFilm(page, 'E2E Retiré');
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await sw.click();
     await expect(
       page.getByText('« E2E Retiré » n’est plus sur le site.'),
     ).toBeVisible();
-
     await openPage(page, '/screenings');
     await expect(
       card(page, 'E2E Retiré').getByText('Pas sur le site'),
     ).toBeVisible();
+  });
 
-    // Editing it keeps it off: the box starts as the website has it.
-    await card(page, 'E2E Retiré')
-      .getByRole('button', { name: /Modifier/ })
+  test('what was typed about a film is not lost by leaving', async ({
+    page,
+  }) => {
+    await page.goto(`${OPS}/screenings`);
+    await planNight(page, 'E2E Histoire', 5, true);
+    await openFilm(page, 'E2E Histoire');
+    const story = page.locator('ga-loc-field textarea').first();
+    await story.fill('Une nuit dans les dunes.');
+    await page
+      .getByRole('navigation', { name: 'Menu principal' })
+      .getByRole('link', { name: 'Aujourd’hui' })
       .click();
+    const ask = page.getByRole('dialog', {
+      name: 'Enregistrer avant de quitter ?',
+    });
+    await expect(ask).toBeVisible();
+    await expectAccessible(page);
+    await ask.getByRole('button', { name: 'Enregistrer et quitter' }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    // Found again by its name.
+    await page.keyboard.press('Control+k');
+    await page.locator('#quick-search').fill('histoire');
+    await page.keyboard.press('Enter');
     await expect(
-      page.getByRole('switch', { name: 'Mettre sur le site' }),
-    ).toHaveAttribute('aria-checked', 'false');
+      page.getByRole('heading', { name: 'E2E Histoire', level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.locator('.ready li.is-done').filter({ hasText: 'Histoire' }),
+    ).toBeVisible();
   });
 
   test('a film without a licence is refused at the door', async ({ page }) => {
@@ -324,18 +371,18 @@ test.describe('the movie ticket and its payment', () => {
   }) => {
     await page.goto(`${OPS}/screenings`);
     await planNight(page, 'E2E Délai', 3, true);
-    await openPage(page, '/website');
-    await websiteTab(page, 'Cinéma', 'Places et films');
-    const night = page.getByRole('region', { name: 'E2E Délai' });
-    await night.getByRole('combobox', { name: 'Délai pour payer' }).click();
+    await openFilm(page, 'E2E Délai');
+    await page.getByRole('combobox', { name: 'Délai pour payer' }).click();
     await page.getByRole('option', { name: '6 h' }).click();
-    await night
+    await page
       .getByRole('button', { name: 'Enregistrer cette soirée' })
       .click();
     await expect(page.getByText('Soirée enregistrée')).toBeVisible();
 
     await openPage(page, '/requests');
     await page.getByRole('tab', { name: 'Billets cinéma' }).click();
+    // Their film isn't in the demo's list: it is under the past ones.
+    await page.getByText(/^Films passés/).click();
     const booking = page
       .locator('li.ticket')
       .filter({ hasText: 'Famille Ben Salah' });

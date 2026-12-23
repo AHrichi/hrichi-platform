@@ -42,6 +42,10 @@ A folded section shows its summary ("80 places · 25 DT"), so most visits need n
 
 `/screenings/:id` holds the film's facts, what visitors see, who booked and its tickets, with a list of what is left before the evening. Each line of that list opens the place where it is done. On the day, the way to the gate comes first. The list of nights, the calendar, Today and the website's cinema tab all lead there; each part exists once and is used where it is needed (the bookings also on Requests).
 
+### Nothing typed is lost by leaving
+
+A page with a Save button asks "Save before leaving?" when something isn't saved: save and leave, leave, or stay. It covers the website, a film and the camping settings, and the browser's own question covers closing the tab. This was needed before, and more so now that a film's words have their own page.
+
 ### One search
 
 At the top of every page, or Ctrl+K: a name, a booking's code however it is typed, the end of a phone number, a film, a camp, a page or one of the website's tabs, a guide, a material, an element or a palm. It searches on the phone, over the same calls the pages make, so it can never show more than the person's rights allow and needs nothing new on the server. A booking found opens on its page with its card in view and glowing (`?find=<code>`).

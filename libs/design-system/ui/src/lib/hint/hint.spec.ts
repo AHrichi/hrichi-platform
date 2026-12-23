@@ -7,8 +7,8 @@ import { Tips } from './tips';
 @Component({
   imports: [Hint, Tips],
   template: `
-    <ah-hint label="Licence: help" heading="Licence" text="A paper you need." />
-    <ah-hint label="Capacity: help" text="How many may come in." />
+    <ah-hint label="Licence" heading="Licence" text="A paper you need." />
+    <ah-hint label="Capacity" text="How many may come in." />
     <button type="button" class="icon" aria-label="Next month">›</button>
     <button type="button" class="words" aria-label="Next month">Next</button>
     <ah-tips />

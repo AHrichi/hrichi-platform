@@ -11,7 +11,7 @@ const meta: Meta<Hint> = {
   title: 'Feedback/Hint',
   component: Hint,
   args: {
-    label: 'Screening licence: help',
+    label: 'Screening licence',
     heading: 'Screening licence',
     text: 'The paper that lets you show this film to the public. Without it, the gate lets nobody in.',
   },
@@ -31,7 +31,7 @@ export const Open: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button', {
-      name: 'Screening licence: help',
+      name: 'Screening licence (help)',
     });
     await userEvent.click(button);
     await expect(button).toHaveAttribute('aria-expanded', 'true');

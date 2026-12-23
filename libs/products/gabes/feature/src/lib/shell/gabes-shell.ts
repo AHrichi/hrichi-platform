@@ -18,7 +18,7 @@ import {
 import { TourService } from '@ah/platform/tour';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
-import { AhButton, AhSegmentedControl, AhTips } from '@ah/ui';
+import { AH_HINT_NAME, AhButton, AhSegmentedControl, AhTips } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesMark } from '../ui/gabes-mark';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
@@ -55,6 +55,17 @@ import { WizardService } from '../wizard/wizard.service';
     SearchSheet,
     ThemePicker,
     TourLayer,
+  ],
+  // The i next to a word, named in the app's language.
+  providers: [
+    {
+      provide: AH_HINT_NAME,
+      useFactory: () => {
+        const i18n = inject(GabesI18n);
+        return (about: string) =>
+          `${about} (${i18n.t().tour.help.toLocaleLowerCase()})`;
+      },
+    },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gabes-shell.html',

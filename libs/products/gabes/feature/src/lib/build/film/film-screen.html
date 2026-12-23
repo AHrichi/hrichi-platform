@@ -73,13 +73,11 @@
           [(open)]="editing"
           headingId="film-night"
         >
-          @if (editing()) {
-            <ga-screening-form
-              [screening]="f"
-              (saved)="onSaved($event)"
-              (closed)="leave()"
-            />
-          }
+          <ga-screening-form
+            [screening]="f"
+            (saved)="onSaved($event)"
+            (closed)="leave()"
+          />
         </ah-fold-section>
       </section>
     }

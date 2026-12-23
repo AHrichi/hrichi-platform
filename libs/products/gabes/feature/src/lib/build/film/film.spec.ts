@@ -33,6 +33,14 @@ async function settle(rounds = 20) {
   }
 }
 
+/** Pages load when first opened, slowly on a busy machine: waits for it. */
+async function arrive(url: string): Promise<void> {
+  const router = TestBed.inject(Router);
+  for (let i = 0; i < 400 && router.url !== url; i++) await settle(1);
+  await settle();
+  expect(router.url).toBe(url);
+}
+
 async function open(path: string): Promise<HTMLElement> {
   park = new DemoParkRemote();
   site = new DemoSiteAdmin(new Date(), () =>
@@ -76,6 +84,7 @@ const steps = (root: ParentNode) =>
 const night = async (id: string) =>
   (await site.screenings()).find((s) => s.id === id);
 
+vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => localStorage.clear());
 
 describe('a film’s own page', () => {
@@ -100,7 +109,9 @@ describe('a film’s own page', () => {
     await settle();
     expect(steps(root)[0]).toBe('✓ Screening licence');
     expect(words(root.querySelector('.message'))).toBe('Saved.');
-    expect(root.querySelector('#show-licence')).toBeNull();
+    expect(
+      part(root, 'night').querySelector('[aria-expanded]')?.ariaExpanded,
+    ).toBe('false');
   });
 
   it('puts it on the website with one switch, and takes it off', async () => {
@@ -213,8 +224,7 @@ describe('a film’s own page', () => {
     const root = await open(`/screenings/${NEXT}?edit=1&back=${day}`);
     expect(root.querySelector('#show-title')).not.toBeNull();
     button(root, 'Cancel').click();
-    await settle();
-    expect(TestBed.inject(Router).url).toBe(`/calendar?day=${day}`);
+    await arrive(`/calendar?day=${day}`);
   });
 
   it('asks before what was typed is lost, and can save it', async () => {
@@ -243,9 +253,31 @@ describe('a film’s own page', () => {
 
     await typed('dQw4w9WgXcQ');
     button(root, 'Save and leave').click();
-    await settle();
-    expect(router.url).toBe('/visitors');
+    await arrive('/visitors');
     expect((await night(NEXT))?.trailerYoutube).toBe('dQw4w9WgXcQ');
+  });
+
+  it('keeps what is typed when its part is folded, and asks each time', async () => {
+    const root = await open(`/screenings/${NEXT}?edit=1`);
+    const router = TestBed.inject(Router);
+    const licence = () => root.querySelector<HTMLInputElement>('#show-licence');
+    type(licence(), 'L-1');
+    await settle();
+    button(root, 'Save the movie night').click();
+    await settle();
+    // Changed again after a save, then folded away: still asked about.
+    type(licence(), 'L-2');
+    await settle();
+    expect(licence()?.value).toBe('L-2');
+    void router.navigateByUrl('/visitors');
+    await settle();
+    expect(router.url).toContain(NEXT);
+    button(root, 'Save and leave').click();
+    await arrive('/visitors');
+    expect(
+      (await park.screenings()).screenings.find((s) => s.id === NEXT)
+        ?.licenceRef,
+    ).toBe('L-2');
   });
 
   it('leaves without a question once saved, given up, or thrown away', async () => {
@@ -256,8 +288,7 @@ describe('a film’s own page', () => {
     void router.navigateByUrl('/visitors');
     await settle();
     button(root, 'Leave without saving').click();
-    await settle();
-    expect(router.url).toBe('/visitors');
+    await arrive('/visitors');
     expect(
       (await park.screenings()).screenings.find((s) => s.id === NEXT)
         ?.licenceRef,
@@ -270,8 +301,7 @@ describe('a film’s own page', () => {
     type(root.querySelector('#show-licence'), 'L-6');
     await settle();
     button(root, 'Save the movie night').click();
-    await settle();
-    expect(router.url).toBe(`/calendar?day=${day}`);
+    await arrive(`/calendar?day=${day}`);
   });
 
   it('says so when the night isn’t there', async () => {

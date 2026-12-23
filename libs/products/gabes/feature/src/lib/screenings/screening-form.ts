@@ -22,6 +22,9 @@ import { SITE_ADMIN } from '../build/website/site-admin.token';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
+const same = (a: ScreeningDraft, b: ScreeningDraft): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * A movie night's own facts: the film, when, how many may come in, and the
  * licence. A new one can go on the website in the same step.
@@ -49,20 +52,28 @@ export class ScreeningForm {
   readonly saved = output<Screening>();
   readonly closed = output<void>();
 
-  protected readonly draft = linkedSignal<ScreeningDraft>(() =>
-    screeningDraftOf(this.screening(), `${this.day()}T20:30`),
+  /** What is saved, or a new one's empty form. The same facts read again
+   * leave what is being typed alone. */
+  private readonly kept = linkedSignal<ScreeningDraft>(
+    () => screeningDraftOf(this.screening(), `${this.day()}T20:30`),
+    { equal: same },
   );
+  protected readonly draft = linkedSignal<ScreeningDraft>(() => this.kept());
   /** Something was typed and not saved. */
-  readonly changed = computed(
-    () =>
-      JSON.stringify(this.draft()) !==
-      JSON.stringify(screeningDraftOf(this.screening(), `${this.day()}T20:30`)),
-  );
+  readonly changed = computed(() => !same(this.draft(), this.kept()));
   /** A new night goes on the website unless unticked. */
   protected readonly draftOnSite = signal(true);
   protected readonly problems = signal<readonly ScreeningProblem[]>([]);
   protected readonly failure = signal('');
   protected readonly busy = signal(false);
+
+  /** Back to what is saved, and closed. */
+  protected giveUp(): void {
+    this.draft.set(this.kept());
+    this.problems.set([]);
+    this.failure.set('');
+    this.closed.emit();
+  }
 
   protected patch(change: Partial<ScreeningDraft>): void {
     this.draft.update((d) => ({ ...d, ...change }));
@@ -119,6 +130,7 @@ export class ScreeningForm {
           })
           .catch(() => null);
       }
+      this.kept.set(d);
       this.saved.emit(saved);
       return true;
     } catch (error) {

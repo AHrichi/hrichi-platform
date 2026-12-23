@@ -89,7 +89,7 @@
   }
   <div class="actions">
     <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
-    <button ahButton="ghost" type="button" (click)="closed.emit()">
+    <button ahButton="ghost" type="button" (click)="giveUp()">
       {{ n.cancelEdit }}
     </button>
   </div>

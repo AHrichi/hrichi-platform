@@ -4,11 +4,22 @@ import {
   Component,
   ElementRef,
   inject,
+  InjectionToken,
   input,
   signal,
   viewChild,
 } from '@angular/core';
 import { placeBubble, raise } from './place';
+
+/**
+ * The button's name for a screen reader, from the word it explains. Next to
+ * a field with that very word it needs one of its own; the app gives it in
+ * its language: "Licence (help)".
+ */
+export const AH_HINT_NAME = new InjectionToken<(about: string) => string>(
+  'AH_HINT_NAME',
+  { providedIn: 'root', factory: () => (about) => `${about} (help)` },
+);
 
 let nextId = 0;
 /** The one open: opening another closes it. */
@@ -20,8 +31,7 @@ const opened = new Set<Hint>();
  * it opens on hover too. Escape, a tap elsewhere or a scroll closes it.
  *
  * For help only: what someone must know to go on belongs on the page. The
- * text is read out when it opens. Give the button a `label` that says what
- * it explains ("Licence: help").
+ * text is read out when it opens. `label` is the word it explains.
  */
 @Component({
   selector: 'ah-hint',
@@ -37,7 +47,7 @@ const opened = new Set<Hint>();
       #anchor
       type="button"
       class="dot"
-      [attr.aria-label]="label()"
+      [attr.aria-label]="name(label())"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="id"
       (click)="toggle()"
@@ -61,11 +71,12 @@ const opened = new Set<Hint>();
   styleUrl: './hint.scss',
 })
 export class Hint {
-  /** What it explains, for a screen reader: "Licence: help". */
+  /** The word it explains: the button is named after it. */
   readonly label = input.required<string>();
   readonly text = input.required<string>();
   readonly heading = input<string>();
 
+  protected readonly name = inject(AH_HINT_NAME);
   protected readonly id = `ah-hint-${++nextId}`;
   protected readonly open = signal(false);
   /** Opened by a tap: it stays until closed, not until the mouse leaves. */

@@ -63,6 +63,7 @@ function top(search: QuickSearch, typed: string) {
   return part ? { group: part.group, ...part.list[0] } : null;
 }
 
+vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => localStorage.clear());
 
 describe('the quick search', () => {
@@ -211,8 +212,9 @@ describe('the search’s sheet', () => {
     const { root, type, fixture } = await sheet();
     await type('calendar');
     root.querySelector('form')?.dispatchEvent(new Event('submit'));
-    await settle();
-    expect(TestBed.inject(Router).url).toBe('/calendar');
+    const router = TestBed.inject(Router);
+    for (let i = 0; i < 400 && router.url !== '/calendar'; i++) await settle(1);
+    expect(router.url).toBe('/calendar');
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
