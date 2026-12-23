@@ -72,7 +72,10 @@
 
 .acts {
   color: var(--color-text-muted);
-  text-transform: capitalize;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .status {

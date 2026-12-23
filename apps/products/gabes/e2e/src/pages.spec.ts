@@ -381,6 +381,47 @@ async function checkFields(page: Page) {
   if (sent) await look('with what is missing said');
 }
 
+/**
+ * The app's frame around a page: nothing against the screen's edge and, from
+ * a tablet up, the side menu's line down to the bottom of the window and the
+ * menu right under the header, never behind it, however far down the page is.
+ */
+async function checkFrame(page: Page, info: TestInfo) {
+  const on = `on ${page.url()}`;
+  const edges = await page
+    .locator('h1')
+    .first()
+    .evaluate((h1) => {
+      const r = h1.getBoundingClientRect();
+      return Math.min(r.left, document.documentElement.clientWidth - r.right);
+    });
+  expect.soft(edges, `the title against the edge ${on}`).toBeGreaterThan(7);
+  if (info.project.name === 'phone') return;
+
+  const at = () =>
+    page.evaluate(() => {
+      const box = (s: string) =>
+        document.querySelector(s)?.getBoundingClientRect();
+      return {
+        under: (box('nav.rail')?.top ?? -1) - (box('header')?.bottom ?? 0),
+        left: window.innerHeight - (box('.frame')?.bottom ?? 0),
+        down: window.scrollY,
+      };
+    });
+  const top = await at();
+  expect.soft(top.left, `room under the menu's line ${on}`).toBeLessThan(1);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  const scrolled = await at();
+  expect
+    .soft(scrolled.under, `the menu behind the header ${on}`)
+    .toBeGreaterThan(-1);
+  // Past the demo's banner, it sticks right under the header.
+  if (scrolled.down > 100) {
+    expect.soft(scrolled.under, `a gap over the menu ${on}`).toBeLessThan(1);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 /** A page, and how to reach it from the address it starts at. */
 interface Visit {
   readonly path: string;
@@ -622,6 +663,7 @@ for (const lang of ['fr', 'ar'] as const) {
       test(`${titleOf(visit)}`, async ({ page }, info) => {
         await open(page, OPS, visit);
         await checkFirst(page, info);
+        await checkFrame(page, info);
         await check(page, info, `team-${lang}/${slugOf(visit)}`);
         await checkFields(page);
       });
@@ -648,6 +690,23 @@ for (const lang of ['fr', 'ar'] as const) {
     );
   });
 }
+
+/** The side menu folded to its icons, on the shortest page there is. */
+test('the side menu, folded to its icons', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'a phone has the bottom bar');
+  await page.addInitScript(() => {
+    localStorage.setItem('preferred_language', 'ar');
+    localStorage.setItem('gabes-menu-narrow', '1');
+    localStorage.setItem(
+      'gabes.wizard',
+      JSON.stringify({ version: 1, done: [], answered: true }),
+    );
+  });
+  await open(page, OPS, { path: '/notifications' });
+  await expect(page.locator('nav.rail.narrow')).toBeVisible();
+  await checkFrame(page, info);
+  await check(page, info, 'team-ar/notifications-folded');
+});
 
 /** What opens over a page: the search, and the page's help. */
 for (const lang of ['fr', 'ar'] as const) {

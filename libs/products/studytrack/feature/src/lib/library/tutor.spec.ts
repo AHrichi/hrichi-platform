@@ -171,7 +171,7 @@ describe('Explain', () => {
       expect(TestBed.inject(LocalAi).status()).toBe('off'),
     );
     await fixture.whenStable();
-    expect(root.textContent).toContain("Ollama isn't running on this device");
+    expect(root.textContent).toContain("This page can't reach Ollama");
     expect(button('Explain').disabled).toBe(true);
     expect(calls.some((c) => c.url.startsWith(WORKER))).toBe(false);
 

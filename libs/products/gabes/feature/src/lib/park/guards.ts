@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { type CanActivateFn, Router } from '@angular/router';
+import { type CanActivateFn, type CanMatchFn, Router } from '@angular/router';
 import type { AppPermission } from '@ah/products/gabes/domain';
+import { GABES_FOCUS } from './focus';
 import { ParkSession } from './park-session';
 
 // Each guard injects what it needs before its first `await`: `inject()`
@@ -74,4 +75,15 @@ export const mayWork: CanActivateFn = async () => {
   const router = inject(Router);
   await session.start();
   return canBuild(session) || router.parseUrl('/no-access');
+};
+
+/**
+ * Someone with work here, in this version (focus `build`): their own pages
+ * (the password, the tour) open in the app's frame too, beside the menu.
+ */
+export const hasWork: CanMatchFn = async () => {
+  const session = inject(ParkSession);
+  if (inject(GABES_FOCUS) !== 'build') return false;
+  await session.start();
+  return session.status() === 'ready' && canBuild(session);
 };

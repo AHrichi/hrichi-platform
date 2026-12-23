@@ -81,6 +81,7 @@
               [attr.data-tour]="'build-rail-' + link.key"
               [routerLink]="link.path"
               routerLinkActive="active"
+              [routerLinkActiveOptions]="litBy(link)"
               ariaCurrentWhenActive="page"
               [attr.title]="narrow() ? n[link.key] : null"
             >
@@ -91,9 +92,7 @@
         }
       </ul>
     }
-    @if (!narrow()) {
-      <ng-container *ngTemplateOutlet="account" />
-    }
+    <ng-container *ngTemplateOutlet="account" />
   </nav>
 
   <div class="page" [class.is-wide]="wide()">
@@ -173,6 +172,7 @@
           <a
             [routerLink]="link.path"
             routerLinkActive="active"
+            [routerLinkActiveOptions]="litBy(link)"
             ariaCurrentWhenActive="page"
             (click)="closeMore()"
           >
@@ -201,13 +201,25 @@
   @if (session.enabled && session.me(); as me) {
     <div class="account">
       <span class="who">{{ a.signedInAs(me.fullName) }}</span>
-      <a class="password" routerLink="/account/password">
+      <a
+        class="password"
+        routerLink="/account/password"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [attr.title]="narrow() ? a.changePassword : null"
+        (click)="closeMore()"
+      >
         <ga-icon name="lock" />
-        {{ a.changePassword }}
+        <span class="name">{{ a.changePassword }}</span>
       </a>
-      <button type="button" class="out" (click)="signOut()">
+      <button
+        type="button"
+        class="out"
+        [attr.title]="narrow() ? a.signOut : null"
+        (click)="signOut()"
+      >
         <ga-icon name="out" />
-        {{ a.signOut }}
+        <span class="name">{{ a.signOut }}</span>
       </button>
       @if (signOutRefused()) {
         <p class="refused" role="alert">{{ a.sendFirst }}</p>

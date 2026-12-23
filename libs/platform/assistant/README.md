@@ -113,7 +113,7 @@ Study Track's Explain (ADR-0053) has no tools and no floating panel. It shows ho
 - **`worksOffline`** and **`noAnswerText`** in the setup: a local AI needs no connection, and has its own reason not to answer.
 - **`limits`** on the profile: more state or longer answers than the defaults, within the same 48 KB request.
 
-A deployed site can reach Ollama only if its address is in the computer's `OLLAMA_ORIGINS`. `status()` is `blocked` when it isn't.
+A deployed site can reach Ollama only if its address is in the computer's `OLLAMA_ORIGINS`. `status()` is `blocked` when it isn't. Chrome also asks the reader first: `asking` while it may be, `denied` when it refused.
 
 ## Run it locally
 

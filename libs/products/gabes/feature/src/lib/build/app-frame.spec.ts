@@ -6,6 +6,7 @@ import type { AppPermission, Me } from '@ah/products/gabes/domain';
 import { PreferencesStore } from '@ah/shared/state';
 import { GABES_ROUTES } from '../gabes.routes';
 import { GABES_FOCUS } from '../park/focus';
+import { ParkClient } from '../park/park-client';
 import { PARK_DATABASE, PARK_REMOTE } from '../park/park-remote.token';
 
 /** Renders until `done()` holds: zoneless, and the stores are async. */
@@ -34,8 +35,26 @@ function person(permissions: readonly AppPermission[]): Me {
   };
 }
 
+/** Accounts are on, as on a real phone: someone signed in, or no one. */
+function accounts(user: string | null) {
+  const session = user ? { user: { id: user, user_metadata: {} } } : null;
+  return {
+    enabled: true,
+    get: async () => ({
+      auth: {
+        getSession: async () => ({ data: { session } }),
+        signOut: async () => ({ error: null }),
+      },
+    }),
+  };
+}
+
 /** The app as it ships in this version (focus `build`), signed in. */
-async function open(url: string, permissions?: readonly AppPermission[]) {
+async function open(
+  url: string,
+  permissions?: readonly AppPermission[],
+  client?: ReturnType<typeof accounts>,
+) {
   db = new ParkDatabase(`frame-test-${++n}`);
   const remote = new DemoParkRemote();
   if (permissions) remote.me = async () => person(permissions);
@@ -45,6 +64,7 @@ async function open(url: string, permissions?: readonly AppPermission[]) {
       { provide: PARK_REMOTE, useValue: remote },
       { provide: PARK_DATABASE, useValue: db },
       { provide: GABES_FOCUS, useValue: 'build' },
+      ...(client ? [{ provide: ParkClient, useValue: client }] : []),
     ],
   });
   TestBed.inject(PreferencesStore).setLanguage('en');
@@ -197,5 +217,70 @@ describe('the app’s frame (ADR-0039)', () => {
     expect(root.querySelector('h1')?.textContent).toBe(
       'Nothing to do here yet',
     );
+  });
+
+  it('opens the password and the tour beside the menu, like any page', async () => {
+    const { harness, root } = await open('/account/password');
+    const framed = () =>
+      !!root.querySelector('.rail') &&
+      !!root.querySelector('main.wide .page h1');
+    expect(framed()).toBe(true);
+    await harness.navigateByUrl('/tour');
+    await until(harness, () => root.querySelector('h1')?.textContent !== '');
+    expect(framed()).toBe(true);
+  });
+
+  it('keeps the page’s own margins where there is no menu', async () => {
+    // No role yet: the password is theirs to change, with nowhere else to go.
+    const { root, router } = await open('/account/password', ['checks.record']);
+    expect(router.url).toBe('/account/password');
+    expect(root.querySelector('h1')).not.toBeNull();
+    expect(root.querySelector('.rail')).toBeNull();
+    expect(root.querySelector('main')?.classList).not.toContain('wide');
+  });
+
+  it('shows the sign-in page with its margins, before any menu', async () => {
+    const { root, router } = await open('/today', undefined, accounts(null));
+    expect(router.url).toBe('/sign-in');
+    expect(root.querySelector('.rail')).toBeNull();
+    expect(root.querySelector('main')?.classList).not.toContain('wide');
+  });
+
+  it('lights the page on screen, not the one it is under', async () => {
+    const { harness, root } = await open('/team/log');
+    const lit = () => texts(root, '.rail a.active');
+    await until(harness, () => lit().length > 0);
+    expect(lit()).toEqual(['Action log']);
+    await harness.navigateByUrl('/team?x=1');
+    await until(harness, () => lit()[0] !== 'Action log');
+    expect(lit()).toEqual(['Team and access']);
+    // A thing inside a page still lights the page.
+    await harness.navigateByUrl('/camps/demo-camp-1');
+    await until(harness, () => lit()[0] === 'Camping');
+    expect(lit()).toEqual(['Camping']);
+  });
+
+  it('keeps the password and signing out in the folded menu', async () => {
+    const { harness, root } = await open(
+      '/today',
+      ['build.manage'],
+      accounts('S-1'),
+    );
+    const named = () =>
+      [...root.querySelectorAll('.rail .account :is(a, button)')].map((e) => [
+        e.textContent?.trim(),
+        e.getAttribute('title'),
+      ]);
+    // Open: the words are there to read, with no second name on hover.
+    expect(named()).toEqual([
+      ['Change my password', null],
+      ['Sign out', null],
+    ]);
+    root.querySelector<HTMLElement>('.narrower')?.click();
+    await until(harness, () => !!root.querySelector('.rail.narrow'));
+    expect(named()).toEqual([
+      ['Change my password', 'Change my password'],
+      ['Sign out', 'Sign out'],
+    ]);
   });
 });

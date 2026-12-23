@@ -310,11 +310,14 @@
 <main
   id="gabes-main"
   class="main"
-  [class.wide]="focused()"
+  [class.wide]="focused() && framed()"
   [attr.data-tour-step]="wizard.current()"
   tabindex="-1"
 >
-  <router-outlet />
+  <router-outlet
+    #outlet="outlet"
+    (activate)="framed.set(outlet.activatedRouteData['frame'] === true)"
+  />
 </main>
 
 <!-- The name of every button that is only an icon, on hover. -->

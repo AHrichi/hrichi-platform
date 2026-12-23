@@ -51,8 +51,8 @@
         >{{ t.tests.links.beforePour }}</a
       >
     </p>
-    <section class="panel measure" [attr.aria-label]="m.tabs.level">
-      @if (level(); as l) {
+    @if (level(); as l) {
+      <section class="panel measure" [attr.aria-label]="m.tabs.level">
         <ah-bubble-level
           [label]="m.tabs.level"
           [along]="l.along"
@@ -116,8 +116,8 @@
             </button>
           </div>
         }
-      }
-    </section>
+      </section>
+    }
   }
   @case ('lean') {
     <ga-measure-howto tool="lean" />

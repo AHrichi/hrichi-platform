@@ -40,7 +40,7 @@ This amends ADR-0036: a passage leaves the device only after the learner chooses
 
 ## Consequences
 
-- **The deployed site must be allowed in Ollama.** Ollama answers only `localhost` pages by default. The owner sets `OLLAMA_ORIGINS` to the site's address once per computer. The panel detects a refusal and shows the command. Browsers may also ask for permission to reach the local network.
+- **The deployed site must be allowed in Ollama.** Ollama answers only `localhost` pages by default. The owner sets `OLLAMA_ORIGINS` to the site's address once per computer. The panel detects a refusal and shows the command. Chrome also asks before a site may reach programs on the device: the panel says so, waits a minute for the answer, and says when the browser refused.
 - **A phone has no Ollama,** so there Explain works online only.
 - **A 7B model makes mistakes,** most of all when it says what code prints. The prompt asks it not to, and it doesn't always listen. The panel warns about it under the question box.
 - The Worker holds one more profile, and Study Track's origins are in `ALLOWED_ORIGINS`. Its rate limits are shared with the other apps.

@@ -94,6 +94,8 @@ export class GabesShell {
    * app's frame brings its own areas, with the account and sign-out.
    */
   protected readonly focused = computed(() => this.focus === 'build');
+  /** The page on screen is in the app's frame, which has its own margins. */
+  protected readonly framed = signal(false);
   protected readonly pending = computed(() => this.sync.pendingCount());
   protected readonly languages = GABES_LANGUAGES.map((l) => ({
     value: l.id,

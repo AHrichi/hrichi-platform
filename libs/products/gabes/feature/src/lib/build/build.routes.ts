@@ -5,6 +5,7 @@ import {
   type UrlMatcher,
   type UrlSegment,
 } from '@angular/router';
+import { OWN_PAGES } from '../account/own-pages';
 import { allowedTo } from '../park/guards';
 import { movedFrom } from './app-areas';
 import { BuildLayout } from './build-layout';
@@ -38,6 +39,7 @@ export const BUILD_ROUTES: Routes = [
   {
     path: '',
     component: BuildLayout,
+    data: { frame: true },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'today' },
       {
@@ -330,6 +332,7 @@ export const BUILD_ROUTES: Routes = [
         loadComponent: () =>
           import('./safety/guide-screen').then((m) => m.GuideScreen),
       },
+      ...OWN_PAGES,
     ],
   },
 ];

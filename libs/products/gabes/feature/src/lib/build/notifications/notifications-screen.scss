@@ -1,7 +1,20 @@
 // Notifications (ADR-0049).
 
-:host {
-  max-inline-size: 44rem;
+// On a wide screen, this device and the others on one side, what to be told
+// about on the other: the page is as wide as the rest of the app.
+@media (min-width: 72rem) {
+  .board {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .about {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }
 
 .panel h2 {

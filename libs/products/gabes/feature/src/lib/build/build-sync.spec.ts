@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OWN_PAGES } from '../account/own-pages';
 import { CHAPTERS } from '../wizard/gabes-wizard';
 import { AREAS, movedFrom, pageAt, PAGES } from './app-areas';
 import { BUILD_ROUTES } from './build.routes';
@@ -23,7 +24,12 @@ describe('the app’s map and its pages stay in step (ADR-0039)', () => {
     const paths = routed().map((p) => `/${p}`);
     for (const p of PAGES) expect(paths, p.key).toContain(p.path);
     for (const a of AREAS) expect(paths, a.key).toContain(a.path);
-    const known = [...PAGES.map((p) => p.path), ...AREAS.map((a) => a.path)];
+    const known = [
+      ...PAGES.map((p) => p.path),
+      ...AREAS.map((a) => a.path),
+      // Everyone's own, reached from the account and the “?”.
+      ...OWN_PAGES.map((r) => `/${r.path}`),
+    ];
     for (const path of paths) expect(known, path).toContain(path);
   });
 

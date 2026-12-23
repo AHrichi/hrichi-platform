@@ -4,7 +4,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 const PATHS = {
   home: 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10',
   library: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7',
-  stock: 'M3 8l9-5 9 5-9 5zM3 8v8l9 5 9-5V8M12 13v8',
+  // Boxes on a rack: the park in 3D is the cube.
+  stock: 'M4 3v18M20 3v18M4 11h16M4 19h16M7 6h4v5H7zM13 14h4v5h-4zM7 15h3v4H7z',
   guide: 'M5 21V4M5 4h11l-2 4 2 4H5M9 21h-4',
   plan: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
   elements: 'M2 8h20M5 8v12M19 8v12M5 14c4 3 10 3 14 0M9 8V4h6v4',
@@ -37,7 +38,8 @@ const PATHS = {
   log: 'M8 6h12M8 12h12M8 18h7M4 6h.01M4 12h.01M4 18h.01M18 15v3l2 1.5',
   resources:
     'M4 5h16v5H4zM4 14h16v5H4zM7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6',
-  team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a5.5 5.5 0 0 1 3.5 6',
+  // A name badge: the people who work here, not the visitors.
+  team: 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10 3h4v3h-4zM12 13.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 17.5a3.5 3.5 0 0 1 7 0',
   website:
     'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 8h18M6 5.5h.01M9 5.5h.01M7 12h10M7 16h6',
   requests: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5',

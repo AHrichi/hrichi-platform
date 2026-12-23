@@ -29,6 +29,7 @@ import {
   type AreaKey,
   AREAS,
   areaOf,
+  litBy,
   type MenuArea,
   type NavItem,
   pagesIn,
@@ -137,7 +138,12 @@ export class BuildLayout {
     /^\/calendar(?:[?#]|$)/.test(this.url()),
   );
   /** The Menu lights up while one of its pages is open. */
-  protected readonly inMenu = computed(() => this.current() === 'account');
+  protected readonly inMenu = computed(
+    () =>
+      this.current() === 'account' ||
+      /^\/(?:account|tour)(?:[/?#]|$)/.test(this.url()),
+  );
+  protected readonly litBy = litBy;
 
   constructor() {
     // Here for its hold on sign-out, and to keep this phone's notifications.
@@ -200,6 +206,8 @@ export class BuildLayout {
   protected async signOut(): Promise<void> {
     const done = await this.session.signOut();
     this.signOutRefused.set(!done);
+    // Why not is a sentence: it needs the menu's full width.
+    if (!done) this.narrow.set(false);
     if (done) {
       this.moreOpen.set(false);
       await this.router.navigateByUrl('/sign-in');

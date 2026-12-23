@@ -210,7 +210,7 @@
                   <option value="">{{ t.plan.copyFrom }}…</option>
                   @for (m of models(); track m.id) {
                     <option [value]="m.id">
-                      {{ m.title }} · {{ i18n.day(m.startsOn) }}
+                      {{ isolate(m.title) }} · {{ i18n.day(m.startsOn) }}
                     </option>
                   }
                 </select>
