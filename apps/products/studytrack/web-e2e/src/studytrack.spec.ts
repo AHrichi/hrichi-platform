@@ -137,6 +137,12 @@ test.describe('Study Track, device sync', () => {
     await expect(b.page.getByText('From the laptop')).toHaveCount(0);
     await expect(b.page.getByText('Send two applications')).toBeVisible();
 
+    // Opening Today started a sync on B. Until it's done, B could learn on
+    // this page that it was removed, and Plan would no longer say so.
+    await expect(b.page.locator('.sync')).toContainText(
+      'Synced across your devices',
+    );
+
     // A removes B: B stops syncing and keeps its tracker.
     await a.page.goto('/plan');
     await a.panel.getByRole('button', { name: 'Remove' }).click();

@@ -275,9 +275,11 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 **Verified in the eleventh session (2026-12-23), Explain (ADR-0053):**
 
-- The branch is `feat/studytrack-explain`, on top of the PR #108 branch. It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
+- The branch is `feat/studytrack-explain`, on top of the PR #108 branch, with `main` merged in (at `88e5662f`). It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
 - With the real Ollama (`qwen2.5:7b`) from the built app under its CSP: the section over two pages, first words in 1 to 7 s once the model is loaded, whole answers in 5 to 60 s, at 1280 px and 390 px. The only requests outside the app went to `127.0.0.1:11434`.
 - E2e 17 of 17 (adds 4, with stand-ins for Ollama and the Worker): selected text to a saved note; no Ollama, then Online, checking exactly what is sent; a site Ollama refuses; a pasted passage in the Study view. Axe on each, on a phone and a laptop.
+- `nx affected -t lint test` against `main`: 73 projects pass.
+- The device-sync e2e failed now and then (1 run in 12 with retries off). A removed B while B's sync on opening Today was still under way, so B learned it there, and the "removed" message is kept only until the next page load. The test now waits for that sync (12 of 12). The app still forgets the message on a reload: `SyncEngine.end('removed')` keeps it in memory only.
 - The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
 
 **Not verified yet:**
