@@ -4,7 +4,7 @@ import {
   signal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoldSection } from '../fold-section/fold-section';
 import { FixAt } from './fix-at';
 import { FixList } from './fix-list';
@@ -104,16 +104,17 @@ describe('Show me the fix', () => {
   it('takes the person to the field: focused, glowing, saying what to add', async () => {
     const { fixture, root } = await render();
     el<HTMLButtonElement>(root, '.ah-fix-list__item').click();
-    await fixture.whenStable();
-    await new Promise((r) => setTimeout(r, 120));
+    // Said last, a few frames later: more of them on a busy machine.
+    await vi.waitFor(() =>
+      expect(root.querySelector('[aria-live]')?.textContent).toContain(
+        'Write the park’s name.',
+      ),
+    );
     await fixture.whenStable();
     const input = el<HTMLInputElement>(root, '#name');
     expect(document.activeElement).toBe(input);
     expect(input.classList).toContain('ah-fix-on');
     expect(input.nextElementSibling?.textContent).toBe(
-      'Write the park’s name.',
-    );
-    expect(root.querySelector('[aria-live]')?.textContent).toContain(
       'Write the park’s name.',
     );
 

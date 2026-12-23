@@ -64,13 +64,13 @@ export const TASKS_FR: TasksCopy = {
       closed: 'Élément fermé',
     },
     person: (names: string, title: string, when: string) =>
-      `${names} : aussi sur « ${title} », ${when}`,
+      `${names} : aussi sur «\u00a0${title}\u00a0», ${when}`,
     place: (where: string, title: string, when: string) =>
-      `${where} : aussi « ${title} », ${when}`,
+      `${where} : aussi «\u00a0${title}\u00a0», ${when}`,
     tool: (item: string, needed: string, have: string) =>
       `${item} : il en faut ${needed} en même temps, le parc en a ${have}`,
     order: (title: string, when: string) =>
-      `« ${title} » vient d’abord, mais est prévue pour ${when}`,
+      `«\u00a0${title}\u00a0» vient d’abord, mais est prévue pour ${when}`,
     weather: (work: string, reasons: string, from: string, to: string) =>
       `${work} : ${reasons}, de ${from} à ${to}`,
     material: (item: string, needed: string, have: string) =>
@@ -100,7 +100,8 @@ export const TASKS_FR: TasksCopy = {
     none: 'Aucun conflit avec les autres tâches.',
     found: (n: string) => `À regarder : ${n}`,
     move: (time: string) => `Commencer plutôt à ${time}`,
-    busy: (title: string, when: string) => `Pris : « ${title} », ${when}`,
+    busy: (title: string, when: string) =>
+      `Pris : «\u00a0${title}\u00a0», ${when}`,
     noForecast:
       'Aucune prévision pour ce jour : la météo n’est pas encore vérifiée.',
     noLimits: (work: string) =>
