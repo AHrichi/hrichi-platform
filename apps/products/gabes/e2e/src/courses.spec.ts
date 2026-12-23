@@ -23,6 +23,13 @@ test.afterEach(() => {
   expect(errors, 'errors in the browser').toEqual([]);
 });
 
+/** The list of courses in each language, and its name in the menu. */
+const LISTS = [
+  { path: '/fr/formations', name: 'Formations' },
+  { path: '/en/courses', name: 'Courses' },
+  { path: '/ar/formations', name: 'الدورات' },
+];
+
 test.describe('a visitor asks for a course', () => {
   test('finds it in the menu, picks a date and follows the reference', async ({
     page,
@@ -152,33 +159,32 @@ test.describe('a visitor asks for a course', () => {
     await expect(page.locator('h1')).toHaveText('Demo · First aid');
   });
 
-  test('fits in the menu, on one line, or behind the menu button', async ({
-    page,
-  }) => {
-    for (const [lang, word] of [
-      ['fr', 'formations'],
-      ['en', 'courses'],
-      ['ar', 'formations'],
-    ] as const) {
-      for (const width of [1024, 1180, 1280]) {
+  test('fits in the menu, on one line', async ({ page }) => {
+    for (const { path, name } of LISTS) {
+      for (const width of [1180, 1280]) {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto(`${SITE}/${lang}/${word}`);
+        await page.goto(`${SITE}${path}`);
+        await expect(page.locator('footer')).toContainText(name);
         const nav = page.locator('header .nav a');
-        await expect(page.locator('footer')).toContainText(
-          { fr: 'Formations', en: 'Courses', ar: 'الدورات' }[lang],
-        );
-        if (width < 1180) {
-          await expect(nav.first()).toBeHidden();
-          await expect(page.locator('.burger')).toBeVisible();
-          continue;
-        }
         await expect(nav).toHaveCount(5);
         for (const a of await nav.all()) {
           const box = await a.boundingBox();
-          expect(box?.height, `${lang} at ${width}`).toBeLessThan(50);
+          expect(box?.height, `${path} at ${width}`).toBeLessThan(50);
         }
         await expectNoSideScroll(page);
       }
+    }
+  });
+
+  test('waits behind the menu button where one line is too short', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    for (const { path, name } of LISTS) {
+      await page.goto(`${SITE}${path}`);
+      await expect(page.locator('footer')).toContainText(name);
+      await expect(page.locator('header .nav a').first()).toBeHidden();
+      await expect(page.locator('.burger')).toBeVisible();
     }
   });
 
