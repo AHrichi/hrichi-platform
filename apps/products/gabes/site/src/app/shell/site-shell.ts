@@ -116,6 +116,10 @@ export class SiteShell {
    */
   private readonly shown = computed(() => new Set(shownSections(this.c())));
   protected readonly showCinema = computed(() => this.shown().has('cinema'));
+  /** There from the day the park gives a course (ADR-0056). */
+  protected readonly showCourses = computed(
+    () => this.store.site().courses.length > 0,
+  );
   protected readonly offers = computed(() =>
     this.shown().has('offers') ? shownOffers(this.c(), this.store.now()) : [],
   );
@@ -136,16 +140,18 @@ export class SiteShell {
     this.c().contact.whatsapp.replace(/\D/g, ''),
   );
   /**
-   * Booking, seats and tickets are tasks: nothing floats over them, so the
+   * Booking, seats, tickets and asking for a course are tasks: nothing floats over them, so the
    * visitor keeps their mind on the form.
    */
   protected readonly quiet = computed(() => {
-    const [, , first, second] = this.url().split('?')[0]?.split('/') ?? [];
+    const [path = '', query = ''] = this.url().split('?');
+    const [, , first, second] = path.split('/');
     const w = (k: keyof typeof PATH_WORDS) => PATH_WORDS[k][this.lang()];
     return (
       first === w('book') ||
       first === w('ticket') ||
       first === w('check') ||
+      (first === w('courses') && /(^|&)c=/.test(query)) ||
       (first === w('cinema') && second === w('seats'))
     );
   });

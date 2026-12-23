@@ -69,6 +69,11 @@ function pagesIn(lang: Lang): Route {
           import('./pages/open-day-page').then((m) => m.OpenDayPage),
       },
       {
+        path: w('courses'),
+        loadComponent: () =>
+          import('./pages/courses-page').then((m) => m.CoursesPage),
+      },
+      {
         path: ':offerSlug',
         loadComponent: () =>
           import('./pages/offer-page').then((m) => m.OfferPage),

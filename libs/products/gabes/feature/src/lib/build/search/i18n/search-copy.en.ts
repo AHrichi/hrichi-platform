@@ -24,7 +24,7 @@ export const SEARCH_EN: SearchCopy = {
   start: 'Often opened',
   groups: {
     people: 'People and bookings',
-    planned: 'Films, camps and events',
+    planned: 'Films, camps, courses and events',
     pages: 'Pages',
     guides: 'Guides and materials',
     site: 'On the site',

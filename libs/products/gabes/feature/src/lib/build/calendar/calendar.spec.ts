@@ -6,6 +6,7 @@ import {
   type CalendarRemote,
   DemoCalendar,
   DemoCamps,
+  DemoCourses,
   DemoParkRemote,
   DemoSiteAdmin,
   ParkDatabase,
@@ -25,6 +26,7 @@ import { vi } from 'vitest';
 import { GABES_ROUTES } from '../../gabes.routes';
 import { PARK_DATABASE, PARK_REMOTE } from '../../park/park-remote.token';
 import { CAMP_REMOTE } from '../camps/camp-store';
+import { COURSE_REMOTE } from '../courses/course-remote.token';
 import { SITE_ADMIN } from '../website/site-admin.token';
 import { CALENDAR_COPY } from './calendar-i18n';
 import { CALENDAR_REMOTE, CalendarStore, monthsIn } from './calendar-store';
@@ -33,6 +35,7 @@ const today = () => parkDay(new Date());
 const inDays = (n: number) => addDays(today(), n);
 
 let remote: CalendarRemote;
+let courses: DemoCourses;
 let harness: RouterTestingHarness;
 let n = 0;
 
@@ -49,7 +52,10 @@ function provide(instead: CalendarRemote | null = null) {
   const park = new DemoParkRemote();
   const site = new DemoSiteAdmin();
   const camps = new DemoCamps();
-  remote = instead ?? new DemoCalendar({ park, site, camps });
+  courses = new DemoCourses();
+  // A calendar of a test's own: nobody waits for a course date besides.
+  if (instead) vi.spyOn(courses, 'waiting').mockResolvedValue(0);
+  remote = instead ?? new DemoCalendar({ park, site, camps, courses });
   TestBed.configureTestingModule({
     providers: [
       provideRouter(GABES_ROUTES),
@@ -57,6 +63,7 @@ function provide(instead: CalendarRemote | null = null) {
       { provide: PARK_DATABASE, useValue: new ParkDatabase(`calendar-${++n}`) },
       { provide: SITE_ADMIN, useValue: site },
       { provide: CAMP_REMOTE, useValue: camps },
+      { provide: COURSE_REMOTE, useValue: courses },
       { provide: CALENDAR_REMOTE, useValue: remote },
     ],
   });
@@ -711,6 +718,23 @@ describe('on Today', () => {
       a.getAttribute('href'),
     );
     expect(links).toContainEqual(expect.stringMatching(/^\/camps\//));
+    // Those who asked for a course: on a date, and with none yet.
+    expect(links).toContain('/courses/demo-session-1');
+    expect(links).toContain('/courses');
+    expect(section(root, 'needs-title').textContent).toContain(
+      '2 course requests without a date',
+    );
+  });
+
+  it('leads a film without its licence to where it is written', async () => {
+    provide();
+    await courses.changeRequest('r5', { status: 'confirmed' });
+    harness = await RouterTestingHarness.create('/today');
+    await settle();
+    const root = harness.fixture.nativeElement as HTMLElement;
+    const links = all(section(root, 'needs-title'), '.need a').map((a) =>
+      a.getAttribute('href'),
+    );
     expect(links).toContainEqual(
       expect.stringMatching(/^\/screenings\/[^?]+\?edit=1$/),
     );

@@ -18,7 +18,7 @@ import { type Lang, noticePayload, testText } from './messages.ts';
 import { generateVapidKeys, sendPush, type VapidKeys } from './web-push.ts';
 
 const APP = 'https://product-gabes-ops.ahmed-hrichi.workers.dev';
-const NEEDS = ['bookings.manage', 'camps.manage'];
+const NEEDS = ['bookings.manage', 'camps.manage', 'courses.manage'];
 
 /** Origins allowed to call from a browser, comma-separated in the env. */
 function allowedOrigin(req: Request): string | null {

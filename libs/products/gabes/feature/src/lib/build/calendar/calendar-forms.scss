@@ -265,6 +265,10 @@ dd {
   --tone: var(--color-success-default);
 }
 
+.choice[data-tone='warning'] {
+  --tone: var(--color-warning-default);
+}
+
 .choice[data-tone='info'] {
   --tone: var(--color-info-default);
 }

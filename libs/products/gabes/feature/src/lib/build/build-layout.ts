@@ -37,6 +37,7 @@ import {
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
 import { CalendarStore } from './calendar/calendar-store';
+import { CoursesWaiting } from './courses/courses-waiting';
 import { BuildIcon } from './shared/build-icon';
 
 export type { NavItem, NavKey } from './app-areas';
@@ -112,9 +113,13 @@ export class BuildLayout {
   private readonly answers = computed(() =>
     this.session.can('bookings.manage'),
   );
-  /** Bookings, films and camps that need someone: on the Visitors tab. */
-  protected readonly waiting = computed(() =>
-    this.answers() ? this.calendar.looks().length : 0,
+  private readonly teaches = computed(() => this.session.can('courses.manage'));
+  private readonly undated = inject(CoursesWaiting);
+  /** All that needs someone, on a day or on none: on the Visitors tab. */
+  protected readonly waiting = computed(
+    () =>
+      (this.answers() ? this.calendar.looks().length : 0) +
+      this.undated.count(),
   );
   protected readonly accountPages = computed(() =>
     pagesIn('account').filter(this.mayOpen),
@@ -152,6 +157,9 @@ export class BuildLayout {
     void this.store.start();
     effect(() => {
       if (this.answers()) untracked(() => void this.calendar.look());
+    });
+    effect(() => {
+      if (this.teaches()) untracked(() => void this.undated.look());
     });
   }
 

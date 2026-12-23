@@ -16,7 +16,7 @@ export const PAGE_HELP_FR: PageHelpCopy = {
       ],
     },
     visitors: {
-      line: 'Réservations, soirées cinéma, camping et site web.',
+      line: 'Réservations, films, camping, formations et site web.',
       steps: [
         'Ouvrez le calendrier pour tout voir d’un coup.',
         'Répondez dans Demandes, faites entrer avec l’Entrée des billets.',
@@ -61,6 +61,14 @@ export const PAGE_HELP_FR: PageHelpCopy = {
         'Prévoyez un camp : un nom, la première nuit, les places.',
         'Ouvrez-le pour voir ce qu’il reste à faire.',
         'Réglez le camping une fois, dans le deuxième onglet.',
+      ],
+    },
+    courses: {
+      line: 'Écrivez vos formations, prévoyez les dates, répondez, imprimez les attestations.',
+      steps: [
+        'Écrivez la formation dans « Les formations » : nom, texte, prix.',
+        'Prévoyez une date, ou donnez-en une à qui attend.',
+        'Après, ouvrez la date : dites qui est venu, puis imprimez les attestations.',
       ],
     },
     website: {

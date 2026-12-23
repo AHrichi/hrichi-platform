@@ -87,6 +87,8 @@ export interface CalendarCopy {
     readonly removeYes: string;
     readonly keep: string;
     readonly openCamp: string;
+    readonly openCourse: string;
+    readonly instructor: string;
     readonly openDay: string;
     readonly signups: string;
     readonly openFilm: string;
@@ -118,6 +120,7 @@ export interface CalendarCopy {
     readonly on: (day: string) => string;
     readonly film: { readonly name: string; readonly hint: string };
     readonly camp: { readonly name: string; readonly hint: string };
+    readonly course: { readonly name: string; readonly hint: string };
     readonly visit: { readonly name: string; readonly hint: string };
     readonly event: { readonly name: string; readonly hint: string };
     readonly back: string;
@@ -198,6 +201,9 @@ export interface CalendarCopy {
     readonly open: string;
     readonly all: (count: string) => string;
     readonly answer: string;
+    /** People asked for a course and have no date yet: on no day. */
+    readonly courses: (count: string) => string;
+    readonly coursesHint: string;
     readonly licence: string;
     readonly openIt: string;
     readonly confirmed: (who: string) => string;
@@ -208,7 +214,7 @@ export interface CalendarCopy {
 
 export const CALENDAR_EN: CalendarCopy = {
   title: 'Calendar',
-  lead: 'Movie nights, bookings, camps, the open day and your own events, in one place.',
+  lead: 'Movie nights, bookings, camps, courses, the open day and your own events, in one place.',
   back: 'Calendar',
   view: 'View',
   views: { month: 'Month', week: 'Week', list: 'List' },
@@ -226,6 +232,7 @@ export const CALENDAR_EN: CalendarCopy = {
   types: {
     film: 'Movie nights',
     camp: 'Camps',
+    course: 'Courses',
     visit: 'Bookings',
     event: 'Events',
     openday: 'Open day',
@@ -233,6 +240,7 @@ export const CALENDAR_EN: CalendarCopy = {
   one: {
     film: 'Movie night',
     camp: 'Camp',
+    course: 'Course',
     visit: 'Booking',
     event: 'Event',
     openday: 'Open day',
@@ -316,6 +324,8 @@ export const CALENDAR_EN: CalendarCopy = {
     removeYes: 'Yes, delete it',
     keep: 'Keep it',
     openCamp: 'Open the camp',
+    openCourse: 'Open this date',
+    instructor: 'Instructor',
     openDay: 'Open its settings',
     signups: 'See who signed up',
     openFilm: 'Open the film',
@@ -353,6 +363,10 @@ export const CALENDAR_EN: CalendarCopy = {
     on: (day) => `On ${day}`,
     film: { name: 'Movie night', hint: 'A film, its time and its places.' },
     camp: { name: 'Camp', hint: 'One night or more in the tents.' },
+    course: {
+      name: 'Course date',
+      hint: 'One of your courses, its hours and places.',
+    },
     visit: {
       name: 'Booking',
       hint: 'Someone called or wrote and wants to come.',
@@ -458,6 +472,11 @@ export const CALENDAR_EN: CalendarCopy = {
     open: 'Open the calendar',
     all: (count) => `See all ${count}`,
     answer: 'Answer',
+    courses: (count) =>
+      count === '1'
+        ? '1 course request without a date'
+        : `${count} course requests without a date`,
+    coursesHint: 'Agree on a day with them.',
     licence: 'Add the licence',
     openIt: 'Open',
     confirmed: (who) => `${who}: confirmed. Tell them on WhatsApp.`,

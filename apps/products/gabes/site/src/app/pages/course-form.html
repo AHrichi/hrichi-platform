@@ -1,0 +1,199 @@
+<section class="section ask" aria-labelledby="ask-title">
+  <div class="narrow" #top tabindex="-1">
+    @if (done(); as d) {
+      <div class="sent card pad" role="status">
+        <span class="sent-mark" aria-hidden="true"
+          ><gs-icon name="check"
+        /></span>
+        <h2 id="ask-title">{{ t().done }}</h2>
+        <p>{{ t().doneLead(d.people, title()) }}</p>
+        <p>{{ t().doneNext }}</p>
+        <p class="ref-label">{{ t().ref }}</p>
+        <p class="ref">
+          <bdi dir="ltr">{{ d.ref }}</bdi>
+        </p>
+        <a
+          class="btn ghost"
+          [routerLink]="checkPath()"
+          [queryParams]="{ ref: d.ref }"
+          >{{ t().follow }}</a
+        >
+      </div>
+    } @else {
+      <h2 id="ask-title">{{ t().ask }}</h2>
+      <form class="form" (submit)="$event.preventDefault(); send()" novalidate>
+        <gs-step-card
+          [n]="1"
+          [title]="t().when"
+          [problem]="!!wrong('no-when', 'no-session', 'bad-day')"
+        >
+          @if (course().sessions.length) {
+            <gs-option-cards
+              name="date"
+              [label]="t().dates"
+              [hideLabel]="true"
+              [options]="dates()"
+              [error]="wrong('no-when', 'no-session')"
+              [value]="when()"
+              (valueChange)="choose($event)"
+            />
+          } @else {
+            <p class="plain">{{ t().noDates }}</p>
+          }
+          @if (free()) {
+            <label class="field">
+              <span>{{ t().day }}</span>
+              <input
+                class="input"
+                type="date"
+                name="day"
+                [min]="today()"
+                [max]="lastDay()"
+                [value]="day()"
+                (input)="day.set($any($event.target).value)"
+                [attr.aria-invalid]="!!wrong('bad-day')"
+              />
+              @if (wrong('bad-day'); as w) {
+                <small class="error-text">{{ w }}</small>
+              }
+            </label>
+            <gs-choice-group
+              name="slot"
+              [label]="t().slot"
+              [options]="slots()"
+              [(value)]="slot"
+            />
+          }
+        </gs-step-card>
+
+        <gs-step-card
+          [n]="2"
+          [title]="t().who"
+          [problem]="!!wrong('missing-organisation', 'bad-people', 'too-many')"
+        >
+          <gs-choice-group
+            name="who"
+            [label]="t().who"
+            [hideLabel]="true"
+            [options]="askers()"
+            [(value)]="who"
+          />
+          <div class="row ah-field-row">
+            @if (who() === 'group') {
+              <label class="field">
+                <span>{{ t().organisation }}</span>
+                <input
+                  class="input"
+                  name="organisation"
+                  autocomplete="organization"
+                  [attr.maxlength]="maxOrganisation"
+                  [value]="organisation()"
+                  (input)="organisation.set($any($event.target).value)"
+                  [attr.aria-invalid]="!!wrong('missing-organisation')"
+                />
+                @if (wrong('missing-organisation'); as w) {
+                  <small class="error-text">{{ w }}</small>
+                }
+              </label>
+            }
+            <gs-number-stepper
+              name="people"
+              [label]="t().people"
+              [decreaseLabel]="ui().common.onePersonFewer"
+              [increaseLabel]="ui().common.onePersonMore"
+              [min]="1"
+              [max]="most()"
+              [hint]="peopleHint()"
+              [error]="wrong('bad-people', 'too-many')"
+              [(value)]="people"
+            />
+          </div>
+        </gs-step-card>
+
+        <gs-step-card
+          [n]="3"
+          [title]="t().contact"
+          [problem]="!!wrong('missing-name', 'bad-phone', 'no-consent')"
+        >
+          <div class="row ah-field-row">
+            <label class="field">
+              <span>{{ t().name }}</span>
+              <input
+                class="input"
+                name="name"
+                autocomplete="name"
+                [attr.maxlength]="maxName"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+                [attr.aria-invalid]="!!wrong('missing-name')"
+              />
+              @if (wrong('missing-name'); as w) {
+                <small class="error-text">{{ w }}</small>
+              }
+            </label>
+            <label class="field">
+              <span>{{ t().phone }}</span>
+              <input
+                class="input"
+                type="tel"
+                name="phone"
+                inputmode="tel"
+                autocomplete="tel"
+                dir="ltr"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                [attr.aria-invalid]="!!wrong('bad-phone')"
+              />
+              @if (wrong('bad-phone'); as w) {
+                <small class="error-text">{{ w }}</small>
+              }
+            </label>
+          </div>
+          <label class="field">
+            <span>{{ t().note }}</span>
+            <textarea
+              class="input"
+              name="note"
+              rows="2"
+              [attr.maxlength]="maxNote"
+              [placeholder]="t().notePlaceholder"
+              [value]="note()"
+              (input)="note.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          <label class="check" [class.problem]="!!wrong('no-consent')">
+            <input
+              type="checkbox"
+              name="consent"
+              [checked]="consent()"
+              (change)="consent.set($any($event.target).checked)"
+            />
+            <span>{{ t().consent }}</span>
+          </label>
+          @if (wrong('no-consent', 'too-long', 'no-course'); as w) {
+            <small class="error-text">{{ w }}</small>
+          }
+        </gs-step-card>
+
+        <p class="total" role="status">
+          <strong>{{ total() }}</strong>
+          <span>{{ t().payLater }}</span>
+        </p>
+
+        @if (errorText(); as e) {
+          <div class="notice" role="alert">
+            <p>{{ e }}</p>
+            @if (whatsapp(); as wa) {
+              <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+                <gs-icon name="whatsapp" /> {{ ui().common.whatsapp }}
+              </a>
+            }
+          </div>
+        }
+        <button type="submit" class="btn big" [disabled]="sending()">
+          {{ sending() ? t().sending : t().send }}
+        </button>
+      </form>
+    }
+  </div>
+</section>

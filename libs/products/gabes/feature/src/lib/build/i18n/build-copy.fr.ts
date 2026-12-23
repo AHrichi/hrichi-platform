@@ -75,6 +75,7 @@ export const BUILD_FR: BuildCopy = {
     screenings: 'Soirées cinéma',
     gate: 'Entrée des billets',
     camps: 'Camping',
+    courses: 'Formations',
     notifications: 'Notifications',
     menu: 'Menu',
     open: (area: string) => `Afficher les pages de ${area}`,
@@ -95,7 +96,7 @@ export const BUILD_FR: BuildCopy = {
     visitors: {
       title: 'Visiteurs',
       short: 'Visiteurs',
-      lead: 'Réservations, soirées cinéma, camping et site web.',
+      lead: 'Réservations, films, camping, formations et site web.',
     },
     site: {
       title: 'Chantier',
@@ -180,7 +181,8 @@ export const BUILD_FR: BuildCopy = {
       team: 'Qui se connecte, et ce que chaque rôle peut faire',
       log: 'Qui a fait quoi, et quand',
       resources: 'L’espace du serveur, ses sauvegardes et erreurs',
-      calendar: 'Films, réservations, camps et événements, au même endroit',
+      calendar:
+        'Films, réservations, camps, formations et événements au même endroit',
       website:
         'Textes, photos, saisons, mise en page : ce que voient les visiteurs',
       requests: 'Ce que les visiteurs ont demandé, et leurs billets de cinéma',
@@ -189,6 +191,7 @@ export const BUILD_FR: BuildCopy = {
       gate: 'Scanner les billets cinéma et faire entrer, même sans réseau',
       camps:
         'Préparer les camps : inscrits, tentes, programme, matériel, appel',
+      courses: 'Vos formations, les dates, les demandes et qui est venu',
       notifications: 'Être prévenu sur ce téléphone dès qu’on réserve',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>

@@ -1,0 +1,181 @@
+@let t = i18n.t().form;
+@let d = draft();
+<form class="panel camp-form" (submit)="save($event)" novalidate>
+  <h2>{{ title() }}</h2>
+
+  @if (!session() && !request()) {
+    <div class="field">
+      <label [for]="id + '-course'">{{ t.course }}</label>
+      <select [id]="id + '-course'" (change)="course.set(value($event))">
+        @for (c of choices(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === course()">
+            {{ c.name }}
+          </option>
+        }
+      </select>
+    </div>
+  }
+
+  <div class="field">
+    <ah-segmented-control
+      [label]="t.kind"
+      [options]="kinds()"
+      [value]="d.kind"
+      (valueChange)="patch({ kind: $event })"
+    />
+    <p class="hint">{{ t.kindHints[d.kind] }}</p>
+  </div>
+
+  <div class="fields ah-field-row">
+    <div class="field">
+      <label [for]="id + '-day'">{{ t.day }}</label>
+      <input
+        [id]="id + '-day'"
+        type="date"
+        [value]="d.startsOn"
+        [attr.aria-invalid]="has('bad-day') || has('too-far') ? 'true' : null"
+        (input)="patch({ startsOn: value($event) })"
+      />
+      @if (has('bad-day')) {
+        <p class="field-problem">{{ t.problems['bad-day'] }}</p>
+      } @else if (has('too-far')) {
+        <p class="field-problem">{{ t.problems['too-far'] }}</p>
+      } @else if (past()) {
+        <p class="hint">{{ t.past }}</p>
+      }
+    </div>
+    <div class="field">
+      <label [for]="id + '-days'">{{ t.days }}</label>
+      <ah-stepper
+        [inputId]="id + '-days'"
+        [min]="1"
+        [max]="maxDays"
+        [value]="d.days"
+        [decreaseLabel]="t.fewer"
+        [increaseLabel]="t.more"
+        (valueChange)="patch({ days: $event })"
+      />
+    </div>
+    <div class="field">
+      <label [for]="id + '-from'">{{ t.from }}</label>
+      <input
+        [id]="id + '-from'"
+        type="time"
+        [value]="d.startsAt"
+        [attr.aria-invalid]="
+          has('bad-time') || has('time-order') ? 'true' : null
+        "
+        (input)="patch({ startsAt: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label [for]="id + '-to'">{{ t.to }}</label>
+      <input
+        [id]="id + '-to'"
+        type="time"
+        [value]="d.endsAt"
+        [attr.aria-invalid]="
+          has('bad-time') || has('time-order') ? 'true' : null
+        "
+        (input)="patch({ endsAt: value($event) })"
+      />
+    </div>
+    <div class="field">
+      <label [for]="id + '-places'">{{ t.capacity }}</label>
+      <ah-stepper
+        [inputId]="id + '-places'"
+        [min]="1"
+        [max]="maxPlaces"
+        [value]="d.capacity"
+        [decreaseLabel]="t.fewer"
+        [increaseLabel]="t.more"
+        (valueChange)="patch({ capacity: $event })"
+      />
+    </div>
+  </div>
+  @if (has('bad-time')) {
+    <p class="field-problem">{{ t.problems['bad-time'] }}</p>
+  } @else if (has('time-order')) {
+    <p class="field-problem">{{ t.problems['time-order'] }}</p>
+  }
+
+  <div class="fields ah-field-row">
+    <div class="field">
+      <label [for]="id + '-place'">{{ t.place }}</label>
+      <input
+        [id]="id + '-place'"
+        type="text"
+        maxlength="120"
+        dir="auto"
+        [attr.list]="id + '-places-used'"
+        autocomplete="off"
+        [value]="d.place"
+        (input)="patch({ place: value($event) })"
+      />
+      <datalist [id]="id + '-places-used'">
+        @for (p of places(); track p) {
+          <option [value]="p"></option>
+        }
+      </datalist>
+    </div>
+    <div class="field">
+      <label [for]="id + '-instructor'">{{ t.instructor }}</label>
+      <input
+        [id]="id + '-instructor'"
+        name="instructor"
+        type="text"
+        maxlength="80"
+        dir="auto"
+        [attr.list]="id + '-instructors-used'"
+        autocomplete="off"
+        [attr.aria-describedby]="id + '-instructor-hint'"
+        [value]="d.instructor"
+        (input)="patch({ instructor: value($event) })"
+      />
+      <datalist [id]="id + '-instructors-used'">
+        @for (p of instructors(); track p) {
+          <option [value]="p"></option>
+        }
+      </datalist>
+      <p [id]="id + '-instructor-hint'" class="hint">{{ t.instructorHint }}</p>
+    </div>
+  </div>
+  <div role="status">
+    @for (clash of clashes(); track clash) {
+      <p class="rule clash">{{ clash }}</p>
+    }
+  </div>
+
+  @if (d.kind === 'open') {
+    <ah-switch
+      [label]="t.published"
+      [hint]="courseHidden() ? t.offCourse : undefined"
+      [checked]="d.published"
+      (changed)="patch({ published: $event })"
+    />
+  }
+
+  <div class="field">
+    <label [for]="id + '-note'">{{ t.note }}</label>
+    <textarea
+      [id]="id + '-note'"
+      rows="2"
+      maxlength="1000"
+      dir="auto"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ session() ? t.save : t.create }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ t.cancel }}
+    </button>
+  </div>
+</form>

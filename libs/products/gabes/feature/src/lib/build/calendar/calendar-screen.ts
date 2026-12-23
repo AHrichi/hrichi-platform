@@ -558,6 +558,7 @@ export class CalendarScreen {
     if (!canMove(i, this.store.today())) return false;
     if (i.type === 'film') return this.session.can('screenings.manage');
     if (i.type === 'camp') return this.session.can('camps.manage');
+    if (i.type === 'course') return this.session.can('courses.manage');
     return true;
   }
 

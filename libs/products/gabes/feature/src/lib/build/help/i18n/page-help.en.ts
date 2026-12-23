@@ -38,7 +38,7 @@ export const PAGE_HELP_EN: PageHelpCopy = {
       ],
     },
     visitors: {
-      line: 'Bookings, movie nights, camping and the website.',
+      line: 'Bookings, films, camping, courses and the website.',
       steps: [
         'Open the calendar to see everything planned at once.',
         'Answer people in Requests, let them in at the Ticket gate.',
@@ -83,6 +83,14 @@ export const PAGE_HELP_EN: PageHelpCopy = {
         'Plan a camp: a name, the first night, how many places.',
         'Open it to see what is left to do before it starts.',
         'Set the camping site once, in the second tab.',
+      ],
+    },
+    courses: {
+      line: 'Give courses: write them, plan dates, answer requests, print certificates.',
+      steps: [
+        'Write the course in “The courses”: its name, your own words, the price.',
+        'Plan a date, or give one to whoever is waiting.',
+        'Afterwards, open the date: say who came, then print certificates.',
       ],
     },
     website: {

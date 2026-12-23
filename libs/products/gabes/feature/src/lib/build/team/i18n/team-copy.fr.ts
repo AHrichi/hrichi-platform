@@ -109,6 +109,7 @@ export const TEAM_FR: TeamCopy = {
       'bookings.manage': 'Répondre aux réservations',
       'tickets.scan': 'Scanner les billets à l’entrée',
       'camps.manage': 'Organiser les camps',
+      'courses.manage': 'Organiser les formations',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -139,6 +140,8 @@ export const TEAM_FR: TeamCopy = {
         'Vérifier les billets cinéma à l’entrée et faire entrer, même sans réseau',
       'camps.manage':
         'Régler le camping, préparer les camps, répondre aux inscrits et faire l’appel.',
+      'courses.manage':
+        'Écrire les formations, prévoir les dates, répondre aux demandes et donner les attestations de présence.',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },

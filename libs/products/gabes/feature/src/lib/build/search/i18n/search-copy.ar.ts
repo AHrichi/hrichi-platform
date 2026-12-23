@@ -8,7 +8,7 @@ export const SEARCH_AR: SearchCopy = {
   start: 'تُفتح كثيرًا',
   groups: {
     people: 'الأشخاص والحجوزات',
-    planned: 'الأفلام والمخيمات والفعاليات',
+    planned: 'الأفلام والمخيمات والدورات والفعاليات',
     pages: 'الصفحات',
     guides: 'الأدلة والمواد',
     site: 'في الورشة',

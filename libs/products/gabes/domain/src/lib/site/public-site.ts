@@ -1,6 +1,7 @@
 import { trailerOf } from './trailers-tickets';
 import type { OpeningException, OpeningPeriod, Price } from '../park-info';
 import { type PublicCamping, readPublicCamping } from './camping';
+import { type PublicCourse, readPublicCourses } from './courses';
 import type { PublicScreening } from './cinema';
 import { DEFAULT_SITE_CONTENT } from './default-content';
 import { readPlan, readSiteContent, type SiteContent } from './site-content';
@@ -22,6 +23,8 @@ export interface PublicSite {
   readonly openDayTaken: number;
   /** The camping site and its open camps (ADR-0050); null: not shown. */
   readonly camping: PublicCamping | null;
+  /** The courses on show, in the owner's order (ADR-0056). */
+  readonly courses: readonly PublicCourse[];
 }
 
 /** Before anything is published, or with no server: the defaults. */
@@ -34,6 +37,7 @@ export const EMPTY_PUBLIC_SITE: PublicSite = {
   screenings: [],
   openDayTaken: 0,
   camping: null,
+  courses: [],
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -58,6 +62,7 @@ export function readPublicSite(raw: unknown): PublicSite {
         ? Math.floor(raw['openDayTaken'])
         : 0,
     camping: readPublicCamping(raw['camping']),
+    courses: readPublicCourses(raw['courses']),
     content: readSiteContent(raw['content'], DEFAULT_SITE_CONTENT),
     week: arr(raw['week'])
       .filter((p) => typeof p['weekday'] === 'number')

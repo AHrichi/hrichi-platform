@@ -1,0 +1,81 @@
+<gs-page-head
+  [title]="t(course().title)"
+  [lead]="t(course().body.summary)"
+  [trail]="trail()"
+  [trailLabel]="ui().crumbs.label"
+/>
+
+<section class="section detail">
+  <div class="wrap detail-grid">
+    <div class="main">
+      <figure class="media">
+        @if (course().body.pictureUrl; as url) {
+          <img
+            [src]="url"
+            [alt]="t(course().title)"
+            width="1200"
+            height="750"
+            fetchpriority="high"
+          />
+        } @else {
+          <gs-activity-art kind="course" />
+        }
+      </figure>
+      @if (about().length) {
+        <div class="prose">
+          <h2>{{ copy().about }}</h2>
+          @for (p of about(); track $index) {
+            <p>{{ p }}</p>
+          }
+        </div>
+      }
+      @for (l of lists(); track l.title) {
+        <div class="list">
+          <h2>{{ l.title }}</h2>
+          <ul class="points">
+            @for (item of l.items; track $index) {
+              <li>
+                <gs-icon name="check" /><span>{{ item }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <aside class="side card pad">
+      <h2>{{ ui().common.facts }}</h2>
+      <ul class="facts">
+        @for (f of facts(); track f) {
+          <li>{{ f }}</li>
+        }
+      </ul>
+      <h3>{{ ui().hours.prices }}</h3>
+      @if (prices().length) {
+        <ul class="points">
+          @for (p of prices(); track p) {
+            <li>{{ p }}</li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">{{ copy().askPrice }}</p>
+      }
+      @if (course().certificate) {
+        <h3>{{ copy().certificate }}</h3>
+        <p class="muted">{{ copy().certificateBody }}</p>
+      }
+      <div class="side-cta">
+        <button type="button" class="btn" (click)="toForm()">
+          {{ copy().ask }}
+        </button>
+        @if (whatsapp(); as wa) {
+          <a class="btn wa" [href]="wa" target="_blank" rel="noopener">
+            <gs-icon name="whatsapp" /> {{ ui().common.askUs }}
+          </a>
+        }
+      </div>
+    </aside>
+  </div>
+</section>
+
+<gs-course-form [lang]="lang()" [course]="course()" />

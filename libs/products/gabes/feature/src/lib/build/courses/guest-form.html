@@ -1,0 +1,177 @@
+@let t = i18n.t().guest;
+@let form = i18n.t().form;
+@let d = draft();
+<form class="inner-form" (submit)="save($event)" novalidate>
+  <h3>{{ request() ? t.titleEdit : t.titleNew }}</h3>
+
+  @if (!request() && !sessionId()) {
+    <div class="field">
+      <label [for]="id + '-course'">{{ form.course }}</label>
+      <select
+        [id]="id + '-course'"
+        (change)="patch({ courseId: value($event) })"
+      >
+        @for (c of choices(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === d.courseId">
+            {{ c.name }}
+          </option>
+        }
+      </select>
+    </div>
+  }
+
+  <ah-segmented-control
+    [label]="t.who"
+    [options]="askers()"
+    [value]="d.who"
+    (valueChange)="patch({ who: $event })"
+  />
+
+  <div class="fields ah-field-row">
+    @if (d.who === 'group') {
+      <div class="field">
+        <label [for]="id + '-organisation'">{{ t.organisation }}</label>
+        <input
+          [id]="id + '-organisation'"
+          type="text"
+          maxlength="120"
+          dir="auto"
+          autocomplete="off"
+          [value]="d.organisation"
+          [attr.aria-invalid]="has('missing-organisation') ? 'true' : null"
+          (input)="patch({ organisation: value($event) })"
+        />
+        @if (has('missing-organisation')) {
+          <p class="field-problem">{{ t.problems['missing-organisation'] }}</p>
+        }
+      </div>
+    }
+    <div class="field">
+      <label [for]="id + '-name'">{{ t.name }}</label>
+      <input
+        [id]="id + '-name'"
+        type="text"
+        maxlength="80"
+        dir="auto"
+        autocomplete="off"
+        [value]="d.name"
+        [attr.aria-invalid]="has('missing-name') ? 'true' : null"
+        (input)="patch({ name: value($event) })"
+      />
+      @if (has('missing-name')) {
+        <p class="field-problem">{{ t.problems['missing-name'] }}</p>
+      }
+    </div>
+    <div class="field">
+      <label [for]="id + '-phone'">{{ t.phone }}</label>
+      <input
+        [id]="id + '-phone'"
+        type="tel"
+        dir="ltr"
+        autocomplete="off"
+        [attr.aria-describedby]="id + '-phone-hint'"
+        [value]="d.phone"
+        [attr.aria-invalid]="has('bad-phone') ? 'true' : null"
+        (input)="patch({ phone: value($event) })"
+      />
+      <p [id]="id + '-phone-hint'" class="hint">{{ t.phoneHint }}</p>
+      @if (has('bad-phone')) {
+        <p class="field-problem">{{ t.problems['bad-phone'] }}</p>
+      }
+    </div>
+    <div class="field">
+      <label [for]="id + '-people'">{{ t.people }}</label>
+      <ah-stepper
+        [inputId]="id + '-people'"
+        [min]="1"
+        [max]="most"
+        [value]="d.people"
+        [decreaseLabel]="form.fewer"
+        [increaseLabel]="form.more"
+        (valueChange)="patch({ people: $event })"
+      />
+    </div>
+    @if (!sessionId() && !request()?.sessionId) {
+      <div class="field">
+        <label [for]="id + '-wish'">{{ t.wish }}</label>
+        <input
+          [id]="id + '-wish'"
+          type="date"
+          [attr.aria-describedby]="id + '-wish-hint'"
+          [value]="d.wishDay ?? ''"
+          [attr.aria-invalid]="has('bad-day') ? 'true' : null"
+          (input)="patch({ wishDay: value($event) || null })"
+        />
+        <p [id]="id + '-wish-hint'" class="hint">{{ t.wishHint }}</p>
+        @if (has('bad-day')) {
+          <p class="field-problem">{{ t.problems['bad-day'] }}</p>
+        }
+      </div>
+      <div class="field">
+        <label [for]="id + '-slot'">{{ t.slot }}</label>
+        <select [id]="id + '-slot'" (change)="patch({ slot: asSlot($event) })">
+          @for (s of slots; track s) {
+            <option [value]="s" [selected]="s === d.slot">
+              {{ i18n.t().slots[s] }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+    @if (request()) {
+      <div class="field">
+        <label [for]="id + '-total'">{{ t.total }}</label>
+        <input
+          [id]="id + '-total'"
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          [attr.aria-describedby]="id + '-total-hint'"
+          [value]="d.total"
+          [attr.aria-invalid]="wrongTotal() ? 'true' : null"
+          (input)="patch({ total: value($event) })"
+        />
+        <p [id]="id + '-total-hint'" class="hint">{{ t.totalHint }}</p>
+        @if (wrongTotal()) {
+          <p class="field-problem">
+            {{ i18n.t().editor.problems['bad-price'] }}
+          </p>
+        }
+      </div>
+    } @else {
+      <div class="field">
+        <label [for]="id + '-lang'">{{ t.language }}</label>
+        <select [id]="id + '-lang'" (change)="patch({ lang: asLang($event) })">
+          @for (l of langs; track l) {
+            <option [value]="l" [selected]="l === d.lang">
+              {{ langName(l) }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+  <div class="field">
+    <label [for]="id + '-note'">{{ t.note }}</label>
+    <textarea
+      [id]="id + '-note'"
+      rows="2"
+      maxlength="600"
+      dir="auto"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+  }
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ request() ? t.saveChange : t.save }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ form.cancel }}
+    </button>
+  </div>
+</form>

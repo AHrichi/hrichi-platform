@@ -65,6 +65,20 @@ import { CalendarStore } from './calendar-store';
             </a>
           </li>
         }
+        @if (session.can('courses.manage')) {
+          <li>
+            <a
+              class="choice"
+              routerLink="/courses"
+              [queryParams]="{ new: day(), back: day() }"
+              [attr.data-tone]="tones.course"
+            >
+              <ga-icon name="courses" />
+              <strong>{{ t.course.name }}</strong>
+              <span class="hint">{{ t.course.hint }}</span>
+            </a>
+          </li>
+        }
         <li>
           <button
             type="button"

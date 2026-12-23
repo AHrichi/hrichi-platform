@@ -14,6 +14,7 @@ The Postgres schema, row-level security and Edge Function behind the team app ([
 | `functions/staff-accounts/`                               | Edge Function: makes an account or resets a password, with a one-time password                                                     |
 | `functions/weather-forecast/`                             | Edge Function: MET Norway's forecast for the park, kept in `weather_forecast`                                                      |
 | `migrations/…_camp_permission.sql`, `…_camps.sql`         | Camping (ADR-0050): `camp_site`, `camp`, `camp_booking`, `camp_roll_call`                                                          |
+| `migrations/…_course_permission.sql`, `…_courses.sql`     | Courses (ADR-0056): `course`, `course_session`, `course_request`, `course_person`                                                  |
 | `migrations/…_calendar.sql`                               | The calendar (ADR-0051): `park_event`, `agreed_time` and `source` on requests, `park_calendar`, `move_planned`, `add_team_booking` |
 | `functions/notices/`                                      | Edge Function: notifications on the team's phones when someone books (ADR-0049)                                                    |
 | `migrations/…_push_notices.sql`                           | `push_device`, the queue and the triggers behind them                                                                              |
@@ -94,6 +95,15 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - `camp_roll_call` is append-only; a trigger stamps who and when.
 - `camp_from_request()` turns a group's request into its own camp, once.
 - **`public.public_site()` only wraps `private.public_site()`** and adds `camping`: change the private one.
+
+## Courses
+
+- `course` is what is taught, a row the team adds; `course_session` a date; both are put away or cancelled, never deleted. Everything needs `courses.manage`. Whatever a course teaches is the owner's text: the migration adds none.
+- `request_course()` is the visitors' way in: behind the forms' guard, places counted under a lock, 5 requests a phone a day. `add_course_request()` writes down someone who called; `plan_course_request()` makes a date for a request and confirms it there, once.
+- The price is set by the database (`private.course_total`, the same rule as `courseTotal` in the domain) and set again when the party changes, unless the team gave its own in the same change. Null when no price is set.
+- `course_person` never holds more names than the request has people. `give_course_certificates(session)` numbers whoever came, once, from the last day on; someone with a number can't be deleted or moved to another date.
+- **`public.request_status`, `park_calendar` and `move_planned` now wrap the ones in `private`** and add the courses, as `public_site()` does: change the private ones.
+- **To deploy:** the `notices` function first (it words the new `courses` topic), then the two migrations, together. On hosted since 2026-12-23. From a folder linked to the project, `supabase db push` needs `--remote`: without it, CLI 3 targets the local database. Look at `--dry-run` first.
 
 ## The calendar
 

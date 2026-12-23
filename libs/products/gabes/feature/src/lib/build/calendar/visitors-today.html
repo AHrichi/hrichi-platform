@@ -4,8 +4,8 @@
   <section aria-labelledby="needs-title">
     <h2 id="needs-title">
       {{ s.needs }}
-      @if (looks().length) {
-        <span class="count">{{ i18n.num(looks().length) }}</span>
+      @if (looks().length + undated()) {
+        <span class="count">{{ i18n.num(looks().length + undated()) }}</span>
       }
     </h2>
     <div class="says" role="status">
@@ -36,8 +36,21 @@
         </div>
       }
     </div>
-    @if (looks().length) {
+    @if (looks().length || undated()) {
       <ul>
+        @if (undated()) {
+          <li class="need">
+            <div>
+              <strong>{{ s.courses(i18n.num(undated())) }}</strong>
+              <span class="muted">{{ s.coursesHint }}</span>
+            </div>
+            <div class="acts">
+              <a ahButton="secondary" size="sm" routerLink="/courses">{{
+                s.answer
+              }}</a>
+            </div>
+          </li>
+        }
         @for (l of first(); track keyOf(l.item)) {
           @let i = l.item;
           <li class="need">
@@ -78,6 +91,15 @@
                   ahButton="secondary"
                   size="sm"
                   [routerLink]="['/camps', i.id]"
+                  >{{ s.answer }}</a
+                >
+              } @else if (
+                i.type === 'course' && session.can('courses.manage')
+              ) {
+                <a
+                  ahButton="secondary"
+                  size="sm"
+                  [routerLink]="['/courses', i.id]"
                   >{{ s.answer }}</a
                 >
               } @else {

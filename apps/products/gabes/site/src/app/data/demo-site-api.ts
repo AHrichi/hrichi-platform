@@ -3,14 +3,20 @@ import {
   type CampBookingInput,
   campTotal,
   type CinemaTicket,
+  type CourseAsked,
+  type CourseRequestInput,
+  courseTotal,
   DEFAULT_CAMP_SETTINGS,
   DEFAULT_SITE_CONTENT,
   type OpenDaySignupInput,
+  EMPTY_COURSE_BODY,
   EMPTY_PUBLIC_SITE,
   isTicketCode,
   peopleOf,
   type PublicCamp,
   type PublicCamping,
+  type PublicCourse,
+  type PublicCourseSession,
   type PublicScreening,
   type PublicSite,
   readPublicSite,
@@ -42,6 +48,7 @@ const KEY = 'gabes-site.demo-bookings';
 const REQUESTS = 'gabes-site.demo-requests';
 const PRESET = 'gabes-site.demo-published';
 const CAMPERS = 'gabes-site.demo-campers';
+const LEARNERS = 'gabes-site.demo-learners';
 
 function demoScreenings(now: Date): PublicScreening[] {
   const at = (days: number) => {
@@ -141,6 +148,92 @@ function demoCamping(now: Date): PublicCamping {
   };
 }
 
+/**
+ * DEMO PLACEHOLDERS: two made-up courses, one with dates and prices, one
+ * where both are said on asking. They say they are a demo and nothing
+ * about what is taught: the owner writes that.
+ */
+function demoCourses(now: Date): PublicCourse[] {
+  const on = (days: number) =>
+    new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const L = (fr: string, ar: string, en: string) => ({ fr, ar, en });
+  const summary = L(
+    'Une formation de démonstration : les vrais textes sont écrits par l’équipe.',
+    'دورة تجريبية: يكتب الفريق النصوص الحقيقية.',
+    'A demo course: the team writes the real words.',
+  );
+  const session = (
+    id: string,
+    over: Partial<PublicCourseSession>,
+  ): PublicCourseSession => ({
+    id,
+    startsOn: on(9),
+    days: 1,
+    startsAt: '09:00',
+    endsAt: '12:00',
+    place: 'Démo · Salle',
+    placesLeft: 8,
+    ...over,
+  });
+  return [
+    {
+      id: 'demo-course-1',
+      slug: 'demo-premiers-secours',
+      title: L(
+        'Démo · Premiers secours',
+        'تجربة · الإسعافات الأولية',
+        'Demo · First aid',
+      ),
+      body: {
+        ...EMPTY_COURSE_BODY,
+        summary,
+        about: L(
+          'Ici, l’équipe présente la formation avec ses propres mots.',
+          'هنا يقدّم الفريق الدورة بكلماته.',
+          'Here the team presents the course in its own words.',
+        ),
+        learn: L(
+          'Ce qu’on y apprend, une ligne par point\nÉcrit par la personne qui la donne',
+          'ما يتعلّمه المشاركون، سطر لكل نقطة\nيكتبه من يقدّم الدورة',
+          'What people learn, one line each\nWritten by whoever gives it',
+        ),
+        instructor: 'Démo · Formateur',
+        durationMinutes: 180,
+        minAge: 16,
+      },
+      personMillimes: 40_000,
+      groupMillimes: 350_000,
+      maxPeople: 12,
+      certificate: true,
+      sessions: [
+        session('demo-session-1', { placesLeft: 8 }),
+        session('demo-session-2', { startsOn: on(16), placesLeft: 0 }),
+        session('demo-session-3', {
+          startsOn: on(23),
+          days: 2,
+          endsAt: '16:00',
+          placesLeft: 3,
+        }),
+      ],
+    },
+    {
+      id: 'demo-course-2',
+      slug: 'demo-travail-en-hauteur',
+      title: L(
+        'Démo · Travail en hauteur',
+        'تجربة · العمل على ارتفاع',
+        'Demo · Working at heights',
+      ),
+      body: { ...EMPTY_COURSE_BODY, summary },
+      personMillimes: null,
+      groupMillimes: null,
+      maxPeople: 8,
+      certificate: false,
+      sessions: [],
+    },
+  ];
+}
+
 export class DemoSiteApi implements SiteApi {
   private readonly started = new Date();
 
@@ -155,6 +248,7 @@ export class DemoSiteApi implements SiteApi {
       ...base,
       screenings,
       camping: base.camping ?? this.camping(),
+      courses: base.courses.length ? base.courses : this.courses(),
     };
   }
 
@@ -235,7 +329,7 @@ export class DemoSiteApi implements SiteApi {
   /** The demo's camps, less the places booked in this browser. */
   private camping(): PublicCamping {
     const demo = demoCamping(this.started);
-    const taken = this.campers();
+    const taken = this.counts(CAMPERS);
     return {
       ...demo,
       camps: demo.camps.map((c) => ({
@@ -245,10 +339,11 @@ export class DemoSiteApi implements SiteApi {
     };
   }
 
-  private campers(): Record<string, number> {
+  /** Places taken in this browser, by camp or by course date. */
+  private counts(key: string): Record<string, number> {
     try {
       return JSON.parse(
-        globalThis.localStorage?.getItem(CAMPERS) ?? '{}',
+        globalThis.localStorage?.getItem(key) ?? '{}',
       ) as Record<string, number>;
     } catch {
       return {};
@@ -274,7 +369,7 @@ export class DemoSiteApi implements SiteApi {
       status: 'new',
     };
     try {
-      const taken = this.campers();
+      const taken = this.counts(CAMPERS);
       globalThis.localStorage?.setItem(
         CAMPERS,
         JSON.stringify({
@@ -293,6 +388,69 @@ export class DemoSiteApi implements SiteApi {
       ref,
       people,
       totalMillimes: campTotal(camp, camping.site.extras, input),
+    };
+  }
+
+  /** The demo's courses, less the places asked for in this browser. */
+  private courses(): PublicCourse[] {
+    const taken = this.counts(LEARNERS);
+    return demoCourses(this.started).map((c) => ({
+      ...c,
+      sessions: c.sessions.map((s) => ({
+        ...s,
+        placesLeft: Math.max(0, s.placesLeft - (taken[s.id] ?? 0)),
+      })),
+    }));
+  }
+
+  async requestCourse(input: CourseRequestInput): Promise<CourseAsked> {
+    const preset = this.preset()?.courses ?? [];
+    const course = (preset.length ? preset : this.courses()).find(
+      (c) => c.id === input.course,
+    );
+    const session =
+      course?.sessions.find((s) => s.id === input.session) ?? null;
+    if (!course || (input.session && !session)) throw new SiteError('closed');
+    if (session && input.people > session.placesLeft) {
+      throw new SiteError('full');
+    }
+    const ref = Array.from(
+      crypto.getRandomValues(new Uint8Array(8)),
+      (n) => TICKET_ALPHABET[n % TICKET_ALPHABET.length],
+    ).join('');
+    const state: RequestState = {
+      ref,
+      kind: 'course',
+      title: course.title,
+      day: session?.startsOn ?? input.day,
+      dated: session !== null,
+      slot: input.slot,
+      time: session?.startsAt ?? null,
+      people: input.people,
+      status: 'new',
+    };
+    try {
+      if (session) {
+        const taken = this.counts(LEARNERS);
+        globalThis.localStorage?.setItem(
+          LEARNERS,
+          JSON.stringify({
+            ...taken,
+            [session.id]: (taken[session.id] ?? 0) + input.people,
+          }),
+        );
+      }
+      globalThis.localStorage?.setItem(
+        REQUESTS,
+        JSON.stringify([...this.requests(), state]),
+      );
+    } catch {
+      // Not kept: the reference still shows now.
+    }
+    return {
+      ref,
+      people: input.people,
+      totalMillimes: courseTotal(course, input.who, input.people),
     };
   }
 

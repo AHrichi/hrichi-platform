@@ -24,7 +24,7 @@ flowchart LR
   end
   today --> tasks["Tasks"]
   tasks --> run
-  visitors --> calendar["Calendar"] & requests["Requests and tickets"] & screenings["Movie nights"] & gate["Ticket gate"] & camps["Camping"] & website["Website"]
+  visitors --> calendar["Calendar"] & requests["Requests and tickets"] & screenings["Movie nights"] & gate["Ticket gate"] & camps["Camping"] & courses["Courses"] & website["Website"]
   screenings --> film["One film"]
   site --> plan["Plan"] & p3d["Park in 3D"] & elements["Elements"] & palms["Palms"] & tests["Tests"] & diary["Site diary"] & stock["Stock"] & walls["Climbing walls"] & paintball["Paintball"] & houses["Houses"] & signs["Signs"]
   guides --> run["Step by step"]
@@ -35,7 +35,7 @@ flowchart LR
 
 - **Signed in, with `build.manage` or `build.record`:** every page below except Team. On Tasks, only `build.manage` plans; `build.record` starts a task, says it is stuck and marks it done.
 - **`staff.manage` (the owner's role):** Team and access as well.
-- **`site.manage`:** Public website. **`bookings.manage`:** Calendar, Requests and tickets ([ADR-0041](../adr/0041-gabes-public-site.md)). The owner's role has both; a role can be given either on the Team page.
+- **`site.manage`:** Public website. **`courses.manage`:** Courses. **`bookings.manage`:** Calendar, Requests and tickets ([ADR-0041](../adr/0041-gabes-public-site.md)). The owner's role has both; a role can be given either on the Team page.
 - **Signed in with neither:** `/no-access`, "ask the owner for a role".
 - **The demo** (no server) signs nobody in and shows everything.
 
@@ -58,6 +58,7 @@ flowchart LR
 | Visitors     | One film             | `/screenings/:id`                                               | What is left before the evening, its facts, what visitors see (on the website, poster, story, trailer, time to pay), who booked, its tickets, cancel and restore (`?edit=1`, `?find=<code>`, `?back=<day>`)                                                                                                                                                                                                                                                                                                                                                 |
 | Visitors     | Ticket gate          | `/gate`, `/gate/:screeningId`                                   | Tonight's and the coming nights' tickets kept on the phone; scan or type a code, offline; tickets let in twice for the bookings team (ADR-0045)                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Visitors     | Camping              | `/camps`, `/camps/:id`                                          | The camps and what each still needs; the camping site's settings (`?tab=site`). One camp: people, tents, programme, packing, team, checks, roll call, the sheet to print (`camps.manage`, ADR-0050)                                                                                                                                                                                                                                                                                                                                                         |
+| Visitors     | Courses              | `/courses`, `/courses/:id`, `/courses/course/:id`               | Who waits for an answer, the dates coming, the courses themselves (`?tab=courses`), a date to plan (`?new=<day>`). One date: what is left to do, who comes and their names, who came, certificates, the list to print. One course: its words, prices, on the website or not (`courses.manage`, [ADR-0056](../adr/0056-gabes-courses.md))                                                                                                                                                                                                                    |
 | Visitors     | Website              | `/website`                                                      | Seasons, layout and photos (the page builder, [ADR-0042](../adr/0042-gabes-site-design-engine.md)), texts, activities, offers (price, saving, last day), open day and countdowns ([ADR-0043](../adr/0043-gabes-open-day-countdowns-bundles.md)), questions, contact and search, the seats and the list of films; save a draft, publish. The tabs are in four groups: look, content, cinema, practical. A Guide tab (`/website?tab=guide`, or the “How to use this page” button) explains each part, with “Show me” into the tour; `?tab=<id>` opens any tab |
 | **Site**     | Site                 | `/site`                                                         | A tile per page below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Site         | Plan                 | `/site/plan`                                                    | Palms, games, fields and houses to scale, on the map                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -119,13 +120,14 @@ These stay in the code (`park/park.routes.ts`) and come back one at a time when 
 
 `apps/products/gabes/site` ([ADR-0041](../adr/0041-gabes-public-site.md)), prerendered, in three languages. The French addresses are shown; Arabic is under `/ar/...` and English under `/en/...`, each with its own words.
 
-| Page              | Address                                | What it shows                                                      |
-| ----------------- | -------------------------------------- | ------------------------------------------------------------------ |
-| Home              | `/fr/`                                 | The sections in the owner's order, in the season's look            |
-| Activities        | `/fr/activites`, `/fr/activites/:slug` | Each activity's page: facts, prices, book, WhatsApp, related       |
-| Groups and offers | `/fr/:offerSlug`                       | Team building, birthdays, schools: what's included, questions      |
-| Cinema            | `/fr/cinema`                           | The nights coming, the zones and prices                            |
-| Seats             | `/fr/cinema/places?s=<night>`          | The cinema from above, a zone, seats, details, the ticket          |
-| Ticket            | `/fr/billet?code=<code>`               | A ticket by its code, the tickets kept on this phone, share, print |
-| Book              | `/fr/reserver`                         | A booking request (kind, activities, day, people, contact)         |
-| Practical info    | `/fr/infos`                            | Hours, prices, how to find us, questions                           |
+| Page              | Address                                | What it shows                                                                                          |
+| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Home              | `/fr/`                                 | The sections in the owner's order, in the season's look                                                |
+| Activities        | `/fr/activites`, `/fr/activites/:slug` | Each activity's page: facts, prices, book, WhatsApp, related                                           |
+| Groups and offers | `/fr/:offerSlug`                       | Team building, birthdays, schools: what's included, questions                                          |
+| Cinema            | `/fr/cinema`                           | The nights coming, the zones and prices                                                                |
+| Seats             | `/fr/cinema/places?s=<night>`          | The cinema from above, a zone, seats, details, the ticket                                              |
+| Ticket            | `/fr/billet?code=<code>`               | A ticket by its code, the tickets kept on this phone, share, print                                     |
+| Book              | `/fr/reserver`                         | A booking request (kind, activities, day, people, contact)                                             |
+| Courses           | `/fr/formations`, `?c=<slug>`          | The courses on show, or one: dates and places, prices, the request form. Linked once there is a course |
+| Practical info    | `/fr/infos`                            | Hours, prices, how to find us, questions                                                               |

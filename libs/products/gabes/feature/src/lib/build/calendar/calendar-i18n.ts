@@ -25,6 +25,7 @@ export const CALENDAR_COPY: Readonly<Record<Lang, CalendarCopy>> = {
 export const TONES: Readonly<Record<CalendarType, MonthTone>> = {
   film: 'accent',
   camp: 'success',
+  course: 'warning',
   visit: 'info',
   event: 'neutral',
   openday: 'special',
@@ -124,6 +125,10 @@ export class CalendarI18n {
           t.nights(this.num(i.nights)),
           places(i.capacity),
         );
+        break;
+      case 'course':
+        parts.push(t.one.course, places(i.capacity));
+        if (i.place) parts.push(i.place);
         break;
       case 'visit':
         parts.push(t.booking.kinds[i.kind], t.people(this.num(i.people)));

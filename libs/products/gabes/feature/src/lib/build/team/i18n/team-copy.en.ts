@@ -111,6 +111,7 @@ export const TEAM_EN = {
       'bookings.manage': 'Answer bookings',
       'tickets.scan': 'Scan tickets at the gate',
       'camps.manage': 'Organise camps',
+      'courses.manage': 'Organise courses',
       'staff.manage': 'Manage the team',
     } satisfies Record<AppPermission, string>,
     hints: {
@@ -136,6 +137,8 @@ export const TEAM_EN = {
         'Check movie tickets at the door and let their holders in, even with no signal',
       'camps.manage':
         'Set up the camping site, plan camps, answer who wants to come, and count people in.',
+      'courses.manage':
+        'Write the courses, plan their dates, answer who asks, and give certificates of attendance.',
       'staff.manage': 'Accounts, roles, permissions, dashboard and audit log',
     } satisfies Record<AppPermission, string>,
     count: (on: string, all: string) => `${on} of ${all} allowed`,
