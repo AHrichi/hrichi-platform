@@ -20,6 +20,7 @@ import type { DiaryDay } from './site-diary';
 import type { Inspection, Pour } from './site-records';
 import type { UpkeepDone, UpkeepTask } from './upkeep';
 import { STARTER_LIBRARY } from './starter-library';
+import type { TaskProgress, TaskProgressEntry, WorkTask } from './tasks';
 
 /**
  * Everything the construction module records is an event (ADR-0037): made
@@ -50,6 +51,8 @@ export interface BuildEventData {
   readonly 'upkeep.saved': UpkeepTask;
   readonly 'upkeep.done': UpkeepDone;
   readonly 'diary.saved': DiaryDay;
+  readonly 'task.saved': WorkTask;
+  readonly 'task.progress': TaskProgress;
 }
 
 export type BuildEventKind = keyof BuildEventData;
@@ -76,6 +79,8 @@ export const BUILD_EVENT_KINDS: readonly BuildEventKind[] = [
   'upkeep.saved',
   'upkeep.done',
   'diary.saved',
+  'task.saved',
+  'task.progress',
 ];
 
 interface EventOf<K extends BuildEventKind> {
@@ -160,6 +165,10 @@ export interface BuildState {
   readonly upkeepDone: ReadonlyMap<string, UpkeepDone>;
   /** Keyed by day. */
   readonly diary: ReadonlyMap<string, DiaryDay>;
+  /** Tasks still planned (deleted ones drop out). */
+  readonly tasks: ReadonlyMap<string, WorkTask>;
+  /** Every step on a task, with who and when; oldest first. */
+  readonly taskProgress: readonly TaskProgressEntry[];
 }
 
 /** The order events apply in: by time, then by id, the same on every phone. */
@@ -195,6 +204,8 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
   const upkeep = new Map<string, UpkeepTask>();
   const upkeepDone = new Map<string, UpkeepDone>();
   const diary = new Map<string, DiaryDay>();
+  const tasks = new Map<string, WorkTask>();
+  const taskProgress: TaskProgressEntry[] = [];
 
   for (const e of [...events].sort(eventOrder)) {
     if (seen.has(e.id)) continue;
@@ -267,6 +278,13 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
       case 'diary.saved':
         diary.set(e.data.id, e.data);
         break;
+      case 'task.saved':
+        if (e.data.deletedAt) tasks.delete(e.data.id);
+        else tasks.set(e.data.id, e.data);
+        break;
+      case 'task.progress':
+        taskProgress.push({ ...e.data, at: e.at, by: e.by });
+        break;
     }
   }
   movements.sort(
@@ -294,6 +312,8 @@ export function foldBuild(events: readonly BuildEvent[]): BuildState {
     upkeep,
     upkeepDone,
     diary,
+    tasks,
+    taskProgress,
   };
 }
 

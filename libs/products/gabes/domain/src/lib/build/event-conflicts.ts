@@ -7,6 +7,7 @@ import { type BuildEvent, eventOrder } from './events';
 export function recordKey(e: BuildEvent): string | null {
   switch (e.kind) {
     case 'movement.recorded':
+    case 'task.progress':
       return null;
     case 'limits.saved':
       return `${e.kind}:${e.data.task}`;
