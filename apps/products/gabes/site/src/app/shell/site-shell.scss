@@ -59,12 +59,8 @@ main {
   border-block-end: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
 }
 
-/*
- * The frosted glass sits on a layer behind the bar, not on the header:
- * a backdrop-filter on the header would make it the box the phone menu's
- * "position: fixed" is measured from, and the menu would shrink to the
- * header's height (one link, then the page showing through).
- */
+/* The frosted glass sits on a layer behind the bar: on the header itself
+   it would blur the phone menu with it. */
 .header::before {
   content: '';
   position: absolute;
@@ -73,6 +69,11 @@ main {
   background: color-mix(in oklab, var(--sand) 82%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
+}
+
+// The menu is one sheet with its bar: nothing of the page shows through.
+.header.open::before {
+  background: var(--sand);
 }
 
 .bar {
@@ -210,9 +211,17 @@ main {
 }
 
 .sheet {
-  position: fixed;
-  inset: var(--header-h) 0 0;
+  /*
+   * From the header's own foot, wherever a banner has pushed it, down to the
+   * foot of the screen. `--menu-top` is where the header ends, measured when
+   * the menu opens.
+   */
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  block-size: calc(100dvh - var(--menu-top, var(--header-h)));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--sand);
   padding-block: 1.5rem 3rem;
   animation: drop 220ms var(--ease);
