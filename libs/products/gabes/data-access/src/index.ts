@@ -16,4 +16,6 @@ export * from './lib/site/site-admin-remote';
 export * from './lib/notifications/notice-remote';
 export * from './lib/camps/camp-remote';
 export * from './lib/camps/demo-camps';
+export * from './lib/courses/course-remote';
+export * from './lib/courses/demo-courses';
 export * from './lib/calendar/calendar-remote';

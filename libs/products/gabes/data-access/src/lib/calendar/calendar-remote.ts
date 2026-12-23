@@ -5,6 +5,10 @@ import {
   campCounts,
   campEndsOn,
   type CampBooking,
+  type Course,
+  courseName,
+  type CourseRequest,
+  type CourseSession,
   parkClock,
   parkDay,
   parkTimeToIso,
@@ -13,6 +17,7 @@ import {
   type PlannedEvent,
   readParkCalendar,
   type Screening,
+  sessionEndsOn,
   slotOf,
   type TeamBookingInput,
 } from '@ah/products/gabes/domain';
@@ -24,6 +29,7 @@ import {
 } from '@ah/products/gabes/domain/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CampRemote } from '../camps/camp-remote';
+import type { CourseRemote } from '../courses/course-remote';
 import type { ParkRemote } from '../park-remote';
 import { RemoteError } from '../remote-error';
 import type { SiteAdminRemote } from '../site/site-admin-remote';
@@ -52,7 +58,7 @@ export interface CalendarRemote {
   deleteEvent(id: string): Promise<void>;
   addBooking(booking: TeamBookingInput): Promise<void>;
   changeVisit(id: string, change: VisitChange): Promise<void>;
-  /** A film, a camp or an event: its length stays, its hour too if null. */
+  /** A film, a camp, a course or an event: its length stays, its hour too if null. */
   move(item: CalendarItem, day: string, at: string | null): Promise<void>;
 }
 
@@ -158,10 +164,14 @@ export interface DemoCalendarSources {
     | 'openDaySignups'
   >;
   readonly camps: Pick<CampRemote, 'camps' | 'bookings' | 'saveCamp'>;
+  readonly courses: Pick<
+    CourseRemote,
+    'courses' | 'sessions' | 'requests' | 'saveSession'
+  >;
 }
 
 /**
- * The demo park's calendar: its own films, camps and requests, read from
+ * The demo park's calendar: its own films, camps, courses and requests, read from
  * their pages' stores, and made-up events. DEMO PLACEHOLDERS.
  */
 export class DemoCalendar implements CalendarRemote {
@@ -217,20 +227,34 @@ export class DemoCalendar implements CalendarRemote {
   }
 
   async load(from: string, to: string): Promise<ParkCalendar> {
-    const [log, nights, requests, camps, bookings, site, signups] =
-      await Promise.all([
-        this.from.park.screenings(),
-        this.from.site.screenings(),
-        this.from.site.requests(),
-        this.from.camps.camps(),
-        this.from.camps.bookings(),
-        this.from.site.edition(),
-        this.from.site.openDaySignups(),
-      ]);
+    const [
+      log,
+      nights,
+      requests,
+      camps,
+      bookings,
+      courses,
+      sessions,
+      askers,
+      site,
+      signups,
+    ] = await Promise.all([
+      this.from.park.screenings(),
+      this.from.site.screenings(),
+      this.from.site.requests(),
+      this.from.camps.camps(),
+      this.from.camps.bookings(),
+      this.from.courses.courses(),
+      this.from.courses.sessions(),
+      this.from.courses.requests(),
+      this.from.site.edition(),
+      this.from.site.openDaySignups(),
+    ]);
     const { openDay } = site.draft;
     const items: CalendarItem[] = [
       ...log.screenings.map((s) => this.film(s, nights)),
       ...camps.map((c) => this.camp(c, bookings)),
+      ...sessions.map((s) => this.course(s, courses, askers)),
       ...[...requests, ...this.booked]
         .filter((r) => !r.campId)
         .map((r) => this.visit(r)),
@@ -351,6 +375,17 @@ export class DemoCalendar implements CalendarRemote {
           arrive: at ?? camp.arrive,
         });
       }
+    } else if (item.type === 'course') {
+      const session = (await this.from.courses.sessions()).find(
+        (s) => s.id === item.id,
+      );
+      if (session) {
+        await this.from.courses.saveSession(session.id, {
+          ...session,
+          startsOn: day,
+          ...(at === null ? {} : this.hours(session, at)),
+        });
+      }
     } else if (item.type === 'film') {
       const { screenings } = await this.from.park.screenings();
       const film = screenings.find((s) => s.id === item.id);
@@ -406,6 +441,49 @@ export class DemoCalendar implements CalendarRemote {
       group: c.kind === 'group',
       published: c.published,
       toAnswer: counts.toAnswer,
+    };
+  }
+
+  private course(
+    s: CourseSession,
+    courses: readonly Course[],
+    requests: readonly CourseRequest[],
+  ): CalendarItem {
+    const course = courses.find((c) => c.id === s.courseId);
+    const on = requests.filter(
+      (r) => r.sessionId === s.id && r.status !== 'declined',
+    );
+    return {
+      type: 'course',
+      id: s.id,
+      title: course ? courseName(course.title, 'fr') : '',
+      from: s.startsOn,
+      to: sessionEndsOn(s),
+      at: s.startsAt,
+      until: s.endsAt,
+      people: on.reduce((n, r) => n + r.people, 0),
+      cancelled: s.cancelled,
+      capacity: s.capacity,
+      group: s.kind === 'group',
+      published: s.published,
+      place: s.place,
+      instructor: s.instructor,
+      toAnswer: on.filter((r) => r.status === 'new').length,
+    };
+  }
+
+  /** Another hour to begin, and the end as long after it. */
+  private hours(s: CourseSession, at: string) {
+    const minutes = (t: string) =>
+      Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const end = Math.min(
+      minutes(at) + minutes(s.endsAt) - minutes(s.startsAt),
+      23 * 60 + 59,
+    );
+    const two = (n: number) => String(n).padStart(2, '0');
+    return {
+      startsAt: at,
+      endsAt: `${two(Math.floor(end / 60))}:${two(end % 60)}`,
     };
   }
 

@@ -497,7 +497,11 @@ begin
   if not found or r.status = 'declined' then
     raise exception 'no-request' using errcode = 'P0001';
   end if;
-  if r.status = 'confirmed' then
+  -- Unless that date was called off: then this is the new one.
+  if r.status = 'confirmed' and exists (
+    select 1 from public.course_session s
+    where s.id = r.session_id and not s.cancelled
+  ) then
     return r.session_id;
   end if;
   insert into public.course_session (course_id, kind, starts_on, days,

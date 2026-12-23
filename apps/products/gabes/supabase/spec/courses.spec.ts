@@ -571,6 +571,14 @@ describe('the team’s side', () => {
           [made],
         ),
       ).toEqual([{ kind: 'group', published: false, status: 'confirmed' }]);
+      // Called off: the same request gets a new date, not the old one.
+      await s.count(
+        'update public.course_session set cancelled = true where id = $1',
+        [made],
+      );
+      const again = await plan();
+      expect(again).not.toBe(made);
+      expect(await plan()).toBe(again);
     }));
 
   it('keeps a request on a date of its own course', () =>

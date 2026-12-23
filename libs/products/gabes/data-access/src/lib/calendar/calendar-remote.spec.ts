@@ -11,6 +11,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { SupabaseCamps } from '../camps/camp-remote';
 import { DemoCamps } from '../camps/demo-camps';
+import { DemoCourses } from '../courses/demo-courses';
 import { DemoParkRemote } from '../demo-park-remote';
 import { RemoteError } from '../remote-error';
 import { DemoSiteAdmin, SupabaseSiteAdmin } from '../site/site-admin-remote';
@@ -43,6 +44,7 @@ describe('the demo park’s calendar', () => {
         park.screenings().then((l) => l.screenings),
       ),
       camps: new DemoCamps(),
+      courses: new DemoCourses(),
     });
   };
   const of = async (c: DemoCalendar) =>
@@ -51,13 +53,13 @@ describe('the demo park’s calendar', () => {
   it('gathers what the other pages have', async () => {
     const items = await of(calendar());
     expect(new Set(items.map((i) => i.type))).toEqual(
-      new Set(['film', 'camp', 'visit', 'event']),
+      new Set(['film', 'camp', 'course', 'visit', 'event']),
     );
   });
 
-  it('moves a film, a camp and an event where their pages keep them', async () => {
+  it('moves a film, a camp, a course and an event where their pages keep them', async () => {
     const c = calendar();
-    for (const type of ['film', 'camp', 'event'] as const) {
+    for (const type of ['film', 'camp', 'course', 'event'] as const) {
       const item = (await of(c)).find(
         (i) => i.type === type && i.from >= today && !i.cancelled,
       ) as CalendarItem;
