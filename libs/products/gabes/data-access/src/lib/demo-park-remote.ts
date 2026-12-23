@@ -1,6 +1,9 @@
 import {
   type Activity,
   type AuditEntry,
+  type AuditFilter,
+  type StaffSignIn,
+  SYSTEM_ACTOR,
   type DoorCount,
   doorProblem,
   headcount,
@@ -99,6 +102,8 @@ export class DemoParkRemote implements ParkRemote {
   private cinema: { screenings: Screening[]; counts: DoorCount[] };
   private nextScreening = 0;
   private errors: ErrorReport[] = [];
+  private noted: AuditEntry[] = [];
+  private endedSessions = new Set<string>();
   private info: ParkInfo;
   private rideLog: Ride[] = [];
   private pastRides: RideTotal[];
@@ -567,8 +572,10 @@ export class DemoParkRemote implements ParkRemote {
   async auditLog(
     beforeId: number | null,
     limit: number,
-    table: string | null = null,
+    filter: string | AuditFilter | null = null,
   ): Promise<AuditEntry[]> {
+    const f: AuditFilter =
+      typeof filter === 'string' ? { tables: [filter] } : (filter ?? {});
     await this.wait();
     this.ensureOnline();
     const hour = 3_600_000;
@@ -616,11 +623,217 @@ export class DemoParkRemote implements ParkRemote {
         before: null,
         after: { full_name: 'Rim D.', role_id: 'operator', active: true },
       },
+      ...this.demoLog(ago),
     ];
     return all
+      .sort((a, b) => b.id - a.id)
       .filter((e) => beforeId === null || e.id < beforeId)
-      .filter((e) => table === null || e.table === table)
+      .filter((e) => !f.tables?.length || f.tables.includes(e.table))
+      .filter((e) =>
+        f.actor === SYSTEM_ACTOR
+          ? e.actorId === null
+          : !f.actor || e.actorId === f.actor,
+      )
+      .filter((e) => !f.since || e.at >= f.since)
       .slice(0, limit);
+  }
+
+  /** The visitors' side and the team's sign-ins, as a demo owner sees them. */
+  private demoLog(ago: (hours: number) => string): AuditEntry[] {
+    const [owner, second, third] = this.members;
+    const by = (m: StaffMember | undefined) => ({
+      actorId: m?.id ?? null,
+      actorName: m?.fullName ?? null,
+    });
+    return [
+      {
+        id: 9,
+        at: ago(0.2),
+        ...by(second),
+        table: 'cinema_booking',
+        action: 'update',
+        rowKey: 'demo-booking-2',
+        subject: 'Gharbi',
+        before: { paid_at: null },
+        after: { paid_at: ago(0.2) },
+      },
+      {
+        id: 8,
+        at: ago(0.5),
+        ...by(owner),
+        table: 'reservation_request',
+        action: 'update',
+        rowKey: 'demo-request-1',
+        subject: 'Ben Salah',
+        before: { status: 'new' },
+        after: { status: 'confirmed' },
+      },
+      {
+        id: 7,
+        at: ago(2),
+        ...by(owner),
+        table: 'staff_session',
+        action: 'delete',
+        rowKey: third?.id ?? null,
+        subject: third?.fullName ?? null,
+        before: { devices: 1, all: false },
+        after: null,
+      },
+      {
+        id: 6,
+        at: ago(3),
+        ...by(second),
+        table: 'staff_password',
+        action: 'update',
+        rowKey: second?.id ?? null,
+        subject: second?.fullName ?? null,
+        before: null,
+        after: { password: 'chosen' },
+      },
+      {
+        id: 5,
+        at: ago(30),
+        ...by(owner),
+        table: 'cinema_booking',
+        action: 'update',
+        rowKey: 'demo-booking-4',
+        subject: 'Trabelsi',
+        before: { status: 'booked' },
+        after: { status: 'cancelled' },
+      },
+      {
+        id: 4,
+        at: ago(50),
+        ...by(owner),
+        table: 'park_event',
+        action: 'insert',
+        rowKey: 'demo-event-1',
+        subject: 'Atelier escalade',
+        before: null,
+        after: { title: 'Atelier escalade', starts_on: ago(-48).slice(0, 10) },
+      },
+      ...this.noted,
+    ];
+  }
+
+  /** Each demo person's devices: two on now, one quiet, one never in. */
+  async signIns(): Promise<readonly StaffSignIn[]> {
+    await this.wait();
+    this.ensureOnline();
+    const minutes = (m: number) =>
+      new Date(Date.now() - m * 60_000).toISOString();
+    const days = (d: number) => minutes(d * 24 * 60);
+    return this.members.map((m, i): StaffSignIn => {
+      const devices =
+        i === 0
+          ? [
+              {
+                id: 'demo-session-1',
+                since: days(12),
+                last: minutes(1),
+                device: 'Chrome 131 · Windows',
+                mine: true,
+              },
+              {
+                id: 'demo-session-2',
+                since: days(40),
+                last: days(35),
+                device: 'Safari 18 · iOS',
+                mine: false,
+              },
+            ]
+          : i === 1
+            ? [
+                {
+                  id: 'demo-session-3',
+                  since: days(3),
+                  last: minutes(4),
+                  device: 'Chrome 131 · Android',
+                  mine: false,
+                },
+              ]
+            : i === 2
+              ? [
+                  {
+                    id: 'demo-session-4',
+                    since: days(6),
+                    last: minutes(140),
+                    device: 'Samsung Internet 27 · Android',
+                    mine: false,
+                  },
+                ]
+              : [];
+      return {
+        staffId: m.id,
+        seenAt:
+          i === 0
+            ? minutes(0)
+            : i === 1
+              ? minutes(2)
+              : i === 2
+                ? minutes(130)
+                : null,
+        seenDevice: devices[0]?.device ?? null,
+        lastSignIn: devices[0]?.since ?? null,
+        oneTimePassword: i === 3,
+        passwordAt: i === 3 ? days(9) : i === 1 ? minutes(180) : null,
+        passwordHow: i === 3 ? 'reset' : i === 1 ? 'chosen' : null,
+        devices: devices.filter((d) => !this.endedSessions.has(d.id)),
+      };
+    });
+  }
+
+  async iAmHere(): Promise<void> {
+    // Nobody else is in the demo.
+  }
+
+  async signOut(
+    staffId: string,
+    sessionId: string | null = null,
+  ): Promise<number> {
+    await this.wait();
+    this.ensureOnline();
+    const person = (await this.signIns()).find((p) => p.staffId === staffId);
+    if (!person) throw new RemoteError('rejected', 'not-found');
+    const ending = person.devices.filter((d) =>
+      sessionId ? d.id === sessionId : !d.mine,
+    );
+    for (const d of ending) this.endedSessions.add(d.id);
+    this.note(
+      staffId,
+      'staff_session',
+      { devices: ending.length, all: !sessionId },
+      null,
+    );
+    return ending.length;
+  }
+
+  async notePassword(staffId: string, how: 'chosen' | 'reset'): Promise<void> {
+    await this.wait();
+    this.ensureOnline();
+    this.note(staffId, 'staff_password', null, { password: how });
+  }
+
+  private note(
+    staffId: string,
+    table: string,
+    before: Record<string, unknown> | null,
+    after: Record<string, unknown> | null,
+  ): void {
+    const me = this.members[0];
+    const who = this.members.find((m) => m.id === staffId);
+    this.noted.unshift({
+      id: 100 + this.noted.length,
+      at: new Date().toISOString(),
+      actorId: me?.id ?? null,
+      actorName: me?.fullName ?? null,
+      table,
+      action: table === 'staff_session' ? 'delete' : 'update',
+      rowKey: staffId,
+      subject: who?.fullName ?? null,
+      before,
+      after,
+    });
   }
 
   /** A made-up sea breeze, windy enough tomorrow to stop the zipline. */
@@ -643,6 +856,29 @@ export class DemoParkRemote implements ParkRemote {
       databaseBytes: 38_400_000,
       storageBytes: 212_000_000 + photos,
       lastBackup: { finishedAt: morning.toISOString(), sizeBytes: 2_400_000 },
+      tables: [
+        { name: 'build_event', bytes: 9_800_000, rows: 21_400 },
+        { name: 'audit_log', bytes: 4_100_000, rows: 6_350 },
+        { name: 'check_event', bytes: 2_900_000, rows: 8_120 },
+        { name: 'cinema_booking', bytes: 640_000, rows: 412 },
+        { name: 'site_content', bytes: 520_000, rows: 38 },
+        { name: 'reservation_request', bytes: 310_000, rows: 190 },
+      ],
+      buckets: [
+        { name: 'site-media', files: 64, bytes: 168_000_000 },
+        { name: 'incident-photos', files: 21, bytes: 44_000_000 + photos },
+      ],
+      connections: 14,
+      maxConnections: 60,
+      counts: {
+        staff: this.members.filter((m) => m.active).length,
+        devices: 4,
+        onNow: 2,
+        audit: 6_350,
+        errorsWeek: this.errors.length,
+        pushDevices: 3,
+      },
+      version: '17.6',
     };
   }
 

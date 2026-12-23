@@ -2,7 +2,15 @@
 
 ## 0. Where things stand (2026-12-23)
 
-**Branch `feat/gabes-tasks`** (2026-12-23, ADR-0054, **phase 3 of the owner's plan**): tasks, approved by the owner on 2026-12-23 with their new kind of record. Migration `20261230120000_build_tasks.sql` pushed to hosted 2026-12-23, before the merge (it only widens what is allowed; without it the server refuses the new events and the phone marks them refused).
+**Branch `feat/gabes-team-log-and-sessions`** (2026-12-23, from `feat/gabes-site-films-and-filters` at `63d2f236`, ADR-0055): the owner asked for an action log, better password management, who is signed in, and a resources page. One migration, `20261231120000_team_sessions.sql`, pushed to hosted 2026-12-23 at the owner's yes, after #137's `20261230120000`. No new event kind.
+
+- **Database:** `private.staff_seen`; `i_am_here(device)`, `team_sessions()`, `sign_out_staff(target, one_session)`, `note_password(target, how)`, and `system_health()` with tables, buckets, connections, counts and version. PGlite `team-sessions.spec.ts` (7); the stand-in has `auth.sessions` and `auth.refresh_tokens`.
+- **Domain:** `team-log.ts` (`LOG_AREAS`, `logVerb`, `logDays`, `periodStart`), `sign-ins.ts` (`isOnNow` 5 min, `HERE_EVERY_MS` 2 min, `isQuiet` 30 days, `oneTimeTooOld` 7 days), `passwordChecks` / `passwordAllowed` in `access.ts`, `ServerHealth` extended.
+- **Data access:** `auditLog(before, limit, AuditFilter)`, `signIns`, `iAmHere`, `signOut`, `notePassword`, in Supabase and the demo (its log has visitors', sign-in and password lines).
+- **Team app:** `build/admin/` (`LogScreen` at `/team/log`, `ResourcesScreen` at `/team/resources`, `ADMIN_COPY`), `park/presence.ts` (started by the frame), `account/password-screen.*` for both the first sign-in and `/account/password` (`data.change`), Team's "Signed in now", devices, sign-outs, one-time password age, reset that asks and signs out, Copy. The menu fold button keeps 44 px in a long menu (`flex: none`, also on #139).
+- **Design system:** `ah-progress-bar` `hideLabel`.
+
+**Branch `feat/gabes-tasks`** (PR #137, merged 2026-12-23, squash `d45c90f3`, ADR-0054, **phase 3 of the owner's plan**): tasks, approved by the owner on 2026-12-23 with their new kind of record. Migration `20261230120000_build_tasks.sql` pushed to hosted 2026-12-23, before the merge (it only widens what is allowed; without it the server refuses the new events and the phone marks them refused).
 
 - **Domain `build/tasks.ts`:** `WorkTask` (`task.saved`, the owner's) and `TaskProgress` (`task.progress`: started, done, stuck with a note, reopened; in `CREW_KINDS`), `taskViews` (planned, waiting, started, stuck, done, late), `tasksOn`, `openTasks`, `isFor`, `nextSteps`, `taskProblems` (no wait on itself or in a circle), `taskEnd`. `foldBuild` gives `tasks` and `taskProgress`; `recordKey` checks two plans of one task, never two steps.
 - **Team app `build/tasks/`:** `TasksScreen` at `/today/tasks` (`?day=`, `?who=mine|all`; the owner sees everyone first, the crew their own), `TaskForm` (in `ah-modal`), `TasksToday` ("Your tasks" at the top of Today), `TaskInRunner` (the runner's `?task=`: the task's name, back to Tasks, "Mark the task done" at the end), `TasksI18n` (words, staff names, durations). `BuildStore.taskViews`.
@@ -423,49 +431,50 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 
 ## 2. Status
 
-| Step                       | State                                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture review        | Done: [`architecture-review.md`](architecture-review.md)                                                                                     |
-| Owner's plan file          | **None exists.** [`features.md`](features.md) is the starting scope                                                                          |
-| Feature list               | Agreed (priorities confirmed 2026-11-30)                                                                                                     |
-| Repo                       | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                        |
-| Scaffolding                | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                           |
-| Feature 7                  | Done: opening and closing checklists, offline outbox, admin editor                                                                           |
-| Board inputs               | Done: gust reading (12), today's rota (13), clearing a fault                                                                                 |
-| Go-live code               | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                         |
-| Activity editor            | Done: add, edit, archive; wind limit only from the venue                                                                                     |
-| Gabes look                 | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                     |
-| Equipment, inspections     | Done: features 10 and 11; a blocking inspection closes its activity                                                                          |
-| Incidents (feature 9)      | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                           |
-| Qualifications (3)         | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                              |
-| Emergency plan (14)        | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                               |
-| Movie nights (18)          | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                      |
-| System health (22)         | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                             |
-| Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                    |
-| Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                              |
-| Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)         |
-| Guides hub (ADR-0040)      | Done: search in three languages, step runner for 68 guides, place kept on the phone; live 2026-12-19 (PR #106)                               |
-| Tasks (ADR-0054)           | Branch `feat/gabes-tasks`: plan who does what with which guide; anyone starts, gets stuck, marks done; migration not on hosted yet           |
-| App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)             |
-| Team and access            | Done: `/team`, roles and permissions with switches, no migration; merged 2026-12-19 (PR #104)                                                |
-| Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                |
-| Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                            |
-| 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                    |
-| Plan undo and redo         | Done: the flat plan's changes are undo steps; arrows over the map; merged 2026-12-18 (PR #99)                                                |
-| 3D data, kept undo, anchor | Done: merged 2026-12-18 (PR #101): 3D from recorded palm and element data, undo kept after a reload, ground anchor calculator                |
-| Error tracking (24)        | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                  |
-| Weather forecast (12)      | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                   |
-| Prices, hours, texts (6)   | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live  |
-| Ride counts (16)           | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                   |
-| Dashboard (20)             | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet   |
-| Renumbering (2026-12-08)   | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                           |
-| Construction (`/build`)    | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only          |
-| Deploy                     | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                         |
-| App tour (wizard)          | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
-| Knots                      | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                         |
-| Sign designer              | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
-| Site films and filters     | Branch `feat/gabes-site-films-and-filters`, PR open: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site |
-| Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
+| Step                       | State                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture review        | Done: [`architecture-review.md`](architecture-review.md)                                                                                                       |
+| Owner's plan file          | **None exists.** [`features.md`](features.md) is the starting scope                                                                                            |
+| Feature list               | Agreed (priorities confirmed 2026-11-30)                                                                                                                       |
+| Repo                       | This monorepo, scope `scope:product-gabes` (ADR-0035)                                                                                                          |
+| Scaffolding                | Done (ADR-0035 addendum): demo-first status board, schema with RLS                                                                                             |
+| Feature 7                  | Done: opening and closing checklists, offline outbox, admin editor                                                                                             |
+| Board inputs               | Done: gust reading (12), today's rota (13), clearing a fault                                                                                                   |
+| Go-live code               | Done: sign-in, Staff screen, Supabase adapter, Edge Function, backup                                                                                           |
+| Activity editor            | Done: add, edit, archive; wind limit only from the venue                                                                                                       |
+| Gabes look                 | Done: `data-look="gabes"` from the venue's Instagram; own mark and icons                                                                                       |
+| Equipment, inspections     | Done: features 10 and 11; a blocking inspection closes its activity                                                                                            |
+| Incidents (feature 9)      | Done: report with up to 4 private photos, offline first; log; follow-ups close it; live 2026-11-30                                                             |
+| Qualifications (3)         | Done: certificates with expiry; a post goes only to the certified; board closes otherwise; live                                                                |
+| Emergency plan (14)        | Done: plan and numbers kept on the phone for no signal; owner's editor; rescue drill log; live                                                                 |
+| Movie nights (18)          | Done: film, time, capacity, licence; door counter offline; never past capacity or without licence; live                                                        |
+| System health (22)         | Done: last backup, database and files against free limits, this phone's queue and refusals; live                                                               |
+| Audit log (23)             | Done: database triggers log every change to settings, plans, rota, certificates; the owner reads it; live                                                      |
+| Knots & gear, walls        | Done: 39 knot and gear cards; climbing wall designer and hold library; live 2026-12-17 (PR #91)                                                                |
+| Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)                           |
+| Guides hub (ADR-0040)      | Done: search in three languages, step runner for 68 guides, place kept on the phone; live 2026-12-19 (PR #106)                                                 |
+| Tasks (ADR-0054)           | PR #137, merged 2026-12-23: plan who does what with which guide; anyone starts, gets stuck, marks done; migration on hosted                                    |
+| App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)                               |
+| Team and access            | Done: `/team`, roles and permissions with switches, no migration; merged 2026-12-19 (PR #104)                                                                  |
+| Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                                  |
+| Houses, fields on plan     | Done: fields and houses to scale on the plan; house designer from the wall kit; roofs; merged 2026-12-17 (PR #96)                                              |
+| 3D undo, turns, sizes      | Done: merged 2026-12-18 (PR #97): select-then-drag, undo/redo, turns, door swing, building and gate sizes                                                      |
+| Plan undo and redo         | Done: the flat plan's changes are undo steps; arrows over the map; merged 2026-12-18 (PR #99)                                                                  |
+| 3D data, kept undo, anchor | Done: merged 2026-12-18 (PR #101): 3D from recorded palm and element data, undo kept after a reload, ground anchor calculator                                  |
+| Error tracking (24)        | Done: errors cleaned on the phone, sent to the venue's project, shown grouped on the health page, each with its build; live                                    |
+| Weather forecast (12)      | Done: MET Norway's forecast behind a cached Edge Function, a week ahead, per activity; live (function deployed 2026-12-01)                                     |
+| Prices, hours, texts (6)   | Done: prices in millimes, the usual week and days that differ, four texts; Park info for staff, today's hours and notice on the board; live                    |
+| Ride counts (16)           | Done: +1/−1 taps on the board (kept on the phone), two weeks by day and 30-day shares, gear due for a check by rides; live                                     |
+| Dashboard (20)             | Done: the owner's 7 or 30 days: rides, movie nights, incidents, safety and what needs a look; takings and visitors marked not recorded yet                     |
+| Renumbering (2026-12-08)   | Done: ADR-0034 → ADR-0035, port 4316 → 4317 (Study Track keeps both); hosted Auth and functions updated 2026-12-10                                             |
+| Construction (`/build`)    | Done (ADR-0037): library, stock, elements, palms with sign-off, calculators, measuring, weather limits, safety; offline; owner only                            |
+| Deploy                     | Done 2026-12-10: workers.dev until the venue's domain; CSP allows the Supabase project (`prepare-hosting --connect`)                                           |
+| App tour (wizard)          | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare                            |
+| Knots                      | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                                           |
+| Sign designer              | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only                   |
+| Site films and filters     | PR #139, merged 2026-12-23: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site                                            |
+| Log, sign-ins, resources   | Branch `feat/gabes-team-log-and-sessions` (ADR-0055), PR open: action log, who is on now, sign-outs, password change and rules, resources; migration on hosted |
+| Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                                         |
 
 **Verified (2026-11-30):**
 
@@ -599,7 +608,12 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Site films and filters (branch `feat/gabes-site-films-and-filters`):** merge after CI; no migration. After the deploy, on the live site: the programme and the seat page say the same places left for Sa7bak rajel (39 on 2026-12-23); on the team app, Requests → Cinema tickets: the chips and the search, Print chair tickets then Open days shows the open days. Then back to PR #137 (tasks: its migration first).
+**Action log, sign-ins, passwords, resources (PR #140, ADR-0055):** migration `20261231120000_team_sessions.sql` on hosted (2026-12-23); merge after CI. After the deploy, signed in as the owner: Team shows "Signed in now" with this device; `/team/log` lists today's changes; `/team/resources` shows the real sizes; change the own password from the menu; on a second phone, sign that device out from Team and see it leave within the hour.
+
+- **Verified (2026-12-23):** PGlite 177 (team sessions 7: devices newest first and owner only, i_am_here for staff only and the private table refused, sign out one then all with the log line, own other devices kept, crew only themselves, password notes, resources); domain 606; data access 42; design system 167 (`hideLabel`); feature 348 (admin 6: the log in words by day with details, filters by kind and the Show everything reset, opening on one person, copy parity; resources; Team: on now, one device signed out, own other devices, reset asks then hands over with Copy and logs `reset`); lint (no errors), ops build. Demo build at 4317: the log in Arabic right to left, Resources in English (the bars named once), Team on a 375 px phone (Signed in now, the one-time password 9 days old with its warning). e2e page checks (size, touch, axe, first screen) on `/team/log`, `/team/resources`, `/account/password`: 18 of 18 on phone, tablet and desktop, French and Arabic. The whole Gabes e2e suite: 619 passed, 9 skipped, none failed (26.8 min).
+- **Not verified:** against the hosted database (the functions read `auth.sessions`, which the stand-in only imitates); the current-password check with a real account; a device actually signed out on a real phone; the French and Arabic by fluent readers.
+
+**Site films and filters (PR #139, merged 2026-12-23, `1d8c9db1`):** no migration. After the deploy, on the live site: the programme and the seat page say the same places left for Sa7bak rajel (39 on 2026-12-23); on the team app, Requests → Cinema tickets: the chips and the search, Print chair tickets then Open days shows the open days. Tasks (PR #137, merged 2026-12-23, migration on hosted): after the deploy, plan a task on Today → Tasks, start it with its guide and mark it done.
 
 - **Verified (2026-12-23):** domain 598 tests (places left: the limit or the free seats), data access 41 (one state per ticket), feature 338 (website and requests 32: ticket filters and search, chair tickets put away on another tab, the film's limit beside the free chairs); lint (no new warnings; the site has none), builds (ops, site with prerender), stylelint, format, zoneless. Demo builds: site at 4319 in English and Arabic (desktop and a 375 px phone): Soon on the night, "39 places left" on the programme, the calendar and the seat page, "39 free" on the zone, the calendar right to left with one-letter weekdays, no sideways scroll, axe only the open-day banner's `region`. Team app at 4317 in Arabic: chips with counts, Paid left out (3 of 5), the search by name, Show all, the tab fix, the fold on desktop (rail 72 px, kept after a reload) and on a 768 px tablet (page 505 → 681 px), the chips scroll on a phone; axe light and dark: only the demo banner's `region`. e2e (`pages.spec` and `site.spec`, cinema, seats, requests and the home pages in three languages): 50 of 50 on phone, tablet and desktop.
 - **Not verified:** against the hosted database (the programme's `taken_seats` calls, read-only and public); a real phone; the French and Arabic of the new words by fluent readers.

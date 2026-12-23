@@ -40,6 +40,13 @@ export const GABES_ROUTES: Routes = [
         canActivate: [signedIn],
         children: [
           {
+            // Anyone signed in changes their own password (ADR-0055).
+            path: 'account/password',
+            data: { change: true },
+            loadComponent: () =>
+              import('./account/password-screen').then((m) => m.PasswordScreen),
+          },
+          {
             // The app tour (wizard): everyone.
             path: 'tour',
             loadComponent: () =>

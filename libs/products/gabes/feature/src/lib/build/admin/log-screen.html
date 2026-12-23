@@ -1,0 +1,92 @@
+@let t = admin.t().log;
+<h1>{{ t.title }}</h1>
+<ga-lead page="log" />
+
+<div class="filters">
+  <div class="who">
+    <label class="field-label" for="log-who">{{ t.who }}</label>
+    <select id="log-who" (change)="pickWho($event)">
+      <option value="" [selected]="who() === ''">{{ t.everyone }}</option>
+      @for (m of staff(); track m.id) {
+        <option [value]="m.id" [selected]="who() === m.id">
+          {{ m.fullName }}
+        </option>
+      }
+      <option [value]="systemActor" [selected]="who() === systemActor">
+        {{ t.system }}
+      </option>
+    </select>
+  </div>
+  <ah-filter-chips
+    [label]="t.what"
+    [chips]="areaChips()"
+    [value]="areas()"
+    (valueChange)="pickAreas($event)"
+  />
+  <ah-segmented-control
+    [label]="t.when"
+    [options]="periods()"
+    [value]="period()"
+    (valueChange)="pickPeriod($event)"
+  />
+  <p class="showing muted small" role="status">
+    {{ t.showing(i18n.n(entries().length, 0)) }}
+    @if (filtered()) {
+      <button ahButton="ghost" size="sm" type="button" (click)="showAll()">
+        {{ t.reset }}
+      </button>
+    }
+  </p>
+</div>
+
+@if (failure()) {
+  <p class="problem" role="alert">{{ failure() }}</p>
+}
+@if (loaded() && entries().length === 0 && !failure()) {
+  <p class="muted none">{{ t.none }}</p>
+}
+
+@for (d of days(); track d.day) {
+  <section class="day" [attr.aria-labelledby]="'log-day-' + d.day">
+    <h2 [id]="'log-day-' + d.day">{{ dayName(d.day) }}</h2>
+    <ol class="entries">
+      @for (e of d.entries; track e.id) {
+        @let changed = changes(e);
+        <li class="entry" [attr.data-area]="area(e)">
+          <div class="head">
+            <span class="what" dir="auto">{{ line(e) }}</span>
+            <span class="meta muted small">
+              <span class="tag" [attr.data-area]="area(e)">{{
+                areaName(e)
+              }}</span>
+              <time [attr.datetime]="e.at">{{ time(e) }}</time>
+            </span>
+          </div>
+          @if (changed.length) {
+            <details>
+              <summary class="small">{{ t.details }}</summary>
+              <ul class="changes small">
+                @for (c of changed; track c.field) {
+                  <li dir="auto">{{ changeText(e, c) }}</li>
+                }
+              </ul>
+            </details>
+          }
+        </li>
+      }
+    </ol>
+  </section>
+}
+
+@if (entries().length && !ended()) {
+  <button
+    ahButton="secondary"
+    type="button"
+    [disabled]="busy()"
+    (click)="more()"
+  >
+    {{ t.more }}
+  </button>
+} @else if (entries().length && ended()) {
+  <p class="muted small end">{{ t.end }}</p>
+}

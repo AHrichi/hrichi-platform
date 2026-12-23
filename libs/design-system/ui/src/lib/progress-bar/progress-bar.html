@@ -1,6 +1,6 @@
-@if (label() || showValue()) {
+@if ((label() && !hideLabel()) || showValue()) {
   <div class="ah-progress-header">
-    @if (label()) {
+    @if (label() && !hideLabel()) {
       <span class="ah-progress-label">{{ label() }}</span>
     }
     @if (showValue()) {

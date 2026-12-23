@@ -1,0 +1,145 @@
+// The action log (ADR-0055): filters on top, then a day at a time.
+
+:host {
+  display: block;
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+
+  .who {
+    display: grid;
+    gap: var(--space-1);
+    max-inline-size: 24rem;
+  }
+
+  .field-label {
+    font-size: var(--font-size-200);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  select {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.showing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.none,
+.end {
+  margin-block: var(--space-4);
+}
+
+.day {
+  margin-block-end: var(--space-5);
+
+  h2 {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    margin: 0 0 var(--space-2);
+    padding-block: var(--space-2);
+    background: var(--color-bg-canvas);
+    font-size: var(--font-size-300);
+  }
+}
+
+.entries {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  --tone: var(--color-border-strong);
+
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-inline-start: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+
+  &[data-area='team'] {
+    --tone: color-mix(
+      in oklab,
+      var(--color-info-default),
+      var(--color-danger-default)
+    );
+  }
+
+  &[data-area='visitors'] {
+    --tone: var(--color-info-default);
+  }
+
+  &[data-area='plans'] {
+    --tone: var(--color-accent-default);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .what {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .tag {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-raised);
+  }
+
+  details {
+    margin-block-start: var(--space-1);
+  }
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text-muted);
+  }
+
+  .changes {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+}
+
+.small {
+  font-size: var(--font-size-200);
+}

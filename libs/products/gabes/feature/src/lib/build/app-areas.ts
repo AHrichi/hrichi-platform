@@ -44,6 +44,8 @@ export type NavKey =
   | 'stock'
   | 'weather'
   | 'team'
+  | 'log'
+  | 'resources'
   | 'calendar'
   | 'website'
   | 'requests'
@@ -86,7 +88,11 @@ export const HUBS = AREAS.filter(
 );
 
 /** The address part of a page inside its area (`guide` is the build walk). */
-const SEGMENT: Partial<Record<NavKey, string>> = { guide: 'build' };
+const SEGMENT: Partial<Record<NavKey, string>> = {
+  guide: 'build',
+  log: 'team/log',
+  resources: 'team/resources',
+};
 
 /**
  * `at` is the first part of the address, the area's by default. Pages that
@@ -174,6 +180,8 @@ export const PAGES: readonly NavItem[] = [
 
   page('account', 'notifications', { needs: 'bookings.manage' }),
   page('account', 'team', { needs: 'staff.manage' }),
+  page('account', 'log', { needs: 'staff.manage' }),
+  page('account', 'resources', { needs: 'staff.manage' }),
 ];
 
 export function pageOf(key: NavKey): NavItem {

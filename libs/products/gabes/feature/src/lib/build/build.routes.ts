@@ -233,6 +233,20 @@ export const BUILD_ROUTES: Routes = [
           import('./team/team-screen').then((m) => m.TeamScreen),
       },
       {
+        // Who did what (ADR-0055): the audit log the database writes.
+        path: 'team/log',
+        canActivate: [allowedTo('staff.manage')],
+        loadComponent: () =>
+          import('./admin/log-screen').then((m) => m.LogScreen),
+      },
+      {
+        // The server against the free plans, backups, errors, this phone.
+        path: 'team/resources',
+        canActivate: [allowedTo('staff.manage')],
+        loadComponent: () =>
+          import('./admin/resources-screen').then((m) => m.ResourcesScreen),
+      },
+      {
         // Everything planned, by day (ADR-0051): films, camps, bookings, the
         // open day and the team's own events.
         path: 'calendar',
