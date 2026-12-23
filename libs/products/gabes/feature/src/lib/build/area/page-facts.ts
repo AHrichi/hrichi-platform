@@ -25,6 +25,7 @@ export class PageFacts {
     ).length;
     return {
       home: '',
+      tasks: f.tasks,
       guide: '',
       plan: f.plan,
       elements: f.elements(n(this.store.elements().length)),

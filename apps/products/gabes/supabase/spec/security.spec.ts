@@ -2313,6 +2313,53 @@ describe('the build log (ADR-0037)', () => {
     });
   });
 
+  it('lets the crew take a task forward, and only the owner plan one (ADR-0054)', async () => {
+    await scenario(async (s) => {
+      await s.as(OWNER);
+      expect(
+        await s.count(add, [
+          crypto.randomUUID(),
+          'task.saved',
+          '{"id":"t1"}',
+          OWNER,
+        ]),
+      ).toBe(1);
+      await s.count(
+        `update public.staff set role_id = 'builder' where user_id = $1`,
+        [OPERATOR],
+      );
+      await s.as(OPERATOR);
+      expect(
+        await s.count(add, [
+          crypto.randomUUID(),
+          'task.progress',
+          '{"id":"p1","taskId":"t1","step":"done"}',
+          OPERATOR,
+        ]),
+      ).toBe(1);
+      expect(
+        await s.error(add, [
+          crypto.randomUUID(),
+          'task.saved',
+          '{"id":"t2"}',
+          OPERATOR,
+        ]),
+      ).toMatch(/row-level security/);
+      expect(
+        await s.rows('select kind from public.build_event order by kind'),
+      ).toEqual([{ kind: 'task.progress' }, { kind: 'task.saved' }]);
+      await s.as(SUPERVISOR);
+      expect(
+        await s.error(add, [
+          crypto.randomUUID(),
+          'task.progress',
+          '{"id":"p2"}',
+          SUPERVISOR,
+        ]),
+      ).toMatch(/row-level security/);
+    });
+  });
+
   it('keeps the version an edit replaced', async () => {
     await scenario(async (s) => {
       await s.as(OWNER);

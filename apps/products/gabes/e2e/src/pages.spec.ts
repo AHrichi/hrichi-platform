@@ -411,7 +411,9 @@ async function open(page: Page, base: string, visit: Visit) {
   }
   if (visit.tap) {
     await page.locator(visit.tap).first().click();
-    await expect(page.locator('main form').first()).toBeVisible();
+    await expect(
+      page.locator('main form, dialog[open] form').first(),
+    ).toBeVisible();
   }
   for (const pick of visit.pick ?? []) {
     // There already (a new one opens by itself), or a link to it shows.
@@ -498,6 +500,8 @@ test.afterEach(() => {
 const TEAM: readonly Visit[] = [
   { path: '/today' },
   { path: '/visitors' },
+  { path: '/today/tasks' },
+  { path: '/today/tasks', tap: 'main button.ah-button--primary' },
   { path: '/today/diary' },
   { path: '/tour' },
   { path: '/site' },

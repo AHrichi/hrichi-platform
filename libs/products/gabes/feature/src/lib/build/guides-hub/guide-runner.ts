@@ -26,6 +26,8 @@ import {
 import { AhButton, AhCheckItem, AhProgressBar } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildStore } from '../build-store';
+import { TaskInRunner } from '../tasks/task-in-runner';
+import { TasksI18n } from '../tasks/tasks-i18n';
 import { GuidesI18n } from './guides-i18n';
 import { RunMemory } from './run-memory';
 
@@ -42,7 +44,7 @@ interface WakeLockLike {
  */
 @Component({
   selector: 'ga-guide-runner',
-  imports: [AhButton, AhCheckItem, AhProgressBar, RouterLink],
+  imports: [AhButton, AhCheckItem, AhProgressBar, RouterLink, TaskInRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guide-runner.html',
   styleUrls: ['../build.scss', './guide-runner.scss'],
@@ -54,9 +56,17 @@ export class GuideRunner {
   private readonly injector = inject(Injector);
   private readonly title = viewChild<ElementRef<HTMLElement>>('stageTitle');
 
+  private readonly route = inject(ActivatedRoute);
   private readonly id = toSignal(
-    inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')),
+    this.route.paramMap.pipe(map((p) => p.get('id') ?? '')),
     { initialValue: '' },
+  );
+  private readonly tasksI18n = inject(TasksI18n);
+  protected readonly tasksBack = computed(() => this.tasksI18n.t().runner.back);
+  /** The task it was opened for, from Tasks (ADR-0054). */
+  protected readonly taskId = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('task'))),
+    { initialValue: null },
   );
   protected readonly guide = computed(() => procedureById(this.id()) ?? null);
   protected readonly ready = computed(() => {

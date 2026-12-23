@@ -1,0 +1,242 @@
+@let t = i18n.t();
+@let f = t.form;
+@let d = draft();
+<form class="sheet" (submit)="save($event)" novalidate>
+  <div class="field">
+    <label for="task-title">{{ f.what }}</label>
+    <input
+      id="task-title"
+      type="text"
+      autocomplete="off"
+      dir="auto"
+      [attr.maxlength]="titleMax"
+      [value]="d.title"
+      [attr.aria-invalid]="has('title') ? 'true' : null"
+      [attr.aria-describedby]="
+        has('title') ? 'task-title-problem' : 'task-title-hint'
+      "
+      (input)="patch({ title: value($event) })"
+    />
+    <p id="task-title-hint" class="hint">{{ f.whatHint }}</p>
+    @if (has('title')) {
+      <p id="task-title-problem" class="field-problem">
+        {{ f.problems.title }}
+      </p>
+    }
+  </div>
+
+  <div class="fields ah-field-row">
+    <div class="field">
+      <label for="task-day">{{ f.day }}</label>
+      <input
+        id="task-day"
+        type="date"
+        [value]="d.day"
+        [attr.aria-invalid]="has('day') ? 'true' : null"
+        [attr.aria-describedby]="has('day') ? 'task-day-problem' : null"
+        (input)="patch({ day: value($event) })"
+      />
+      @if (has('day')) {
+        <p id="task-day-problem" class="field-problem">
+          {{ f.problems.day }}
+        </p>
+      }
+    </div>
+    <div class="field">
+      <label for="task-start">{{ f.start }}</label>
+      <input
+        id="task-start"
+        type="time"
+        [value]="d.start ?? ''"
+        [attr.aria-invalid]="has('start') ? 'true' : null"
+        [attr.aria-describedby]="
+          has('start') ? 'task-start-problem' : 'task-start-hint'
+        "
+        (input)="patch({ start: value($event) || null })"
+      />
+      <p id="task-start-hint" class="hint">{{ f.startHint }}</p>
+      @if (has('start')) {
+        <p id="task-start-problem" class="field-problem">
+          {{ f.problems.start }}
+        </p>
+      }
+    </div>
+    <div class="field">
+      <label for="task-minutes">{{ f.minutes }}</label>
+      <select
+        id="task-minutes"
+        [attr.aria-invalid]="has('minutes') ? 'true' : null"
+        (change)="setMinutes(value($event))"
+      >
+        <option value="" [selected]="d.minutes === null">
+          {{ f.unknown }}
+        </option>
+        @for (m of lengths; track m) {
+          <option [value]="m" [selected]="d.minutes === m">
+            {{ i18n.duration(m) }}
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <fieldset class="group">
+    <legend>{{ f.where }}</legend>
+    <div class="fields ah-field-row">
+      <div class="field">
+        <label for="task-element">{{ f.element }}</label>
+        <select
+          id="task-element"
+          (change)="patch({ elementId: value($event) || null })"
+        >
+          <option value="" [selected]="d.elementId === null">
+            {{ f.noneChosen }}
+          </option>
+          @for (e of elements(); track e.id) {
+            <option [value]="e.id" [selected]="d.elementId === e.id">
+              {{ e.name ? e.code + ' · ' + e.name : e.code }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="task-palm">{{ f.palm }}</label>
+        <select
+          id="task-palm"
+          (change)="patch({ palmId: value($event) || null })"
+        >
+          <option value="" [selected]="d.palmId === null">
+            {{ f.noneChosen }}
+          </option>
+          @for (p of palms(); track p.id) {
+            <option [value]="p.id" [selected]="d.palmId === p.id">
+              {{ p.code }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="task-where">{{ f.place }}</label>
+      <input
+        id="task-where"
+        type="text"
+        dir="auto"
+        maxlength="120"
+        [value]="d.where"
+        (input)="patch({ where: value($event) })"
+      />
+    </div>
+  </fieldset>
+
+  <fieldset class="group" aria-describedby="task-people-hint">
+    <legend>{{ f.people }}</legend>
+    <p id="task-people-hint" class="hint">{{ f.peopleHint }}</p>
+    <div class="ticks">
+      @for (s of i18n.staff(); track s.id) {
+        <ah-check-item
+          [label]="s.fullName"
+          [checked]="d.people.includes(s.id)"
+          (changed)="toggle('people', s.id, $event)"
+        />
+      }
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label for="task-guide">{{ f.guide }}</label>
+    <select
+      id="task-guide"
+      (change)="patch({ guideId: value($event) || null })"
+    >
+      <option value="" [selected]="d.guideId === null">{{ f.noGuide }}</option>
+      @for (g of guides(); track g.kind) {
+        <optgroup [label]="guidesI18n.t().kinds[g.kind]">
+          @for (p of g.list; track p.id) {
+            <option [value]="p.id" [selected]="d.guideId === p.id">
+              {{ p.title }}
+            </option>
+          }
+        </optgroup>
+      }
+    </select>
+  </div>
+
+  <fieldset
+    class="group"
+    [attr.aria-invalid]="has('after-self') || has('after-loop') ? 'true' : null"
+    aria-describedby="task-after-hint"
+    tabindex="-1"
+  >
+    <legend>{{ f.after }}</legend>
+    <p id="task-after-hint" class="hint">{{ f.afterHint }}</p>
+    @if (others().length === 0) {
+      <p class="hint">{{ f.noOthers }}</p>
+    } @else {
+      <div class="ticks">
+        @for (o of others(); track o.task.id) {
+          <ah-check-item
+            [label]="o.task.title"
+            [hint]="i18n.build.day(o.task.day)"
+            [checked]="d.after.includes(o.task.id)"
+            (changed)="toggle('after', o.task.id, $event)"
+          />
+        }
+      </div>
+    }
+    @if (has('after-self')) {
+      <p class="field-problem">{{ f.problems['after-self'] }}</p>
+    }
+    @if (has('after-loop')) {
+      <p class="field-problem">{{ f.problems['after-loop'] }}</p>
+    }
+  </fieldset>
+
+  <div class="field">
+    <label for="task-note">{{ f.note }}</label>
+    <textarea
+      id="task-note"
+      rows="2"
+      dir="auto"
+      maxlength="600"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+
+  @if (task()) {
+    <div class="delete">
+      @if (sure()) {
+        <p role="alert">{{ f.sure }}</p>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            class="danger"
+            type="button"
+            (click)="remove()"
+          >
+            {{ f.yesDelete }}
+          </button>
+          <button ahButton="ghost" type="button" (click)="sure.set(false)">
+            {{ f.keep }}
+          </button>
+        </div>
+      } @else {
+        <button
+          ahButton="ghost"
+          class="danger"
+          type="button"
+          (click)="sure.set(true)"
+        >
+          {{ f.delete }}
+        </button>
+      }
+    </div>
+  }
+  <div class="sheet-actions">
+    <button ahButton type="submit">{{ f.save }}</button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ f.cancel }}
+    </button>
+  </div>
+</form>

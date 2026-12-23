@@ -141,6 +141,14 @@ export const PAGE_HELP_EN: PageHelpCopy = {
         'The page does the sums and says when to come back.',
       ],
     },
+    tasks: {
+      line: 'Today’s work: who, where, and the guide to follow.',
+      steps: [
+        'Pick the day; “For me” shows only your tasks.',
+        'Start a task, follow its guide, then mark it done.',
+        'Stuck? Say what you need: the owner sees it.',
+      ],
+    },
     diary: {
       line: 'One page a day: who worked, the weather, a note.',
       steps: [
