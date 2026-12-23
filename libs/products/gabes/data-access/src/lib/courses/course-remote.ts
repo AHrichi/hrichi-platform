@@ -15,6 +15,8 @@ import {
   MAX_COURSE_TITLE,
   readCourseBody,
   readLocalized,
+  readPublicSite,
+  type SiteContent,
 } from '@ah/products/gabes/domain/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { RemoteError } from '../remote-error';
@@ -51,6 +53,8 @@ export interface CourseRemote {
   saveSession(id: string, fields: CourseSessionFields): Promise<void>;
   /** The latest first. */
   requests(): Promise<readonly CourseRequest[]>;
+  /** How many wait for a date: `waitingForDate`, without reading them all. */
+  waiting(): Promise<number>;
   /** Someone who called: confirmed at once when they take a date. */
   addRequest(courseId: string, guest: CourseGuest): Promise<string>;
   changeRequest(id: string, change: CourseRequestChange): Promise<void>;
@@ -67,7 +71,11 @@ export interface CourseRemote {
   removePerson(id: string): Promise<void>;
   /** A certificate for everyone who came and has none; how many. */
   giveCertificates(sessionId: string): Promise<number>;
+  /** The park's name and logo as published, for the certificates. */
+  brand(): Promise<ParkBrand>;
 }
+
+export type ParkBrand = Pick<SiteContent, 'brandName' | 'logoUrl'>;
 
 const clock = (t: string) => t.slice(0, 5);
 
@@ -323,6 +331,29 @@ export class SupabaseCourses implements CourseRemote {
     return rows.map(requestFrom);
   }
 
+  async waiting(): Promise<number> {
+    const db = await this.client();
+    const [undated, calledOff] = await Promise.all([
+      callPostgrest(
+        db
+          .from('course_request')
+          .select('id')
+          .eq('status', 'new')
+          .is('session_id', null)
+          .limit(100),
+      ),
+      callPostgrest(
+        db
+          .from('course_request')
+          .select('id, course_session!inner(cancelled)')
+          .neq('status', 'declined')
+          .eq('course_session.cancelled', true)
+          .limit(100),
+      ),
+    ]);
+    return (undated ?? []).length + (calledOff ?? []).length;
+  }
+
   async addRequest(courseId: string, guest: CourseGuest): Promise<string> {
     const db = await this.client();
     return (await callPostgrest(
@@ -438,6 +469,13 @@ export class SupabaseCourses implements CourseRemote {
     return (await callPostgrest(
       db.rpc('give_course_certificates', { session: sessionId }),
     )) as number;
+  }
+
+  /** What every visitor can read: no need to manage the website. */
+  async brand(): Promise<ParkBrand> {
+    const db = await this.client();
+    const site = await callPostgrest(db.rpc('public_site'));
+    return readPublicSite(site).content;
   }
 
   private async made(

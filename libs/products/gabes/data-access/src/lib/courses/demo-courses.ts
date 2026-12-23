@@ -9,9 +9,11 @@ import {
   type CourseSessionFields,
   mayCertify,
   parkDay,
+  waitingForDate,
 } from '@ah/products/gabes/domain';
 import {
   courseTotal,
+  DEFAULT_SITE_CONTENT,
   EMPTY_COURSE_BODY,
   TICKET_ALPHABET,
 } from '@ah/products/gabes/domain/site';
@@ -20,6 +22,7 @@ import type {
   CoursePersonChange,
   CourseRemote,
   CourseRequestChange,
+  ParkBrand,
 } from './course-remote';
 
 /**
@@ -285,6 +288,10 @@ export class DemoCourses implements CourseRemote {
     return this.asked;
   }
 
+  async waiting(): Promise<number> {
+    return waitingForDate(this.asked, this.dates).length;
+  }
+
   async addRequest(courseId: string, guest: CourseGuest): Promise<string> {
     const id = `demo-request-new-${++this.made}`;
     this.asked = [
@@ -409,6 +416,10 @@ export class DemoCourses implements CourseRemote {
       };
     });
     return given;
+  }
+
+  async brand(): Promise<ParkBrand> {
+    return DEFAULT_SITE_CONTENT;
   }
 
   /** As the database prices a request. */

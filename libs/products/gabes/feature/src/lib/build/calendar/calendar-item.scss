@@ -46,6 +46,10 @@
   --tone: var(--color-success-default);
 }
 
+.item[data-tone='warning'] {
+  --tone: var(--color-warning-default);
+}
+
 .item[data-tone='special'] {
   --tone: color-mix(
     in oklab,

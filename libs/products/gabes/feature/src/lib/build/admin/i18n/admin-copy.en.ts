@@ -25,7 +25,7 @@ export const ADMIN_EN = {
     areas: {
       team: 'Team and access',
       visitors: 'Visitors and bookings',
-      plans: 'Films, camps, events',
+      plans: 'Films, camps, courses, events',
       park: 'Park setup',
     } satisfies Record<LogArea, string>,
     periods: {
@@ -77,6 +77,10 @@ export const ADMIN_EN = {
       park_event: 'Event',
       camp: 'Camp',
       camp_site: 'Camping site',
+      course: 'Course',
+      course_session: 'Course date',
+      course_request: 'Course request',
+      course_person: 'Course attendance',
       activity: 'Activity',
       checklist_item: 'Checklist line',
       duty: 'Rota',

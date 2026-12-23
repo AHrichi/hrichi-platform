@@ -1,0 +1,171 @@
+@let t = i18n.t().names;
+@if (!groups().length) {
+  <p class="muted">{{ t.none }}</p>
+} @else {
+  @if (!started()) {
+    <p class="hint">{{ t.lead }}</p>
+  } @else if (unmarked().length > 1) {
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="store.busy()"
+      (click)="everyone()"
+    >
+      {{ t.everyone }}
+    </button>
+  }
+
+  @for (g of groups(); track g.request.id) {
+    <section class="group">
+      @if (g.request.people > 1 || g.request.organisation) {
+        <h3 class="who">
+          <bdi>{{ g.request.organisation || g.request.name }}</bdi>
+          <span class="meta">{{
+            t.count(i18n.num(g.people.length), i18n.num(g.request.people))
+          }}</span>
+        </h3>
+      }
+      <ul class="people">
+        @for (p of g.people; track p.id) {
+          <li>
+            @if (renaming() === p.id) {
+              <form class="rename" (submit)="rename(p, $event)">
+                <label class="ah-visually-hidden" [for]="'name-' + p.id">{{
+                  t.rename
+                }}</label>
+                <input
+                  [id]="'name-' + p.id"
+                  type="text"
+                  maxlength="80"
+                  dir="auto"
+                  autocomplete="off"
+                  [value]="p.fullName"
+                />
+                <button ahButton type="submit" [disabled]="store.busy()">
+                  {{ i18n.t().form.save }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  (click)="renaming.set(null)"
+                >
+                  {{ i18n.t().form.cancel }}
+                </button>
+              </form>
+            } @else {
+              <div class="person">
+                <bdi class="name">{{ p.fullName }}</bdi>
+                @if (p.certificateNo; as no) {
+                  <ah-badge variant="success"
+                    ><bdi>{{ t.number(no) }}</bdi></ah-badge
+                  >
+                  <button
+                    ahButton="ghost"
+                    type="button"
+                    [attr.aria-label]="t.printOne(p.fullName)"
+                    (click)="print.emit([p])"
+                  >
+                    {{ t.printShort }}
+                  </button>
+                } @else if (started()) {
+                  <ah-segmented-control
+                    [label]="t.group(p.fullName)"
+                    [options]="choices()"
+                    [value]="cameOf(p)"
+                    (valueChange)="setCame(p, $event)"
+                  />
+                }
+                <details class="more">
+                  <summary [attr.aria-label]="t.more(p.fullName)">
+                    {{ i18n.t().folk.more }}
+                  </summary>
+                  <div class="actions">
+                    <button
+                      ahButton="secondary"
+                      type="button"
+                      (click)="renaming.set(p.id)"
+                    >
+                      {{ t.rename }}
+                    </button>
+                    @if (!p.certificateNo) {
+                      <button
+                        ahButton="secondary"
+                        class="danger"
+                        type="button"
+                        [disabled]="store.busy()"
+                        (click)="remove(p)"
+                      >
+                        {{ t.remove }}
+                      </button>
+                    }
+                  </div>
+                </details>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (g.missing > 0) {
+        @let names = fresh(g.request.id, g.people);
+        <div class="field">
+          <label [for]="'names-' + g.request.id">{{ t.add }}</label>
+          <p class="hint" [id]="'names-hint-' + g.request.id">
+            {{ t.addHint(i18n.num(g.missing)) }}
+          </p>
+          <textarea
+            [id]="'names-' + g.request.id"
+            rows="2"
+            dir="auto"
+            [attr.aria-describedby]="'names-hint-' + g.request.id"
+            [value]="typedFor(g.request.id)"
+            (input)="type(g.request.id, $event)"
+          ></textarea>
+          @if (names.length > g.missing) {
+            <p class="field-problem" role="alert">
+              {{ t.tooMany(i18n.num(names.length - g.missing)) }}
+            </p>
+          } @else if (names.length) {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="addNames(g.request, g.people)"
+            >
+              {{ t.save }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (course().certificate) {
+    <div class="certificates">
+      @if (!mayGive()) {
+        <p class="hint">{{ t.giveLater }}</p>
+      } @else {
+        @if (counts().toCertify) {
+          <p class="hint">{{ t.giveHint }}</p>
+          <button
+            ahButton
+            type="button"
+            [disabled]="store.busy()"
+            (click)="give()"
+          >
+            {{ t.give(i18n.num(counts().toCertify)) }}
+          </button>
+        }
+      }
+      @if (certified().length) {
+        <p role="status">{{ t.given(i18n.num(certified().length)) }}</p>
+        <button
+          ahButton="secondary"
+          type="button"
+          (click)="print.emit(certified())"
+        >
+          {{ t.printAll(i18n.num(certified().length)) }}
+        </button>
+      }
+    </div>
+  }
+}

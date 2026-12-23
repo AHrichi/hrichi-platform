@@ -1,0 +1,270 @@
+@let all = i18n.t();
+@let t = all.editor;
+@let d = draft();
+<a
+  class="ah-back-link"
+  routerLink="/courses"
+  [queryParams]="{ tab: 'courses' }"
+  >{{ all.back }}</a
+>
+<h1>{{ isNew() ? t.titleNew : t.titleEdit }}</h1>
+
+@if (!store.loaded()) {
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+    <button ahButton="secondary" type="button" (click)="store.load()">
+      {{ all.retry }}
+    </button>
+  } @else {
+    <p class="muted" aria-busy="true">{{ all.loading }}</p>
+  }
+} @else if (!isNew() && !course()) {
+  <p>{{ t.notFound }}</p>
+} @else {
+  <p class="banner own">
+    <span>{{ t.own }}</span>
+  </p>
+
+  <section class="panel texts" data-tour="course-words">
+    <ga-loc-field
+      [label]="t.name"
+      [value]="d.title"
+      [max]="maxTitle"
+      (changed)="patch({ title: $event })"
+    />
+    <ga-loc-field
+      [label]="t.summary"
+      [hint]="t.summaryHint"
+      [multiline]="true"
+      [rows]="2"
+      [max]="maxText.summary"
+      [required]="d.published || written(d.body.summary)"
+      [value]="d.body.summary"
+      (changed)="setText('summary', $event)"
+    />
+  </section>
+
+  <section class="panel">
+    <ah-fold-section
+      [heading]="t.texts"
+      [summary]="textsSummary()"
+      [open]="false"
+      key="gabes-course-texts"
+    >
+      <div class="texts">
+        <ga-loc-field
+          [label]="t.about"
+          [hint]="t.aboutHint"
+          [multiline]="true"
+          [rows]="6"
+          [max]="maxText.about"
+          [required]="written(d.body.about)"
+          [value]="d.body.about"
+          (changed)="setText('about', $event)"
+        />
+        @for (key of lists; track key) {
+          <ga-loc-field
+            [label]="t[key]"
+            [hint]="t.line"
+            [multiline]="true"
+            [rows]="4"
+            [max]="maxText[key]"
+            [required]="written(d.body[key])"
+            [value]="d.body[key]"
+            (changed)="setText(key, $event)"
+          />
+        }
+        <div class="field">
+          <label for="course-instructor">{{ t.instructor }}</label>
+          <input
+            id="course-instructor"
+            type="text"
+            maxlength="120"
+            dir="auto"
+            autocomplete="off"
+            aria-describedby="course-instructor-hint"
+            [value]="d.body.instructor"
+            (input)="setBody({ instructor: value($event) })"
+          />
+          <p id="course-instructor-hint" class="hint">
+            {{ t.instructorHint }}
+          </p>
+        </div>
+      </div>
+    </ah-fold-section>
+  </section>
+
+  <section class="panel" data-tour="course-price">
+    <ah-fold-section
+      [heading]="t.details"
+      [summary]="detailsSummary()"
+      [open]="isNew()"
+      key="gabes-course-details"
+    >
+      <div class="fields">
+        <div class="field">
+          <label for="course-person">{{ t.person }}</label>
+          <input
+            id="course-person"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            aria-describedby="course-price-hint"
+            [value]="d.typed.person"
+            [attr.aria-invalid]="has('bad-price') ? 'true' : null"
+            (input)="type('person', $event)"
+          />
+        </div>
+        <div class="field">
+          <label for="course-group">{{ t.group }}</label>
+          <input
+            id="course-group"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            aria-describedby="course-price-hint"
+            [value]="d.typed.group"
+            [attr.aria-invalid]="has('bad-price') ? 'true' : null"
+            (input)="type('group', $event)"
+          />
+        </div>
+      </div>
+      <p id="course-price-hint" class="hint">{{ t.priceHint }}</p>
+      <div class="fields">
+        <div class="field">
+          <label for="course-places">{{ t.places }}</label>
+          <ah-stepper
+            inputId="course-places"
+            [min]="1"
+            [max]="maxPlaces"
+            [value]="d.maxPeople"
+            [decreaseLabel]="all.form.fewer"
+            [increaseLabel]="all.form.more"
+            (valueChange)="patch({ maxPeople: $event })"
+          />
+          <p class="hint">{{ t.placesHint }}</p>
+        </div>
+        <div class="field">
+          <label for="course-hours">{{ t.hours }}</label>
+          <input
+            id="course-hours"
+            type="text"
+            inputmode="decimal"
+            dir="ltr"
+            aria-describedby="course-hours-hint"
+            [value]="d.typed.hours"
+            [attr.aria-invalid]="tried() && badHours() ? 'true' : null"
+            (input)="type('hours', $event)"
+          />
+          <p id="course-hours-hint" class="hint">{{ t.hoursHint }}</p>
+        </div>
+        <div class="field">
+          <label for="course-age">{{ t.minAge }}</label>
+          <input
+            id="course-age"
+            type="text"
+            inputmode="numeric"
+            dir="ltr"
+            aria-describedby="course-age-hint"
+            [value]="d.typed.minAge"
+            [attr.aria-invalid]="tried() && badAge() ? 'true' : null"
+            (input)="type('minAge', $event)"
+          />
+          <p id="course-age-hint" class="hint">{{ t.minAgeHint }}</p>
+        </div>
+      </div>
+      <ah-switch
+        [label]="t.certificate"
+        [hint]="t.certificateHint"
+        [checked]="d.certificate"
+        (changed)="patch({ certificate: $event })"
+      />
+    </ah-fold-section>
+  </section>
+
+  @if (mayPicture()) {
+    <section class="panel">
+      <ga-image-field
+        [label]="t.picture"
+        [image]="picture()"
+        [withAlt]="false"
+        (changed)="setBody({ pictureUrl: $event?.url ?? null })"
+      />
+    </section>
+  }
+
+  <section class="panel">
+    <div class="field">
+      <label for="course-note">{{ t.teamNote }}</label>
+      <textarea
+        id="course-note"
+        rows="2"
+        maxlength="1000"
+        dir="auto"
+        aria-describedby="course-note-hint"
+        [value]="d.teamNote"
+        (input)="patch({ teamNote: value($event) })"
+      ></textarea>
+      <p id="course-note-hint" class="hint">{{ t.teamNoteHint }}</p>
+    </div>
+    @if (course()) {
+      <div class="archive">
+        <button
+          ahButton="ghost"
+          type="button"
+          [disabled]="store.busy()"
+          (click)="archive(!d.archived)"
+        >
+          {{ d.archived ? t.unarchive : t.archive }}
+        </button>
+        @if (!d.archived) {
+          <p class="hint">{{ t.archiveHint }}</p>
+        }
+      </div>
+    }
+  </section>
+
+  <div class="save-bar" data-tour="course-publish">
+    @if (!d.archived) {
+      <ah-switch
+        [label]="t.published"
+        [hint]="missing() || t.publishedHint"
+        [checked]="d.published"
+        (changed)="patch({ published: $event })"
+      />
+    }
+    @if (problems().length) {
+      <ul class="problem" role="alert">
+        @for (p of problems(); track p) {
+          <li>{{ p }}</li>
+        }
+      </ul>
+    }
+    @if (store.failure(); as why) {
+      <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+    }
+    <div class="actions">
+      <button
+        ahButton
+        type="button"
+        [disabled]="!changed() || store.busy()"
+        (click)="save()"
+      >
+        {{ t.save }}
+      </button>
+      @if (course() && !d.archived && !changed()) {
+        <a
+          ahButton="secondary"
+          routerLink="/courses"
+          [queryParams]="{ course: id() }"
+          >{{ t.planDate }}</a
+        >
+      }
+    </div>
+    <p class="message" role="status">
+      {{ changed() ? t.unsaved : message() }}
+    </p>
+  </div>
+}
+
+<ga-unsaved [dirty]="changed()" [save]="save" />

@@ -254,6 +254,8 @@ describe.skipIf(!url)('courses on a local stack', { timeout: 60_000 }, () => {
       (r) => r.ref === (asked.data as { ref: string }).ref,
     );
     expect(request).toMatchObject({ status: 'new', totalMillimes: 600_000 });
+    const waiting = await courses.waiting();
+    expect(waiting).toBeGreaterThan(0);
     const date = await courses.planRequest(
       request?.id ?? '',
       session({
@@ -264,6 +266,7 @@ describe.skipIf(!url)('courses on a local stack', { timeout: 60_000 }, () => {
         capacity: 20,
       }),
     );
+    expect(await courses.waiting()).toBe(waiting - 1);
     const calendar = new SupabaseCalendar(async () => team);
     const on = async (day: string) =>
       (await calendar.load(day, day)).items.find((i) => i.id === date);
@@ -274,6 +277,10 @@ describe.skipIf(!url)('courses on a local stack', { timeout: 60_000 }, () => {
 
     const status = await visitor.rpc('request_status', { ref: request?.ref });
     expect(status.data).toMatchObject({ kind: 'course', status: 'confirmed' });
+    // Called off: they wait for another date again.
+    const made = (await courses.sessions()).find((s) => s.id === date);
+    if (made) await courses.saveSession(date, { ...made, cancelled: true });
+    expect(await courses.waiting()).toBe(waiting);
   });
 
   it('keeps the order, and lets this phone hear about courses', async () => {

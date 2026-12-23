@@ -365,6 +365,18 @@ export const CHAPTERS: readonly WizardChapter[] = [
         route: { path: 'camps', query: { tab: 'site' } },
       },
       {
+        id: 'build-courses',
+        needs: ['courses.manage'],
+        targets: build('courses'),
+        route: { path: 'courses' },
+      },
+      {
+        id: 'courses-taught',
+        needs: ['courses.manage'],
+        targets: ['courses-add'],
+        route: { path: 'courses', query: { tab: 'courses' } },
+      },
+      {
         id: 'build-notifications',
         needs: ['bookings.manage'],
         targets: build('notifications'),

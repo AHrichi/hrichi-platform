@@ -1,0 +1,122 @@
+// The course pages (ADR-0056), over the cards and forms of camping.
+
+.toolbar {
+  align-items: center;
+}
+
+.taught-course {
+  display: grid;
+  gap: var(--space-1);
+  min-block-size: 2.75rem;
+  align-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.taught-course:hover strong {
+  text-decoration: underline;
+}
+
+.taught-course:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.taught-course .badges:empty {
+  display: none;
+}
+
+.own {
+  border-color: var(--color-info-default);
+}
+
+.told {
+  border-color: var(--color-success-default);
+}
+
+.clash {
+  margin-block: var(--space-2);
+}
+
+.choose {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.archive {
+  margin-block-start: var(--space-4);
+}
+
+.save-bar .actions {
+  margin-block-start: var(--space-3);
+}
+
+// ---------------------------------------------------------------- names --
+
+.people {
+  display: grid;
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.person .name {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.person .more[open] {
+  flex-basis: 100%;
+}
+
+.person summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: var(--space-2);
+}
+
+.rename input {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.group h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  font-size: var(--font-size-300);
+}
+
+.group .field button {
+  margin-block-start: var(--space-2);
+}
+
+.certificates {
+  margin-block-start: var(--space-4);
+}
+
+.certificates p {
+  margin: 0 0 var(--space-2);
+}

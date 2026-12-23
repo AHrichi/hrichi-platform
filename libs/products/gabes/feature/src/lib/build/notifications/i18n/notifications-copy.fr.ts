@@ -54,6 +54,10 @@ export const NOTIFICATIONS_FR: NotificationsCopy = {
       name: 'Réservations camping',
       hint: 'Quelqu’un réserve une place à un camp.',
     },
+    courses: {
+      name: 'Demandes de formation',
+      hint: 'Quelqu’un demande une formation.',
+    },
   },
   lastTopic: 'Gardez-en au moins une, ou désactivez les notifications.',
   privacy:

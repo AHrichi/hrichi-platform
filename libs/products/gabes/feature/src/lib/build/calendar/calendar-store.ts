@@ -25,6 +25,7 @@ import { shiftMonth } from '@ah/ui';
 import { ParkClient } from '../../park/park-client';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { CAMP_REMOTE } from '../camps/camp-store';
+import { COURSE_REMOTE } from '../courses/course-remote.token';
 import { SITE_ADMIN } from '../website/site-admin.token';
 
 export const CALENDAR_REMOTE = new InjectionToken<CalendarRemote>(
@@ -39,6 +40,7 @@ export const CALENDAR_REMOTE = new InjectionToken<CalendarRemote>(
             park: inject(PARK_REMOTE),
             site: inject(SITE_ADMIN),
             camps: inject(CAMP_REMOTE),
+            courses: inject(COURSE_REMOTE),
           });
     },
   },

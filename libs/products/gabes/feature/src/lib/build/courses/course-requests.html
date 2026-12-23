@@ -1,0 +1,233 @@
+@let t = i18n.t().folk;
+<div role="status">
+  @if (message(); as said) {
+    <p class="banner told">
+      <span>{{ said.text }}</span>
+      @if (said.link) {
+        <a
+          ahButton="secondary"
+          [href]="said.link"
+          target="_blank"
+          rel="noopener"
+          >{{ t.whatsapp }}</a
+        >
+      }
+    </p>
+  }
+</div>
+@if (store.failure() && !open()) {
+  <p class="problem" role="alert">{{ i18n.failure(store.failure()!) }}</p>
+}
+
+<ul class="bookings">
+  @for (r of rows(); track r.id) {
+    <li class="card" [gaRef]="r.ref" [attr.data-status]="r.status">
+      <div class="head">
+        <p class="who">
+          <bdi>{{ r.organisation || r.name }}</bdi>
+          <span class="ref" dir="ltr">{{ r.ref }}</span>
+        </p>
+        <ah-badge [variant]="variant(r)">{{ t.statuses[r.status] }}</ah-badge>
+      </div>
+      @if (!session()) {
+        <p class="what">
+          <bdi>{{ course(r) }}</bdi>
+        </p>
+      }
+      <p class="what">
+        {{ i18n.t().people(i18n.num(r.people)) }}
+        @if (r.organisation) {
+          · <bdi>{{ r.name }}</bdi>
+        }
+        @if (!session() && wish(r); as when) {
+          · {{ when }}
+        }
+      </p>
+      @if (r.note) {
+        <blockquote
+          [attr.lang]="r.lang"
+          [dir]="r.lang === 'ar' ? 'rtl' : 'ltr'"
+        >
+          <span class="label">{{ t.visitorNote }}</span>
+          {{ r.note }}
+        </blockquote>
+      }
+      @if (r.status !== 'declined') {
+        <p class="pay" [attr.data-pay]="r.paidAt ? 'paid' : 'due'">
+          @if (r.paidAt) {
+            ✓ {{ t.paid }}
+          } @else if (r.totalMillimes !== null) {
+            {{ t.total(i18n.money(r.totalMillimes)) }}
+          } @else {
+            {{ t.noTotal }}
+          }
+        </p>
+      }
+      <div class="actions">
+        @if (r.status !== 'declined') {
+          @if (!session()) {
+            <button
+              ahButton
+              type="button"
+              [attr.aria-expanded]="isOpen(r, 'dates')"
+              (click)="toggle(r, 'dates')"
+            >
+              {{ t.chooseDate }}
+            </button>
+          } @else if (r.status === 'new') {
+            <button
+              ahButton
+              type="button"
+              [disabled]="store.busy()"
+              (click)="confirm(r)"
+            >
+              {{ t.confirm }}
+            </button>
+          }
+          @if (reply(r); as link) {
+            <a
+              ahButton="secondary"
+              class="wa"
+              [href]="link"
+              target="_blank"
+              rel="noopener"
+              >{{ t.whatsapp }}</a
+            >
+          }
+        }
+        @if (r.phone) {
+          <a ahButton="ghost" [href]="'tel:' + r.phone" dir="ltr"
+            >{{ t.call }} {{ r.phone }}</a
+          >
+        }
+      </div>
+
+      @if (isOpen(r, 'dates')) {
+        <div class="choose">
+          @let choices = dates(r);
+          @if (choices.length) {
+            <p class="hint">{{ t.chooseLead }}</p>
+            <ul class="lines">
+              @for (c of choices; track c.session.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="line"
+                    [class.is-open]="!c.enough"
+                    [disabled]="store.busy()"
+                    (click)="giveDate(r, c.session)"
+                  >
+                    <span class="text">{{ i18n.when(c.session) }}</span>
+                    <span class="aside">{{
+                      i18n.t().left(i18n.num(c.left > 0 ? c.left : 0))
+                    }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="hint">{{ t.noDates }}</p>
+          }
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="toggle(r, 'plan')"
+          >
+            {{ t.makeDate }}
+          </button>
+        </div>
+      }
+      @if (isOpen(r, 'plan')) {
+        <ga-session-form
+          [request]="r"
+          (saved)="planned(r, $event)"
+          (closed)="open.set(null)"
+        />
+      }
+      @if (isOpen(r, 'change')) {
+        <ga-guest-form
+          [request]="r"
+          (saved)="open.set(null)"
+          (closed)="open.set(null)"
+        />
+      }
+
+      <details class="more">
+        <summary>{{ t.more }}</summary>
+        <div class="actions">
+          @if (r.status === 'declined') {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="change(r, { status: 'new' })"
+            >
+              {{ t.restore }}
+            </button>
+          } @else {
+            @if (r.status === 'confirmed' && session()) {
+              <button
+                ahButton="secondary"
+                type="button"
+                [disabled]="store.busy()"
+                (click)="setPaid(r)"
+              >
+                {{ r.paidAt ? t.unmarkPaid : t.markPaid }}
+              </button>
+            }
+            <button
+              ahButton="secondary"
+              type="button"
+              [attr.aria-expanded]="isOpen(r, 'change')"
+              (click)="toggle(r, 'change')"
+            >
+              {{ t.change }}
+            </button>
+            @if (session()) {
+              <button
+                ahButton="secondary"
+                type="button"
+                [attr.aria-expanded]="isOpen(r, 'dates')"
+                (click)="toggle(r, 'dates')"
+              >
+                {{ t.otherDate }}
+              </button>
+            }
+            <button
+              ahButton="secondary"
+              class="danger"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="change(r, { status: 'declined' })"
+            >
+              {{ t.decline }}
+            </button>
+          }
+        </div>
+        <div class="field">
+          <label [for]="'staff-note-' + r.id">{{ t.staffNote }}</label>
+          <textarea
+            [id]="'staff-note-' + r.id"
+            rows="2"
+            maxlength="500"
+            dir="auto"
+            [value]="noteOf(r)"
+            (input)="setNote(r.id, $event)"
+          ></textarea>
+        </div>
+        @if (noteOf(r) !== r.staffNote) {
+          <button
+            ahButton
+            type="button"
+            [disabled]="store.busy()"
+            (click)="saveNote(r)"
+          >
+            {{ t.saveNote }}
+          </button>
+        }
+      </details>
+    </li>
+  } @empty {
+    <li class="muted">{{ t.none }}</li>
+  }
+</ul>

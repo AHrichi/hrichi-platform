@@ -8,7 +8,7 @@ export const SEARCH_FR: SearchCopy = {
   start: 'Souvent ouvertes',
   groups: {
     people: 'Personnes et réservations',
-    planned: 'Films, camps et événements',
+    planned: 'Films, camps, formations et événements',
     pages: 'Pages',
     guides: 'Guides et matériel',
     site: 'Sur le chantier',

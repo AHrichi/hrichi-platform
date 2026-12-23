@@ -1,0 +1,221 @@
+@let t = i18n.t();
+<ga-calendar-back />
+<h1>{{ t.title }}</h1>
+<ga-lead page="courses" />
+
+<ah-tabs
+  data-tour="courses-tabs"
+  [tabs]="tabs()"
+  [selectedId]="tab()"
+  (selectedIdChange)="setTab($event)"
+  [ariaLabel]="t.title"
+/>
+
+<div class="tabpanel" role="tabpanel" [attr.aria-label]="t.tabs[tab()]">
+  @if (store.failure(); as why) {
+    @if (!planning()) {
+      <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+      <button ahButton="secondary" type="button" (click)="store.load()">
+        {{ t.retry }}
+      </button>
+    }
+  }
+
+  @if (!store.loaded()) {
+    @if (!store.failure()) {
+      <p class="muted" aria-busy="true">{{ t.loading }}</p>
+    }
+  } @else if (tab() === 'courses' || !store.courses().length) {
+    @if (store.given().length) {
+      <div class="toolbar">
+        <p class="muted-line">{{ t.list.lead }}</p>
+        <a ahButton routerLink="/courses/course/new" data-tour="courses-add">{{
+          t.list.add
+        }}</a>
+      </div>
+      <ah-reorder-list
+        class="taught"
+        [label]="t.list.order"
+        [items]="store.given()"
+        [itemLabel]="nameOf"
+        [moveUpLabel]="t.list.up"
+        [moveDownLabel]="t.list.down"
+        [dragLabel]="t.list.drag"
+        [movedMessage]="movedText"
+        (itemsChange)="reorder($event)"
+      >
+        <ng-template let-c>
+          <a class="taught-course" [routerLink]="['/courses/course', c.id]">
+            <strong
+              ><bdi>{{ i18n.name(c) }}</bdi></strong
+            >
+            <span class="muted-line">{{ i18n.price(c) }}</span>
+            <span class="badges">
+              <ah-badge [variant]="c.published ? 'success' : 'neutral'">{{
+                c.published ? t.onSite : t.offSite
+              }}</ah-badge>
+              @if (missing(c); as langs) {
+                <ah-badge variant="warning">{{
+                  t.list.missing(langs)
+                }}</ah-badge>
+              }
+            </span>
+          </a>
+        </ng-template>
+      </ah-reorder-list>
+    } @else {
+      <ah-empty-state
+        icon="🎓"
+        [title]="t.list.empty"
+        [description]="t.list.emptyLead"
+      >
+        <a
+          empty-actions
+          ahButton
+          routerLink="/courses/course/new"
+          data-tour="courses-add"
+          >{{ t.list.add }}</a
+        >
+      </ah-empty-state>
+    }
+    @if (archived().length) {
+      <details class="past">
+        <summary>{{ t.list.archived(i18n.num(archived().length)) }}</summary>
+        <ul class="cards">
+          @for (c of archived(); track c.id) {
+            <li>
+              <a class="card" [routerLink]="['/courses/course', c.id]">
+                <strong
+                  ><bdi>{{ i18n.name(c) }}</bdi></strong
+                >
+              </a>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  } @else {
+    <ga-notification-invite />
+    @if (hidden()) {
+      <p class="banner">
+        <span>{{ t.dates.hidden }}</span>
+        <button ahButton="secondary" type="button" (click)="setTab('courses')">
+          {{ t.dates.hiddenAction }}
+        </button>
+      </p>
+    }
+
+    @if (planning()) {
+      <ga-session-form
+        [day]="wantedDay()"
+        [courseId]="wantedCourse()"
+        (saved)="planned($event)"
+        (closed)="leave()"
+      />
+    } @else {
+      <div class="toolbar">
+        <button
+          ahButton
+          type="button"
+          data-tour="courses-plan"
+          (click)="planning.set(true)"
+        >
+          {{ t.dates.add }}
+        </button>
+      </div>
+    }
+
+    @if (store.waiting().length) {
+      <section aria-labelledby="courses-waiting">
+        <h2 id="courses-waiting">{{ t.dates.waiting }}</h2>
+        <p class="muted-line">{{ t.dates.waitingLead }}</p>
+        <ga-course-requests [requests]="store.waiting()" />
+      </section>
+    }
+
+    <h2>{{ t.dates.coming }}</h2>
+    <ul class="cards">
+      @for (r of coming(); track r.session.id) {
+        <li>
+          <a
+            class="card"
+            [routerLink]="['/courses', r.session.id]"
+            [attr.data-tone]="r.todos.length ? 'warn' : 'ok'"
+          >
+            <span class="head">
+              <strong
+                ><bdi>{{ r.name }}</bdi></strong
+              >
+              <ah-badge [variant]="r.phase === 'now' ? 'accent' : 'neutral'">{{
+                r.phase === 'now'
+                  ? t.phases.now
+                  : r.session.kind === 'group'
+                    ? t.kinds.group
+                    : r.session.published
+                      ? t.onSite
+                      : t.offSite
+              }}</ah-badge>
+            </span>
+            <span>{{ i18n.when(r.session) }}</span>
+            <ah-progress-bar
+              size="sm"
+              [label]="
+                t.places(i18n.num(r.people), i18n.num(r.session.capacity))
+              "
+              [value]="r.people"
+              [max]="r.session.capacity"
+              [variant]="r.people > r.session.capacity ? 'danger' : 'primary'"
+            />
+            @if (r.todos.length) {
+              <span class="todos">
+                @for (todo of r.todos; track todo.kind) {
+                  <span>{{ i18n.todo(todo) }}</span>
+                }
+              </span>
+            }
+          </a>
+        </li>
+      } @empty {
+        <li class="muted">{{ t.dates.none }}</li>
+      }
+    </ul>
+
+    @if (past().length) {
+      <details class="past" [open]="unfinished()">
+        <summary>{{ t.dates.past(i18n.num(past().length)) }}</summary>
+        <ul class="cards">
+          @for (r of past(); track r.session.id) {
+            <li>
+              <a
+                class="card"
+                [routerLink]="['/courses', r.session.id]"
+                [attr.data-tone]="r.todos.length ? 'warn' : null"
+              >
+                <span class="head">
+                  <strong
+                    ><bdi>{{ r.name }}</bdi></strong
+                  >
+                  <ah-badge>{{
+                    r.session.cancelled ? t.cancelled : t.phases.past
+                  }}</ah-badge>
+                </span>
+                <span>{{ i18n.span(r.session) }}</span>
+                @if (r.todos.length) {
+                  <span class="todos">
+                    @for (todo of r.todos; track todo.kind) {
+                      <span>{{ i18n.todo(todo) }}</span>
+                    }
+                  </span>
+                } @else {
+                  <span class="muted-line">{{
+                    t.people(i18n.num(r.people))
+                  }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  }
+</div>

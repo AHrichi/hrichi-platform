@@ -13,7 +13,10 @@
       <ah-badge>{{ i.source === 'team' ? t.fromTeam : t.fromSite }}</ah-badge>
     } @else if (i.cancelled) {
       <ah-badge>{{ t.isCancelled }}</ah-badge>
-    } @else if (i.type === 'film' || (i.type === 'camp' && !i.group)) {
+    } @else if (
+      i.type === 'film' ||
+      ((i.type === 'camp' || i.type === 'course') && !i.group)
+    ) {
       <ah-badge [variant]="i.published ? 'success' : 'neutral'">{{
         i.published ? t.onSite : t.offSite
       }}</ah-badge>
@@ -32,7 +35,12 @@
       <dt>{{ s.when }}</dt>
       <dd>{{ i18n.when(i, store.today()) }}</dd>
     </div>
-    @if (i.type === 'film' || i.type === 'camp' || i.type === 'openday') {
+    @if (
+      i.type === 'film' ||
+      i.type === 'camp' ||
+      i.type === 'course' ||
+      i.type === 'openday'
+    ) {
       <div>
         <dt>{{ s.people }}</dt>
         <dd>
@@ -84,6 +92,24 @@
         <div>
           <dt>{{ s.theirNote }}</dt>
           <dd class="written" dir="auto">{{ i.note }}</dd>
+        </div>
+      }
+    }
+    @if (i.type === 'course') {
+      @if (i.place) {
+        <div>
+          <dt>{{ s.place }}</dt>
+          <dd>
+            <bdi>{{ i.place }}</bdi>
+          </dd>
+        </div>
+      }
+      @if (i.instructor) {
+        <div>
+          <dt>{{ s.instructor }}</dt>
+          <dd>
+            <bdi>{{ i.instructor }}</bdi>
+          </dd>
         </div>
       }
     }
@@ -251,6 +277,21 @@
               [routerLink]="['/camps', i.id]"
               [queryParams]="{ back: i.from }"
               >{{ s.openCamp }}</a
+            >
+          }
+          @if (movable()) {
+            <button ahButton="secondary" type="button" (click)="move.emit()">
+              {{ s.move }}
+            </button>
+          }
+        }
+        @case ('course') {
+          @if (session.can('courses.manage')) {
+            <a
+              ahButton
+              [routerLink]="['/courses', i.id]"
+              [queryParams]="{ back: i.from }"
+              >{{ s.openCourse }}</a
             >
           }
           @if (movable()) {

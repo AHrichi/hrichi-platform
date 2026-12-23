@@ -1,0 +1,249 @@
+@let t = i18n.t();
+<div class="no-print">
+  <ga-calendar-back />
+  <a class="ah-back-link" routerLink="/courses">{{ t.back }}</a>
+
+  @if (store.failure(); as why) {
+    <p class="problem" role="alert">{{ i18n.failure(why) }}</p>
+    @if (!store.loaded()) {
+      <button ahButton="secondary" type="button" (click)="store.load()">
+        {{ t.retry }}
+      </button>
+    }
+  }
+
+  @if (session(); as s) {
+    @if (editing()) {
+      <ga-session-form
+        [session]="s"
+        (saved)="editing.set(false); message.set(t.date.saved)"
+        (closed)="editing.set(false)"
+      />
+    } @else {
+      <header class="camp-head" data-tour="course-date">
+        <h1>
+          <bdi>{{ i18n.name(course()) }}</bdi>
+        </h1>
+        <p class="stay">{{ i18n.when(s) }}</p>
+        @if (s.place || s.instructor) {
+          <p class="stay">
+            <bdi>{{ i18n.list(named(s)) }}</bdi>
+          </p>
+        }
+        <p class="badges">
+          @if (s.cancelled) {
+            <ah-badge variant="danger">{{ t.cancelled }}</ah-badge>
+          } @else {
+            <ah-badge [variant]="phase() === 'now' ? 'accent' : 'info'">{{
+              t.phases[phase()]
+            }}</ah-badge>
+          }
+          <ah-badge>{{ t.kinds[s.kind] }}</ah-badge>
+        </p>
+        @if (s.cancelled) {
+          <p class="rule">{{ t.date.cancelledLead }}</p>
+        }
+        @if (s.note) {
+          <p class="rule">
+            <bdi>{{ s.note }}</bdi>
+          </p>
+        }
+      </header>
+
+      <section class="panel">
+        <ah-progress-bar
+          [label]="t.places(i18n.num(counts().people), i18n.num(s.capacity))"
+          [value]="counts().people"
+          [max]="s.capacity"
+          [variant]="counts().people > s.capacity ? 'danger' : 'primary'"
+        />
+        @if (!s.cancelled) {
+          @if (todos().length) {
+            <h2 class="small">{{ t.todo.title }}</h2>
+          }
+          <ul class="todos">
+            @for (todo of todos(); track todo.kind) {
+              <li>
+                <button type="button" class="todo" (click)="goTo(todo.kind)">
+                  {{ i18n.todo(todo) }}
+                </button>
+              </li>
+            } @empty {
+              <li class="is-done">✓ {{ t.todo.nothing }}</li>
+            }
+          </ul>
+          @if (counts().paidMillimes || counts().unpaidMillimes) {
+            <p class="muted-line">
+              {{
+                t.date.money(
+                  i18n.money(counts().paidMillimes),
+                  i18n.money(counts().unpaidMillimes)
+                )
+              }}
+            </p>
+          }
+          @if (s.kind === 'open' && phase() === 'coming') {
+            <ah-switch
+              [label]="t.onSite"
+              [hint]="course()?.published ? undefined : t.form.offCourse"
+              [checked]="s.published"
+              [disabled]="store.busy()"
+              (changed)="set({ published: $event })"
+            />
+          }
+        }
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="button"
+            (click)="editing.set(true); message.set('')"
+          >
+            {{ t.date.edit }}
+          </button>
+          <button ahButton="secondary" type="button" (click)="printList()">
+            {{ t.date.print }}
+          </button>
+          @if (course(); as c) {
+            <a ahButton="ghost" [routerLink]="['/courses/course', c.id]">{{
+              t.date.openCourse
+            }}</a>
+          }
+          @if (s.cancelled) {
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="set({ cancelled: false })"
+            >
+              {{ t.date.restore }}
+            </button>
+          } @else if (!cancelling() && phase() !== 'past') {
+            <button
+              ahButton="ghost"
+              type="button"
+              (click)="cancelling.set(true)"
+            >
+              {{ t.date.cancel }}
+            </button>
+          }
+        </div>
+        @if (cancelling()) {
+          <div class="confirm" role="alert">
+            <p>{{ t.date.cancelAsk(t.people(i18n.num(counts().people))) }}</p>
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                class="danger"
+                type="button"
+                (click)="set({ cancelled: true })"
+              >
+                {{ t.date.cancelYes }}
+              </button>
+              <button
+                ahButton="ghost"
+                type="button"
+                (click)="cancelling.set(false)"
+              >
+                {{ t.date.cancelNo }}
+              </button>
+            </div>
+          </div>
+        }
+        <p class="message" role="status">{{ message() }}</p>
+      </section>
+
+      <section class="panel" data-tour="course-requests">
+        <ah-fold-section
+          [heading]="t.folk.title"
+          key="gabes-course-requests"
+          headingId="course-requests"
+          [open]="true"
+        >
+          <span fold-meta class="meta">{{
+            t.people(i18n.num(counts().people))
+          }}</span>
+          <!-- Called off: they wait for another date, so they get one here. -->
+          <ga-course-requests
+            [requests]="requests()"
+            [session]="s.cancelled ? null : s"
+          />
+          @if (adding()) {
+            <ga-guest-form
+              [sessionId]="s.id"
+              [courseId]="s.courseId"
+              (saved)="adding.set(false)"
+              (closed)="adding.set(false)"
+            />
+          } @else if (!s.cancelled) {
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="adding.set(true)"
+            >
+              {{ t.folk.add }}
+            </button>
+          }
+          @if (declined().length) {
+            <details class="past">
+              <summary>
+                {{ t.folk.declined(i18n.num(declined().length)) }}
+              </summary>
+              <ga-course-requests [requests]="declined()" [session]="s" />
+            </details>
+          }
+        </ah-fold-section>
+      </section>
+
+      @if (course(); as c) {
+        @if (!s.cancelled) {
+          <section class="panel" data-tour="course-names">
+            <ah-fold-section
+              [heading]="t.names.title"
+              key="gabes-course-names"
+              headingId="course-names"
+              [open]="phase() !== 'coming'"
+            >
+              @if (phase() !== 'coming') {
+                <span fold-meta class="meta">{{
+                  t.names.summary(
+                    i18n.num(counts().came),
+                    i18n.num(counts().people)
+                  )
+                }}</span>
+              }
+              <ga-course-names
+                [session]="s"
+                [course]="c"
+                (print)="printCertificates($event)"
+              />
+            </ah-fold-section>
+          </section>
+        }
+      }
+    }
+  } @else if (store.loaded()) {
+    <h1>{{ t.title }}</h1>
+    <p>{{ t.date.notFound }}</p>
+  } @else if (!store.failure()) {
+    <h1>{{ t.title }}</h1>
+    <p class="muted" aria-busy="true">{{ t.loading }}</p>
+  }
+</div>
+
+@if (session(); as s) {
+  @if (course(); as c) {
+    <ga-session-sheet
+      [class.on-paper]="paper() === 'list'"
+      [session]="s"
+      [course]="c"
+    />
+    @if (certificates().length) {
+      <ga-course-certificates
+        [class.on-paper]="paper() === 'certificates'"
+        [session]="s"
+        [course]="c"
+        [people]="certificates()"
+      />
+    }
+  }
+}

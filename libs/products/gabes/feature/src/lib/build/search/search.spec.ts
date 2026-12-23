@@ -119,6 +119,22 @@ describe('the quick search', () => {
     expect(guides?.list[0]?.link[0]).toMatch(/^\/guides\//);
   });
 
+  it('finds who asked for a course, its dates and the course', async () => {
+    const { search } = await open();
+    // On a date: that date's page, at their request.
+    expect(top(search, 'demf 24xy')).toMatchObject({
+      group: 'people',
+      link: ['/courses', 'demo-session-1'],
+      params: { find: 'DEMF24XY' },
+    });
+    // With no date yet: the list of those who wait.
+    expect(top(search, 'DEMF28XY')).toMatchObject({ link: ['/courses'] });
+    search.query.set('height');
+    const links = search.found().flatMap((p) => p.list.map((x) => x.link));
+    expect(links).toContainEqual(['/courses', 'demo-session-2']);
+    expect(links).toContainEqual(['/courses/course', 'demo-course-2']);
+  });
+
   it('holds only what this person may open', async () => {
     const { search } = await open('/today', ['build.manage']);
     const [booking] = await site.bookings();

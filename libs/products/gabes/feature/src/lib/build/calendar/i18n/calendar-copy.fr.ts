@@ -2,7 +2,7 @@ import type { CalendarCopy } from './calendar-copy.en';
 
 export const CALENDAR_FR: CalendarCopy = {
   title: 'Calendrier',
-  lead: 'Soirées cinéma, réservations, camps, portes ouvertes et vos propres événements, au même endroit.',
+  lead: 'Soirées cinéma, réservations, camps, formations, portes ouvertes et vos propres événements, au même endroit.',
   back: 'Calendrier',
   view: 'Affichage',
   views: { month: 'Mois', week: 'Semaine', list: 'Liste' },
@@ -24,6 +24,7 @@ export const CALENDAR_FR: CalendarCopy = {
   types: {
     film: 'Soirées cinéma',
     camp: 'Camps',
+    course: 'Formations',
     visit: 'Réservations',
     event: 'Événements',
     openday: 'Portes ouvertes',
@@ -31,6 +32,7 @@ export const CALENDAR_FR: CalendarCopy = {
   one: {
     film: 'Soirée cinéma',
     camp: 'Camp',
+    course: 'Formation',
     visit: 'Réservation',
     event: 'Événement',
     openday: 'Portes ouvertes',
@@ -117,6 +119,8 @@ export const CALENDAR_FR: CalendarCopy = {
     removeYes: 'Oui, le supprimer',
     keep: 'Le garder',
     openCamp: 'Ouvrir le camp',
+    openCourse: 'Ouvrir cette date',
+    instructor: 'Formateur ou formatrice',
     openDay: 'Ouvrir ses réglages',
     signups: 'Voir les inscrits',
     openFilm: 'Ouvrir le film',
@@ -154,6 +158,10 @@ export const CALENDAR_FR: CalendarCopy = {
     on: (day) => `Le ${day}`,
     film: { name: 'Soirée cinéma', hint: 'Un film, son heure et ses places.' },
     camp: { name: 'Camp', hint: 'Une nuit ou plus sous les tentes.' },
+    course: {
+      name: 'Date de formation',
+      hint: 'Une de vos formations, ses heures et ses places.',
+    },
     visit: {
       name: 'Réservation',
       hint: 'Quelqu’un a appelé ou écrit et veut venir.',
@@ -260,6 +268,11 @@ export const CALENDAR_FR: CalendarCopy = {
     open: 'Ouvrir le calendrier',
     all: (count) => `Tout voir (${count})`,
     answer: 'Répondre',
+    courses: (count) =>
+      count === '1'
+        ? '1 demande de formation sans date'
+        : `${count} demandes de formation sans date`,
+    coursesHint: 'Convenez d’un jour ensemble.',
     licence: 'Ajouter la licence',
     openIt: 'Ouvrir',
     confirmed: (who) => `${who} : confirmé. Prévenez sur WhatsApp.`,

@@ -53,6 +53,7 @@ export type NavKey =
   | 'screenings'
   | 'gate'
   | 'camps'
+  | 'courses'
   | 'notifications';
 
 export interface Area {
@@ -151,6 +152,11 @@ export const PAGES: readonly NavItem[] = [
     at: '',
     group: 'every-day',
     needs: 'camps.manage',
+  }),
+  page('visitors', 'courses', {
+    at: '',
+    group: 'every-day',
+    needs: 'courses.manage',
   }),
   page('visitors', 'website', {
     at: '',
