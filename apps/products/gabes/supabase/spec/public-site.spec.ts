@@ -582,6 +582,7 @@ describe('visitors’ requests', () => {
         'ref',
         'slot',
         'status',
+        'time',
       ]);
       expect(JSON.stringify(first)).not.toMatch(/Salma|21622|outing/);
       await s.as(SUPERVISOR);

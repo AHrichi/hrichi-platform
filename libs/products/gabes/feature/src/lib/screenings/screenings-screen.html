@@ -1,6 +1,7 @@
 @let t = i18n.t();
 @let n = t.screenings;
 @let manage = session.can('screenings.manage');
+<ga-calendar-back />
 <h1>{{ n.title }}</h1>
 <p class="lead">{{ n.lead }}</p>
 
@@ -97,7 +98,7 @@
     }
     <div class="actions">
       <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
-      <button ahButton="ghost" type="button" (click)="draft.set(null)">
+      <button ahButton="ghost" type="button" (click)="leave()">
         {{ n.cancelEdit }}
       </button>
     </div>

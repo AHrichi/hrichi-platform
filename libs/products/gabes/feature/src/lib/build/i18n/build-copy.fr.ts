@@ -57,6 +57,7 @@ export const BUILD_FR: BuildCopy = {
     houses: 'Maisons',
     signs: 'Panneaux',
     team: 'Équipe et accès',
+    calendar: 'Calendrier',
     website: 'Site web',
     requests: 'Demandes et billets',
     screenings: 'Soirées cinéma',
@@ -144,6 +145,7 @@ export const BUILD_FR: BuildCopy = {
       houses: (count: string) => `Dessinées : ${count}`,
       signs: 'Panneaux à dessiner et imprimer',
       team: 'Qui se connecte, et ce que chaque rôle peut faire',
+      calendar: 'Films, réservations, camps et événements, au même endroit',
       website:
         'Textes, photos, saisons, mise en page : ce que voient les visiteurs',
       requests: 'Ce que les visiteurs ont demandé, et leurs billets de cinéma',

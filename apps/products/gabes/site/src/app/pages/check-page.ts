@@ -59,7 +59,7 @@ import { linkOf, myRequests, myTickets } from './page-kit';
             @if (st.kind !== 'open-day' && st.kind !== 'camp') {
               <div>
                 <dt>{{ ui().check.slot }}</dt>
-                <dd>{{ ui().book.slots[st.slot] }}</dd>
+                <dd>{{ st.time ?? ui().book.slots[st.slot] }}</dd>
               </div>
             }
             <div>

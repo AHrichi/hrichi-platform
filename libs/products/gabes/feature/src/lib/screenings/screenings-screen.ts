@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +17,7 @@ import {
   type DoorProblem,
   doorProblem,
   headcount,
+  isDate,
   parkDay,
   type Screening,
   screeningDay,
@@ -28,6 +29,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, AhSwitch, type BadgeVariant } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
+import { CalendarBack, CalendarReturn } from '../build/calendar/calendar-back';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
@@ -70,7 +72,14 @@ const REASONS = [
  */
 @Component({
   selector: 'ga-screenings-screen',
-  imports: [AhBadge, AhButton, AhSwitch, NgTemplateOutlet, RouterLink],
+  imports: [
+    AhBadge,
+    AhButton,
+    AhSwitch,
+    CalendarBack,
+    NgTemplateOutlet,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './screenings-screen.html',
   styleUrls: [
@@ -86,6 +95,8 @@ export class ScreeningsScreen {
   private readonly sync = inject(CheckSync);
   private readonly remote = inject(PARK_REMOTE);
   private readonly site = inject(SITE_ADMIN);
+  private readonly route = inject(ActivatedRoute);
+  private readonly toCalendar = inject(CalendarReturn);
 
   private readonly log = signal<ScreeningLog | null>(null);
   protected readonly draft = signal<ScreeningDraft | null>(null);
@@ -153,7 +164,7 @@ export class ScreeningsScreen {
   );
 
   constructor() {
-    void this.load();
+    void this.load().then(() => this.openAsked());
     const reload = () => void this.load();
     this.sync.whenSent(reload);
     inject(DestroyRef).onDestroy(() => this.sync.stopWhenSent(reload));
@@ -208,8 +219,24 @@ export class ScreeningsScreen {
     return (event.target as HTMLInputElement | HTMLTextAreaElement).value;
   }
 
-  protected open(s: Screening | null): void {
-    const tonight = `${parkDay(new Date())}T20:30`;
+  /** The calendar asks for a new night on a day, or for one to change. */
+  private openAsked(): void {
+    if (!this.session.can('screenings.manage')) return;
+    const asked = this.route.snapshot.queryParamMap;
+    const day = asked.get('new');
+    const film = this.log()?.screenings.find((s) => s.id === asked.get('edit'));
+    if (film) this.open(film);
+    else if (day && isDate(day)) this.open(null, day);
+  }
+
+  /** Cancelled: back to the calendar if that is where it came from. */
+  protected leave(): void {
+    this.draft.set(null);
+    this.toCalendar.go(this.route);
+  }
+
+  protected open(s: Screening | null, day = parkDay(new Date())): void {
+    const tonight = `${day}T20:30`;
     this.draft.set(screeningDraftOf(s, tonight));
     // A new night goes on the website unless unticked; an old one keeps its state.
     this.draftOnSite.set(s ? this.siteState(s) !== 'off' : true);
@@ -271,6 +298,7 @@ export class ScreeningsScreen {
       }
       this.draft.set(null);
       this.message.set(this.i18n.t().screenings.saved(saved.title));
+      this.toCalendar.go(this.route, screeningDay(saved));
     });
   }
 

@@ -1,0 +1,170 @@
+@let t = i18n.t();
+@let e = t.event;
+@let d = draft();
+<form class="sheet" (submit)="save($event)" novalidate>
+  <div class="field">
+    <label for="event-title">{{ e.name }}</label>
+    <input
+      id="event-title"
+      type="text"
+      autocomplete="off"
+      dir="auto"
+      [attr.maxlength]="max.MAX_EVENT_TITLE"
+      [value]="d.title"
+      [attr.aria-invalid]="has('missing-title') ? 'true' : null"
+      [attr.aria-describedby]="
+        has('missing-title') ? 'event-title-problem' : null
+      "
+      (input)="patch({ title: value($event) })"
+    />
+    @if (has('missing-title')) {
+      <p id="event-title-problem" class="field-problem">
+        {{ e.problems['missing-title'] }}
+      </p>
+    }
+  </div>
+  <div class="field">
+    <label for="event-kind">{{ e.kind }}</label>
+    <select id="event-kind" (change)="setKind($event)">
+      @for (k of kinds; track k) {
+        <option [value]="k" [selected]="k === d.kind">{{ e.kinds[k] }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <label for="event-from">{{ e.from }}</label>
+      <input
+        id="event-from"
+        type="date"
+        [max]="latest()"
+        [value]="d.from"
+        [attr.aria-invalid]="has('bad-day') || has('too-far') ? 'true' : null"
+        [attr.aria-describedby]="
+          dayProblems().length ? 'event-day-problem' : null
+        "
+        (input)="setFrom($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="event-to">{{ e.to }}</label>
+      <input
+        id="event-to"
+        type="date"
+        [min]="d.from"
+        [max]="latest()"
+        [value]="d.to"
+        [attr.aria-invalid]="
+          has('ends-first') || has('too-long') ? 'true' : null
+        "
+        [attr.aria-describedby]="
+          dayProblems().length ? 'event-day-problem' : null
+        "
+        (input)="patch({ to: value($event) })"
+      />
+    </div>
+  </div>
+  @if (dayProblems().length) {
+    <p id="event-day-problem" class="field-problem">
+      @for (p of dayProblems(); track p) {
+        {{ e.problems[p] }}
+      }
+    </p>
+  }
+
+  <ah-switch
+    [label]="e.allDay"
+    [checked]="d.allDay"
+    (changed)="patch({ allDay: $event })"
+  />
+  @if (!d.allDay) {
+    <div class="fields">
+      <div class="field">
+        <label for="event-at">{{ e.at }}</label>
+        <input
+          id="event-at"
+          type="time"
+          [value]="d.at"
+          [attr.aria-invalid]="has('bad-time') ? 'true' : null"
+          [attr.aria-describedby]="
+            timeProblems().length ? 'event-time-problem' : null
+          "
+          (input)="patch({ at: value($event) })"
+        />
+      </div>
+      <div class="field">
+        <label for="event-until">{{ e.until }}</label>
+        <input
+          id="event-until"
+          type="time"
+          [value]="d.until"
+          [attr.aria-invalid]="has('time-order') ? 'true' : null"
+          [attr.aria-describedby]="
+            timeProblems().length ? 'event-time-problem' : 'event-until-hint'
+          "
+          (input)="patch({ until: value($event) })"
+        />
+        <p id="event-until-hint" class="hint">{{ e.untilHint }}</p>
+      </div>
+    </div>
+    @if (timeProblems().length) {
+      <p id="event-time-problem" class="field-problem">
+        @for (p of timeProblems(); track p) {
+          {{ e.problems[p] }}
+        }
+      </p>
+    }
+  }
+
+  <div class="field">
+    <label for="event-place">{{ e.place }}</label>
+    <input
+      id="event-place"
+      type="text"
+      dir="auto"
+      [attr.maxlength]="max.MAX_EVENT_PLACE"
+      [value]="d.place"
+      (input)="patch({ place: value($event) })"
+    />
+  </div>
+  <div class="field">
+    <label for="event-note">{{ e.note }}</label>
+    <textarea
+      id="event-note"
+      rows="2"
+      dir="auto"
+      [attr.maxlength]="max.MAX_EVENT_NOTE"
+      [value]="d.note"
+      (input)="patch({ note: value($event) })"
+    ></textarea>
+  </div>
+  @if (!event()) {
+    <div class="field">
+      <label for="event-repeat">{{ e.repeat }}</label>
+      <ah-stepper
+        inputId="event-repeat"
+        describedBy="event-repeat-hint"
+        [min]="0"
+        [max]="max.MAX_EVENT_REPEAT"
+        [value]="d.repeat"
+        [decreaseLabel]="t.fewer"
+        [increaseLabel]="t.moreOf"
+        (valueChange)="patch({ repeat: $event })"
+      />
+      <p id="event-repeat-hint" class="hint" role="status">{{ repeats() }}</p>
+    </div>
+  }
+
+  @if (store.problem(); as why) {
+    <p class="problem" role="alert">{{ i18n.problem(why) }}</p>
+  }
+  <div class="sheet-actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ e.save }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ t.cancel }}
+    </button>
+  </div>
+</form>

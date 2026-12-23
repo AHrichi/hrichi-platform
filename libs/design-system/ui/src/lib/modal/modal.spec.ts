@@ -23,12 +23,16 @@ import { Modal } from './modal';
     >
       <label for="name">Name</label>
       <input id="name" class="first-field" />
+      @if (toRead()) {
+        <p class="to-read" tabindex="-1" data-autofocus>Read me first</p>
+      }
     </ah-modal>
   `,
 })
 class Host {
   readonly isOpen = signal(false);
   readonly closeOnBackdrop = signal(true);
+  readonly toRead = signal(false);
   closedCount = 0;
 }
 
@@ -63,6 +67,13 @@ describe('Modal', () => {
         this.removeAttribute('open');
       };
     }
+  });
+
+  it('starts where the content says, when it says', async () => {
+    const { fixture, open } = await setup();
+    fixture.componentInstance.toRead.set(true);
+    await open();
+    expect(document.activeElement?.className).toBe('to-read');
   });
 
   it('renders nothing inside the dialog while closed', async () => {

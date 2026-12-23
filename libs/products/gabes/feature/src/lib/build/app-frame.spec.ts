@@ -97,6 +97,7 @@ describe('the app’s frame (ADR-0039)', () => {
       'Weather',
     ]);
     expect(texts(root, '.rail .account-pages a')).toEqual([
+      'Calendar',
       'Public website',
       'Requests and tickets',
       'Movie nights',

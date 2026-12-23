@@ -392,7 +392,9 @@ describe('checking a request by its reference', () => {
   };
 
   it('reads the server’s answer, and nothing that isn’t one', () => {
-    expect(readRequestState(raw)).toEqual(raw);
+    expect(readRequestState(raw)).toEqual({ ...raw, time: null });
+    expect(readRequestState({ ...raw, time: '09:30' })?.time).toBe('09:30');
+    expect(readRequestState({ ...raw, time: 'noon' })?.time).toBeNull();
     expect(readRequestState(null)).toBeNull();
     expect(readRequestState({ ...raw, status: 'lost' })).toBeNull();
     expect(readRequestState({ ...raw, day: '10/01/2027' })).toBeNull();

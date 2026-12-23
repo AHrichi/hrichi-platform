@@ -272,6 +272,14 @@ export const TOUR_FR: TourText = {
       title: 'Équipe et accès',
       body: 'Qui se connecte et ce que chaque rôle peut faire. Ajoutez une personne avec un mot de passe à usage unique remis en main propre, changez quelqu’un de rôle ou désactivez-le. Chaque rôle a un interrupteur par permission ; le rôle de propriétaire est verrouillé et les garde toutes. La base de données vérifie chaque changement et le consigne.',
     },
+    'build-calendar': {
+      title: 'Le calendrier',
+      body: 'Soirées cinéma, réservations, camps, portes ouvertes et vos propres événements, au même endroit. Ce qui attend une réponse est en haut. Affichez le mois, une semaine ou une liste.',
+    },
+    'calendar-month': {
+      title: 'Un jour à la fois',
+      body: 'Touchez un jour pour voir ce qui s’y passe, et un élément pour répondre, le déplacer ou le modifier. Ajouter le place au jour choisi : une soirée cinéma, un camp, une réservation prise au téléphone ou votre propre événement.',
+    },
     'build-website': {
       title: 'Le site web',
       body: 'Tout ce que voient les visiteurs : textes en trois langues, photos, ordre de la page d’accueil, ambiance de la saison (Nouvel An, Ramadan, Aïd, Mouled…), activités, offres et plan du cinéma. Enregistrez un brouillon au fil de l’eau ; Publier le met en ligne quand rien ne manque.',

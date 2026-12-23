@@ -350,6 +350,13 @@ const TEAM: readonly Visit[] = [
   { path: '/camps?tab=site' },
   { path: '/camps/demo-camp-1' },
   { path: '/camps/demo-camp-2' },
+  { path: '/calendar' },
+  { path: '/calendar?view=week' },
+  { path: '/calendar?view=list' },
+  { path: '/calendar?open=add' },
+  { path: '/calendar?open=visit' },
+  { path: '/calendar?open=event' },
+  { path: '/calendar?open=film:demo-screening-1' },
   { path: '/notifications' },
   { path: '/team' },
 ];

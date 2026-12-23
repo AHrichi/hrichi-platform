@@ -78,6 +78,10 @@ export class BuildLayout {
   );
   /** The area the page on screen is in: its tab is lit. */
   protected readonly current = computed(() => areaOf(this.url()));
+  /** The calendar takes all the room a big screen has. */
+  protected readonly wide = computed(() =>
+    /^\/calendar(?:[?#]|$)/.test(this.url()),
+  );
   /** The Menu lights up while one of its pages is open. */
   protected readonly inMenu = computed(() => this.current() === 'account');
 

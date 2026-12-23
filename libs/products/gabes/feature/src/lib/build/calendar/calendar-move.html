@@ -1,0 +1,85 @@
+@let t = i18n.t();
+@let m = t.move;
+@let i = item();
+<form class="sheet" (submit)="save($event)" novalidate>
+  <p class="was">{{ i18n.when(i, store.today()) }}</p>
+  <div class="fields">
+    <div class="field">
+      <label for="move-day">{{ m.day }}</label>
+      <input
+        id="move-day"
+        type="date"
+        [min]="store.today()"
+        [max]="latest()"
+        [value]="day()"
+        [attr.aria-invalid]="problem() ? 'true' : null"
+        [attr.aria-describedby]="problem() ? 'move-day-problem' : null"
+        (input)="day.set(value($event))"
+      />
+      @if (problem(); as p) {
+        <p id="move-day-problem" class="field-problem">{{ p }}</p>
+      }
+    </div>
+    @if (timed()) {
+      <div class="field">
+        <label for="move-time">{{ m.time }}</label>
+        <input
+          id="move-time"
+          type="time"
+          aria-describedby="move-time-hint"
+          [value]="at()"
+          (input)="at.set(value($event))"
+        />
+        <p id="move-time-hint" class="hint">
+          {{ i.at ? m.timeHint : m.noTime }}
+        </p>
+      </div>
+    }
+  </div>
+  @if (i.type === 'visit' && !at()) {
+    <ah-segmented-control
+      [label]="t.booking.slot"
+      [options]="slots()"
+      [value]="slot()"
+      (valueChange)="slot.set($event)"
+    />
+  }
+
+  @if (expecting() && dayOk() && day() !== i.from) {
+    <p class="rule">{{ m.warn(i18n.num(expecting())) }}</p>
+  }
+
+  @if (dayOk() && day() !== i.from) {
+    <section class="that-day" aria-labelledby="move-that-day">
+      <h3 id="move-that-day">{{ i18n.day(day(), store.today()) }}</h3>
+      <p class="hint">{{ opening() }}</p>
+      @if (others().length) {
+        <p class="hint">{{ m.thatDay }}</p>
+        <ul class="others">
+          @for (o of others(); track keyOf(o)) {
+            <li>
+              <span class="hour">{{ i18n.hourOn(o, day()) }}</span>
+              <bdi>{{ o.title }}</bdi>
+            </li>
+          }
+        </ul>
+      } @else if (store.has(day())) {
+        <p class="hint">{{ m.free }}</p>
+      } @else if (store.loading()) {
+        <p class="hint">{{ t.loading }}</p>
+      }
+    </section>
+  }
+
+  @if (store.problem(); as why) {
+    <p class="problem" role="alert">{{ i18n.problem(why) }}</p>
+  }
+  <div class="sheet-actions">
+    <button ahButton type="submit" [disabled]="store.busy()">
+      {{ m.save }}
+    </button>
+    <button ahButton="ghost" type="button" (click)="closed.emit()">
+      {{ m.cancel }}
+    </button>
+  </div>
+</form>

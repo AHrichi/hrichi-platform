@@ -1,0 +1,280 @@
+@let t = i18n.t();
+<header class="top">
+  <h1>{{ t.title }}</h1>
+  <button
+    ahButton
+    type="button"
+    data-tour="calendar-add"
+    (click)="openSheet({ kind: 'add' })"
+  >
+    {{ t.add }}
+  </button>
+</header>
+<p class="lead">{{ t.lead }}</p>
+
+<ga-notification-invite />
+
+@if (looks().length) {
+  <details class="looks">
+    <summary>{{ t.toLookAt(i18n.num(looks().length)) }}</summary>
+    <ul>
+      @for (l of looks(); track keyOf(l.item)) {
+        <li>
+          <ga-calendar-item
+            [item]="l.item"
+            [withDay]="true"
+            (opened)="openKey(keyOf($event))"
+          />
+        </li>
+      }
+    </ul>
+  </details>
+}
+
+<div class="controls">
+  <div class="turn">
+    <button
+      type="button"
+      class="arrow"
+      [attr.aria-label]="t.previous[view()]"
+      (click)="step(-1)"
+    >
+      <ga-icon name="back" />
+    </button>
+    <h2 class="period" aria-live="polite">{{ heading() }}</h2>
+    <button
+      type="button"
+      class="arrow is-next"
+      [attr.aria-label]="t.next[view()]"
+      (click)="step(1)"
+    >
+      <ga-icon name="back" />
+    </button>
+  </div>
+  <button
+    ahButton="secondary"
+    type="button"
+    class="to-today"
+    [disabled]="day() === store.today() && month() === day().slice(0, 7)"
+    (click)="goToday()"
+  >
+    {{ t.today }}
+  </button>
+  <ah-segmented-control
+    class="views"
+    [label]="t.view"
+    [options]="views()"
+    [value]="view()"
+    (valueChange)="setView($event)"
+  />
+</div>
+
+<div class="filters" data-tour="calendar-filters">
+  <ah-filter-chips
+    [label]="t.show"
+    [chips]="types()"
+    [value]="shownTypes()"
+    (valueChange)="setTypes($event)"
+  />
+  @if (cancelledHere()) {
+    <label class="check">
+      <input
+        type="checkbox"
+        [checked]="store.withCancelled()"
+        (change)="store.setCancelled(!store.withCancelled())"
+      />
+      {{ t.cancelled }}
+    </label>
+  }
+</div>
+
+@if (trouble(); as why) {
+  <div class="trouble" role="alert">
+    <p>{{ why }}</p>
+    <button
+      ahButton="secondary"
+      size="sm"
+      type="button"
+      [disabled]="store.loading()"
+      (click)="store.need(range()[0], range()[1], true)"
+    >
+      {{ t.retry }}
+    </button>
+  </div>
+}
+<div class="says" role="status">
+  @if (message(); as said) {
+    <div class="message-bar" [class.is-failed]="said.failed">
+      <p>{{ said.text }}</p>
+      @if (said.undo) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="store.busy()"
+          (click)="undo(said)"
+        >
+          {{ t.undo }}
+        </button>
+      }
+      <button
+        type="button"
+        class="arrow"
+        [attr.aria-label]="t.dismiss"
+        (click)="message.set(null)"
+      >
+        <ga-icon name="close" />
+      </button>
+    </div>
+  }
+</div>
+
+<div
+  class="calendar"
+  [attr.data-view]="view()"
+  [class.is-waiting]="!known() && store.loading()"
+  [attr.aria-busy]="store.loading()"
+>
+  @switch (view()) {
+    @case ('month') {
+      <div class="month">
+        <div
+          class="grid-wrap"
+          data-tour="calendar-month"
+          (touchstart)="onTouchStart($event)"
+          (touchend)="onTouchEnd($event)"
+        >
+          <ah-month-grid
+            [(month)]="month"
+            [selected]="day()"
+            [items]="bars()"
+            [today]="store.today()"
+            [label]="i18n.month(month())"
+            [locale]="i18n.locale()"
+            [dayLabel]="dayName()"
+            [moreLabel]="moreName()"
+            [shaded]="closedDays()"
+            (selectedChange)="choose($event)"
+            (itemChosen)="openKey($event)"
+            (moved)="drop($event)"
+          />
+        </div>
+        <ga-calendar-day
+          class="beside"
+          [day]="day()"
+          (opened)="openKey(keyOf($event))"
+          (add)="addOn($event)"
+        />
+      </div>
+    }
+    @case ('week') {
+      <div
+        class="week"
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)"
+      >
+        @for (d of week(); track d) {
+          <ga-calendar-day
+            [day]="d"
+            [column]="true"
+            (opened)="openKey(keyOf($event))"
+            (add)="addOn($event)"
+          />
+        }
+      </div>
+    }
+    @case ('list') {
+      @if (earlier().length && !withEarlier()) {
+        <button
+          ahButton="secondary"
+          type="button"
+          class="earlier"
+          (click)="withEarlier.set(true)"
+        >
+          {{ t.earlier(i18n.num(earlier().length)) }}
+        </button>
+      }
+      <div class="list">
+        @for (d of days(); track d) {
+          <ga-calendar-day
+            [day]="d"
+            (opened)="openKey(keyOf($event))"
+            (add)="addOn($event)"
+          />
+        }
+      </div>
+      @if (nothingListed()) {
+        <p class="muted">
+          {{ store.hidden().size ? t.nothingHidden : t.emptyMonth }}
+        </p>
+      } @else if (!known() && store.loading()) {
+        <p class="muted">{{ t.loading }}</p>
+      }
+    }
+  }
+</div>
+
+<ah-modal
+  [open]="open()"
+  [title]="sheetTitle()"
+  [eyebrow]="eyebrow()"
+  [closeLabel]="t.sheet.close"
+  [closeOnBackdrop]="easyClose()"
+  (closed)="closeSheet()"
+>
+  <div class="sheet-body">
+    @switch (sheet()?.kind) {
+      @case ('add') {
+        <ga-calendar-add
+          [day]="newDay()"
+          (chosen)="openSheet({ kind: $event })"
+        />
+      }
+      @case ('visit') {
+        <ga-calendar-booking
+          [day]="newDay()"
+          (saved)="onSaved($event, t.booking.saved)"
+          (closed)="closeSheet()"
+        />
+      }
+      @case ('event') {
+        <ga-calendar-event
+          [day]="newDay()"
+          (saved)="onSaved($event, t.event.saved)"
+          (closed)="closeSheet()"
+        />
+      }
+      @case ('edit') {
+        @if (toChange(); as e) {
+          <ga-calendar-event
+            [day]="e.from"
+            [event]="e"
+            (saved)="onSaved($event, t.event.saved)"
+            (closed)="toItem()"
+          />
+        }
+      }
+      @case ('move') {
+        @if (item(); as i) {
+          <ga-calendar-move
+            [item]="i"
+            [to]="dropped()"
+            (moved)="onMoved($event)"
+            (closed)="toItem()"
+          />
+        }
+      }
+      @case ('item') {
+        @if (item(); as i) {
+          <ga-calendar-sheet
+            [item]="i"
+            [notice]="notice()"
+            (move)="toMove()"
+            (edit)="toEdit()"
+            (removed)="onSaved(day(), t.event.removed)"
+          />
+        }
+      }
+    }
+  </div>
+</ah-modal>

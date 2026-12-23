@@ -528,7 +528,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       db
         .from('reservation_request')
         .select(
-          'id, ref, kind, activities, day, slot, people, name, phone, note, lang, status, staff_note, created_at, nights, camp_id',
+          'id, ref, kind, activities, day, slot, people, name, phone, note, lang, status, staff_note, created_at, nights, camp_id, agreed_time, source',
         )
         .order('created_at', { ascending: false })
         .limit(500),
@@ -541,7 +541,7 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       slot: DaySlot;
       people: number;
       name: string;
-      phone: string;
+      phone: string | null;
       note: string;
       lang: Lang;
       status: RequestStatus;
@@ -549,6 +549,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       created_at: string;
       nights: number | null;
       camp_id: string | null;
+      agreed_time: string | null;
+      source: 'online' | 'team';
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -567,6 +569,8 @@ export class SupabaseSiteAdmin implements SiteAdminRemote {
       createdAt: r.created_at,
       ...(r.nights ? { nights: r.nights } : {}),
       campId: r.camp_id,
+      agreedTime: r.agreed_time?.slice(0, 5) ?? null,
+      source: r.source,
     }));
   }
 
@@ -810,6 +814,8 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         staffNote: '',
         createdAt: at(0, 7),
         campId: null,
+        agreedTime: null,
+        source: 'online',
       },
       {
         id: 'demo-r2',
@@ -827,6 +833,8 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         staffNote: 'Démo : rappelée lundi',
         createdAt: at(-2, 10),
         campId: null,
+        agreedTime: null,
+        source: 'online',
       },
       {
         id: 'demo-r3',
@@ -845,6 +853,8 @@ export class DemoSiteAdmin implements SiteAdminRemote {
         createdAt: at(-1, 12),
         nights: 1,
         campId: null,
+        agreedTime: null,
+        source: 'online',
       },
     ];
     // DEMO PLACEHOLDERS: two made-up open-day sign-ups.
