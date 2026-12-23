@@ -2,6 +2,8 @@
 
 ## 0. Where things stand (2026-12-23)
 
+**Branch `fix/gabes-menu-under-banner`** (PR #134, merged 2026-12-23, squash `8c837740`): the owner's screenshot showed the website's phone menu covering its own close button while the open day's countdown banner was on. The menu now hangs from the header (`position: absolute`, `inset-block-start: 100%`) and `--menu-top`, measured when it opens, gives its height. e2e: "leaves its close button in reach under a countdown banner"; the demo site takes what is "published" from `localStorage['gabes-site.demo-published']`.
+
 **Branch `feat/gabes-first-glance`** (2026-12-23, ADR-0052, feature 38): the owner asked for the best practices of similar admin dashboards, "tooltips info less click and scrolls", and that anyone understands a page at first glance; they approved the plan in five steps and left the names and order to us. No migration.
 
 - **Areas:** Today, Visitors (new), Site, Guides, from `app-areas.ts` (`group`, `at`: pages that moved keep their address). `/tools` redirects to `/guides`. The side menu folds (`gabes-menu-open`); the tally of who waits is on Visitors.
@@ -14,6 +16,7 @@
 - **Quick search:** `build/search/` (`QuickSearch`, `SearchSheet`), domain `search.ts` (`searchScore`, `searchIn`; `foldForSearch` moved there). `[gaRef]="code"` on a booking's card answers `?find=<code>`: a new kind of booking card needs it.
 - **Fixed on the way:** Requests showed an internal number as the name of a film over for two days, first in the list; a guide or a film page kept its old content when only its address changed; "Not paid" on a button that marks a ticket not paid read like a status.
 - **The rules (`e2e/src/pages.spec.ts`, `AT_FIRST`):** on a phone, 170 words at most in the first screen, something to do there, one main button, seven screens at most, Save in view.
+- **Checked 2026-12-23:** unit (team app 338, domain 597, design system 166), Storybook 867, and every browser test (599, 7 skipped) on a phone, a tablet and a desktop.
 
 **Branch `feat/gabes-calendar`** (PR #133, merged 2026-12-23, squash `9f7f519e`, ADR-0051, feature 37): the owner asked for "a calendar to manage everything like movies reservation camping and other events", the experience first and the interface right in every edge case. Live, with migration `20261229120000_calendar.sql` on hosted. On 2026-12-23 the published site has camping and one open camp; its phone, WhatsApp and email are still empty.
 

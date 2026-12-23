@@ -1,10 +1,6 @@
 @let t = search.t();
 <ah-modal [(open)]="open" size="md" [title]="t.title" [closeLabel]="t.close">
-  <div
-    class="search"
-    (keydown.arrowdown)="move($event, 1)"
-    (keydown.arrowup)="move($event, -1)"
-  >
+  <div class="search">
     <form role="search" (submit)="first($event)">
       <label for="quick-search">{{ t.label }}</label>
       <div class="box">
@@ -20,6 +16,8 @@
           aria-describedby="quick-search-hint"
           [value]="search.query()"
           (input)="type($event)"
+          (keydown.arrowdown)="move($event, 1)"
+          (keydown.arrowup)="move($event, -1)"
         />
       </div>
       <p id="quick-search-hint" class="muted">{{ t.hint }}</p>
@@ -35,7 +33,13 @@
         <ul>
           @for (x of search.start(); track x.key) {
             <li>
-              <a class="hit" [routerLink]="x.link" (click)="open.set(false)">
+              <a
+                class="hit"
+                [routerLink]="x.link"
+                (click)="open.set(false)"
+                (keydown.arrowdown)="move($event, 1)"
+                (keydown.arrowup)="move($event, -1)"
+              >
                 <ga-icon [name]="x.icon" />
                 <strong>{{ x.title }}</strong>
               </a>
@@ -55,6 +59,8 @@
                 [routerLink]="x.link"
                 [queryParams]="x.params"
                 (click)="open.set(false)"
+                (keydown.arrowdown)="move($event, 1)"
+                (keydown.arrowup)="move($event, -1)"
               >
                 <ga-icon [name]="x.icon" />
                 <span>
