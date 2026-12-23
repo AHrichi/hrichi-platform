@@ -16,6 +16,7 @@ import {
   type Lang,
   pathOf,
   type RequestState,
+  text,
 } from '@ah/products/gabes/domain/site';
 import { SITE_API, SiteError, type SiteErrorKind } from '../data/site-api';
 import { SiteStore } from '../data/site-store';
@@ -53,13 +54,15 @@ import { linkOf, myRequests, myTickets } from './page-kit';
           <p class="next">{{ ui().check.next[st.status] }}</p>
           <dl class="facts">
             <div>
-              <dt>{{ ui().check.day }}</dt>
-              <dd>{{ dayLabel() }}</dd>
+              <dt>
+                {{ wished() ? ui().check.wishedDay : ui().check.day }}
+              </dt>
+              <dd>{{ dayLabel() || ui().check.noDay }}</dd>
             </div>
-            @if (st.kind !== 'open-day' && st.kind !== 'camp') {
+            @if (slotLabel(); as slot) {
               <div>
                 <dt>{{ ui().check.slot }}</dt>
-                <dd>{{ st.time ?? ui().book.slots[st.slot] }}</dd>
+                <dd>{{ slot }}</dd>
               </div>
             }
             <div>
@@ -67,16 +70,12 @@ import { linkOf, myRequests, myTickets } from './page-kit';
               <dd>{{ st.people }}</dd>
             </div>
             <div>
-              <dt>{{ ui().check.visit }}</dt>
-              <dd>
+              <dt>
                 {{
-                  st.kind === 'open-day'
-                    ? ui().check.openDay
-                    : st.kind === 'camp'
-                      ? ui().check.camp
-                      : ui().book.kinds[st.kind]
+                  st.kind === 'course' ? ui().check.course : ui().check.visit
                 }}
-              </dd>
+              </dt>
+              <dd>{{ visitLabel() }}</dd>
             </div>
           </dl>
           <div class="cta">
@@ -310,6 +309,28 @@ export class CheckPage {
       month: 'long',
       timeZone: 'UTC',
     }).format(new Date(`${day}T00:00:00Z`));
+  });
+  /** A course with no date agreed (ADR-0056): the day is only a wish. */
+  protected readonly wished = computed(() => {
+    const st = this.state();
+    return st?.kind === 'course' && !st.dated && !!st.day;
+  });
+  /** '' says nothing: an open day and a camp have their own hours. */
+  protected readonly slotLabel = computed(() => {
+    const st = this.state();
+    if (!st || st.kind === 'open-day' || st.kind === 'camp') return '';
+    if (st.time) return st.time;
+    if (st.kind === 'course' && (st.dated || st.slot === 'any')) return '';
+    return this.ui().book.slots[st.slot];
+  });
+  protected readonly visitLabel = computed(() => {
+    const st = this.state();
+    const ui = this.ui();
+    if (!st) return '';
+    if (st.kind === 'open-day') return ui.check.openDay;
+    if (st.kind === 'camp') return ui.check.camp;
+    if (st.kind === 'course') return text(st.title, this.lang());
+    return ui.book.kinds[st.kind];
   });
   protected readonly whatsapp = computed(() => {
     const st = this.state();

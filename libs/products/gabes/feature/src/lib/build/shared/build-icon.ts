@@ -51,6 +51,8 @@ const PATHS = {
   gate: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 7h4v4H7zM13 13h4v4h-4zM13 7h4M7 13v4M15 10h2',
   // A tent, its door and its ropes.
   camps: 'M12 4 3 20h18zM12 4l-1.5-2M12 4l1.5-2M12 12l4 8M12 12l-4 8',
+  // A graduate's cap and its tassel.
+  courses: 'M12 5 2 10l10 5 10-5zM6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 10v6',
   notifications: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3',
   // Two people coming in.
   visitors:

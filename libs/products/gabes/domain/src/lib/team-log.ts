@@ -12,8 +12,17 @@ export const LOG_AREAS = {
     'reservation_request',
     'open_day_signup',
     'camp_booking',
+    'course_request',
+    'course_person',
   ],
-  plans: ['screening', 'park_event', 'camp', 'camp_site'],
+  plans: [
+    'screening',
+    'park_event',
+    'camp',
+    'camp_site',
+    'course',
+    'course_session',
+  ],
   park: [
     'activity',
     'checklist_item',

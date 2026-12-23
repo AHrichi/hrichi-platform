@@ -319,6 +319,27 @@ export const BUILD_ROUTES: Routes = [
           import('./camps/camp-screen').then((m) => m.CampScreen),
       },
       {
+        // Courses (ADR-0056): the dates and who asks, what is taught, one
+        // course to write, then one date with its people.
+        path: 'courses',
+        canActivate: [allowedTo('courses.manage')],
+        loadComponent: () =>
+          import('./courses/courses-screen').then((m) => m.CoursesScreen),
+      },
+      {
+        path: 'courses/course/:id',
+        canActivate: [allowedTo('courses.manage')],
+        canDeactivate: [askBeforeLeaving],
+        loadComponent: () =>
+          import('./courses/course-editor').then((m) => m.CourseEditor),
+      },
+      {
+        path: 'courses/:id',
+        canActivate: [allowedTo('courses.manage')],
+        loadComponent: () =>
+          import('./courses/session-screen').then((m) => m.SessionScreen),
+      },
+      {
         // Told on this phone when someone books (feature 17, ADR-0049).
         path: 'notifications',
         canActivate: [allowedTo('bookings.manage')],

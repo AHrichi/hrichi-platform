@@ -7,6 +7,9 @@ import {
 import {
   type Camp,
   type CampBooking,
+  type Course,
+  type CourseRequest,
+  type CourseSession,
   daysBetween,
   type Lang,
   parkDay,
@@ -28,6 +31,8 @@ import { BuildStore } from '../build-store';
 import { CalendarStore } from '../calendar/calendar-store';
 import { CAMP_REMOTE } from '../camps/camp-store';
 import { CampsI18n } from '../camps/camps-i18n';
+import { COURSE_REMOTE } from '../courses/course-remote.token';
+import { CoursesI18n } from '../courses/courses-i18n';
 import { PageHelp } from '../help/page-help';
 import type { BuildIconName } from '../shared/build-icon';
 import { SITE_ADMIN } from '../website/site-admin.token';
@@ -77,6 +82,9 @@ interface Read {
   readonly films: readonly Screening[];
   readonly camps: readonly Camp[];
   readonly campers: readonly CampBooking[];
+  readonly courses: readonly Course[];
+  readonly dates: readonly CourseSession[];
+  readonly pupils: readonly CourseRequest[];
 }
 
 const NOTHING: Read = {
@@ -86,6 +94,9 @@ const NOTHING: Read = {
   films: [],
   camps: [],
   campers: [],
+  courses: [],
+  dates: [],
+  pupils: [],
 };
 
 /** Found by a word inside, not by its name: after everything else. */
@@ -93,7 +104,7 @@ const BY_A_WORD = 10;
 
 /**
  * One search over the whole app (ADR-0052): who booked, by name, code or
- * phone; films, camps and events; every page and the website's own parts;
+ * phone; films, camps, courses and events; every page and the website's own parts;
  * guides and materials; the elements and palms. It only holds what this
  * person may open, and each answer opens the thing itself.
  */
@@ -103,10 +114,12 @@ export class QuickSearch {
   private readonly site = inject(SITE_ADMIN);
   private readonly park = inject(PARK_REMOTE);
   private readonly campRemote = inject(CAMP_REMOTE);
+  private readonly courseRemote = inject(COURSE_REMOTE);
   private readonly calendar = inject(CalendarStore);
   private readonly build = inject(BuildStore);
   private readonly web = inject(WebsiteI18n);
   private readonly camping = inject(CampsI18n);
+  private readonly teaching = inject(CoursesI18n);
   private readonly help = inject(PageHelp);
   readonly i18n = this.web.build;
   readonly t = computed(() => SEARCH_COPY[this.i18n.lang()]);
@@ -156,6 +169,7 @@ export class QuickSearch {
     const books = this.session.can('bookings.manage');
     const nights = this.session.can('screenings.manage');
     const camps = this.session.can('camps.manage');
+    const teaches = this.session.can('courses.manage');
     const known = this.read();
     // Only what they may see is asked for. One that fails leaves the
     // others, and what was known of it stays.
@@ -174,20 +188,32 @@ export class QuickSearch {
         return before;
       }
     };
-    const [requests, bookings, signups, films, campList, campers] =
-      await Promise.all([
-        ask(books, () => this.site.requests(), known.requests),
-        ask(books, () => this.site.bookings(), known.bookings),
-        ask(books, () => this.site.openDaySignups(), known.signups),
-        ask(
-          nights || books,
-          () => this.park.screenings().then((log) => log.screenings),
-          known.films,
-        ),
-        ask(camps, () => this.campRemote.camps(), known.camps),
-        ask(camps, () => this.campRemote.bookings(), known.campers),
-        books ? this.calendar.look() : null,
-      ]);
+    const [
+      requests,
+      bookings,
+      signups,
+      films,
+      campList,
+      campers,
+      courses,
+      dates,
+      pupils,
+    ] = await Promise.all([
+      ask(books, () => this.site.requests(), known.requests),
+      ask(books, () => this.site.bookings(), known.bookings),
+      ask(books, () => this.site.openDaySignups(), known.signups),
+      ask(
+        nights || books,
+        () => this.park.screenings().then((log) => log.screenings),
+        known.films,
+      ),
+      ask(camps, () => this.campRemote.camps(), known.camps),
+      ask(camps, () => this.campRemote.bookings(), known.campers),
+      ask(teaches, () => this.courseRemote.courses(), known.courses),
+      ask(teaches, () => this.courseRemote.sessions(), known.dates),
+      ask(teaches, () => this.courseRemote.requests(), known.pupils),
+      books ? this.calendar.look() : null,
+    ]);
     this.read.set({
       requests,
       bookings,
@@ -195,6 +221,9 @@ export class QuickSearch {
       films,
       camps: campList,
       campers,
+      courses,
+      dates,
+      pupils,
     });
     this.reading.set(false);
   }
@@ -207,6 +236,7 @@ export class QuickSearch {
 
   private readonly people = computed<readonly Findable[]>(() => {
     const { requests, bookings, signups, films, camps, campers } = this.read();
+    const { courses, dates, pupils } = this.read();
     const r = this.web.t().requests;
     const film = new Map(films.map((f) => [f.id, f]));
     const camp = new Map(camps.map((c) => [c.id, c]));
@@ -271,6 +301,30 @@ export class QuickSearch {
         by: { title: b.name, code: b.ref, phone: b.phone },
       });
     }
+    const taught = new Map(courses.map((c) => [c.id, c]));
+    const date = new Map(dates.map((d) => [d.id, d]));
+    for (const q of pupils) {
+      const s = q.sessionId ? date.get(q.sessionId) : undefined;
+      out.push({
+        key: `pupil:${q.id}`,
+        day: s?.startsOn ?? q.wishDay ?? '',
+        icon: 'courses',
+        title: q.organisation || q.name,
+        detail: line(
+          this.teaching.name(taught.get(q.courseId)),
+          s && this.camping.day(s.startsOn),
+          this.teaching.t().folk.statuses[q.status],
+        ),
+        code: q.ref,
+        link: s ? ['/courses', s.id] : ['/courses'],
+        params: { find: q.ref },
+        by: {
+          title: line(q.organisation, q.name),
+          code: q.ref,
+          phone: q.phone,
+        },
+      });
+    }
     for (const s of signups) {
       out.push({
         key: `signup:${s.id}`,
@@ -294,7 +348,7 @@ export class QuickSearch {
   // -------------------------------------------------------------- planned --
 
   private readonly planned = computed<readonly Findable[]>(() => {
-    const { films, camps } = this.read();
+    const { films, camps, courses, dates } = this.read();
     const filmPage = this.session.can('screenings.manage');
     const out: Dated[] = [];
     for (const f of films) {
@@ -323,6 +377,19 @@ export class QuickSearch {
         detail: this.camping.stay(c),
         link: ['/camps', c.id],
         by: { title: c.title },
+      });
+    }
+    const taught = new Map(courses.map((c) => [c.id, c]));
+    for (const d of dates) {
+      const title = this.teaching.name(taught.get(d.courseId));
+      out.push({
+        key: `course-date:${d.id}`,
+        day: d.startsOn,
+        icon: 'courses',
+        title,
+        detail: line(this.teaching.when(d), d.place),
+        link: ['/courses', d.id],
+        by: { title, words: `${d.place} ${d.instructor}` },
       });
     }
     for (const e of this.calendar.all()) {
@@ -407,6 +474,17 @@ export class QuickSearch {
         link: [page.path],
         params: { tab: 'site' },
         by: { title, words: name },
+      });
+    }
+    for (const c of this.read().courses) {
+      const title = this.teaching.name(c);
+      out.push({
+        key: `course:${c.id}`,
+        icon: 'courses',
+        title,
+        detail: this.i18n.t().nav.courses,
+        link: ['/courses/course', c.id],
+        by: { title },
       });
     }
     return out;

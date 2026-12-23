@@ -289,7 +289,7 @@ export const TOUR_EN = {
     },
     'build-calendar': {
       title: 'The calendar',
-      body: 'Movie nights, bookings, camps, the open day and your own events, in one place. What waits for an answer is at the top. See the month, a week, or a list.',
+      body: 'Movie nights, bookings, camps, courses, the open day and your own events, in one place. What waits for an answer is at the top. See the month, a week, or a list.',
     },
     'calendar-month': {
       title: 'A day at a time',
@@ -374,6 +374,14 @@ export const TOUR_EN = {
     'camps-site': {
       title: 'The camping site',
       body: 'Set it once: how many it sleeps, the hours, the prices, your tents, and what visitors read. Turn it on and the website’s camping page shows it with the open camps.',
+    },
+    'build-courses': {
+      title: 'Courses',
+      body: 'Safety, first aid, working at height: whatever you teach. People who asked without a date are at the top; below, each date shows what is left to do. Open one to answer requests, say who came and print the certificates of attendance.',
+    },
+    'courses-taught': {
+      title: 'What you teach',
+      body: 'Add a course here, whenever you like: its name, what visitors should know, the price for a person or a group. The words are yours, or come from whoever is qualified to give it. Turn it on and the website shows it.',
     },
     'build-notifications': {
       title: 'Notifications',

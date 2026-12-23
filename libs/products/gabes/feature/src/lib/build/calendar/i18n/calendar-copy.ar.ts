@@ -1,22 +1,9 @@
+import { counted } from '../../shared/counted';
 import type { CalendarCopy } from './calendar-copy.en';
-
-/** Counting in Arabic: one, two, 3 to 10, then 11 and up. */
-function counted(
-  n: string,
-  one: string,
-  two: string,
-  few: string,
-  many: string,
-): string {
-  if (n === '1') return one;
-  if (n === '2') return two;
-  const last = Number(n) % 100;
-  return last >= 3 && last <= 10 ? `${n} ${few}` : `${n} ${many}`;
-}
 
 export const CALENDAR_AR: CalendarCopy = {
   title: 'الرزنامة',
-  lead: 'سهرات السينما والحجوزات والمخيّمات واليوم المفتوح ومناسباتكم الخاصة، في مكان واحد.',
+  lead: 'سهرات السينما والحجوزات والمخيّمات والدورات واليوم المفتوح ومناسباتكم الخاصة، في مكان واحد.',
   back: 'الرزنامة',
   view: 'العرض',
   views: { month: 'شهر', week: 'أسبوع', list: 'قائمة' },
@@ -38,6 +25,7 @@ export const CALENDAR_AR: CalendarCopy = {
   types: {
     film: 'سهرات السينما',
     camp: 'المخيّمات',
+    course: 'الدورات',
     visit: 'الحجوزات',
     event: 'المناسبات',
     openday: 'اليوم المفتوح',
@@ -45,6 +33,7 @@ export const CALENDAR_AR: CalendarCopy = {
   one: {
     film: 'سهرة سينما',
     camp: 'مخيّم',
+    course: 'دورة تدريبية',
     visit: 'حجز',
     event: 'مناسبة',
     openday: 'اليوم المفتوح',
@@ -146,6 +135,8 @@ export const CALENDAR_AR: CalendarCopy = {
     removeYes: 'نعم، احذفها',
     keep: 'الإبقاء عليها',
     openCamp: 'فتح المخيّم',
+    openCourse: 'فتح هذا الموعد',
+    instructor: 'المدرّب أو المدرّبة',
     openDay: 'فتح إعداداته',
     signups: 'رؤية المسجّلين',
     openFilm: 'فتح الفيلم',
@@ -191,6 +182,7 @@ export const CALENDAR_AR: CalendarCopy = {
     on: (day) => `يوم ${day}`,
     film: { name: 'سهرة سينما', hint: 'فيلم وساعته وأماكنه.' },
     camp: { name: 'مخيّم', hint: 'ليلة أو أكثر في الخيام.' },
+    course: { name: 'موعد دورة', hint: 'إحدى دوراتكم، وساعاتها وأماكنها.' },
     visit: { name: 'حجز', hint: 'شخص اتصل أو كتب ويريد المجيء.' },
     event: {
       name: 'مناسبة أخرى',
@@ -292,6 +284,15 @@ export const CALENDAR_AR: CalendarCopy = {
     open: 'فتح الرزنامة',
     all: (count) => `رؤية الكل (${count})`,
     answer: 'الرد',
+    courses: (count) =>
+      counted(
+        count,
+        'طلب دورة واحد بلا موعد',
+        'طلبا دورة بلا موعد',
+        'طلبات دورات بلا موعد',
+        'طلب دورة بلا موعد',
+      ),
+    coursesHint: 'اتفق معهم على يوم.',
     licence: 'إضافة الرخصة',
     openIt: 'فتح',
     confirmed: (who) => `${who}: تم التأكيد. أعلمه على واتساب.`,

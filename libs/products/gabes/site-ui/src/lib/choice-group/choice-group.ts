@@ -22,7 +22,9 @@ export interface GsChoice<T extends string = string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="field">
-      <span class="label" [id]="labelId">{{ label() }}</span>
+      <span class="label" [class.sr-only]="hideLabel()" [id]="labelId">{{
+        label()
+      }}</span>
       <div
         class="segments"
         role="radiogroup"
@@ -50,6 +52,8 @@ export class GsChoiceGroup<T extends string = string> {
   readonly value = model.required<T>();
   readonly options = input.required<readonly GsChoice<T>[]>();
   readonly label = input.required<string>();
+  /** The label is read out only: a title above says it already. */
+  readonly hideLabel = input(false);
   /** The radios' name; one is made up when none is given. */
   readonly name = input('');
 

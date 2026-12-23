@@ -20,6 +20,7 @@
   #header
   class="header"
   [class.open]="menuOpen()"
+  [class.full]="showCourses()"
   [style.--menu-top.px]="menuTop()"
 >
   <div class="wrap bar">
@@ -35,6 +36,11 @@
       @if (showCinema()) {
         <a [routerLink]="path('cinema')" routerLinkActive="on">{{
           ui().nav.cinema
+        }}</a>
+      }
+      @if (showCourses()) {
+        <a [routerLink]="path('courses')" routerLinkActive="on">{{
+          ui().nav.courses
         }}</a>
       }
       @if (firstOffer(); as o) {
@@ -66,6 +72,7 @@
         class="btn small ghost mine"
         [routerLink]="path('check')"
         [attr.aria-label]="ui().nav.check"
+        [attr.title]="showCourses() ? ui().nav.check : null"
       >
         <gs-icon name="ticket" />
         <span class="mine-text">{{ ui().nav.myBooking }}</span>
@@ -101,6 +108,9 @@
       </ul>
       @if (showCinema()) {
         <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+      }
+      @if (showCourses()) {
+        <a [routerLink]="path('courses')">{{ ui().nav.courses }}</a>
       }
       @for (o of offers(); track o.slug) {
         <a [routerLink]="path('offer', o.slug)">{{ t(o.name) }}</a>
@@ -167,6 +177,11 @@
         @if (showCinema()) {
           <li>
             <a [routerLink]="path('cinema')">{{ ui().nav.cinema }}</a>
+          </li>
+        }
+        @if (showCourses()) {
+          <li>
+            <a [routerLink]="path('courses')">{{ ui().nav.courses }}</a>
           </li>
         }
         <li>

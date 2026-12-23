@@ -7,6 +7,7 @@ export * from './lib/calendar';
 export * from './lib/film';
 export * from './lib/camp-plan';
 export * from './lib/camps';
+export * from './lib/courses';
 export * from './lib/checklist';
 export * from './lib/dashboard';
 export * from './lib/dates';

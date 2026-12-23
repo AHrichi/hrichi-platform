@@ -11,7 +11,7 @@ import { ActivityArt, type ArtKind } from './activity-art';
 import type { DealView } from '../pages/page-kit';
 
 /**
- * A card for an activity or an offer: its photo (or its drawing), name,
+ * A card for an activity, an offer or a course: its photo (or its drawing), name,
  * one line, facts as chips. The whole card is the link, the name is its
  * text, so a screen reader hears one link per card.
  */
@@ -40,7 +40,7 @@ import type { DealView } from '../pages/page-kit';
       </div>
       <div class="body">
         <h3>
-          <a [routerLink]="link()">{{ name() }}</a>
+          <a [routerLink]="link()" [queryParams]="query()">{{ name() }}</a>
         </h3>
         <p>{{ short() }}</p>
         @if (deal(); as d) {
@@ -180,6 +180,8 @@ export class SiteCard {
   readonly name = input.required<string>();
   readonly short = input.required<string>();
   readonly link = input.required<string>();
+  /** For a page told by its query: which course (`?c=`). */
+  readonly query = input<Readonly<Record<string, string>> | null>(null);
   readonly image = input<SiteImage | null>(null);
   readonly art = input<ArtKind>('other');
   readonly chips = input<readonly string[]>([]);

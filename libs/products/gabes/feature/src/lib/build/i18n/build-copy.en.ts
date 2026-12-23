@@ -106,6 +106,7 @@ export const BUILD_EN = {
     screenings: 'Movie nights',
     gate: 'Ticket gate',
     camps: 'Camping',
+    courses: 'Courses',
     notifications: 'Notifications',
     menu: 'Menu',
     open: (area: string) => `Show the pages of ${area}`,
@@ -126,7 +127,7 @@ export const BUILD_EN = {
     visitors: {
       title: 'Visitors',
       short: 'Visitors',
-      lead: 'Bookings, movie nights, camping and the website.',
+      lead: 'Bookings, films, camping, courses and the website.',
     },
     site: {
       title: 'Site',
@@ -204,12 +205,13 @@ export const BUILD_EN = {
       team: 'Who signs in, and what each role may do',
       log: 'Who did what, and when',
       resources: 'The server’s space, backups and errors',
-      calendar: 'Films, bookings, camps and events, all in one place',
+      calendar: 'Films, bookings, camps, courses and events in one place',
       website: 'Texts, photos, seasons, layout: what visitors see',
       requests: 'What visitors asked for, and their cinema tickets',
       screenings: 'The films, their times and capacity, and the door count',
       gate: 'Scan movie tickets and let people in, even with no signal',
       camps: 'Plan camps: who comes, tents, programme, packing, roll call',
+      courses: 'What you teach, the dates, who asks and who came',
       notifications: 'Know on this phone as soon as someone books',
       elements: (count: string) => `${count} on the course`,
       palms: (count: string, closed: string) =>

@@ -13,7 +13,7 @@ export const ADMIN_AR: AdminCopy = {
     areas: {
       team: 'الفريق والصلاحيات',
       visitors: 'الزوّار والحجوزات',
-      plans: 'الأفلام والمخيّمات والفعاليات',
+      plans: 'الأفلام والمخيّمات والدورات والفعاليات',
       park: 'إعدادات المنتزه',
     },
     periods: {
@@ -64,6 +64,10 @@ export const ADMIN_AR: AdminCopy = {
       park_event: 'فعالية',
       camp: 'مخيّم',
       camp_site: 'موقع التخييم',
+      course: 'دورة تدريبية',
+      course_session: 'موعد دورة',
+      course_request: 'طلب دورة',
+      course_person: 'حضور دورة',
       activity: 'نشاط',
       checklist_item: 'سطر قائمة',
       duty: 'جدول العمل',

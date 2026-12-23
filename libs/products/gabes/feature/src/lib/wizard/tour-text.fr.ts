@@ -290,7 +290,7 @@ export const TOUR_FR: TourText = {
     },
     'build-calendar': {
       title: 'Le calendrier',
-      body: 'Soirées cinéma, réservations, camps, portes ouvertes et vos propres événements, au même endroit. Ce qui attend une réponse est en haut. Affichez le mois, une semaine ou une liste.',
+      body: 'Soirées cinéma, réservations, camps, formations, portes ouvertes et vos propres événements, au même endroit. Ce qui attend une réponse est en haut. Affichez le mois, une semaine ou une liste.',
     },
     'calendar-month': {
       title: 'Un jour à la fois',
@@ -375,6 +375,14 @@ export const TOUR_FR: TourText = {
     'camps-site': {
       title: 'Le camping',
       body: 'À régler une fois : le nombre de couchages, les horaires, les prix, vos tentes et ce que lisent les visiteurs. Activez-le : la page Camping du site l’affiche avec les camps ouverts.',
+    },
+    'build-courses': {
+      title: 'Formations',
+      body: 'Sécurité, premiers secours, travail en hauteur : tout ce que vous enseignez. En haut, les demandes sans date ; dessous, chaque date montre ce qui reste à faire. Ouvrez-en une pour répondre, dire qui est venu et imprimer les attestations de présence.',
+    },
+    'courses-taught': {
+      title: 'Ce que vous enseignez',
+      body: 'Ajoutez une formation ici, quand vous voulez : son nom, ce que les visiteurs doivent savoir, le prix par personne ou pour un groupe. Les mots sont les vôtres, ou ceux de la personne qualifiée qui la donne. Activez-la : le site l’affiche.',
     },
     'build-notifications': {
       title: 'Notifications',

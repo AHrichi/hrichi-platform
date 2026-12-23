@@ -1,0 +1,32 @@
+/* On top of detail-page.scss, which every detail page shares. */
+.prose h2,
+.list h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.4rem;
+}
+
+.list {
+  margin-block-start: 1.75rem;
+  max-inline-size: 42rem;
+}
+
+.facts {
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.facts li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.facts li::before {
+  content: '';
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}

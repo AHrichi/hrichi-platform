@@ -1,0 +1,112 @@
+:host {
+  display: block;
+}
+
+.ask {
+  padding-block-start: 1rem;
+}
+
+/* The form comes under the sticky header when it is scrolled to. */
+.narrow {
+  scroll-margin-block-start: calc(var(--header-h) + 1rem);
+}
+
+.narrow:focus {
+  outline: none;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.plain {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.check.problem {
+  color: var(--color-red-700);
+}
+
+.total {
+  display: grid;
+  margin: 0;
+}
+
+.total strong {
+  font-size: 1.25rem;
+}
+
+.total span {
+  color: color-mix(in oklab, var(--ink) 80%, transparent);
+}
+
+.notice {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.btn.big {
+  inline-size: 100%;
+  justify-content: center;
+  padding-block: 1rem;
+  font-size: 1.1rem;
+}
+
+.sent {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.sent h2,
+.sent p {
+  margin: 0;
+}
+
+.sent-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: 50%;
+  background: var(--color-green-600);
+  color: var(--color-neutral-0);
+  font-size: 1.8rem;
+}
+
+.ref-label {
+  font-weight: 700;
+}
+
+.ref {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}

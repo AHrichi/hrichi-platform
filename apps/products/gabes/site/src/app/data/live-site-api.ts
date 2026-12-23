@@ -2,6 +2,8 @@ import {
   type CampBooked,
   type CampBookingInput,
   type CinemaTicket,
+  type CourseAsked,
+  type CourseRequestInput,
   type FormProof,
   FormProver,
   type OpenDaySignupInput,
@@ -99,6 +101,10 @@ export class LiveSiteApi implements SiteApi {
       note: input.note,
       lang: input.lang,
     });
+  }
+
+  requestCourse(input: CourseRequestInput): Promise<CourseAsked> {
+    return this.guarded<CourseAsked>('request_course', { payload: input });
   }
 
   /**

@@ -54,6 +54,10 @@ export const NOTIFICATIONS_AR: NotificationsCopy = {
       name: 'حجوزات التخييم',
       hint: 'شخص يحجز مكانًا في مخيّم.',
     },
+    courses: {
+      name: 'طلبات الدورات',
+      hint: 'شخص يطلب دورة تدريبية.',
+    },
   },
   lastTopic: 'أبقِ واحدًا على الأقل، أو عطّل الإشعارات.',
   privacy:

@@ -16,6 +16,7 @@ import {
 import { dayAndTime, whatsAppLink } from '@ah/products/gabes/domain/site';
 import { AhButton, AhFoldSection } from '@ah/ui';
 import { ParkSession } from '../../park/park-session';
+import { CoursesWaiting } from '../courses/courses-waiting';
 import { CalendarI18n } from './calendar-i18n';
 import { CalendarItemLine } from './calendar-item';
 import { CalendarStore } from './calendar-store';
@@ -55,6 +56,9 @@ export class VisitorsToday {
     this.store.has(this.store.today(), this.until()),
   );
   protected readonly looks = this.store.looks;
+  private readonly courses = inject(CoursesWaiting);
+  /** Course requests with no date: on no day of the calendar. */
+  protected readonly undated = this.courses.count;
   /** People first: someone waiting for an answer comes before paperwork. */
   protected readonly first = computed(() => {
     const waits = (l: { flags: readonly string[] }) =>
@@ -80,6 +84,7 @@ export class VisitorsToday {
     // What a change made here reads again.
     this.store.show(this.store.today(), this.until());
     void this.store.look();
+    void this.courses.look();
   }
 
   protected async confirm(v: PlannedVisit): Promise<void> {

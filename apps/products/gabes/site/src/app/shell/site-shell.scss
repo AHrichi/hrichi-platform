@@ -273,20 +273,47 @@ main {
   text-decoration: none;
 }
 
-@media (min-width: 960px) {
+// Everything in one line, once there is room for it.
+@mixin wide {
   .nav,
   .book {
     display: inline-flex;
   }
+
   .mine-text {
     display: inline;
   }
+
   .tools {
     margin-inline-start: 0;
   }
+
   .burger,
   .sheet {
     display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .header:not(.full) {
+    @include wide;
+  }
+}
+
+// One link more (the courses): the menu button stays a little longer, and
+// the booking keeps its icon alone, as on a phone.
+@media (min-width: 1180px) {
+  .header.full {
+    @include wide;
+
+    .mine-text {
+      display: none;
+    }
+
+    .nav a,
+    .brand span {
+      white-space: nowrap;
+    }
   }
 }
 

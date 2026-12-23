@@ -5,6 +5,7 @@ import {
 } from '@storybook/angular-vite';
 import { GsChoiceGroup } from './choice-group/choice-group';
 import { GsNumberStepper } from './number-stepper/number-stepper';
+import { GsOptionCards } from './option-cards/option-cards';
 import { GsStepCard } from './step-card/step-card';
 import { GsToggleChips } from './toggle-chips/toggle-chips';
 
@@ -35,7 +36,13 @@ const meta: Meta = {
   title: 'Gabes Adventure/Site forms',
   decorators: [
     moduleMetadata({
-      imports: [GsStepCard, GsNumberStepper, GsChoiceGroup, GsToggleChips],
+      imports: [
+        GsStepCard,
+        GsNumberStepper,
+        GsChoiceGroup,
+        GsOptionCards,
+        GsToggleChips,
+      ],
     }),
   ],
 };
@@ -83,6 +90,53 @@ export const ToggleChips: Story = {
     props: { activities: ACTIVITIES, chosen: ['zip', 'golf'] },
     template: wrap(`
       <gs-toggle-chips label="Pour quelles activités ?" hint="Facultatif : choisissez-en autant que vous voulez." [options]="activities" [(selected)]="chosen" />`),
+  }),
+};
+
+/**
+ * Options that need a line or two: a date, its hours, the places left. And
+ * a choice whose label the step's title already says.
+ */
+export const OptionCards: Story = {
+  render: () => ({
+    props: {
+      dates: [
+        {
+          value: 'a',
+          title: 'samedi 5 juin',
+          detail: 'de 09:00 à 12:00 · Grande salle',
+          badge: '8 places',
+        },
+        {
+          value: 'b',
+          title: 'du samedi 12 au dimanche 13 juin',
+          detail: 'de 09:00 à 16:00 chaque jour',
+          badge: 'Plus qu’une place',
+          strong: true,
+        },
+        {
+          value: 'c',
+          title: 'samedi 19 juin',
+          detail: 'de 09:00 à 12:00',
+          badge: 'Complet',
+          disabled: true,
+        },
+        { value: 'free', title: 'Une autre date' },
+      ],
+      date: 'b',
+      none: null,
+      askers: [
+        { value: 'person', label: 'Moi et mes proches' },
+        { value: 'group', label: 'Un groupe' },
+      ],
+      who: 'group',
+    },
+    template: wrap(`
+      <gs-option-cards label="Quelle date ?" [options]="dates" [(value)]="date" />
+      <gs-option-cards label="Rien de choisi" [options]="dates.slice(0, 1)" error="Choisissez une date." [(value)]="none" />
+      <gs-step-card [n]="2" title="Pour qui ?">
+        <gs-choice-group label="Pour qui ?" [hideLabel]="true" [options]="askers" [(value)]="who" />
+      </gs-step-card>`),
   }),
 };
 

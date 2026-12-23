@@ -39,7 +39,7 @@ const STATUS: Readonly<Record<RequestStatus, BadgeVariant>> = {
 /**
  * One thing on the calendar, opened: when, how many, what it still needs,
  * and what this person may do about it from here. A booking is answered on
- * the spot; a film and a camp open on their own pages for the rest.
+ * the spot; a film, a camp and a course open on their own pages.
  */
 @Component({
   selector: 'ga-calendar-sheet',
@@ -80,6 +80,7 @@ export class CalendarSheet {
     if (!canMove(i, this.store.today())) return false;
     if (i.type === 'film') return this.session.can('screenings.manage');
     if (i.type === 'camp') return this.session.can('camps.manage');
+    if (i.type === 'course') return this.session.can('courses.manage');
     return true;
   });
   /** The gate opens for the film on its day. */

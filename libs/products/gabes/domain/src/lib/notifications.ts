@@ -10,6 +10,7 @@ export const NOTICE_TOPICS = [
   'cinema',
   'open-day',
   'camps',
+  'courses',
 ] as const;
 
 export type NoticeTopic = (typeof NOTICE_TOPICS)[number];
@@ -19,6 +20,7 @@ export const TOPIC_RIGHT: Readonly<Record<NoticeTopic, AppPermission>> = {
   cinema: 'bookings.manage',
   'open-day': 'bookings.manage',
   camps: 'camps.manage',
+  courses: 'courses.manage',
 };
 
 /** The topics someone with these rights can hear about. */

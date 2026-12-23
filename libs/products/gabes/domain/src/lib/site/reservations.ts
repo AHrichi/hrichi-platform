@@ -1,5 +1,5 @@
 import { addDays, isDate } from '../dates';
-import type { Lang } from '../models';
+import type { Lang, Localized } from '../models';
 
 /**
  * A visitor asks to come (features 26 and 33, ADR-0041): what for, when,
@@ -158,15 +158,21 @@ export interface RequestState {
   readonly ref: string;
   /**
    * `open-day`: an open-day sign-up (ADR-0043); `camp`: a place at a camp
-   * (ADR-0050). Both are checked the same way.
+   * (ADR-0050); `course`: a course asked for (ADR-0056). All are checked
+   * the same way.
    */
-  readonly kind: VisitKind | 'open-day' | 'camp';
-  readonly day: string;
+  readonly kind: VisitKind | 'open-day' | 'camp' | 'course';
+  /** Null only for a course whose date isn't agreed, with no day wished for. */
+  readonly day: string | null;
   readonly slot: DaySlot;
   /** The hour agreed with the team; null: not yet. */
   readonly time?: string | null;
   readonly people: number;
   readonly status: RequestStatus;
+  /** Which course it is; null for the others. */
+  readonly title?: Localized | null;
+  /** False: `day` is only the day a visitor wished for a course on. */
+  readonly dated?: boolean;
 }
 
 /** The server's answer, checked; null when it isn't a request's state. */
@@ -182,10 +188,12 @@ export function readRequestState(raw: unknown): RequestState | null {
     !(
       kind === 'open-day' ||
       kind === 'camp' ||
+      kind === 'course' ||
       (VISIT_KINDS as readonly unknown[]).includes(kind)
     ) ||
-    typeof r['day'] !== 'string' ||
-    !isDate(r['day']) ||
+    !(typeof r['day'] === 'string'
+      ? isDate(r['day'])
+      : kind === 'course' && r['day'] === null) ||
     !(DAY_SLOTS as readonly unknown[]).includes(slot) ||
     typeof people !== 'number' ||
     !Number.isInteger(people) ||
@@ -195,7 +203,7 @@ export function readRequestState(raw: unknown): RequestState | null {
   return {
     ref: r['ref'],
     kind: kind as RequestState['kind'],
-    day: r['day'],
+    day: r['day'] as string | null,
     slot: slot as DaySlot,
     time:
       typeof r['time'] === 'string' && /^\d{2}:\d{2}$/.test(r['time'])
@@ -203,7 +211,17 @@ export function readRequestState(raw: unknown): RequestState | null {
         : null,
     people,
     status: status as RequestStatus,
+    ...(kind === 'course'
+      ? { title: titleOf(r['title']), dated: r['dated'] === true }
+      : {}),
   };
+}
+
+function titleOf(raw: unknown): Localized | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const t = raw as Record<string, unknown>;
+  const said = (l: Lang) => (typeof t[l] === 'string' ? t[l] : '');
+  return { fr: said('fr'), ar: said('ar'), en: said('en') };
 }
 
 /**

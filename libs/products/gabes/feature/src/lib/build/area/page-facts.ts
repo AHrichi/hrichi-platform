@@ -54,6 +54,7 @@ export class PageFacts {
       screenings: f.screenings,
       gate: f.gate,
       camps: f.camps,
+      courses: f.courses,
       notifications: f.notifications,
     };
   });
