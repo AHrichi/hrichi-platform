@@ -281,6 +281,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - `nx affected -t lint test` against `main`: 73 projects pass.
 - The device-sync e2e failed now and then (1 run in 12 with retries off). A removed B while B's sync on opening Today was still under way, so B learned it there, and the "removed" message is kept only until the next page load. The test now waits for that sync (12 of 12). The app still forgets the message on a reload: `SyncEngine.end('removed')` keeps it in memory only.
 - Lighthouse failed locally on Learn (0.71) and Plan (0.72) while the laptop was busy (its benchmark index fell from 2,900 to 1,400–2,400); the other four views scored 80–85. `main`'s build and this one, alternated four times each on the same busy laptop: Learn 66 against 68, Plan 78 against 78. So it isn't this change, but watch both in CI.
+- Storybook in CI's image (`tools/scripts/visual-baselines.mjs`): 871 checks pass; the new code-block story has its two baselines. A new story or a new link between projects needs that script or `tools/scripts/export-graph.mjs` before pushing: CI refused PR #136 once for both.
 - The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
 
 **Not verified yet:**
