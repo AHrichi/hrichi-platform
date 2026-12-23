@@ -280,6 +280,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - E2e 17 of 17 (adds 4, with stand-ins for Ollama and the Worker): selected text to a saved note; no Ollama, then Online, checking exactly what is sent; a site Ollama refuses; a pasted passage in the Study view. Axe on each, on a phone and a laptop.
 - `nx affected -t lint test` against `main`: 73 projects pass.
 - The device-sync e2e failed now and then (1 run in 12 with retries off). A removed B while B's sync on opening Today was still under way, so B learned it there, and the "removed" message is kept only until the next page load. The test now waits for that sync (12 of 12). The app still forgets the message on a reload: `SyncEngine.end('removed')` keeps it in memory only.
+- Lighthouse failed locally on Learn (0.71) and Plan (0.72) while the laptop was busy (its benchmark index fell from 2,900 to 1,400–2,400); the other four views scored 80–85. `main`'s build and this one, alternated four times each on the same busy laptop: Learn 66 against 68, Plan 78 against 78. So it isn't this change, but watch both in CI.
 - The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
 
 **Not verified yet:**
@@ -288,8 +289,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - Online against the deployed Worker: it knows Study Track only after a merge deploys it. Tested with the Worker's own handler and a stand-in model;
   - the deployed site with Ollama: it needs `OLLAMA_ORIGINS` on the owner's computer, and Chrome may ask to reach the local network;
   - a real book: the section's end depends on headings standing on their own line in the PDF's text. When one isn't found, the whole page is used;
-  - the first question while the model is still loading from disk (about 2 minutes), beyond the message shown;
-  - Lighthouse was not run.
+  - the first question while the model is still loading from disk (about 2 minutes), beyond the message shown.
 
 - **The review cap fix:** no e2e or browser check; it changes only the days shown on Hard and Good for cards over about ten months' stability, which no real tracker has yet.
 
