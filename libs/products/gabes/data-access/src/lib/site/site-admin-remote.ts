@@ -115,6 +115,31 @@ export function holdsSeats(b: SiteBooking, now = Date.now()): boolean {
   );
 }
 
+/**
+ * Where a ticket stands, one word for the team's filters: waiting to be
+ * paid, paid, booked (paid at the park, or printed), used at the gate,
+ * cancelled, or expired (past its time to pay, or marked so).
+ */
+export type TicketState =
+  'to-pay' | 'paid' | 'booked' | 'used' | 'cancelled' | 'expired';
+
+export const TICKET_STATES: readonly TicketState[] = [
+  'to-pay',
+  'paid',
+  'booked',
+  'used',
+  'cancelled',
+  'expired',
+];
+
+export function ticketState(b: SiteBooking, now = Date.now()): TicketState {
+  if (b.status === 'cancelled') return 'cancelled';
+  if (b.status === 'used') return 'used';
+  if (b.status === 'expired' || !holdsSeats(b, now)) return 'expired';
+  if (b.paidAt) return 'paid';
+  return b.payBy ? 'to-pay' : 'booked';
+}
+
 export interface SiteAdminRemote {
   /** The demo park: photos stay in this tab, as `blob:` addresses. */
   readonly demo: boolean;

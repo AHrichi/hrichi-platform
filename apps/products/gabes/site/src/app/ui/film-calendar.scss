@@ -1,0 +1,236 @@
+:host {
+  display: block;
+}
+
+.cal {
+  padding: 1rem;
+  border-radius: var(--gs-radius);
+  background: var(--color-neutral-0);
+  box-shadow: var(--gs-shadow);
+
+  @media (min-width: 700px) {
+    padding: 1.25rem;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+
+  h3 {
+    margin: 0;
+    text-transform: capitalize;
+  }
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover:not([disabled]) {
+    background: color-mix(in oklab, var(--ink) 14%, transparent);
+  }
+
+  &[disabled] {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+// The arrow points back; the next one is turned, and both follow the
+// reading direction.
+.next gs-icon {
+  scale: -1 1;
+}
+
+:host-context([dir='rtl']) {
+  .prev gs-icon {
+    scale: -1 1;
+  }
+
+  .next gs-icon {
+    scale: 1 1;
+  }
+}
+
+.grid {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+  table-layout: fixed;
+
+  // A phone has room for a letter a day; a big screen for its short name.
+  th .wide {
+    display: none;
+
+    @media (min-width: 480px) {
+      display: inline;
+    }
+  }
+
+  th .narrow {
+    @media (min-width: 480px) {
+      display: none;
+    }
+  }
+
+  th {
+    padding-block: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: color-mix(in oklab, var(--ink) 65%, transparent);
+    text-transform: capitalize;
+  }
+
+  td {
+    padding: 0;
+    vertical-align: top;
+  }
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  border-radius: var(--gs-radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+
+  @media (min-width: 700px) {
+    min-block-size: 4.75rem;
+    align-items: stretch;
+  }
+
+  .n {
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  &.today .n {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.day.has {
+  background: color-mix(in oklab, var(--accent) 14%, var(--color-neutral-0));
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in oklab, var(--accent) 24%, var(--color-neutral-0));
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .n {
+    font-weight: 700;
+  }
+}
+
+// Titles fit a big screen's day; a phone shows a dot.
+.titles {
+  display: none;
+
+  @media (min-width: 700px) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-inline-size: 0;
+  }
+
+  .t {
+    overflow: hidden;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dot {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 999px;
+  background: currentcolor;
+
+  @media (min-width: 700px) {
+    display: none;
+  }
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  color: color-mix(in oklab, var(--ink) 70%, transparent);
+}
+
+.on-day {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+
+  h4 {
+    margin: 0 0 0.5rem;
+    text-transform: capitalize;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+  }
+
+  .time {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .title {
+    flex: 1 1 10rem;
+  }
+
+  .state {
+    flex-basis: 100%;
+    font-size: 0.9rem;
+    color: color-mix(in oklab, var(--ink) 70%, transparent);
+  }
+}

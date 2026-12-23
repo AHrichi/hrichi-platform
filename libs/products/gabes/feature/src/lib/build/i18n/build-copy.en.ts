@@ -106,6 +106,8 @@ export const BUILD_EN = {
     notifications: 'Notifications',
     menu: 'Menu',
     open: (area: string) => `Show the pages of ${area}`,
+    fold: 'Narrow the menu',
+    unfold: 'Widen the menu',
     waiting: (count: string) => `${count} waiting for you`,
     settings: 'Language and look',
     tour: 'Tour of the app',

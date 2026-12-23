@@ -65,6 +65,9 @@
       <p class="count">
         {{ c.free(freeCount() + '', totalCount() + '') }}
       </p>
+      @if (limitLeft() < freeCount()) {
+        <p class="limit">{{ c.limit(limitLeft() + '') }}</p>
+      }
       <div class="actions">
         <button ahButton="secondary" type="button" (click)="chooseAll()">
           {{ c.allFree }}

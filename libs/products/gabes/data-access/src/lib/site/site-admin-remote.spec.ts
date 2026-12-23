@@ -1,6 +1,11 @@
 import { DEFAULT_SITE_CONTENT } from '@ah/products/gabes/domain/site';
 import { describe, expect, it } from 'vitest';
-import { DemoSiteAdmin, holdsSeats, mediaPath } from './site-admin-remote';
+import {
+  DemoSiteAdmin,
+  holdsSeats,
+  mediaPath,
+  ticketState,
+} from './site-admin-remote';
 
 describe('mediaPath', () => {
   it('makes a safe, dated name, whatever the phone called the photo', () => {
@@ -133,6 +138,17 @@ describe('DemoSiteAdmin with the park’s own nights', () => {
     expect(holdsSeats({ ...lapsed, payBy: null, status: 'expired' })).toBe(
       false,
     );
+
+    // One state each, for the team's filters.
+    const soon = new Date(Date.now() + 3_600_000).toISOString();
+    expect(ticketState({ ...lapsed, payBy: soon })).toBe('to-pay');
+    expect(ticketState(lapsed)).toBe('expired');
+    expect(ticketState({ ...lapsed, paidAt: lapsed.payBy })).toBe('paid');
+    expect(ticketState({ ...lapsed, payBy: null })).toBe('booked');
+    expect(ticketState({ ...lapsed, status: 'used', paidAt: soon })).toBe(
+      'used',
+    );
+    expect(ticketState({ ...lapsed, status: 'cancelled' })).toBe('cancelled');
   });
 });
 
