@@ -137,7 +137,7 @@
   <p>{{ l.noResults }}</p>
 }
 <ul class="items">
-  @for (item of results(); track item.id) {
+  @for (item of parts.items(); track item.id) {
     @let qty = stock(item.id);
     <li>
       <a
@@ -162,6 +162,7 @@
     </li>
   }
 </ul>
+<ga-more [rest]="parts.rest()" (more)="parts.more()" />
 
 <details class="credits">
   <summary>{{ l.photoCredits }}</summary>

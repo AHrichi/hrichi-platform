@@ -258,6 +258,14 @@ export const BUILD_ROUTES: Routes = [
           ),
       },
       {
+        // One film: its facts, the website, who booked, its tickets
+        // (ADR-0052). The gate's crew may look.
+        path: 'screenings/:id',
+        canActivate: [allowedTo('screenings.manage')],
+        loadComponent: () =>
+          import('./film/film-screen').then((m) => m.FilmScreen),
+      },
+      {
         // Movie tickets checked at the gate, offline first (ADR-0045): the
         // nights to get ready, then one night's scanner.
         path: 'gate',

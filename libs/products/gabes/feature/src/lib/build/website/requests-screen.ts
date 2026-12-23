@@ -10,7 +10,6 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Lang } from '@ah/products/gabes/domain';
 import {
-  type BookingStatus,
   type OpenDay,
   type OpenDaySignup,
   type OpenDaySignupStatus,
@@ -18,13 +17,10 @@ import {
   type RequestStatus,
   type ReservationRequest,
   dayAndTime,
-  payByLabel,
-  seatsLabel,
   signedPeople,
   whatsAppLink,
 } from '@ah/products/gabes/domain/site';
 import {
-  holdsSeats,
   type SiteBooking,
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
@@ -40,6 +36,7 @@ import { CAMP_REMOTE } from '../camps/camp-store';
 import { CAMPS_COPY } from '../camps/camps-i18n';
 import { NotificationInvite } from '../notifications/notification-invite';
 import { TeamNotifications } from '../notifications/team-notifications';
+import { NightBookings } from '../film/night-bookings';
 import { BuildIcon } from '../shared/build-icon';
 import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
@@ -77,6 +74,7 @@ function dayIn(lang: Lang, day: string): string {
     RouterLink,
     AhHint,
     BuildIcon,
+    NightBookings,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
@@ -315,11 +313,6 @@ export class RequestsScreen {
     return whatsAppLink(r.phone, text);
   }
 
-  /** "A4, A5, A6", never the stored "chairs:A4". */
-  protected seatsOf(seats: readonly string[], n: SiteScreening | null): string {
-    return seatsLabel(seats, n?.seating ?? null, this.copy.lang());
-  }
-
   protected nightTitle(n: SiteScreening | null, id: string): string {
     return n ? `${n.title} · ${this.copy.when(n.startsAt)}` : id;
   }
@@ -357,50 +350,8 @@ export class RequestsScreen {
     await this.setStatus(r, r.status);
   }
 
-  protected async setBooking(
-    b: SiteBooking,
-    status: BookingStatus,
-  ): Promise<void> {
-    await this.run(async () => {
-      const note = this.noteOf(b);
-      await this.remote.setBookingStatus(b.id, status, note);
-      this.bookings.update((all) =>
-        all.map((x) => (x.id === b.id ? { ...x, status, staffNote: note } : x)),
-      );
-    });
-  }
-
-  /** What the booking is now: one past its time to pay reads "expired". */
-  protected statusOf(b: SiteBooking): BookingStatus {
-    return b.status === 'booked' && !holdsSeats(b) ? 'expired' : b.status;
-  }
-
-  /** Waiting to be paid: booked, with a time to pay, not paid yet. */
-  protected toPay(b: SiteBooking): boolean {
-    return this.statusOf(b) === 'booked' && !!b.payBy && !b.paidAt;
-  }
-
-  protected payByText(b: SiteBooking): string {
-    return b.payBy ? payByLabel(b.payBy, this.copy.lang()) : '';
-  }
-
-  /** A reminder to pay, on WhatsApp, in the visitor's language. */
-  protected remind(b: SiteBooking): string | null {
-    if (!b.phone || !b.payBy) return null;
-    const words = WEBSITE_COPY[b.lang].requests;
-    return whatsAppLink(
-      b.phone,
-      words.replyPay(b.name, b.code, payByLabel(b.payBy, b.lang)),
-    );
-  }
-
-  protected async setPaid(b: SiteBooking, paid: boolean): Promise<void> {
-    await this.run(async () => {
-      const paidAt = await this.remote.setBookingPaid(b.id, paid);
-      this.bookings.update((all) =>
-        all.map((x) => (x.id === b.id ? { ...x, paidAt } : x)),
-      );
-    });
+  protected bookingChanged(b: SiteBooking): void {
+    this.bookings.update((all) => all.map((x) => (x.id === b.id ? b : x)));
   }
 
   protected async refresh(): Promise<void> {

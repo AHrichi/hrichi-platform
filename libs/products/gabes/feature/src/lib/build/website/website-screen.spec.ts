@@ -76,7 +76,7 @@ function writeIn(root: HTMLElement, label: string): void {
 
 let site: DemoSiteAdmin;
 
-async function open(path: 'website' | 'requests') {
+async function open(path: 'website' | 'requests' | `website?${string}`) {
   site = new DemoSiteAdmin();
   TestBed.configureTestingModule({
     providers: [
@@ -308,37 +308,16 @@ describe('WebsiteScreen', () => {
     expect(theme.motifs).toBe(false);
   });
 
-  it('puts a movie night on the website', async () => {
+  it('lists the nights, each a way to its film’s own page', async () => {
     const { harness, root } = await open('website');
     tab(root, 'Cinema').click();
-    await until(
-      harness,
-      () => root.querySelectorAll('section.panel').length > 0,
-    );
-    const hidden = (await site.screenings()).find((s) => !s.published);
-    const panel = [...root.querySelectorAll<HTMLElement>('section.panel')].find(
-      (p) => p.textContent?.includes(hidden?.title ?? '?'),
-    ) as HTMLElement;
-    // The switch alone puts it online: no second button to find.
-    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
-    await until(
-      harness,
-      () => root.textContent?.includes('is on the website now') ?? false,
-    );
-    expect(
-      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
-    ).toBe(true);
+    await until(harness, () => !!root.querySelector('.nights a'));
+    const nights = await site.screenings();
+    const links = [
+      ...root.querySelectorAll<HTMLAnchorElement>('.nights a'),
+    ].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(nights.map((n) => `/screenings/${n.id}`));
     expect(root.textContent).toContain('coming nights on the website');
-
-    // Switched off again, it leaves the site at once too.
-    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
-    await until(
-      harness,
-      () => root.textContent?.includes('is off the website') ?? false,
-    );
-    expect(
-      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
-    ).toBe(false);
   });
 });
 
@@ -535,7 +514,7 @@ describe('RequestsScreen', () => {
     expect(
       links.some(
         (l) =>
-          l.includes(arabic?.phone.slice(1) ?? '?') && l.includes('مرحبًا'),
+          l.includes(arabic?.phone?.slice(1) ?? '?') && l.includes('مرحبًا'),
       ),
     ).toBe(true);
   });
@@ -638,13 +617,12 @@ describe('a film with its own ticket (ADR-0046)', () => {
   afterEach(() => localStorage.clear());
 
   it('is given its own ticket from its night, and the default stays', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('.night-ticket') !== null);
+    // From the film's own page: "Design its ticket".
+    const film = (await new DemoSiteAdmin().screenings())[0]!.title;
+    const { harness, root } = await open(
+      `website?tab=tickets&film=${encodeURIComponent(film)}`,
+    );
     const [first] = await site.screenings();
-    const panel = root.querySelector<HTMLElement>('.night-ticket')!;
-    expect(panel.textContent).toContain('Prints the default ticket');
-    button(panel, 'Design its ticket').click();
     await until(harness, () => !!root.querySelector('.target'));
     expect(root.querySelector('.target')?.textContent).toContain(
       `“${first!.title}” prints the default ticket.`,
@@ -714,51 +692,6 @@ describe('a film with its own ticket (ADR-0046)', () => {
     );
     expect(print).toHaveBeenCalled();
     print.mockRestore();
-  });
-});
-
-describe('trailers', () => {
-  afterEach(() => localStorage.clear());
-
-  it('takes a YouTube link for a night and saves it', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
-    const box = root.querySelector<HTMLInputElement>(
-      'ga-trailer-field input[type="url"]',
-    )!;
-    box.value = 'not a link';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    expect(root.textContent).toContain('This isn’t a YouTube video link.');
-    box.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    expect(root.textContent).toContain('File storage:');
-    button(root, 'Save this night').click();
-    await until(harness);
-    const [first] = await site.screenings();
-    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
-    expect(first?.trailerVideoUrl).toBeNull();
-  });
-
-  it('saves a night’s unsaved trailer when the site is published', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
-    const box = root.querySelector<HTMLInputElement>(
-      'ga-trailer-field input[type="url"]',
-    )!;
-    box.value = 'https://youtu.be/dQw4w9WgXcQ';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    button(root, 'Publish').click();
-    await until(
-      harness,
-      () => root.textContent?.includes('Published') ?? false,
-    );
-    const [first] = await site.screenings();
-    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
   });
 });
 

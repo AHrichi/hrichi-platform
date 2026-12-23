@@ -240,92 +240,11 @@
             </button>
           }
         </div>
-        <ul class="list">
-          @for (b of g.list; track b.id) {
-            @let st = statusOf(b);
-            <li class="card ticket" [attr.data-status]="st">
-              <div class="top">
-                <div>
-                  <p class="who">
-                    {{ b.name }} <span class="ref" dir="ltr">{{ b.code }}</span>
-                  </p>
-                  <p class="what">
-                    {{ r.seats }}:
-                    <span dir="ltr">{{ seatsOf(b.seats, g.night) }}</span> ·
-                    {{ r.people(b.people + '') }}
-                  </p>
-                </div>
-                <span class="status" [attr.data-status]="st">{{
-                  r.bookingStatuses[st]
-                }}</span>
-              </div>
-              @if (b.paidAt) {
-                <p class="pay" data-pay="paid">✓ {{ r.paid }}</p>
-              } @else if (toPay(b)) {
-                <p class="pay" data-pay="due">{{ r.payBy(payByText(b)) }}</p>
-              }
-              <div class="contact">
-                @if (b.phone) {
-                  <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
-                    >{{ r.call }} {{ b.phone }}</a
-                  >
-                } @else {
-                  <span class="muted">{{ t.chairs.printed }}</span>
-                }
-              </div>
-              <div class="actions">
-                @if (st === 'booked' && (b.payBy || b.paidAt)) {
-                  <button
-                    [ahButton]="b.paidAt ? 'ghost' : 'primary'"
-                    type="button"
-                    [attr.aria-pressed]="!!b.paidAt"
-                    [disabled]="busy()"
-                    (click)="setPaid(b, !b.paidAt)"
-                  >
-                    {{ b.paidAt ? r.unmarkPaid : r.markPaid }}
-                  </button>
-                  @if (toPay(b) && remind(b); as link) {
-                    <a
-                      ahButton="ghost"
-                      [href]="link"
-                      target="_blank"
-                      rel="noopener"
-                      >{{ r.remindPay }}</a
-                    >
-                  }
-                }
-                @if (st === 'booked') {
-                  <button
-                    ahButton="secondary"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'used')"
-                  >
-                    {{ r.markUsed }}
-                  </button>
-                  <button
-                    ahButton="secondary"
-                    class="danger"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'cancelled')"
-                  >
-                    {{ r.cancel }}
-                  </button>
-                } @else if (st === 'used') {
-                  <button
-                    ahButton="ghost"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'booked')"
-                  >
-                    {{ r.restore }}
-                  </button>
-                }
-              </div>
-            </li>
-          }
-        </ul>
+        <ga-night-bookings
+          [night]="g.night"
+          [bookings]="g.list"
+          (changed)="bookingChanged($event)"
+        />
       </section>
     } @empty {
       <p class="muted">{{ r.none }}</p>

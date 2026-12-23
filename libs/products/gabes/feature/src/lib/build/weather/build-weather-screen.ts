@@ -21,6 +21,7 @@ import {
 import {
   AhBadge,
   AhButton,
+  AhFoldSection,
   AhSegmentedControl,
   type BadgeVariant,
 } from '@ah/ui';
@@ -42,7 +43,14 @@ const TONE: Record<TaskWeather, BadgeVariant> = {
  */
 @Component({
   selector: 'ga-build-weather-screen',
-  imports: [PageLead, AhBadge, AhButton, AhSegmentedControl, RouterLink],
+  imports: [
+    PageLead,
+    AhBadge,
+    AhButton,
+    AhSegmentedControl,
+    RouterLink,
+    AhFoldSection,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-weather-screen.html',
   styleUrl: '../build.scss',

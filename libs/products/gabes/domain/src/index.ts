@@ -2,6 +2,7 @@ export * from './lib/access';
 export * from './lib/audit';
 export * from './lib/activity-settings';
 export * from './lib/calendar';
+export * from './lib/film';
 export * from './lib/camp-plan';
 export * from './lib/camps';
 export * from './lib/checklist';

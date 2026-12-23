@@ -69,8 +69,8 @@
                 <a
                   ahButton="secondary"
                   size="sm"
-                  routerLink="/screenings"
-                  [queryParams]="{ edit: i.id }"
+                  [routerLink]="['/screenings', i.id]"
+                  [queryParams]="{ edit: 1 }"
                   >{{ s.licence }}</a
                 >
               } @else if (i.type === 'camp' && session.can('camps.manage')) {

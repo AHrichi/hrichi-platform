@@ -711,7 +711,9 @@ describe('on Today', () => {
       a.getAttribute('href'),
     );
     expect(links).toContainEqual(expect.stringMatching(/^\/camps\//));
-    expect(links).toContainEqual(expect.stringMatching(/^\/screenings\?edit=/));
+    expect(links).toContainEqual(
+      expect.stringMatching(/^\/screenings\/[^?]+\?edit=1$/),
+    );
   });
 
   it('says when an answer didn’t go through', async () => {

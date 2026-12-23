@@ -98,6 +98,10 @@ describe('signs screen', () => {
     expect(root.querySelector('h1')?.textContent).toContain('Signs');
     expect(root.textContent).toContain('No signs yet');
     const templates = () => root.querySelectorAll('.gallery a.template').length;
+    // Short at first; the rest comes on demand.
+    expect(templates()).toBe(8);
+    root.querySelector<HTMLButtonElement>('ga-more button')?.click();
+    await until(harness);
     expect(templates()).toBeGreaterThan(20);
     const chips = [...root.querySelectorAll<HTMLButtonElement>('.chip')];
     expect(chips[0]?.getAttribute('aria-pressed')).toBe('true');

@@ -148,7 +148,7 @@ export const CALENDAR_AR: CalendarCopy = {
     openCamp: 'فتح المخيّم',
     openDay: 'فتح إعداداته',
     signups: 'رؤية المسجّلين',
-    tickets: 'رؤية حجوزاتها',
+    openFilm: 'فتح الفيلم',
     gate: 'فتح مدخل التذاكر',
     licence: 'الرخصة محفوظة',
     saveNote: 'حفظ الملاحظة',

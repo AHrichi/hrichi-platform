@@ -805,6 +805,14 @@ export const FR: GabesCopy = {
     failed: 'La partie serveur n’a pas pu être lue.',
   },
   screenings: {
+    openFilm: 'Ouvrir ce film',
+    left: (what: string) => `Reste à faire : ${what}.`,
+    steps: {
+      licence: 'la licence',
+      'on-site': 'le mettre sur le site',
+      poster: 'une affiche',
+      story: 'l’histoire',
+    },
     title: 'Soirées cinéma',
     lead: 'Le film, l’heure, la capacité du site et la licence de projection. On compte les entrées et les sorties à la porte : personne n’entre au-delà de la capacité ou sans licence.',
     add: 'Prévoir une soirée cinéma',

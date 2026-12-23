@@ -793,6 +793,14 @@ export const EN = {
     failed: 'The server part couldn’t be read.',
   },
   screenings: {
+    openFilm: 'Open this film',
+    left: (what: string) => `Still to do: ${what}.`,
+    steps: {
+      licence: 'the licence',
+      'on-site': 'put it on the website',
+      poster: 'a poster',
+      story: 'the story',
+    },
     title: 'Movie nights',
     lead: 'The film, the time, the venue’s capacity and the screening licence. People are counted in and out at the door: nobody comes in past capacity or without a licence.',
     add: 'Plan a movie night',

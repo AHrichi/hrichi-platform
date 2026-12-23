@@ -248,7 +248,11 @@
           </p>
         </fieldset>
 
-        <ah-fold-section [heading]="th.windows" key="gabes-website-dates">
+        <ah-fold-section
+          [heading]="th.windows"
+          [open]="false"
+          key="gabes-website-dates-list"
+        >
           <span fold-meta class="muted small">{{
             c.theme.windows.length
           }}</span>
@@ -1818,93 +1822,36 @@
             {{ n.onSiteCount(nightsOnSite().on + '', nightsOnSite().all + '') }}
           </p>
         }
-        @if (nightMessage()) {
-          <p class="message" role="status">{{ nightMessage() }}</p>
-        }
         @if (nights(); as list) {
-          @for (show of list; track show.id) {
-            @let e = night(show.id) ?? show;
-            <section
-              class="panel"
-              [attr.data-tone]="show.cancelled ? 'bad' : null"
-              [attr.aria-label]="show.title"
-            >
-              <div class="night-head">
-                <div>
-                  <h3>{{ show.title }}</h3>
-                  <p class="muted-line">
-                    {{ nightWhen(show) }} ·
+          <ul class="nights">
+            @for (show of list; track show.id) {
+              <li>
+                <a [routerLink]="['/screenings', show.id]">
+                  <strong
+                    ><bdi>{{ show.title }}</bdi></strong
+                  >
+                  <span class="muted-line">
+                    {{ copy.when(show.startsAt) }} ·
                     {{ n.booked(show.booked + '', show.capacity + '') }}
-                  </p>
-                </div>
-                @if (show.cancelled) {
-                  <span class="tag bad">{{ n.cancelled }}</span>
-                }
-              </div>
-              <div class="night-ticket">
-                <span class="muted-line">{{
-                  hasOwnTicket(show.title) ? n.ownTicket : n.defaultTicket
-                }}</span>
-                <button
-                  type="button"
-                  class="link"
-                  (click)="designTicketOf(show.title)"
-                >
-                  {{ n.designTicket }}
-                </button>
-              </div>
-              <ah-switch
-                [label]="n.published"
-                [hint]="show.licensed ? n.publishedHint : n.noLicence"
-                [checked]="e.published"
-                [disabled]="show.cancelled || busy()"
-                (changed)="setNightOnSite(show.id, $event)"
-              />
-              <ga-image-field
-                [label]="n.poster"
-                [image]="nightPoster(show.id)"
-                [withAlt]="false"
-                (changed)="
-                  editNight(show.id, { posterUrl: $event?.url ?? null })
-                "
-              />
-              <ga-loc-field
-                [label]="n.synopsis"
-                [value]="e.synopsis ?? emptyText"
-                [multiline]="true"
-                [rows]="3"
-                [required]="false"
-                [max]="1000"
-                (changed)="editNight(show.id, { synopsis: $event })"
-              />
-              <ga-trailer-field
-                [youtube]="e.trailerYoutube"
-                [videoUrl]="e.trailerVideoUrl"
-                (changed)="editNight(show.id, $event)"
-              />
-              <div class="pay-within">
-                <ah-select
-                  [label]="n.payWithin"
-                  [options]="payOptions()"
-                  [value]="
-                    e.payWithinHours === null ? '' : e.payWithinHours + ''
-                  "
-                  (valueChange)="setPayWithin(show.id, $event)"
-                />
-                <p class="muted small">{{ n.payWithinHint }}</p>
-              </div>
-              <button
-                ahButton="secondary"
-                type="button"
-                [disabled]="busy() || !nightEdits()[show.id]"
-                (click)="saveNight(show.id)"
-              >
-                {{ n.saveNight }}
-              </button>
-            </section>
-          } @empty {
-            <p class="muted">{{ n.none }}</p>
-          }
+                  </span>
+                  <span
+                    class="tag"
+                    [class.bad]="show.cancelled"
+                    [attr.data-state]="show.published ? 'on' : 'off'"
+                    >{{
+                      show.cancelled
+                        ? n.cancelled
+                        : show.published
+                          ? n.isOn
+                          : n.isOff
+                    }}</span
+                  >
+                </a>
+              </li>
+            } @empty {
+              <li class="muted">{{ n.none }}</li>
+            }
+          </ul>
         } @else {
           <p class="muted" aria-busy="true">…</p>
         }

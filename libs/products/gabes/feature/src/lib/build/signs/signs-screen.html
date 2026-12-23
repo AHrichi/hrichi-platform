@@ -145,7 +145,7 @@
       <p class="empty">{{ l.noMatch }}</p>
     }
     <ul class="gallery">
-      @for (s of shown(); track s.entry.key) {
+      @for (s of parts.items(); track s.entry.key) {
         <li>
           <a
             class="template"
@@ -160,5 +160,6 @@
         </li>
       }
     </ul>
+    <ga-more [rest]="parts.rest()" (more)="parts.more()" />
   </ah-fold-section>
 </section>

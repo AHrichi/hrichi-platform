@@ -5,9 +5,9 @@
 <h1>{{ n.title }}</h1>
 <ga-lead page="screenings" />
 
-@if (manage && !draft()) {
+@if (manage && !adding()) {
   <div class="toolbar">
-    <button ahButton type="button" (click)="open(null)">{{ n.add }}</button>
+    <button ahButton type="button" (click)="add()">{{ n.add }}</button>
   </div>
 }
 
@@ -17,94 +17,8 @@
   <p class="problem" role="alert">{{ failure() }}</p>
 }
 
-@if (draft(); as d) {
-  <form class="activity form" (submit)="save($event)" novalidate>
-    <h2>{{ d.id === null ? n.add : n.edit(d.title) }}</h2>
-    <div class="field">
-      <label for="show-title">{{ n.film }}</label>
-      <input
-        id="show-title"
-        class="wide"
-        type="text"
-        maxlength="200"
-        [value]="d.title"
-        [attr.aria-invalid]="has('missing-title') ? 'true' : null"
-        (input)="patch({ title: value($event) })"
-      />
-    </div>
-    <div class="posts">
-      <div class="field">
-        <label for="show-start">{{ n.startsAt }}</label>
-        <input
-          id="show-start"
-          type="datetime-local"
-          dir="ltr"
-          [value]="d.startsAt"
-          [attr.aria-invalid]="has('bad-time') ? 'true' : null"
-          (input)="patch({ startsAt: value($event) })"
-        />
-      </div>
-      <div class="field">
-        <span class="with-hint">
-          <label for="show-capacity">{{ n.capacityLabel }}</label>
-          <ah-hint [label]="n.capacityLabel" [text]="n.capacityHint" />
-        </span>
-        <input
-          id="show-capacity"
-          type="text"
-          inputmode="numeric"
-          dir="ltr"
-          [value]="d.capacity"
-          [attr.aria-invalid]="has('bad-capacity') ? 'true' : null"
-          (input)="patch({ capacity: value($event) })"
-        />
-      </div>
-    </div>
-    <div class="field">
-      <span class="with-hint">
-        <label for="show-licence">{{ n.licenceRef }}</label>
-        <ah-hint [label]="n.licenceRef" [text]="n.licenceRefHint" />
-      </span>
-      <input
-        id="show-licence"
-        class="wide"
-        type="text"
-        dir="ltr"
-        maxlength="120"
-        [value]="d.licenceRef"
-        (input)="patch({ licenceRef: value($event) })"
-      />
-    </div>
-    <div class="field">
-      <label for="show-note">{{ n.licenceNote }}</label>
-      <textarea
-        id="show-note"
-        rows="2"
-        maxlength="500"
-        [value]="d.licenceNote"
-        (input)="patch({ licenceNote: value($event) })"
-      ></textarea>
-    </div>
-    <ah-switch
-      [label]="n.onSite"
-      [hint]="n.onSiteHint"
-      [checked]="draftOnSite()"
-      (changed)="draftOnSite.set($event)"
-    />
-    @if (problems().length > 0) {
-      <ul class="problem" role="alert">
-        @for (p of problems(); track p) {
-          <li>{{ problemText(p) }}</li>
-        }
-      </ul>
-    }
-    <div class="actions">
-      <button ahButton type="submit" [disabled]="busy()">{{ n.save }}</button>
-      <button ahButton="ghost" type="button" (click)="leave()">
-        {{ n.cancelEdit }}
-      </button>
-    </div>
-  </form>
+@if (adding(); as day) {
+  <ga-screening-form [day]="day" (saved)="onSaved($event)" (closed)="leave()" />
 }
 
 <ng-template #card let-row>
@@ -119,11 +33,6 @@
           @case ('on') {
             <p class="on-site">
               <ah-badge variant="success">{{ n.onSiteBadge }}</ah-badge>
-              @if (session.can('site.manage')) {
-                <a routerLink="/website" [queryParams]="{ tab: 'cinema' }">{{
-                  n.siteDetails
-                }}</a>
-              }
             </p>
           }
           @case ('off') {
@@ -198,66 +107,15 @@
         <p class="problem">{{ why }}</p>
       }
 
-      @if (manage) {
-        @if (confirming() === row.s.id) {
-          <div
-            class="confirm"
-            role="group"
-            [attr.aria-label]="n.cancelShow(row.s.title)"
-          >
-            <p>{{ n.confirmCancel }}</p>
-            <div class="actions">
-              <button
-                ahButton="secondary"
-                size="sm"
-                type="button"
-                [disabled]="busy()"
-                (click)="setCancelled(row.s, true)"
-              >
-                {{ n.yesCancel }}
-              </button>
-              <button
-                ahButton="ghost"
-                size="sm"
-                type="button"
-                (click)="confirming.set(null)"
-              >
-                {{ n.keep }}
-              </button>
-            </div>
-          </div>
-        } @else {
-          <div class="actions">
-            <button
-              ahButton="ghost"
-              size="sm"
-              type="button"
-              (click)="open(row.s)"
-            >
-              {{ n.edit(row.s.title) }}
-            </button>
-            @if (row.s.cancelled) {
-              <button
-                ahButton="ghost"
-                size="sm"
-                type="button"
-                [disabled]="busy()"
-                (click)="setCancelled(row.s, false)"
-              >
-                {{ n.restore(row.s.title) }}
-              </button>
-            } @else if (row.state !== 'past') {
-              <button
-                ahButton="ghost"
-                size="sm"
-                type="button"
-                (click)="confirming.set(row.s.id)"
-              >
-                {{ n.cancelShow(row.s.title) }}
-              </button>
-            }
-          </div>
-        }
+      <a
+        ahButton="secondary"
+        class="to-film"
+        [routerLink]="['/screenings', row.s.id]"
+        [attr.aria-label]="n.openFilm + ': ' + row.s.title"
+        >{{ n.openFilm }}</a
+      >
+      @if (left(row).length && row.state !== 'past') {
+        <p class="meta left">{{ n.left(leftText(row)) }}</p>
       }
     </article>
   </li>

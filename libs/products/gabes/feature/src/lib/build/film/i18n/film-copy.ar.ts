@@ -1,0 +1,32 @@
+import type { FilmCopy } from './film-copy.en';
+
+export const FILM_AR: FilmCopy = {
+  back: 'سهرات السينما',
+  loading: 'جارٍ التحميل…',
+  notFound: 'لم تعد هذه السهرة موجودة.',
+  failed: 'تعذّرت قراءة الفيلم. أعد المحاولة.',
+  offline: 'لا يوجد اتصال: هذه الصفحة تحتاجه.',
+  ready: 'جاهز للسهرة',
+  left: 'قبل السهرة',
+  steps: {
+    licence: 'رخصة العرض',
+    'on-site': 'على الموقع',
+    poster: 'الملصق',
+    story: 'القصة',
+  },
+  done: 'تم',
+  night: 'الفيلم وساعته',
+  nightHint: 'اسمه وساعته وعدد الأشخاص والرخصة.',
+  places: (count) => `الأماكن: ${count}`,
+  licence: 'الرخصة محفوظة',
+  noLicence: 'لا توجد رخصة بعد',
+  site: 'ما يراه الزوّار',
+  complete: 'على الموقع، مع ملصقه وقصته.',
+  missing: (what) => `ينقص: ${what}.`,
+  bookings: 'من حجز',
+  noBookings: 'لم يحجز أحد بعد.',
+  booked: (taken, all) => `${taken} من ${all} مكانًا محجوز`,
+  tickets: 'التذاكر',
+  ticketsHint: 'تذكرة كل زائر، والتذاكر التي تُطبع، كرسيًا بكرسي.',
+  saved: 'تم الحفظ.',
+};

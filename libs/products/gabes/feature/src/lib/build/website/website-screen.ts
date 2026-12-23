@@ -58,7 +58,6 @@ import {
   type SiteTexts,
   type TicketSettings,
   SITE_ACTIVITY_KINDS,
-  filmTicket,
   SITE_LANGS,
   SITE_URL,
   suggestedWindows,
@@ -93,7 +92,6 @@ import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
 import { TicketDesigner } from './ticket-designer';
-import { TrailerField } from './trailer-field';
 import { type EditLang, WebsiteI18n } from './website-i18n';
 import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
@@ -222,7 +220,7 @@ function dinarsOf(millimes: number | null): string {
   imports: [
     PageLead,
     RouterLink,
-    TrailerField,
+
     PageBuilder,
     AhButton,
     AhFixAt,
@@ -302,10 +300,6 @@ export class WebsiteScreen {
 
   // Movie nights, loaded with the cinema tab.
   protected readonly nights = signal<readonly SiteScreening[] | null>(null);
-  protected readonly nightEdits = signal<
-    Readonly<Record<string, SiteScreening>>
-  >({});
-  protected readonly nightMessage = signal('');
 
   protected readonly today = parkDay(new Date());
   protected readonly dirty = computed(() => this.content() !== this.saved());
@@ -429,6 +423,8 @@ export class WebsiteScreen {
         const wanted = q.get('tab');
         if (wanted && (TABS as readonly string[]).includes(wanted)) {
           this.setTab(wanted as Tab);
+          const film = q.get('film');
+          if (wanted === 'tickets' && film) this.ticketFilm.set(film);
         }
       });
   }
@@ -458,21 +454,10 @@ export class WebsiteScreen {
     ).length;
   }
 
-  protected hasOwnTicket(title: string): boolean {
-    return !!filmTicket(this.content().tickets, title);
-  }
-
   /** The savebar's "What to fix": the first problem, shown. */
   protected showFirstFix(): void {
     const first = this.fixes()[0];
     if (first) void this.locator.go(first.path, first.what);
-  }
-
-  /** A night's "Its ticket": the Tickets tab, on that film. */
-  protected designTicketOf(title: string): void {
-    this.ticketFilm.set(title);
-    this.setTab('tickets');
-    globalThis.scrollTo?.({ top: 0 });
   }
 
   /** A text not yet written in one of the site's languages. */
@@ -571,7 +556,6 @@ export class WebsiteScreen {
     });
   }
 
-  protected readonly emptyText = EMPTY;
   protected readonly blankFaq = { q: EMPTY, a: EMPTY };
   protected readonly blankWhy = { title: EMPTY, body: EMPTY };
 
@@ -833,24 +817,6 @@ export class WebsiteScreen {
     );
   }
 
-  protected night(id: string): SiteScreening | null {
-    return (
-      this.nightEdits()[id] ?? this.nights()?.find((n) => n.id === id) ?? null
-    );
-  }
-
-  protected editNight(id: string, change: Partial<SiteScreening>): void {
-    const base = this.night(id);
-    if (!base) return;
-    this.nightEdits.update((m) => ({ ...m, [id]: { ...base, ...change } }));
-    this.nightMessage.set('');
-  }
-
-  protected nightPoster(id: string): SiteImage | null {
-    const url = this.night(id)?.posterUrl;
-    return url ? { url, alt: EMPTY } : null;
-  }
-
   /** How many coming nights are on the site, of how many. */
   protected readonly nightsOnSite = computed(() => {
     const list = (this.nights() ?? []).filter((n) => !n.cancelled);
@@ -859,90 +825,6 @@ export class WebsiteScreen {
       all: list.length,
     };
   });
-
-  protected async saveNight(id: string): Promise<void> {
-    const n = this.night(id);
-    if (!n) return;
-    await this.run(async () => {
-      await this.storeNight(n);
-      this.nightMessage.set(this.copy.t().nights.savedNight);
-    });
-  }
-
-  /**
-   * "On the site" takes effect at once, as a switch does: the night goes
-   * on (or off) the site without a second button. Its other unsaved
-   * changes wait for "Save this night" (or Publish).
-   */
-  protected async setNightOnSite(id: string, on: boolean): Promise<void> {
-    const saved = this.nights()?.find((x) => x.id === id);
-    if (!saved) return;
-    await this.run(async () => {
-      await this.remote.setScreeningPublic(id, {
-        ...this.publicFields(saved),
-        published: on,
-      });
-      this.nights.update(
-        (all) =>
-          all?.map((x) => (x.id === id ? { ...x, published: on } : x)) ?? null,
-      );
-      const pending = this.nightEdits()[id];
-      if (pending) {
-        this.nightEdits.update((m) => ({
-          ...m,
-          [id]: { ...pending, published: on },
-        }));
-      }
-      const t = this.copy.t().nights;
-      this.nightMessage.set(
-        on ? t.nowOnSite(saved.title) : t.offSite(saved.title),
-      );
-    });
-  }
-
-  private publicFields(n: SiteScreening) {
-    return {
-      published: n.published,
-      posterUrl: n.posterUrl,
-      synopsis: n.synopsis,
-      trailerYoutube: n.trailerYoutube,
-      trailerVideoUrl: n.trailerVideoUrl,
-      payWithinHours: n.payWithinHours,
-    };
-  }
-
-  /** The times to pay a night can give, and "no limit". */
-  protected readonly payOptions = computed(() => {
-    const n = this.copy.t().nights;
-    return [
-      { value: '', label: n.payNone },
-      ...[2, 4, 6, 12, 24, 48].map((h) => ({
-        value: String(h),
-        label: n.payHours(h),
-      })),
-    ];
-  });
-
-  protected setPayWithin(id: string, value: string | null): void {
-    const hours = value ? Number(value) : null;
-    this.editNight(id, { payWithinHours: hours });
-  }
-
-  private async storeNight(n: SiteScreening): Promise<void> {
-    await this.remote.setScreeningPublic(n.id, this.publicFields(n));
-    this.nights.update(
-      (all) => all?.map((x) => (x.id === n.id ? n : x)) ?? null,
-    );
-    this.nightEdits.update((m) => {
-      const rest = { ...m };
-      delete rest[n.id];
-      return rest;
-    });
-  }
-
-  protected nightWhen(n: SiteScreening): string {
-    return this.copy.when(n.startsAt);
-  }
 
   // ------------------------------------------------------- save, publish --
 
@@ -967,10 +849,6 @@ export class WebsiteScreen {
       return;
     }
     await this.run(async () => {
-      // A night's poster or story changed but not saved goes online too.
-      for (const n of Object.values(this.nightEdits())) {
-        if (n) await this.storeNight(n);
-      }
       const c = this.content();
       const version = await this.remote.publish(c);
       this.saved.set(c);

@@ -76,6 +76,11 @@ export const PARK_SCREENS: Routes = [
       import('../screenings/screenings-screen').then((m) => m.ScreeningsScreen),
   },
   {
+    path: 'screenings/:id',
+    loadComponent: () =>
+      import('../build/film/film-screen').then((m) => m.FilmScreen),
+  },
+  {
     path: 'incidents',
     loadComponent: () =>
       import('../incidents/incidents-screen').then((m) => m.IncidentsScreen),

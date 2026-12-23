@@ -396,6 +396,8 @@ export interface WebsiteCopy {
     readonly capacity: (seats: string, people: string) => string;
   };
   readonly nights: {
+    readonly isOn: string;
+    readonly isOff: string;
     readonly defaultTicket: string;
     readonly ownTicket: string;
     readonly designTicket: string;
@@ -1036,11 +1038,13 @@ export const WEBSITE_EN: WebsiteCopy = {
     capacity: (seats, people) => `${seats} seats, ${people} people`,
   },
   nights: {
+    isOn: 'On the website',
+    isOff: 'Not on the website',
     defaultTicket: 'Prints the default ticket',
     ownTicket: 'Prints its own ticket',
     designTicket: 'Design its ticket',
     title: 'Movie nights on the website',
-    lead: 'The nights come from the Movie nights page. The switch puts a night on the website (or takes it off) at once; its poster, story and trailer save with “Save this night” or Publish.',
+    lead: 'Tap a night to change its poster, story and trailer.',
     plan: 'Plan a movie night',
     none: 'No movie night coming. Add one on the Movie nights page.',
     published: 'On the website, booking open',

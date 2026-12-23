@@ -119,7 +119,7 @@ export const CALENDAR_FR: CalendarCopy = {
     openCamp: 'Ouvrir le camp',
     openDay: 'Ouvrir ses réglages',
     signups: 'Voir les inscrits',
-    tickets: 'Voir ses réservations',
+    openFilm: 'Ouvrir le film',
     gate: 'Ouvrir l’entrée des billets',
     licence: 'Licence enregistrée',
     saveNote: 'Enregistrer la note',

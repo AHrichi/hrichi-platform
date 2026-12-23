@@ -89,7 +89,7 @@ export interface CalendarCopy {
     readonly openCamp: string;
     readonly openDay: string;
     readonly signups: string;
-    readonly tickets: string;
+    readonly openFilm: string;
     readonly gate: string;
     readonly licence: string;
     readonly saveNote: string;
@@ -318,7 +318,7 @@ export const CALENDAR_EN: CalendarCopy = {
     openCamp: 'Open the camp',
     openDay: 'Open its settings',
     signups: 'See who signed up',
-    tickets: 'See its bookings',
+    openFilm: 'Open the film',
     gate: 'Open the ticket gate',
     licence: 'Licence saved',
     saveNote: 'Save the note',
