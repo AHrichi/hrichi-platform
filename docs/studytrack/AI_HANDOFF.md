@@ -11,11 +11,13 @@ Last updated 2026-12-23 (eleventh session).
 - the premium PDF reader, from [PR #64](https://github.com/AHrichi/hrichi-platform/pull/64) (merge commit `d65f604`, 2026-12-09): continuous pages, thumbnails, highlights, notes, bookmarks, search, read aloud (ADR-0036's second amendment);
 - the immersive reader, from [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65) (merge commit `241c40c`, 2026-12-09): full screen like ReadEra, a tap for the bars, sheets, a page slider (ADR-0036's third amendment);
 - system design as a fundamental, from [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66) (merged 2026-12-09), described below;
-- study methods, from [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103) (squash commit `9e6535f`, merged 2026-12-18; CI passed on it), described below.
+- study methods, from [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103) (squash commit `9e6535f`, merged 2026-12-18; CI passed on it), described below;
+- Explain, an AI beside what you read ([ADR-0053](../adr/0053-study-track-explain.md)), from [PR #136](https://github.com/AHrichi/hrichi-platform/pull/136) (squash commit `b3a3a585`, 2026-12-23). It brought [PR #108](https://github.com/AHrichi/hrichi-platform/pull/108)'s changes with it, so #108 was closed without a merge: review intervals stay within a year and in order at the cap, tests for `dates.ts` and the review schedule (§2, ninth session), and the away check in Pomodoro and Deep (§2, tenth session);
+- two fixes to the reader's panels and to Explain's search for Ollama, from [PR #141](https://github.com/AHrichi/hrichi-platform/pull/141) (squash commit `7d10ec75`, 2026-12-23; §2, eleventh session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `claude/project-thread-ryaagm`, in [PR #108](https://github.com/AHrichi/hrichi-platform/pull/108), not merged:** restarted from `main` at `718166f` after PR #103 merged. A fix that keeps review intervals within a year and in order at the cap, tests for `dates.ts` and the review schedule (§2, ninth session), and a fix to the away check in Pomodoro and Deep (§2, tenth session).
+No Study Track work is waiting on a branch.
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -37,7 +39,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `claude/project-thread-ryaagm`, from `main` at `718166f`. The old `claude/study-track-features-d9dbc1` holds PR #103's merged commits; leave it. Study Track's domain and this hand-off change on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -82,26 +84,26 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 2. Status
 
-| Slice                                            | State                            |
-| ------------------------------------------------ | -------------------------------- |
-| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**    |
-| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**    |
-| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**    |
-| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**    |
-| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**    |
-| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**    |
-| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**    |
-| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**              |
-| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**              |
-| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**    |
-| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**    |
-| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**    |
-| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**    |
-| System design: skill #35, course, study order    | **Merged (PR #66)**              |
-| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**             |
-| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**             |
-| Review cap fix, `dates.ts` and review tests      | **Built, tested, pushed for PR** |
-| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136)**               |
+| Slice                                            | State                          |
+| ------------------------------------------------ | ------------------------------ |
+| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**  |
+| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**  |
+| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**  |
+| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**  |
+| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**  |
+| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**  |
+| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**  |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**            |
+| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**            |
+| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**  |
+| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**  |
+| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**  |
+| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**  |
+| System design: skill #35, course, study order    | **Merged (PR #66)**            |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**           |
+| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**           |
+| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**          |
+| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 
 **Verified (2026-12-08):**
 
@@ -275,7 +277,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 **Verified in the eleventh session (2026-12-23), Explain (ADR-0053):**
 
-- The branch is `feat/studytrack-explain`, on top of the PR #108 branch, with `main` merged in (at `88e5662f`). It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
+- It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
 - With the real Ollama (`qwen2.5:7b`) from the built app under its CSP: the section over two pages, first words in 1 to 7 s once the model is loaded, whole answers in 5 to 60 s, at 1280 px and 390 px. The only requests outside the app went to `127.0.0.1:11434`.
 - E2e 17 of 17 (adds 4, with stand-ins for Ollama and the Worker): selected text to a saved note; no Ollama, then Online, checking exactly what is sent; a site Ollama refuses; a pasted passage in the Study view. Axe on each, on a phone and a laptop.
 - `nx affected -t lint test` against `main`: 73 projects pass.
@@ -287,12 +289,17 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 **After Explain went live (PR #136, squash `b3a3a585`, 2026-12-23), checked on the live site in a clean browser:**
 
-- It holds PR #108's commits too, so #108 can be closed.
 - Online answers there in about a second, at 1280 and 390 px, from the deployed Worker (`gpt-oss-120b`).
-- **On the branch `fix/studytrack-explain-panel`, not merged:**
+- Two problems found there, fixed in PR #141:
   - wider than 700 px, the page's invisible text lay over every drawer of the reader and took its taps (both were at `z-index: 1`). The stage is now its own layer. An e2e at 820 px covers it, and fails without the fix;
   - Chrome asks before a site may reach programs on the device, and `LocalAi` gave up after 5 s with "Ollama isn't running". It now waits a minute (`asking`) and says when the browser refused (`denied`).
 - E2e 18 of 18; `nx affected -t lint test build`, 7 projects; no point of the panel is under the page at six widths, 390 to 1280 px.
+
+**After PR #141 went live (2026-12-23, CI run 51384976930), checked on the live site in a clean browser with a short test PDF:**
+
+- No point of the Explain panel is under the page at 1280, 1024, 820, 768, 701 and 390 px, before and after an answer, and "This page" and "This section" both respond. Search, Contents and Reading settings are clear too, at 1280, 820 and 390 px.
+- Online answers in 1.2 to 1.4 s at all six widths.
+- Without Chrome's permission, the panel says it can't reach Ollama and to choose Allow. With the permission granted, it shows the `OLLAMA_ORIGINS` command, because Ollama still refuses the site.
 
 **Not verified yet:**
 
@@ -400,8 +407,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 ## 6. Next step
 
-1. **The owner reviews and merges the PR for `claude/project-thread-ryaagm`** (the review cap fix and the new `dates.ts` and review tests). Merging deploys Study Track. Update every device before writing cards, if that wasn't done after PR #103.
-2. **On a real phone, after deploying:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
+1. **Explain with Ollama on the live site:** the owner sets `OLLAMA_ORIGINS` (the panel shows the command), restarts Ollama and presses Allow in Chrome. Then try it with a real book. Also update every device before writing review cards, if that wasn't done after PR #103.
+2. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
 3. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
    - reminders when reviews are due (Web Push through the Worker, free);
    - cards from highlights: they quote the book, so ADR-0036 needs the owner's call first;
