@@ -29,7 +29,7 @@ All of it is in the person's own part of the menu, after Team, and only for thos
 
 ### Passwords
 
-- Everyone changes their own from the menu (`/account/password`), typing the current one first (checked with a throwaway client, so the session stays). The rules show as they type: 8 characters, not their name, not a common or keyboard-row word. The server keeps its own minimum.
+- Everyone changes their own from the menu (`/account/password`), typing the current one first (checked with a throwaway client, so the session stays). The rules show as they type: 10 characters, not their name, not a common or keyboard-row word. The server keeps its own minimum.
 - Team shows who is still on a one-time password and since when; past 7 days it says to hand a new one over in person.
 - A reset asks first, then signs the person out everywhere. The one-time password has a Copy button.
 - Both go in the log (`note_password`: table `staff_password`, `chosen` or `reset`), and so do sign-outs (`staff_session`). The password itself is never written anywhere.

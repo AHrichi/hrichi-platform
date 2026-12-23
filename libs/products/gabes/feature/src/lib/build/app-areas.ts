@@ -1,3 +1,4 @@
+import type { IsActiveMatchOptions } from '@angular/router';
 import type { AppPermission } from '@ah/products/gabes/domain';
 import type { BuildIconName } from './shared/build-icon';
 
@@ -192,6 +193,25 @@ export function pageOf(key: NavKey): NavItem {
 
 export function pagesIn(area: AreaKey): readonly NavItem[] {
   return PAGES.filter((p) => p.area === area && p.key !== 'home');
+}
+
+const AND_UNDER: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
+const ONLY_IT: IsActiveMatchOptions = { ...AND_UNDER, paths: 'exact' };
+
+/**
+ * What lights a page's link: it, or a page of one of its things
+ * (`/camps/:id`). Not when another link of the menus is for a page under it:
+ * on `/team/log`, the Action log is lit and the Team isn't.
+ */
+export function litBy(page: NavItem): IsActiveMatchOptions {
+  return PAGES.some((p) => p.path.startsWith(`${page.path}/`))
+    ? ONLY_IT
+    : AND_UNDER;
 }
 
 /** An area's pages, each group's together, in the order of the map. */

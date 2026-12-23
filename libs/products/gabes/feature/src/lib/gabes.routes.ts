@@ -1,8 +1,15 @@
 import { inject } from '@angular/core';
 import type { CanMatchFn, Routes } from '@angular/router';
+import { OWN_PAGES } from './account/own-pages';
 import { SignInScreen } from './account/sign-in-screen';
 import { GABES_FOCUS } from './park/focus';
-import { choosingPassword, mayWork, signedIn, signedOut } from './park/guards';
+import {
+  choosingPassword,
+  hasWork,
+  mayWork,
+  signedIn,
+  signedOut,
+} from './park/guards';
 import { GabesShell } from './shell/gabes-shell';
 
 /** The park's screens, only while the app is for running the park. */
@@ -40,18 +47,13 @@ export const GABES_ROUTES: Routes = [
         canActivate: [signedIn],
         children: [
           {
-            // Anyone signed in changes their own password (ADR-0055).
-            path: 'account/password',
-            data: { change: true },
-            loadComponent: () =>
-              import('./account/password-screen').then((m) => m.PasswordScreen),
+            // Someone with work here: every page beside the menu.
+            path: '',
+            canMatch: [hasWork],
+            loadChildren: () =>
+              import('./build/build.routes').then((m) => m.BUILD_ROUTES),
           },
-          {
-            // The app tour (wizard): everyone.
-            path: 'tour',
-            loadComponent: () =>
-              import('./wizard/tour-screen').then((m) => m.TourScreen),
-          },
+          ...OWN_PAGES,
           {
             // Signed in, but given nothing to do yet.
             path: 'no-access',

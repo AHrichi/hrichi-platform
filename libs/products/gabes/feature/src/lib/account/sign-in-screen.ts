@@ -16,7 +16,7 @@ import { ParkSession, type SignInProblem } from '../park/park-session';
   imports: [AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sign-in-screen.html',
-  styleUrl: '../inputs/inputs.scss',
+  styleUrls: ['../inputs/inputs.scss', './sign-in-screen.scss'],
 })
 export class SignInScreen {
   protected readonly i18n = inject(GabesI18n);

@@ -272,12 +272,22 @@ a.card {
   box-shadow: var(--shadow-raised);
 }
 
+// Save, and what became of it beside it; what is wrong, above them.
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
 .save-bar .problem {
-  margin-block-end: var(--space-3);
+  flex-basis: 100%;
+  margin-block: 0;
 }
 
 .save-bar .message {
-  margin-block-end: 0;
+  min-block-size: 0;
+  margin: 0;
 }
 
 // The phone's menu bar covers the bottom of the page.

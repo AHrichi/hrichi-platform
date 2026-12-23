@@ -1,8 +1,14 @@
 :host {
-  display: block;
+  // The header's height, for whatever sticks under it (the side menu, a
+  // calculator's drawing): said once, here.
+  --shell-header: 4.5rem;
+
+  display: flex;
+  flex-direction: column;
   min-block-size: 100dvh;
   background: var(--color-bg-canvas);
   color: var(--color-text-default);
+  accent-color: var(--color-accent-solid);
 }
 
 .skip {
@@ -227,19 +233,26 @@
 }
 
 .main {
+  flex: 1 0 auto;
+  inline-size: 100%;
   max-inline-size: 72rem;
   margin-inline: auto;
   padding-block: var(--space-5);
   padding-inline: var(--space-4);
 }
 
+// The app's frame brings its own margins and side menu, and fills the
+// window. A page on its own (sign-in, a first password) keeps the margins.
 .main.wide {
+  display: flex;
+  flex-direction: column;
   max-inline-size: none;
   padding: 0;
 }
 
 .header.focused {
   flex-wrap: nowrap;
+  min-block-size: var(--shell-header);
   gap: var(--space-2) var(--space-3);
   padding-block: var(--space-2);
 }
@@ -311,6 +324,11 @@
 
 // A printed page (an element's file) is the page alone.
 @media print {
+  :host,
+  .main.wide {
+    display: block;
+  }
+
   .skip,
   .header,
   .invite,

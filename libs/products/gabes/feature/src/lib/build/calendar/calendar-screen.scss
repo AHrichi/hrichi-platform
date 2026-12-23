@@ -192,7 +192,8 @@
 }
 
 .beside {
-  scroll-margin-block: var(--space-4) calc(4rem + var(--space-4));
+  scroll-margin-block: calc(var(--shell-header, 4.5rem) + var(--space-4))
+    calc(var(--build-bar, 4rem) + var(--space-4));
 }
 
 // Up and down stays the page's; sideways turns the month.
