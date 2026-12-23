@@ -247,7 +247,13 @@ async function checkFirst(page: Page, info: TestInfo) {
   const height = (await menu.isVisible())
     ? ((await menu.boundingBox())?.height ?? 0)
     : 0;
-  const first = await page.evaluate(atFirst, height);
+  // The title comes first and what the page reads a moment later: measured
+  // once there is something to do, or after ten seconds if there never is.
+  let first = await page.evaluate(atFirst, height);
+  for (let i = 0; first.controls === 0 && i < 100; i++) {
+    await page.waitForTimeout(100);
+    first = await page.evaluate(atFirst, height);
+  }
   const on = `on ${page.url()}`;
   expect
     .soft(first.words, `words in the first screen ${on}`)
