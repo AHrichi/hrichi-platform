@@ -52,6 +52,29 @@ describe('Hint', () => {
     expect(shown(root)).toEqual([]);
   });
 
+  it('follows its word as things scroll, and goes with it', async () => {
+    const { root, hints, settle } = await render();
+    const at = (top: number) =>
+      vi
+        .spyOn(hints[0], 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(40, top, 24, 24));
+    at(300);
+    hints[0].click();
+    await settle();
+    const bubble = root.querySelector<HTMLElement>('.bubble');
+    const before = bubble?.style.insetBlockStart;
+    at(200);
+    // The end of a scroll, in whatever scrolls: the page or a dialog.
+    root.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(shown(root)).toHaveLength(1);
+    expect(bubble?.style.insetBlockStart).not.toBe(before);
+    at(-80);
+    document.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(shown(root)).toEqual([]);
+  });
+
   it('opens under the mouse, and stays once clicked', async () => {
     const { root, hints, settle } = await render();
     hints[0].dispatchEvent(mouse('pointerenter'));

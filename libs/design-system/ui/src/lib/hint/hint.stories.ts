@@ -17,7 +17,7 @@ const meta: Meta<Hint> = {
   },
   render: (args) => ({
     props: args,
-    template: `<p style="padding-block-start: 8rem">Screening licence
+    template: `<p style="padding-block-start: 11rem">Screening licence
       <ah-hint [label]="label" [heading]="heading" [text]="text" /></p>`,
   }),
 };

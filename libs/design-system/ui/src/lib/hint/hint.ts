@@ -2,6 +2,8 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  DOCUMENT,
   ElementRef,
   inject,
   InjectionToken,
@@ -28,7 +30,8 @@ const opened = new Set<Hint>();
 /**
  * An "i" next to a word that may need explaining. A tap opens a short
  * explanation and another closes it, so it works on a phone; with a mouse
- * it opens on hover too. Escape, a tap elsewhere or a scroll closes it.
+ * it opens on hover too. Escape or a tap elsewhere closes it; it follows its
+ * word as the page scrolls, and goes with it.
  *
  * For help only: what someone must know to go on belongs on the page. The
  * text is read out when it opens. `label` is the word it explains.
@@ -39,8 +42,7 @@ const opened = new Set<Hint>();
   host: {
     '(keydown.escape)': 'onEscape($event)',
     '(document:pointerdown)': 'onOutside($event)',
-    '(window:scroll)': 'close()',
-    '(window:resize)': 'close()',
+    '(window:resize)': 'follow()',
   },
   template: `
     <button
@@ -81,12 +83,14 @@ export class Hint {
   protected readonly open = signal(false);
   /** Opened by a tap: it stays until closed, not until the mouse leaves. */
   private pinned = false;
+  private readonly doc = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly anchor =
     viewChild.required<ElementRef<HTMLButtonElement>>('anchor');
   private readonly bubble = viewChild<ElementRef<HTMLElement>>('bubble');
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.close());
     afterRenderEffect(() => {
       const bubble = this.bubble()?.nativeElement;
       this.text();
@@ -101,7 +105,23 @@ export class Hint {
     this.open.set(false);
     this.pinned = false;
     opened.delete(this);
+    this.doc.removeEventListener('scroll', this.follow, true);
   }
+
+  /** Stays beside its word, and closes once that is off the screen. The end
+   * of a scroll often comes just after the tap that opened it. */
+  protected readonly follow = (): void => {
+    const bubble = this.bubble()?.nativeElement;
+    if (!bubble) return;
+    const anchor = this.anchor().nativeElement;
+    const { top, bottom } = anchor.getBoundingClientRect();
+    const height = this.doc.defaultView?.innerHeight ?? 0;
+    if (bottom < 0 || top > height) {
+      this.close();
+    } else {
+      placeBubble(anchor, bubble);
+    }
+  };
 
   protected toggle(): void {
     if (this.open() && this.pinned) {
@@ -135,6 +155,8 @@ export class Hint {
   private show(): void {
     for (const other of [...opened]) if (other !== this) other.close();
     opened.add(this);
+    // Captured: a dialog's own scroll doesn't bubble.
+    this.doc.addEventListener('scroll', this.follow, true);
     this.open.set(true);
   }
 }
