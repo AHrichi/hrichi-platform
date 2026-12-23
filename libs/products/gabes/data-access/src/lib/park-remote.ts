@@ -2,6 +2,8 @@ import type {
   Activity,
   ActivitySetting,
   AuditEntry,
+  AuditFilter,
+  StaffSignIn,
   EquipmentCheck,
   EquipmentItem,
   Incident,
@@ -216,8 +218,19 @@ export interface ParkRemote {
   auditLog(
     beforeId: number | null,
     limit: number,
-    table?: string | null,
+    filter?: string | AuditFilter | null,
   ): Promise<AuditEntry[]>;
+  /** Each person's signed-in devices and when last seen; needs `staff.manage`. */
+  signIns(): Promise<readonly StaffSignIn[]>;
+  /** The open app says its person is there; never throws. */
+  iAmHere(device: string): Promise<void>;
+  /**
+   * Ends one device's sign-in, or every one (for oneself: all but this
+   * device). Says how many ended.
+   */
+  signOut(staffId: string, sessionId?: string | null): Promise<number>;
+  /** A password chosen or reset goes in the action log (never the password). */
+  notePassword(staffId: string, how: 'chosen' | 'reset'): Promise<void>;
   me(): Promise<Me | null>;
   /** Everyone on the team, active or not, for the admin. */
   staffList(): Promise<readonly StaffMember[]>;
