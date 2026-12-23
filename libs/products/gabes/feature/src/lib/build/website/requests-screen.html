@@ -3,15 +3,16 @@
 <div class="head no-print">
   <div>
     <h1>{{ r.title }}</h1>
-    <p class="lead">{{ r.lead }}</p>
+    <ga-lead page="requests" />
   </div>
   <button
-    ahButton="secondary"
     type="button"
-    (click)="refresh()"
+    class="icon-button"
+    [attr.aria-label]="r.refresh"
     [disabled]="busy()"
+    (click)="refresh()"
   >
-    {{ r.refresh }}
+    <ga-icon name="sync" />
   </button>
 </div>
 
@@ -20,6 +21,33 @@
 @if (problem()) {
   <p class="problem" role="alert">{{ problem() }}</p>
 }
+<div class="says no-print" role="status">
+  @if (answered(); as a) {
+    <div class="answered">
+      <p>
+        {{
+          a.status === 'confirmed'
+            ? r.confirmedNow(a.name)
+            : r.declinedNow(a.name)
+        }}
+      </p>
+      @if (reply(a); as link) {
+        <a ahButton size="sm" [href]="link" target="_blank" rel="noopener">{{
+          r.whatsapp
+        }}</a>
+      }
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        [disabled]="busy()"
+        (click)="undoAnswer(a)"
+      >
+        {{ r.undo }}
+      </button>
+    </div>
+  }
+</div>
 
 <ah-tabs
   class="no-print"
@@ -52,7 +80,7 @@
     />
     <ul class="list">
       @for (q of shown(); track q.id) {
-        <li class="card" [attr.data-status]="q.status">
+        <li class="card" [gaRef]="q.ref" [attr.data-status]="q.status">
           <div class="top">
             <div>
               <p class="who">
@@ -83,37 +111,87 @@
               {{ q.note }}
             </blockquote>
           }
-          <p class="muted-line">
-            {{ r.received(copy.when(q.createdAt)) }} · {{ r.lang }}:
-            {{ t.langs[q.lang] }}
-          </p>
-          <div class="contact">
+          <div class="actions answer">
+            @if (q.status === 'new') {
+              <button
+                ahButton
+                type="button"
+                [disabled]="busy()"
+                (click)="answer(q, 'confirmed')"
+              >
+                {{ r.confirm }}
+              </button>
+              <button
+                ahButton="secondary"
+                type="button"
+                [disabled]="busy()"
+                (click)="answer(q, 'declined')"
+              >
+                {{ r.decline }}
+              </button>
+            }
             @if (reply(q); as link) {
               <a
-                ahButton
-                class="wa"
+                [ahButton]="q.status === 'confirmed' ? 'primary' : 'secondary'"
                 [href]="link"
                 target="_blank"
                 rel="noopener"
                 >{{ r.whatsapp }}</a
               >
             }
+          </div>
+          <!-- What isn't needed to answer: one tap away. -->
+          <details class="more">
+            <summary>{{ r.more }}</summary>
+            <p class="muted-line">
+              {{ r.received(copy.when(q.createdAt)) }} · {{ r.lang }}:
+              {{ t.langs[q.lang] }}
+            </p>
             @if (q.phone) {
-              <a ahButton="ghost" [href]="'tel:' + q.phone" dir="ltr"
-                >{{ r.call }} {{ q.phone }}</a
+              <a ahButton="secondary" size="sm" [href]="'tel:' + q.phone"
+                >{{ r.call }} <bdi dir="ltr">{{ q.phone }}</bdi></a
               >
             }
-          </div>
-          <div class="field">
-            <label [for]="'note-' + q.id">{{ r.staffNote }}</label>
-            <textarea
-              [id]="'note-' + q.id"
-              rows="2"
-              maxlength="500"
-              [value]="noteOf(q)"
-              (input)="setNote(q.id, value($event))"
-            ></textarea>
-          </div>
+            <div class="field">
+              <span class="with-hint">
+                <label [for]="'note-' + q.id">{{ r.staffNote }}</label>
+                <ah-hint [label]="r.staffNote" [text]="r.staffNoteHint" />
+              </span>
+              <textarea
+                [id]="'note-' + q.id"
+                rows="2"
+                maxlength="500"
+                [value]="noteOf(q)"
+                (input)="setNote(q.id, value($event))"
+              ></textarea>
+            </div>
+            @if (noteOf(q) !== q.staffNote) {
+              <button
+                ahButton
+                size="sm"
+                type="button"
+                [disabled]="busy()"
+                (click)="saveNote(q)"
+              >
+                {{ r.saveNote }}
+              </button>
+            }
+            <div class="actions">
+              @for (s of moves; track s) {
+                @if (q.status !== s && !(q.status === 'new' && s !== 'done')) {
+                  <button
+                    ahButton="secondary"
+                    size="sm"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="setStatus(q, s)"
+                  >
+                    {{ r.mark(r.statuses[s]) }}
+                  </button>
+                }
+              }
+            </div>
+          </details>
           @if (mayCamp && wantsCamp(q)) {
             @if (q.campId) {
               <div class="actions">
@@ -126,42 +204,15 @@
                 <button
                   ahButton="secondary"
                   type="button"
-                  [attr.aria-describedby]="'camp-hint-' + q.id"
                   [disabled]="busy()"
                   (click)="makeCamp(q)"
                 >
                   {{ camping().make }}
                 </button>
-                <span class="muted-line" [id]="'camp-hint-' + q.id">{{
-                  camping().makeHint
-                }}</span>
+                <ah-hint [label]="camping().make" [text]="camping().makeHint" />
               </div>
             }
           }
-          <div class="actions">
-            @for (s of moves; track s) {
-              @if (q.status !== s) {
-                <button
-                  ahButton="secondary"
-                  type="button"
-                  [disabled]="busy()"
-                  (click)="setStatus(q, s)"
-                >
-                  {{ r.statuses[s] }}
-                </button>
-              }
-            }
-            @if (noteOf(q) !== q.staffNote) {
-              <button
-                ahButton
-                type="button"
-                [disabled]="busy()"
-                (click)="saveNote(q)"
-              >
-                {{ r.saveNote }}
-              </button>
-            }
-          </div>
         </li>
       } @empty {
         <li class="muted">{{ r.none }}</li>
@@ -175,109 +226,19 @@
       (changed)="reload()"
     />
   } @else if (view() === 'bookings') {
-    @for (g of byNight(); track g.id) {
-      <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
-        <div class="night-head">
-          <h2>{{ nightTitle(g.night, g.id) }}</h2>
-          @if (printable(g.night)) {
-            <button
-              ahButton="secondary"
-              type="button"
-              (click)="printing.set(g.id)"
-            >
-              {{ t.chairs.open }}
-            </button>
-          }
-        </div>
-        <ul class="list">
-          @for (b of g.list; track b.id) {
-            @let st = statusOf(b);
-            <li class="card ticket" [attr.data-status]="st">
-              <div class="top">
-                <div>
-                  <p class="who">
-                    {{ b.name }} <span class="ref" dir="ltr">{{ b.code }}</span>
-                  </p>
-                  <p class="what">
-                    {{ r.seats }}:
-                    <span dir="ltr">{{ seatsOf(b.seats, g.night) }}</span> ·
-                    {{ r.people(b.people + '') }}
-                  </p>
-                </div>
-                <span class="status" [attr.data-status]="st">{{
-                  r.bookingStatuses[st]
-                }}</span>
-              </div>
-              @if (b.paidAt) {
-                <p class="pay" data-pay="paid">✓ {{ r.paid }}</p>
-              } @else if (toPay(b)) {
-                <p class="pay" data-pay="due">{{ r.payBy(payByText(b)) }}</p>
-              }
-              <div class="contact">
-                @if (b.phone) {
-                  <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
-                    >{{ r.call }} {{ b.phone }}</a
-                  >
-                } @else {
-                  <span class="muted">{{ t.chairs.printed }}</span>
-                }
-              </div>
-              <div class="actions">
-                @if (st === 'booked' && (b.payBy || b.paidAt)) {
-                  <button
-                    [ahButton]="b.paidAt ? 'ghost' : 'primary'"
-                    type="button"
-                    [attr.aria-pressed]="!!b.paidAt"
-                    [disabled]="busy()"
-                    (click)="setPaid(b, !b.paidAt)"
-                  >
-                    {{ b.paidAt ? r.unmarkPaid : r.markPaid }}
-                  </button>
-                  @if (toPay(b) && remind(b); as link) {
-                    <a
-                      ahButton="ghost"
-                      [href]="link"
-                      target="_blank"
-                      rel="noopener"
-                      >{{ r.remindPay }}</a
-                    >
-                  }
-                }
-                @if (st === 'booked') {
-                  <button
-                    ahButton="secondary"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'used')"
-                  >
-                    {{ r.markUsed }}
-                  </button>
-                  <button
-                    ahButton="secondary"
-                    class="danger"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'cancelled')"
-                  >
-                    {{ r.cancel }}
-                  </button>
-                } @else if (st === 'used') {
-                  <button
-                    ahButton="ghost"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="setBooking(b, 'booked')"
-                  >
-                    {{ r.restore }}
-                  </button>
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
+    @let films = byNight();
+    @for (g of films.coming; track g.id) {
+      <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
     } @empty {
       <p class="muted">{{ r.none }}</p>
+    }
+    @if (films.past.length) {
+      <details class="more past">
+        <summary>{{ r.pastFilms(films.past.length + '') }}</summary>
+        @for (g of films.past; track g.id) {
+          <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
+        }
+      </details>
     }
   } @else {
     <!-- The open day's sign-ups (ADR-0043). -->
@@ -296,7 +257,11 @@
         </div>
         <ul class="list">
           @for (s of g.list; track s.id) {
-            <li class="card ticket" [attr.data-status]="cardStatus(s)">
+            <li
+              class="card ticket"
+              [gaRef]="s.ref"
+              [attr.data-status]="cardStatus(s)"
+            >
               <div class="top">
                 <div>
                   <p class="who">
@@ -362,3 +327,29 @@
     }
   }
 </div>
+
+<ng-template #film let-g>
+  <section class="night" [attr.aria-label]="g.title">
+    <div class="night-head">
+      <h2>
+        @if (mayFilm && g.startsAt) {
+          <a class="ah-text-link" [routerLink]="['/screenings', g.id]">{{
+            g.title
+          }}</a>
+        } @else {
+          {{ g.title }}
+        }
+      </h2>
+      @if (printable(g.night)) {
+        <button ahButton="secondary" type="button" (click)="printing.set(g.id)">
+          {{ t.chairs.open }}
+        </button>
+      }
+    </div>
+    <ga-night-bookings
+      [night]="g.night"
+      [bookings]="g.list"
+      (changed)="bookingChanged($event)"
+    />
+  </section>
+</ng-template>

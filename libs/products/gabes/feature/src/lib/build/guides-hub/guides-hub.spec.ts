@@ -85,11 +85,11 @@ afterEach(async () => {
 describe('the guides hub (ADR-0040)', () => {
   it('finds a guide by a word in any language and opens it step by step', async () => {
     const { harness, root } = await open('/guides');
-    expect(root.querySelector('h1')?.textContent).toBe('Guides');
+    expect(root.querySelector('h1')?.textContent).toBe('Guides and tools');
     expect(root.querySelector('label[for="guide-search"]')?.textContent).toBe(
       'Find a guide',
     );
-    expect(root.querySelectorAll('.tile').length).toBe(5);
+    expect(root.querySelectorAll('.tile').length).toBe(8);
 
     await type(harness, root, 'echelle');
     const first = root.querySelector<HTMLAnchorElement>('.results a');

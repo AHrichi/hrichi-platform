@@ -148,7 +148,7 @@ export const CALENDAR_AR: CalendarCopy = {
     openCamp: 'فتح المخيّم',
     openDay: 'فتح إعداداته',
     signups: 'رؤية المسجّلين',
-    tickets: 'رؤية حجوزاتها',
+    openFilm: 'فتح الفيلم',
     gate: 'فتح مدخل التذاكر',
     licence: 'الرخصة محفوظة',
     saveNote: 'حفظ الملاحظة',
@@ -284,8 +284,18 @@ export const CALENDAR_AR: CalendarCopy = {
   dismiss: 'إغلاق هذه الرسالة',
 
   soon: {
+    needs: 'في انتظارك',
+    calm: 'لا أحد ينتظرك.',
+    today: 'اليوم',
     title: 'قريبًا',
     none: 'لا شيء مبرمج في الأسبوعين القادمين.',
     open: 'فتح الرزنامة',
+    all: (count) => `رؤية الكل (${count})`,
+    answer: 'الرد',
+    licence: 'إضافة الرخصة',
+    openIt: 'فتح',
+    confirmed: (who) => `${who}: تم التأكيد. أعلمه على واتساب.`,
+    undo: 'تراجع',
+    undone: (who) => `${who} ينتظر الرد من جديد.`,
   },
 };

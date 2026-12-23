@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let w = t.weather;
 <h1>{{ w.title }}</h1>
-<p class="lead">{{ w.lead }}</p>
+<ga-lead page="weather" />
 
 <ah-segmented-control
   [options]="tasks()"
@@ -132,23 +132,22 @@
   <p class="muted">{{ w.gustNote }}</p>
   @for (day of days(); track day.day) {
     <section class="panel">
-      <div class="head">
-        <h2>{{ i18n.day(day.day) }}</h2>
-        <ah-badge [variant]="tone[day.worst]" [dot]="true">
+      <ah-fold-section [heading]="i18n.day(day.day)" [open]="$first">
+        <ah-badge fold-meta [variant]="tone[day.worst]" [dot]="true">
           {{ w.states[day.worst] }}
         </ah-badge>
-      </div>
-      <ul class="steps">
-        @for (s of day.steps; track s.at) {
-          <li [attr.data-state]="s.verdict.state">
-            <span class="num" dir="ltr">{{ s.clock }}</span>
-            <span>{{ w.states[s.verdict.state] }}</span>
-            @if (s.verdict.reasons.length > 0) {
-              <span class="muted">({{ reasons(s.verdict.reasons) }})</span>
-            }
-          </li>
-        }
-      </ul>
+        <ul class="steps">
+          @for (s of day.steps; track s.at) {
+            <li [attr.data-state]="s.verdict.state">
+              <span class="num" dir="ltr">{{ s.clock }}</span>
+              <span>{{ w.states[s.verdict.state] }}</span>
+              @if (s.verdict.reasons.length > 0) {
+                <span class="muted">({{ reasons(s.verdict.reasons) }})</span>
+              }
+            </li>
+          }
+        </ul>
+      </ah-fold-section>
     </section>
   }
 }

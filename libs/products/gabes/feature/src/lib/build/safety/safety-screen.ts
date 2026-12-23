@@ -24,6 +24,7 @@ import { map } from 'rxjs';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
+import { PageLead } from '../help/page-lead';
 
 type SafetyTab = 'guides' | 'emergency' | 'permits' | 'talks';
 const TABS: readonly SafetyTab[] = ['guides', 'emergency', 'permits', 'talks'];
@@ -105,7 +106,7 @@ function localNow(plusHours = 0): string {
  */
 @Component({
   selector: 'ga-safety-screen',
-  imports: [AhFoldSection, AhBadge, AhButton, RouterLink],
+  imports: [PageLead, AhFoldSection, AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './safety-screen.html',
   styleUrls: ['../build.scss', './safety-screen.scss'],

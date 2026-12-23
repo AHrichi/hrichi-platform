@@ -1,7 +1,7 @@
 @let t = i18n.t();
 <ga-calendar-back />
 <h1>{{ t.title }}</h1>
-<p class="lead">{{ t.lead }}</p>
+<ga-lead page="camps" />
 
 <ah-tabs
   data-tour="camps-tabs"
@@ -168,3 +168,5 @@
     }
   }
 </div>
+
+<ga-unsaved [dirty]="dirty()" [save]="saveFirst" />

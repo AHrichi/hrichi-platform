@@ -2,6 +2,15 @@ import type { BuildCopy } from './build-copy.en';
 
 export const BUILD_AR: BuildCopy = {
   common: {
+    unsaved: {
+      title: 'الحفظ قبل المغادرة؟',
+      body: 'ما غيّرته في هذه الصفحة لم يُحفظ بعد.',
+      save: 'حفظ ومغادرة',
+      leave: 'المغادرة دون حفظ',
+      stay: 'البقاء في هذه الصفحة',
+    },
+    showMore: (count: string) => `إظهار المزيد (${count})`,
+    findWord: 'ابحث بكلمة',
     save: 'حفظ',
     cancel: 'إلغاء',
     edit: 'تعديل',
@@ -65,25 +74,42 @@ export const BUILD_AR: BuildCopy = {
     camps: 'التخييم',
     notifications: 'الإشعارات',
     menu: 'القائمة',
+    open: (area: string) => `إظهار صفحات ${area}`,
+    waiting: (count: string) => `${count} في انتظاركم`,
+    settings: 'اللغة والمظهر',
+    tour: 'جولة في التطبيق',
     areasLabel: 'الأقسام',
   },
   areas: {
     today: {
       title: 'اليوم',
-      lead: 'ما يجب فعله الآن، وما ينتظر الإرسال.',
+      short: 'اليوم',
+      lead: 'ما ينتظركم الآن، وما يأتي بعده.',
+    },
+    visitors: {
+      title: 'الزوّار',
+      short: 'الزوّار',
+      lead: 'الحجوزات وسهرات السينما والتخييم والموقع الإلكتروني.',
     },
     site: {
       title: 'الموقع',
-      lead: 'ما يُبنى: المخطط والحديقة 3D والعناصر والنخيل والاختبارات وأدوات التصميم.',
+      short: 'الموقع',
+      lead: 'أشغال البناء: المخطط، وما بُني، وما يُصمَّم.',
     },
     guides: {
-      title: 'الأدلة',
-      lead: 'كيف يُنجز كل عمل خطوة بخطوة: مسار «ابدأ من هنا» والفيديوهات وأدلة السلامة والعقد والمعدّات وكل مادة.',
+      title: 'الأدلة والأدوات',
+      short: 'الأدلة',
+      lead: 'كيف يُنجَز كل عمل، وما يساعد على الحساب والقياس.',
     },
-    tools: {
-      title: 'الأدوات',
-      lead: 'مساعدة في الحساب والقياس والمخزون وقراءة الطقس.',
-    },
+  },
+  groups: {
+    'every-day': 'كل يوم',
+    online: 'ما يراه الزوّار',
+    see: 'رؤية الموقع',
+    build: 'البناء والمراقبة',
+    design: 'التصميم',
+    learn: 'التعلّم',
+    tools: 'الحساب والقياس',
   },
   noAccess: {
     title: 'لا شيء لك هنا بعد',
@@ -101,7 +127,7 @@ export const BUILD_AR: BuildCopy = {
     pending: (count: string) => `في انتظار الإرسال: ${count}`,
     allSent: 'تم إرسال كل شيء.',
     demo: 'عرض تجريبي: البيانات تبقى على هذا الهاتف فقط.',
-    syncNow: 'أرسل وحدّث الآن',
+    syncNow: 'تحديث',
     syncing: 'جارٍ الإرسال…',
     synced: (sent: string, received: string) =>
       `أُرسل ${sent}، استُلم ${received}.`,

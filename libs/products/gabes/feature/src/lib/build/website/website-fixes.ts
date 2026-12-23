@@ -11,7 +11,7 @@ import {
 import type { AhFixItem } from '@ah/ui';
 import type { TicketCopy } from './i18n/ticket-copy.en';
 import type { FixField, WebsiteCopy } from './i18n/website-copy.en';
-import type { WebsiteTab } from './website-screen';
+import type { WebsiteTab } from './website-tabs';
 
 /**
  * The Website page's "Show me the fix" (ADR-0047): each problem said with

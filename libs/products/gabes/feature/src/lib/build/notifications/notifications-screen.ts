@@ -10,6 +10,7 @@ import { AhButton, AhSwitch } from '@ah/ui';
 import { GabesI18n } from '../../i18n/gabes-i18n';
 import { NOTIFICATIONS_COPY } from './notifications-i18n';
 import { TeamNotifications } from './team-notifications';
+import { PageLead } from '../help/page-lead';
 
 /**
  * Notifications (feature 17, ADR-0049): on or off for this device, what it
@@ -17,7 +18,7 @@ import { TeamNotifications } from './team-notifications';
  */
 @Component({
   selector: 'ga-notifications-screen',
-  imports: [AhButton, AhSwitch],
+  imports: [PageLead, AhButton, AhSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications-screen.html',
   styleUrls: ['../build.scss', './notifications-screen.scss'],

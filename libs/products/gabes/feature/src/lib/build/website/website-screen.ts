@@ -58,7 +58,6 @@ import {
   type SiteTexts,
   type TicketSettings,
   SITE_ACTIVITY_KINDS,
-  filmTicket,
   SITE_LANGS,
   SITE_URL,
   suggestedWindows,
@@ -75,13 +74,14 @@ import {
   AhFixAt,
   AhFixList,
   AhFoldSection,
+  AhHint,
   AhNumberField,
   AhSegmentedControl,
   AhSelect,
   AhStepper,
   AhSwitch,
-  AhTabs,
   type AhTabItem,
+  AhTabs,
   FixLocator,
 } from '@ah/ui';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -92,40 +92,18 @@ import { SeasonMotif } from './season-motif';
 import { SITE_ADMIN } from './site-admin.token';
 import { PageBuilder } from './page-builder';
 import { TicketDesigner } from './ticket-designer';
-import { TrailerField } from './trailer-field';
 import { type EditLang, WebsiteI18n } from './website-i18n';
 import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
+import {
+  TAB_GROUPS as GROUPS,
+  type TabGroup as Group,
+  type WebsiteTab as Tab,
+  WEBSITE_TABS as TABS,
+} from './website-tabs';
 import { WizardService } from '../../wizard/wizard.service';
-
-export type WebsiteTab =
-  | 'guide'
-  | 'theme'
-  | 'layout'
-  | 'texts'
-  | 'activities'
-  | 'offers'
-  | 'events'
-  | 'faq'
-  | 'contact'
-  | 'cinema'
-  | 'tickets';
-
-type Tab = WebsiteTab;
-
-const TABS: readonly Tab[] = [
-  'theme',
-  'layout',
-  'texts',
-  'activities',
-  'offers',
-  'events',
-  'faq',
-  'contact',
-  'cinema',
-  'tickets',
-  'guide',
-];
+import { PageLead } from '../help/page-lead';
+import { Unsaved } from '../shared/unsaved';
 
 /** Plain JSON, deeply writable: what an edit may change in its copy. */
 type Draft<T> = T extends readonly (infer U)[]
@@ -202,8 +180,8 @@ function dinarsOf(millimes: number | null): string {
 @Component({
   selector: 'ga-website-screen',
   imports: [
+    PageLead,
     RouterLink,
-    TrailerField,
     PageBuilder,
     AhButton,
     AhFixAt,
@@ -220,6 +198,8 @@ function dinarsOf(millimes: number | null): string {
     SeasonMotif,
     TicketDesigner,
     WebsiteGuide,
+    AhHint,
+    Unsaved,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // "Show me the fix" (ADR-0047): the page's fields, found from its list.
@@ -282,10 +262,6 @@ export class WebsiteScreen {
 
   // Movie nights, loaded with the cinema tab.
   protected readonly nights = signal<readonly SiteScreening[] | null>(null);
-  protected readonly nightEdits = signal<
-    Readonly<Record<string, SiteScreening>>
-  >({});
-  protected readonly nightMessage = signal('');
 
   protected readonly today = parkDay(new Date());
   protected readonly dirty = computed(() => this.content() !== this.saved());
@@ -306,19 +282,43 @@ export class WebsiteScreen {
   private readonly locator = inject(FixLocator);
   private readonly designer = viewChild(TicketDesigner);
 
-  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
-    const names = this.tabNames();
+  /** How many things to fix each tab has. */
+  private readonly toFix = computed(() => {
     const counts = new Map<Tab, number>();
     for (const p of this.problems()) {
       const t = tabOf(p.at);
       counts.set(t, (counts.get(t) ?? 0) + 1);
     }
-    return TABS.map((id) => ({
+    return counts;
+  });
+  protected readonly group = computed<Group>(
+    () => GROUPS.find((g) => g.tabs.includes(this.tab()))?.id ?? 'look',
+  );
+  protected readonly groups = computed(() =>
+    GROUPS.map(({ id, tabs }) => {
+      const n = tabs.reduce((sum, t) => sum + (this.toFix().get(t) ?? 0), 0);
+      const name = this.copy.t().groups[id];
+      return { value: id, label: n ? `${name} (${n})` : name };
+    }),
+  );
+  /** The tabs of the part chosen. */
+  protected readonly tabs = computed<readonly AhTabItem<Tab>[]>(() => {
+    const names = this.tabNames();
+    const shown = GROUPS.find((g) => g.id === this.group())?.tabs ?? TABS;
+    return shown.map((id) => ({
       id,
       label: names[id],
-      count: counts.get(id) || undefined,
+      count: this.toFix().get(id) || undefined,
     }));
   });
+  /** Each part opens where it was left. */
+  private readonly lastIn = new Map<Group, Tab>();
+
+  protected setGroup(id: Group): void {
+    const first = GROUPS.find((g) => g.id === id)?.tabs[0];
+    const tab = this.lastIn.get(id) ?? first;
+    if (tab) this.setTab(tab);
+  }
 
   protected readonly tabNames = computed<Readonly<Record<Tab, string>>>(
     () => this.copy.t().tabs,
@@ -385,6 +385,8 @@ export class WebsiteScreen {
         const wanted = q.get('tab');
         if (wanted && (TABS as readonly string[]).includes(wanted)) {
           this.setTab(wanted as Tab);
+          const film = q.get('film');
+          if (wanted === 'tickets' && film) this.ticketFilm.set(film);
         }
       });
   }
@@ -414,21 +416,10 @@ export class WebsiteScreen {
     ).length;
   }
 
-  protected hasOwnTicket(title: string): boolean {
-    return !!filmTicket(this.content().tickets, title);
-  }
-
   /** The savebar's "What to fix": the first problem, shown. */
   protected showFirstFix(): void {
     const first = this.fixes()[0];
     if (first) void this.locator.go(first.path, first.what);
-  }
-
-  /** A night's "Its ticket": the Tickets tab, on that film. */
-  protected designTicketOf(title: string): void {
-    this.ticketFilm.set(title);
-    this.setTab('tickets');
-    globalThis.scrollTo?.({ top: 0 });
   }
 
   /** A text not yet written in one of the site's languages. */
@@ -527,11 +518,12 @@ export class WebsiteScreen {
     });
   }
 
-  protected readonly emptyText = EMPTY;
   protected readonly blankFaq = { q: EMPTY, a: EMPTY };
   protected readonly blankWhy = { title: EMPTY, body: EMPTY };
 
   protected setTab(id: Tab): void {
+    const group = GROUPS.find((g) => g.tabs.includes(id))?.id;
+    if (group) this.lastIn.set(group, id);
     this.tab.set(id);
     if (id !== 'tickets') this.ticketFilm.set(null);
     // Fresh each time: nights are added on the Soirées cinéma page. The
@@ -787,24 +779,6 @@ export class WebsiteScreen {
     );
   }
 
-  protected night(id: string): SiteScreening | null {
-    return (
-      this.nightEdits()[id] ?? this.nights()?.find((n) => n.id === id) ?? null
-    );
-  }
-
-  protected editNight(id: string, change: Partial<SiteScreening>): void {
-    const base = this.night(id);
-    if (!base) return;
-    this.nightEdits.update((m) => ({ ...m, [id]: { ...base, ...change } }));
-    this.nightMessage.set('');
-  }
-
-  protected nightPoster(id: string): SiteImage | null {
-    const url = this.night(id)?.posterUrl;
-    return url ? { url, alt: EMPTY } : null;
-  }
-
   /** How many coming nights are on the site, of how many. */
   protected readonly nightsOnSite = computed(() => {
     const list = (this.nights() ?? []).filter((n) => !n.cancelled);
@@ -814,96 +788,24 @@ export class WebsiteScreen {
     };
   });
 
-  protected async saveNight(id: string): Promise<void> {
-    const n = this.night(id);
-    if (!n) return;
-    await this.run(async () => {
-      await this.storeNight(n);
-      this.nightMessage.set(this.copy.t().nights.savedNight);
-    });
-  }
-
-  /**
-   * "On the site" takes effect at once, as a switch does: the night goes
-   * on (or off) the site without a second button. Its other unsaved
-   * changes wait for "Save this night" (or Publish).
-   */
-  protected async setNightOnSite(id: string, on: boolean): Promise<void> {
-    const saved = this.nights()?.find((x) => x.id === id);
-    if (!saved) return;
-    await this.run(async () => {
-      await this.remote.setScreeningPublic(id, {
-        ...this.publicFields(saved),
-        published: on,
-      });
-      this.nights.update(
-        (all) =>
-          all?.map((x) => (x.id === id ? { ...x, published: on } : x)) ?? null,
-      );
-      const pending = this.nightEdits()[id];
-      if (pending) {
-        this.nightEdits.update((m) => ({
-          ...m,
-          [id]: { ...pending, published: on },
-        }));
-      }
-      const t = this.copy.t().nights;
-      this.nightMessage.set(
-        on ? t.nowOnSite(saved.title) : t.offSite(saved.title),
-      );
-    });
-  }
-
-  private publicFields(n: SiteScreening) {
-    return {
-      published: n.published,
-      posterUrl: n.posterUrl,
-      synopsis: n.synopsis,
-      trailerYoutube: n.trailerYoutube,
-      trailerVideoUrl: n.trailerVideoUrl,
-      payWithinHours: n.payWithinHours,
-    };
-  }
-
-  /** The times to pay a night can give, and "no limit". */
-  protected readonly payOptions = computed(() => {
-    const n = this.copy.t().nights;
-    return [
-      { value: '', label: n.payNone },
-      ...[2, 4, 6, 12, 24, 48].map((h) => ({
-        value: String(h),
-        label: n.payHours(h),
-      })),
-    ];
-  });
-
-  protected setPayWithin(id: string, value: string | null): void {
-    const hours = value ? Number(value) : null;
-    this.editNight(id, { payWithinHours: hours });
-  }
-
-  private async storeNight(n: SiteScreening): Promise<void> {
-    await this.remote.setScreeningPublic(n.id, this.publicFields(n));
-    this.nights.update(
-      (all) => all?.map((x) => (x.id === n.id ? n : x)) ?? null,
-    );
-    this.nightEdits.update((m) => {
-      const rest = { ...m };
-      delete rest[n.id];
-      return rest;
-    });
-  }
-
-  protected nightWhen(n: SiteScreening): string {
-    return this.copy.when(n.startsAt);
-  }
-
   // ------------------------------------------------------- save, publish --
 
   protected undo(): void {
     this.content.set(this.saved());
     this.message.set('');
   }
+
+  private readonly unsaved = viewChild(Unsaved);
+
+  /** Leaving the page asks first when the draft isn't saved. */
+  mayLeave(): boolean | Promise<boolean> {
+    return !this.dirty() || (this.unsaved()?.ask() ?? true);
+  }
+
+  protected readonly saveFirst = async (): Promise<boolean> => {
+    await this.save();
+    return !this.dirty();
+  };
 
   protected async save(): Promise<void> {
     await this.run(async () => {
@@ -921,10 +823,6 @@ export class WebsiteScreen {
       return;
     }
     await this.run(async () => {
-      // A night's poster or story changed but not saved goes online too.
-      for (const n of Object.values(this.nightEdits())) {
-        if (n) await this.storeNight(n);
-      }
       const c = this.content();
       const version = await this.remote.publish(c);
       this.saved.set(c);

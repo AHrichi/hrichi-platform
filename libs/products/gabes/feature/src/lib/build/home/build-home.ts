@@ -19,10 +19,10 @@ import {
 import { AhButton, AhFoldSection } from '@ah/ui';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
-import { HUBS, pagesIn } from '../app-areas';
-import { PageTiles } from '../area/page-tiles';
+import { HUBS } from '../app-areas';
 import { BuildStore } from '../build-store';
-import { ComingUp } from '../calendar/coming-up';
+import { VisitorsToday } from '../calendar/visitors-today';
+import { PageLead } from '../help/page-lead';
 import { BuildIcon } from '../shared/build-icon';
 import {
   guideSteps,
@@ -42,9 +42,9 @@ import {
     AhFoldSection,
     AhButton,
     BuildIcon,
-    ComingUp,
-    PageTiles,
+    PageLead,
     RouterLink,
+    VisitorsToday,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-home.html',
@@ -55,8 +55,7 @@ export class BuildHome {
   protected readonly store = inject(BuildStore);
   protected readonly session = inject(ParkSession);
   protected readonly stages = ELEMENT_STAGES;
-  /** Today's own pages, and a way into each of the other areas. */
-  protected readonly todayPages = pagesIn('today');
+  /** A way into each of the other areas. */
   protected readonly areas = HUBS;
 
   protected readonly installed = signal(

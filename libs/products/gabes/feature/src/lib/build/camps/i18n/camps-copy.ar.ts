@@ -184,7 +184,7 @@ export const CAMPS_AR: CampsCopy = {
     noTotal: 'السعر يُتفق عليه',
     paid: 'مدفوع',
     markPaid: 'تسجيل الدفع',
-    unmarkPaid: 'لم يُدفع بعد',
+    unmarkPaid: 'تعليم كغير مدفوع',
     confirm: 'تأكيد',
     decline: 'إلغاء الحجز',
     restore: 'إعادته',
@@ -366,6 +366,11 @@ export const CAMPS_AR: CampsCopy = {
       'أسماء الزوار وأرقامهم: احتفظوا بهذه الورقة داخل الفريق وأتلفوها بعد المخيّم.',
   },
   site: {
+    priceUnset: 'لا يوجد سعر بعد: يظهر «اسألونا» على الموقع.',
+    facilitiesNone: 'لم يُختر شيء بعد.',
+    textsMissing: (langs: string) => `ينقص بـ${langs}.`,
+    textsReady: 'مكتوبة باللغات الثلاث.',
+    langs: { ar: 'العربية', fr: 'الفرنسية', en: 'الإنجليزية' },
     lead: 'يُضبط مرة واحدة. تبدأ منه المخيّمات الجديدة، ويعرضه الموقع عندما تفعّلونه.',
     published: 'عرض التخييم على الموقع',
     publishedHint:

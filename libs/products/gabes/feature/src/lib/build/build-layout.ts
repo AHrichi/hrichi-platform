@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   type ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,19 +18,42 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
+import { AhSegmentedControl } from '@ah/ui';
 import { filter, map } from 'rxjs';
 import { ParkSession } from '../park/park-session';
 import { TeamNotifications } from './notifications/team-notifications';
-import { AREAS, areaOf, type NavItem, pagesIn } from './app-areas';
+import { GABES_LANGUAGES } from '../i18n/gabes-i18n';
+import { ThemePicker } from '../shell/theme-picker';
+import {
+  type AreaKey,
+  AREAS,
+  areaOf,
+  type MenuArea,
+  type NavItem,
+  pagesIn,
+} from './app-areas';
 import { BuildI18n } from './build-i18n';
 import { BuildStore } from './build-store';
+import { CalendarStore } from './calendar/calendar-store';
 import { BuildIcon } from './shared/build-icon';
 
 export type { NavItem, NavKey } from './app-areas';
 
+const UNFOLDED = 'gabes-menu-open';
+
+/** The areas left open in the side menu: the visitors' at first. */
+function savedUnfolded(): ReadonlySet<AreaKey> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(UNFOLDED) ?? 'null');
+    return new Set<AreaKey>(Array.isArray(kept) ? kept : ['visitors']);
+  } catch {
+    return new Set<AreaKey>(['visitors']);
+  }
+}
+
 /**
- * The app's frame (ADR-0039). On a tablet or desktop, the side menu: each
- * area with its pages under it. On a phone, the four areas in a bar within
+ * The app's frame (ADR-0039, ADR-0052). On a tablet or desktop, the side
+ * menu: each area with its pages under it, the one on screen always open. On a phone, the four areas in a bar within
  * reach of a thumb, each opening its own page of tiles, and a Menu for the
  * account (the team, who is signed in, sign-out). Both come from
  * `app-areas.ts`.
@@ -36,11 +61,13 @@ export type { NavItem, NavKey } from './app-areas';
 @Component({
   selector: 'ga-build-layout',
   imports: [
+    AhSegmentedControl,
     BuildIcon,
     NgTemplateOutlet,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    ThemePicker,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-layout.html',
@@ -59,7 +86,21 @@ export class BuildLayout {
     AREAS.map((area) => ({
       ...area,
       pages: pagesIn(area.key).filter(this.mayOpen),
-    })),
+    })).filter((area) => area.key === 'today' || area.pages.length > 0),
+  );
+  protected readonly languages = GABES_LANGUAGES.map((l) => ({
+    value: l.id,
+    label: l.nativeName,
+  }));
+  private readonly open = signal(savedUnfolded());
+
+  private readonly calendar = inject(CalendarStore);
+  private readonly answers = computed(() =>
+    this.session.can('bookings.manage'),
+  );
+  /** Bookings, films and camps that need someone: on the Visitors tab. */
+  protected readonly waiting = computed(() =>
+    this.answers() ? this.calendar.looks().length : 0,
   );
   protected readonly accountPages = computed(() =>
     pagesIn('account').filter(this.mayOpen),
@@ -89,6 +130,27 @@ export class BuildLayout {
     // Here for its hold on sign-out, and to keep this phone's notifications.
     void inject(TeamNotifications).keep();
     void this.store.start();
+    effect(() => {
+      if (this.answers()) untracked(() => void this.calendar.look());
+    });
+  }
+
+  /** The area on screen is always open, whatever was folded. */
+  protected unfolded(area: MenuArea): boolean {
+    return this.open().has(area) || this.current() === area;
+  }
+
+  protected toggleArea(area: MenuArea): void {
+    this.open.update((all) => {
+      const next = new Set(all);
+      if (!next.delete(area)) next.add(area);
+      return next;
+    });
+    try {
+      localStorage.setItem(UNFOLDED, JSON.stringify([...this.open()]));
+    } catch {
+      // Not remembered: the visitors' pages are open next time.
+    }
   }
 
   protected toggleMore(trigger: HTMLElement): void {

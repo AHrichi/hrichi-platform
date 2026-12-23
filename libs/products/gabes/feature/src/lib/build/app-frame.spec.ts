@@ -70,17 +70,17 @@ describe('the app’s frame (ADR-0039)', () => {
     const { root, router } = await open('/');
     expect(router.url).toBe('/today');
     expect(root.querySelector('h1')?.textContent).toBe('Today');
-    expect(texts(root, 'nav.bottom > a')).toEqual([
+    expect(texts(root, 'nav.bottom > a .label')).toEqual([
       'Today',
+      'Visitors',
       'Site',
       'Guides',
-      'Tools',
     ]);
     expect(texts(root, 'nav.bottom > button')).toEqual(['Menu']);
     expect(texts(root, '.areas .area strong')).toEqual([
+      'Visitors',
       'Site',
-      'Guides',
-      'Tools',
+      'Guides and tools',
     ]);
   });
 
@@ -88,35 +88,72 @@ describe('the app’s frame (ADR-0039)', () => {
     const { root } = await open('/today');
     const groups = [...root.querySelectorAll('.rail .group')];
     expect(
-      groups.map((g) => g.querySelector('.area')?.textContent?.trim()),
-    ).toEqual(['Today', 'Site', 'Guides', 'Tools']);
-    expect(texts(groups[3] as HTMLElement, 'ul a')).toEqual([
-      'Calculators',
-      'Measure',
-      'Stock',
-      'Weather',
-    ]);
-    expect(texts(root, '.rail .account-pages a')).toEqual([
+      groups.map((g) =>
+        g.querySelector('.area > span:not(.tally)')?.textContent?.trim(),
+      ),
+    ).toEqual(['Today', 'Visitors', 'Site', 'Guides and tools']);
+    expect(texts(groups[1] as HTMLElement, 'ul a')).toEqual([
       'Calendar',
-      'Public website',
       'Requests and tickets',
       'Movie nights',
       'Ticket gate',
       'Camping',
+      'Public website',
+    ]);
+    expect(texts(root, '.rail .account-pages a')).toEqual([
       'Notifications',
       'Team and access',
     ]);
   });
 
+  it('opens the visitors’ pages first, and keeps the area on screen open', async () => {
+    const { harness, root } = await open('/today');
+    const list = (key: string) =>
+      root.querySelector<HTMLElement>(`#rail-${key}`)?.hidden;
+    const fold = (name: string) =>
+      root.querySelector<HTMLElement>(
+        `.unfold[aria-label="Show the pages of ${name}"]`,
+      );
+    expect([list('visitors'), list('site')]).toEqual([false, true]);
+    await harness.navigateByUrl('/site/plan');
+    await until(harness, () => list('site') === false);
+    expect(list('site')).toBe(false);
+    // Folded by hand: remembered, but never while one of its pages is open.
+    fold('Visitors')?.click();
+    await until(harness, () => list('visitors') === true);
+    expect(list('visitors')).toBe(true);
+    expect(localStorage.getItem('gabes-menu-open')).toBe('[]');
+    await harness.navigateByUrl('/requests');
+    await until(harness, () => list('visitors') === false);
+    expect(list('visitors')).toBe(false);
+  });
+
+  it('counts who waits for an answer on the Visitors area', async () => {
+    const { harness, root } = await open('/today');
+    await until(harness, () => !!root.querySelector('.bottom .tally'));
+    const count = Number(root.querySelector('.bottom .tally')?.textContent);
+    expect(count).toBeGreaterThan(0);
+    expect(
+      root.querySelector('.rail .area .ah-visually-hidden')?.textContent,
+    ).toBe(`${count} waiting for you`);
+  });
+
   it('opens an area’s own page with a tile for each of its pages', async () => {
     const { root } = await open('/guides');
-    expect(root.querySelector('h1')?.textContent).toBe('Guides');
+    expect(root.querySelector('h1')?.textContent).toBe('Guides and tools');
+    expect(texts(root, 'ga-page-tiles h2')).toEqual([
+      'Learn',
+      'Calculate and measure',
+    ]);
     expect(texts(root, '.tile strong')).toEqual([
       'Start here',
       'How-to videos',
       'Safety',
       'Knots & gear',
       'Library',
+      'Calculators',
+      'Measure',
+      'Weather',
     ]);
     const bar = root.querySelector('nav.bottom a.active');
     expect(bar?.textContent?.trim()).toBe('Guides');
@@ -141,6 +178,12 @@ describe('the app’s frame (ADR-0039)', () => {
   it('leaves the team out for the crew, and keeps its page from them', async () => {
     const { harness, root, router } = await open('/today', ['build.record']);
     expect(texts(root, '.rail .account-pages a')).toEqual([]);
+    // Nothing of the visitors' is theirs: the area isn't there either.
+    expect(texts(root, 'nav.bottom > a .label')).toEqual([
+      'Today',
+      'Site',
+      'Guides',
+    ]);
     await harness.navigateByUrl('/team');
     await until(harness);
     expect(router.url).toBe('/today');

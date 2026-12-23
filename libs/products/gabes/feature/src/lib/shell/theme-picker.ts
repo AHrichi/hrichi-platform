@@ -1,9 +1,11 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   type ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -18,27 +20,31 @@ import { GABES_LOOKS, GabesLookService } from './gabes-look';
  */
 @Component({
   selector: 'ga-theme-picker',
-  imports: [AhSegmentedControl],
+  imports: [AhSegmentedControl, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(keydown.escape)': 'close()' },
   template: `
     @let a = i18n.t().app;
-    <button
-      #toggle
-      type="button"
-      class="toggle"
-      [attr.aria-expanded]="open()"
-      aria-controls="ga-theme"
-      [attr.aria-label]="a.theme"
-      [title]="a.theme"
-      (click)="toggleOpen()"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1 .3-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM10.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM15 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"
-        />
-      </svg>
-    </button>
+    @if (laidOpen()) {
+      <ng-container [ngTemplateOutlet]="choices" />
+    } @else {
+      <button
+        #toggle
+        type="button"
+        class="toggle"
+        [attr.aria-expanded]="open()"
+        aria-controls="ga-theme"
+        [attr.aria-label]="a.theme"
+        [title]="a.theme"
+        (click)="toggleOpen()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1 .3-2.3 1.6-2.3H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM10.5 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM15 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"
+          />
+        </svg>
+      </button>
+    }
     @if (open()) {
       <div class="scrim" aria-hidden="true" (click)="close()"></div>
       <div
@@ -48,31 +54,34 @@ import { GABES_LOOKS, GabesLookService } from './gabes-look';
         [attr.aria-label]="a.theme"
         [style.inset-block-start.px]="top()"
       >
-        <ah-segmented-control
-          [label]="a.mode"
-          [options]="modes()"
-          [value]="prefs.theme()"
-          (valueChange)="prefs.setTheme($event)"
-        />
-        <p class="label" id="ga-look-label">{{ a.colours }}</p>
-        <div class="looks" role="radiogroup" aria-labelledby="ga-look-label">
-          @for (l of looks; track l) {
-            <button
-              type="button"
-              role="radio"
-              class="look"
-              [attr.aria-checked]="lookService.look() === l"
-              (click)="lookService.set(l)"
-            >
-              <span class="swatch" [attr.data-look]="l" aria-hidden="true">
-                <span></span>
-              </span>
-              <span>{{ a.looks[l] }}</span>
-            </button>
-          }
-        </div>
+        <ng-container [ngTemplateOutlet]="choices" />
       </div>
     }
+    <ng-template #choices>
+      <ah-segmented-control
+        [label]="a.mode"
+        [options]="modes()"
+        [value]="prefs.theme()"
+        (valueChange)="prefs.setTheme($event)"
+      />
+      <p class="label" id="ga-look-label">{{ a.colours }}</p>
+      <div class="looks" role="radiogroup" aria-labelledby="ga-look-label">
+        @for (l of looks; track l) {
+          <button
+            type="button"
+            role="radio"
+            class="look"
+            [attr.aria-checked]="lookService.look() === l"
+            (click)="lookService.set(l)"
+          >
+            <span class="swatch" [attr.data-look]="l" aria-hidden="true">
+              <span></span>
+            </span>
+            <span>{{ a.looks[l] }}</span>
+          </button>
+        }
+      </div>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -174,6 +183,8 @@ import { GABES_LOOKS, GabesLookService } from './gabes-look';
   `,
 })
 export class ThemePicker {
+  /** Shows the choices in place, with no button: in the phone's Menu. */
+  readonly laidOpen = input(false);
   protected readonly i18n = inject(GabesI18n);
   protected readonly prefs = inject(PreferencesStore);
   protected readonly lookService = inject(GabesLookService);

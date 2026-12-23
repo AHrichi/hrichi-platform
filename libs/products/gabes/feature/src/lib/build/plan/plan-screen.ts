@@ -114,6 +114,7 @@ import {
 import { UndoBar } from '../shared/undo-bar';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
 import { type Sighting, SightingTool } from '../shared/sighting';
+import { PageLead } from '../help/page-lead';
 
 /** An SVG box, in metres, y down (so north is up on screen). */
 interface Box {
@@ -227,6 +228,7 @@ const MARGIN_M = 6;
 @Component({
   selector: 'ga-plan-screen',
   imports: [
+    PageLead,
     AhButton,
     AhNumberField,
     AhStepper,

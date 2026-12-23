@@ -1,7 +1,5 @@
 @let t = i18n.t().site;
 @let d = draft();
-<p class="lead">{{ t.lead }}</p>
-
 <section class="panel" data-tour="camps-site">
   <ah-switch
     [label]="t.published"
@@ -12,13 +10,20 @@
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.basics" key="gabes-camp-basics">
+  <ah-fold-section
+    [heading]="t.basics"
+    [summary]="basicsSummary()"
+    [open]="false"
+    key="gabes-camp-set-basics"
+  >
     <div class="fields">
       <div class="field">
-        <label for="site-capacity">{{ t.capacity }}</label>
+        <span class="with-hint">
+          <label for="site-capacity">{{ t.capacity }}</label>
+          <ah-hint [label]="t.capacity" [text]="t.capacityHint" />
+        </span>
         <ah-stepper
           inputId="site-capacity"
-          describedBy="site-capacity-hint"
           [min]="1"
           [max]="500"
           [value]="d.capacity"
@@ -26,7 +31,6 @@
           [increaseLabel]="i18n.t().roll.more"
           (valueChange)="patch({ capacity: $event })"
         />
-        <p id="site-capacity-hint" class="hint">{{ t.capacityHint }}</p>
       </div>
       <div class="field">
         <label for="site-arrive">{{ t.arrive }}</label>
@@ -69,23 +73,29 @@
       </div>
     </fieldset>
     <div class="field short">
-      <label for="site-wind">{{ t.wind }}</label>
+      <span class="with-hint">
+        <label for="site-wind">{{ t.wind }}</label>
+        <ah-hint [label]="t.wind" [text]="t.windHint" />
+      </span>
       <input
         id="site-wind"
         type="text"
         inputmode="numeric"
         dir="ltr"
-        aria-describedby="site-wind-hint"
         [value]="d.windLimitKmh ?? ''"
         (change)="patch({ windLimitKmh: whole($event, 200) })"
       />
-      <p id="site-wind-hint" class="hint">{{ t.windHint }}</p>
     </div>
   </ah-fold-section>
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.prices" key="gabes-camp-prices">
+  <ah-fold-section
+    [heading]="t.prices"
+    [summary]="pricesSummary()"
+    [open]="false"
+    key="gabes-camp-set-prices"
+  >
     <div class="fields">
       <div class="field">
         <label for="site-adult">{{ t.adult }}</label>
@@ -114,17 +124,20 @@
         />
       </div>
       <div class="field">
-        <label for="site-child-under">{{ t.childUnder }} ({{ t.years }})</label>
+        <span class="with-hint">
+          <label for="site-child-under"
+            >{{ t.childUnder }} ({{ t.years }})</label
+          >
+          <ah-hint [label]="t.childUnder" [text]="t.childHint" />
+        </span>
         <input
           id="site-child-under"
           type="text"
           inputmode="numeric"
           dir="ltr"
-          aria-describedby="site-child-hint"
           [value]="d.childUnder ?? ''"
           (change)="patch({ childUnder: whole($event, 18) })"
         />
-        <p id="site-child-hint" class="hint">{{ t.childHint }}</p>
       </div>
     </div>
     <p id="site-price-hint" class="hint">{{ t.priceHint }}</p>
@@ -132,67 +145,91 @@
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.pitches" key="gabes-camp-pitches">
-    <span fold-meta class="meta">{{
-      t.pitchesSummary(i18n.num(d.pitches.length), i18n.num(beds()))
-    }}</span>
+  <ah-fold-section
+    [heading]="t.pitches"
+    [summary]="t.pitchesSummary(i18n.num(d.pitches.length), i18n.num(beds()))"
+    [open]="false"
+    key="gabes-camp-set-pitches"
+  >
     @if (d.pitches.length) {
       <ul class="rows">
         @for (p of d.pitches; track p.id) {
-          <li class="pitch" [class.is-out]="p.out">
-            <div class="field">
-              <label [for]="'pitch-name-' + p.id">{{ t.pitchName }}</label>
-              <input
-                [id]="'pitch-name-' + p.id"
-                type="text"
-                maxlength="20"
-                [value]="p.name"
-                [attr.aria-invalid]="!p.name.trim() ? 'true' : null"
-                (input)="setPitch(p.id, { name: value($event) })"
-              />
-            </div>
-            <div class="field">
-              <label [for]="'pitch-kind-' + p.id">{{ t.pitchKind }}</label>
-              <select
-                [id]="'pitch-kind-' + p.id"
-                [value]="p.kind"
-                (change)="setPitch(p.id, { kind: asKind($event) })"
-              >
-                @for (k of kinds; track k) {
-                  <option [value]="k" [selected]="k === p.kind">
-                    {{ t.kinds[k] }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div class="field">
-              <label [for]="'pitch-sleeps-' + p.id">{{ t.pitchSleeps }}</label>
-              <ah-stepper
-                [inputId]="'pitch-sleeps-' + p.id"
-                [min]="1"
-                [max]="50"
-                [value]="p.sleeps"
-                [decreaseLabel]="i18n.t().roll.fewer"
-                [increaseLabel]="i18n.t().roll.more"
-                (valueChange)="setPitch(p.id, { sleeps: $event })"
-              />
-            </div>
-            <label class="check">
-              <input
-                type="checkbox"
-                [checked]="p.out"
-                (change)="setPitch(p.id, { out: !p.out })"
-              />
-              {{ t.pitchOut }}
-            </label>
-            <button
-              ahButton="ghost"
-              type="button"
-              [attr.aria-label]="t.pitchRemove(p.name)"
-              (click)="removePitch(p.id)"
+          <li>
+            <details
+              class="pitch-line"
+              [class.is-out]="p.out"
+              [open]="!p.name.trim()"
             >
-              {{ i18n.t().plan.removeLine }}
-            </button>
+              <summary>
+                <strong
+                  ><bdi>{{ p.name }}</bdi></strong
+                >
+                <span class="meta"
+                  >{{ t.kinds[p.kind] }} ·
+                  {{ i18n.t().people(i18n.num(p.sleeps)) }}</span
+                >
+                @if (p.out) {
+                  <ah-badge>{{ t.pitchOut }}</ah-badge>
+                }
+              </summary>
+              <div class="pitch">
+                <div class="field">
+                  <label [for]="'pitch-name-' + p.id">{{ t.pitchName }}</label>
+                  <input
+                    [id]="'pitch-name-' + p.id"
+                    type="text"
+                    maxlength="20"
+                    [value]="p.name"
+                    [attr.aria-invalid]="!p.name.trim() ? 'true' : null"
+                    (input)="setPitch(p.id, { name: value($event) })"
+                  />
+                </div>
+                <div class="field">
+                  <label [for]="'pitch-kind-' + p.id">{{ t.pitchKind }}</label>
+                  <select
+                    [id]="'pitch-kind-' + p.id"
+                    [value]="p.kind"
+                    (change)="setPitch(p.id, { kind: asKind($event) })"
+                  >
+                    @for (k of kinds; track k) {
+                      <option [value]="k" [selected]="k === p.kind">
+                        {{ t.kinds[k] }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'pitch-sleeps-' + p.id">{{
+                    t.pitchSleeps
+                  }}</label>
+                  <ah-stepper
+                    [inputId]="'pitch-sleeps-' + p.id"
+                    [min]="1"
+                    [max]="50"
+                    [value]="p.sleeps"
+                    [decreaseLabel]="i18n.t().roll.fewer"
+                    [increaseLabel]="i18n.t().roll.more"
+                    (valueChange)="setPitch(p.id, { sleeps: $event })"
+                  />
+                </div>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="p.out"
+                    (change)="setPitch(p.id, { out: !p.out })"
+                  />
+                  {{ t.pitchOut }}
+                </label>
+                <button
+                  ahButton="ghost"
+                  type="button"
+                  [attr.aria-label]="t.pitchRemove(p.name)"
+                  (click)="removePitch(p.id)"
+                >
+                  {{ i18n.t().plan.removeLine }}
+                </button>
+              </div>
+            </details>
           </li>
         }
       </ul>
@@ -256,8 +293,12 @@
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.extras" key="gabes-camp-extras">
-    <span fold-meta class="meta">{{ i18n.num(d.extras.length) }}</span>
+  <ah-fold-section
+    [heading]="t.extras"
+    [summary]="extrasSummary()"
+    [open]="false"
+    key="gabes-camp-set-extras"
+  >
     <p class="hint">{{ t.extrasHint }}</p>
     <ul class="rows">
       @for (x of d.extras; track x.id) {
@@ -305,8 +346,12 @@
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.facilities" key="gabes-camp-facilities">
-    <span fold-meta class="meta">{{ i18n.num(d.facilities.length) }}</span>
+  <ah-fold-section
+    [heading]="t.facilities"
+    [summary]="facilitiesSummary()"
+    [open]="false"
+    key="gabes-camp-set-facilities"
+  >
     <div class="facilities">
       @for (f of facilities; track f) {
         <ah-check-item
@@ -320,7 +365,12 @@
 </section>
 
 <section class="panel">
-  <ah-fold-section [heading]="t.texts" key="gabes-camp-texts">
+  <ah-fold-section
+    [heading]="t.texts"
+    [summary]="textsSummary()"
+    [open]="false"
+    key="gabes-camp-set-texts"
+  >
     <p class="hint">{{ t.textsHint }}</p>
     <div class="texts">
       <ga-loc-field

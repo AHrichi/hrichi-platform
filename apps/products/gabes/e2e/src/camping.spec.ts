@@ -161,6 +161,8 @@ test.describe('the team runs a camp', () => {
   }) => {
     await openCamping(page);
     await page.getByRole('link', { name: /Nuit sous les palmiers/ }).click();
+    // What is left to do leads to where it is done.
+    await page.getByRole('button', { name: /tente/ }).first().click();
     await page.getByRole('button', { name: 'Placer tout le monde' }).click();
     await expect(page.getByText('2 groupes placés.')).toBeVisible();
 
@@ -187,6 +189,7 @@ test.describe('the team runs a camp', () => {
     await openCamping(page);
     await page.getByRole('tab', { name: 'Le camping' }).click();
     await expect(page).toHaveURL(/tab=site/);
+    await page.getByRole('button', { name: /^Prix et âges/ }).click();
     await page.getByLabel('Adulte, par nuit (DT)').fill('55,5');
     await page
       .getByRole('button', { name: 'Enregistrer les réglages' })

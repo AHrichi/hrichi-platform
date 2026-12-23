@@ -143,13 +143,17 @@ test('plans a movie night from a day, and comes back to it', async ({
   await expect(
     beside(page).getByRole('button', { name: /Sa7bak Rajel/ }),
   ).toBeVisible();
-  // Changed from its sheet, and back again.
+  // Its own page from its sheet, changed there, and back again.
   await beside(page)
     .getByRole('button', { name: /Sa7bak Rajel/ })
     .click();
-  await sheet(page).getByRole('link', { name: 'Modifier' }).click();
-  await expect(page.locator('#show-title')).toHaveValue('Sa7bak Rajel');
-  await page.locator('form button[type=button]').last().click();
+  await sheet(page).getByRole('link', { name: 'Ouvrir le film' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Sa7bak Rajel', level: 1 }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Licence de projection' }).click();
+  await page.locator('#show-licence').fill('VISA-1');
+  await page.locator('ga-screening-form button[type=submit]').click();
   await expect(page).toHaveURL(`${OPS}/calendar?day=${on}`);
 });
 
@@ -245,7 +249,7 @@ test('works for a small phone, in the dark, without motion', async ({
 
 test('Today shows what comes next, a tap from it', async ({ page }) => {
   await page.goto(`${OPS}/today`);
-  const soon = page.locator('ga-coming-up');
+  const soon = page.locator('ga-visitors-today');
   await expect(soon.locator('a.item').first()).toBeVisible();
   await soon.locator('a.item').first().click();
   await expect(page).toHaveURL(/\/calendar\?.*open=/);

@@ -33,6 +33,15 @@ import type { KnotGroup, TutorialTopic } from '@ah/products/gabes/domain/howto';
  */
 export const BUILD_EN = {
   common: {
+    unsaved: {
+      title: 'Save before leaving?',
+      body: 'What you changed on this page isn’t saved yet.',
+      save: 'Save and leave',
+      leave: 'Leave without saving',
+      stay: 'Stay on this page',
+    },
+    showMore: (count: string) => `Show more (${count})`,
+    findWord: 'Search a word',
     save: 'Save',
     cancel: 'Cancel',
     edit: 'Edit',
@@ -96,26 +105,44 @@ export const BUILD_EN = {
     camps: 'Camping',
     notifications: 'Notifications',
     menu: 'Menu',
+    open: (area: string) => `Show the pages of ${area}`,
+    waiting: (count: string) => `${count} waiting for you`,
+    settings: 'Language and look',
+    tour: 'Tour of the app',
     areasLabel: 'Areas',
   },
   /** The app's areas (ADR-0039): their names and what each is for. */
   areas: {
     today: {
       title: 'Today',
-      lead: 'What needs doing now, and what is waiting to be sent.',
+      short: 'Today',
+      lead: 'What needs you now, and what comes next.',
+    },
+    visitors: {
+      title: 'Visitors',
+      short: 'Visitors',
+      lead: 'Bookings, movie nights, camping and the website.',
     },
     site: {
       title: 'Site',
-      lead: 'What is being built: the plan, the park in 3D, elements, palms, tests and the designers.',
+      short: 'Site',
+      lead: 'The building work: the plan, what is built, and what to design.',
     },
     guides: {
-      title: 'Guides',
-      lead: 'How to do each job, step by step: the start-here walk, videos, safety guides, knots and gear, and every material.',
+      title: 'Guides and tools',
+      short: 'Guides',
+      lead: 'How to do each job, and help to calculate and measure.',
     },
-    tools: {
-      title: 'Tools',
-      lead: 'Help to calculate, measure, keep stock and read the weather.',
-    },
+  },
+  /** Pages that go together, on an area's own page. */
+  groups: {
+    'every-day': 'Every day',
+    online: 'What visitors see',
+    see: 'See the site',
+    build: 'Build and check',
+    design: 'Design',
+    learn: 'Learn',
+    tools: 'Calculate and measure',
   },
   noAccess: {
     title: 'Nothing to do here yet',
@@ -133,7 +160,7 @@ export const BUILD_EN = {
     pending: (count: string) => `Waiting to send: ${count}`,
     allSent: 'Everything is sent.',
     demo: 'Demo: data stays on this phone only.',
-    syncNow: 'Send and update now',
+    syncNow: 'Update',
     syncing: 'Sending…',
     synced: (sent: string, received: string) =>
       `Sent ${sent}, received ${received}.`,

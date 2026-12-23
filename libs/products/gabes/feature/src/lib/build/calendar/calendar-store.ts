@@ -19,6 +19,7 @@ import {
   keyOf,
   type ParkCalendar,
   parkDay,
+  toLookAt,
 } from '@ah/products/gabes/domain';
 import { shiftMonth } from '@ah/ui';
 import { ParkClient } from '../../park/park-client';
@@ -183,6 +184,14 @@ export class CalendarStore {
         !this.hidden().has(i.type) && (this.withCancelled() || !i.cancelled),
     ),
   );
+  /** What needs someone, the soonest first: at the top of the calendar, on
+   * Today, and counted on the Visitors area. */
+  readonly looks = computed(() =>
+    toLookAt(
+      { from: '', to: '', items: this.all(), ...this.hours() },
+      this.today(),
+    ),
+  );
   readonly hours = computed(() => {
     const months = [...this.months().values()].sort((a, b) => a.at - b.at);
     const exceptions = new Map(
@@ -254,6 +263,12 @@ export class CalendarStore {
     this.months.update(
       (all) => new Map([...all].map(([m, v]) => [m, { ...v, stale: true }])),
     );
+  }
+
+  /** Reads far enough ahead to know what needs someone. */
+  async look(): Promise<void> {
+    const today = parkDay(new Date());
+    await this.need(today, shiftMonth(today, MOST_MONTHS - 1));
   }
 
   /** The days on screen, first and last: what a change reads again. */

@@ -25,6 +25,8 @@ import { BuildStore } from '../build-store';
 import { ItemEditor } from './item-editor';
 import { MaterialPic } from './material-pic';
 import { MATERIAL_PHOTOS } from './material-photos';
+import { PageLead } from '../help/page-lead';
+import { inParts, More } from '../shared/in-parts';
 
 /**
  * The library (ADR-0037): search any language, or answer a few questions
@@ -33,7 +35,7 @@ import { MATERIAL_PHOTOS } from './material-photos';
  */
 @Component({
   selector: 'ga-library-screen',
-  imports: [AhButton, ItemEditor, MaterialPic, RouterLink],
+  imports: [PageLead, AhButton, ItemEditor, MaterialPic, RouterLink, More],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library-screen.html',
   styleUrls: ['../build.scss', './library-screen.scss'],
@@ -70,6 +72,7 @@ export class LibraryScreen {
       this.answers(),
     ),
   );
+  protected readonly parts = inParts(this.results, 12);
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement).value;

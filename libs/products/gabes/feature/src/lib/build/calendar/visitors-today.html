@@ -1,0 +1,144 @@
+@let t = i18n.t();
+@let s = t.soon;
+@if (known()) {
+  <section aria-labelledby="needs-title">
+    <h2 id="needs-title">
+      {{ s.needs }}
+      @if (looks().length) {
+        <span class="count">{{ i18n.num(looks().length) }}</span>
+      }
+    </h2>
+    <div class="says" role="status">
+      @if (message(); as said) {
+        <div class="message" [class.is-failed]="said.failed">
+          <p>{{ said.text }}</p>
+          @if (said.link) {
+            <a
+              ahButton
+              size="sm"
+              [href]="said.link"
+              target="_blank"
+              rel="noopener"
+              >{{ t.sheet.whatsapp }}</a
+            >
+          }
+          @if (said.undo; as visit) {
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              [disabled]="store.busy()"
+              (click)="undo(visit)"
+            >
+              {{ s.undo }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (looks().length) {
+      <ul>
+        @for (l of first(); track keyOf(l.item)) {
+          @let i = l.item;
+          <li class="need">
+            <div>
+              <strong
+                ><bdi>{{ i.title }}</bdi></strong
+              >
+              <span class="muted"
+                >{{ i18n.shortDay(i.from) }}, {{ i18n.hour(i) }} ·
+                {{ i18n.about(i) }}</span
+              >
+              <span class="flag">{{ i18n.flag(l.flags[0]) }}</span>
+            </div>
+            <div class="acts">
+              @if (i.type === 'visit' && l.flags[0] === 'answer') {
+                <button
+                  ahButton
+                  size="sm"
+                  type="button"
+                  [disabled]="store.busy()"
+                  (click)="confirm(i)"
+                >
+                  {{ t.sheet.confirm }}
+                </button>
+              }
+              @if (
+                l.flags[0] === 'no-licence' && session.can('screenings.manage')
+              ) {
+                <a
+                  ahButton="secondary"
+                  size="sm"
+                  [routerLink]="['/screenings', i.id]"
+                  [queryParams]="{ edit: 1 }"
+                  >{{ s.licence }}</a
+                >
+              } @else if (i.type === 'camp' && session.can('camps.manage')) {
+                <a
+                  ahButton="secondary"
+                  size="sm"
+                  [routerLink]="['/camps', i.id]"
+                  >{{ s.answer }}</a
+                >
+              } @else {
+                <a
+                  ahButton="secondary"
+                  size="sm"
+                  routerLink="/calendar"
+                  [queryParams]="{ day: i.from, open: keyOf(i) }"
+                  >{{ s.openIt }}</a
+                >
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (looks().length > first().length) {
+        <a class="ah-text-link" routerLink="/calendar">{{
+          s.all(i18n.num(looks().length))
+        }}</a>
+      }
+    } @else {
+      <p class="muted calm">✓ {{ s.calm }}</p>
+    }
+  </section>
+
+  @if (today().length) {
+    <section aria-labelledby="on-today-title">
+      <h2 id="on-today-title">{{ s.today }}</h2>
+      <ul class="lines">
+        @for (i of today(); track keyOf(i)) {
+          <li>
+            <ga-calendar-item [item]="i" [day]="store.today()" [link]="true" />
+            @if (i.type === 'film' && session.can('tickets.scan')) {
+              <a ahButton size="sm" [routerLink]="['/gate', i.id]">{{
+                t.sheet.gate
+              }}</a>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section aria-labelledby="coming-up-title">
+    <ah-fold-section
+      [heading]="s.title"
+      key="gabes-build-home-soon"
+      headingId="coming-up-title"
+    >
+      @if (next().length) {
+        <ul class="lines">
+          @for (i of next(); track keyOf(i)) {
+            <li>
+              <ga-calendar-item [item]="i" [withDay]="true" [link]="true" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">{{ s.none }}</p>
+      }
+      <a class="ah-text-link" routerLink="/calendar">{{ s.open }}</a>
+    </ah-fold-section>
+  </section>
+}

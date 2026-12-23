@@ -40,7 +40,7 @@ import { CalendarStore } from './calendar-store';
       <header>
         <h2 [id]="id()" tabindex="-1">
           @if (column()) {
-            <span class="visually-hidden">{{
+            <span class="ah-visually-hidden">{{
               i18n.day(day(), store.today())
             }}</span>
             <span aria-hidden="true">{{ i18n.shortDay(day()) }}</span>

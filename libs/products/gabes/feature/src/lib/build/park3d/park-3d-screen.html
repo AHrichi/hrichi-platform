@@ -3,7 +3,7 @@
   <h1>{{ s.park.title }}</h1>
   <a class="ah-text-link" routerLink="/site/plan">{{ s.park.plan }}</a>
 </div>
-<p class="lead">{{ s.park.lead }}</p>
+<ga-lead page="park-3d" />
 <p class="muted">{{ s.park.note }}</p>
 @if (!store.canManage()) {
   <p class="rule">{{ s.park.readOnly }}</p>

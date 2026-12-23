@@ -10,7 +10,12 @@ import { FoldSection } from './fold-section';
       <span fold-meta class="meta">2</span>
       <p class="body">Inside</p>
     </ah-fold-section>
-    <ah-fold-section heading="Materials" [level]="3" [open]="false">
+    <ah-fold-section
+      heading="Materials"
+      summary="Rope, 40 m"
+      [level]="3"
+      [open]="false"
+    >
       <p>More</p>
     </ah-fold-section>
   `,
@@ -44,6 +49,18 @@ describe('FoldSection', () => {
     expect(
       root.querySelector('h3 > button')?.getAttribute('aria-expanded'),
     ).toBe('false');
+  });
+
+  it('says what is in it while it is folded', async () => {
+    const fixture = await render();
+    const root = fixture.nativeElement as HTMLElement;
+    const button = root.querySelector('h3 > button') as HTMLButtonElement;
+    expect(button.querySelector('.ah-fold-summary')?.textContent).toBe(
+      'Rope, 40 m',
+    );
+    button.click();
+    await fixture.whenStable();
+    expect(button.querySelector('.ah-fold-summary')).toBeNull();
   });
 
   it('folds and opens, and remembers it under its key', async () => {

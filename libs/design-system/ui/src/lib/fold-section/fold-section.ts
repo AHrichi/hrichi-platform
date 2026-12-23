@@ -57,6 +57,11 @@ export class FoldSection {
   /** Remembers open or folded on this device under this name. */
   readonly key = input<string>();
   readonly open = model(true);
+  /**
+   * What is in it, in a few words, shown while it is folded: "32 people,
+   * 17:00 to 11:00". Someone reads a setting without opening it.
+   */
+  readonly summary = input<string>();
   /** Lets a <section aria-labelledby> point at the heading. */
   readonly headingId = input<string>();
 

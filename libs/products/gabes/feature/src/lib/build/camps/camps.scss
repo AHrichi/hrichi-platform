@@ -260,8 +260,8 @@ a.card {
   margin-block: var(--space-4);
 }
 
-// While something waits to be saved, the button stays within reach.
-.save-bar.is-dirty {
+// The button stays within reach, however far down someone is.
+.save-bar {
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
@@ -282,7 +282,7 @@ a.card {
 
 // The phone's menu bar covers the bottom of the page.
 @media (max-width: 63.99rem) {
-  .save-bar.is-dirty {
+  .save-bar {
     inset-block-end: calc(var(--space-9) + env(safe-area-inset-bottom, 0px));
   }
 }
@@ -520,4 +520,64 @@ a.card {
   .no-print {
     display: none;
   }
+}
+
+.with-hint {
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.pitch-line {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .pitch {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  &.is-out summary strong {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+  }
+}
+
+// A thing left to do: tap it to go where it is done.
+.todo {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0 0 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+ah-fold-section [id^='camp-'] {
+  scroll-margin-block-start: 6rem;
 }

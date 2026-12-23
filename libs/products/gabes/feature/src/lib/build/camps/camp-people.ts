@@ -26,6 +26,7 @@ import { AhBadge, AhButton, AhStepper, type BadgeVariant } from '@ah/ui';
 import { WebsiteI18n } from '../website/website-i18n';
 import { CampStore } from './camp-store';
 import { CAMPS_COPY, CampsI18n, longDay } from './camps-i18n';
+import { RefCard } from '../search/ref-card';
 
 interface Draft {
   /** The booking being changed; null: someone new. */
@@ -60,7 +61,7 @@ const ORDER: Readonly<Record<CampBookingStatus, number>> = {
  */
 @Component({
   selector: 'ga-camp-people',
-  imports: [AhBadge, AhButton, AhStepper],
+  imports: [AhBadge, AhButton, AhStepper, RefCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './camp-people.html',
   styleUrls: ['../build.scss', './camps.scss'],

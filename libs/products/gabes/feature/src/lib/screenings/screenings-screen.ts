@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,32 +9,30 @@ import {
   signal,
 } from '@angular/core';
 import {
-  remoteErrorKind,
   type ScreeningLog,
   type SiteScreening,
 } from '@ah/products/gabes/data-access';
 import {
   type DoorProblem,
   doorProblem,
+  filmLeft,
+  type FilmStep,
   headcount,
   isDate,
   parkDay,
   type Screening,
   screeningDay,
-  type ScreeningDraft,
-  screeningDraftOf,
-  screeningFromDraft,
-  type ScreeningProblem,
-  screeningProblems,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton, AhSwitch, type BadgeVariant } from '@ah/ui';
+import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { CalendarBack, CalendarReturn } from '../build/calendar/calendar-back';
 import { GabesI18n } from '../i18n/gabes-i18n';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
+import { ScreeningForm } from './screening-form';
 import { SITE_ADMIN } from '../build/website/site-admin.token';
+import { PageLead } from '../build/help/page-lead';
 
 type ShowState = 'today' | 'upcoming' | 'cancelled' | 'past';
 
@@ -73,12 +71,13 @@ const REASONS = [
 @Component({
   selector: 'ga-screenings-screen',
   imports: [
+    PageLead,
     AhBadge,
     AhButton,
-    AhSwitch,
     CalendarBack,
     NgTemplateOutlet,
     RouterLink,
+    ScreeningForm,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './screenings-screen.html',
@@ -97,20 +96,17 @@ export class ScreeningsScreen {
   private readonly site = inject(SITE_ADMIN);
   private readonly route = inject(ActivatedRoute);
   private readonly toCalendar = inject(CalendarReturn);
+  private readonly router = inject(Router);
 
   private readonly log = signal<ScreeningLog | null>(null);
-  protected readonly draft = signal<ScreeningDraft | null>(null);
-  /** The draft's "Put it on the website" box. */
-  protected readonly draftOnSite = signal(true);
+  /** The day a new night is being planned for; null: none is. */
+  protected readonly adding = signal<string | null>(null);
   /** What the website shows of each night, by id; null: not known. */
   private readonly onSite = signal<ReadonlyMap<string, SiteScreening> | null>(
     null,
   );
-  protected readonly problems = signal<readonly ScreeningProblem[]>([]);
-  protected readonly confirming = signal<string | null>(null);
   protected readonly message = signal('');
   protected readonly failure = signal('');
-  protected readonly busy = signal(false);
   /** Read out after each tap at the door. */
   protected readonly announcement = signal('');
   private readonly today = signal(parkDay(new Date()));
@@ -170,6 +166,11 @@ export class ScreeningsScreen {
     inject(DestroyRef).onDestroy(() => this.sync.stopWhenSent(reload));
   }
 
+  /** A film is on today: the door comes before planning the next one. */
+  protected readonly tonight = computed(() =>
+    this.rows().some((r) => r.state === 'today'),
+  );
+
   protected variant(state: ShowState): BadgeVariant {
     return VARIANT[state];
   }
@@ -215,56 +216,48 @@ export class ScreeningsScreen {
     );
   }
 
-  protected value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLTextAreaElement).value;
-  }
-
   /** The calendar asks for a new night on a day, or for one to change. */
   private openAsked(): void {
     if (!this.session.can('screenings.manage')) return;
     const asked = this.route.snapshot.queryParamMap;
     const day = asked.get('new');
-    const film = this.log()?.screenings.find((s) => s.id === asked.get('edit'));
-    if (film) this.open(film);
-    else if (day && isDate(day)) this.open(null, day);
+    const film = asked.get('edit');
+    if (film) {
+      // The address this had before each film got its own page.
+      void this.router.navigate(['/screenings', film], {
+        queryParams: { edit: 1, back: asked.get('back') },
+        replaceUrl: true,
+      });
+    } else if (day && isDate(day)) this.add(day);
   }
 
   /** Cancelled: back to the calendar if that is where it came from. */
   protected leave(): void {
-    this.draft.set(null);
+    this.adding.set(null);
     this.toCalendar.go(this.route);
   }
 
-  protected open(s: Screening | null, day = parkDay(new Date())): void {
-    const tonight = `${day}T20:30`;
-    this.draft.set(screeningDraftOf(s, tonight));
-    // A new night goes on the website unless unticked; an old one keeps its state.
-    this.draftOnSite.set(s ? this.siteState(s) !== 'off' : true);
-    this.problems.set([]);
+  protected add(day = parkDay(new Date())): void {
+    this.adding.set(day);
     this.message.set('');
     this.failure.set('');
   }
 
-  protected patch(change: Partial<ScreeningDraft>): void {
-    this.draft.update((d) => (d ? { ...d, ...change } : d));
+  /** Planned: on to its page, for the poster, the story and the rest. */
+  protected onSaved(saved: Screening): void {
+    this.adding.set(null);
+    if (this.toCalendar.go(this.route, screeningDay(saved))) return;
+    void this.router.navigate(['/screenings', saved.id]);
   }
 
-  protected has(p: ScreeningProblem): boolean {
-    return this.problems().includes(p);
+  /** What the night still needs (ADR-0052). */
+  protected left(row: Row): readonly FilmStep[] {
+    return filmLeft(row.s, this.onSite()?.get(row.s.id) ?? null);
   }
 
-  protected problemText(p: ScreeningProblem): string {
+  protected leftText(row: Row): string {
     const t = this.i18n.t().screenings;
-    switch (p) {
-      case 'missing-title':
-        return t.missingTitle;
-      case 'bad-time':
-        return t.badTime;
-      case 'bad-capacity':
-        return t.badCapacity;
-      case 'too-long':
-        return t.tooLong;
-    }
+    return this.i18n.list(this.left(row).map((step) => t.steps[step]));
   }
 
   /** On the website, off it, or not known (the website couldn't be read). */
@@ -272,43 +265,6 @@ export class ScreeningsScreen {
     const known = this.onSite();
     if (!known) return null;
     return known.get(s.id)?.published ? 'on' : 'off';
-  }
-
-  protected async save(event: Event): Promise<void> {
-    event.preventDefault();
-    const d = this.draft();
-    if (!d) return;
-    const problems = screeningProblems(d);
-    this.problems.set(problems);
-    if (problems.length > 0) return;
-    const onSite = this.draftOnSite();
-    await this.act(async () => {
-      const saved = await this.remote.saveScreening(screeningFromDraft(d));
-      // One step for the team: saved here, shown (or not) on the website.
-      const before = this.onSite()?.get(saved.id);
-      if ((before?.published ?? false) !== onSite) {
-        await this.site.setScreeningPublic(saved.id, {
-          published: onSite,
-          posterUrl: before?.posterUrl ?? null,
-          synopsis: before?.synopsis ?? null,
-          trailerYoutube: before?.trailerYoutube ?? null,
-          trailerVideoUrl: before?.trailerVideoUrl ?? null,
-          payWithinHours: before?.payWithinHours ?? null,
-        });
-      }
-      this.draft.set(null);
-      this.message.set(this.i18n.t().screenings.saved(saved.title));
-      this.toCalendar.go(this.route, screeningDay(saved));
-    });
-  }
-
-  protected async setCancelled(s: Screening, cancelled: boolean) {
-    const t = this.i18n.t().screenings;
-    await this.act(async () => {
-      await this.remote.setScreeningCancelled(s.id, cancelled);
-      this.confirming.set(null);
-      this.message.set(cancelled ? t.cancelledDone : t.restoredDone);
-    });
   }
 
   private async loadSite(): Promise<void> {
@@ -325,28 +281,6 @@ export class ScreeningsScreen {
     const door = this.i18n.t().screenings.door;
     const found = REASONS.find((r) => error?.includes(`door-closed: ${r}`));
     return found ? door[found] : door.other;
-  }
-
-  private async act(change: () => Promise<void>): Promise<void> {
-    if (this.busy()) return;
-    const t = this.i18n.t().screenings;
-    this.busy.set(true);
-    this.failure.set('');
-    this.message.set('');
-    try {
-      await change();
-      await this.load();
-    } catch (error) {
-      this.failure.set(
-        remoteErrorKind(error) === 'offline'
-          ? t.offline
-          : /not-allowed|row-level/i.test(String(error))
-            ? t.notAllowed
-            : t.failed,
-      );
-    } finally {
-      this.busy.set(false);
-    }
   }
 
   private async load(): Promise<void> {

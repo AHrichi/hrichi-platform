@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoParkRemote, DemoSiteAdmin } from '@ah/products/gabes/data-access';
 import {
@@ -12,7 +12,9 @@ import { PARK_REMOTE } from '../../park/park-remote.token';
 import { RequestsScreen } from './requests-screen';
 import { SITE_ADMIN } from './site-admin.token';
 import { TICKET_COPY, WEBSITE_COPY } from './website-i18n';
+import { askBeforeLeaving } from '../shared/unsaved';
 import { WebsiteScreen } from './website-screen';
+import { settled } from '../../../testing/settled';
 
 /** Renders until `done()` holds: zoneless, and the remote is async. */
 async function until(
@@ -22,7 +24,7 @@ async function until(
 ) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    await harness.fixture.whenStable();
+    await settled(harness);
     harness.fixture.detectChanges();
     if (done()) return;
   }
@@ -36,10 +38,31 @@ function button(root: HTMLElement, text: string): HTMLButtonElement {
   return found;
 }
 
+/** The part of the Website page each tab is in (ADR-0052). */
+const PART: Readonly<Record<string, string>> = {
+  Seasons: 'Look',
+  'Layout and photos': 'Look',
+  Texts: 'Content',
+  Activities: 'Content',
+  Offers: 'Content',
+  'Open day and coming soon': 'Content',
+  Questions: 'Content',
+  Cinema: 'Cinema',
+  Tickets: 'Cinema',
+  Contact: 'Practical',
+  'Contact and search': 'Practical',
+};
+
+/** A tab, its part opened first, as someone on the page does. */
 function tab(root: HTMLElement, name: string): HTMLButtonElement {
+  [...root.querySelectorAll<HTMLButtonElement>('.parts [role="radio"]')]
+    .find((b) => b.textContent?.trim().startsWith(PART[name] ?? '-'))
+    ?.click();
+  TestBed.tick();
+  const label = name === 'Cinema' ? 'Seats and films' : name;
   const found = [
     ...root.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-  ].find((b) => b.textContent?.includes(name));
+  ].find((b) => b.textContent?.includes(label));
   if (!found) throw new Error(`No tab "${name}"`);
   return found;
 }
@@ -55,12 +78,16 @@ function writeIn(root: HTMLElement, label: string): void {
 
 let site: DemoSiteAdmin;
 
-async function open(path: 'website' | 'requests') {
+async function open(path: 'website' | 'requests' | `website?${string}`) {
   site = new DemoSiteAdmin();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
-        { path: 'website', component: WebsiteScreen },
+        {
+          path: 'website',
+          component: WebsiteScreen,
+          canDeactivate: [askBeforeLeaving],
+        },
         { path: 'requests', component: RequestsScreen },
       ]),
       { provide: SITE_ADMIN, useValue: site },
@@ -287,37 +314,34 @@ describe('WebsiteScreen', () => {
     expect(theme.motifs).toBe(false);
   });
 
-  it('puts a movie night on the website', async () => {
+  it('asks before a draft is lost, and says nothing once it is saved', async () => {
+    const { harness, root } = await open('website');
+    const router = TestBed.inject(Router);
+    tab(root, 'Contact and search').click();
+    await until(harness, () => !!root.querySelector('input[type=tel]'));
+    const phone = root.querySelector<HTMLInputElement>('input[type=tel]')!;
+    phone.value = '+21698123456';
+    phone.dispatchEvent(new Event('input'));
+    await until(harness);
+    void router.navigateByUrl('/requests');
+    await until(harness, () => !!root.querySelector('ga-unsaved p'));
+    expect(router.url).toBe('/website');
+    button(root, 'Save and leave').click();
+    await until(harness, () => router.url === '/requests');
+    expect(router.url).toBe('/requests');
+    expect((await site.edition()).draft.contact.phone).toBe('+21698123456');
+  });
+
+  it('lists the nights, each a way to its film’s own page', async () => {
     const { harness, root } = await open('website');
     tab(root, 'Cinema').click();
-    await until(
-      harness,
-      () => root.querySelectorAll('section.panel').length > 0,
-    );
-    const hidden = (await site.screenings()).find((s) => !s.published);
-    const panel = [...root.querySelectorAll<HTMLElement>('section.panel')].find(
-      (p) => p.textContent?.includes(hidden?.title ?? '?'),
-    ) as HTMLElement;
-    // The switch alone puts it online: no second button to find.
-    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
-    await until(
-      harness,
-      () => root.textContent?.includes('is on the website now') ?? false,
-    );
-    expect(
-      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
-    ).toBe(true);
+    await until(harness, () => !!root.querySelector('.nights a'));
+    const nights = await site.screenings();
+    const links = [
+      ...root.querySelectorAll<HTMLAnchorElement>('.nights a'),
+    ].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(nights.map((n) => `/screenings/${n.id}`));
     expect(root.textContent).toContain('coming nights on the website');
-
-    // Switched off again, it leaves the site at once too.
-    (panel.querySelector('[role="switch"]') as HTMLButtonElement).click();
-    await until(
-      harness,
-      () => root.textContent?.includes('is off the website') ?? false,
-    );
-    expect(
-      (await site.screenings()).find((s) => s.id === hidden?.id)?.published,
-    ).toBe(false);
   });
 });
 
@@ -474,11 +498,26 @@ describe('RequestsScreen', () => {
     await until(harness, () => root.querySelectorAll('.card').length > 0);
     const fresh = (await site.requests()).filter((r) => r.status === 'new');
     expect(root.querySelectorAll('.card').length).toBe(fresh.length);
-    button(root.querySelector('.card') as HTMLElement, 'Confirmed').click();
+    // Yes or no comes first on the card; the rest is folded.
+    const card = root.querySelector('.card') as HTMLElement;
+    expect(card.querySelector('.actions button')?.textContent?.trim()).toBe(
+      'Confirm',
+    );
+    expect(card.querySelector('details')?.open).toBe(false);
+    button(card, 'Confirm').click();
     await until(harness);
-    expect(
-      (await site.requests()).find((r) => r.id === fresh[0]?.id)?.status,
-    ).toBe('confirmed');
+    const status = async () =>
+      (await site.requests()).find((r) => r.id === fresh[0]?.id)?.status;
+    expect(await status()).toBe('confirmed');
+    expect(root.querySelectorAll('.card').length).toBe(fresh.length - 1);
+    // What to do next, and the way back.
+    const said = root.querySelector('.answered') as HTMLElement;
+    expect(said.textContent).toContain('confirmed. Tell them on WhatsApp.');
+    expect(said.querySelector('a')?.href).toContain('wa.me');
+    button(said, 'Undo').click();
+    await until(harness);
+    expect(await status()).toBe('new');
+    expect(root.querySelector('.answered')).toBeNull();
   });
 
   it('answers on WhatsApp in the visitor’s own language', async () => {
@@ -492,14 +531,14 @@ describe('RequestsScreen', () => {
     ].find((b) => b.textContent?.includes('All'));
     all?.click();
     await until(harness);
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('a.wa')].map(
-      (a) => decodeURIComponent(a.href),
-    );
+    const links = [
+      ...root.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"]'),
+    ].map((a) => decodeURIComponent(a.href));
     const arabic = (await site.requests()).find((r) => r.lang === 'ar');
     expect(
       links.some(
         (l) =>
-          l.includes(arabic?.phone.slice(1) ?? '?') && l.includes('مرحبًا'),
+          l.includes(arabic?.phone?.slice(1) ?? '?') && l.includes('مرحبًا'),
       ),
     ).toBe(true);
   });
@@ -602,13 +641,12 @@ describe('a film with its own ticket (ADR-0046)', () => {
   afterEach(() => localStorage.clear());
 
   it('is given its own ticket from its night, and the default stays', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('.night-ticket') !== null);
+    // From the film's own page: "Design its ticket".
+    const film = (await new DemoSiteAdmin().screenings())[0]!.title;
+    const { harness, root } = await open(
+      `website?tab=tickets&film=${encodeURIComponent(film)}`,
+    );
     const [first] = await site.screenings();
-    const panel = root.querySelector<HTMLElement>('.night-ticket')!;
-    expect(panel.textContent).toContain('Prints the default ticket');
-    button(panel, 'Design its ticket').click();
     await until(harness, () => !!root.querySelector('.target'));
     expect(root.querySelector('.target')?.textContent).toContain(
       `“${first!.title}” prints the default ticket.`,
@@ -678,51 +716,6 @@ describe('a film with its own ticket (ADR-0046)', () => {
     );
     expect(print).toHaveBeenCalled();
     print.mockRestore();
-  });
-});
-
-describe('trailers', () => {
-  afterEach(() => localStorage.clear());
-
-  it('takes a YouTube link for a night and saves it', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
-    const box = root.querySelector<HTMLInputElement>(
-      'ga-trailer-field input[type="url"]',
-    )!;
-    box.value = 'not a link';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    expect(root.textContent).toContain('This isn’t a YouTube video link.');
-    box.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    expect(root.textContent).toContain('File storage:');
-    button(root, 'Save this night').click();
-    await until(harness);
-    const [first] = await site.screenings();
-    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
-    expect(first?.trailerVideoUrl).toBeNull();
-  });
-
-  it('saves a night’s unsaved trailer when the site is published', async () => {
-    const { harness, root } = await open('website');
-    tab(root, 'Cinema').click();
-    await until(harness, () => root.querySelector('ga-trailer-field') !== null);
-    const box = root.querySelector<HTMLInputElement>(
-      'ga-trailer-field input[type="url"]',
-    )!;
-    box.value = 'https://youtu.be/dQw4w9WgXcQ';
-    box.dispatchEvent(new Event('input'));
-    await until(harness);
-    button(root, 'Publish').click();
-    await until(
-      harness,
-      () => root.textContent?.includes('Published') ?? false,
-    );
-    const [first] = await site.screenings();
-    expect(first?.trailerYoutube).toBe('dQw4w9WgXcQ');
   });
 });
 

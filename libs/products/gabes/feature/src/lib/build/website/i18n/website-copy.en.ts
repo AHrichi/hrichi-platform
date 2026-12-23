@@ -76,6 +76,10 @@ export interface WebsiteCopy {
   readonly title: string;
   readonly lead: string;
   readonly view: string;
+  /** The four parts of the page, each a few tabs (ADR-0052). */
+  readonly groups: Readonly<
+    Record<'look' | 'words' | 'cinema' | 'practical', string>
+  >;
   readonly tabs: Readonly<
     Record<
       | 'theme'
@@ -392,6 +396,8 @@ export interface WebsiteCopy {
     readonly capacity: (seats: string, people: string) => string;
   };
   readonly nights: {
+    readonly isOn: string;
+    readonly isOff: string;
     readonly defaultTicket: string;
     readonly ownTicket: string;
     readonly designTicket: string;
@@ -456,6 +462,8 @@ export interface WebsiteCopy {
     readonly noPlan: string;
   };
   readonly requests: {
+    readonly unknownFilm: string;
+    readonly pastFilms: (count: string) => string;
     readonly title: string;
     readonly lead: string;
     readonly tabRequests: string;
@@ -471,6 +479,14 @@ export interface WebsiteCopy {
     readonly staffNote: string;
     readonly whatsapp: string;
     readonly call: string;
+    readonly confirm: string;
+    readonly decline: string;
+    readonly undo: string;
+    readonly more: string;
+    readonly mark: (status: string) => string;
+    readonly staffNoteHint: string;
+    readonly confirmedNow: (name: string) => string;
+    readonly declinedNow: (name: string) => string;
     readonly replyConfirm: (name: string, day: string) => string;
     readonly replyAsk: (name: string) => string;
     readonly received: (when: string) => string;
@@ -542,6 +558,12 @@ export const WEBSITE_EN: WebsiteCopy = {
   lead: 'What visitors see on the park’s website: texts, photos, the order of the home page, the season’s look, the activities and offers, the movie nights. Save a draft as you go; Publish puts it online.',
   view: 'Open the website',
   guideButton: 'How to use this page',
+  groups: {
+    look: 'Look',
+    words: 'Content',
+    cinema: 'Cinema',
+    practical: 'Practical',
+  },
   tabs: {
     theme: 'Seasons',
     layout: 'Layout and photos',
@@ -551,7 +573,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     events: 'Open day and coming soon',
     faq: 'Questions',
     contact: 'Contact and search',
-    cinema: 'Cinema',
+    cinema: 'Seats and films',
     guide: 'Guide',
     tickets: 'Tickets',
   },
@@ -1018,11 +1040,13 @@ export const WEBSITE_EN: WebsiteCopy = {
     capacity: (seats, people) => `${seats} seats, ${people} people`,
   },
   nights: {
+    isOn: 'On the website',
+    isOff: 'Not on the website',
     defaultTicket: 'Prints the default ticket',
     ownTicket: 'Prints its own ticket',
     designTicket: 'Design its ticket',
     title: 'Movie nights on the website',
-    lead: 'The nights come from the Movie nights page. The switch puts a night on the website (or takes it off) at once; its poster, story and trailer save with “Save this night” or Publish.',
+    lead: 'Tap a night to change its poster, story and trailer.',
     plan: 'Plan a movie night',
     none: 'No movie night coming. Add one on the Movie nights page.',
     published: 'On the website, booking open',
@@ -1128,6 +1152,8 @@ export const WEBSITE_EN: WebsiteCopy = {
     priceNoteHint: 'per person, for 4, per group…',
   },
   requests: {
+    unknownFilm: 'A film that is no longer listed',
+    pastFilms: (count) => `Past films (${count})`,
     title: 'Requests and tickets',
     lead: 'What visitors asked for on the website, and the cinema seats they booked. Answer on WhatsApp, then mark it.',
     tabRequests: 'Requests',
@@ -1165,6 +1191,14 @@ export const WEBSITE_EN: WebsiteCopy = {
     staffNote: 'Team note',
     whatsapp: 'Answer on WhatsApp',
     call: 'Call',
+    confirm: 'Confirm',
+    decline: 'Decline',
+    undo: 'Undo',
+    more: 'Phone, note and more',
+    mark: (status) => `Mark as ${status.toLowerCase()}`,
+    staffNoteHint: 'Only the team sees this note, never the visitor.',
+    confirmedNow: (name) => `${name}: confirmed. Tell them on WhatsApp.`,
+    declinedNow: (name) => `${name}: declined. Tell them on WhatsApp.`,
     replyConfirm: (name, day) =>
       `Hello ${name}, this is Gabès Adventure. Your visit on ${day} is confirmed. See you soon!`,
     replyAsk: (name) =>
@@ -1194,7 +1228,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     payBy: (when) => `To pay by ${when}`,
     paid: 'Paid',
     markPaid: 'Mark paid',
-    unmarkPaid: 'Not paid',
+    unmarkPaid: 'Mark as not paid',
     remindPay: 'Remind on WhatsApp',
     replyPay: (name, code, when) =>
       `Hello ${name}, this is Gabès Adventure. Your movie seats (ticket ${code}) are held until ${when}: please pay at the front desk or by transfer before then, or they go back on sale. Thank you!`,

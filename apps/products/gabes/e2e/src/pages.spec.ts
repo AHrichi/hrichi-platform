@@ -184,6 +184,89 @@ function measure(touch: boolean): Measured {
   return { findings, long };
 }
 
+/**
+ * What someone meets when a page of the team app opens (ADR-0052), before
+ * they scroll or tap. Self-contained too.
+ */
+function atFirst(menu: number) {
+  // What is open over the page is what they look at.
+  const main =
+    document.querySelector('dialog[open]') ??
+    document.querySelector('.frame .page') ??
+    document.querySelector('main');
+  if (!main) throw new Error('No page');
+  const vh = window.innerHeight - (main.matches('dialog') ? 0 : menu);
+  const inView = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return (
+      r.width > 1 &&
+      r.height > 1 &&
+      r.top < vh - 8 &&
+      r.bottom > 0 &&
+      el.checkVisibility({ visibilityProperty: true })
+    );
+  };
+  const text = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  let words = 0;
+  while (text.nextNode()) {
+    const said = text.currentNode.nodeValue?.trim();
+    const el = text.currentNode.parentElement;
+    // The words drawn on a sign are its picture, not the page's.
+    if (said && el && !el.closest('svg, [data-drawing]') && inView(el))
+      words += said.split(/\s+/).length;
+  }
+  const main1 = [...main.querySelectorAll('.ah-button--primary')]
+    .filter(inView)
+    .map((b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim());
+  return {
+    words,
+    /** The buttons that stand out: the same one on several cards is one. */
+    mainButtons: [...new Set(main1)],
+    controls: [
+      ...main.querySelectorAll('a[href], button, input, select, summary'),
+    ].filter(inView).length,
+    screens: main.getBoundingClientRect().height / vh,
+    /** A bar with Save in it that would scroll away. */
+    looseSaves: [...main.querySelectorAll('.save-bar, .savebar')]
+      .filter((b) => b.checkVisibility())
+      .filter((b) => !/sticky|fixed/.test(getComputedStyle(b).position))
+      .map((b) => b.className),
+  };
+}
+
+/**
+ * The rules every page keeps on a phone: few enough words to take in,
+ * something to do without scrolling, one thing that stands out, Save in
+ * view, and no page longer than seven screens.
+ */
+const AT_FIRST = { words: 170, mainButtons: 1, screens: 7 };
+
+async function checkFirst(page: Page, info: TestInfo) {
+  if (info.project.name !== 'phone') return;
+  const menu = page.locator('nav.bottom');
+  const height = (await menu.isVisible())
+    ? ((await menu.boundingBox())?.height ?? 0)
+    : 0;
+  const first = await page.evaluate(atFirst, height);
+  const on = `on ${page.url()}`;
+  expect
+    .soft(first.words, `words in the first screen ${on}`)
+    .toBeLessThanOrEqual(AT_FIRST.words);
+  expect
+    .soft(first.controls, `something to do in the first screen ${on}`)
+    .toBeGreaterThan(0);
+  expect
+    .soft(
+      first.mainButtons.slice(AT_FIRST.mainButtons),
+      `more than one main button ${on}: ${first.mainButtons.join(', ')}`,
+    )
+    .toEqual([]);
+  expect
+    .soft(first.screens, `screens long ${on}`)
+    .toBeLessThanOrEqual(AT_FIRST.screens);
+  expect.soft(first.looseSaves, `Save scrolls away ${on}`).toEqual([]);
+}
+
 /** A page, and how to reach it from the address it starts at. */
 interface Visit {
   readonly path: string;
@@ -294,6 +377,7 @@ test.afterEach(() => {
 /** The team app's pages (docs/gabes-adventure/pages-map.md). */
 const TEAM: readonly Visit[] = [
   { path: '/today' },
+  { path: '/visitors' },
   { path: '/today/diary' },
   { path: '/tour' },
   { path: '/site' },
@@ -341,9 +425,16 @@ const TEAM: readonly Visit[] = [
   { path: '/website?tab=texts' },
   { path: '/website?tab=activities' },
   { path: '/website?tab=offers' },
+  { path: '/website?tab=events' },
+  { path: '/website?tab=faq' },
+  { path: '/website?tab=contact' },
+  { path: '/website?tab=cinema' },
   { path: '/website?tab=tickets' },
   { path: '/requests' },
+  { path: '/requests?view=bookings&find=DEMG7TQ2' },
   { path: '/screenings' },
+  { path: '/screenings/demo-screening-1' },
+  { path: '/screenings/demo-screening-2?edit=1' },
   { path: '/gate' },
   { path: '/gate/demo-screening-1' },
   { path: '/camps' },
@@ -397,9 +488,43 @@ for (const lang of ['fr', 'ar'] as const) {
     for (const visit of TEAM) {
       test(`${titleOf(visit)}`, async ({ page }, info) => {
         await open(page, OPS, visit);
+        await checkFirst(page, info);
         await check(page, info, `team-${lang}/${slugOf(visit)}`);
       });
     }
+  });
+}
+
+/** What opens over a page: the search, and the page's help. */
+for (const lang of ['fr', 'ar'] as const) {
+  test(`the search and the help, over a page (${lang})`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((l) => {
+      localStorage.setItem('preferred_language', l);
+      localStorage.setItem(
+        'gabes.wizard',
+        JSON.stringify({ version: 1, done: [], answered: true }),
+      );
+    }, lang);
+    await open(page, OPS, { path: '/today' });
+    await page.locator('[data-tour="shell-search"]').click();
+    const box = page.locator('#quick-search');
+    await expect(box).toBeFocused();
+    await expect(page.locator('a.hit').first()).toBeVisible();
+    await check(page, info, `team-${lang}/search`);
+    await box.fill('dem');
+    await expect(page.locator('a.hit .code').first()).toBeVisible();
+    await check(page, info, `team-${lang}/search-found`);
+    // Once empties the box, as in any search box; again closes it.
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(box).toBeHidden();
+
+    await page.locator('[data-tour="shell-help"]').click();
+    await expect(page.locator('ga-page-help li')).toHaveCount(3);
+    await check(page, info, `team-${lang}/help`);
   });
 }
 

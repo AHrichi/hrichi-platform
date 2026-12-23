@@ -35,6 +35,7 @@ import { UpkeepPanel } from './upkeep-panel';
 import { AttachPanel } from './attach-panel';
 import { BuildPhotos } from '../shared/build-photos';
 import { KindIcon } from '../shared/kind-icon';
+import { PageLead } from '../help/page-lead';
 
 const TONE: Record<ElementStage, BadgeVariant> = {
   planned: 'neutral',
@@ -52,6 +53,7 @@ const TONE: Record<ElementStage, BadgeVariant> = {
 @Component({
   selector: 'ga-elements-screen',
   imports: [
+    PageLead,
     AhBadge,
     AhButton,
     BuildPhotos,

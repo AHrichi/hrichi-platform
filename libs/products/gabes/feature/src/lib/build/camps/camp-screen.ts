@@ -16,6 +16,7 @@ import {
   campPhase,
   type CampPlan,
   campTodos,
+  type CampTodo,
   EMPTY_CAMP_PLAN,
   fillPlan,
   type Forecast,
@@ -51,6 +52,17 @@ const LISTS: readonly CampListKind[] = [
   'shifts',
   'checks',
 ];
+
+/** The part of the page where each thing left to do is done. */
+const WHERE: Readonly<Record<CampTodo['kind'], string>> = {
+  answer: 'people',
+  over: 'people',
+  tents: 'tents',
+  packing: 'supplies',
+  checks: 'checks',
+  'no-plan': 'programme',
+  'no-watch': 'shifts',
+};
 
 /**
  * One camp (ADR-0050): what is left to do, who comes, the tents, the plan
@@ -234,6 +246,16 @@ export class CampScreen {
     await this.store.run(() =>
       this.store.remote.saveCamp(c.id, { ...c, ...change }),
     );
+  }
+
+  /** Opens the part where a thing left to do is done, and goes to it. */
+  protected goTo(kind: CampTodo['kind']): void {
+    const title = document.getElementById(`camp-${WHERE[kind]}`);
+    title
+      ?.closest('ah-fold-section')
+      ?.dispatchEvent(new CustomEvent('ah-reveal'));
+    title?.scrollIntoView?.({ block: 'start' });
+    title?.querySelector('button')?.focus({ preventScroll: true });
   }
 
   protected toSettings(): void {

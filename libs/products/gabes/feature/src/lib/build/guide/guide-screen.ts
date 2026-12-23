@@ -24,6 +24,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
 import { guideSteps, LOCATED_KEY, phoneReadiness, stored } from './guide-state';
+import { PageLead } from '../help/page-lead';
 
 /** Where each step's work is done. */
 const STEP_LINK: Record<GuideStepId, string> = {
@@ -45,7 +46,7 @@ const STEP_LINK: Record<GuideStepId, string> = {
  */
 @Component({
   selector: 'ga-guide-screen',
-  imports: [AhButton, AhNumberField, RouterLink],
+  imports: [PageLead, AhButton, AhNumberField, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guide-screen.html',
   styleUrls: ['../build.scss', './guide-screen.scss'],

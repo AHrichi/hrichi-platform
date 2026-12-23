@@ -10,6 +10,7 @@ import { AhBadge, AhButton, type BadgeVariant } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { PalmEditor } from './palm-editor';
+import { PageLead } from '../help/page-lead';
 
 export const PALM_TONE: Record<PalmState, BadgeVariant> = {
   'not-verified': 'danger',
@@ -21,13 +22,13 @@ export const PALM_TONE: Record<PalmState, BadgeVariant> = {
 /** Every palm used as an anchor, with its state and the pull on it. */
 @Component({
   selector: 'ga-palms-screen',
-  imports: [AhBadge, AhButton, PalmEditor, RouterLink],
+  imports: [PageLead, AhBadge, AhButton, PalmEditor, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
     @let p = t.palms;
     <h1>{{ p.title }}</h1>
-    <p class="lead">{{ p.lead }}</p>
+    <ga-lead page="palms" />
     <p class="rule">{{ p.rule }}</p>
     <div class="toolbar">
       <span></span>

@@ -1,7 +1,7 @@
 @let t = i18n.t();
 @let l = t.library;
 <h1>{{ l.title }}</h1>
-<p class="lead">{{ l.lead }}</p>
+<ga-lead page="library" />
 <p class="see-also">
   <a routerLink="/site/tests">{{ t.tests.links.fromLibrary }}</a>
 </p>
@@ -137,7 +137,7 @@
   <p>{{ l.noResults }}</p>
 }
 <ul class="items">
-  @for (item of results(); track item.id) {
+  @for (item of parts.items(); track item.id) {
     @let qty = stock(item.id);
     <li>
       <a
@@ -162,6 +162,7 @@
     </li>
   }
 </ul>
+<ga-more [rest]="parts.rest()" (more)="parts.more()" />
 
 <details class="credits">
   <summary>{{ l.photoCredits }}</summary>

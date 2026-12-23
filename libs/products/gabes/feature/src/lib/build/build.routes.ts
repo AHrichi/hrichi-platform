@@ -8,6 +8,7 @@ import {
 import { allowedTo } from '../park/guards';
 import { movedFrom } from './app-areas';
 import { BuildLayout } from './build-layout';
+import { askBeforeLeaving } from './shared/unsaved';
 
 /** `/build` and everything under it: the addresses before the areas. */
 const before: UrlMatcher = (segments: UrlSegment[]) =>
@@ -44,7 +45,9 @@ export const BUILD_ROUTES: Routes = [
         loadComponent: () =>
           import('./home/build-home').then((m) => m.BuildHome),
       },
-      ...(['site', 'tools'] as const).map((area) => ({
+      // Tools are under Guides now (ADR-0052).
+      { path: 'tools', pathMatch: 'full', redirectTo: 'guides' },
+      ...(['visitors', 'site'] as const).map((area) => ({
         path: area,
         data: { area },
         loadComponent: () =>
@@ -236,6 +239,7 @@ export const BUILD_ROUTES: Routes = [
         // The public website (ADR-0041): its content, then what visitors ask.
         path: 'website',
         canActivate: [allowedTo('site.manage')],
+        canDeactivate: [askBeforeLeaving],
         loadComponent: () =>
           import('./website/website-screen').then((m) => m.WebsiteScreen),
       },
@@ -256,6 +260,15 @@ export const BUILD_ROUTES: Routes = [
           ),
       },
       {
+        // One film: its facts, the website, who booked, its tickets
+        // (ADR-0052).
+        path: 'screenings/:id',
+        canActivate: [allowedTo('screenings.manage')],
+        canDeactivate: [askBeforeLeaving],
+        loadComponent: () =>
+          import('./film/film-screen').then((m) => m.FilmScreen),
+      },
+      {
         // Movie tickets checked at the gate, offline first (ADR-0045): the
         // nights to get ready, then one night's scanner.
         path: 'gate',
@@ -274,6 +287,7 @@ export const BUILD_ROUTES: Routes = [
         // camp with its people, tents, plan and roll call.
         path: 'camps',
         canActivate: [allowedTo('camps.manage')],
+        canDeactivate: [askBeforeLeaving],
         loadComponent: () =>
           import('./camps/camps-screen').then((m) => m.CampsScreen),
       },

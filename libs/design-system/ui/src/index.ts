@@ -152,3 +152,7 @@ export {
   type FilterChip as AhFilterChip,
 } from './lib/filter-chips/filter-chips';
 export { isRtl } from './lib/direction';
+export * from './lib/hint/hint';
+export { Hint as AhHint } from './lib/hint/hint';
+export * from './lib/hint/tips';
+export { Tips as AhTips } from './lib/hint/tips';

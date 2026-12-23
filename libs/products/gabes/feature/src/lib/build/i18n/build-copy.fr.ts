@@ -2,6 +2,15 @@ import type { BuildCopy } from './build-copy.en';
 
 export const BUILD_FR: BuildCopy = {
   common: {
+    unsaved: {
+      title: 'Enregistrer avant de quitter ?',
+      body: 'Vos changements sur cette page ne sont pas encore enregistrés.',
+      save: 'Enregistrer et quitter',
+      leave: 'Quitter sans enregistrer',
+      stay: 'Rester sur cette page',
+    },
+    showMore: (count: string) => `Afficher la suite (${count})`,
+    findWord: 'Chercher un mot',
     save: 'Enregistrer',
     cancel: 'Annuler',
     edit: 'Modifier',
@@ -65,25 +74,43 @@ export const BUILD_FR: BuildCopy = {
     camps: 'Camping',
     notifications: 'Notifications',
     menu: 'Menu',
+    open: (area: string) => `Afficher les pages de ${area}`,
+    waiting: (count: string) =>
+      count === '1' ? '1 vous attend' : `${count} vous attendent`,
+    settings: 'Langue et apparence',
+    tour: 'Visite de l’app',
     areasLabel: 'Espaces',
   },
   areas: {
     today: {
       title: 'Aujourd’hui',
-      lead: 'Ce qu’il faut faire maintenant, et ce qui attend d’être envoyé.',
+      short: 'Aujourd’hui',
+      lead: 'Ce qui vous attend maintenant, et la suite.',
+    },
+    visitors: {
+      title: 'Visiteurs',
+      short: 'Visiteurs',
+      lead: 'Réservations, soirées cinéma, camping et site web.',
     },
     site: {
       title: 'Chantier',
-      lead: 'Ce qu’on construit : le plan, le parc en 3D, les éléments, les palmiers, les essais et les outils de conception.',
+      short: 'Chantier',
+      lead: 'Les travaux : le plan, ce qui est construit, ce qu’on dessine.',
     },
     guides: {
-      title: 'Guides',
-      lead: 'Comment faire chaque travail, pas à pas : le parcours « commencer ici », les vidéos, les guides de sécurité, les nœuds et le matériel, et chaque matériau.',
+      title: 'Guides et outils',
+      short: 'Guides',
+      lead: 'Comment faire chaque travail, et de quoi calculer et mesurer.',
     },
-    tools: {
-      title: 'Outils',
-      lead: 'De l’aide pour calculer, mesurer, tenir le stock et lire la météo.',
-    },
+  },
+  groups: {
+    'every-day': 'Tous les jours',
+    online: 'Ce que voient les visiteurs',
+    see: 'Voir le chantier',
+    build: 'Construire et vérifier',
+    design: 'Dessiner',
+    learn: 'Apprendre',
+    tools: 'Calculer et mesurer',
   },
   noAccess: {
     title: 'Rien à faire ici pour l’instant',
@@ -103,7 +130,7 @@ export const BUILD_FR: BuildCopy = {
     pending: (count: string) => `En attente d’envoi : ${count}`,
     allSent: 'Tout est envoyé.',
     demo: 'Démo : les données restent sur ce téléphone.',
-    syncNow: 'Envoyer et mettre à jour',
+    syncNow: 'Mettre à jour',
     syncing: 'Envoi…',
     synced: (sent: string, received: string) =>
       `Envoyé ${sent}, reçu ${received}.`,

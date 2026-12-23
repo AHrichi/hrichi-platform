@@ -4,10 +4,12 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -97,13 +99,18 @@ export class GuideRunner {
   private lock: WakeLockLike | null = null;
 
   constructor() {
-    const id = this.id();
-    const run = this.memory.get(id);
-    if (run && procedureById(id)) {
-      this.stage.set(run.doneAt ? { at: 'ready' } : run.stage);
-      this.ticked.set(new Set(run.doneAt ? [] : run.ready));
-      this.checked.set(new Set(run.doneAt ? [] : run.checked));
-    }
+    // Each guide where it was left; the page stays while its address goes to
+    // another one (the search).
+    effect(() => {
+      const id = this.id();
+      // Only the address counts here: each tick writes the memory too.
+      const run = untracked(() => procedureById(id) && this.memory.get(id));
+      const left = run && !run.doneAt ? run : null;
+      this.stage.set(left?.stage ?? { at: 'ready' });
+      this.ticked.set(new Set(left?.ready));
+      this.checked.set(new Set(left?.checked));
+      this.doneAt.set(null);
+    });
     void this.keepAwake();
     inject(DestroyRef).onDestroy(() => void this.lock?.release());
   }

@@ -18,7 +18,7 @@ import {
 import { TourService } from '@ah/platform/tour';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
-import { AhButton, AhSegmentedControl } from '@ah/ui';
+import { AH_HINT_NAME, AhButton, AhSegmentedControl, AhTips } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesMark } from '../ui/gabes-mark';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
@@ -29,21 +29,43 @@ import { PARK_REMOTE } from '../park/park-remote.token';
 import { GabesLookService } from './gabes-look';
 import { GabesUpdates } from './gabes-updates';
 import { ThemePicker } from './theme-picker';
+import { SearchSheet } from '../build/search/search-sheet';
+import { BuildIcon } from '../build/shared/build-icon';
+import { PageHelpSheet } from '../build/help/page-help-sheet';
 import { TourLayer } from '../wizard/tour-layer';
 import { WizardService } from '../wizard/wizard.service';
 
 /** The app's frame: the name, the places to go, the language, the page. */
 @Component({
   selector: 'ga-shell',
+  host: {
+    '(document:keydown.control.k)': 'onSearchKey($event)',
+    '(document:keydown.meta.k)': 'onSearchKey($event)',
+  },
   imports: [
     AhButton,
     AhSegmentedControl,
+    AhTips,
+    BuildIcon,
     GabesMark,
+    PageHelpSheet,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    SearchSheet,
     ThemePicker,
     TourLayer,
+  ],
+  // The i next to a word, named in the app's language.
+  providers: [
+    {
+      provide: AH_HINT_NAME,
+      useFactory: () => {
+        const i18n = inject(GabesI18n);
+        return (about: string) =>
+          `${about} (${i18n.t().tour.help.toLocaleLowerCase()})`;
+      },
+    },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gabes-shell.html',
@@ -61,6 +83,10 @@ export class GabesShell {
   protected readonly demoRemote =
     this.remote instanceof DemoParkRemote ? this.remote : null;
   protected readonly noSignal = signal(false);
+  /** The quick search is open. */
+  protected readonly searching = signal(false);
+  /** The page's "?" is open. */
+  protected readonly helping = signal(false);
   protected readonly updates = inject(GabesUpdates);
   private readonly focus = inject(GABES_FOCUS);
   /**
@@ -87,6 +113,13 @@ export class GabesShell {
     effect(() => title.setTitle(this.i18n.t().app.name));
     void this.sync.start();
     afterNextRender(() => this.updates.start());
+  }
+
+  /** Ctrl+K (or Cmd+K), from anywhere; again, it closes. */
+  protected onSearchKey(event: Event): void {
+    if (!this.focused() || !this.session.ready()) return;
+    event.preventDefault();
+    this.searching.update((on) => !on);
   }
 
   protected setLanguage(lang: Lang): void {

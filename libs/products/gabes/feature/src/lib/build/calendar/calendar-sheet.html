@@ -233,9 +233,9 @@
           @if (session.can('screenings.manage')) {
             <a
               [ahButton]="atGate() ? 'secondary' : 'primary'"
-              routerLink="/screenings"
-              [queryParams]="{ edit: i.id, back: i.from }"
-              >{{ s.edit }}</a
+              [routerLink]="['/screenings', i.id]"
+              [queryParams]="{ back: i.from }"
+              >{{ s.openFilm }}</a
             >
           }
           @if (movable()) {
@@ -243,12 +243,6 @@
               {{ s.move }}
             </button>
           }
-          <a
-            ahButton="secondary"
-            routerLink="/requests"
-            [queryParams]="{ view: 'bookings' }"
-            >{{ s.tickets }}</a
-          >
         }
         @case ('camp') {
           @if (session.can('camps.manage')) {

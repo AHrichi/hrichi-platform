@@ -20,6 +20,7 @@ import { BuildStore } from '../build-store';
 import { VideoCard } from '../shared/video-card';
 import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
+import { RescueRules } from './rescue-rules';
 
 /**
  * One knot or piece of gear: what it is for, when, how to tie or use it, pictures of it tied and in
@@ -35,6 +36,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
     GearSketchView,
     RouterLink,
     VideoCard,
+    RescueRules,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -58,6 +60,9 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         <p class="actions run-it">
           <a ahButton [routerLink]="['/guides/do', x.id]">{{ s.stepByStep }}</a>
         </p>
+      }
+      @if (x.group === 'rescue') {
+        <ga-rescue-rules [open]="true" />
       }
       <p class="rule">{{ k.note }}</p>
 
@@ -111,7 +116,12 @@ import { pictureUrl, picturesFor } from './knot-pictures';
       }
       @if (pictures().length > 0) {
         <section class="panel">
-          <ah-fold-section [heading]="k.pictures" key="gabes-knot-4">
+          <ah-fold-section
+            [heading]="k.pictures"
+            [summary]="i18n.n(pictures().length, 0)"
+            [open]="false"
+            key="gabes-knot-pictures"
+          >
             <ul class="gallery">
               @for (p of pictures(); track p.file) {
                 <li>
@@ -176,7 +186,12 @@ import { pictureUrl, picturesFor } from './knot-pictures';
       </section>
       @if (videos().length > 0) {
         <section class="panel">
-          <ah-fold-section [heading]="k.videos" key="gabes-knot-8">
+          <ah-fold-section
+            [heading]="k.videos"
+            [summary]="i18n.n(videos().length, 0)"
+            [open]="false"
+            key="gabes-knot-videos"
+          >
             <p class="muted">{{ t.howto.note }}</p>
             <ul class="video-list">
               @for (v of videos(); track v.youtubeId) {

@@ -13,6 +13,7 @@ import { GabesI18n } from '../../i18n/gabes-i18n';
 import { ParkSession } from '../../park/park-session';
 import { SITE_ADMIN } from '../website/site-admin.token';
 import { GATE_COPY, type GateRow, GateStore } from './gate-store';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The ticket gate's first page (ADR-0045): tonight's and the coming movie
@@ -21,7 +22,7 @@ import { GATE_COPY, type GateRow, GateStore } from './gate-store';
  */
 @Component({
   selector: 'ga-gate-screen',
-  imports: [AhBadge, AhButton, RouterLink],
+  imports: [PageLead, AhBadge, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gate-screen.html',
   styleUrls: ['../build.scss', './gate-screen.scss'],
