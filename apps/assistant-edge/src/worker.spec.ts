@@ -79,6 +79,33 @@ describe('the assistant Worker', () => {
     });
   });
 
+  it('explains a passage for Study Track, longer than other apps may send', async () => {
+    const { fetchFn, sent } = groq('In short: it is quick.');
+    const origin = 'http://localhost:4316';
+    const context = {
+      material: 'Fluent Python',
+      skill: '#1 Python',
+      place: 'p. 67',
+      cut: false,
+      passage: 'A deque is fast at both ends. '.repeat(300),
+    };
+    const ask = (body: unknown) =>
+      handleRequest(
+        post(body, { origin }),
+        env({ ALLOWED_ORIGINS: `${ORIGIN},${origin}` }),
+        { fetch: fetchFn, log: () => undefined },
+      );
+    const chat = { ...CHAT, app: 'studytrack', context };
+    expect((await ask(chat)).status).toBe(200);
+    const messages = sent[0]['messages'] as { content: string }[];
+    expect(messages[0].content).toContain('study tutor inside Study Track');
+    expect(messages[0].content).toContain('fast at both ends');
+    expect(sent[0]['tools']).toBeUndefined();
+
+    const tooLong = { ...context, passage: 'x'.repeat(13_000) };
+    expect((await ask({ ...chat, context: tooLong })).status).not.toBe(200);
+  });
+
   it('answers preflights, with CORS only for allowed pages', async () => {
     const preflight = (origin: string) =>
       handleRequest(

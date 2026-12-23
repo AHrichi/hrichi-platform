@@ -15,6 +15,15 @@ export interface AssistantProfile<
   readonly version: number;
   readonly tools: readonly AssistantTool[];
   readonly context: TContext;
+  /**
+   * Where this app needs other sizes than `ASSISTANT_LIMITS`: a passage to
+   * explain is longer than a summary of projects. The whole request still
+   * fits `bodyBytes`.
+   */
+  readonly limits?: {
+    readonly contextBytes?: number;
+    readonly maxOutputTokens?: number;
+  };
   /** The system prompt, telling the model to answer in `locale`. */
   readonly system: (locale: AssistantLocale) => string;
 }

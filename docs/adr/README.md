@@ -58,6 +58,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0050](0050-gabes-camping.md)                     | Gabes Adventure: camping, with open camps on the website and a page to organise each one, down to the roll call                              |
 | [0051](0051-gabes-calendar.md)                    | Gabes Adventure: one calendar for films, bookings, camps, the open day and the team's own events                                             |
 | [0052](0052-gabes-first-glance.md)                | Gabes Adventure: the team app understood at first glance (areas by who they are for, page help, one page per film, a search over everything) |
+| [0053](0053-study-track-explain.md)               | Study Track's Explain: an AI beside what you read, from the owner's own Ollama unless he chooses online                                      |
 
 ## Proposed (written when the area is built)
 

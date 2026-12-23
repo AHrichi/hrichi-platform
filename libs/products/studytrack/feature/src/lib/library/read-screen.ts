@@ -25,14 +25,19 @@ import {
   isSafeUrl,
   MATERIAL_TYPES,
   marksMarkdown,
+  MAX_NOTE,
   pageFromInput,
   pageName,
+  PASSAGE_BYTES,
+  sectionPages,
+  sectionText,
 } from '@ah/products/studytrack/domain';
 import { AhButton, AhModal, AhSegmentedControl } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
 import {
+  linesOf,
   linksOf,
   loadPdfJs,
   openPdf,
@@ -51,6 +56,8 @@ import { StudyFiles } from './study-files';
 import { StudyLmLinks } from './study-lm';
 import { StudyPanel } from './study-panel';
 import { StudySession } from './study-session';
+import { provideTutor, Tutor } from './tutor';
+import { type PassageSource, TutorPanel } from './tutor-panel';
 
 /** Wait this long on a page before remembering it, so flicking through doesn't sync each one. */
 const SAVE_MS = 1200;
@@ -77,7 +84,8 @@ export type Fit = 'width' | 'page' | 'free';
 export type Layout = 'scroll' | 'page';
 export type Spread = 'one' | 'two';
 export type Theme = 'paper' | 'sepia' | 'night';
-type Panel = 'pages' | 'contents' | 'search' | 'notes' | 'view' | 'study';
+type Panel =
+  'pages' | 'contents' | 'search' | 'notes' | 'explain' | 'view' | 'study';
 
 export interface ReaderPrefs {
   zoom: number;
@@ -209,8 +217,9 @@ interface Selected extends PageSelection {
     ReaderIcon,
     RouterLink,
     StudyPanel,
+    TutorPanel,
   ],
-  providers: [ReaderSearch, ReaderSpeech],
+  providers: [ReaderSearch, ReaderSpeech, provideTutor()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './read-screen.html',
   styleUrl: './read-screen.scss',
@@ -235,6 +244,7 @@ export class ReadScreen {
   protected readonly speech = inject(ReaderSpeech);
   private readonly links = inject(StudyLmLinks);
   protected readonly session = inject(StudySession);
+  private readonly tutor = inject(Tutor);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -364,6 +374,7 @@ export class ReadScreen {
     contents: 'Contents',
     search: 'Search the book',
     notes: 'Notes and bookmarks',
+    explain: 'Explain',
     view: 'Reading settings',
     study: 'Study session',
   };
@@ -385,6 +396,16 @@ export class ReadScreen {
   protected readonly bookmarkedHere = computed(() =>
     this.marks.bookmarked().has(this.page()),
   );
+  /** What Explain offers without a selection. */
+  protected readonly sources = computed<readonly PassageSource[]>(() => {
+    const section = this.section();
+    return [
+      { id: 'page', label: `This page (p. ${this.labelOf(this.page())})` },
+      ...(section ? [{ id: 'section', label: 'This section' }] : []),
+    ];
+  });
+  /** The highlight that keeps the answers about the passage, once saved. */
+  private kept: string | null = null;
   protected readonly help = signal(false);
   protected readonly canFullscreen = !!this.document.fullscreenEnabled;
   protected readonly fullscreen = signal(false);
@@ -569,6 +590,15 @@ export class ReadScreen {
     this.selected.set(null);
     this.speech.stop();
     this.search.use(null);
+    this.kept = null;
+    this.tutor.clear();
+    const m = this.material();
+    if (m) {
+      this.tutor.material.set({
+        title: m.title,
+        skill: F.skill(this.skill()),
+      });
+    }
     await this.close();
     void this.marks.open(id);
     try {
@@ -603,7 +633,6 @@ export class ReadScreen {
       this.pending = page;
       this.phase.set('open');
       // Opening a book starts timing it, unless something else is timed.
-      const m = this.material();
       if (m) this.session.start(m, 'read', page);
       void doc
         .getOutline()
@@ -1079,6 +1108,98 @@ export class ReadScreen {
     }
   }
 
+  // Explain (ADR-0053)
+
+  /** The selected text goes to Explain. */
+  protected explainSelection(): void {
+    const s = this.selected();
+    if (!s) return;
+    this.explain(s.text, `p. ${this.nameOf(s.page)}`, {
+      page: s.page,
+      rects: s.rects,
+      text: s.text,
+    });
+    this.document.getSelection()?.removeAllRanges();
+    this.selected.set(null);
+  }
+
+  /** The page, or the section it is in, goes to Explain. */
+  protected async explainSource(id: string): Promise<void> {
+    const doc = this.doc();
+    if (!doc) return;
+    const page = this.page();
+    try {
+      if (id !== 'section') {
+        const text = await this.lines(doc, page);
+        if (this.doc() === doc) this.explain(text, `p. ${this.nameOf(page)}`);
+        return;
+      }
+      const starts = this.outlinePages();
+      const at = this.sectionIndex();
+      const range = sectionPages(starts, at, doc.numPages);
+      if (!range) return;
+      const texts: string[] = [];
+      let size = 0;
+      let n = range.from;
+      // No use reading past what can be sent.
+      for (; n <= range.to && size <= PASSAGE_BYTES * 2; n++) {
+        const text = await this.lines(doc, n);
+        texts.push(text);
+        size += text.length;
+      }
+      if (this.doc() !== doc) return;
+      const outline = this.outline();
+      const title = outline[at]?.title ?? '';
+      const whole = n > range.to;
+      const next = range.next === null ? null : outline[range.next].title;
+      const last = this.labelOf(n - 1);
+      const first = this.labelOf(range.from);
+      this.explain(
+        sectionText(texts, title, whole ? next : null),
+        `${title}, ${n - 1 > range.from ? `pp. ${first}–${last}` : `p. ${first}`}`,
+      );
+    } catch {
+      this.store.say("Couldn't read the text of this page");
+    }
+  }
+
+  private explain(
+    text: string,
+    from: string,
+    mark: Parameters<Tutor['take']>[2] = null,
+  ): void {
+    if (!this.tutor.take(text, from, mark)) {
+      this.store.say('No text here to explain: a scanned page is a picture');
+      return;
+    }
+    this.kept = null;
+    this.setChrome(true);
+    this.panel.set('explain');
+  }
+
+  private async lines(doc: PdfDocument, n: number): Promise<string> {
+    const page = await doc.getPage(n);
+    return linesOf((await page.getTextContent()).items);
+  }
+
+  /** Keeps an answer as the note of the text it explains. */
+  protected keepAnswer(answer: string): void {
+    const mark = this.tutor.passage()?.mark;
+    if (!mark) return;
+    const kept = this.marks.highlights().find((h) => h.id === this.kept);
+    const note = kept?.note ? `${kept.note}\n\n${answer}` : answer;
+    if (note.length > MAX_NOTE) {
+      this.store.say('That note is full. Copy the answer instead');
+      return;
+    }
+    const h =
+      kept ?? this.marks.highlight(mark.page, 'yellow', mark.rects, mark.text);
+    if (!h) return;
+    this.kept = h.id;
+    this.marks.updateHighlight(h.id, { note });
+    this.store.say(`Saved as a note on p. ${this.labelOf(mark.page)}`);
+  }
+
   protected note(h: Highlight, event: Event): void {
     this.marks.updateHighlight(h.id, {
       note: (event.target as HTMLTextAreaElement).value,
@@ -1291,6 +1412,7 @@ export class ReadScreen {
       r: () => this.rotate(90),
       t: () => this.toggle('pages'),
       n: () => this.toggle('notes'),
+      e: () => this.toggle('explain'),
       '?': () => this.help.set(true),
       Home: () => this.go(1),
       End: () => this.go(this.pages()),

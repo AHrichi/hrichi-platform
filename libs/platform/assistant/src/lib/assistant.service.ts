@@ -12,6 +12,7 @@ import {
   type ChatResponse,
   checkToolCall,
   compileProfile,
+  jsonBytes,
   type ToolCall,
 } from '@ah/shared/assistant';
 import { assistantCopy } from './assistant-copy';
@@ -59,6 +60,9 @@ interface Saved {
   readonly entries: AssistantEntry[];
 }
 
+/** Room for the rest of a request: the app, the locale, the tools left out. */
+const ENVELOPE_BYTES = 1_000;
+
 /**
  * One conversation with an app's assistant, and the loop that runs it:
  * send what the reader wrote with the app's state, run the tools the model
@@ -87,6 +91,12 @@ export class AssistantService {
   readonly online = signal(
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
+  /** Whether a message can be sent: online, or with an AI on this device. */
+  readonly usable = computed(
+    () => this.online() || this.setup.worksOffline?.() === true,
+  );
+  /** The answer being written, from a transport that streams it. */
+  readonly draft = signal('');
   readonly copy = computed(() => assistantCopy(this.setup.locale()));
 
   private history: ChatMessage[] = [];
@@ -113,7 +123,7 @@ export class AssistantService {
   async send(text: string): Promise<void> {
     const content = text.trim().slice(0, ASSISTANT_LIMITS.userChars);
     if (!content || this.busy()) return;
-    if (!this.online()) {
+    if (!this.usable()) {
       this.notice(this.copy().offline, 'error');
       return;
     }
@@ -124,9 +134,13 @@ export class AssistantService {
     try {
       await this.rounds(run.signal);
     } finally {
-      if (this.run === run) this.run = null;
-      this.busy.set(false);
-      this.save();
+      // A conversation started since (New chat, then a question) goes on.
+      if (this.run === run) {
+        this.run = null;
+        this.draft.set('');
+        this.busy.set(false);
+        this.save();
+      }
     }
   }
 
@@ -163,6 +177,10 @@ export class AssistantService {
   /** Forgets the conversation. */
   reset(): void {
     this.stop();
+    // What was on its way belongs to the conversation being forgotten.
+    this.run = null;
+    this.draft.set('');
+    this.busy.set(false);
     this.history = [];
     this.undos.clear();
     this.list.set([]);
@@ -176,21 +194,37 @@ export class AssistantService {
       round < ASSISTANT_LIMITS.roundsPerUserMessage;
       round++
     ) {
+      const context = this.setup.context();
       const response = await this.transport.chat(
         {
           v: 1,
           app: this.setup.profile.id,
           locale: this.setup.locale(),
           omitTools: this.setup.omitTools?.() ?? [],
-          context: this.setup.context(),
-          messages: trimHistory(this.history),
+          context,
+          messages: trimHistory(
+            this.history,
+            ASSISTANT_LIMITS.messages,
+            ASSISTANT_LIMITS.bodyBytes - jsonBytes(context) - ENVELOPE_BYTES,
+          ),
         },
         signal,
+        (text) => {
+          if (!signal.aborted) this.draft.set(text);
+        },
       );
       if (signal.aborted) {
+        if (this.run?.signal !== signal) return;
+        // What was already written is kept: often it was enough.
+        const text = this.draft().slice(0, ASSISTANT_LIMITS.assistantChars);
+        if (text) {
+          this.history.push({ role: 'assistant', content: text });
+          this.add({ kind: 'assistant', text });
+        }
         this.notice(this.copy().stopped);
         return;
       }
+      this.draft.set('');
       if (!response || !response.ok) {
         this.failure(response);
         return;
@@ -201,7 +235,13 @@ export class AssistantService {
         content,
         ...(toolCalls.length ? { toolCalls: [...toolCalls] } : {}),
       });
-      if (content) this.add({ kind: 'assistant', text: content });
+      if (content) {
+        this.add({
+          kind: 'assistant',
+          text: content,
+          provider: response.provider,
+        });
+      }
       if (toolCalls.length === 0) return;
 
       // A model asking for the very same thing again is going in circles.
@@ -213,9 +253,10 @@ export class AssistantService {
       }
       lastCalls = calls;
 
-      for (const result of await this.runCalls(toolCalls, signal)) {
-        this.history.push(result);
-      }
+      const results = await this.runCalls(toolCalls, signal);
+      // New chat was pressed meanwhile: these belong to the old one.
+      if (this.run?.signal !== signal) return;
+      this.history.push(...results);
       if (signal.aborted) {
         this.notice(this.copy().stopped);
         return;
@@ -419,7 +460,11 @@ export class AssistantService {
   private failure(response: ChatResponse | null): void {
     const copy = this.copy();
     if (!response) {
-      this.notice(this.online() ? copy.unavailable : copy.offline, 'error');
+      this.notice(
+        this.setup.noAnswerText?.() ??
+          (this.usable() ? copy.unavailable : copy.offline),
+        'error',
+      );
     } else if (!response.ok) {
       const wait = response.retryAfterSec ?? 30;
       if (response.code === 'BUSY' || response.code === 'RATE_LIMITED') {

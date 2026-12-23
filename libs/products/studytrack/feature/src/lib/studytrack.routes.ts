@@ -1,8 +1,5 @@
 import type { Route } from '@angular/router';
 import { focusLockGuard } from './library/focus-lock';
-import { ReadScreen } from './library/read-screen';
-import { StudyScreen } from './library/study-screen';
-import { WatchScreen } from './library/watch-screen';
 import { JobsScreen } from './screens/jobs';
 import { LearnScreen } from './screens/learn';
 import { PlanScreen } from './screens/plan';
@@ -39,23 +36,28 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Review · Study Track',
       },
       // A book's PDF and a YouTube course, studied in the app (ADR-0036).
-      // A locked session asks before its view is left (ADR-0038).
+      // A locked session asks before its view is left (ADR-0038). These load
+      // when opened: with Explain (ADR-0053) they are the heavy views. The
+      // service worker fetches them ahead, so they open offline too.
       {
         path: 'read/:id',
-        component: ReadScreen,
+        loadComponent: () =>
+          import('./library/read-screen').then((m) => m.ReadScreen),
         title: 'Read · Study Track',
         canDeactivate: [focusLockGuard],
       },
       {
         path: 'watch/:id',
-        component: WatchScreen,
+        loadComponent: () =>
+          import('./library/watch-screen').then((m) => m.WatchScreen),
         title: 'Watch · Study Track',
         canDeactivate: [focusLockGuard],
       },
       // Any other material: its link, the timer and the notes for it.
       {
         path: 'study/:id',
-        component: StudyScreen,
+        loadComponent: () =>
+          import('./library/study-screen').then((m) => m.StudyScreen),
         title: 'Study · Study Track',
         canDeactivate: [focusLockGuard],
       },

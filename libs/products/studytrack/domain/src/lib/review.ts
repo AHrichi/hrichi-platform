@@ -147,7 +147,8 @@ function daysSince(card: Card, today: string): number {
 /**
  * The days to the next review for each answer, as whole days. Again comes
  * back tomorrow; Hard, Good and Easy are each at least a day longer than
- * the one before, so the buttons always mean what they say.
+ * the one before, so the buttons always mean what they say, and none is
+ * longer than MAX_INTERVAL.
  */
 export function nextIntervals(
   card: Card,
@@ -161,10 +162,13 @@ export function nextIntervals(
       MAX_INTERVAL,
     );
   const again = 1;
-  const hard = Math.max(raw(2), again + 1);
-  const good = Math.max(raw(3), hard + 1);
-  const easy = Math.max(raw(4), good + 1);
-  return { 1: again, 2: hard, 3: good, 4: Math.min(easy, MAX_INTERVAL) };
+  let hard = Math.max(raw(2), again + 1);
+  let good = Math.max(raw(3), hard + 1);
+  const easy = Math.min(Math.max(raw(4), good + 1), MAX_INTERVAL);
+  // Near the cap, step down from it so the order still holds within a year.
+  good = Math.min(good, easy - 1);
+  hard = Math.min(hard, good - 1);
+  return { 1: again, 2: hard, 3: good, 4: easy };
 }
 
 /**
