@@ -8,6 +8,7 @@ import {
 } from '@ah/products/gabes/domain';
 import type { Lang } from '@ah/products/gabes/domain/site';
 import { GabesI18n } from '../../i18n/gabes-i18n';
+import { isolate } from '../../i18n/isolate';
 import { WebsiteI18n } from '../website/website-i18n';
 import type { CourseFailure } from './course-store';
 import { COURSES_AR } from './i18n/courses-copy.ar';
@@ -127,8 +128,9 @@ export class CoursesI18n {
     return 'count' in todo ? t[todo.kind](this.num(todo.count)) : t[todo.kind];
   }
 
+  /** One after the other, each in its own direction. */
   list(items: readonly string[]): string {
-    return items.join(this.comma());
+    return items.map(isolate).join(this.comma());
   }
 
   private comma(): string {

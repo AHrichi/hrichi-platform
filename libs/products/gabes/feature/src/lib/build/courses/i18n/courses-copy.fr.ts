@@ -111,7 +111,7 @@ export const COURSES_FR: CoursesCopy = {
     archiveHint:
       'Elle quitte les listes et le site. Ses dates passées restent.',
     unarchive: 'La donner à nouveau',
-    save: 'Enregistrer la formation',
+    save: 'Enregistrer',
     saved: 'Enregistré.',
     unsaved: 'Des changements ne sont pas enregistrés.',
     planDate: 'Prévoir une date',

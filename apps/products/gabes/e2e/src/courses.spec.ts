@@ -198,7 +198,8 @@ async function openCourses(page: Page, path = ''): Promise<void> {
     localStorage.setItem('preferred_language', 'fr'),
   );
   await page.goto(`${OPS}/courses${path}`);
-  await expect(page.locator('h1')).toBeVisible();
+  // The page's own title: the sheets for the printer have theirs, hidden.
+  await expect(page.locator('h1').first()).toBeVisible();
 }
 
 test.describe('the team gives courses', () => {
@@ -216,7 +217,7 @@ test.describe('the team gives courses', () => {
       .fill('Test · Nœuds');
     await show.click();
     await page
-      .getByRole('button', { name: 'Enregistrer la formation' })
+      .getByRole('button', { name: 'Enregistrer', exact: true })
       .click();
     // Nothing to read about it yet: it isn't shown, and the page says why.
     await expect(
@@ -233,7 +234,7 @@ test.describe('the team gives courses', () => {
       .fill('Une phrase écrite pour ce test.');
     await expectAccessible(page);
     await page
-      .getByRole('button', { name: 'Enregistrer la formation' })
+      .getByRole('button', { name: 'Enregistrer', exact: true })
       .click();
     await expect(page.getByText('Enregistré.', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Toutes les formations' }).click();

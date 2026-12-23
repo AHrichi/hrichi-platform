@@ -144,7 +144,7 @@ export const COURSES_EN = {
     archive: 'Stop giving it',
     archiveHint: 'It leaves the lists and the website. Its past dates stay.',
     unarchive: 'Give it again',
-    save: 'Save the course',
+    save: 'Save',
     saved: 'Saved.',
     unsaved: 'Changes not saved yet.',
     planDate: 'Plan a date',

@@ -26,9 +26,7 @@
         </h1>
         <p class="stay">{{ i18n.when(s) }}</p>
         @if (s.place || s.instructor) {
-          <p class="stay">
-            <bdi>{{ i18n.list(named(s)) }}</bdi>
-          </p>
+          <p class="stay">{{ i18n.list(named(s)) }}</p>
         }
         <p class="badges">
           @if (s.cancelled) {

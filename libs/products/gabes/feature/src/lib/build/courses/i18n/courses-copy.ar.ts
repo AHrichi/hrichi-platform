@@ -133,7 +133,7 @@ export const COURSES_AR: CoursesCopy = {
     archive: 'التوقف عن تقديمها',
     archiveHint: 'تغادر القوائم والموقع. تبقى مواعيدها السابقة.',
     unarchive: 'تقديمها من جديد',
-    save: 'حفظ الدورة',
+    save: 'حفظ',
     saved: 'تم الحفظ.',
     unsaved: 'هناك تغييرات غير محفوظة.',
     planDate: 'تحديد موعد',

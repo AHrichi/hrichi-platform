@@ -401,7 +401,7 @@ describe('what the park teaches', () => {
     flip(root, 'Show it on the website');
     type(root, 'Price per person (DT)', '45,5');
     await settle();
-    button(root, 'Save the course').click();
+    button(root, 'Save').click();
     await settle();
     expect(root.textContent).toContain('Before visitors see it, write');
     expect((await courses.courses()).some((c) => c.title.en)).toBe(true);
@@ -411,7 +411,7 @@ describe('what the park teaches', () => {
 
     write(root, 'In a sentence or two', 'What the owner wrote.');
     await settle();
-    button(root, 'Save the course').click();
+    button(root, 'Save').click();
     await settle();
     const made = (await courses.courses()).find(
       (c) => c.title.en === 'Rope rescue',
@@ -432,7 +432,7 @@ describe('what the park teaches', () => {
     type(root, 'Price per person (DT)', 'forty');
     type(root, 'Length, in hours', 'a day');
     await settle();
-    button(root, 'Save the course').click();
+    button(root, 'Save').click();
     await settle();
     const alert = root.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain('A price in dinars');

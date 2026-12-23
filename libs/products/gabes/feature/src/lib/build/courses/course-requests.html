@@ -44,12 +44,9 @@
         }
       </p>
       @if (r.note) {
-        <blockquote
-          [attr.lang]="r.lang"
-          [dir]="r.lang === 'ar' ? 'rtl' : 'ltr'"
-        >
+        <blockquote>
           <span class="label">{{ t.visitorNote }}</span>
-          {{ r.note }}
+          <bdi>{{ r.note }}</bdi>
         </blockquote>
       }
       @if (r.status !== 'declined') {
