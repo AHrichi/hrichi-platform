@@ -171,7 +171,9 @@ test('a month with too much in it still reads', async ({ page }) => {
     await addEvent(page, name, on);
   }
   // Three lanes, then a count: nothing is lost.
-  await expect(day(page, on)).toContainText('+');
+  await expect(
+    page.locator('.cell', { has: day(page, on) }).locator('.more'),
+  ).toHaveText('+2');
   await expect(day(page, on)).toHaveAccessibleName(/5 prévu/);
   await expect(beside(page).locator('ga-calendar-item')).toHaveCount(5);
   await expectNoSideScroll(page);

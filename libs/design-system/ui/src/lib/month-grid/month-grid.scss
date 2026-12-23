@@ -46,6 +46,7 @@
   }
 
   .cell {
+    position: relative;
     grid-row: 1 / -1;
     min-inline-size: 0;
   }
@@ -107,8 +108,11 @@
   }
 
   .more {
-    align-self: flex-end;
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: var(--space-1);
     padding-inline: var(--space-1);
+    pointer-events: none;
     color: var(--color-text-muted);
     font-size: var(--font-size-100);
     font-weight: var(--font-weight-semibold);
@@ -287,8 +291,9 @@
     }
 
     .more {
-      align-self: center;
+      inset-inline: 0;
       padding: 0;
+      text-align: center;
       line-height: 1rem;
     }
 

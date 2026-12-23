@@ -205,7 +205,9 @@ describe('MonthGrid', () => {
       '2026-12-27: camp',
     );
     expect(day(root, '2026-12-23').getAttribute('aria-current')).toBe('date');
-    expect(day(root, '2026-12-26').textContent).toContain('+1');
+    // Drawn beside the button: its name already says all that is there.
+    expect(day(root, '2026-12-26').nextElementSibling?.textContent).toBe('+1');
+    expect(day(root, '2026-12-26').textContent?.trim()).toBe('26');
     expect(day(root, '2026-12-25').classList).toContain('is-shaded');
     expect(
       Array.from(root.querySelectorAll('[role="columnheader"]')).map((h) =>

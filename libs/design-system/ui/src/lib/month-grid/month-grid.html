@@ -33,12 +33,13 @@
             (keydown)="onKey($event, day)"
           >
             <span class="number">{{ number(day) }}</span>
-            @if (week.hidden[i]) {
-              <span class="more" dir="auto" aria-hidden="true">{{
-                moreLabel()(week.hidden[i])
-              }}</span>
-            }
           </button>
+          <!-- Beside the button, not in it: the day's name says it all. -->
+          @if (week.hidden[i]) {
+            <span class="more" dir="auto" aria-hidden="true">{{
+              moreLabel()(week.hidden[i])
+            }}</span>
+          }
         </div>
       }
       @for (bar of week.bars; track bar.item.id) {
