@@ -49,6 +49,7 @@ import { NightBookings } from '../film/night-bookings';
 import { BuildIcon } from '../shared/build-icon';
 import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
+import { isolate } from '../../i18n/isolate';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
 import { PageLead } from '../help/page-lead';
 import { RefCard } from '../search/ref-card';
@@ -257,7 +258,7 @@ export class RequestsScreen {
         night,
         startsAt: about?.startsAt ?? '',
         title: about
-          ? `${about.title} · ${this.copy.when(about.startsAt)}`
+          ? `${isolate(about.title)} · ${this.copy.when(about.startsAt)}`
           : r.unknownFilm,
       };
     });

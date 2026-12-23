@@ -22,6 +22,7 @@ import {
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, type BadgeVariant, AhFoldSection } from '@ah/ui';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { isolate } from '../i18n/isolate';
 import { BUILD } from '../park/build-stamp';
 import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
@@ -119,7 +120,7 @@ export class HealthScreen {
 
   /** Build stamps as a list, each kept left to right in any language. */
   protected isolated(builds: readonly string[]): string {
-    return this.i18n.list(builds.map((b) => `\u2068${b}\u2069`));
+    return this.i18n.list(builds.map(isolate));
   }
 
   protected variant(level: HealthLevel): BadgeVariant {

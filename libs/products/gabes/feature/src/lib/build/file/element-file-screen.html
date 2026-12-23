@@ -94,7 +94,8 @@
                 <th scope="row" dir="ltr">{{ p.palm.code }}</th>
                 @if (p.signOff; as s) {
                   <td>
-                    {{ s.name }} · {{ s.qualification }} · {{ i18n.day(s.on) }}
+                    <bdi>{{ s.name }}</bdi> · <bdi>{{ s.qualification }}</bdi> ·
+                    {{ i18n.day(s.on) }}
                   </td>
                   <td class="num">{{ i18n.n(s.acceptedLoadKn, 1) }} kN</td>
                   <td>{{ i18n.day(s.nextAssessmentOn) }}</td>

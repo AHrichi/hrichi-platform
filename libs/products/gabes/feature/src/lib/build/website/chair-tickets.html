@@ -3,7 +3,9 @@
 <section class="chairs" [attr.aria-label]="c.title">
   <div class="bar no-print">
     <div>
-      <h2>{{ c.title }} · {{ night().title }}</h2>
+      <h2>
+        {{ c.title }} · <bdi>{{ night().title }}</bdi>
+      </h2>
       <p class="muted">{{ copy.when(night().startsAt) }}</p>
     </div>
     <button ahButton="ghost" type="button" (click)="closed.emit()">

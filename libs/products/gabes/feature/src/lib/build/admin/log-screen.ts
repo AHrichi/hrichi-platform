@@ -33,6 +33,7 @@ import {
   type FilterChipTone,
   FilterChips,
 } from '@ah/ui';
+import { isolate } from '../../i18n/isolate';
 import { BuildI18n } from '../build-i18n';
 import { PageLead } from '../help/page-lead';
 import { PARK_REMOTE } from '../../park/park-remote.token';
@@ -41,9 +42,6 @@ import { AdminI18n } from './admin-i18n';
 const MAX_TEXT = 120;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Each value keeps its own direction inside a line of another language. */
-const isolate = (text: string) => `\u2068${text}\u2069`;
 
 const TONES: Record<LogArea, FilterChipTone> = {
   team: 'special',

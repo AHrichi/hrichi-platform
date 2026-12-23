@@ -82,6 +82,15 @@ describe('the action log (ADR-0055)', () => {
     );
   });
 
+  it('reads from the right in Arabic, whoever’s name comes first', async () => {
+    const { harness, root } = await open('/team/log', 'ar');
+    await until(harness, () => lines(root).length > 3);
+    // The name keeps its own direction, and the line keeps the page's:
+    // `dir="auto"` would turn it round on a name in Latin letters.
+    expect(lines(root).every((l) => l.startsWith('\u2068'))).toBe(true);
+    expect(root.querySelectorAll('.entry [dir]').length).toBe(0);
+  });
+
   it('filters by kind and by person, and opens on one person', async () => {
     const { harness, root } = await open('/team/log');
     await until(harness, () => lines(root).length > 3);
