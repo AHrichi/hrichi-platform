@@ -54,7 +54,7 @@
         @let changed = changes(e);
         <li class="entry" [attr.data-area]="area(e)">
           <div class="head">
-            <span class="what" dir="auto">{{ line(e) }}</span>
+            <span class="what">{{ line(e) }}</span>
             <span class="meta muted small">
               <span class="tag" [attr.data-area]="area(e)">{{
                 areaName(e)
@@ -67,7 +67,7 @@
               <summary class="small">{{ t.details }}</summary>
               <ul class="changes small">
                 @for (c of changed; track c.field) {
-                  <li dir="auto">{{ changeText(e, c) }}</li>
+                  <li>{{ changeText(e, c) }}</li>
                 }
               </ul>
             </details>

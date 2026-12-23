@@ -1,5 +1,10 @@
 // Today's "Your tasks" (ADR-0054).
 
+:host {
+  display: block;
+  margin-block-end: var(--space-5);
+}
+
 .mine {
   display: grid;
   gap: var(--space-3);

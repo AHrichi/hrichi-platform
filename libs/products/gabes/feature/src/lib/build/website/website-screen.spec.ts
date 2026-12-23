@@ -9,6 +9,7 @@ import {
 } from '@ah/products/gabes/domain/site';
 import { PreferencesStore } from '@ah/shared/state';
 import { PARK_REMOTE } from '../../park/park-remote.token';
+import { isolate } from '../../i18n/isolate';
 import { RequestsScreen } from './requests-screen';
 import { SITE_ADMIN } from './site-admin.token';
 import { TICKET_COPY, WEBSITE_COPY } from './website-i18n';
@@ -579,6 +580,16 @@ describe('RequestsScreen', () => {
     expect(cards()[0]?.textContent).toContain(one.name);
   });
 
+  it('keeps a film’s name apart from its date, in any language', async () => {
+    const { harness, root } = await open('requests?view=bookings');
+    await until(harness, () => root.querySelector('.night-head') !== null);
+    const heads = [...root.querySelectorAll('.night-head h2')];
+    expect(heads.length).toBeGreaterThan(0);
+    for (const h of heads) {
+      expect(h.textContent?.trim()).toMatch(/^\u2068[^\u2069]+\u2069 · /);
+    }
+  });
+
   it('puts the chair tickets away when another tab is picked', async () => {
     const { harness, root } = await open('requests?view=bookings');
     await until(harness, () => root.querySelector('.night-head') !== null);
@@ -771,7 +782,7 @@ describe('a film with its own ticket (ADR-0046)', () => {
     // The heading is "<film> · <when>": the film is what comes first.
     const heading = opener.closest('section')?.querySelector('h2')?.textContent;
     const title = (await site.screenings()).find((n) =>
-      heading?.trim().startsWith(`${n.title} ·`),
+      heading?.includes(isolate(n.title)),
     )!.title;
     const e = await site.edition();
     await site.saveDraft({

@@ -21,15 +21,11 @@ import {
 import { AhButton } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesI18n } from '../i18n/gabes-i18n';
+import { isolate } from '../i18n/isolate';
 import { PARK_REMOTE } from '../park/park-remote.token';
 
 const MAX_TEXT = 120;
 
-/**
- * Each value keeps its own direction (U+2068 … U+2069): a Latin name in an
- * Arabic line, or digits, can't reorder the words around them.
- */
-const isolate = (text: string) => `\u2068${text}\u2069`;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 function isLocalized(v: unknown): v is Localized {

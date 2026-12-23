@@ -35,6 +35,7 @@ import {
   AhProgressBar,
   AhSwitch,
 } from '@ah/ui';
+import { isolate } from '../../i18n/isolate';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { TeamNotifications } from '../notifications/team-notifications';
 import { CampForm } from './camp-form';
@@ -91,6 +92,7 @@ const WHERE: Readonly<Record<CampTodo['kind'], string>> = {
 })
 export class CampScreen {
   protected readonly i18n = inject(CampsI18n);
+  protected readonly isolate = isolate;
   protected readonly store = inject(CampStore);
   private readonly park = inject(PARK_REMOTE);
   private readonly router = inject(Router);

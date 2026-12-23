@@ -48,8 +48,9 @@ export class PasswordScreen {
     passwordChecks(this.password(), [this.session.me()?.fullName ?? '']),
   );
 
+  /** Ticked once it holds; with nothing typed yet, nothing is. */
   protected met(check: PasswordCheck): boolean {
-    return this.checks()[check];
+    return this.password() !== '' && this.checks()[check];
   }
 
   protected value(event: Event): string {
