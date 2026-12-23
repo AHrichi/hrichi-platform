@@ -8,6 +8,7 @@ import {
   normalizeApplication,
   normalizeLog,
   normalizeMyMaterial,
+  normalizeReplan,
   normalizeSettings,
   normalizeState,
   normalizeTask,
@@ -55,6 +56,8 @@ export const STUDY_SYNC = {
     place: { maxBytes: 128 },
     /** By id: one review card and its schedule (ADR-0038). */
     card: { maxBytes: 8_192 },
+    /** `me`: the learner's own dates, once recalculated (ADR-0058). */
+    replan: { maxBytes: 512 },
   },
 } as const satisfies SyncAppSpec;
 
@@ -140,6 +143,7 @@ export function studyParts(state: TrackState): StudyPart[] {
   for (const card of state.cards) {
     parts.push({ kind: 'card', key: card.id, data: card });
   }
+  if (state.re) parts.push({ kind: 'replan', key: 'me', data: state.re });
   return parts;
 }
 
@@ -214,6 +218,9 @@ export function applyParts(
         next.set.ov = ov;
         break;
       }
+      case 'replan':
+        next.re = data === undefined ? null : normalizeReplan(data);
+        break;
       case 'week-hours': {
         const h = raw('h');
         const checked = normalizeSettings({ ov: { [key]: h } }).ov[key];

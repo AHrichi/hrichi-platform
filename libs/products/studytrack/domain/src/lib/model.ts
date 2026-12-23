@@ -1,15 +1,18 @@
 import {
+  formatDay,
   isoDay,
   parseDay,
   plural,
   START,
-  TARGET_END,
   weekday,
   weekOf,
-  WEEKS,
 } from './dates';
 import { PHASES, SKILLS, STUDY_ORDER } from './plan.data';
 import type { LogEntry, TrackState } from './state';
+import { type Targets, targetsOf } from './targets';
+
+/** How far ahead an end date is looked for: ten years. */
+const HORIZON_DAYS = 3660;
 
 /** Hours of one skill on one day. */
 export type Slot = readonly [skill: number, hours: number];
@@ -22,13 +25,6 @@ export interface Fill {
   readonly end: Readonly<Record<number, number>>;
   /** The last day of study, or null if it never ends. */
   readonly finish: number | null;
-}
-
-/** The plan's own hours on a day: 5 a weekday, 2 in week 24, none after. */
-export function baseHours(day: number): number {
-  const week = weekOf(day);
-  if (day < START || week > WEEKS - 1 || weekday(day) > 4) return 0;
-  return week === 24 ? 2 : 5;
 }
 
 /**
@@ -51,7 +47,7 @@ export function fill(
   let day = today;
   let guard = 0;
   let last: number | null = null;
-  while (i < queue.length && guard < 1500) {
+  while (i < queue.length && guard < HORIZON_DAYS) {
     let room = capacity(day);
     if (day === today) room = Math.max(0, room - usedToday);
     while (room > 1e-9 && i < queue.length) {
@@ -84,7 +80,12 @@ export interface TrackModel {
   readonly totalLogged: number;
   readonly loggedToday: number;
   readonly lastSevenDays: number;
-  /** Hours a day over the last 14 days, once there are 7 days of data. */
+  /** The dates in force: the plan's, or the learner's own (ADR-0058). */
+  readonly targets: Targets;
+  /**
+   * Hours a day over the last 14 days, once there are 7 days of data.
+   * Moving the dates starts it again.
+   */
   readonly pace: number | null;
   readonly paceReady: boolean;
   readonly usesPace: boolean;
@@ -100,11 +101,13 @@ export interface TrackModel {
   readonly endAtPace: number | null;
   /** Each gate's projected day, or null. */
   readonly gates: readonly (number | null)[];
+  /** The same at the planned hours a week, whatever the end date uses. */
+  readonly planGates: readonly (number | null)[];
   readonly totalEstimate: number;
   /** Plan hours done: logged up to each estimate, or all of a done skill. */
   readonly earned: number;
   readonly remainingTotal: number;
-  /** The plan's own hours up to yesterday. */
+  /** Plan hours due by yesterday. */
   readonly expected: number;
   /** Plan hours done by each day since the start. */
   readonly series: readonly (readonly [day: number, hours: number])[];
@@ -140,7 +143,9 @@ export function trackModel(state: TrackState, today: number): TrackModel {
   let loggedToday = 0;
   let lastSevenDays = 0;
   let lastFortnight = 0;
-  const windowStart = Math.max(START, today - 14);
+  const capacity = capacityFor(state);
+  const targets = targetsOf(state.re, capacity);
+  const windowStart = Math.max(targets.since, today - 14);
   const windowDays = Math.max(0, today - windowStart);
 
   for (const log of state.logs) {
@@ -176,7 +181,6 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     remainingTotal += remaining[s.n];
   }
 
-  const capacity = capacityFor(state);
   const plan = fill(remaining, capacity, today, loggedToday);
   const paceReady = windowDays >= 7;
   const pace = paceReady ? lastFortnight / windowDays : null;
@@ -191,24 +195,22 @@ export function trackModel(state: TrackState, today: number): TrackModel {
   const endAtPace = endOf(atPace);
   const projection = usesPace && atPace ? atPace : plan;
 
-  const gates = PHASES.map((phase) => {
-    let latest = -1e9;
-    for (const s of SKILLS) {
-      if (s.phase !== phase.n) continue;
-      if (remaining[s.n] > 0) {
-        const e = projection.end[s.n];
-        if (e === undefined) return null;
-        latest = Math.max(latest, e);
-      } else {
-        latest = Math.max(latest, doneDay[s.n] ?? lastLogged[s.n] ?? today);
+  const gatesOf = (f: Fill) =>
+    PHASES.map((phase) => {
+      let latest = -1e9;
+      for (const s of SKILLS) {
+        if (s.phase !== phase.n) continue;
+        if (remaining[s.n] > 0) {
+          const e = f.end[s.n];
+          if (e === undefined) return null;
+          latest = Math.max(latest, e);
+        } else {
+          latest = Math.max(latest, doneDay[s.n] ?? lastLogged[s.n] ?? today);
+        }
       }
-    }
-    return phase.n === 4 ? latest + 7 : latest;
-  });
-
-  let expected = 0;
-  for (let d = START; d < today && d <= TARGET_END; d++)
-    expected += baseHours(d);
+      return phase.n === 4 ? latest + 7 : latest;
+    });
+  const planGates = gatesOf(plan);
 
   const series: [number, number][] = [];
   const cumulative: Record<number, number> = {};
@@ -226,7 +228,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     series.push([d, done]);
   }
 
-  const weeksLeft = (TARGET_END - 7 - today + 1) / 7;
+  const weeksLeft = (targets.end - 7 - today + 1) / 7;
   return {
     today,
     todayIso: isoDay(today),
@@ -236,6 +238,7 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     totalLogged,
     loggedToday,
     lastSevenDays,
+    targets,
     pace,
     paceReady,
     usesPace,
@@ -246,11 +249,12 @@ export function trackModel(state: TrackState, today: number): TrackModel {
     end: usesPace ? endAtPace : endAtPlan,
     endAtPlan,
     endAtPace,
-    gates,
+    gates: projection === plan ? planGates : gatesOf(projection),
+    planGates,
     totalEstimate,
     earned,
     remainingTotal,
-    expected,
+    expected: targets.plannedBy(today - 1),
     series,
     neededPerWeek: weeksLeft > 0 ? remainingTotal / weeksLeft : null,
     doneDay,
@@ -282,12 +286,27 @@ export function gateStanding(daysLate: number | null): Standing {
   return daysLate <= 14 ? AT_RISK : BEHIND;
 }
 
-/** `3 days early`, `on the target date`, `no date yet`. */
+/** `3 days early`, `on the target date`, `about 4 months late`. */
 export function lateness(daysLate: number | null): string {
   if (daysLate === null) return 'no date yet';
-  if (daysLate < 0) return `${plural(-daysLate, 'day')} early`;
   if (daysLate === 0) return 'on the target date';
-  return `${plural(daysLate, 'day')} late`;
+  return `${span(Math.abs(daysLate))} ${daysLate < 0 ? 'early' : 'late'}`;
+}
+
+/** Why there is no end date: nothing logged, or too slow to say. */
+export function whyNoEnd(model: TrackModel): string {
+  if (!model.usesPace || model.pace) return 'over ten years away';
+  const { since, moved } = model.targets;
+  return moved && since > model.today - 14
+    ? `no hours logged since ${formatDay(since)}`
+    : 'no hours logged in the last two weeks';
+}
+
+/** `5 days`, `about 4 months`, `about 3 years`: only as exact as it helps. */
+export function span(days: number): string {
+  if (days <= 60) return plural(days, 'day');
+  if (days < 730) return `about ${plural(Math.round(days / 30.4), 'month')}`;
+  return `about ${plural(Math.round(days / 365.25), 'year')}`;
 }
 
 /** The first skill with hours left, or null when every one is done. */

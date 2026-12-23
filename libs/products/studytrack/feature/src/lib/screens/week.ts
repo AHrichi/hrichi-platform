@@ -17,7 +17,6 @@ import {
   START,
   studyRank,
   weekOf,
-  WEEKS,
   weekStart,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
@@ -154,6 +153,7 @@ export class WeekScreen {
     const week = this.week();
     const start = weekStart(week);
     const today = model.today;
+    const { weeks } = model.targets;
     let logged = 0;
     let planned = 0;
     let capacity = 0;
@@ -201,8 +201,8 @@ export class WeekScreen {
     }).length;
     return {
       title:
-        week <= WEEKS
-          ? `Week ${week} of ${WEEKS}`
+        week <= weeks
+          ? `Week ${week} of ${weeks}`
           : `Week ${week}, after the planned end`,
       sub:
         `${formatDay(start)} to ${formatDay(start + 6)}` +

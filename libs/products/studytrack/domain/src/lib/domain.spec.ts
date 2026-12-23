@@ -21,13 +21,13 @@ import {
 } from './materials.data';
 import { allMaterials, materialsFor, skillMaterials } from './materials';
 import {
-  baseHours,
   currentSkill,
   endStanding,
   gateStanding,
   lateness,
   trackModel,
 } from './model';
+import { baseHours } from './targets';
 import {
   MILESTONES,
   NEVER_DROP,
@@ -225,6 +225,10 @@ describe('the model', () => {
     expect(lateness(-1)).toBe('1 day early');
     expect(lateness(0)).toBe('on the target date');
     expect(lateness(5)).toBe('5 days late');
+    // Far dates in round numbers.
+    expect(lateness(61)).toBe('about 2 months late');
+    expect(lateness(-120)).toBe('about 4 months early');
+    expect(lateness(1911)).toBe('about 5 years late');
   });
 });
 
@@ -379,6 +383,12 @@ function fullState(): TrackState {
   });
   state.fp['1'] = '2026-12-08';
   state.hist['2026-12-08'] = '2027-08-20';
+  state.re = {
+    d: '2026-12-08',
+    h: 2,
+    g: ['2027-02-07', '2027-04-18', '2027-05-23', '2027-08-29'],
+    p: [225, 470, 600, 900],
+  };
   // The largest a recall and a card may be, in three-byte characters.
   state.logs[1].r = '字'.repeat(1000);
   state.cards.push({

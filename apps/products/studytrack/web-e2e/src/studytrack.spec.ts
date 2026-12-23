@@ -129,6 +129,18 @@ test.describe('Study Track, device sync', () => {
     await a.page.goto('/today');
     await expect(a.page.getByText('Send two applications')).toBeVisible();
 
+    // B moves its dates to today; A follows (ADR-0058).
+    await b.page
+      .getByRole('button', { name: 'Recalculate my dates' })
+      .first()
+      .click();
+    await b.page.getByRole('button', { name: 'Use these dates' }).click();
+    await expect(b.page.locator('.status')).toContainText('recalculated');
+    await syncNow(b);
+    await syncNow(a);
+    await expect(a.page.locator('.status')).toContainText('recalculated');
+    await a.page.goto('/today');
+
     // A deletes the session; B loses it too.
     await a.page.getByRole('button', { name: 'Delete this session' }).click();
     await syncNow(a);

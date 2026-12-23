@@ -19,7 +19,6 @@ import {
   skillMaterials,
   START,
   weekOf,
-  WEEKS,
 } from '@ah/products/studytrack/domain';
 import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
@@ -164,10 +163,11 @@ export class TodayScreen {
     const t = this.model().today;
     if (t < START) return 'The plan starts on Mon 7 Dec 2026.';
     const week = weekOf(t);
+    const { weeks } = this.model().targets;
     const cur = this.current();
     const when =
-      week <= WEEKS
-        ? `Week ${week} of ${WEEKS}`
+      week <= weeks
+        ? `Week ${week} of ${weeks}`
         : `Week ${week}, after the planned end`;
     if (cur === null) return `${when} · every skill is done`;
     const s = skill(cur);
