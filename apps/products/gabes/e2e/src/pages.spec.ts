@@ -450,6 +450,9 @@ const TEAM: readonly Visit[] = [
   { path: '/calendar?open=film:demo-screening-1' },
   { path: '/notifications' },
   { path: '/team' },
+  { path: '/team/log' },
+  { path: '/team/resources' },
+  { path: '/account/password' },
 ];
 
 /** A file name for a visit: its address, and where it went from there. */
