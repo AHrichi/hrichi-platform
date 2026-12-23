@@ -14,7 +14,7 @@ import {
   parseDay,
   PHASES,
   plural,
-  TARGET_END,
+  whyNoEnd,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 import { BurnChart } from '../ui/burn-chart';
@@ -89,14 +89,15 @@ export class ProgressScreen {
 
   protected readonly top = computed(() => {
     const model = this.store.model();
-    const late = model.end === null ? null : model.end - TARGET_END;
+    const target = model.targets.end;
+    const late = model.end === null ? null : model.end - target;
     const standing = endStanding(late);
     const ahead = model.earned - model.expected;
     return {
       title:
         model.end === null
-          ? 'Behind: no hours logged in the last two weeks'
-          : `${standing.label}: ending ${formatDay(model.end)}, ${lateness(late)}`,
+          ? `Behind: ${model.usesPace && !model.pace ? '' : 'the end is '}${whyNoEnd(model)}`
+          : `${standing.label}: ending ${formatDayYear(model.end)}, ${lateness(late)}`,
       sub: `${F.h(model.earned)} of ${F.h(model.totalEstimate)} plan hours done. You are ${F.h(Math.abs(ahead))} h ${ahead >= 0 ? 'ahead of' : 'behind'} the plan's hours up to yesterday, about ${plural(Math.round((Math.abs(ahead) / 5) * 10) / 10, 'study day')}.`,
       kpis: [
         [
@@ -119,7 +120,7 @@ export class ProgressScreen {
           model.neededPerWeek === null
             ? 'Past target'
             : `${F.h(model.neededPerWeek)} h/wk`,
-          'needed to end by 22 Aug 2027',
+          `needed to end by ${formatDayYear(target)}`,
         ],
       ] as const,
     };
@@ -130,7 +131,7 @@ export class ProgressScreen {
     const model = this.store.model();
     return PHASES.map((p, i) => {
       const projected = model.gates[i];
-      const target = parseDay(p.gate);
+      const target = model.targets.gates[i];
       return {
         phase: p,
         target: formatDay(target),
@@ -144,10 +145,11 @@ export class ProgressScreen {
   protected readonly ends = computed(() => {
     const state = this.store.state();
     const model = this.store.model();
+    const target = model.targets.end;
     const latenessOf = (d: number | null) =>
-      lateness(d === null ? null : d - TARGET_END);
+      lateness(d === null ? null : d - target);
     return {
-      target: formatDayYear(TARGET_END),
+      target: formatDayYear(target),
       plan: model.endAtPlan === null ? 'None' : formatDayYear(model.endAtPlan),
       planText: `at ${F.h(state.set.wh)} h a week, ${latenessOf(model.endAtPlan)}`,
       pace: !model.paceReady
@@ -172,6 +174,22 @@ export class ProgressScreen {
           };
         }),
     };
+  });
+
+  /** What the plan line and the gates' dates are. */
+  protected readonly basis = computed(() => {
+    const { moved, since } = this.store.model().targets;
+    const day = formatDay(since);
+    return moved
+      ? {
+          line: `Your dates from ${day}, with the buffer week`,
+          gates: `You recalculated these dates on ${day}. Each gate is on the Sunday of the week its phase should end, and up to 3 days late still counts as on track.`,
+        }
+      : {
+          line: 'Plan, 25 h a week with the buffer week',
+          gates:
+            'Phases 1 to 3 hold 585 hours in 23 weeks, a little over 25 a week, so at exactly 25 hours a gate can land 2 to 3 days after its date. That counts as on track; the buffer week absorbs it.',
+        };
   });
 
   protected readonly summaries = computed(() => {

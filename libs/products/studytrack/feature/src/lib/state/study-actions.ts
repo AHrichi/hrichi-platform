@@ -11,6 +11,7 @@ import {
   FLUENT_CHAPTERS,
   estimateOf,
   FLUENT_CORE,
+  formatDayYear,
   type Grade,
   type Habit,
   isMaterialId,
@@ -23,9 +24,11 @@ import {
   newId,
   plural,
   parseBackup,
+  parseDay,
   QUESTION_MAX,
   RECALL_MAX,
   rateCard,
+  replanAt,
   revisitCard,
   revisitId,
   chapterCardId,
@@ -407,6 +410,37 @@ export class StudyActions {
     this.store.commit((s) => {
       Object.assign(s.set, change);
     });
+  }
+
+  // The dates (ADR-0058)
+
+  /**
+   * Counts the plan's dates again from today, at `hours` a week, which
+   * become the planned hours. False when there are no dates to give.
+   */
+  recalculate(hours: number): boolean {
+    const replan = replanAt(this.store.state(), this.store.today(), hours);
+    if (!replan) return false;
+    this.store.commit(
+      (s) => {
+        s.set.wh = hours;
+        s.re = replan;
+      },
+      `New dates from today: Gate 4 is on ${formatDayYear(parseDay(replan.g[3]))}`,
+      true,
+    );
+    return true;
+  }
+
+  /** Back to the dates the plan was written with. */
+  restoreDates(): void {
+    this.store.commit(
+      (s) => {
+        s.re = null;
+      },
+      "Back to the plan's own dates",
+      true,
+    );
   }
 
   /** Turns a study day on or off; one at least stays on. */

@@ -32,7 +32,6 @@ import {
   START,
   STUDY_ORDER,
   studyRank,
-  TARGET_END,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
@@ -215,7 +214,8 @@ export class LearnScreen {
   private readonly picked = signal<string | null>(null);
   protected readonly months = computed(() => {
     const model = this.store.model();
-    const last = Math.max(TARGET_END, model.end ?? TARGET_END, model.today);
+    const { end } = model.targets;
+    const last = Math.max(end, model.end ?? end, model.today);
     const months: { key: string; label: string; first: number }[] = [];
     for (let y = 2026, m = 12; months.length < 24; m++) {
       if (m > 12) {
@@ -274,7 +274,7 @@ export class LearnScreen {
       return e !== undefined && e >= a && e < b;
     });
     const gates = PHASES.filter((p) => {
-      const g = parseDay(p.gate);
+      const g = model.targets.gates[p.n - 1];
       return g >= a && g < b;
     });
     if (!skills.length && !finishing.length) {
@@ -309,7 +309,7 @@ export class LearnScreen {
         gates
           .map(
             (p) =>
-              ` Gate ${p.n}, ${p.name}, is on ${formatWeekday(parseDay(p.gate))}.`,
+              ` Gate ${p.n}, ${p.name}, is on ${formatWeekday(model.targets.gates[p.n - 1])}.`,
           )
           .join(''),
       milestones: MILESTONES.map((ms, i) => ({ ...ms, i })).filter((ms) =>

@@ -9,15 +9,13 @@ import {
   signal,
 } from '@angular/core';
 import {
-  BASE_HOURS,
-  baseHours,
   dayNumber,
   endStanding,
   formatDay,
+  formatDayYear,
   formatMonth,
   oneDecimal,
   START,
-  TARGET_END,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 
@@ -26,10 +24,14 @@ const LEFT = 46;
 const RIGHT = 16;
 const TOP = 40;
 const BOTTOM = 28;
+/** An end further past the target than this would flatten the chart. */
+const FAR = 180;
+/** Room a month's label takes, px. */
+const MONTH_WIDTH = 40;
 
 /**
- * Plan hours done over time against the plan's own 885 hours, with the
- * target and projected end, and a dotted line from today to the end.
+ * Plan hours done over time against the hours due, with the target and
+ * projected end, and a dotted line from today to the end.
  */
 @Component({
   selector: 'st-burn-chart',
@@ -231,9 +233,12 @@ export class BurnChart {
     const w = this.width();
     if (!w) return null;
     const model = this.store.model();
-    const xmax = Math.max(TARGET_END, model.end ?? TARGET_END, model.today) + 4;
+    const { targets } = model;
+    const target = targets.end;
+    const xmax =
+      Math.max(target, Math.min(model.end ?? 0, target + FAR), model.today) + 4;
     const ymax =
-      Math.ceil(Math.max(model.totalEstimate, BASE_HOURS) / 100) * 100;
+      Math.ceil(Math.max(model.totalEstimate, targets.hours) / 100) * 100;
     const X = (d: number) =>
       LEFT + ((d - START) / (xmax - START)) * (w - LEFT - RIGHT);
     const Y = (v: number) =>
@@ -245,6 +250,12 @@ export class BurnChart {
       .map((v) => ({ v, y: Y(v) }));
 
     const months: { x: number; text: string }[] = [];
+    const every = Math.max(
+      w < 520 ? 2 : 1,
+      Math.ceil(
+        (((xmax - START) / 30.4) * MONTH_WIDTH) / Math.max(1, w - LEFT - RIGHT),
+      ),
+    );
     let index = 0;
     for (let y = 2026, m = 12; dayNumber(y, m, 1) <= xmax; m++) {
       if (m > 12) {
@@ -253,26 +264,22 @@ export class BurnChart {
       }
       const d = dayNumber(y, m, 1);
       if (d < START) continue;
-      if (w >= 520 || index % 2 === 0)
-        months.push({ x: X(d), text: formatMonth(d) });
+      if (index % every === 0) months.push({ x: X(d), text: formatMonth(d) });
       index++;
     }
 
     let plan = '';
-    let cumulative = 0;
-    for (let d = START; d <= TARGET_END; d++) {
-      cumulative += baseHours(d);
-      plan += `${d === START ? 'M' : 'L'}${r(X(d))} ${r(Y(cumulative))}`;
+    for (let d = targets.since; d <= target; d++) {
+      plan += `${plan ? 'L' : 'M'}${r(X(d))} ${r(Y(targets.plannedBy(d)))}`;
     }
-    const mid = START + Math.round((TARGET_END - START) * 0.5);
-    let midHours = 0;
-    for (let d = START; d <= mid; d++) midHours += baseHours(d);
+    const mid = targets.since + Math.round((target - targets.since) * 0.5);
 
     const tone = endStanding(
-      model.end === null ? null : model.end - TARGET_END,
+      model.end === null ? null : model.end - target,
     ).tone;
+    // Past the edge, the end is only named in the text above the chart.
     const end =
-      model.end === null
+      model.end === null || model.end > xmax
         ? null
         : {
             x: X(model.end),
@@ -284,6 +291,12 @@ export class BurnChart {
     if (model.series.length) {
       const last = model.series[model.series.length - 1];
       const finish = model.projection.finish;
+      // Where the dotted line leaves the chart, when it ends past the edge.
+      const shown = finish === null ? 0 : Math.min(finish, xmax);
+      const share =
+        finish === null || finish <= last[0]
+          ? 1
+          : (shown - last[0]) / (finish - last[0]);
       you = {
         path: model.series
           .map(([d, v], i) => `${i ? 'L' : 'M'}${r(X(d))} ${r(Y(v))}`)
@@ -293,7 +306,10 @@ export class BurnChart {
         hours: oneDecimal(last[1]),
         projection:
           finish !== null && model.remainingTotal > 0
-            ? { x: X(finish), y: Y(model.totalEstimate) }
+            ? {
+                x: X(shown),
+                y: Y(last[1] + (model.totalEstimate - last[1]) * share),
+              }
             : null,
       };
     }
@@ -303,12 +319,12 @@ export class BurnChart {
       grid,
       months,
       plan,
-      target: X(TARGET_END),
-      targetText: formatDay(TARGET_END),
+      target: X(target),
+      targetText: formatDay(target),
       tone,
       end,
       you,
-      planLabel: { x: X(mid) + 6, y: Y(midHours) + 18 },
+      planLabel: { x: X(mid) + 6, y: Y(targets.plannedBy(mid)) + 18 },
     };
   });
 
@@ -317,8 +333,8 @@ export class BurnChart {
     const end =
       model.end === null
         ? 'no projected end yet'
-        : `projected to end ${formatDay(model.end)}`;
-    return `Plan hours done over time: ${oneDecimal(model.earned)} of ${oneDecimal(model.totalEstimate)} hours, against the plan; ${end}, target ${formatDay(TARGET_END)}.`;
+        : `projected to end ${formatDayYear(model.end)}`;
+    return `Plan hours done over time: ${oneDecimal(model.earned)} of ${oneDecimal(model.totalEstimate)} hours, against the plan; ${end}, target ${formatDayYear(model.targets.end)}.`;
   });
 
   constructor() {

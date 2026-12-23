@@ -6,6 +6,7 @@ import {
   type ApplicationStatus,
   CHANNELS,
   type Channel,
+  PHASES,
   SKILLS,
 } from './plan.data';
 
@@ -74,6 +75,18 @@ export const HABITS: readonly Habit[] = ['noai', 'bug', 'talk'];
 
 export type MaterialStatus = 'doing' | 'done';
 
+/** The plan's dates, moved to where the learner was on a day (ADR-0058). */
+export interface Replan {
+  /** The day they were moved, `YYYY-MM-DD`: the new dates count from it. */
+  d: string;
+  /** Plan hours done before that day. */
+  h: number;
+  /** Each gate's new target, phases 1 to 4. */
+  g: string[];
+  /** Plan hours due by each gate. */
+  p: number[];
+}
+
 /**
  * Everything the learner has entered. The shape is the single-page
  * tracker's, so a backup from it restores here unchanged. Maps keyed by a
@@ -114,6 +127,11 @@ export interface TrackState {
    * backups restore with none.
    */
   cards: Card[];
+  /**
+   * The learner's own dates, once they recalculated them (ADR-0058); null
+   * for the plan's. New here too.
+   */
+  re: Replan | null;
   /** When anything last changed here (ms). */
   updated: number;
 }
@@ -140,6 +158,7 @@ export function blankState(): TrackState {
     fp: {},
     pl: {},
     cards: [],
+    re: null,
     updated: 0,
   };
 }
@@ -293,6 +312,27 @@ export function normalizeMyMaterial(value: unknown): MyMaterial | null {
   };
 }
 
+/** Moved dates that make sense: in order, with hours that only grow. */
+export function normalizeReplan(value: unknown): Replan | null {
+  if (!isObject(value) || !isIsoDay(value['d'])) return null;
+  const { d, h, g, p } = value;
+  if (!inRange(h, 0, 20_000)) return null;
+  if (!Array.isArray(g) || !Array.isArray(p)) return null;
+  if (g.length !== PHASES.length || p.length !== PHASES.length) return null;
+  const days: string[] = [];
+  const hours: number[] = [];
+  for (let i = 0; i < PHASES.length; i++) {
+    const day: unknown = g[i];
+    const due: unknown = p[i];
+    if (!isIsoDay(day) || !inRange(due, 0, 20_000)) return null;
+    // ISO days sort as text.
+    if (i > 0 && (day < days[i - 1] || due < hours[i - 1])) return null;
+    days.push(day);
+    hours.push(due);
+  }
+  return days[days.length - 1] > d ? { d, h, g: days, p: hours } : null;
+}
+
 /** One map, one list, one id: keeps the first of each id. */
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -355,6 +395,7 @@ export function normalizeState(value: unknown): TrackState {
     isMaterialId(key) && isPage(entry) ? entry : undefined,
   );
   state.cards = listOf(value['cards'], normalizeCard);
+  state.re = normalizeReplan(value['re']);
   state.updated = Number(value['updated']) || 0;
   return state;
 }
