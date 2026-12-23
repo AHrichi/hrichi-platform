@@ -229,6 +229,13 @@
   }
 }
 
+// The smallest phones: no row for a button that has nothing to do.
+@container (max-width: 22rem) {
+  .to-today:disabled {
+    display: none;
+  }
+}
+
 // Room for the day beside its month, and for seven days side by side.
 @container (min-width: 58rem) {
   .month {
