@@ -47,6 +47,11 @@
   align-items: start;
 }
 
+// The number beside it says its label smaller: one size for the row.
+.need .field label {
+  font-size: var(--font-size-200);
+}
+
 .need .remove {
   margin-block-start: 1.6rem;
 }
