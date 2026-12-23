@@ -94,7 +94,7 @@
           </option>
           @for (e of elements(); track e.id) {
             <option [value]="e.id" [selected]="d.elementId === e.id">
-              {{ e.code }} · {{ e.name }}
+              {{ e.name ? e.code + ' · ' + e.name : e.code }}
             </option>
           }
         </select>

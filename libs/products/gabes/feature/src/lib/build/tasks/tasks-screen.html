@@ -75,18 +75,7 @@
       icon=""
       [title]="who() === 'mine' ? t.noneMine : t.none"
       [description]="t.noneLead"
-    >
-      @if (store.canManage()) {
-        <button
-          empty-actions
-          ahButton
-          type="button"
-          (click)="editing.set('new')"
-        >
-          {{ t.add }}
-        </button>
-      }
-    </ah-empty-state>
+    />
   } @else {
     <ul class="tasks">
       @for (v of list(); track v.task.id) {
@@ -120,7 +109,7 @@
         </li>
       }
       <li>
-        <ga-icon name="team" /> <span>{{ i18n.people(task) }}</span>
+        <ga-icon name="team" /> <span dir="auto">{{ i18n.people(task) }}</span>
       </li>
       @if (i18n.guideTitle(task.guideId); as guide) {
         <li>

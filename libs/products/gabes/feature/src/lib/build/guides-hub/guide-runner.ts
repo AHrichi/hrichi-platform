@@ -27,6 +27,7 @@ import { AhButton, AhCheckItem, AhProgressBar } from '@ah/ui';
 import { map } from 'rxjs';
 import { BuildStore } from '../build-store';
 import { TaskInRunner } from '../tasks/task-in-runner';
+import { TasksI18n } from '../tasks/tasks-i18n';
 import { GuidesI18n } from './guides-i18n';
 import { RunMemory } from './run-memory';
 
@@ -60,6 +61,8 @@ export class GuideRunner {
     this.route.paramMap.pipe(map((p) => p.get('id') ?? '')),
     { initialValue: '' },
   );
+  private readonly tasksI18n = inject(TasksI18n);
+  protected readonly tasksBack = computed(() => this.tasksI18n.t().runner.back);
   /** The task it was opened for, from Tasks (ADR-0054). */
   protected readonly taskId = toSignal(
     this.route.queryParamMap.pipe(map((p) => p.get('task'))),

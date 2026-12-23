@@ -146,7 +146,8 @@ describe('Tasks (ADR-0054)', () => {
   it('lets the owner plan a task with its guide and time', async () => {
     const { harness, root, store } = await open('/today/tasks');
     expect(root.querySelector('h1')?.textContent).toContain('Tasks');
-    expect(root.textContent).toContain('Nothing for you on this day.');
+    // The owner plans for everyone, so sees everyone's tasks first.
+    expect(root.textContent).toContain('No tasks on this day.');
     button(root, 'New task').click();
     await until(harness, () => !!document.querySelector('#task-title'));
     // Nothing typed: the form says why and keeps it.

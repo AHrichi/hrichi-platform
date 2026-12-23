@@ -1,6 +1,10 @@
 @let c = i18n.t();
 <p>
-  <a class="ah-back-link" routerLink="/guides">{{ c.run.back }}</a>
+  @if (taskId()) {
+    <a class="ah-back-link" routerLink="/today/tasks">{{ tasksBack() }}</a>
+  } @else {
+    <a class="ah-back-link" routerLink="/guides">{{ c.run.back }}</a>
+  }
 </p>
 @if (guide(); as g) {
   <header class="run-head">

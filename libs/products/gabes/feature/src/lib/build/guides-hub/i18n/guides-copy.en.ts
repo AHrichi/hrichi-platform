@@ -42,7 +42,7 @@ export const GUIDES_EN = {
     finish: 'Done',
     done: 'Done',
     doneBody: (time: string) =>
-      `Every step done, at ${time}. This phone keeps it; the team will see it once tasks come.`,
+      `Every step done, at ${time}. Opened from a task? Mark it done here and the team sees it.`,
     again: 'Do it again',
     card: 'The whole card',
     awake: 'The screen stays on while a guide is open.',

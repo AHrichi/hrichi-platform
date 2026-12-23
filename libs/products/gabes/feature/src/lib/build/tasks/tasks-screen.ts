@@ -88,9 +88,14 @@ export class TasksScreen {
     const d = this.query().get('day') ?? '';
     return DAY.test(d) ? d : this.today;
   });
-  protected readonly who = computed<Who>(() =>
-    this.query().get('who') === 'all' ? 'all' : 'mine',
+  /** The owner plans for everyone, so sees everyone's first; the crew theirs. */
+  private readonly usual = computed<Who>(() =>
+    this.store.canManage() ? 'all' : 'mine',
   );
+  protected readonly who = computed<Who>(() => {
+    const w = this.query().get('who');
+    return w === 'all' || w === 'mine' ? w : this.usual();
+  });
   protected readonly whoOptions = computed<readonly SegmentedOption<Who>[]>(
     () => [
       { value: 'mine', label: this.i18n.t().mine },
@@ -132,7 +137,7 @@ export class TasksScreen {
   }
 
   protected setWho(who: Who): void {
-    this.go({ who: who === 'all' ? 'all' : null });
+    this.go({ who: who === this.usual() ? null : who });
   }
 
   private go(params: Record<string, string | null>): void {
@@ -152,8 +157,10 @@ export class TasksScreen {
     return this.i18n.t().status[status];
   }
 
+  /** With a guide, starting is "Start with the guide", not a second button. */
   protected steps(v: TaskView): readonly TaskStep[] {
-    return nextSteps(v.status);
+    const all = nextSteps(v.status);
+    return v.task.guideId ? all.filter((s) => s !== 'started') : all;
   }
 
   protected end(t: WorkTask): string | null {
@@ -202,9 +209,16 @@ export class TasksScreen {
     });
   }
 
+  /** Shows the task just saved: its day, and everyone's if it isn't mine. */
   protected saved(task: WorkTask): void {
     this.editing.set(null);
-    if (task.day !== this.day()) this.setDay(task.day);
+    const hidden = this.who() === 'mine' && !isFor(task, this.i18n.me());
+    this.go({
+      ...(task.day !== this.day()
+        ? { day: task.day === this.today ? null : task.day }
+        : {}),
+      ...(hidden ? { who: this.usual() === 'all' ? null : 'all' } : {}),
+    });
   }
 
   protected value(event: Event): string {
