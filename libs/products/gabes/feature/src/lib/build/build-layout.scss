@@ -67,6 +67,9 @@
     gap: 2px;
     max-block-size: calc(100dvh - var(--shell-header));
     overflow-y: auto;
+    // Windows' own bar took a fifth of the folded menu.
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
     padding: var(--space-4) var(--space-2);
   }
 
