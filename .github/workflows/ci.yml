@@ -17,9 +17,13 @@ permissions:
   # nrwl/nx-set-shas reads past workflow runs to find the last green commit.
   actions: read
 
+# On a pull request a new push cancels the run it replaces. On main a run is
+# never cancelled: it may be deploying. The next merge waits for it, and of the
+# merges that wait only the newest runs; it deploys what the others changed too
+# (nx-set-shas starts from the last green run).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ci:
