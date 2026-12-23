@@ -16,7 +16,12 @@
   <p class="banner" role="note">{{ banner() }}</p>
 }
 
-<header class="header" [class.open]="menuOpen()">
+<header
+  #header
+  class="header"
+  [class.open]="menuOpen()"
+  [style.--menu-top.px]="menuTop()"
+>
   <div class="wrap bar">
     <a class="brand" [routerLink]="path('home')" (click)="closeMenu()">
       <img class="logo" [src]="logo()" alt="" width="45" height="40" />

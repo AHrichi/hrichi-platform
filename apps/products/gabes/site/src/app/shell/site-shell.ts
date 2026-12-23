@@ -1,14 +1,17 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   PLATFORM_ID,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   NavigationEnd,
@@ -74,6 +77,7 @@ export function swapLang(url: string, to: Lang): string {
   templateUrl: './site-shell.html',
   styleUrl: './site-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:resize)': 'menuOpen() && measureMenu()' },
 })
 export class SiteShell {
   readonly lang = input.required<Lang>();
@@ -88,6 +92,10 @@ export class SiteShell {
   /** The owner's logo, else the park's own (built into the site). */
   protected readonly logo = computed(() => siteLogo(this.c()));
   protected readonly menuOpen = signal(false);
+  private readonly header =
+    viewChild.required<ElementRef<HTMLElement>>('header');
+  /** Where the header ends on the screen: lower under a banner. */
+  protected readonly menuTop = signal<number | null>(null);
   protected readonly url = signal(this.router.url);
   protected readonly langs = SITE_LANGS;
   protected readonly langNames = LANG_NAMES;
@@ -185,6 +193,24 @@ export class SiteShell {
     afterNextRender(() => {
       void this.store.refresh();
     });
+    // The menu starts there. A banner may come, go or change words while
+    // the menu is open.
+    afterRenderEffect({
+      read: () => {
+        this.openDayBanner();
+        this.banner();
+        if (this.menuOpen()) this.measureMenu();
+      },
+    });
+  }
+
+  /** Also when the phone is turned: the banner may take two lines. */
+  protected measureMenu(): void {
+    const header = this.header().nativeElement;
+    // Without its line: the menu hangs from inside it. Rounded down, so no
+    // sliver of the page shows under the menu.
+    const foot = header.getBoundingClientRect().top + header.clientHeight;
+    this.menuTop.set(Math.max(0, Math.floor(foot)));
   }
 
   protected toggleMenu(): void {

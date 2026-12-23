@@ -22,6 +22,18 @@ test.afterEach(() => {
   expect(errors, 'errors in the browser').toEqual([]);
 });
 
+/** Where the demo keeps what the owner "published" (`demo-site-api.ts`). */
+const PRESET = 'gabes-site.demo-published';
+
+/** The site as published with an open day to come, its banner on. */
+const withOpenDay = (day: string) =>
+  JSON.stringify({
+    version: 1,
+    content: {
+      openDay: { enabled: true, day, from: '10:00', to: '18:00', banner: true },
+    },
+  });
+
 /** The site's own menu: a drawer on a phone, a bar on a desktop. */
 async function openMenuIfFolded(page: Page): Promise<void> {
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -378,6 +390,48 @@ test.describe('the phone menu', () => {
       await links.last().scrollIntoViewIfNeeded();
       await expect(links.last()).toBeInViewport();
       await expectNoSideScroll(page);
+    });
+  }
+
+  for (const lang of ['fr', 'ar'] as const) {
+    test(`leaves its close button in reach under a countdown banner (${lang})`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'the desktop shows the bar instead');
+      await page.addInitScript(
+        ({ key, site }) => localStorage.setItem(key, site),
+        { key: PRESET, site: withOpenDay(dayFromNow(3)) },
+      );
+      await page.goto(`${SITE}/${lang}`);
+      await expect(page.locator('.od-line')).toBeVisible();
+      const burger = page.locator('button[aria-controls="site-menu"]');
+      const sheet = page.locator('#site-menu');
+      for (const down of [0, 600]) {
+        // At the top the banner pushes the header down; further down the
+        // header is at the top of the screen.
+        await page.evaluate((y) => window.scrollTo(0, y), down);
+        await burger.click();
+        await sheet.evaluate((e) =>
+          Promise.all(e.getAnimations().map((a) => a.finished)),
+        );
+        const [bar, box] = await Promise.all([
+          page.locator('header .bar').boundingBox(),
+          sheet.boundingBox(),
+        ]);
+        // Under the header, to the foot of the screen.
+        const foot = (bar?.y ?? 0) + (bar?.height ?? 0);
+        expect(Math.abs((box?.y ?? 0) - foot)).toBeLessThanOrEqual(2);
+        const screen = page.viewportSize()?.height ?? 0;
+        expect(
+          Math.abs((box?.y ?? 0) + (box?.height ?? 0) - screen),
+        ).toBeLessThanOrEqual(2);
+        await sheet.getByRole('link').last().scrollIntoViewIfNeeded();
+        await expect(sheet.getByRole('link').last()).toBeInViewport();
+        // Nothing covers it: a click goes through, and closes the menu.
+        await burger.click({ timeout: 5000 });
+        await expect(sheet).toBeHidden();
+      }
     });
   }
 
