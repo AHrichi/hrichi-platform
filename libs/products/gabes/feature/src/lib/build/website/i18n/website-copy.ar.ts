@@ -522,6 +522,8 @@ export const WEBSITE_AR: WebsiteCopy = {
     title: 'تذاكر الكراسي',
     lead: 'اختر الكراسي التي تريد طباعتها. لكل تذكرة رمز QR خاص بها، والطباعة تحجز الكرسي فلا يبيعه الموقع مرة أخرى.',
     free: (free, total) => `${free} كرسيًا شاغرًا من ${total}`,
+    limit: (n) =>
+      `تقبل هذه السهرة ${n} أشخاص آخرين فقط: هذا هو الحد المحدد للفيلم، وهو أقل من الكراسي الشاغرة.`,
     allFree: 'كل الكراسي الشاغرة',
     clear: 'لا شيء',
     row: (letter) => `الصف ${letter}`,
@@ -592,6 +594,22 @@ export const WEBSITE_AR: WebsiteCopy = {
     lead: 'ما طلبه الزوّار على الموقع، ومقاعد السينما التي حجزوها. أجب على واتساب ثم علّم الطلب.',
     tabRequests: 'الطلبات',
     tabBookings: 'تذاكر السينما',
+    tickets: {
+      show: 'عرض التذاكر',
+      states: {
+        'to-pay': 'للدفع',
+        paid: 'مدفوعة',
+        booked: 'الدفع في الحديقة',
+        used: 'مستعملة',
+        cancelled: 'ملغاة',
+        expired: 'منتهية',
+      },
+      search: 'ابحث عن تذكرة',
+      searchHint: 'الاسم أو الهاتف أو الرمز',
+      none: 'لا تذكرة تطابق هذه الفلاتر.',
+      showing: (shown, all) => `${shown} من ${all} تذكرة`,
+      reset: 'عرض الكل',
+    },
     filterAll: 'الكل',
     none: 'لا شيء هنا.',
     people: (n) =>

@@ -133,6 +133,29 @@ export function zoneFree(zone: CinemaZone, taken: ReadonlySet<string>): number {
   return seatsOf(zone).filter((s) => !taken.has(s.id)).length;
 }
 
+/** People the free seats of a zone can still take (a daybed takes two). */
+export function zonePeopleFree(
+  zone: CinemaZone,
+  taken: ReadonlySet<string>,
+): number {
+  return zoneFree(zone, taken) * zone.seatsPer;
+}
+
+/**
+ * How many more people a night can take: what its free seats hold, but
+ * never more than the night's own limit (`capacityLeft`), which may be
+ * lower than the plan's seats. Every screen says this one number, so the
+ * programme and the seat plan agree.
+ */
+export function nightPlacesLeft(
+  plan: SeatingPlan,
+  taken: ReadonlySet<string>,
+  capacityLeft: number,
+): number {
+  const free = plan.zones.reduce((n, z) => n + zonePeopleFree(z, taken), 0);
+  return Math.max(0, Math.min(free, capacityLeft));
+}
+
 export type SelectionProblem =
   'empty' | 'too-many' | 'unknown-seat' | 'taken' | 'over-capacity';
 

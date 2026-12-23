@@ -11,6 +11,24 @@
   margin-block-end: 1.5rem;
 }
 
+// The title, and the list or calendar switch beside it on a big screen.
+.programme-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-block-end: 1.5rem;
+
+  h2 {
+    margin-block-end: 0;
+  }
+}
+
+.views {
+  flex: 0 1 18rem;
+}
+
 .muted {
   color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
@@ -70,10 +88,29 @@
 }
 
 .when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
   margin: 0;
   font-weight: 700;
   color: var(--accent);
   text-transform: capitalize;
+}
+
+// Tonight, tomorrow, this week or soon: how near the night is.
+.soon {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 14%, var(--color-neutral-0));
+  color: var(--ink);
+  font-size: 0.8rem;
+  text-transform: none;
+
+  &[data-soon='tonight'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
 }
 
 h3 {

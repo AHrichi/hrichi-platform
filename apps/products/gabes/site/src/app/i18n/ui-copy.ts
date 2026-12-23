@@ -81,6 +81,26 @@ export interface UiCopy {
     readonly soldOut: string;
     readonly notOpen: string;
     readonly left: (n: number) => string;
+    /** How near a night is: tonight, tomorrow, this week, or later. */
+    readonly soon: {
+      readonly tonight: string;
+      readonly tomorrow: string;
+      readonly week: string;
+      readonly later: string;
+    };
+    /** The programme as a list, or as a month's calendar. */
+    readonly view: {
+      readonly label: string;
+      readonly list: string;
+      readonly calendar: string;
+    };
+    readonly cal: {
+      readonly prev: string;
+      readonly next: string;
+      readonly pickDay: string;
+      readonly none: string;
+      readonly films: (n: number) => string;
+    };
     readonly pickZone: string;
     readonly pickZoneHint: string;
     readonly screen: string;
@@ -321,6 +341,24 @@ const FR: UiCopy = {
     soldOut: 'Complet',
     notOpen: 'Réservation bientôt ouverte',
     left: (n) => `${n} places restantes`,
+    soon: {
+      tonight: 'Ce soir',
+      tomorrow: 'Demain',
+      week: 'Cette semaine',
+      later: 'Bientôt',
+    },
+    view: {
+      label: 'Voir le programme en',
+      list: 'Liste',
+      calendar: 'Calendrier',
+    },
+    cal: {
+      prev: 'Mois précédent',
+      next: 'Mois suivant',
+      pickDay: 'Touchez un jour avec un film pour le voir.',
+      none: 'Aucun film ce mois-ci.',
+      films: (n) => (n === 1 ? '1 film' : `${n} films`),
+    },
     pickZone: 'Choisissez votre zone',
     pickZoneHint: 'Touchez une zone pour vous y placer.',
     screen: 'Écran',
@@ -629,6 +667,24 @@ const EN: UiCopy = {
     soldOut: 'Sold out',
     notOpen: 'Booking opens soon',
     left: (n) => `${n} places left`,
+    soon: {
+      tonight: 'Tonight',
+      tomorrow: 'Tomorrow',
+      week: 'This week',
+      later: 'Soon',
+    },
+    view: {
+      label: 'Show the programme as',
+      list: 'List',
+      calendar: 'Calendar',
+    },
+    cal: {
+      prev: 'Previous month',
+      next: 'Next month',
+      pickDay: 'Tap a day with a film to see it.',
+      none: 'No film this month.',
+      films: (n) => (n === 1 ? '1 film' : `${n} films`),
+    },
     pickZone: 'Pick your zone',
     pickZoneHint: 'Tap a zone to step into it.',
     screen: 'Screen',
@@ -933,7 +989,35 @@ const AR: UiCopy = {
     pickSeats: 'اختر مقاعدي',
     soldOut: 'كامل العدد',
     notOpen: 'الحجز يُفتح قريبًا',
-    left: (n) => `${n} أماكن متبقية`,
+    left: (n) =>
+      n === 1
+        ? 'بقي مكان واحد'
+        : n === 2
+          ? 'بقي مكانان'
+          : n <= 10
+            ? `بقيت ${n} أماكن`
+            : `بقي ${n} مكانًا`,
+    soon: {
+      tonight: 'الليلة',
+      tomorrow: 'غدًا',
+      week: 'هذا الأسبوع',
+      later: 'قريبًا',
+    },
+    view: { label: 'عرض البرنامج', list: 'قائمة', calendar: 'رزنامة' },
+    cal: {
+      prev: 'الشهر السابق',
+      next: 'الشهر التالي',
+      pickDay: 'اضغط على يوم فيه فيلم لتراه.',
+      none: 'لا فيلم في هذا الشهر.',
+      films: (n) =>
+        n === 1
+          ? 'فيلم واحد'
+          : n === 2
+            ? 'فيلمان'
+            : n <= 10
+              ? `${n} أفلام`
+              : `${n} فيلمًا`,
+    },
     pickZone: 'اختر منطقتك',
     pickZoneHint: 'المس منطقة لتدخلها.',
     screen: 'الشاشة',

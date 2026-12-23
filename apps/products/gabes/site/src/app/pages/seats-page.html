@@ -17,6 +17,9 @@
             >
           </p>
         }
+        @if (!loadingSeats() && sc.bookable && left() > 0) {
+          <p class="left" role="status">{{ ui().cinema.left(left()) }}</p>
+        }
       </div>
       <ol class="steps" aria-hidden="true">
         <li [class.on]="step() === 'map' || step() === 'zone'"></li>
@@ -45,7 +48,7 @@
     </div>
   } @else if (
     step() !== 'done' &&
-    (!screening()!.bookable || screening()!.capacityLeft <= 0)
+    (!screening()!.bookable || screening()!.capacityLeft <= 0 || left() <= 0)
   ) {
     <div class="wrap message">
       <p>

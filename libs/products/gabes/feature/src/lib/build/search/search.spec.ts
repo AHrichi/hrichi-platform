@@ -161,6 +161,17 @@ describe('the quick search', () => {
     expect(root.querySelector('.ah-fix-on')?.textContent).toContain(
       booking!.code,
     );
+
+    // A ticket the filters hide is still found: they are cleared.
+    const find = root.querySelector<HTMLInputElement>('#ticket-find')!;
+    find.value = 'nobody by this name';
+    find.dispatchEvent(new Event('input'));
+    await settle();
+    expect(root.querySelector('ga-night-bookings li.card')).toBeNull();
+    const other = (await site.bookings()).at(-1)!;
+    await harness.navigateByUrl(`/requests?view=bookings&find=${other.code}`);
+    await settle();
+    expect(root.querySelector('.ah-fix-on')?.textContent).toContain(other.code);
   });
 
   it('goes from one film to another without leaving the page', async () => {
