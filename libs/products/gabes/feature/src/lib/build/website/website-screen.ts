@@ -97,6 +97,7 @@ import { type EditLang, WebsiteI18n } from './website-i18n';
 import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
 import { WizardService } from '../../wizard/wizard.service';
+import { PageLead } from '../help/page-lead';
 
 export type WebsiteTab =
   | 'guide'
@@ -202,6 +203,7 @@ function dinarsOf(millimes: number | null): string {
 @Component({
   selector: 'ga-website-screen',
   imports: [
+    PageLead,
     RouterLink,
     TrailerField,
     PageBuilder,

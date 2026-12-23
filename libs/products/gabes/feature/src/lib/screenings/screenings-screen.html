@@ -3,7 +3,7 @@
 @let manage = session.can('screenings.manage');
 <ga-calendar-back />
 <h1>{{ n.title }}</h1>
-<p class="lead">{{ n.lead }}</p>
+<ga-lead page="screenings" />
 
 @if (manage && !draft()) {
   <div class="toolbar">
@@ -45,33 +45,35 @@
         />
       </div>
       <div class="field">
-        <label for="show-capacity">{{ n.capacityLabel }}</label>
+        <span class="with-hint">
+          <label for="show-capacity">{{ n.capacityLabel }}</label>
+          <ah-hint [label]="n.capacityLabel" [text]="n.capacityHint" />
+        </span>
         <input
           id="show-capacity"
           type="text"
           inputmode="numeric"
           dir="ltr"
-          aria-describedby="show-capacity-hint"
           [value]="d.capacity"
           [attr.aria-invalid]="has('bad-capacity') ? 'true' : null"
           (input)="patch({ capacity: value($event) })"
         />
-        <p id="show-capacity-hint" class="hint">{{ n.capacityHint }}</p>
       </div>
     </div>
     <div class="field">
-      <label for="show-licence">{{ n.licenceRef }}</label>
+      <span class="with-hint">
+        <label for="show-licence">{{ n.licenceRef }}</label>
+        <ah-hint [label]="n.licenceRef" [text]="n.licenceRefHint" />
+      </span>
       <input
         id="show-licence"
         class="wide"
         type="text"
         dir="ltr"
         maxlength="120"
-        aria-describedby="show-licence-hint"
         [value]="d.licenceRef"
         (input)="patch({ licenceRef: value($event) })"
       />
-      <p id="show-licence-hint" class="hint">{{ n.licenceRefHint }}</p>
     </div>
     <div class="field">
       <label for="show-note">{{ n.licenceNote }}</label>

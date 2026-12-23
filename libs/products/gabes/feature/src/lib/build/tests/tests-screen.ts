@@ -25,6 +25,7 @@ import { AhButton, AhNumberField, AhSegmentedControl } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { PoursPanel } from './pours-panel';
+import { PageLead } from '../help/page-lead';
 
 type Tab = 'library' | 'pours' | TestTool;
 const TABS: readonly Tab[] = [
@@ -43,6 +44,7 @@ const TABS: readonly Tab[] = [
 @Component({
   selector: 'ga-tests-screen',
   imports: [
+    PageLead,
     AhButton,
     AhNumberField,
     AhSegmentedControl,

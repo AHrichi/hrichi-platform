@@ -18,6 +18,7 @@ import { PageTiles } from '../area/page-tiles';
 import { BuildStore } from '../build-store';
 import { GuidesI18n } from './guides-i18n';
 import { RunMemory } from './run-memory';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The Guides area's page (ADR-0040): one search over every guide, in any
@@ -26,7 +27,7 @@ import { RunMemory } from './run-memory';
  */
 @Component({
   selector: 'ga-guides-hub',
-  imports: [AhBadge, PageTiles, RouterLink],
+  imports: [PageLead, AhBadge, PageTiles, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guides-hub.html',
   styleUrls: ['../build.scss', './guides-hub.scss'],

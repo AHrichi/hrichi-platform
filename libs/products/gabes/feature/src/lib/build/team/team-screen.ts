@@ -30,6 +30,7 @@ import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
 import { BuildI18n } from '../build-i18n';
 import { TeamI18n } from './team-i18n';
+import { PageLead } from '../help/page-lead';
 
 /** A one-time password on screen, with whose it is. */
 interface HandOver extends Credentials {
@@ -54,7 +55,7 @@ const EMPTY_NAME: Localized = { ar: '', fr: '', en: '' };
  */
 @Component({
   selector: 'ga-team-screen',
-  imports: [AhButton, AhFoldSection, AhSwitch],
+  imports: [PageLead, AhButton, AhFoldSection, AhSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-screen.html',
   styleUrls: ['../build.scss', './team-screen.scss'],

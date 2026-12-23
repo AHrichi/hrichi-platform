@@ -25,7 +25,6 @@ import {
   itemsOn,
   keyOf,
   type PlannedEvent,
-  toLookAt,
 } from '@ah/products/gabes/domain';
 import {
   AhButton,
@@ -54,6 +53,7 @@ import { CalendarItemLine } from './calendar-item';
 import { CalendarMove, type Moved } from './calendar-move';
 import { CalendarSheet } from './calendar-sheet';
 import { CalendarStore } from './calendar-store';
+import { PageLead } from '../help/page-lead';
 
 const VIEWS = ['month', 'week', 'list'] as const;
 type View = (typeof VIEWS)[number];
@@ -73,8 +73,6 @@ interface Message {
   readonly failed?: boolean;
 }
 
-/** How far ahead "to look at" looks, in months from this one. */
-const AHEAD = 4;
 /** A finger moved this far sideways turns the page. */
 const SWIPE = 60;
 
@@ -99,6 +97,7 @@ function savedView(): View {
 @Component({
   selector: 'ga-calendar-screen',
   imports: [
+    PageLead,
     AhButton,
     AhFilterChips,
     AhModal,
@@ -197,12 +196,7 @@ export class CalendarScreen {
     return at ? t.offlineSince(this.i18n.clockAt(at)) : t.offline;
   });
 
-  protected readonly looks = computed(() =>
-    toLookAt(
-      { from: '', to: '', items: this.store.all(), ...this.store.hours() },
-      this.store.today(),
-    ),
-  );
+  protected readonly looks = this.store.looks;
 
   // --------------------------------------------------------------- month --
 
@@ -373,8 +367,7 @@ export class CalendarScreen {
         void this.store.need(from, to);
       });
     });
-    const today = this.store.today();
-    void this.store.need(today, shiftMonth(today, AHEAD));
+    void this.store.look();
     effect(() => {
       if (this.arrived()) untracked(() => void this.store.refresh());
     });

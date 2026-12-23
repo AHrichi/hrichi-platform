@@ -75,9 +75,9 @@ export const CHAPTERS: readonly WizardChapter[] = [
       { id: 'gust', targets: ['board-gust'], parkOnly: true },
       { id: 'menu', targets: ['shell-nav', 'build-rail', 'build-bar'] },
       { id: 'offline', targets: ['shell-waiting'], placement: 'block-end' },
-      { id: 'language', targets: ['shell-lang'] },
-      { id: 'look', targets: ['shell-theme'] },
-      { id: 'again', targets: ['shell-tour'] },
+      { id: 'language', targets: ['shell-lang', 'build-more'] },
+      { id: 'look', targets: ['shell-theme', 'build-more'] },
+      { id: 'again', targets: ['shell-help', 'shell-tour'] },
     ],
   },
   {
@@ -215,130 +215,6 @@ export const CHAPTERS: readonly WizardChapter[] = [
         id: 'build-home',
         targets: build('home'),
         route: { path: 'today' },
-      },
-      {
-        id: 'build-diary',
-        targets: build('diary'),
-        route: { path: 'today/diary' },
-      },
-    ],
-  },
-  {
-    id: 'site',
-    needs: BUILD_ANY,
-    steps: [
-      {
-        id: 'build-plan',
-        targets: build('plan'),
-        route: { path: 'site/plan' },
-      },
-      {
-        id: 'build-park-3d',
-        targets: build('park-3d'),
-        route: { path: 'site/park-3d' },
-      },
-      {
-        id: 'build-elements',
-        targets: build('elements'),
-        route: { path: 'site/elements' },
-      },
-      {
-        id: 'build-palms',
-        targets: build('palms'),
-        route: { path: 'site/palms' },
-      },
-      {
-        id: 'build-tests',
-        targets: build('tests'),
-        route: { path: 'site/tests' },
-      },
-      {
-        id: 'build-walls',
-        targets: build('walls'),
-        route: { path: 'site/walls' },
-      },
-      {
-        id: 'build-paintball',
-        targets: build('paintball'),
-        route: { path: 'site/paintball' },
-      },
-      {
-        id: 'build-houses',
-        targets: build('houses'),
-        route: { path: 'site/houses' },
-      },
-    ],
-  },
-  {
-    id: 'guides',
-    needs: BUILD_ANY,
-    steps: [
-      {
-        id: 'guides-search',
-        targets: ['guides-search'],
-        route: { path: 'guides' },
-      },
-      {
-        id: 'build-guide',
-        targets: build('guide'),
-        route: { path: 'guides/build' },
-      },
-      {
-        id: 'build-howto',
-        targets: build('howto'),
-        route: { path: 'guides/howto' },
-      },
-      {
-        id: 'build-safety',
-        targets: build('safety'),
-        route: { path: 'guides/safety' },
-      },
-      {
-        id: 'build-knots',
-        targets: build('knots'),
-        route: { path: 'guides/knots' },
-      },
-      {
-        id: 'build-library',
-        targets: build('library'),
-        route: { path: 'guides/library' },
-      },
-    ],
-  },
-  {
-    id: 'tools',
-    needs: BUILD_ANY,
-    steps: [
-      {
-        id: 'build-calc',
-        targets: build('calc'),
-        route: { path: 'tools/calc' },
-      },
-      {
-        id: 'build-measure',
-        targets: build('measure'),
-        route: { path: 'tools/measure' },
-      },
-      {
-        id: 'build-stock',
-        targets: build('stock'),
-        route: { path: 'tools/stock' },
-      },
-      {
-        id: 'build-weather',
-        targets: build('weather'),
-        route: { path: 'tools/weather' },
-      },
-    ],
-  },
-  {
-    id: 'team',
-    needs: ['staff.manage'],
-    steps: [
-      {
-        id: 'build-team',
-        targets: build('team'),
-        route: { path: 'team' },
       },
     ],
   },
@@ -485,6 +361,130 @@ export const CHAPTERS: readonly WizardChapter[] = [
         needs: ['bookings.manage'],
         targets: build('notifications'),
         route: { path: 'notifications' },
+      },
+    ],
+  },
+  {
+    id: 'site',
+    needs: BUILD_ANY,
+    steps: [
+      {
+        id: 'build-plan',
+        targets: build('plan'),
+        route: { path: 'site/plan' },
+      },
+      {
+        id: 'build-park-3d',
+        targets: build('park-3d'),
+        route: { path: 'site/park-3d' },
+      },
+      {
+        id: 'build-elements',
+        targets: build('elements'),
+        route: { path: 'site/elements' },
+      },
+      {
+        id: 'build-palms',
+        targets: build('palms'),
+        route: { path: 'site/palms' },
+      },
+      {
+        id: 'build-tests',
+        targets: build('tests'),
+        route: { path: 'site/tests' },
+      },
+      {
+        id: 'build-diary',
+        targets: build('diary'),
+        route: { path: 'today/diary' },
+      },
+      {
+        id: 'build-stock',
+        targets: build('stock'),
+        route: { path: 'tools/stock' },
+      },
+      {
+        id: 'build-walls',
+        targets: build('walls'),
+        route: { path: 'site/walls' },
+      },
+      {
+        id: 'build-paintball',
+        targets: build('paintball'),
+        route: { path: 'site/paintball' },
+      },
+      {
+        id: 'build-houses',
+        targets: build('houses'),
+        route: { path: 'site/houses' },
+      },
+    ],
+  },
+  {
+    id: 'guides',
+    needs: BUILD_ANY,
+    steps: [
+      {
+        id: 'guides-search',
+        targets: ['guides-search'],
+        route: { path: 'guides' },
+      },
+      {
+        id: 'build-guide',
+        targets: build('guide'),
+        route: { path: 'guides/build' },
+      },
+      {
+        id: 'build-howto',
+        targets: build('howto'),
+        route: { path: 'guides/howto' },
+      },
+      {
+        id: 'build-safety',
+        targets: build('safety'),
+        route: { path: 'guides/safety' },
+      },
+      {
+        id: 'build-knots',
+        targets: build('knots'),
+        route: { path: 'guides/knots' },
+      },
+      {
+        id: 'build-library',
+        targets: build('library'),
+        route: { path: 'guides/library' },
+      },
+    ],
+  },
+  {
+    id: 'tools',
+    needs: BUILD_ANY,
+    steps: [
+      {
+        id: 'build-calc',
+        targets: build('calc'),
+        route: { path: 'tools/calc' },
+      },
+      {
+        id: 'build-measure',
+        targets: build('measure'),
+        route: { path: 'tools/measure' },
+      },
+      {
+        id: 'build-weather',
+        targets: build('weather'),
+        route: { path: 'tools/weather' },
+      },
+    ],
+  },
+  {
+    id: 'team',
+    needs: ['staff.manage'],
+    steps: [
+      {
+        id: 'build-team',
+        targets: build('team'),
+        route: { path: 'team' },
       },
     ],
   },

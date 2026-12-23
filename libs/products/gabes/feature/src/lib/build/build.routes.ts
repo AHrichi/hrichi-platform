@@ -44,7 +44,9 @@ export const BUILD_ROUTES: Routes = [
         loadComponent: () =>
           import('./home/build-home').then((m) => m.BuildHome),
       },
-      ...(['site', 'tools'] as const).map((area) => ({
+      // Tools are under Guides now (ADR-0052).
+      { path: 'tools', pathMatch: 'full', redirectTo: 'guides' },
+      ...(['visitors', 'site'] as const).map((area) => ({
         path: area,
         data: { area },
         loadComponent: () =>

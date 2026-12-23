@@ -18,7 +18,7 @@ import {
 import { TourService } from '@ah/platform/tour';
 import { DemoParkRemote } from '@ah/products/gabes/data-access';
 import type { Lang } from '@ah/products/gabes/domain';
-import { AhButton, AhSegmentedControl } from '@ah/ui';
+import { AhButton, AhSegmentedControl, AhTips } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { GabesMark } from '../ui/gabes-mark';
 import { GABES_LANGUAGES, GabesI18n } from '../i18n/gabes-i18n';
@@ -29,6 +29,7 @@ import { PARK_REMOTE } from '../park/park-remote.token';
 import { GabesLookService } from './gabes-look';
 import { GabesUpdates } from './gabes-updates';
 import { ThemePicker } from './theme-picker';
+import { PageHelpSheet } from '../build/help/page-help-sheet';
 import { TourLayer } from '../wizard/tour-layer';
 import { WizardService } from '../wizard/wizard.service';
 
@@ -38,7 +39,9 @@ import { WizardService } from '../wizard/wizard.service';
   imports: [
     AhButton,
     AhSegmentedControl,
+    AhTips,
     GabesMark,
+    PageHelpSheet,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -61,6 +64,8 @@ export class GabesShell {
   protected readonly demoRemote =
     this.remote instanceof DemoParkRemote ? this.remote : null;
   protected readonly noSignal = signal(false);
+  /** The page's "?" is open. */
+  protected readonly helping = signal(false);
   protected readonly updates = inject(GabesUpdates);
   private readonly focus = inject(GABES_FOCUS);
   /**

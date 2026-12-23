@@ -19,6 +19,7 @@ import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The knots a rescuer and the building crew use (ADR-0037): the rescue
@@ -27,13 +28,13 @@ import { pictureUrl, picturesFor } from './knot-pictures';
  */
 @Component({
   selector: 'ga-knots-screen',
-  imports: [GearSketchView, AhBadge, RouterLink],
+  imports: [PageLead, GearSketchView, AhBadge, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
     @let k = t.knots;
     <h1>{{ k.title }}</h1>
-    <p class="lead">{{ k.lead }}</p>
+    <ga-lead page="knots" />
     <p class="rule">{{ k.note }}</p>
 
     <section class="panel" data-tone="bad">

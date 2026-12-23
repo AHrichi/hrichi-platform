@@ -27,7 +27,7 @@ import {
   type ScreeningProblem,
   screeningProblems,
 } from '@ah/products/gabes/domain';
-import { AhBadge, AhButton, AhSwitch, type BadgeVariant } from '@ah/ui';
+import { AhBadge, AhButton, AhHint, AhSwitch, type BadgeVariant } from '@ah/ui';
 import { ParkBoard } from '../board/park-board';
 import { CalendarBack, CalendarReturn } from '../build/calendar/calendar-back';
 import { GabesI18n } from '../i18n/gabes-i18n';
@@ -35,6 +35,7 @@ import { CheckSync } from '../park/check-sync';
 import { ParkSession } from '../park/park-session';
 import { PARK_REMOTE } from '../park/park-remote.token';
 import { SITE_ADMIN } from '../build/website/site-admin.token';
+import { PageLead } from '../build/help/page-lead';
 
 type ShowState = 'today' | 'upcoming' | 'cancelled' | 'past';
 
@@ -73,8 +74,10 @@ const REASONS = [
 @Component({
   selector: 'ga-screenings-screen',
   imports: [
+    PageLead,
     AhBadge,
     AhButton,
+    AhHint,
     AhSwitch,
     CalendarBack,
     NgTemplateOutlet,

@@ -9,6 +9,7 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { type HubArea, pagesIn } from '../app-areas';
 import { BuildI18n } from '../build-i18n';
+import { PageLead } from '../help/page-lead';
 import { PageTiles } from './page-tiles';
 
 /**
@@ -17,12 +18,12 @@ import { PageTiles } from './page-tiles';
  */
 @Component({
   selector: 'ga-area-screen',
-  imports: [PageTiles],
+  imports: [PageLead, PageTiles],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let a = i18n.t().areas[area()];
     <h1>{{ a.title }}</h1>
-    <p class="lead">{{ a.lead }}</p>
+    <ga-lead [page]="area()" />
     <ga-page-tiles [pages]="pages()" [label]="a.title" />
   `,
   styleUrl: '../build.scss',

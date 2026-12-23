@@ -14,6 +14,7 @@ import {
 } from '@ah/products/gabes/domain/howto';
 import { BuildI18n } from '../build-i18n';
 import { LANG_NAMES, VideoCard } from '../shared/video-card';
+import { PageLead } from '../help/page-lead';
 
 /**
  * How-to videos (ADR-0037): other people's YouTube videos on using the
@@ -22,7 +23,7 @@ import { LANG_NAMES, VideoCard } from '../shared/video-card';
  */
 @Component({
   selector: 'ga-howto-screen',
-  imports: [RouterLink, VideoCard],
+  imports: [PageLead, RouterLink, VideoCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './howto-screen.html',
   styleUrls: ['../build.scss', './howto-screen.scss'],

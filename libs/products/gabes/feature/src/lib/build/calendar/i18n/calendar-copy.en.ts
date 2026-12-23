@@ -190,9 +190,19 @@ export interface CalendarCopy {
 
   /** On the Today page. */
   readonly soon: {
+    readonly needs: string;
+    readonly calm: string;
+    readonly today: string;
     readonly title: string;
     readonly none: string;
     readonly open: string;
+    readonly all: (count: string) => string;
+    readonly answer: string;
+    readonly licence: string;
+    readonly openIt: string;
+    readonly confirmed: (who: string) => string;
+    readonly undo: string;
+    readonly undone: (who: string) => string;
   };
 }
 
@@ -440,8 +450,18 @@ export const CALENDAR_EN: CalendarCopy = {
   dismiss: 'Close this message',
 
   soon: {
+    needs: 'Needs you',
+    calm: 'Nobody is waiting for you.',
+    today: 'On today',
     title: 'Coming up',
     none: 'Nothing planned in the next two weeks.',
     open: 'Open the calendar',
+    all: (count) => `See all ${count}`,
+    answer: 'Answer',
+    licence: 'Add the licence',
+    openIt: 'Open',
+    confirmed: (who) => `${who}: confirmed. Tell them on WhatsApp.`,
+    undo: 'Undo',
+    undone: (who) => `${who} is waiting for an answer again.`,
   },
 };

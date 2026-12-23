@@ -252,8 +252,18 @@ export const CALENDAR_FR: CalendarCopy = {
   dismiss: 'Fermer ce message',
 
   soon: {
+    needs: 'À faire maintenant',
+    calm: 'Personne ne vous attend.',
+    today: 'Aujourd’hui',
     title: 'À venir',
     none: 'Rien de prévu dans les deux semaines.',
     open: 'Ouvrir le calendrier',
+    all: (count) => `Tout voir (${count})`,
+    answer: 'Répondre',
+    licence: 'Ajouter la licence',
+    openIt: 'Ouvrir',
+    confirmed: (who) => `${who} : confirmé. Prévenez sur WhatsApp.`,
+    undo: 'Annuler',
+    undone: (who) => `${who} attend de nouveau une réponse.`,
   },
 };

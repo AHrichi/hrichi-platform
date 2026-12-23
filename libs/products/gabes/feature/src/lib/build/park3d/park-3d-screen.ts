@@ -70,6 +70,7 @@ import { DropTray, type TrayGroup, type TrayItem } from '../three-d/drop-tray';
 import type { SceneContent } from '../three-d/park-scene';
 import { SceneI18n } from '../three-d/scene-i18n';
 import { type SceneKey, SceneView } from '../three-d/scene-view';
+import { PageLead } from '../help/page-lead';
 
 const NUDGE_M = 0.5;
 
@@ -84,6 +85,7 @@ const NUDGE_M = 0.5;
 @Component({
   selector: 'ga-park-3d-screen',
   imports: [
+    PageLead,
     AhButton,
     AhFoldSection,
     AhNumberField,

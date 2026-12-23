@@ -68,11 +68,11 @@ describe('the tour page', () => {
       'Setting up the park',
       'Running the app',
       'Today',
+      'Visitors',
       'Site',
       'Guides',
       'Tools',
       'Team and access',
-      'The public website',
       'Signs',
     ]);
     expect(root.querySelector('.whole .meta')?.textContent).toMatch(
@@ -151,11 +151,11 @@ describe('the tour page', () => {
     expect(names(root)).toEqual([
       'The basics',
       'Today',
+      'Visitors',
       'Site',
       'Guides',
       'Tools',
       'Team and access',
-      'The public website',
       'Signs',
     ]);
   });

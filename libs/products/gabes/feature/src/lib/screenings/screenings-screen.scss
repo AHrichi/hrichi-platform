@@ -119,3 +119,9 @@
 .to-gate {
   inline-size: fit-content;
 }
+
+.with-hint {
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: center;
+}

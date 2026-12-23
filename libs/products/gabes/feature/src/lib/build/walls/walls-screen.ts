@@ -29,6 +29,7 @@ import {
   wallPicturesFor,
   wallPictureUrl,
 } from './wall-pictures';
+import { PageLead } from '../help/page-lead';
 
 const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
 
@@ -40,6 +41,7 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
 @Component({
   selector: 'ga-walls-screen',
   imports: [
+    PageLead,
     AhFoldSection,
     AhBadge,
     AhButton,
@@ -52,7 +54,7 @@ const GROUPS: readonly WallLibraryGroup[] = ['holds', 'build'];
     @let t = i18n.t();
     @let w = wi.w();
     <h1>{{ w.title }}</h1>
-    <p class="lead">{{ w.lead }}</p>
+    <ga-lead page="walls" />
     <p class="rule">{{ w.note }}</p>
 
     <div class="toolbar">

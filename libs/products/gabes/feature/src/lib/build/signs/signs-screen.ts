@@ -24,6 +24,7 @@ import { STATION_AR } from './i18n/station-copy.ar';
 import { STATION_EN } from './i18n/station-copy.en';
 import { STATION_FR } from './i18n/station-copy.fr';
 import { badgeDataUrl, newBadge } from '@ah/products/gabes/domain/signs';
+import { PageLead } from '../help/page-lead';
 
 const STATIONS = { ar: STATION_AR, fr: STATION_FR, en: STATION_EN } as const;
 /** The picture on the way in to the station badges. */
@@ -40,7 +41,7 @@ const BUILD = { ar: BUILD_AR, fr: BUILD_FR, en: BUILD_EN } as const;
  */
 @Component({
   selector: 'ga-signs-screen',
-  imports: [AhFoldSection, AhButton, RouterLink, SignThumb],
+  imports: [PageLead, AhFoldSection, AhButton, RouterLink, SignThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './signs-screen.html',
   styleUrls: ['../build.scss', './signs-screen.scss'],

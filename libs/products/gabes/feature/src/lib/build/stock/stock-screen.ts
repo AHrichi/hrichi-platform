@@ -29,6 +29,7 @@ import { AhButton } from '@ah/ui';
 import { BuildI18n } from '../build-i18n';
 import { BuildStore } from '../build-store';
 import { MaterialPic } from '../library/material-pic';
+import { PageLead } from '../help/page-lead';
 
 const EMPTY_MOVE: MovementDraft = {
   itemId: '',
@@ -52,7 +53,7 @@ interface BatchDraft {
 /** Stock (ADR-0037): levels per store, what to buy, and every movement. */
 @Component({
   selector: 'ga-stock-screen',
-  imports: [AhButton, MaterialPic, RouterLink],
+  imports: [PageLead, AhButton, MaterialPic, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-screen.html',
   styleUrls: ['../build.scss', './stock-screen.scss'],

@@ -51,8 +51,8 @@ export const TOUR_FR: TourText = {
       body: 'Qui se connecte, son rôle, et ce que chaque rôle peut faire.',
     },
     website: {
-      title: 'Le site web',
-      body: 'Ce que les visiteurs voient sur le site du parc, et ce qu’ils y demandent.',
+      title: 'Visiteurs',
+      body: 'Réservations, soirées cinéma, entrée des billets, camping et site web.',
     },
     signs: {
       title: 'Panneaux',
@@ -74,7 +74,7 @@ export const TOUR_FR: TourText = {
     },
     menu: {
       title: 'Se repérer',
-      body: 'L’app a quatre espaces : Aujourd’hui, Chantier, Guides et Outils. Sur un téléphone, ce sont les onglets du bas ; chacun ouvre une page avec une tuile pour tout ce qu’il contient. Vous ne voyez que ce que votre rôle permet ; demandez au propriétaire s’il vous manque quelque chose.',
+      body: 'L’app a quatre espaces. Aujourd’hui : ce qui vous attend. Visiteurs : réservations, cinéma, camping et site web. Chantier : les travaux. Guides : comment faire, avec les outils. Sur un téléphone, ce sont les onglets du bas, et Menu contient l’équipe et les réglages. Vous ne voyez que ce que votre rôle permet.',
     },
     offline: {
       title: 'Marche sans réseau',
@@ -90,7 +90,7 @@ export const TOUR_FR: TourText = {
     },
     again: {
       title: 'La visite, à tout moment',
-      body: 'Revenez ici pour refaire toute la visite, ou seulement les parties utiles, comme les écrans du chantier ou l’administration.',
+      body: 'Le « ? » en haut explique la page où vous êtes, en trois étapes, et peut vous montrer sur la page. Toutes les visites et vidéos y sont aussi.',
     },
     checks: {
       title: 'Contrôles d’ouverture et de fermeture',
@@ -190,7 +190,7 @@ export const TOUR_FR: TourText = {
     },
     'build-home': {
       title: 'Aujourd’hui',
-      body: 'Là où l’app s’ouvre : ce qui demande votre attention, ce qui attend d’être envoyé, si ce téléphone est prêt à marcher sans réseau, et l’entrée de chaque espace.',
+      body: 'Là où l’app s’ouvre. D’abord ceux qui vous attendent, avec le bouton pour leur répondre. Puis ce qui se passe aujourd’hui et ensuite, et le chantier après.',
     },
     'guides-search': {
       title: 'Trouver un guide',

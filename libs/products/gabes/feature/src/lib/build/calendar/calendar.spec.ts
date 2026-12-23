@@ -671,16 +671,58 @@ describe('with no signal, or slow answers', () => {
 });
 
 describe('on Today', () => {
-  it('shows what comes next, each a link to it', async () => {
-    const root = await open('/today');
-    const soon = root.querySelector('ga-coming-up') as HTMLElement;
-    expect(soon.textContent).toContain('Coming up');
-    const links = all(soon, 'a.item') as HTMLAnchorElement[];
-    expect(links.length).toBeGreaterThan(1);
-    expect(links.length).toBeLessThanOrEqual(5);
-    expect(links[0]?.getAttribute('href')).toMatch(
-      /^\/calendar\?day=\d{4}-\d\d-\d\d&open=\w+:/,
+  const section = (root: ParentNode, id: string) =>
+    root.querySelector(`#${id}`)?.closest('section') as HTMLElement;
+
+  it('answers a booking from there, with WhatsApp ready and a way back', async () => {
+    const fixed = new Fixed([
+      visit({ from: inDays(3), to: inDays(3) }),
+      event(),
+      event({ id: 'e9', title: 'Later', from: inDays(5), to: inDays(5) }),
+    ]);
+    const root = await open('/today', fixed);
+    const needs = section(root, 'needs-title');
+    expect(needs.textContent).toContain('Needs you');
+    expect(needs.textContent).toContain('Waiting for an answer');
+    expect(lines(section(root, 'on-today-title'))).toEqual(['Concert']);
+    expect(lines(section(root, 'coming-up-title'))).toEqual(['Amira', 'Later']);
+
+    button(needs, 'Confirm').click();
+    await settle();
+    expect(fixed.changeVisit).toHaveBeenCalledWith('v1', {
+      status: 'confirmed',
+    });
+    expect(needs.textContent).toContain('Amira: confirmed.');
+    const wa = button(needs, 'Write on WhatsApp') as HTMLAnchorElement;
+    expect(decodeURIComponent(wa.href)).toMatch(/Bonjour Amira.*confirmée/);
+    expect(needs.textContent).toContain('Nobody is waiting for you.');
+
+    button(needs, 'Undo').click();
+    await settle();
+    expect(needs.textContent).toContain(
+      'Amira is waiting for an answer again.',
     );
+    expect(needs.querySelectorAll('.need')).toHaveLength(1);
+  });
+
+  it('leads each thing that needs someone to where it is done', async () => {
+    const root = await open('/today');
+    const links = all(section(root, 'needs-title'), '.need a').map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContainEqual(expect.stringMatching(/^\/camps\//));
+    expect(links).toContainEqual(expect.stringMatching(/^\/screenings\?edit=/));
+  });
+
+  it('says when an answer didn’t go through', async () => {
+    const fixed = new Fixed([visit()]);
+    fixed.changeVisit.mockRejectedValueOnce(new RemoteError('offline', 'x'));
+    const root = await open('/today', fixed);
+    const needs = section(root, 'needs-title');
+    button(needs, 'Confirm').click();
+    await settle();
+    expect(needs.textContent).toContain('No connection: nothing was changed.');
+    expect(needs.querySelectorAll('.need')).toHaveLength(1);
   });
 });
 

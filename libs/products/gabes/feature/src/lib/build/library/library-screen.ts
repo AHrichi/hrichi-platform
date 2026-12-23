@@ -25,6 +25,7 @@ import { BuildStore } from '../build-store';
 import { ItemEditor } from './item-editor';
 import { MaterialPic } from './material-pic';
 import { MATERIAL_PHOTOS } from './material-photos';
+import { PageLead } from '../help/page-lead';
 
 /**
  * The library (ADR-0037): search any language, or answer a few questions
@@ -33,7 +34,7 @@ import { MATERIAL_PHOTOS } from './material-photos';
  */
 @Component({
   selector: 'ga-library-screen',
-  imports: [AhButton, ItemEditor, MaterialPic, RouterLink],
+  imports: [PageLead, AhButton, ItemEditor, MaterialPic, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library-screen.html',
   styleUrls: ['../build.scss', './library-screen.scss'],

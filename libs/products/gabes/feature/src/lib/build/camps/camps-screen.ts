@@ -28,6 +28,7 @@ import { CampForm } from './camp-form';
 import { CampSettingsForm } from './camp-settings';
 import { CampStore } from './camp-store';
 import { CampsI18n } from './camps-i18n';
+import { PageLead } from '../help/page-lead';
 
 type Tab = 'camps' | 'site';
 
@@ -38,6 +39,7 @@ type Tab = 'camps' | 'site';
 @Component({
   selector: 'ga-camps-screen',
   imports: [
+    PageLead,
     AhBadge,
     AhButton,
     AhProgressBar,

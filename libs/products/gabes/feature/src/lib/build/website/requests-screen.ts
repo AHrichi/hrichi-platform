@@ -37,6 +37,7 @@ import { TeamNotifications } from '../notifications/team-notifications';
 import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
+import { PageLead } from '../help/page-lead';
 
 const VIEWS = ['requests', 'bookings', 'openday'] as const;
 type View = (typeof VIEWS)[number];
@@ -60,6 +61,7 @@ function dayIn(lang: Lang, day: string): string {
 @Component({
   selector: 'ga-requests-screen',
   imports: [
+    PageLead,
     AhButton,
     AhSegmentedControl,
     AhTabs,

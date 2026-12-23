@@ -97,6 +97,7 @@ import { FootingDiagram } from './diagrams/footing-diagram';
 import { PalmDiagram } from './diagrams/palm-diagram';
 import { WeldDiagram } from './diagrams/weld-diagram';
 import { AnchorDiagram } from './diagrams/anchor-diagram';
+import { PageLead } from '../help/page-lead';
 
 type Tab =
   | 'cable'
@@ -188,6 +189,7 @@ const limits = (fields: readonly FieldDef<string>[], key: string) => {
 @Component({
   selector: 'ga-calc-screen',
   imports: [
+    PageLead,
     AhFoldSection,
     AdvicePanel,
     AhButton,

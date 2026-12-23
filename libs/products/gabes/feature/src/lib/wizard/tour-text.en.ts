@@ -50,8 +50,8 @@ export const TOUR_EN = {
       body: 'Who signs in, their roles, and what each role may do.',
     },
     website: {
-      title: 'The public website',
-      body: 'What visitors see on the park’s website, and what they ask for on it.',
+      title: 'Visitors',
+      body: 'Bookings, movie nights, the gate, camping and the public website.',
     },
     signs: {
       title: 'Signs',
@@ -73,7 +73,7 @@ export const TOUR_EN = {
     },
     menu: {
       title: 'Finding your way',
-      body: 'The app has four areas: Today, Site, Guides and Tools. On a phone they are the tabs at the bottom; each opens a page with a tile for everything in it. You only see what your role allows; ask the owner if something you need is missing.',
+      body: 'The app has four areas. Today: what needs you now. Visitors: bookings, movie nights, camping and the website. Site: the building work. Guides: how to do things, with the tools. On a phone they are the tabs at the bottom, and Menu has the team and the settings. You only see what your role allows.',
     },
     offline: {
       title: 'Works with no signal',
@@ -89,7 +89,7 @@ export const TOUR_EN = {
     },
     again: {
       title: 'The tour, any time',
-      body: 'Come back here to take the whole tour again, or only the parts you need, such as the construction screens or the admin panel.',
+      body: 'The “?” at the top explains the page you are on, in three steps, and can show you on the page. All the tours and videos are there too.',
     },
     checks: {
       title: 'Opening and closing checks',
@@ -189,7 +189,7 @@ export const TOUR_EN = {
     },
     'build-home': {
       title: 'Today',
-      body: 'Where the app opens: what needs attention now, what waits to be sent, whether this phone is ready to work with no signal, and the way into each area.',
+      body: 'Where the app opens. First, who is waiting for you, with the button that answers them. Then what is on today and next, and the building work after it.',
     },
     'guides-search': {
       title: 'Find a guide',
