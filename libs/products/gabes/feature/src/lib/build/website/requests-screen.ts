@@ -17,6 +17,7 @@ import {
   REQUEST_STATUSES,
   type RequestStatus,
   type ReservationRequest,
+  dayAndTime,
   payByLabel,
   seatsLabel,
   signedPeople,
@@ -293,7 +294,10 @@ export class RequestsScreen {
     const words = WEBSITE_COPY[r.lang].requests;
     const text =
       r.status === 'confirmed'
-        ? words.replyConfirm(r.name, dayIn(r.lang, r.day))
+        ? words.replyConfirm(
+            r.name,
+            dayAndTime(r.lang, dayIn(r.lang, r.day), r.agreedTime),
+          )
         : words.replyAsk(r.name);
     return whatsAppLink(r.phone, text);
   }

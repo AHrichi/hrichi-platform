@@ -136,8 +136,9 @@ describe('a week’s bars', () => {
 @Component({
   imports: [MonthGrid],
   template: `
-    <div [style.direction]="dir()">
+    <div>
       <ah-month-grid
+        [style.direction]="dir()"
         label="December 2026"
         [(month)]="month"
         [(selected)]="selected"

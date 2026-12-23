@@ -163,6 +163,8 @@ export interface RequestState {
   readonly kind: VisitKind | 'open-day' | 'camp';
   readonly day: string;
   readonly slot: DaySlot;
+  /** The hour agreed with the team; null: not yet. */
+  readonly time?: string | null;
   readonly people: number;
   readonly status: RequestStatus;
 }
@@ -195,6 +197,10 @@ export function readRequestState(raw: unknown): RequestState | null {
     kind: kind as RequestState['kind'],
     day: r['day'],
     slot: slot as DaySlot,
+    time:
+      typeof r['time'] === 'string' && /^\d{2}:\d{2}$/.test(r['time'])
+        ? r['time']
+        : null,
     people,
     status: status as RequestStatus,
   };
@@ -209,9 +215,15 @@ export function cleanReference(typed: string): string {
 }
 
 /** A request as the team sees it. */
-export interface ReservationRequest extends ReservationInput {
+export interface ReservationRequest extends Omit<ReservationInput, 'phone'> {
   readonly id: string;
   readonly ref: string;
+  /** Null when the team wrote it down without one (ADR-0051). */
+  readonly phone: string | null;
+  /** `HH:MM` agreed with the visitor; null: only the part of the day. */
+  readonly agreedTime: string | null;
+  /** Asked on the website, or written down by the team. */
+  readonly source: 'online' | 'team';
   readonly status: RequestStatus;
   readonly createdAt: string;
   readonly staffNote: string;
@@ -224,8 +236,22 @@ export interface ReservationRequest extends ReservationInput {
  * to send (the free way, features.md §7 answer 4). `wa.me` wants the
  * number's digits only.
  */
-export function whatsAppLink(phone: string, message: string): string | null {
-  const n = normalizePhone(phone);
+export function whatsAppLink(
+  phone: string | null,
+  message: string,
+): string | null {
+  const n = normalizePhone(phone ?? '');
   if (!n) return null;
   return `https://wa.me/${n.slice(1)}?text=${encodeURIComponent(message)}`;
+}
+
+const WHEN: Readonly<Record<Lang, (day: string, at: string) => string>> = {
+  fr: (day, at) => `${day} à ${at}`,
+  en: (day, at) => `${day} at ${at}`,
+  ar: (day, at) => `${day} على الساعة ${at}`,
+};
+
+/** "samedi 26 décembre à 15:00": a day as said, with its hour if agreed. */
+export function dayAndTime(lang: Lang, day: string, at: string | null): string {
+  return at ? WHEN[lang](day, at) : day;
 }

@@ -60,7 +60,7 @@
               </p>
               <p class="what">
                 <strong>{{ r.kinds[q.kind] }}</strong> · {{ copy.day(q.day) }} ·
-                {{ r.slots[q.slot] }} ·
+                {{ q.agreedTime ?? r.slots[q.slot] }} ·
                 {{ r.people(q.people + '') }}
               </p>
               @if (q.activities.length) {
@@ -98,9 +98,11 @@
                 >{{ r.whatsapp }}</a
               >
             }
-            <a ahButton="ghost" [href]="'tel:' + q.phone" dir="ltr"
-              >{{ r.call }} {{ q.phone }}</a
-            >
+            @if (q.phone) {
+              <a ahButton="ghost" [href]="'tel:' + q.phone" dir="ltr"
+                >{{ r.call }} {{ q.phone }}</a
+              >
+            }
           </div>
           <div class="field">
             <label [for]="'note-' + q.id">{{ r.staffNote }}</label>
