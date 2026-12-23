@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { DemoParkRemote, DemoSiteAdmin } from '@ah/products/gabes/data-access';
 import {
@@ -12,6 +12,7 @@ import { PARK_REMOTE } from '../../park/park-remote.token';
 import { RequestsScreen } from './requests-screen';
 import { SITE_ADMIN } from './site-admin.token';
 import { TICKET_COPY, WEBSITE_COPY } from './website-i18n';
+import { askBeforeLeaving } from '../shared/unsaved';
 import { WebsiteScreen } from './website-screen';
 
 /** Renders until `done()` holds: zoneless, and the remote is async. */
@@ -22,7 +23,11 @@ async function until(
 ) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    await harness.fixture.whenStable();
+    // A page asking "save first?" holds the navigation, and so stability.
+    await Promise.race([
+      harness.fixture.whenStable(),
+      new Promise((resolve) => setTimeout(resolve, 5)),
+    ]);
     harness.fixture.detectChanges();
     if (done()) return;
   }
@@ -81,7 +86,11 @@ async function open(path: 'website' | 'requests' | `website?${string}`) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
-        { path: 'website', component: WebsiteScreen },
+        {
+          path: 'website',
+          component: WebsiteScreen,
+          canDeactivate: [askBeforeLeaving],
+        },
         { path: 'requests', component: RequestsScreen },
       ]),
       { provide: SITE_ADMIN, useValue: site },
@@ -306,6 +315,24 @@ describe('WebsiteScreen', () => {
     const theme = (await site.edition()).draft.theme;
     expect(theme.particles).toBe('off');
     expect(theme.motifs).toBe(false);
+  });
+
+  it('asks before a draft is lost, and says nothing once it is saved', async () => {
+    const { harness, root } = await open('website');
+    const router = TestBed.inject(Router);
+    tab(root, 'Contact and search').click();
+    await until(harness, () => !!root.querySelector('input[type=tel]'));
+    const phone = root.querySelector<HTMLInputElement>('input[type=tel]')!;
+    phone.value = '+21698123456';
+    phone.dispatchEvent(new Event('input'));
+    await until(harness);
+    void router.navigateByUrl('/requests');
+    await until(harness, () => !!root.querySelector('ga-unsaved p'));
+    expect(router.url).toBe('/website');
+    button(root, 'Save and leave').click();
+    await until(harness, () => router.url === '/requests');
+    expect(router.url).toBe('/requests');
+    expect((await site.edition()).draft.contact.phone).toBe('+21698123456');
   });
 
   it('lists the nights, each a way to its film’s own page', async () => {

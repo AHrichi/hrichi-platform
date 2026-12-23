@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,6 +30,7 @@ import { CampSettingsForm } from './camp-settings';
 import { CampStore } from './camp-store';
 import { CampsI18n } from './camps-i18n';
 import { PageLead } from '../help/page-lead';
+import { Unsaved } from '../shared/unsaved';
 
 type Tab = 'camps' | 'site';
 
@@ -49,6 +51,7 @@ type Tab = 'camps' | 'site';
     CampSettingsForm,
     NotificationInvite,
     RouterLink,
+    Unsaved,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './camps-screen.html',
@@ -130,7 +133,23 @@ export class CampsScreen {
     });
   }
 
-  protected setTab(tab: Tab): void {
+  private readonly settings = viewChild(CampSettingsForm);
+  private readonly unsaved = viewChild.required(Unsaved);
+  /** The camping site's settings hold something nobody saved. */
+  protected readonly dirty = computed(() => !!this.settings()?.changed());
+
+  /** Leaving the page, or its settings, asks first when they changed. */
+  mayLeave(): boolean | Promise<boolean> {
+    return !this.dirty() || this.unsaved().ask();
+  }
+
+  protected readonly saveFirst = async (): Promise<boolean> => {
+    await this.settings()?.save();
+    return !this.dirty();
+  };
+
+  protected async setTab(tab: Tab): Promise<void> {
+    if (tab !== this.tab() && !(await this.mayLeave())) return;
     void this.router.navigate([], {
       queryParams: { tab: tab === 'camps' ? null : tab },
       queryParamsHandling: 'merge',

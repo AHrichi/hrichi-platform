@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -39,6 +40,7 @@ import { FILM_EN, type FilmCopy } from './i18n/film-copy.en';
 import { FILM_FR } from './i18n/film-copy.fr';
 import { NightBookings } from './night-bookings';
 import { NightWebsite } from './night-website';
+import { Unsaved } from '../shared/unsaved';
 
 export const FILM_COPY: Readonly<Record<Lang, FilmCopy>> = {
   en: FILM_EN,
@@ -72,6 +74,7 @@ const WHERE: Readonly<Record<FilmStep, 'night' | 'site'>> = {
     NightWebsite,
     RouterLink,
     ScreeningForm,
+    Unsaved,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './film-screen.html',
@@ -184,6 +187,35 @@ export class FilmScreen {
     });
   }
 
+  private readonly form = viewChild(ScreeningForm);
+  private readonly website = viewChild(NightWebsite);
+  private readonly unsaved = viewChild.required(Unsaved);
+  /** Something typed on the page isn't saved. */
+  protected readonly dirty = computed(
+    () =>
+      (!this.done() && !!this.form()?.changed()) || !!this.website()?.edited(),
+  );
+  /** The form was saved or given up: nothing in it to ask about. */
+  private readonly done = signal(false);
+  private leaving = false;
+
+  /** Leaving asks first when something isn't saved. */
+  mayLeave(): boolean | Promise<boolean> {
+    return !this.dirty() || this.unsaved().ask();
+  }
+
+  protected readonly saveFirst = async (): Promise<boolean> => {
+    this.leaving = true;
+    try {
+      if (this.website()?.edited() && !(await this.website()?.save())) {
+        return false;
+      }
+      return !this.form()?.changed() || !!(await this.form()?.store());
+    } finally {
+      this.leaving = false;
+    }
+  };
+
   /** Opens the part where a step is done, and goes to it. */
   protected goTo(step: FilmStep): void {
     if (step === 'licence') {
@@ -200,6 +232,9 @@ export class FilmScreen {
   }
 
   protected async onSaved(saved: Screening): Promise<void> {
+    // Saved on the way out: they already chose where to go.
+    if (this.leaving) return;
+    this.done.set(true);
     if (this.toCalendar.go(this.route, screeningDay(saved))) return;
     this.editing.set(false);
     this.message.set(this.t().saved);
@@ -207,6 +242,7 @@ export class FilmScreen {
   }
 
   protected leave(): void {
+    this.done.set(true);
     if (!this.toCalendar.go(this.route)) this.editing.set(false);
   }
 

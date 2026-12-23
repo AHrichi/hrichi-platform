@@ -124,7 +124,7 @@ export class CampSettingsForm {
       ? t.textsMissing(this.i18n.list(missing.map((l) => t.langs[l])))
       : t.textsReady;
   });
-  protected readonly changed = computed(
+  readonly changed = computed(
     () =>
       Object.keys(this.typed()).length > 0 ||
       JSON.stringify(this.draft()) !== JSON.stringify(this.store.settings()),
@@ -259,7 +259,7 @@ export class CampSettingsForm {
     });
   }
 
-  protected async save(): Promise<void> {
+  async save(): Promise<void> {
     if (this.blocked()) return;
     if (await this.store.saveSettings(this.draft())) {
       this.typed.set({});

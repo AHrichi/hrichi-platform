@@ -8,6 +8,7 @@ import {
 import { allowedTo } from '../park/guards';
 import { movedFrom } from './app-areas';
 import { BuildLayout } from './build-layout';
+import { askBeforeLeaving } from './shared/unsaved';
 
 /** `/build` and everything under it: the addresses before the areas. */
 const before: UrlMatcher = (segments: UrlSegment[]) =>
@@ -238,6 +239,7 @@ export const BUILD_ROUTES: Routes = [
         // The public website (ADR-0041): its content, then what visitors ask.
         path: 'website',
         canActivate: [allowedTo('site.manage')],
+        canDeactivate: [askBeforeLeaving],
         loadComponent: () =>
           import('./website/website-screen').then((m) => m.WebsiteScreen),
       },
@@ -259,9 +261,10 @@ export const BUILD_ROUTES: Routes = [
       },
       {
         // One film: its facts, the website, who booked, its tickets
-        // (ADR-0052). The gate's crew may look.
+        // (ADR-0052).
         path: 'screenings/:id',
         canActivate: [allowedTo('screenings.manage')],
+        canDeactivate: [askBeforeLeaving],
         loadComponent: () =>
           import('./film/film-screen').then((m) => m.FilmScreen),
       },
@@ -284,6 +287,7 @@ export const BUILD_ROUTES: Routes = [
         // camp with its people, tents, plan and roll call.
         path: 'camps',
         canActivate: [allowedTo('camps.manage')],
+        canDeactivate: [askBeforeLeaving],
         loadComponent: () =>
           import('./camps/camps-screen').then((m) => m.CampsScreen),
       },

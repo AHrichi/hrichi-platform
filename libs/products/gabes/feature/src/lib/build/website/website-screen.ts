@@ -103,6 +103,7 @@ import {
 } from './website-tabs';
 import { WizardService } from '../../wizard/wizard.service';
 import { PageLead } from '../help/page-lead';
+import { Unsaved } from '../shared/unsaved';
 
 /** Plain JSON, deeply writable: what an edit may change in its copy. */
 type Draft<T> = T extends readonly (infer U)[]
@@ -181,7 +182,6 @@ function dinarsOf(millimes: number | null): string {
   imports: [
     PageLead,
     RouterLink,
-
     PageBuilder,
     AhButton,
     AhFixAt,
@@ -199,6 +199,7 @@ function dinarsOf(millimes: number | null): string {
     TicketDesigner,
     WebsiteGuide,
     AhHint,
+    Unsaved,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // "Show me the fix" (ADR-0047): the page's fields, found from its list.
@@ -793,6 +794,18 @@ export class WebsiteScreen {
     this.content.set(this.saved());
     this.message.set('');
   }
+
+  private readonly unsaved = viewChild(Unsaved);
+
+  /** Leaving the page asks first when the draft isn't saved. */
+  mayLeave(): boolean | Promise<boolean> {
+    return !this.dirty() || (this.unsaved()?.ask() ?? true);
+  }
+
+  protected readonly saveFirst = async (): Promise<boolean> => {
+    await this.save();
+    return !this.dirty();
+  };
 
   protected async save(): Promise<void> {
     await this.run(async () => {

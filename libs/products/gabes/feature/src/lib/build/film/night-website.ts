@@ -53,10 +53,10 @@ export class NightWebsite {
   private readonly id = computed(() => this.night().id);
   /** What is typed and not saved. Another night drops it; this one coming
    * back from a save of its switch doesn't. */
-  protected readonly edited = linkedSignal<
-    string,
-    Partial<SiteScreening> | null
-  >({ source: this.id, computation: () => null });
+  readonly edited = linkedSignal<string, Partial<SiteScreening> | null>({
+    source: this.id,
+    computation: () => null,
+  });
   protected readonly shown = computed<SiteScreening>(() => ({
     ...this.night(),
     ...this.edited(),
@@ -96,12 +96,13 @@ export class NightWebsite {
     });
   }
 
-  protected async save(): Promise<void> {
+  async save(): Promise<boolean> {
     const done = await this.store(
       this.shown(),
       () => this.copy.t().nights.savedNight,
     );
     if (done) this.edited.set(null);
+    return done;
   }
 
   private async store(n: SiteScreening, said: () => string): Promise<boolean> {

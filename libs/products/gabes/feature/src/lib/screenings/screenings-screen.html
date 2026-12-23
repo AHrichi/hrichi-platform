@@ -7,12 +7,19 @@
 
 @if (manage && !adding()) {
   <div class="toolbar">
-    <button ahButton type="button" (click)="add()">{{ n.add }}</button>
+    <!-- On the day, letting people in is what stands out. -->
+    <button
+      [ahButton]="tonight() ? 'secondary' : 'primary'"
+      type="button"
+      (click)="add()"
+    >
+      {{ n.add }}
+    </button>
   </div>
 }
 
 <p class="message" role="status">{{ message() }}</p>
-<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+<p class="ah-visually-hidden" aria-live="polite">{{ announcement() }}</p>
 @if (failure()) {
   <p class="problem" role="alert">{{ failure() }}</p>
 }

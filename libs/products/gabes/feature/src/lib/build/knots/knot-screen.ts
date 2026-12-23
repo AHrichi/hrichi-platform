@@ -116,7 +116,12 @@ import { RescueRules } from './rescue-rules';
       }
       @if (pictures().length > 0) {
         <section class="panel">
-          <ah-fold-section [heading]="k.pictures" key="gabes-knot-4">
+          <ah-fold-section
+            [heading]="k.pictures"
+            [summary]="i18n.n(pictures().length, 0)"
+            [open]="false"
+            key="gabes-knot-pictures"
+          >
             <ul class="gallery">
               @for (p of pictures(); track p.file) {
                 <li>
@@ -181,7 +186,12 @@ import { RescueRules } from './rescue-rules';
       </section>
       @if (videos().length > 0) {
         <section class="panel">
-          <ah-fold-section [heading]="k.videos" key="gabes-knot-8">
+          <ah-fold-section
+            [heading]="k.videos"
+            [summary]="i18n.n(videos().length, 0)"
+            [open]="false"
+            key="gabes-knot-videos"
+          >
             <p class="muted">{{ t.howto.note }}</p>
             <ul class="video-list">
               @for (v of videos(); track v.youtubeId) {

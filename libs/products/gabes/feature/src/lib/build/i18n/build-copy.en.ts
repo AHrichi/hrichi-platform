@@ -33,6 +33,13 @@ import type { KnotGroup, TutorialTopic } from '@ah/products/gabes/domain/howto';
  */
 export const BUILD_EN = {
   common: {
+    unsaved: {
+      title: 'Save before leaving?',
+      body: 'What you changed on this page isn’t saved yet.',
+      save: 'Save and leave',
+      leave: 'Leave without saving',
+      stay: 'Stay on this page',
+    },
     showMore: (count: string) => `Show more (${count})`,
     findWord: 'Search a word',
     save: 'Save',

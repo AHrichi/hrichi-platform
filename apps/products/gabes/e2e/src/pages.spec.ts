@@ -189,10 +189,13 @@ function measure(touch: boolean): Measured {
  * they scroll or tap. Self-contained too.
  */
 function atFirst(menu: number) {
+  // What is open over the page is what they look at.
   const main =
-    document.querySelector('.frame .page') ?? document.querySelector('main');
+    document.querySelector('dialog[open]') ??
+    document.querySelector('.frame .page') ??
+    document.querySelector('main');
   if (!main) throw new Error('No page');
-  const vh = window.innerHeight - menu;
+  const vh = window.innerHeight - (main.matches('dialog') ? 0 : menu);
   const inView = (el: Element) => {
     const r = el.getBoundingClientRect();
     return (
@@ -208,7 +211,9 @@ function atFirst(menu: number) {
   while (text.nextNode()) {
     const said = text.currentNode.nodeValue?.trim();
     const el = text.currentNode.parentElement;
-    if (said && el && inView(el)) words += said.split(/\s+/).length;
+    // The words drawn on a sign are its picture, not the page's.
+    if (said && el && !el.closest('svg, [data-drawing]') && inView(el))
+      words += said.split(/\s+/).length;
   }
   const main1 = [...main.querySelectorAll('.ah-button--primary')]
     .filter(inView)
@@ -239,7 +244,9 @@ const AT_FIRST = { words: 170, mainButtons: 1, screens: 7 };
 async function checkFirst(page: Page, info: TestInfo) {
   if (info.project.name !== 'phone') return;
   const menu = page.locator('nav.bottom');
-  const height = (await menu.boundingBox())?.height ?? 0;
+  const height = (await menu.isVisible())
+    ? ((await menu.boundingBox())?.height ?? 0)
+    : 0;
   const first = await page.evaluate(atFirst, height);
   const on = `on ${page.url()}`;
   expect
@@ -509,6 +516,9 @@ for (const lang of ['fr', 'ar'] as const) {
     await box.fill('dem');
     await expect(page.locator('a.hit .code').first()).toBeVisible();
     await check(page, info, `team-${lang}/search-found`);
+    // Once empties the box, as in any search box; again closes it.
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveValue('');
     await page.keyboard.press('Escape');
     await expect(box).toBeHidden();
 

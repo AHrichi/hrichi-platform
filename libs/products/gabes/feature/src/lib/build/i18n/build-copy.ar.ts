@@ -2,6 +2,13 @@ import type { BuildCopy } from './build-copy.en';
 
 export const BUILD_AR: BuildCopy = {
   common: {
+    unsaved: {
+      title: 'الحفظ قبل المغادرة؟',
+      body: 'ما غيّرته في هذه الصفحة لم يُحفظ بعد.',
+      save: 'حفظ ومغادرة',
+      leave: 'المغادرة دون حفظ',
+      stay: 'البقاء في هذه الصفحة',
+    },
     showMore: (count: string) => `إظهار المزيد (${count})`,
     findWord: 'ابحث بكلمة',
     save: 'حفظ',

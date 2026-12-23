@@ -24,7 +24,11 @@ let n = 0;
 async function settle(rounds = 20) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    await harness.fixture.whenStable();
+    // A page asking "save first?" holds the navigation, and so stability.
+    await Promise.race([
+      harness.fixture.whenStable(),
+      new Promise((resolve) => setTimeout(resolve, 5)),
+    ]);
     harness.fixture.detectChanges();
   }
 }
@@ -211,6 +215,63 @@ describe('a film’s own page', () => {
     button(root, 'Cancel').click();
     await settle();
     expect(TestBed.inject(Router).url).toBe(`/calendar?day=${day}`);
+  });
+
+  it('asks before what was typed is lost, and can save it', async () => {
+    const root = await open(`/screenings/${NEXT}`);
+    const router = TestBed.inject(Router);
+    const typed = async (id: string) => {
+      type(
+        root.querySelector('ga-trailer-field input[type=url]'),
+        `https://youtu.be/${id}`,
+      );
+      await settle();
+      void router.navigateByUrl('/visitors');
+      await settle();
+      expect(router.url).toBe(`/screenings/${NEXT}`);
+      expect(root.textContent).toContain('Save before leaving?');
+    };
+    await typed('dQw4w9WgXcQ');
+    root.querySelector<HTMLElement>('ga-unsaved .ah-modal-close-btn')?.click();
+    await settle();
+    // Stayed, with what was typed still there.
+    expect(router.url).toBe(`/screenings/${NEXT}`);
+    expect(
+      root.querySelector<HTMLInputElement>('ga-trailer-field input[type=url]')
+        ?.value,
+    ).toContain('dQw4w9WgXcQ');
+
+    await typed('dQw4w9WgXcQ');
+    button(root, 'Save and leave').click();
+    await settle();
+    expect(router.url).toBe('/visitors');
+    expect((await night(NEXT))?.trailerYoutube).toBe('dQw4w9WgXcQ');
+  });
+
+  it('leaves without a question once saved, given up, or thrown away', async () => {
+    const root = await open(`/screenings/${NEXT}?edit=1`);
+    const router = TestBed.inject(Router);
+    type(root.querySelector('#show-licence'), 'L-5');
+    await settle();
+    void router.navigateByUrl('/visitors');
+    await settle();
+    button(root, 'Leave without saving').click();
+    await settle();
+    expect(router.url).toBe('/visitors');
+    expect(
+      (await park.screenings()).screenings.find((s) => s.id === NEXT)
+        ?.licenceRef,
+    ).toBeNull();
+
+    // Saved from the calendar's link: straight back to its day.
+    const day = addDays(parkDay(new Date()), 7);
+    await harness.navigateByUrl(`/screenings/${NEXT}?edit=1&back=${day}`);
+    await settle();
+    type(root.querySelector('#show-licence'), 'L-6');
+    await settle();
+    button(root, 'Save the movie night').click();
+    await settle();
+    expect(router.url).toBe(`/calendar?day=${day}`);
   });
 
   it('says so when the night isn’t there', async () => {

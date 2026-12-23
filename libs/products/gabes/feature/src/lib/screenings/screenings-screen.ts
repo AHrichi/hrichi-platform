@@ -166,6 +166,11 @@ export class ScreeningsScreen {
     inject(DestroyRef).onDestroy(() => this.sync.stopWhenSent(reload));
   }
 
+  /** A film is on today: the door comes before planning the next one. */
+  protected readonly tonight = computed(() =>
+    this.rows().some((r) => r.state === 'today'),
+  );
+
   protected variant(state: ShowState): BadgeVariant {
     return VARIANT[state];
   }

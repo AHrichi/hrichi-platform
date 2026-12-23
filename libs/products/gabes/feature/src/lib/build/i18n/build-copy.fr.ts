@@ -2,6 +2,13 @@ import type { BuildCopy } from './build-copy.en';
 
 export const BUILD_FR: BuildCopy = {
   common: {
+    unsaved: {
+      title: 'Enregistrer avant de quitter ?',
+      body: 'Vos changements sur cette page ne sont pas encore enregistrés.',
+      save: 'Enregistrer et quitter',
+      leave: 'Quitter sans enregistrer',
+      stay: 'Rester sur cette page',
+    },
     showMore: (count: string) => `Afficher la suite (${count})`,
     findWord: 'Chercher un mot',
     save: 'Enregistrer',

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   linkedSignal,
@@ -51,6 +52,12 @@ export class ScreeningForm {
   protected readonly draft = linkedSignal<ScreeningDraft>(() =>
     screeningDraftOf(this.screening(), `${this.day()}T20:30`),
   );
+  /** Something was typed and not saved. */
+  readonly changed = computed(
+    () =>
+      JSON.stringify(this.draft()) !==
+      JSON.stringify(screeningDraftOf(this.screening(), `${this.day()}T20:30`)),
+  );
   /** A new night goes on the website unless unticked. */
   protected readonly draftOnSite = signal(true);
   protected readonly problems = signal<readonly ScreeningProblem[]>([]);
@@ -83,12 +90,17 @@ export class ScreeningForm {
     }
   }
 
-  protected async save(event: Event): Promise<void> {
+  protected save(event: Event): void {
     event.preventDefault();
-    if (this.busy()) return;
+    void this.store();
+  }
+
+  /** Saves it, and tells the page; false when it couldn't, said here. */
+  async store(): Promise<boolean> {
+    if (this.busy()) return false;
     const d = this.draft();
     this.problems.set(screeningProblems(d));
-    if (this.problems().length > 0) return;
+    if (this.problems().length > 0) return false;
     this.busy.set(true);
     this.failure.set('');
     try {
@@ -108,6 +120,7 @@ export class ScreeningForm {
           .catch(() => null);
       }
       this.saved.emit(saved);
+      return true;
     } catch (error) {
       const t = this.i18n.t().screenings;
       this.failure.set(
@@ -117,6 +130,7 @@ export class ScreeningForm {
             ? t.notAllowed
             : t.failed,
       );
+      return false;
     } finally {
       this.busy.set(false);
     }

@@ -28,7 +28,11 @@ let n = 0;
 async function settle(rounds = 25) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    await harness.fixture.whenStable();
+    // A page asking "save first?" holds the navigation, and so stability.
+    await Promise.race([
+      harness.fixture.whenStable(),
+      new Promise((resolve) => setTimeout(resolve, 5)),
+    ]);
     harness.fixture.detectChanges();
   }
 }
@@ -198,6 +202,35 @@ describe('the camping site’s settings', () => {
     expect(
       root.querySelector<HTMLButtonElement>('.save-bar button')?.disabled,
     ).toBe(true);
+  });
+});
+
+describe('leaving the camping site’s settings', () => {
+  it('asks first when they changed, on a tab or another page', async () => {
+    const root = await open('/camps?tab=site');
+    const router = TestBed.inject(Router);
+    type(root, 'site-adult', '50');
+    await settle();
+    all(root, '[role=tab]')[0]?.click();
+    await settle();
+    expect(root.querySelector('ga-camp-settings')).not.toBeNull();
+    button(root, 'Stay on this page');
+    button(root, 'Save and leave').click();
+    await settle();
+    expect(root.querySelector('ga-camp-settings')).toBeNull();
+    expect((await camps.settings()).adultMillimes).toBe(50_000);
+
+    // A price that isn't one can't be saved: it stays, and says why.
+    await harness.navigateByUrl('/camps?tab=site');
+    await settle();
+    type(root, 'site-adult', 'forty');
+    await settle();
+    void router.navigateByUrl('/visitors');
+    await settle();
+    button(root, 'Save and leave').click();
+    await settle();
+    expect(router.url).toBe('/camps?tab=site');
+    expect(root.querySelector('.save-bar .problem')).not.toBeNull();
   });
 });
 

@@ -215,6 +215,13 @@ export class StockScreen {
     this.message.set(this.i18n.t().common.saved);
   }
 
+  /** To the box where a store is named, at the foot of the page. */
+  protected toStores(): void {
+    const box = document.getElementById('st-new');
+    box?.scrollIntoView?.({ block: 'center' });
+    box?.focus({ preventScroll: true });
+  }
+
   protected async addStore(event: Event): Promise<void> {
     event.preventDefault();
     const name = this.storeName().trim();

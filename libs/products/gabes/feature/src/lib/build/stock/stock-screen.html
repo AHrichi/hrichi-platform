@@ -4,27 +4,32 @@
 <h1>{{ s.title }}</h1>
 <ga-lead page="stock" />
 
-<ul class="tiles">
-  <li>
-    <strong>{{ i18n.n(stocked().length, 0) }}</strong>
-    <span>{{ s.tiles.items }}</span>
-  </li>
-  <li [class.warn]="store.shopping().length > 0">
-    <strong>{{ i18n.n(store.shopping().length, 0) }}</strong>
-    <span>{{ s.tiles.toBuy }}</span>
-  </li>
-  <li>
-    <strong>{{ i18n.n(todayCount(), 0) }}</strong>
-    <span>{{ s.tiles.today }}</span>
-  </li>
-  <li>
-    <strong>{{ i18n.n(store.stores().length, 0) }}</strong>
-    <span>{{ s.stores }}</span>
-  </li>
-</ul>
+@if (store.stores().length) {
+  <ul class="tiles">
+    <li>
+      <strong>{{ i18n.n(stocked().length, 0) }}</strong>
+      <span>{{ s.tiles.items }}</span>
+    </li>
+    <li [class.warn]="store.shopping().length > 0">
+      <strong>{{ i18n.n(store.shopping().length, 0) }}</strong>
+      <span>{{ s.tiles.toBuy }}</span>
+    </li>
+    <li>
+      <strong>{{ i18n.n(todayCount(), 0) }}</strong>
+      <span>{{ s.tiles.today }}</span>
+    </li>
+    <li>
+      <strong>{{ i18n.n(store.stores().length, 0) }}</strong>
+      <span>{{ s.stores }}</span>
+    </li>
+  </ul>
+}
 
 @if (store.stores().length === 0) {
   <p class="rule">{{ s.noStores }}</p>
+  <button ahButton type="button" class="record" (click)="toStores()">
+    + {{ s.newStore }}
+  </button>
 } @else if (!move()) {
   <button ahButton type="button" class="record" (click)="startMove()">
     + {{ s.record }}
