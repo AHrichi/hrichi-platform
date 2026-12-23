@@ -2,6 +2,15 @@
 
 ## 0. Where things stand (2026-12-23)
 
+**Branch `feat/gabes-site-films-and-filters`** (2026-12-23, from main `88e5662f`, PR open): the owner's screen recording and five asks. No migration, no new event kind.
+
+- **Side menu folds to icons** (`build-layout.*`): a button at its top, `gabes-menu-narrow` in `localStorage`; names stay for screen readers (`.name` visually hidden) and show on hover (`title`). Account and sign-out show only when wide.
+- **Navigation bug (Requests and tickets):** the chair tickets view showed under whatever tab was picked. `show(view)` puts it away; it renders only under Cinema tickets.
+- **Seats count (one number everywhere):** the live film lets in 50 people (`screening.capacity`) on a plan of 70 chairs, and the built page kept the build day's count ("15 places left"). Domain `nightPlacesLeft(plan, taken, capacityLeft)` is the smaller of the two; the site's programme (asks `taken_seats` per bookable night, says nothing until it knows), the seat page's "N places left" and each zone's "N free" all use it. The team's chair screen frees an expired or lapsed booking's chairs (`holdsSeats`, as the server does) and says the film's limit when it is lower than the free chairs.
+- **Ticket filters:** `ticketState(b)` in data access (`to-pay`, `paid`, `booked` = pay at the park, `used`, `cancelled`, `expired`); `ah-filter-chips` with counts and a search (name, phone from 3 digits, code) on the Cinema tickets tab; requests already had their status segments.
+- **Website films:** the site already listed every published film not cancelled (on 2026-12-23 the other two films were cancelled, so one showed). Now each night says Tonight, Tomorrow, This week or Soon (`filmSoon` in `page-kit.ts`, home too), and the programme switches between List and Calendar (`ui/film-calendar.ts`: Monday first, a dot on a phone and titles on a big screen, the chosen day's films under the grid).
+- **Fixed on the way:** "✓ paid" and "to pay" on a ticket were fixed palette colours, unreadable on the dark theme (axe 2.03:1); the Arabic "places left" now agrees with its number.
+
 **Branch `fix/gabes-menu-under-banner`** (PR #134, merged 2026-12-23, squash `8c837740`): the owner's screenshot showed the website's phone menu covering its own close button while the open day's countdown banner was on. The menu now hangs from the header (`position: absolute`, `inset-block-start: 100%`) and `--menu-top`, measured when it opens, gives its height. e2e: "leaves its close button in reach under a countdown banner"; the demo site takes what is "published" from `localStorage['gabes-site.demo-published']`.
 
 **Branch `feat/gabes-first-glance`** (2026-12-23, ADR-0052, feature 38): the owner asked for the best practices of similar admin dashboards, "tooltips info less click and scrolls", and that anyone understands a page at first glance; they approved the plan in five steps and left the names and order to us. No migration.
@@ -447,6 +456,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | App tour (wizard)          | Live 2026-12-16 (PRs #85, #86): whole or chosen parts, help on every page, demo videos (ar/fr/en) beside it, seekable on Cloudflare          |
 | Knots                      | Live 2026-12-17 (PR #89, build `1dcbdc21`): 16 knots, rescue rules, credited pictures, videos; drafts until approved                         |
 | Sign designer              | Live 2026-12-16 (PR #88, build `f40f3399`): templates, tap-to-edit editor, live norm checks (guidance), PDF/PNG/SVG at real size; local only |
+| Site films and filters     | Branch `feat/gabes-site-films-and-filters`, PR open: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site |
 | Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                       |
 
 **Verified (2026-11-30):**
@@ -580,6 +590,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Site films and filters (branch `feat/gabes-site-films-and-filters`):** merge after CI; no migration. After the deploy, on the live site: the programme and the seat page say the same places left for Sa7bak rajel (39 on 2026-12-23); on the team app, Requests → Cinema tickets: the chips and the search, Print chair tickets then Open days shows the open days. Then back to PR #137 (tasks: its migration first).
+
+- **Verified (2026-12-23):** domain 598 tests (places left: the limit or the free seats), data access 41 (one state per ticket), feature 338 (website and requests 32: ticket filters and search, chair tickets put away on another tab, the film's limit beside the free chairs); lint (no new warnings; the site has none), builds (ops, site with prerender), stylelint, format, zoneless. Demo builds: site at 4319 in English and Arabic (desktop and a 375 px phone): Soon on the night, "39 places left" on the programme, the calendar and the seat page, "39 free" on the zone, the calendar right to left with one-letter weekdays, no sideways scroll, axe only the open-day banner's `region`. Team app at 4317 in Arabic: chips with counts, Paid left out (3 of 5), the search by name, Show all, the tab fix, the fold on desktop (rail 72 px, kept after a reload) and on a 768 px tablet (page 505 → 681 px), the chips scroll on a phone; axe light and dark: only the demo banner's `region`. e2e (`pages.spec` and `site.spec`, cinema, seats, requests and the home pages in three languages): 50 of 50 on phone, tablet and desktop.
+- **Not verified:** against the hosted database (the programme's `taken_seats` calls, read-only and public); a real phone; the French and Arabic of the new words by fluent readers.
 
 **Public website (branch `feat/gabes-public-site`, ADR-0041):** with the owner, in this order:
 
