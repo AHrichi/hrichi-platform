@@ -308,7 +308,8 @@ export class StudySession {
   /**
    * The answer about the time away: `count` adds it (they were studying),
    * `drop` leaves it out and times on from now, `stop` leaves the timer
-   * paused. `outside` stops asking for the rest of the session.
+   * paused. `outside` stops asking for the rest of the session. Time counted
+   * past the end of a fixed block finishes it, and a new block starts.
    */
   answerAway(answer: 'count' | 'drop' | 'stop', outside = false): void {
     const s = this.current();
@@ -317,8 +318,14 @@ export class StudySession {
     this.now.set(now);
     const banked =
       answer === 'count' ? Math.min(MAX_MS, s.banked + s.away.ms) : s.banked;
+    // Otherwise the next tick would end the block at its length and cut the
+    // time just counted.
+    const len = blockMs(this.mode());
+    const past =
+      answer === 'count' && len !== null && banked - s.blockAt >= len;
     this.update({
       banked,
+      ...(past ? { blockAt: banked, blocks: s.blocks + 1 } : {}),
       away: null,
       outside: outside && !s.locked ? true : s.outside,
       ...(answer === 'stop' ? {} : { since: now, seen: now }),
@@ -476,13 +483,19 @@ export class StudySession {
   /**
    * Each second: a fixed block that has run its length stops for a break,
    * counted from the moment it ended (a background tab ticks late), and a
-   * break that is over says so once.
+   * break that is over says so once. While the learner is away the block
+   * waits: whether that time counts is theirs to say (`back`).
    */
   private focusTick(): void {
     const s = this.current();
     if (!s) return;
     const len = blockMs(this.mode());
-    if (s.since !== null && len !== null && this.inBlock() >= len) {
+    if (
+      s.since !== null &&
+      s.awayAt === null &&
+      len !== null &&
+      this.inBlock() >= len
+    ) {
       const now = Date.now();
       const banked = Math.min(MAX_MS, s.blockAt + len);
       const ended = now - (this.elapsed() - banked);

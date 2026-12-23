@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-20 (ninth session).
+Last updated 2026-12-23 (tenth session).
 
 **On `main`:**
 
@@ -15,7 +15,7 @@ Last updated 2026-12-20 (ninth session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `claude/project-thread-ryaagm`, pushed, PR to come:** restarted from `main` at `718166f` after PR #103 merged. Two commits: a fix that keeps review intervals within a year and in order at the cap, and tests for `dates.ts` and the review schedule (§2, ninth session).
+**On the branch `claude/project-thread-ryaagm`, in [PR #108](https://github.com/AHrichi/hrichi-platform/pull/108), not merged:** restarted from `main` at `718166f` after PR #103 merged. A fix that keeps review intervals within a year and in order at the cap, tests for `dates.ts` and the review schedule (§2, ninth session), and a fix to the away check in Pomodoro and Deep (§2, tenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -262,6 +262,14 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - feature, 54, unchanged.
 - `pnpm nx run-many -t lint test build -p "product-studytrack*"` (the e2e left out: no UI change) and prettier on the changed files.
 - The DST tests build dates from local fields, so they hold in any time zone, but they ran only in this machine's zone.
+
+**Verified in the tenth session (2026-12-23), the away check in focus blocks:**
+
+- Two bugs found and fixed in `StudySession`:
+  - a Pomodoro or Deep block that ended while the learner was away counted the time to its end and never asked. A block now waits while `awayAt` is set;
+  - "Yes, count it" past the end of a block was cut back to the block's length by the next tick. The time is now kept whole and a new block starts.
+- Unit tests: feature, 58 (adds 4; three failed before the fix, the fourth covers a glance away as a block ends).
+- Lint, test and build of `product-studytrack*`, and the e2e, 13 of 13. Not tried on a real phone.
 
 **Not verified yet:**
 
