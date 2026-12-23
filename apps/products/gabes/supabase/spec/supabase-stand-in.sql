@@ -1,6 +1,6 @@
 -- The parts of a Supabase database the migrations rely on, for the PGlite
--- tests only (never applied to a real project): the API roles, auth.users
--- and auth.uid(), and the storage tables with RLS switched on.
+-- tests only (never applied to a real project): the API roles, auth.users,
+-- auth.sessions and auth.uid(), and the storage tables with RLS switched on.
 --
 -- auth.uid() reads the JWT claims the way Supabase's does: PostgREST sets
 -- `request.jwt.claims` for each request, the tests set it with set_config.
@@ -16,7 +16,28 @@ grant usage on schema auth to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key,
-  email text unique
+  email text unique,
+  last_sign_in_at timestamptz,
+  raw_user_meta_data jsonb
+);
+
+-- One row per signed-in device, as GoTrue keeps them; refreshed_at has no
+-- time zone there (UTC). Deleting a session ends its refresh tokens.
+create table auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  refreshed_at timestamp,
+  not_after timestamptz,
+  user_agent text,
+  ip inet
+);
+create table auth.refresh_tokens (
+  id bigint generated always as identity primary key,
+  token text,
+  session_id uuid references auth.sessions (id) on delete cascade,
+  revoked boolean default false
 );
 
 create function auth.uid() returns uuid
