@@ -144,7 +144,11 @@ function usable(
     ASSISTANT_LIMITS.toolCallsPerTurn,
   )) {
     const checked = checkToolCall(offered, call);
-    if (!checked.ok) throw new ModelError(label, 'bad_output', checked.problem);
+    // `=== false`, not `!`: WhatsApp compiles this without strict null checks,
+    // where only the comparison narrows the type.
+    if (checked.ok === false) {
+      throw new ModelError(label, 'bad_output', checked.problem);
+    }
     calls.push({
       ...call,
       arguments: (checked.args ?? {}) as Record<string, unknown>,
