@@ -8,6 +8,7 @@ import {
   effect,
   ElementRef,
   inject,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -23,16 +24,17 @@ import { filter, map } from 'rxjs';
 import { SyncEngine } from '@ah/platform/sync';
 import {
   endStanding,
+  formatDay,
   formatDayYear,
   isoDay,
   lateness,
-  parseDay,
   START,
-  TARGET_END,
   weekOf,
   weekStart,
+  whyNoEnd,
 } from '@ah/products/studytrack/domain';
 import { PreferencesStore } from '@ah/shared/state';
+import { AhButton } from '@ah/ui';
 import { AwayDialog, LockDialog } from '../library/focus-lock';
 import { RecallDialog } from '../library/recall-dialog';
 import { StudySession } from '../library/study-session';
@@ -44,6 +46,7 @@ import { provideStudySync } from '../sync/study-sync';
 import { SYNC_LINE } from '../sync/sync-copy';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
+import { RecalculateDialog } from './recalculate-dialog';
 
 export const VIEWS = [
   { path: 'today', label: 'Today' },
@@ -66,9 +69,11 @@ const TOAST_MS = 6000;
 @Component({
   selector: 'st-shell',
   imports: [
+    AhButton,
     AwayDialog,
     LockDialog,
     Metro,
+    RecalculateDialog,
     RecallDialog,
     RouterLink,
     RouterLinkActive,
@@ -131,16 +136,27 @@ export class StudyShell {
 
   protected readonly verdict = computed(() => {
     const model = this.store.model();
-    const late = model.end === null ? null : model.end - TARGET_END;
+    const { targets } = model;
+    const late = model.end === null ? null : model.end - targets.end;
     return {
       standing: endStanding(late),
       end: model.end === null ? null : formatDayYear(model.end),
       lateness: lateness(late),
+      why: whyNoEnd(model),
+      target:
+        formatDayYear(targets.end) +
+        (targets.moved ? `, recalculated ${formatDay(targets.since)}` : ''),
       basis: model.usesPace
         ? 'at your 14-day pace'
         : 'at your planned hours a week',
     };
   });
+  /** Moving the dates only makes sense mid-plan. */
+  protected readonly canRecalculate = computed(() => {
+    const model = this.store.model();
+    return model.today >= START && model.remainingTotal > 0;
+  });
+  protected readonly recalculating = signal(false);
 
   protected readonly stats = computed(() => {
     const model = this.store.model();
@@ -181,7 +197,6 @@ export class StudyShell {
     return SYNC_LINE[this.sync.on() ? this.sync.status() : 'off'];
   });
 
-  protected readonly target = formatDayYear(TARGET_END);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -234,10 +249,5 @@ export class StudyShell {
 
   protected setMotion(event: Event): void {
     this.prefs.motion.set((event.target as HTMLInputElement).checked);
-  }
-
-  /** The gates' dates, for the legend. */
-  protected gateDay(iso: string): string {
-    return F.day(parseDay(iso));
   }
 }

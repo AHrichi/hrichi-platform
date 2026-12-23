@@ -174,7 +174,8 @@
             </div>
           </div>
           <p class="note st-small st-muted">
-            Chance of at least one offer by 22 Aug 2027, from 1 − (1 − i × o)^n.
+            Chance of at least one offer by
+            {{ f.dayYear(store.model().targets.end) }}, from 1 − (1 − i × o)^n.
             i is your interview rate per application (now
             {{ f.h(o.rate * 100) }}%; until you have 20 applications, the
             missing ones count at 5%); o is 20% of interview processes ending in

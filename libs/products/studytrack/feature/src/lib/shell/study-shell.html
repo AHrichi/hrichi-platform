@@ -85,14 +85,25 @@
         @if (v.end) {
           Projected end <b>{{ v.end }}</b
           >, {{ v.lateness }}
-          <span class="st-muted"> · target {{ target }} · {{ v.basis }}</span>
+          <span class="st-muted"> · target {{ v.target }} · {{ v.basis }}</span>
         } @else {
           <b>No end date yet</b>
           <span class="st-muted">
-            at your 14-day pace: no hours logged in the last two weeks</span
+            {{ v.basis }}: {{ v.why }} · target {{ v.target }}</span
           >
         }
       </span>
+      @if (canRecalculate()) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="recalculating.set(true)"
+        >
+          Recalculate my dates
+        </button>
+      }
       <a
         class="sync"
         routerLink="/plan"
@@ -158,6 +169,7 @@
   <router-outlet />
 </main>
 
+<st-recalculate-dialog [(open)]="recalculating" />
 <st-recall-dialog />
 <st-away-dialog />
 <st-lock-dialog />

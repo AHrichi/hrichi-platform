@@ -6,8 +6,8 @@ import type { TrackState } from './state';
  * Applications the plan expects by a day: 1.5 a week for the first 8
  * weeks, then 3.5 a week.
  */
-export function applicationTarget(day: number): number {
-  const weeks = Math.max(0, Math.min(day, TARGET_END) - START + 1) / 7;
+export function applicationTarget(day: number, end = TARGET_END): number {
+  const weeks = Math.max(0, Math.min(day, end) - START + 1) / 7;
   return weeks <= 8 ? 1.5 * weeks : 12 + 3.5 * (weeks - 8);
 }
 
@@ -40,6 +40,7 @@ export const REFERRAL_ODDS = 1 / 16;
  */
 export function jobOdds(state: TrackState, model: TrackModel): JobOdds {
   const apps = state.apps;
+  const { end } = model.targets;
   const n = apps.length;
   const interviews = apps.filter((a) => a.iv).length;
   const rate = Math.min(
@@ -48,9 +49,11 @@ export function jobOdds(state: TrackState, model: TrackModel): JobOdds {
   );
   const moreApplications = Math.max(
     0,
-    Math.round(applicationTarget(TARGET_END) - applicationTarget(model.today)),
+    Math.round(
+      applicationTarget(end, end) - applicationTarget(model.today, end),
+    ),
   );
-  const months = Math.max(0, (TARGET_END - model.today) / 30.4);
+  const months = Math.max(0, (end - model.today) / 30.4);
   const moreReferrals = Math.round(state.set.refm * months);
   const miss = 1 - rate * OFFER_RATE;
   return {
@@ -59,7 +62,7 @@ export function jobOdds(state: TrackState, model: TrackModel): JobOdds {
     offers: apps.filter((a) => a.st === 'offer').length,
     referrals: apps.filter((a) => a.ch === 'referral').length,
     target:
-      model.today < START ? 0 : Math.round(applicationTarget(model.today)),
+      model.today < START ? 0 : Math.round(applicationTarget(model.today, end)),
     rate,
     moreApplications,
     moreReferrals,

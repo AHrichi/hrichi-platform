@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SYNC_TRANSPORT } from '@ah/platform/sync';
-import { START } from '@ah/products/studytrack/domain';
+import { SKILLS, START, TARGET_END } from '@ah/products/studytrack/domain';
 import { allMaterials } from '@ah/products/studytrack/domain';
 import { StudySession } from '../library/study-session';
 import { StudyActions } from '../state/study-actions';
@@ -196,6 +196,88 @@ describe('Study Track screens', () => {
     );
     expect(session.current()).toBeNull();
     vi.useRealTimers();
+  });
+
+  it('recalculates the dates from today, keeps the work done, and goes back', async () => {
+    const harness = await open('/progress');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(StudyStore);
+    const button = (name: RegExp) =>
+      Array.from(root.querySelectorAll('button')).find((b) =>
+        name.test(text(b)),
+      ) as HTMLButtonElement;
+    // Week 3, with 2 h logged: far behind.
+    TestBed.inject(StudyActions).logSession({
+      skill: 1,
+      hours: 2,
+      day: '2026-12-10',
+      note: '',
+      finishes: false,
+    });
+    store.today.set(START + 16);
+    await settle(harness);
+    expect(text(root.querySelector('.status'))).toContain('Behind');
+    // 1 h a week: too slow for a date, and not "no hours logged".
+    expect(text(root.querySelector('.status'))).toContain(
+      'at your 14-day pace: over ten years away · target 22 Aug 2027',
+    );
+    const logs = store.state().logs;
+
+    button(/^ ?Recalculate my dates/).click();
+    await settle(harness);
+    const dialog = root.querySelector('st-recalculate-dialog dialog');
+    expect(text(dialog)).toContain('2 of 900 plan hours done');
+    expect(text(dialog)).toContain('At your last 14 days, 1 h a week');
+    expect(text(dialog)).toContain('At your planned 25 h a week');
+    // Four gates, each from its old date to a new one.
+    const gates = Array.from(dialog?.querySelectorAll('.gates li') ?? []);
+    expect(gates).toHaveLength(4);
+    expect(text(gates[0])).toMatch(/Gate 1.*from 31 Jan.*to 28 Feb/);
+    // Nothing is saved by looking.
+    expect(store.state().re).toBeNull();
+
+    // The real pace has no end within ten years, so it can't be used.
+    button(/^ ?Last 14 days/).click();
+    await settle(harness);
+    expect(text(dialog)).toContain('takes over ten years');
+    expect(button(/Use these dates/).disabled).toBe(true);
+
+    button(/^ ?To keep 22 Aug/).click();
+    await settle(harness);
+    button(/Use these dates/).click();
+    await settle(harness);
+    expect(store.state().set.wh).toBeGreaterThan(25);
+    expect(store.state().logs).toEqual(logs);
+    expect(store.model().targets.end).toBeLessThanOrEqual(TARGET_END);
+    const status = text(root.querySelector('.status'));
+    expect(status).toContain('On track');
+    expect(status).toContain('recalculated 23 Dec');
+    expect(text(root.querySelector('h2'))).toContain('On track');
+    expect(text(root)).toContain('You recalculated these dates on 23 Dec');
+    expect(text(root.querySelector('.toast'))).toContain(
+      'New dates from today: Gate 4 is on',
+    );
+
+    button(/^ ?Recalculate my dates/).click();
+    await settle(harness);
+    button(/Back to the plan's own dates/).click();
+    await settle(harness);
+    expect(store.state().re).toBeNull();
+    expect(text(root.querySelector('.status'))).toContain('target 22 Aug 2027');
+    // Undo brings the new dates back.
+    store.undo();
+    expect(store.model().targets.moved).toBe(true);
+  });
+
+  it('offers no new dates once every skill is done', async () => {
+    const harness = await open('/today');
+    const root = harness.fixture.nativeElement as HTMLElement;
+    expect(text(root.querySelector('.status'))).toContain('Recalculate');
+    TestBed.inject(StudyStore).commit((s) => {
+      for (const skill of SKILLS) s.done[skill.n] = '2026-12-08';
+    });
+    await settle(harness);
+    expect(text(root.querySelector('.status'))).not.toContain('Recalculate');
   });
 
   it('shows device sync as off, with a way to turn it on', async () => {

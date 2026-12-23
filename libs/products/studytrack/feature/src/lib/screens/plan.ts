@@ -175,7 +175,7 @@ export class PlanScreen {
     return PHASES.map((p, i) => {
       const hours = phaseHours(state, model, p.n);
       const projected = model.gates[i];
-      const gate = parseDay(p.gate);
+      const gate = model.targets.gates[i];
       const standing = gateStanding(
         projected === null ? null : projected - gate,
       );

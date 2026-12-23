@@ -57,6 +57,11 @@ export function weekStart(week: number): number {
   return START + (week - 1) * 7;
 }
 
+/** The Sunday of the plan week a day falls in. */
+export function weekEnd(day: number): number {
+  return weekStart(weekOf(day)) + 6;
+}
+
 const formats = new Map<string, Intl.DateTimeFormat>();
 function format(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = JSON.stringify(options);

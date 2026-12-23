@@ -1,9 +1,9 @@
 // Study Track's library (ADR-0036): what plays in the app, what takes a
 // PDF, and the link that hands a skill to StudyLM.
-import { formatDayYear, parseDay } from './dates';
+import { formatDayYear, formatMonth } from './dates';
 import { allMaterials, materialsFor } from './materials';
 import { FLUENT_CORE, type Material, MATERIAL_TYPES } from './materials.data';
-import { estimateOf } from './model';
+import { capacityFor, estimateOf } from './model';
 import {
   MILESTONES,
   PHASES,
@@ -12,6 +12,7 @@ import {
   studyRank,
 } from './plan.data';
 import type { TrackState } from './state';
+import { targetsOf } from './targets';
 
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
@@ -206,12 +207,13 @@ export function studyLmFocus(
   const add = (text: string, rank: number, head?: string) =>
     pieces.push({ text, rank, head });
 
+  const targets = targetsOf(state.re, capacityFor(state));
   add(
-    `My plan: ${PHASES.length} phases from December 2026 to August 2027 (${PHASES.map((p) => p.name).join(', then ')}). I already program.`,
+    `My plan: ${PHASES.length} phases from December 2026 to ${formatMonth(targets.end, true)} (${PHASES.map((p) => p.name).join(', then ')}). I already program.`,
     0,
   );
   add(
-    `This subject is skill ${studyRank(s.n) + 1} of ${SKILLS.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(parseDay(phase.gate))}. ` +
+    `This subject is skill ${studyRank(s.n) + 1} of ${SKILLS.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(targets.gates[phase.n - 1])}. ` +
       `Size the roadmap for about ${h(planned)} hours` +
       (logged ? `; I have logged ${h(logged)} h so far.` : '.') +
       (state.done[skill] ? ' I marked it done, so aim at review.' : ''),
