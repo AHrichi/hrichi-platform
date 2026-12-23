@@ -636,7 +636,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 3. Signed in as the owner: Visitors → Courses → add a course **with the owner's own text**, a date, "On the website"; ask for it from a phone on the live site; confirm it; check the notification.
 4. The owner still has to give: what each course teaches, who gives it, its length, places and prices, and whether anything approves it.
 
-- **Verified (2026-12-23):** @@VERIFIED@@
+- **Verified (2026-12-23):** domain 648 tests, PGlite 202 (courses 23: what a visitor, the crew and the team may and may not do), data access 46, site forms 15, feature 385; lint (no errors), stylelint, format, zoneless; production builds of both apps, the site's with the live content and no course (no link, not in the sitemap, `noindex`). The whole Gabes e2e suite: 714 passed, 10 skipped, none failed (10.4 min, `--workers=4`), every new page on a phone, a tablet and a desktop in the three languages, axe-clean. The new calls also ran on a real local Supabase stack. Storybook pictures of the new control made in the Linux image.
 - **Not verified:** against the hosted database; a real notification; a certificate on real paper; a real phone; the French and Arabic by fluent readers.
 - **Left for later:** checking a certificate's number online; a link to courses from the home page.
 
