@@ -4,12 +4,29 @@
  * clips it, a dialog included.
  */
 export function placeBubble(anchor: Element, bubble: HTMLElement): void {
-  const view = anchor.ownerDocument.defaultView;
-  if (!view) return;
+  const doc = anchor.ownerDocument;
+  if (!doc.defaultView) return;
+  put(anchor, bubble);
+  // Its words may be the first in their font, which then loads and changes
+  // the bubble's size: placed again once it is there.
+  if (doc.fonts?.status === 'loading') {
+    const { left, insetBlockStart } = bubble.style;
+    void doc.fonts.ready.then(() => {
+      // Not if it has closed, or gone to another word since.
+      const still =
+        bubble.isConnected &&
+        bubble.style.left === left &&
+        bubble.style.insetBlockStart === insetBlockStart;
+      if (still) put(anchor, bubble);
+    });
+  }
+}
+
+function put(anchor: Element, bubble: HTMLElement): void {
   const gap = 8;
   const a = anchor.getBoundingClientRect();
   const b = bubble.getBoundingClientRect();
-  const wide = view.document.documentElement.clientWidth;
+  const wide = anchor.ownerDocument.documentElement.clientWidth;
   const above = a.top - b.height - gap;
   const top = above >= gap ? above : a.bottom + gap;
   const centred = a.left + a.width / 2 - b.width / 2;
