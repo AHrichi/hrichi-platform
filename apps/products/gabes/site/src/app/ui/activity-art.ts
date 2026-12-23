@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { SiteActivityKind } from '@ah/products/gabes/domain/site';
 
-export type ArtKind = SiteActivityKind | 'team' | 'party' | 'school' | 'group';
+export type ArtKind =
+  SiteActivityKind | 'team' | 'party' | 'school' | 'group' | 'course';
 
 /**
  * A drawing for an activity or an offer until the owner adds a photo: no
@@ -31,6 +32,13 @@ export type ArtKind = SiteActivityKind | 'team' | 'party' | 'school' | 'group';
       fill: none;
       stroke: #2a1626;
       stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tick {
+      fill: none;
+      stroke: #2f7a52;
+      stroke-width: 6;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -219,6 +227,21 @@ export type ArtKind = SiteActivityKind | 'team' | 'party' | 'school' | 'group';
             stroke="#2a1626"
           />
           <line class="ink" x1="250" y1="90" x2="250" y2="140" />
+        }
+        @case ('course') {
+          <path class="ink" d="M150 138 L134 176 M242 138 L258 176" />
+          <rect class="light" x="128" y="42" width="136" height="98" rx="8" />
+          <rect class="ink" x="128" y="42" width="136" height="98" rx="8" />
+          @for (y of [66, 91, 116]; track y) {
+            <path class="tick" [attr.d]="'M144 ' + y + ' l6 6 l11 -12'" />
+            <line class="ink" x1="178" [attr.y1]="y" x2="246" [attr.y2]="y" />
+          }
+          <circle class="fill" cx="82" cy="78" r="16" />
+          <path
+            class="fill"
+            d="M54 176 V124 Q54 102 82 102 Q110 102 110 124 V176 Z"
+          />
+          <path class="ink" d="M102 118 L132 98" stroke-width="9" />
         }
         @default {
           <circle class="ink" cx="160" cy="100" r="50" stroke="#fff6e0" />

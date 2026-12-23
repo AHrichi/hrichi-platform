@@ -3,6 +3,8 @@ import {
   type CampBooked,
   type CampBookingInput,
   type CinemaTicket,
+  type CourseAsked,
+  type CourseRequestInput,
   type OpenDaySignupInput,
   type PublicSite,
   type RequestState,
@@ -16,7 +18,7 @@ import { LiveSiteApi } from './live-site-api';
  * - `offline`: no network; try again;
  * - `unavailable`: the server has no such function yet (not migrated) or
  *   is down: the page offers WhatsApp or the phone instead;
- * - `closed`: booking for this screening or camp has closed;
+ * - `closed`: booking for this screening, camp or course has closed;
  * - `taken`: someone else just took one of the seats;
  * - `full`: the venue's capacity is reached;
  * - `limit`: this phone has booked or asked enough for today;
@@ -81,6 +83,8 @@ export interface SiteApi {
   signUpOpenDay(input: OpenDaySignupInput): Promise<SignedUp>;
   /** A place at an open camp (ADR-0050); refused when closed or full. */
   bookCamp(input: CampBookingInput): Promise<CampBooked>;
+  /** A course (ADR-0056), on one of its dates or on one to agree. */
+  requestCourse(input: CourseRequestInput): Promise<CourseAsked>;
   /**
    * A form is on screen: start the puzzle its sending needs (ADR-0048),
    * so it is solved by the time the visitor sends it.

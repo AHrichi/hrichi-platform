@@ -3,6 +3,7 @@ import type {
   Facility,
   Lang,
 } from '@ah/products/gabes/domain/site';
+import { counted, some } from './counted';
 
 /**
  * The camping page's words (ADR-0050), apart from the rest of the site's:
@@ -67,23 +68,6 @@ export interface CampingCopy {
   readonly facilities: Readonly<Record<Facility, string>>;
 }
 
-const people = (n: number, one: string, many: string) =>
-  n === 1 ? one : `${n} ${many}`;
-
-/** One, two, 3 to 10, 11 and up: Arabic counts in its own way. */
-function counted(
-  n: number,
-  one: string,
-  two: string,
-  few: string,
-  many: string,
-): string {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  const last = n % 100;
-  return last >= 3 && last <= 10 ? `${n} ${few}` : `${n} ${many}`;
-}
-
 export const CAMPING: Readonly<Record<Lang, CampingCopy>> = {
   fr: {
     camps: 'Les prochains camps',
@@ -96,8 +80,8 @@ export const CAMPING: Readonly<Record<Lang, CampingCopy>> = {
     ownGroupCta: 'Demander nos dates',
     from: (day, time) => `Du ${day} à ${time}`,
     until: (day, time) => `au ${day} à ${time}`,
-    nights: (n) => people(n, '1 nuit', 'nuits'),
-    left: (n) => people(n, 'Plus qu’une place', 'places'),
+    nights: (n) => some(n, '1 nuit', 'nuits'),
+    left: (n) => some(n, 'Plus qu’une place', 'places'),
     full: 'Complet',
     adult: (price) => `${price} par adulte`,
     child: (price, under) =>
@@ -129,7 +113,7 @@ export const CAMPING: Readonly<Record<Lang, CampingCopy>> = {
     sending: 'Envoi…',
     done: 'C’est réservé !',
     doneLead: (n, camp) =>
-      `${people(n, '1 personne', 'personnes')} pour « ${camp} ».`,
+      `${some(n, '1 personne', 'personnes')} pour « ${camp} ».`,
     doneNext:
       'Nous vous écrivons sur WhatsApp pour confirmer, avec ce qu’il faut apporter.',
     ref: 'Votre référence',
@@ -180,8 +164,8 @@ export const CAMPING: Readonly<Record<Lang, CampingCopy>> = {
     ownGroupCta: 'Ask for our dates',
     from: (day, time) => `From ${day} at ${time}`,
     until: (day, time) => `to ${day} at ${time}`,
-    nights: (n) => people(n, '1 night', 'nights'),
-    left: (n) => people(n, 'One place left', 'places left'),
+    nights: (n) => some(n, '1 night', 'nights'),
+    left: (n) => some(n, 'One place left', 'places left'),
     full: 'Full',
     adult: (price) => `${price} per adult`,
     child: (price, under) =>
@@ -212,7 +196,7 @@ export const CAMPING: Readonly<Record<Lang, CampingCopy>> = {
     send: 'Book',
     sending: 'Sending…',
     done: 'You’re booked in!',
-    doneLead: (n, camp) => `${people(n, '1 person', 'people')} for “${camp}”.`,
+    doneLead: (n, camp) => `${some(n, '1 person', 'people')} for “${camp}”.`,
     doneNext: 'We message you on WhatsApp to confirm, with what to bring.',
     ref: 'Your reference',
     follow: 'Follow my booking',

@@ -23,3 +23,4 @@ export type {
   Weekday,
 } from './lib/park-info';
 export { hoursOn, weekdayOf } from './lib/park-info';
+export { addDays } from './lib/dates';

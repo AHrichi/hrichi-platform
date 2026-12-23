@@ -28,6 +28,7 @@ const WORDS = [
   { fr: 'reserver', ar: 'reserver', en: 'book' },
   { fr: 'infos-pratiques', ar: 'infos-pratiques', en: 'visit' },
   { fr: 'billet', ar: 'billet', en: 'ticket' },
+  { fr: 'formations', ar: 'formations', en: 'courses' },
 ];
 
 function inLang(path, lang) {
@@ -45,9 +46,15 @@ const { routes } = JSON.parse(
 );
 // Seat picking and tickets are for people already booking, not searches.
 const UNLISTED = /\/(places|seats|billet|ticket)$/;
+// The courses page (ADR-0056) has nothing to find until there is a course.
+const { courses } = JSON.parse(
+  readFileSync('apps/products/gabes/site/src/content/published.json', 'utf8'),
+);
+const NO_COURSES = /^\/(fr|ar)\/formations$|^\/en\/courses$/;
 const pages = Object.keys(routes)
   .filter((r) => LANGS.some((l) => r === `/${l}` || r.startsWith(`/${l}/`)))
   .filter((r) => !UNLISTED.test(r))
+  .filter((r) => courses?.length || !NO_COURSES.test(r))
   .sort();
 
 const today = new Date().toISOString().slice(0, 10);

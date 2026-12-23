@@ -99,6 +99,7 @@ export class SiteStore {
                 prices: fresh.prices,
                 exceptions: fresh.exceptions,
                 camping: fresh.camping,
+                courses: fresh.courses,
               }
             : fresh,
         );

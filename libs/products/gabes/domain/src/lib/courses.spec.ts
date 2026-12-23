@@ -35,7 +35,13 @@ import {
   readPublicCourses,
 } from './site/courses';
 import { readRequestState } from './site/reservations';
-import { pathOf } from './site/site-seo';
+import { DEFAULT_SITE_CONTENT } from './site/default-content';
+import {
+  courseJsonLd,
+  coursesJsonLd,
+  indexedPaths,
+  pathOf,
+} from './site/site-seo';
 
 const L = (fr = '', ar = '', en = '') => ({ fr, ar, en });
 const TODAY = '2027-01-10';
@@ -227,6 +233,59 @@ describe('what visitors get', () => {
   it('has one address for the courses, with the course in the query', () => {
     expect(pathOf('fr', 'courses')).toBe('/fr/formations');
     expect(pathOf('en', 'courses', 'essai')).toBe('/en/courses?c=essai');
+  });
+
+  it('is found by search engines from the first course on', () => {
+    const [one] = readPublicCourses([
+      {
+        id: 'c1',
+        slug: 'test-course',
+        title: L('Test'),
+        body: { summary: L('Une ligne') },
+        personMillimes: 40_000,
+        maxPeople: 8,
+        sessions: [
+          {
+            id: 's1',
+            startsOn: '2027-01-20',
+            days: 2,
+            startsAt: '09:00',
+            endsAt: '12:00',
+            place: '',
+            placesLeft: 3,
+          },
+        ],
+      },
+    ]) as [PublicCourse];
+    expect(indexedPaths(DEFAULT_SITE_CONTENT)).not.toContain('/fr/formations');
+    expect(indexedPaths(DEFAULT_SITE_CONTENT, [one])).toContain(
+      '/fr/formations',
+    );
+    const said = courseJsonLd(DEFAULT_SITE_CONTENT, one, 'en');
+    expect(said).toMatchObject({
+      '@type': 'Course',
+      // Not translated: the words there are.
+      name: 'Test',
+      description: 'Une ligne',
+      offers: { price: '40.000', priceCurrency: 'TND' },
+      hasCourseInstance: [{ startDate: '2027-01-20', endDate: '2027-01-21' }],
+    });
+    // Nothing is said about a price or a date that isn't there.
+    const bare = courseJsonLd(
+      DEFAULT_SITE_CONTENT,
+      { ...one, personMillimes: null, sessions: [] },
+      'fr',
+    );
+    expect(Object.keys(bare)).not.toContain('offers');
+    expect(Object.keys(bare)).not.toContain('hasCourseInstance');
+    expect(coursesJsonLd([one], 'fr')).toMatchObject({
+      itemListElement: [
+        {
+          position: 1,
+          url: expect.stringMatching(/formations\?c=test-course$/),
+        },
+      ],
+    });
   });
 
   it('reads a list line by line, dashes or not', () => {

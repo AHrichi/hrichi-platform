@@ -2,6 +2,7 @@ import type { Lang } from '../models';
 import { PATH_WORDS } from './site-paths';
 import type { OpeningPeriod, Price } from '../park-info';
 import type { PublicScreening } from './cinema';
+import { courseEnds, type PublicCourse } from './courses';
 import type { SiteActivity, SiteContent, SiteOffer } from './site-content';
 import { shownActivities, shownSections, text } from './site-content';
 
@@ -87,10 +88,14 @@ export const absolute = (path: string) => new URL(path, SITE_URL).href;
 
 /**
  * Every page worth finding, for the prerender and the sitemap: home,
- * activities, each activity and offer, the cinema, booking and the visit
- * page, in each language. Seat picking and tickets are not in it.
+ * activities, each activity and offer, the cinema, the courses when there
+ * are any, booking and the visit page, in each language. Seat picking and
+ * tickets are not in it.
  */
-export function indexedPaths(c: SiteContent): string[] {
+export function indexedPaths(
+  c: SiteContent,
+  courses: readonly PublicCourse[] = [],
+): string[] {
   const out: string[] = [];
   for (const lang of SITE_LANGS) {
     out.push(pathOf(lang, 'home'), pathOf(lang, 'activities'));
@@ -100,6 +105,7 @@ export function indexedPaths(c: SiteContent): string[] {
       out.push(pathOf(lang, 'offer', o.slug));
     }
     if (shownSections(c).includes('cinema')) out.push(pathOf(lang, 'cinema'));
+    if (courses.length) out.push(pathOf(lang, 'courses'));
     out.push(pathOf(lang, 'book'), pathOf(lang, 'info'));
   }
   return out;
@@ -226,6 +232,75 @@ export function offerJsonLd(c: SiteContent, o: SiteOffer, lang: Lang): object {
     areaServed: { '@type': 'Country', name: 'Tunisia' },
     provider: { '@id': `${SITE_URL}/#park`, name: c.brandName },
     ...(o.image ? { image: absolute(o.image.url) } : {}),
+  };
+}
+
+/** A course and its dates, from what the owner wrote about it. */
+export function courseJsonLd(
+  c: SiteContent,
+  course: PublicCourse,
+  lang: Lang,
+): object {
+  const url = absolute(pathOf(lang, 'courses', course.slug));
+  const name = text(course.title, lang);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name,
+    description: text(course.body.summary, lang) || name,
+    url,
+    inLanguage: lang,
+    provider: { '@id': `${SITE_URL}/#park`, name: c.brandName },
+    ...(course.body.pictureUrl
+      ? { image: absolute(course.body.pictureUrl) }
+      : {}),
+    ...(course.personMillimes === null
+      ? {}
+      : {
+          offers: {
+            '@type': 'Offer',
+            category: 'Paid',
+            price: (course.personMillimes / 1000).toFixed(3),
+            priceCurrency: 'TND',
+            url,
+          },
+        }),
+    ...(course.sessions.length
+      ? {
+          hasCourseInstance: course.sessions.map((s) => ({
+            '@type': 'CourseInstance',
+            courseMode: 'Onsite',
+            startDate: s.startsOn,
+            endDate: courseEnds(s.startsOn, s.days),
+            location: {
+              '@type': 'Place',
+              name: c.brandName,
+              address: {
+                '@type': 'PostalAddress',
+                addressLocality: 'Gabès',
+                addressCountry: 'TN',
+              },
+            },
+          })),
+        }
+      : {}),
+  };
+}
+
+/** The list of courses, each with its address. */
+export function coursesJsonLd(
+  courses: readonly PublicCourse[],
+  lang: Lang,
+): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: courses.map((x, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: text(x.title, lang),
+      url: absolute(pathOf(lang, 'courses', x.slug)),
+    })),
   };
 }
 

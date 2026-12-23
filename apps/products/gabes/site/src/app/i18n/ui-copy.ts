@@ -9,6 +9,7 @@ import type {
   ZoneKind,
 } from '@ah/products/gabes/domain/site';
 import type { SiteErrorKind } from '../data/site-api';
+import { counted } from './counted';
 
 /**
  * The site's own words: menus, buttons, form labels, messages. Everything
@@ -21,6 +22,7 @@ export interface UiCopy {
     readonly home: string;
     readonly activities: string;
     readonly cinema: string;
+    readonly courses: string;
     readonly groups: string;
     readonly info: string;
     readonly book: string;
@@ -206,6 +208,10 @@ export interface UiCopy {
     readonly mine: string;
     readonly openDay: string;
     readonly camp: string;
+    readonly course: string;
+    /** A course's day that isn't agreed yet. */
+    readonly wishedDay: string;
+    readonly noDay: string;
   };
   readonly openDay: {
     readonly kicker: string;
@@ -272,6 +278,7 @@ const FR: UiCopy = {
     home: 'Accueil',
     activities: 'Activités',
     cinema: 'Cinéma',
+    courses: 'Formations',
     groups: 'Team building',
     info: 'Infos pratiques',
     book: 'Réserver',
@@ -516,6 +523,9 @@ const FR: UiCopy = {
     mine: 'Vos demandes depuis ce téléphone',
     openDay: 'Journée portes ouvertes',
     camp: 'Camping',
+    course: 'Formation',
+    wishedDay: 'Jour souhaité',
+    noDay: 'À convenir',
   },
   openDay: {
     kicker: 'Journée portes ouvertes',
@@ -599,6 +609,7 @@ const EN: UiCopy = {
     home: 'Home',
     activities: 'Activities',
     cinema: 'Cinema',
+    courses: 'Courses',
     groups: 'Team building',
     info: 'Plan your visit',
     book: 'Book',
@@ -840,6 +851,9 @@ const EN: UiCopy = {
     mine: 'Your requests from this phone',
     openDay: 'Open day',
     camp: 'Camping',
+    course: 'Course',
+    wishedDay: 'Day wished for',
+    noDay: 'To agree',
   },
   openDay: {
     kicker: 'Open day',
@@ -922,6 +936,7 @@ const AR: UiCopy = {
     home: 'الرئيسية',
     activities: 'الأنشطة',
     cinema: 'السينما',
+    courses: 'الدورات',
     groups: 'بناء روح الفريق',
     info: 'معلومات الزيارة',
     book: 'احجز',
@@ -941,10 +956,18 @@ const AR: UiCopy = {
     allActivities: 'كل الأنشطة',
     askUs: 'اسألونا',
     from: (p) => `ابتداءً من ${p}`,
-    minAge: (n) => `من ${n} سنوات`,
+    minAge: (n) => `من ${counted(n, 'سنة', 'سنتين', 'سنوات', 'سنة')}`,
     minHeight: (n) => `الطول الأدنى ${n} سم`,
     duration: (m) =>
-      m >= 60 ? `${Math.round((m / 60) * 10) / 10} ساعة` : `${m} دقيقة`,
+      m >= 60
+        ? counted(
+            Math.round((m / 60) * 10) / 10,
+            'ساعة واحدة',
+            'ساعتان',
+            'ساعات',
+            'ساعة',
+          )
+        : counted(m, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'),
     whatsapp: 'واتساب',
     call: 'اتصل',
     directions: 'الاتجاهات',
@@ -1167,6 +1190,9 @@ const AR: UiCopy = {
     mine: 'طلباتك من هذا الهاتف',
     openDay: 'يوم الأبواب المفتوحة',
     camp: 'التخييم',
+    course: 'الدورة',
+    wishedDay: 'اليوم المرغوب',
+    noDay: 'بالاتفاق',
   },
   openDay: {
     kicker: 'يوم الأبواب المفتوحة',

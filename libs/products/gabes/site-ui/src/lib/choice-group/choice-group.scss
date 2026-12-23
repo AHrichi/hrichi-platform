@@ -9,6 +9,10 @@
 
 @include site.field;
 
+.sr-only {
+  @include site.sr-only;
+}
+
 /* Even rows: as many segments as fit, never a lone one on a phone. */
 .segments {
   display: grid;
