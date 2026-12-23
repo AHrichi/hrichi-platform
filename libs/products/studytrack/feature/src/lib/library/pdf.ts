@@ -92,6 +92,18 @@ export function textOf(items: readonly unknown[]): {
   return { text, starts };
 }
 
+/** A page's text with its line ends, so code in it keeps its lines. */
+export function linesOf(items: readonly unknown[]): string {
+  let text = '';
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || !('str' in item)) continue;
+    const { str, hasEOL } = item as PdfTextItem;
+    text += str;
+    if (hasEOL) text += '\n';
+  }
+  return text;
+}
+
 /** A link on a page: a web address, or a place in the book. */
 export interface PdfLink {
   readonly rect: PdfRect;

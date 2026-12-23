@@ -9,7 +9,8 @@
 
 p,
 ol,
-ul {
+ul,
+pre {
   margin: 0;
 }
 
@@ -45,4 +46,24 @@ code {
   background: var(--color-bg-canvas);
   font-family: var(--font-family-mono);
   font-size: 0.9em;
+}
+
+pre {
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  // On a page of its own colour, only the edge shows where the block is.
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+  overflow-wrap: normal;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  code {
+    padding: 0;
+    background: none;
+  }
 }

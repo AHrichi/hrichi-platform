@@ -8,44 +8,16 @@ import {
   RELATIONSHIP_ANALYSIS_JSON_SCHEMA,
   RELATIONSHIP_ANALYSIS_SYSTEM_PROMPT,
 } from '@ah/products/whatsapp/domain';
+import {
+  OLLAMA_URL,
+  type OllamaTag,
+  rankOllamaChatModels,
+} from '@ah/shared/assistant-engine';
 
-export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
+export const DEFAULT_OLLAMA_URL = OLLAMA_URL;
 
 /** A local 7B model on CPU can take a few minutes for a long chat. */
 const ANALYSIS_TIMEOUT_MS = 5 * 60_000;
-
-interface OllamaTag {
-  name: string;
-  capabilities?: string[];
-  details?: { parameter_size?: string };
-}
-
-/** "7.6B" → 7.6, "137M" → 0.137; unknown sizes sort last. */
-function billions(tag: OllamaTag): number {
-  const m = /^([\d.]+)\s*([BM])$/i.exec(tag.details?.parameter_size ?? '');
-  if (!m) return 0;
-  return Number(m[1]) / (m[2].toUpperCase() === 'M' ? 1000 : 1);
-}
-
-/**
- * Orders installed models for chat analysis: general chat models before
- * code-tuned ones, larger before smaller; embedding-only models are left out.
- */
-export function rankOllamaChatModels(tags: readonly OllamaTag[]): string[] {
-  const usable = tags.filter((t) => {
-    if (t.capabilities && !t.capabilities.includes('completion')) return false;
-    return !/embed/i.test(t.name);
-  });
-  const score = (t: OllamaTag) => (/coder|code/i.test(t.name) ? 1 : 0);
-  return [...usable]
-    .sort(
-      (a, b) =>
-        score(a) - score(b) ||
-        billions(b) - billions(a) ||
-        a.name.localeCompare(b.name),
-    )
-    .map((t) => t.name);
-}
 
 function baseUrl(url: string): string {
   return (url.trim() || DEFAULT_OLLAMA_URL).replace(/\/+$/, '');

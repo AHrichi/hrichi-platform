@@ -8,8 +8,8 @@ import {
 import { parseRichText } from './rich-text.parse';
 
 /**
- * Text with light formatting — paragraphs, lists, **bold**, *italic* and
- * `code` — drawn from a parsed tree with Angular's own elements, never as
+ * Text with light formatting — paragraphs, lists, **bold**, *italic*,
+ * `code` and blocks of code — drawn from a parsed tree with Angular's own elements, never as
  * HTML: a model's answer (or anyone's) can't run anything. Each block
  * reads in its own direction (`dir="auto"`), so Arabic and English answers
  * both sit right. `transform` touches only plain text (keeping a
@@ -60,6 +60,10 @@ import { parseRichText } from './rich-text.parse';
               *ngTemplateOutlet="inline; context: { $implicit: block.inlines }"
             />
           </p>
+        }
+        @case ('pre') {
+          <!-- Focusable, so a long line can be scrolled by keyboard. -->
+          <pre dir="ltr" tabindex="0"><code>{{ block.text }}</code></pre>
         }
         @case ('list') {
           @if (block.ordered) {

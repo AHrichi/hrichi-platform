@@ -51,6 +51,10 @@ export interface AssistantSetup {
    * to check.
    */
   readonly actionTimeoutMs?: number;
+  /** Whether it answers without a connection: an AI on this device. */
+  readonly worksOffline?: () => boolean;
+  /** What to say when nothing answers, if the usual words don't fit. */
+  readonly noAnswerText?: () => string | null;
 }
 
 export const ASSISTANT_SETUP = new InjectionToken<AssistantSetup>(
@@ -64,6 +68,8 @@ export type AssistantEntry =
       readonly id: number;
       readonly kind: 'assistant';
       readonly text: string;
+      /** Which model answered, e.g. `Groq (openai/gpt-oss-120b)`. */
+      readonly provider?: string;
     }
   | {
       readonly id: number;

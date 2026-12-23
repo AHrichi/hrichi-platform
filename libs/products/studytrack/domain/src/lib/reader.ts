@@ -40,7 +40,8 @@ export const NO_MARKS: BookMarks = { highlights: [], bookmarks: [] };
 
 const MAX_MARKS = 2000;
 const MAX_TEXT = 2000;
-const MAX_NOTE = 4000;
+/** The longest note on a highlight, in characters. */
+export const MAX_NOTE = 4000;
 
 const isPageNumber = (n: unknown): n is number =>
   Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 100_000;

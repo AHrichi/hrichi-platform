@@ -1,6 +1,7 @@
 import { GABES_BUILD } from '@ah/products/gabes/domain';
 import { BARQ_RECAP } from '@ah/products/lasertag/domain';
 import { SERRA_ASSISTANT } from '@ah/products/serracalc/domain';
+import { STUDY_TUTOR } from '@ah/products/studytrack/domain';
 import {
   ASSISTANT_LIMITS,
   type ChatErrorCode,
@@ -38,7 +39,7 @@ export interface Deps {
 
 /** Every product this Worker serves, compiled once when it starts. */
 const PROFILES = new Map(
-  [SERRA_ASSISTANT, BARQ_RECAP, GABES_BUILD].map((profile) => [
+  [SERRA_ASSISTANT, BARQ_RECAP, GABES_BUILD, STUDY_TUTOR].map((profile) => [
     profile.id,
     compileProfile(profile),
   ]),
