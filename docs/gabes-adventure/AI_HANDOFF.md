@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-23)
 
-**Branch `feat/gabes-conflicts`** (from main `691caf82`, [ADR-0057](../adr/0057-gabes-conflict-checks.md), **phase 4 of the owner's plan**): the app says what clashes in the plan before anyone is on site. No migration, no new event kind: `WorkTask` gains three optional fields (`work`, `needs`, `agreed`) and the rest is worked out. **To merge at the owner's yes.**
+**Branch `feat/gabes-conflicts`** (PR #147, from main `691caf82`, [ADR-0057](../adr/0057-gabes-conflict-checks.md), **phase 4 of the owner's plan**): the app says what clashes in the plan before anyone is on site. No migration, no new event kind: `WorkTask` gains three optional fields (`work`, `needs`, `agreed`) and the rest is worked out. **To merge at the owner's yes.**
 
 - **Domain `build/task-checks.ts`:** `taskChecks` (every conflict, by task), `conflictsOf` (one task being written), `planConflicts`, `clashDays`, `busyPeople`, `freeStart`, `weatherGap`, `canAgree`, `GUIDE_WORK` (only what a guide's own "before you start" asks). Clashes: person, place, tool, order, weather. To sort out first: material, permit, palm, closed element.
 - **Team app `build/tasks/`:** `PlanChecks` (the service), `ga-task-conflicts` (the lines), in the form (busy names, "Before you save", "Start at HH:MM instead"), on cards, on Today and before a guide's steps. It never blocks saving or starting.
@@ -480,7 +480,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)                       |
 | Guides hub (ADR-0040)      | Done: search in three languages, step runner for 68 guides, place kept on the phone; live 2026-12-19 (PR #106)                                             |
 | Tasks (ADR-0054)           | PR #137, live 2026-12-23: plan who does what with which guide; anyone starts, gets stuck, marks done; migration on hosted                                  |
-| Conflict checks (ADR-0057) | Branch `feat/gabes-conflicts`: what clashes in the plan, in the form, on cards, on Today, before a guide; no migration                                     |
+| Conflict checks (ADR-0057) | PR #147: what clashes in the plan, in the form, on cards, on Today, before a guide; no migration                                                           |
 | App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)                           |
 | Team and access            | Done: `/team`, roles and permissions with switches, no migration; merged 2026-12-19 (PR #104)                                                              |
 | Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                              |
@@ -637,7 +637,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Conflict checks (branch `feat/gabes-conflicts`, ADR-0057):**
+**Conflict checks (PR #147, ADR-0057):**
 
 1. Merge at the owner's yes; there is no migration. Then look at `/today/tasks` on the live app, signed in as the owner (reading only).
 2. Next is phase 5, the park's features back one at a time: ask the owner which one first ([`pages-map.md`](pages-map.md), "Switched off in this version").
