@@ -16,6 +16,7 @@ import { PARK_DATABASE, PARK_REMOTE } from '../../park/park-remote.token';
 import { SITE_ADMIN } from '../website/site-admin.token';
 import { CAMP_REMOTE, CampStore } from './camp-store';
 import { CAMPS_COPY } from './camps-i18n';
+import { settled } from '../../../testing/settled';
 
 const CAMP = '/camps/demo-camp-1';
 const today = () => parkDay(new Date());
@@ -28,11 +29,7 @@ let n = 0;
 async function settle(rounds = 25) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // A page asking "save first?" holds the navigation, and so stability.
-    await Promise.race([
-      harness.fixture.whenStable(),
-      new Promise((resolve) => setTimeout(resolve, 5)),
-    ]);
+    await settled(harness);
     harness.fixture.detectChanges();
   }
 }

@@ -14,6 +14,7 @@ import { SITE_ADMIN } from './site-admin.token';
 import { TICKET_COPY, WEBSITE_COPY } from './website-i18n';
 import { askBeforeLeaving } from '../shared/unsaved';
 import { WebsiteScreen } from './website-screen';
+import { settled } from '../../../testing/settled';
 
 /** Renders until `done()` holds: zoneless, and the remote is async. */
 async function until(
@@ -23,11 +24,7 @@ async function until(
 ) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // A page asking "save first?" holds the navigation, and so stability.
-    await Promise.race([
-      harness.fixture.whenStable(),
-      new Promise((resolve) => setTimeout(resolve, 5)),
-    ]);
+    await settled(harness);
     harness.fixture.detectChanges();
     if (done()) return;
   }

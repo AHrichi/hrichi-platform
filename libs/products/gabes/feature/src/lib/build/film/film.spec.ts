@@ -12,6 +12,7 @@ import { GABES_ROUTES } from '../../gabes.routes';
 import { PARK_DATABASE, PARK_REMOTE } from '../../park/park-remote.token';
 import { SITE_ADMIN } from '../website/site-admin.token';
 import { FILM_COPY } from './film-screen';
+import { settled } from '../../../testing/settled';
 
 const TONIGHT = 'demo-screening-1';
 const NEXT = 'demo-screening-2';
@@ -24,11 +25,7 @@ let n = 0;
 async function settle(rounds = 20) {
   for (let i = 0; i < rounds; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // A page asking "save first?" holds the navigation, and so stability.
-    await Promise.race([
-      harness.fixture.whenStable(),
-      new Promise((resolve) => setTimeout(resolve, 5)),
-    ]);
+    await settled(harness);
     harness.fixture.detectChanges();
   }
 }
