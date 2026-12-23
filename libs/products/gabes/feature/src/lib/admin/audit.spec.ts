@@ -56,8 +56,16 @@ afterEach(async () => {
 describe('the audit log', () => {
   it('says who changed what, in words, newest first', async () => {
     const { harness, root } = await open();
-    await until(harness, () => entries(root)[1]?.includes('Mehdi A.') ?? false);
-    const [limit, cert, staff] = entries(root);
+    // The demo's older lines, after the visitors' and sign-ins (ADR-0055).
+    const of = (text: string) =>
+      entries(root).find((e) => e.includes(text)) ?? '';
+    await until(harness, () => of('Certificate').includes('Mehdi A.'));
+    const limit = of('Activity · Zipline');
+    const cert = of('Added: Certificate');
+    const staff = of('Rim D.');
+    const all = entries(root);
+    expect(all.indexOf(limit)).toBeLessThan(all.indexOf(cert));
+    expect(all.indexOf(cert)).toBeLessThan(all.indexOf(staff));
     expect(limit).toContain('Changed: Activity · Zipline');
     expect(limit).toContain('Yassine B.,');
     expect(limit).toContain('Wind limit (km/h): 35 → 30');

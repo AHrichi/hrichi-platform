@@ -275,6 +275,14 @@ export const TOUR_EN = {
       title: 'Team and access',
       body: 'Who signs in and what each role may do. Add a person with a one-time password you hand over in person, move someone to another role, or deactivate them. Each role has a switch per permission; the owner role is locked and keeps them all. The database checks every change and logs it.',
     },
+    'build-log': {
+      title: 'Action log',
+      body: 'Every change on the server, by whom and when: tickets paid or cancelled, requests answered, roles, passwords and sign-outs. Filter by person, by kind or by period; nobody can edit it.',
+    },
+    'build-resources': {
+      title: 'Resources',
+      body: 'The database and files against the free plans’ limits, the biggest tables, connections, the last backup, errors seen on phones this week, and this phone’s own queue and space.',
+    },
     'build-calendar': {
       title: 'The calendar',
       body: 'Movie nights, bookings, camps, the open day and your own events, in one place. What waits for an answer is at the top. See the month, a week, or a list.',

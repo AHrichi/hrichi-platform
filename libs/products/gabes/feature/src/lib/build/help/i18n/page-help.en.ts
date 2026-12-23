@@ -277,5 +277,21 @@ export const PAGE_HELP_EN: PageHelpCopy = {
         'Deactivate someone who leaves: their records stay.',
       ],
     },
+    log: {
+      line: 'Who did what, and when: the server writes it.',
+      steps: [
+        'Pick a person, a kind of change, or a period.',
+        'Open “What changed” to see before and after.',
+        'Show older to go further back.',
+      ],
+    },
+    resources: {
+      line: 'How full the server is, and how this phone is doing.',
+      steps: [
+        'Look for a badge that says Look soon or Act now.',
+        'Biggest tables and folders show what fills the space.',
+        'Check again after a big import or clean-up.',
+      ],
+    },
   },
 };

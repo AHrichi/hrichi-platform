@@ -147,7 +147,7 @@ describe('the app tour (wizard)', () => {
     const tour = wizardTour(['team', 'safety'], OWNER);
     const ids = tour.steps.map((s) => s.id);
     expect(ids[0]).toBe('emergency');
-    expect(ids.at(-1)).toBe('build-team');
+    expect(ids.at(-1)).toBe('build-resources');
     expect(ids).not.toContain('welcome');
     // The words' own permissions field never reaches the tour.
     expect(tour.steps.every((s) => !('needs' in s))).toBe(true);

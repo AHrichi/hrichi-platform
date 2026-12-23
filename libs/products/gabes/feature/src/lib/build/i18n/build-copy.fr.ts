@@ -66,6 +66,8 @@ export const BUILD_FR: BuildCopy = {
     houses: 'Maisons',
     signs: 'Panneaux',
     team: 'Équipe et accès',
+    log: 'Journal des actions',
+    resources: 'Ressources',
     calendar: 'Calendrier',
     website: 'Site web',
     requests: 'Demandes et billets',
@@ -174,6 +176,8 @@ export const BUILD_FR: BuildCopy = {
       houses: (count: string) => `Dessinées : ${count}`,
       signs: 'Panneaux à dessiner et imprimer',
       team: 'Qui se connecte, et ce que chaque rôle peut faire',
+      log: 'Qui a fait quoi, et quand',
+      resources: 'L’espace du serveur, ses sauvegardes et erreurs',
       calendar: 'Films, réservations, camps et événements, au même endroit',
       website:
         'Textes, photos, saisons, mise en page : ce que voient les visiteurs',

@@ -276,6 +276,14 @@ export const TOUR_FR: TourText = {
       title: 'Équipe et accès',
       body: 'Qui se connecte et ce que chaque rôle peut faire. Ajoutez une personne avec un mot de passe à usage unique remis en main propre, changez quelqu’un de rôle ou désactivez-le. Chaque rôle a un interrupteur par permission ; le rôle de propriétaire est verrouillé et les garde toutes. La base de données vérifie chaque changement et le consigne.',
     },
+    'build-log': {
+      title: 'Journal des actions',
+      body: 'Chaque changement sur le serveur, par qui et quand : billets payés ou annulés, demandes traitées, rôles, mots de passe et déconnexions. Filtrez par personne, par type ou par période ; personne ne peut le modifier.',
+    },
+    'build-resources': {
+      title: 'Ressources',
+      body: 'La base et les fichiers face aux limites des offres gratuites, les plus grandes tables, les connexions, la dernière sauvegarde, les erreurs vues sur les téléphones cette semaine, et la file et l’espace de ce téléphone.',
+    },
     'build-calendar': {
       title: 'Le calendrier',
       body: 'Soirées cinéma, réservations, camps, portes ouvertes et vos propres événements, au même endroit. Ce qui attend une réponse est en haut. Affichez le mois, une semaine ou une liste.',

@@ -45,6 +45,8 @@ export class PageFacts {
       houses: f.houses(n(this.count('house'))),
       signs: f.signs,
       team: f.team,
+      log: f.log,
+      resources: f.resources,
       calendar: f.calendar,
       website: f.website,
       requests: f.requests,

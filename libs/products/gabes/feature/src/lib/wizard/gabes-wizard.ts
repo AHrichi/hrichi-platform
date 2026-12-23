@@ -489,6 +489,16 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('team'),
         route: { path: 'team' },
       },
+      {
+        id: 'build-log',
+        targets: build('log'),
+        route: { path: 'team/log' },
+      },
+      {
+        id: 'build-resources',
+        targets: build('resources'),
+        route: { path: 'team/resources' },
+      },
     ],
   },
   {
