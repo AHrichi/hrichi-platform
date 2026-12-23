@@ -184,7 +184,7 @@ test.describe('Study Track, Explain', () => {
     await expect(panel(page).locator('.passage')).toContainText(
       'Chapter 1, pp. 1–2',
     );
-    await expect(panel(page)).toContainText("Ollama isn't running");
+    await expect(panel(page)).toContainText("can't reach Ollama");
     await expect(ask(page, 'Explain')).toBeDisabled();
     await axe(page, 'explain on a phone, no Ollama');
     expect(online()).toEqual([]);
@@ -216,6 +216,34 @@ test.describe('Study Track, Explain', () => {
         .evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(0);
     expect(csp).toEqual([]);
+    await context.close();
+  });
+
+  test('the panel takes its own taps where it covers the page, on a tablet', async ({
+    browser,
+  }) => {
+    const { context, page } = await device(browser, { width: 820 });
+    await openBook(page);
+    await page.getByRole('button', { name: 'Explain', exact: true }).click();
+    await expect(ask(page, 'This section')).toBeVisible();
+    // The page's invisible text used to lie over the panel's buttons.
+    const under = () =>
+      page.locator('.sheet').evaluate((sheet) => {
+        const { left, top, right, bottom } = sheet.getBoundingClientRect();
+        const found = new Set<string>();
+        for (let x = left + 4; x < right - 4; x += 12) {
+          for (let y = top + 4; y < bottom - 4; y += 12) {
+            const hit = document.elementFromPoint(x, y);
+            if (hit?.closest('.stage')) found.add(hit.textContent ?? '');
+          }
+        }
+        return [...found];
+      });
+    expect(await under()).toEqual([]);
+    await ask(page, 'This section').click();
+    await expect(panel(page).locator('.passage')).toBeVisible();
+    expect(await under()).toEqual([]);
+    await axe(page, 'explain on a tablet');
     await context.close();
   });
 

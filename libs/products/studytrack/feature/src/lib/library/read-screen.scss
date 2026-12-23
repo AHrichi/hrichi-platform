@@ -659,6 +659,8 @@ st-read {
     // The pages' offsets are measured from here.
     position: absolute;
     inset: 0;
+    // Its text and link layers stay under a drawer, instead of taking its taps.
+    isolation: isolate;
     overflow: auto;
     background: var(--color-bg-raised);
     overscroll-behavior: contain;

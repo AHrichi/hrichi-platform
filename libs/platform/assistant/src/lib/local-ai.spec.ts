@@ -80,6 +80,70 @@ describe('LocalAi', () => {
     expect(ai.status()).toBe('empty');
   });
 
+  describe('where the browser asks before a site reaches this device', () => {
+    /** The permission, under the name this browser gives it. */
+    function permission(name: string, state: PermissionState) {
+      const held = { state };
+      Object.defineProperty(document.defaultView?.navigator, 'permissions', {
+        configurable: true,
+        value: {
+          query: async (asked: { name: string }) => {
+            if (asked.name !== name) throw new TypeError('Unknown name');
+            return held;
+          },
+        },
+      });
+      return held;
+    }
+    afterEach(() => {
+      const view = document.defaultView;
+      if (view) Reflect.deleteProperty(view.navigator, 'permissions');
+    });
+
+    it('waits for the answer, longer than for Ollama itself', async () => {
+      vi.useFakeTimers();
+      try {
+        const held = permission('loopback-network', 'prompt');
+        let allow!: () => void;
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(
+            () =>
+              new Promise<Response>((resolve) => {
+                allow = () => {
+                  held.state = 'granted';
+                  resolve(Response.json(TAGS));
+                };
+              }),
+          ),
+        );
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        const ai = local();
+        const found = ai.check();
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(ai.status()).toBe('asking');
+        expect(timeout).toHaveBeenCalledWith(60_000);
+        allow();
+        expect(await found).toBe(true);
+        expect(ai.status()).toBe('ready');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it.each(['loopback-network', 'local-network-access'])(
+      'says the browser refused, not that Ollama is off (%s)',
+      async (name) => {
+        permission(name, 'denied');
+        const calls = ollama(refuse);
+        const ai = local();
+        await ai.check();
+        expect(ai.status()).toBe('denied');
+        expect(calls).toHaveLength(1);
+      },
+    );
+  });
+
   it('loads the model once, as the chat will ask for it', async () => {
     const calls = ollama((path) =>
       path === '/api/tags' ? Response.json(TAGS) : Response.json({}),
