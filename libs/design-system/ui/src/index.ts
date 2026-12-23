@@ -138,3 +138,10 @@ export {
   ReorderList as AhReorderList,
   type ReorderContext as AhReorderContext,
 } from './lib/reorder-list/reorder-list';
+export * from './lib/month-grid/month-layout';
+export * from './lib/month-grid/month-grid';
+export {
+  MonthGrid as AhMonthGrid,
+  type MonthMove as AhMonthMove,
+} from './lib/month-grid/month-grid';
+export type { MonthItem as AhMonthItem } from './lib/month-grid/month-layout';

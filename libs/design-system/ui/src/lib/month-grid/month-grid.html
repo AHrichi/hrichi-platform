@@ -1,0 +1,72 @@
+<div role="grid" class="grid" [attr.aria-label]="label()">
+  <div role="row" class="names">
+    @for (w of weekdays(); track w.day) {
+      <span role="columnheader" class="name" [attr.aria-label]="w.long">
+        <span class="short" aria-hidden="true">{{ w.short }}</span>
+        <span class="narrow" aria-hidden="true">{{ w.narrow }}</span>
+      </span>
+    }
+  </div>
+  @for (week of weeks(); track week.days[0]) {
+    <div role="row" class="week">
+      @for (day of week.days; track day; let i = $index) {
+        <div
+          role="gridcell"
+          class="cell"
+          [style.grid-column]="i + 1"
+          [attr.aria-selected]="selected() === day"
+        >
+          <button
+            type="button"
+            class="day"
+            [attr.data-day]="day"
+            [attr.tabindex]="tabStop() === day ? 0 : -1"
+            [attr.aria-label]="nameOf(day)"
+            [attr.aria-current]="today() === day ? 'date' : null"
+            [class.is-outside]="isOutside(day)"
+            [class.is-past]="!!today() && day < today()!"
+            [class.is-today]="today() === day"
+            [class.is-selected]="selected() === day"
+            [class.is-shaded]="shaded().has(day)"
+            [class.is-over]="over() === day"
+            (click)="choose(day)"
+            (keydown)="onKey($event, day)"
+          >
+            <span class="number">{{ number(day) }}</span>
+            @if (week.hidden[i]) {
+              <span class="more">{{ moreLabel()(week.hidden[i]) }}</span>
+            }
+          </button>
+        </div>
+      }
+      @for (bar of week.bars; track bar.item.id) {
+        <div
+          class="bar"
+          aria-hidden="true"
+          [attr.data-item]="bar.item.id"
+          [attr.data-from]="week.days[bar.from]"
+          [attr.data-span]="bar.span"
+          [attr.data-tone]="bar.item.tone"
+          [attr.draggable]="bar.item.movable ? 'true' : null"
+          [class.is-tentative]="bar.item.tentative"
+          [class.is-cancelled]="bar.item.cancelled"
+          [class.is-continued]="!bar.begins"
+          [class.is-continuing]="!bar.finishes"
+          [class.is-outside]="
+            isOutside(week.days[bar.from]) &&
+            isOutside(week.days[bar.from + bar.span - 1])
+          "
+          [style.grid-column]="bar.from + 1 + ' / span ' + bar.span"
+          [style.grid-row]="bar.lane + 2"
+        >
+          <span class="text">
+            @if (bar.item.time && bar.begins) {
+              <span class="time" dir="ltr">{{ bar.item.time }}</span>
+            }
+            {{ bar.item.label }}
+          </span>
+        </div>
+      }
+    </div>
+  }
+</div>
