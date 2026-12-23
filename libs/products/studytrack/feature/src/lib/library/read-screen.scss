@@ -353,6 +353,23 @@ st-read {
     }
   }
 
+  // Explain (ADR-0053) is read at length: a wider drawer, with the question
+  // box, and its Stop, always in reach under a long answer.
+  .sheet:has(> st-tutor) {
+    scroll-padding-block: var(--space-7) 5rem;
+
+    @media (width > 700px) {
+      inline-size: min(30rem, 90vw);
+    }
+
+    ah-chat-composer {
+      position: sticky;
+      inset-block-end: calc(var(--space-3) * -1);
+      z-index: 1;
+      background: var(--color-bg-surface);
+    }
+  }
+
   // With the bars showing, a drawer fits between them.
   @media (width > 700px) {
     .chrome .sheet {

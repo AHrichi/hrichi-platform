@@ -21,6 +21,8 @@ export interface LadderRun {
   readonly specs: readonly ToolSpec[];
   readonly tools: ReadonlyMap<string, AssistantTool>;
   readonly maxTokens?: number;
+  /** Stops the climb, and the model answering. */
+  readonly signal?: AbortSignal;
 }
 
 export interface AttemptLog {
@@ -79,7 +81,7 @@ export class ChatLadder {
     let soonest: number | null = null;
     for (const model of this.models) {
       const left = ends - this.now();
-      if (left <= 0) break;
+      if (left <= 0 || run.signal?.aborted) break;
       const readOnly = model.capability === 'read-only';
       const specs = readOnly
         ? run.specs.filter((spec) =>
@@ -102,7 +104,9 @@ export class ChatLadder {
             tools: specs,
             maxTokens: run.maxTokens ?? ASSISTANT_LIMITS.maxOutputTokens,
           },
-          AbortSignal.timeout(left),
+          run.signal
+            ? AbortSignal.any([run.signal, AbortSignal.timeout(left)])
+            : AbortSignal.timeout(left),
         );
         return {
           provider: model.label,

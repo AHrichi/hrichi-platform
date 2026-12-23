@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-23 (tenth session).
+Last updated 2026-12-23 (eleventh session).
 
 **On `main`:**
 
@@ -77,6 +77,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - **Your devices**, which is device sync.
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
 - **Jobs:** applications, the interview rate, and the odds of an offer by Gate 4.
+- **Explain (ADR-0053), in the reader and the Study and Watch views:** an AI explains the selected text, the page or the section (in Study and Watch, a pasted passage): Explain, Simplify, Go deeper, Give an example, Quiz me, or your own question. It answers from the owner's own Ollama; Online (the assistant's Worker) only when he chooses it. An answer can be saved as the selected text's note.
 - **Review (ADR-0038):** today's cards one at a time (say whether you know it, see the answer, grade it), how it's going, add a card, and every card to edit or delete.
 
 ## 2. Status
@@ -100,6 +101,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**             |
 | Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**             |
 | Review cap fix, `dates.ts` and review tests      | **Built, tested, pushed for PR** |
+| Explain: an AI beside what you read (ADR-0053)   | **Built, tested, pushed; no PR** |
 
 **Verified (2026-12-08):**
 
@@ -271,7 +273,21 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - Unit tests: feature, 58 (adds 4; three failed before the fix, the fourth covers a glance away as a block ends).
 - Lint, test and build of `product-studytrack*`, and the e2e, 13 of 13. Not tried on a real phone.
 
+**Verified in the eleventh session (2026-12-23), Explain (ADR-0053):**
+
+- The branch is `feat/studytrack-explain`, on top of the PR #108 branch. It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
+- With the real Ollama (`qwen2.5:7b`) from the built app under its CSP: the section over two pages, first words in 1 to 7 s once the model is loaded, whole answers in 5 to 60 s, at 1280 px and 390 px. The only requests outside the app went to `127.0.0.1:11434`.
+- E2e 17 of 17 (adds 4, with stand-ins for Ollama and the Worker): selected text to a saved note; no Ollama, then Online, checking exactly what is sent; a site Ollama refuses; a pasted passage in the Study view. Axe on each, on a phone and a laptop.
+- The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
+
 **Not verified yet:**
+
+- **Explain:**
+  - Online against the deployed Worker: it knows Study Track only after a merge deploys it. Tested with the Worker's own handler and a stand-in model;
+  - the deployed site with Ollama: it needs `OLLAMA_ORIGINS` on the owner's computer, and Chrome may ask to reach the local network;
+  - a real book: the section's end depends on headings standing on their own line in the PDF's text. When one isn't found, the whole page is used;
+  - the first question while the model is still loading from disk (about 2 minutes), beyond the message shown;
+  - Lighthouse was not run.
 
 - **The review cap fix:** no e2e or browser check; it changes only the days shown on Hard and Good for cards over about ten months' stability, which no real tracker has yet.
 
@@ -335,6 +351,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | `…/domain/src/lib/review.ts`                                        | Cards, the FSRS-5 schedule, the due queue, stats, revisit cards (ADR-0038)              |
 | `…/feature/src/lib/library/focus.ts`, `focus-lock.ts`               | Focus modes, breaks, the chime; the lock guard, the away and lock dialogs               |
 | `…/feature/src/lib/library/recall-dialog.ts`                        | The recall step between Log and the log                                                 |
+| `…/domain/src/lib/tutor.ts`                                         | Explain's prompt, its buttons, and cutting a passage or a section (ADR-0053)            |
+| `…/feature/src/lib/library/tutor*.ts`                               | Explain: the passage, which AI answers, the panel, the fold in Study and Watch          |
 | `…/feature/src/lib/screens/review.ts`                               | The Review view                                                                         |
 | `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
 | `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |

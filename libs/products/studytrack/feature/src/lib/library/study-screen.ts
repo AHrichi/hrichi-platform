@@ -22,6 +22,7 @@ import { StudyFiles } from './study-files';
 import { StudyLmLinks } from './study-lm';
 import { SkillLog, StudyPanel } from './study-panel';
 import { StudySession } from './study-session';
+import { TutorFold } from './tutor-fold';
 
 /**
  * Any material studied from Study Track (ADR-0036): its link opens beside
@@ -30,7 +31,15 @@ import { StudySession } from './study-session';
  */
 @Component({
   selector: 'st-study',
-  imports: [AhButton, PdfPick, RouterLink, SkillLog, StatusSelect, StudyPanel],
+  imports: [
+    AhButton,
+    PdfPick,
+    RouterLink,
+    SkillLog,
+    StatusSelect,
+    StudyPanel,
+    TutorFold,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="st-view" aria-labelledby="study-title">
@@ -105,6 +114,8 @@ import { StudySession } from './study-session';
             <st-pdf-pick [id]="m.id" [title]="m.title" />
           </div>
         }
+
+        <st-tutor-fold [material]="m" />
 
         <div class="st-card more">
           <st-skill-log [skill]="skill()" />

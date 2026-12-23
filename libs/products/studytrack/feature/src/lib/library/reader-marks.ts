@@ -4,6 +4,7 @@ import {
   type BookMarks,
   type Highlight,
   type HighlightColor,
+  MAX_NOTE,
   mergeRects,
   newId,
   NO_MARKS,
@@ -108,7 +109,7 @@ export class ReaderMarks {
           ? {
               ...h,
               ...change,
-              note: (change.note ?? h.note).slice(0, 4000),
+              note: (change.note ?? h.note).slice(0, MAX_NOTE),
             }
           : h,
       ),

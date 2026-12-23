@@ -60,7 +60,7 @@ The owner chose two things on 2026-12-08:
   - if a subject with that title exists, it opens it;
   - otherwise it opens New Subject filled in.
 - The learner presses Create, or Create and Generate. StudyLM's own AI (the n8n workflow) builds the roadmap, flashcards and quizzes, and its screens run them.
-- Nothing is generated without a press, and nothing from the PDFs leaves the device.
+- Nothing is generated without a press, and nothing from the PDFs leaves the device. (Amended by [ADR-0053](0053-study-track-explain.md): a passage does, when the learner chooses an online AI to explain it.)
 
 ## Consequences
 

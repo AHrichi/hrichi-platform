@@ -7,7 +7,7 @@ import {
   type ToolCall,
 } from '@ah/shared/assistant';
 import * as v from 'valibot';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantSetup, ToolExecutor } from './assistant.model';
 import { ASSISTANT_COPY, assistantCopy } from './assistant-copy';
 import { AssistantService } from './assistant.service';
@@ -136,6 +136,37 @@ function setup(
   return { service, transport, ran, sunlight: () => sunlight };
 }
 
+/** The same, with a transport that streams. */
+function streaming(
+  chat: (
+    request: ChatRequest,
+    onText: (text: string) => void,
+  ) => Promise<ChatResponse | null>,
+) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideZonelessChangeDetection(),
+      provideAssistant(() => ({
+        profile: PROFILE,
+        locale: () => 'en',
+        context: () => ({}),
+        executors: {},
+      })),
+      {
+        provide: ASSISTANT_TRANSPORT,
+        useValue: {
+          chat: (
+            request: ChatRequest,
+            _signal: AbortSignal,
+            onText: (text: string) => void,
+          ) => chat(request, onText),
+        },
+      },
+    ],
+  });
+  return { service: TestBed.inject(AssistantService) };
+}
+
 /** Waits until the card asks for a decision. */
 async function untilCard(service: AssistantService) {
   for (let i = 0; i < 50; i++) {
@@ -166,6 +197,80 @@ describe('AssistantService', () => {
     });
     expect(service.entries().map((e) => e.kind)).toEqual(['user', 'assistant']);
     expect(service.busy()).toBe(false);
+  });
+
+  it('shows the answer as it is written, then who wrote it', async () => {
+    const { service } = streaming(async (_, onText) => {
+      onText('Hel');
+      expect(service.draft()).toBe('Hel');
+      return words('Hello!');
+    });
+    await service.send('Hi');
+    expect(service.draft()).toBe('');
+    expect(service.entries()[1]).toMatchObject({
+      kind: 'assistant',
+      text: 'Hello!',
+      provider: 'fake',
+    });
+  });
+
+  it('keeps what was written when the reader stops it, for the next question', async () => {
+    const asked: ChatRequest[] = [];
+    const { service } = streaming(async (request, onText) => {
+      asked.push(structuredClone(request));
+      if (asked.length > 1) return words('Sure.');
+      onText('The short of it' + ' and more'.repeat(1_000));
+      service.stop();
+      return null;
+    });
+    await service.send('Explain');
+    expect(service.entries().map((e) => e.kind)).toEqual([
+      'user',
+      'assistant',
+      'notice',
+    ]);
+    await service.send('And simpler?');
+    const [first, kept, next] = asked[1].messages;
+    expect([first.content, next.content]).toEqual(['Explain', 'And simpler?']);
+    expect(kept.content).toMatch(/^The short of it/);
+    // No longer than the protocol takes, or the next question is refused.
+    expect(kept.content).toHaveLength(4_000);
+  });
+
+  it('leaves nothing of the old conversation in a new one', async () => {
+    const late: (() => void)[] = [];
+    const { service } = streaming(async (request, onText) => {
+      if (request.messages.at(-1)?.content === 'Second') return words('Two.');
+      onText('One');
+      await new Promise<void>((resolve) => late.push(resolve));
+      return words('One, late.');
+    });
+    const first = service.send('First');
+    service.reset();
+    expect(service.busy()).toBe(false);
+    await service.send('Second');
+    late.forEach((go) => go());
+    await first;
+    expect(service.entries().map((e) => ('text' in e ? e.text : ''))).toEqual([
+      'Second',
+      'Two.',
+    ]);
+  });
+
+  it('works offline with an AI on the device, and in its own words', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { service, transport } = setup([null], {
+      worksOffline: () => true,
+      noAnswerText: () => 'Is Ollama running?',
+    });
+    expect(service.usable()).toBe(true);
+    await service.send('Hi');
+    expect(transport.requests).toHaveLength(1);
+    expect(service.entries().at(-1)).toMatchObject({
+      tone: 'error',
+      text: 'Is Ollama running?',
+    });
+    vi.restoreAllMocks();
   });
 
   it('runs a look-up at once and sends its result back', async () => {
@@ -398,6 +503,20 @@ describe('the conversation sent', () => {
     ] as const;
     expect(trimHistory(history, 4)).toEqual(history.slice(4));
     expect(trimHistory(history, 10)).toEqual([...history]);
+  });
+
+  it('drops the oldest turns when the rest is too big to send', () => {
+    const turn = (n: number) =>
+      [
+        { role: 'user', content: `q${n}` },
+        { role: 'assistant', content: 'x'.repeat(1_000) },
+      ] as const;
+    const history = [...turn(1), ...turn(2), ...turn(3), turn(4)[0]];
+    expect(
+      trimHistory(history, 24, 2_500).map((m) => m.content?.slice(0, 2)),
+    ).toEqual(['q2', 'xx', 'q3', 'xx', 'q4']);
+    // The question itself is never dropped.
+    expect(trimHistory(history, 24, 10)).toEqual([turn(4)[0]]);
   });
 
   it('cuts a long result so a round stays small', () => {
