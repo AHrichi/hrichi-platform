@@ -58,6 +58,7 @@ export * from './lib/build/site-records';
 export * from './lib/build/cable-tension';
 export * from './lib/build/upkeep';
 export * from './lib/build/site-diary';
+export * from './lib/build/tasks';
 export * from './lib/build/crew';
 export * from './lib/build/event-conflicts';
 export * from './lib/build/element-file';

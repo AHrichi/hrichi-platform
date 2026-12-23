@@ -100,6 +100,11 @@ export const BUILD_ROUTES: Routes = [
           import('./file/element-file-screen').then((m) => m.ElementFileScreen),
       },
       {
+        path: 'today/tasks',
+        loadComponent: () =>
+          import('./tasks/tasks-screen').then((m) => m.TasksScreen),
+      },
+      {
         path: 'today/diary',
         loadComponent: () =>
           import('./diary/diary-screen').then((m) => m.DiaryScreen),

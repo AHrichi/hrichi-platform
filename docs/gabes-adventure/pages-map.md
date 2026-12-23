@@ -22,6 +22,8 @@ flowchart LR
     search["Search (Ctrl+K)"]
     help["? Help"]
   end
+  today --> tasks["Tasks"]
+  tasks --> run
   visitors --> calendar["Calendar"] & requests["Requests and tickets"] & screenings["Movie nights"] & gate["Ticket gate"] & camps["Camping"] & website["Website"]
   screenings --> film["One film"]
   site --> plan["Plan"] & p3d["Park in 3D"] & elements["Elements"] & palms["Palms"] & tests["Tests"] & diary["Site diary"] & stock["Stock"] & walls["Climbing walls"] & paintball["Paintball"] & houses["Houses"] & signs["Signs"]
@@ -31,7 +33,7 @@ flowchart LR
 
 ## Who sees what
 
-- **Signed in, with `build.manage` or `build.record`:** every page below except Team.
+- **Signed in, with `build.manage` or `build.record`:** every page below except Team. On Tasks, only `build.manage` plans; `build.record` starts a task, says it is stuck and marks it done.
 - **`staff.manage` (the owner's role):** Team and access as well.
 - **`site.manage`:** Public website. **`bookings.manage`:** Calendar, Requests and tickets ([ADR-0041](../adr/0041-gabes-public-site.md)). The owner's role has both; a role can be given either on the Team page.
 - **Signed in with neither:** `/no-access`, "ask the owner for a role".
@@ -48,6 +50,7 @@ flowchart LR
 | —            | Search               | over any page                                                   | Ctrl+K or the button at the top: people and bookings by name, code or phone; films, camps, events; pages and the website's tabs; guides and materials; elements and palms                                                                                                                                                                                                                                                                                                                                                                                   |
 | —            | Help                 | over any page                                                   | The "?" at the top: the page in three steps, its tour and video                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Today**    | Today                | `/today`                                                        | Who waits, with the answer on the card; what is on today; what comes next; then the building work                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Today        | Tasks                | `/today/tasks`                                                  | Who does what today, where, with which guide; start with the guide, mark done or stuck ([ADR-0054](../adr/0054-gabes-tasks.md))                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Visitors** | Visitors             | `/visitors`                                                     | A tile per page below, the everyday ones first                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Visitors     | Calendar             | `/calendar`                                                     | Everything planned, by month, week or list (`?view=`, `?day=`), with one item or a form open over it (`?open=film:<id>`, `add`, `visit`, `event`). Movie nights and Camping open from it with `?new=<day>&back=<day>`                                                                                                                                                                                                                                                                                                                                       |
 | Visitors     | Requests and tickets | `/requests`                                                     | Visitors' booking requests (confirm, decline, WhatsApp, undo), cinema tickets by film with the past ones folded (filter chips by state: to pay, paid, pay at the park, used, cancelled, expired; a search by name, phone or code), and open-day sign-ups by day. `?view=requests, bookings or openday`, `?find=<code>` for one booking                                                                                                                                                                                                                      |
@@ -89,11 +92,10 @@ Any older `/build/...` address redirects to the page's place above, with its que
 
 ## Coming next (the owner's plan)
 
-| Phase | Where                    | What                                                                                                                   |
-| ----- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| 3     | `/today/tasks` (planned) | Tasks: who does what, when, where, with which guide. Needs a new kind of record on the server: the owner decides first |
-| 4     | Today, tasks             | Conflict checks: the same person, place, tool or material twice; the wrong order; weather; a missing permit            |
-| 5     | Each in an area          | The park's features back, one at a time                                                                                |
+| Phase | Where           | What                                                                                                        |
+| ----- | --------------- | ----------------------------------------------------------------------------------------------------------- |
+| 4     | Today, tasks    | Conflict checks: the same person, place, tool or material twice; the wrong order; weather; a missing permit |
+| 5     | Each in an area | The park's features back, one at a time                                                                     |
 
 ## Switched off in this version
 

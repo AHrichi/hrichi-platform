@@ -378,6 +378,7 @@ test.afterEach(() => {
 const TEAM: readonly Visit[] = [
   { path: '/today' },
   { path: '/visitors' },
+  { path: '/today/tasks' },
   { path: '/today/diary' },
   { path: '/tour' },
   { path: '/site' },

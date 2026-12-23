@@ -119,6 +119,14 @@ export const PAGE_HELP_FR: PageHelpCopy = {
         'La page fait les calculs et dit quand revenir.',
       ],
     },
+    tasks: {
+      line: 'Le travail du jour : qui, où, et quel guide suivre.',
+      steps: [
+        'Choisissez le jour ; « Pour moi » montre vos tâches.',
+        'Commencez une tâche, suivez son guide, puis marquez-la faite.',
+        'Bloqué ? Dites ce qu’il vous faut : le propriétaire le voit.',
+      ],
+    },
     diary: {
       line: 'Une page par jour : équipe, météo, notes.',
       steps: [

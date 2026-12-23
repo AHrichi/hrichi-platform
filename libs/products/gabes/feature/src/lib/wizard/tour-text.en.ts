@@ -195,6 +195,10 @@ export const TOUR_EN = {
       title: 'Today',
       body: 'Where the app opens. First, who is waiting for you, with the button that answers them. Then what is on today and next, and the building work after it.',
     },
+    'build-tasks': {
+      title: 'Tasks',
+      body: 'Who does what today, where, and with which guide. Start a task, follow its guide step by step and mark it done; if you are stuck, say why.',
+    },
     'guides-search': {
       title: 'Find a guide',
       body: 'Type a word in Arabic, French or English: every safety guide and knot card comes up, and each one opens step by step: what to wear, the checks before, one step at a time, the checks after. The phone keeps your place.',

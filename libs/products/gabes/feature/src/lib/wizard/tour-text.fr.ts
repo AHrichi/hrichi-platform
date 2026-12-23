@@ -196,6 +196,10 @@ export const TOUR_FR: TourText = {
       title: 'Aujourd’hui',
       body: 'Là où l’app s’ouvre. D’abord ceux qui vous attendent, avec le bouton pour leur répondre. Puis ce qui se passe aujourd’hui et ensuite, et le chantier après.',
     },
+    'build-tasks': {
+      title: 'Tâches',
+      body: 'Qui fait quoi aujourd’hui, où, et avec quel guide. Commencez une tâche, suivez son guide pas à pas et marquez-la faite ; si vous êtes bloqué, dites pourquoi.',
+    },
     'guides-search': {
       title: 'Trouver un guide',
       body: 'Tapez un mot en arabe, en français ou en anglais : chaque guide de sécurité et chaque fiche de nœud s’affiche, et chacun s’ouvre étape par étape : quoi porter, les vérifications avant, une étape à la fois, les vérifications après. Le téléphone garde votre place.',
