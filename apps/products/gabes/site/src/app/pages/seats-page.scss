@@ -52,6 +52,13 @@
   white-space: nowrap;
 }
 
+// Places left, the same number the programme gives.
+.left {
+  margin-block: 0.3rem 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .steps {
   display: flex;
   gap: 0.4rem;
