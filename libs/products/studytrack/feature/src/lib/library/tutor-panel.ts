@@ -189,8 +189,23 @@ export interface PassageSource {
           }
           @case ('off') {
             <p class="st-small">
-              Ollama isn't running on this device. Start it, or choose Online
-              below: the passage is only sent if you do.
+              This page can't reach Ollama. Start it, and choose Allow if your
+              browser asks about apps on this device. Or choose Online below:
+              the passage is only sent if you do.
+            </p>
+          }
+          @case ('denied') {
+            <p class="st-small">
+              Your browser doesn't let this site reach Ollama. Allow access to
+              apps on this device in the site's settings, beside the address,
+              then check again. Or choose Online below: the passage is only sent
+              if you do.
+            </p>
+          }
+          @case ('asking') {
+            <p class="st-small">
+              Looking for Ollama. If your browser asks to let this site reach
+              apps on this device, choose Allow.
             </p>
           }
           @default {
@@ -394,7 +409,7 @@ export class TutorPanel {
   protected readonly allow = `setx OLLAMA_ORIGINS "${this.document.location.origin}"`;
   protected readonly pasted = signal('');
   protected readonly broken = computed(() =>
-    ['blocked', 'empty', 'off'].includes(this.local.status()),
+    ['blocked', 'empty', 'denied', 'off'].includes(this.local.status()),
   );
   protected readonly canAsk = computed(
     () =>

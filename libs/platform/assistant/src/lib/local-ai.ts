@@ -22,13 +22,27 @@ import type { AssistantTransport } from './assistant-transport';
  * - `blocked`: it runs, but doesn't take requests from this site
  *   (`OLLAMA_ORIGINS`).
  * - `empty`: it runs, without a chat model.
+ * - `asking`: the browser may be asking the reader whether this site can
+ *   reach programs on this device (Chrome's local network access).
+ * - `denied`: the browser doesn't let it.
  * - `off`: nothing answers.
  */
 export type LocalAiStatus =
-  'unknown' | 'checking' | 'ready' | 'blocked' | 'empty' | 'off';
+  | 'unknown'
+  | 'checking'
+  | 'asking'
+  | 'ready'
+  | 'blocked'
+  | 'empty'
+  | 'denied'
+  | 'off';
 
 const MODEL_KEY = 'ah.local-ai.model';
 const CHECK_MS = 5_000;
+/** Time to read the browser's question and answer it. */
+const ASK_MS = 60_000;
+/** The permission's name now, then the one Chrome gave it first. */
+const PERMISSIONS = ['loopback-network', 'local-network-access'];
 /** A long answer from a slow laptop, model loading included. */
 const ANSWER_MS = 15 * 60_000;
 
@@ -74,26 +88,47 @@ export class LocalAi {
   async check(): Promise<boolean> {
     const check = ++this.checks;
     this.status.set('checking');
-    const { status, models } = await this.look();
+    const asks = (await this.permission()) === 'prompt';
+    if (check !== this.checks) return this.ready();
+    if (asks) this.status.set('asking');
+    const { status, models } = await this.look(asks ? ASK_MS : CHECK_MS);
     if (check !== this.checks) return this.ready();
     this.models.set(models);
     this.status.set(status);
     return status === 'ready';
   }
 
-  private async look(): Promise<{
+  /** The browser's say on reaching this device; null where it has none. */
+  private async permission(): Promise<PermissionState | null> {
+    for (const name of PERMISSIONS) {
+      try {
+        const found = await this.view?.navigator.permissions?.query({
+          name: name as PermissionName,
+        });
+        if (found) return found.state;
+      } catch {
+        // Not a permission this browser knows.
+      }
+    }
+    return null;
+  }
+
+  private async look(waitMs: number): Promise<{
     status: LocalAiStatus;
     models: readonly string[];
   }> {
     try {
       const response = await fetch(`${OLLAMA_URL}/api/tags`, {
-        signal: AbortSignal.timeout(CHECK_MS),
+        signal: AbortSignal.timeout(waitMs),
       });
       if (!response.ok) return { status: 'blocked', models: [] };
       const body = (await response.json()) as { models?: OllamaTag[] };
       const models = rankOllamaChatModels(body.models ?? []);
       return { status: models.length ? 'ready' : 'empty', models };
     } catch {
+      if ((await this.permission()) === 'denied') {
+        return { status: 'denied', models: [] };
+      }
       // A refused origin and a server that's off fail the same way. A
       // request that doesn't ask to read the answer tells them apart.
       try {

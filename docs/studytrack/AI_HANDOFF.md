@@ -101,7 +101,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 | Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**             |
 | Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**             |
 | Review cap fix, `dates.ts` and review tests      | **Built, tested, pushed for PR** |
-| Explain: an AI beside what you read (ADR-0053)   | **Built, tested, pushed; no PR** |
+| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136)**               |
 
 **Verified (2026-12-08):**
 
@@ -285,11 +285,19 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - WhatsApp now compiles the shared engine, and it is the one app without `strict`: there `if (!x.ok)` doesn't narrow a union, `x.ok === false` does. CI's build caught it; `nx affected -t build` (22 projects) passes since.
 - The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
 
+**After Explain went live (PR #136, squash `b3a3a585`, 2026-12-23), checked on the live site in a clean browser:**
+
+- It holds PR #108's commits too, so #108 can be closed.
+- Online answers there in about a second, at 1280 and 390 px, from the deployed Worker (`gpt-oss-120b`).
+- **On the branch `fix/studytrack-explain-panel`, not merged:**
+  - wider than 700 px, the page's invisible text lay over every drawer of the reader and took its taps (both were at `z-index: 1`). The stage is now its own layer. An e2e at 820 px covers it, and fails without the fix;
+  - Chrome asks before a site may reach programs on the device, and `LocalAi` gave up after 5 s with "Ollama isn't running". It now waits a minute (`asking`) and says when the browser refused (`denied`).
+- E2e 18 of 18; `nx affected -t lint test build`, 7 projects; no point of the panel is under the page at six widths, 390 to 1280 px.
+
 **Not verified yet:**
 
 - **Explain:**
-  - Online against the deployed Worker: it knows Study Track only after a merge deploys it. Tested with the Worker's own handler and a stand-in model;
-  - the deployed site with Ollama: it needs `OLLAMA_ORIGINS` on the owner's computer, and Chrome may ask to reach the local network;
+  - the deployed site with Ollama: it needs `OLLAMA_ORIGINS` on the owner's computer (still unset on 2026-12-23), and Chrome's question was only tried with the permission granted or left unanswered, not by pressing Allow;
   - a real book: the section's end depends on headings standing on their own line in the PDF's text. When one isn't found, the whole page is used;
   - the first question while the model is still loading from disk (about 2 minutes), beyond the message shown.
 
