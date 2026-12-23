@@ -213,3 +213,7 @@
 .run-it {
   margin-block: var(--space-4);
 }
+
+.head + .lead {
+  margin-block-start: var(--space-3);
+}

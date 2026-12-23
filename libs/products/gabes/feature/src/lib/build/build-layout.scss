@@ -235,6 +235,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  // The smallest phones (320 px): every tab's name whole.
+  @media (max-width: 22rem) {
+    a,
+    button {
+      padding-inline: 0;
+    }
+
+    .label {
+      font-size: 0.6875rem;
+      letter-spacing: -0.02em;
+    }
+  }
 }
 
 /* ---- The Menu (phone) ---- */
