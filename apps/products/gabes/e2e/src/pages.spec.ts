@@ -394,14 +394,20 @@ async function checkFields(page: Page) {
  */
 async function checkFrame(page: Page, info: TestInfo) {
   const on = `on ${page.url()}`;
-  const edges = await page
-    .locator('h1')
-    .first()
-    .evaluate((h1) => {
-      const r = h1.getBoundingClientRect();
-      return Math.min(r.left, document.documentElement.clientWidth - r.right);
-    });
-  expect.soft(edges, `the title against the edge ${on}`).toBeGreaterThan(7);
+  // The title on screen now: a page that reads something may replace it.
+  await expect
+    .configure({ soft: true })
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const r = document.querySelector('h1')?.getBoundingClientRect();
+          return r
+            ? Math.min(r.left, document.documentElement.clientWidth - r.right)
+            : 0;
+        }),
+      { message: `the title against the edge ${on}` },
+    )
+    .toBeGreaterThan(7);
   if (info.project.name === 'phone') return;
 
   const at = () =>
