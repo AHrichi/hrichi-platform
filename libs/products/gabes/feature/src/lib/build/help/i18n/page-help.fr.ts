@@ -131,8 +131,8 @@ export const PAGE_HELP_FR: PageHelpCopy = {
       line: 'Le travail du jour : qui, où, et quel guide suivre.',
       steps: [
         'Choisissez le jour ; « Pour moi » montre vos tâches.',
-        'Commencez une tâche, suivez son guide, puis marquez-la faite.',
-        'Bloqué ? Dites ce qu’il vous faut : le propriétaire le voit.',
+        'Commencez une tâche, suivez son guide, marquez-la faite ou bloquée.',
+        'Une ligne jaune est un conflit : une personne sur deux tâches.',
       ],
     },
     diary: {

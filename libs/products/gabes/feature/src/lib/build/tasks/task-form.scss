@@ -25,6 +25,63 @@
   gap: var(--space-2);
 }
 
+.group > button {
+  justify-self: start;
+}
+
+.group-plain {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.label {
+  font-weight: var(--font-weight-medium);
+}
+
+// A tool or a material: what, how many, and a way to take it off.
+.need {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.need .remove {
+  margin-block-start: 1.6rem;
+}
+
+@media (max-width: 40rem) {
+  .need {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .need .field {
+    grid-column: 1 / -1;
+  }
+}
+
+.checks {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+
+.checks h3,
+.checks p {
+  margin: 0;
+}
+
+.checks h3 {
+  font-size: var(--font-size-300);
+}
+
+.move {
+  justify-self: start;
+}
+
 .delete {
   display: grid;
   gap: var(--space-2);

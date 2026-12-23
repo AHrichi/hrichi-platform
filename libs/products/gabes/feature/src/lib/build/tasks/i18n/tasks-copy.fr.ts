@@ -46,6 +46,66 @@ export const TASKS_FR: TasksCopy = {
     note: 'Ce qu’il vous faut',
     save: 'Prévenir le propriétaire',
   },
+  checks: {
+    label: 'À regarder',
+    count: (n: string) => `Conflits : ${n}`,
+    otherDays: 'Conflits d’autres jours :',
+    dayCount: (day: string, n: string) => `${day} (${n})`,
+    inPlan: (n: string) => `Conflits dans le planning : ${n}`,
+    kinds: {
+      person: 'Même personne deux fois',
+      place: 'Même endroit deux fois',
+      tool: 'Pas assez d’outils',
+      order: 'Mauvais ordre',
+      weather: 'Limite météo dépassée',
+      material: 'Pas assez de matériel',
+      permit: 'Un permis à ouvrir d’abord',
+      palm: 'Palmier pas encore validé',
+      closed: 'Élément fermé',
+    },
+    person: (names: string, title: string, when: string) =>
+      `${names} : aussi sur « ${title} », ${when}`,
+    place: (where: string, title: string, when: string) =>
+      `${where} : aussi « ${title} », ${when}`,
+    tool: (item: string, needed: string, have: string) =>
+      `${item} : il en faut ${needed} en même temps, le parc en a ${have}`,
+    order: (title: string, when: string) =>
+      `« ${title} » vient d’abord, mais est prévue pour ${when}`,
+    weather: (work: string, reasons: string, from: string, to: string) =>
+      `${work} : ${reasons}, de ${from} à ${to}`,
+    material: (item: string, needed: string, have: string) =>
+      `${item} : il en faut ${needed}, il en reste ${have} après les tâches d’avant`,
+    permit: (kind: string) =>
+      `${kind} : aucun permis ouvert ne couvre cette heure et ce lieu`,
+    palm: (codes: string) => `${codes} : aucune charge avant la validation`,
+    closed: (code: string, why: string) => `${code} : ${why}`,
+    why: {
+      fault: 'un défaut trouvé à son dernier contrôle',
+      upkeep: 'son entretien est en retard',
+    },
+    links: {
+      permit: 'Voir les permis',
+      weather: 'Voir la météo',
+      material: 'Voir le stock',
+      tool: 'Voir le stock',
+      palm: 'Voir les palmiers',
+      closed: 'Voir les éléments',
+    },
+    agree: 'C’est voulu',
+    agreed: 'Le propriétaire est d’accord',
+    again: 'Vérifier à nouveau',
+    agreedNow: (what: string) => `Noté comme voulu : ${what}`,
+    undo: 'Annuler',
+    beforeSaving: 'Avant d’enregistrer',
+    none: 'Aucun conflit avec les autres tâches.',
+    found: (n: string) => `À regarder : ${n}`,
+    move: (time: string) => `Commencer plutôt à ${time}`,
+    busy: (title: string, when: string) => `Pris : « ${title} », ${when}`,
+    noForecast:
+      'Aucune prévision pour ce jour : la météo n’est pas encore vérifiée.',
+    noLimits: (work: string) =>
+      `Météo non vérifiée pour : ${work}. Aucune limite n’est fixée.`,
+  },
   form: {
     newTitle: 'Nouvelle tâche',
     editTitle: 'Modifier la tâche',
@@ -67,6 +127,17 @@ export const TASKS_FR: TasksCopy = {
     peopleHint: 'Personne de coché : qui est libre.',
     guide: 'Guide à suivre',
     noGuide: 'Pas de guide',
+    work: 'Type de travail',
+    workHint: 'Pour les limites météo et les permis.',
+    fromGuide: (work: string) => `D’après le guide : ${work}`,
+    needs: 'Outils et matériel',
+    needsHint: 'Pour que deux tâches ne comptent jamais sur les mêmes.',
+    item: 'Article',
+    quantity: 'Combien',
+    addNeed: 'Ajouter un outil ou du matériel',
+    removeNeed: (item: string) => `Retirer : ${item}`,
+    has: (n: string) => `Le parc en a ${n}.`,
+    uncounted: 'Jamais compté dans le stock, donc pas vérifié.',
     after: 'Finir d’abord',
     afterHint: 'La tâche attend qu’elles soient faites.',
     noOthers: 'Aucune autre tâche ouverte à attendre.',
@@ -84,6 +155,7 @@ export const TASKS_FR: TasksCopy = {
       minutes: 'Entre 5 minutes et 12 heures.',
       'after-self': 'Une tâche ne peut pas s’attendre elle-même.',
       'after-loop': 'Ces tâches s’attendraient l’une l’autre sans fin.',
+      needs: 'Choisissez chaque article et tapez combien.',
     },
   },
   refused:
