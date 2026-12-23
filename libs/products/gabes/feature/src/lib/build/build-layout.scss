@@ -151,6 +151,7 @@
   .narrower {
     display: grid;
     place-items: center;
+    flex: none; // a long menu must not squeeze it below a finger's size
     align-self: flex-end;
     inline-size: 2.75rem;
     block-size: 2.75rem;
@@ -431,7 +432,8 @@
   font-size: var(--font-size-200, 0.875rem);
 }
 
-.out {
+.out,
+.password {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
@@ -443,6 +445,15 @@
   color: var(--color-text-default);
   font: inherit;
   cursor: pointer;
+}
+
+.password {
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 1px;
+  }
 }
 
 .refused {

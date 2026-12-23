@@ -201,6 +201,10 @@
   @if (session.enabled && session.me(); as me) {
     <div class="account">
       <span class="who">{{ a.signedInAs(me.fullName) }}</span>
+      <a class="password" routerLink="/account/password">
+        <ga-icon name="lock" />
+        {{ a.changePassword }}
+      </a>
       <button type="button" class="out" (click)="signOut()">
         <ga-icon name="out" />
         {{ a.signOut }}

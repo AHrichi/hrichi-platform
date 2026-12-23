@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { remoteErrorKind } from '@ah/products/gabes/data-access';
 import {
   type AppPermission,
-  isStrongEnough,
+  passwordAllowed,
   loginOf,
   type Me,
 } from '@ah/products/gabes/domain';
@@ -23,7 +23,8 @@ export type SessionStatus =
   'starting' | 'signed-out' | 'needs-password' | 'not-staff' | 'ready';
 
 export type SignInProblem = 'wrong' | 'offline' | 'failed';
-export type PasswordProblem = 'weak' | 'mismatch' | 'offline' | 'failed';
+export type PasswordProblem =
+  'weak' | 'mismatch' | 'wrongCurrent' | 'same' | 'offline' | 'failed';
 
 /** Who was signed in last, so the phone still knows them with no signal. */
 const ME_KEY = 'gabes-me';
@@ -81,10 +82,17 @@ export class ParkSession {
   async changePassword(
     password: string,
     again: string,
+    current: string | null = null,
   ): Promise<PasswordProblem | null> {
-    if (!isStrongEnough(password)) return 'weak';
+    if (!passwordAllowed(password, await this.names())) return 'weak';
     if (password !== again) return 'mismatch';
+    if (current !== null && current === password) return 'same';
+    if (!this.enabled) return null; // the demo has no passwords
     try {
+      if (current !== null) {
+        const checked = await this.check(current);
+        if (checked) return checked;
+      }
       const auth = (await this.client.get()).auth;
       const { error } = await auth.updateUser({
         password,
@@ -98,11 +106,48 @@ export class ParkSession {
             : 'failed';
       }
       const { data } = await auth.getSession();
+      const userId = data.session?.user.id;
       await this.settle(data.session);
+      // For the action log; a password saved without it is still saved.
+      if (userId) {
+        await this.remote.notePassword(userId, 'chosen').catch(() => undefined);
+      }
       return null;
     } catch {
       return 'offline';
     }
+  }
+
+  /** The person's names, which a password must not contain. */
+  private async names(): Promise<string[]> {
+    const names = [this.me()?.fullName ?? ''];
+    if (this.enabled) {
+      try {
+        const { data } = await (await this.client.get()).auth.getSession();
+        names.push((data.session?.user.email ?? '').split('@')[0] ?? '');
+      } catch {
+        // Only the full name, then.
+      }
+    }
+    return names.filter(Boolean);
+  }
+
+  /** Whether `password` is this person's, on a client of its own. */
+  private async check(password: string): Promise<PasswordProblem | null> {
+    const { data } = await (await this.client.get()).auth.getSession();
+    const email = data.session?.user.email;
+    if (!email) return 'failed';
+    const probe = await this.client.probe();
+    const { error } = await probe.auth.signInWithPassword({ email, password });
+    if (error) {
+      return /fetch|network|load failed/i.test(error.message)
+        ? 'offline'
+        : error.status === 400
+          ? 'wrongCurrent'
+          : 'failed';
+    }
+    await probe.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    return null;
   }
 
   /** Something to undo while this person can still be named to the server. */

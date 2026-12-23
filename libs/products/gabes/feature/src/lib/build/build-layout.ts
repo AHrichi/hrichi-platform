@@ -1,3 +1,4 @@
+import { Presence } from '../park/presence';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -141,6 +142,7 @@ export class BuildLayout {
   constructor() {
     // Here for its hold on sign-out, and to keep this phone's notifications.
     void inject(TeamNotifications).keep();
+    inject(Presence).keep();
     void this.store.start();
     effect(() => {
       if (this.answers()) untracked(() => void this.calendar.look());
