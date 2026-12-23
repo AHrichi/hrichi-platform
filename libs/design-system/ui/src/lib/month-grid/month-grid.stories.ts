@@ -5,7 +5,6 @@ import {
 } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { MonthGrid } from './month-grid';
-import type { MonthItem } from './month-layout';
 
 /**
  * A month of days with what happens on them: bars across the days they
@@ -24,8 +23,6 @@ const meta: Meta<MonthGrid> = {
     locale: 'en-GB',
     lanes: 3,
     startsOn: 1,
-    dayLabel: (day: string, items: readonly MonthItem[]) =>
-      `${day}, ${items.map((i) => i.label).join(', ') || 'nothing planned'}`,
     itemChosen: fn(),
     moved: fn(),
     items: [
@@ -96,11 +93,13 @@ type Story = StoryObj<MonthGrid>;
 export const Month: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const day = canvas.getByRole('button', { name: /^2026-12-26/ });
+    const day = canvas.getByRole('button', {
+      name: /^Saturday,? 26 December 2026/,
+    });
     day.focus();
     await userEvent.keyboard('{ArrowDown}');
     await expect(
-      canvas.getByRole('button', { name: /^2027-01-02/ }),
+      canvas.getByRole('button', { name: /^Saturday,? 2 January 2027/ }),
     ).toHaveFocus();
     await userEvent.keyboard('{PageUp}');
     await expect(day.ownerDocument.activeElement).toHaveAttribute(

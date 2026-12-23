@@ -1,7 +1,8 @@
 <div role="grid" class="grid" [attr.aria-label]="label()">
   <div role="row" class="names">
     @for (w of weekdays(); track w.day) {
-      <span role="columnheader" class="name" [attr.aria-label]="w.long">
+      <span role="columnheader" class="name">
+        <span class="full">{{ w.long }}</span>
         <span class="short" aria-hidden="true">{{ w.short }}</span>
         <span class="narrow" aria-hidden="true">{{ w.narrow }}</span>
       </span>

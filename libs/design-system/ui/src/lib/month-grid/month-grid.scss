@@ -32,6 +32,16 @@
     display: none;
   }
 
+  /* The whole name, for a screen reader: the short one is for the eye. */
+  .full {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /*
    * One grid a week: the number, a row for each lane, then "+2". A day's
    * button lies under all of them, so the whole square is its target; the

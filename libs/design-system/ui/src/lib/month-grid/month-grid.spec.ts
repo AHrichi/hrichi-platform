@@ -146,7 +146,7 @@ describe('a week’s bars', () => {
         [items]="items"
         [shaded]="closed"
         [lanes]="2"
-        [dayLabel]="name"
+        [dayLabel]="name()"
         (itemChosen)="chosen.push($event)"
         (moved)="moves.push($event)"
       />
@@ -165,8 +165,12 @@ class Host {
   readonly closed = new Set(['2026-12-25']);
   readonly chosen: string[] = [];
   readonly moves: MonthMove[] = [];
-  readonly name = (day: string, items: readonly MonthItem[]) =>
-    `${day}: ${items.map((i) => i.label).join(', ') || 'nothing'}`;
+  readonly name = signal<
+    ((day: string, items: readonly MonthItem[]) => string) | null
+  >(
+    (day, items) =>
+      `${day}: ${items.map((i) => i.label).join(', ') || 'nothing'}`,
+  );
 }
 
 let fixture: ComponentFixture<Host>;
@@ -209,11 +213,21 @@ describe('MonthGrid', () => {
     expect(day(root, '2026-12-26').nextElementSibling?.textContent).toBe('+1');
     expect(day(root, '2026-12-26').textContent?.trim()).toBe('26');
     expect(day(root, '2026-12-25').classList).toContain('is-shaded');
-    expect(
-      Array.from(root.querySelectorAll('[role="columnheader"]')).map((h) =>
-        h.getAttribute('aria-label'),
-      )[0],
-    ).toBe('Monday');
+    expect(root.querySelector('[role="columnheader"] .full')?.textContent).toBe(
+      'Monday',
+    );
+  });
+
+  it('says the date in words when the page gives no name', async () => {
+    const root = await render();
+    fixture.componentInstance.name.set(null);
+    await fixture.whenStable();
+    // The number seen is in the name, or "click 1" finds nothing by voice.
+    const name = (d: string) => day(root, d).getAttribute('aria-label') ?? '';
+    expect(name('2026-12-01')).toMatch(/^Tuesday,? 1 December 2026$/);
+    expect(name('2026-12-26')).toMatch(
+      /^Saturday,? 26 December 2026: camp, visit, film$/,
+    );
   });
 
   it('has one day in the tab order: today, then the one chosen', async () => {

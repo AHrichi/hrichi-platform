@@ -135,7 +135,8 @@
 }
 
 .filters ah-filter-chips {
-  max-inline-size: 100%;
+  // Its row measures itself: it must be given its width.
+  flex: 1 1 16rem;
 }
 
 .filters .check {

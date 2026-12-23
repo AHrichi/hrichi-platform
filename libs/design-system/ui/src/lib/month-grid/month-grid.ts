@@ -75,10 +75,14 @@ export class MonthGrid {
   readonly label = input.required<string>();
   /** For the names of the days: "fr-FR". */
   readonly locale = input('en-GB');
-  /** What a day is called, with what is on it. */
+  /**
+   * What a day is called, with what is on it. Say the day as people do
+   * ("Saturday 2 January"): its number is what is seen, so it must be in
+   * its name. Null: the date in `locale`, and the labels.
+   */
   readonly dayLabel = input<
-    (day: string, items: readonly MonthItem[]) => string
-  >((day, items) => `${day}, ${items.length}`);
+    ((day: string, items: readonly MonthItem[]) => string) | null
+  >(null);
   readonly moreLabel = input<(count: number) => string>((count) => `+${count}`);
   /** Days to shade, as when the place is closed. */
   readonly shaded = input<ReadonlySet<string>>(new Set());
@@ -119,6 +123,16 @@ export class MonthGrid {
       };
     });
   });
+  private readonly dates = computed(
+    () =>
+      new Intl.DateTimeFormat(this.locale(), {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+  );
   private readonly numbers = computed(
     () => new Intl.NumberFormat(this.locale(), { useGrouping: false }),
   );
@@ -139,12 +153,15 @@ export class MonthGrid {
   }
 
   protected nameOf(day: string): string {
-    return this.dayLabel()(
-      day,
-      this.items()
-        .filter((i) => i.start <= day && i.end >= day)
-        .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
-    );
+    const items = this.items()
+      .filter((i) => i.start <= day && i.end >= day)
+      .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
+    const own = this.dayLabel();
+    if (own) return own(day, items);
+    const date = this.dates().format(new Date(`${day}T00:00:00Z`));
+    return items.length
+      ? `${date}: ${items.map((i) => i.label).join(', ')}`
+      : date;
   }
 
   protected choose(day: string): void {

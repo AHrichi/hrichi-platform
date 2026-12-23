@@ -2,6 +2,7 @@
   :host {
     display: block;
     min-inline-size: 0;
+    container-type: inline-size;
   }
 
   .row {
@@ -111,7 +112,8 @@
     opacity: 1;
   }
 
-  @media (min-width: 48rem) {
+  /* Room of its own, not the screen's: a narrow panel scrolls too. */
+  @container (min-width: 26rem) {
     .row {
       flex-wrap: wrap;
       overflow: visible;
