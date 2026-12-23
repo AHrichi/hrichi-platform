@@ -55,6 +55,7 @@ export const BUILD_FR: BuildCopy = {
     calc: 'Calculateurs',
     measure: 'Mesurer',
     tests: 'Essais',
+    tasks: 'Tâches',
     diary: 'Journal de chantier',
     weather: 'Météo',
     safety: 'Sécurité',
@@ -163,6 +164,7 @@ export const BUILD_FR: BuildCopy = {
     facts: {
       plan: 'Palmiers, jeux et site, à l’échelle',
       tests: 'Coulages, tension des câbles, contrôles',
+      tasks: 'Qui fait quoi aujourd’hui, avec son guide',
       diary: 'Une page par jour : équipe, météo, notes',
       howto: 'Vidéos et modes d’emploi',
       knots: 'Nœuds, poulies, matériel et confusions',
@@ -1866,6 +1868,8 @@ export const BUILD_FR: BuildCopy = {
       'upkeep.saved': 'Plan d’entretien',
       'upkeep.done': 'Contrôles d’entretien',
       'diary.saved': 'Page du journal',
+      'task.saved': 'Tâche prévue',
+      'task.progress': 'Étape d’une tâche',
     },
     byYou: 'par vous',
     byPeople: (n: number) =>

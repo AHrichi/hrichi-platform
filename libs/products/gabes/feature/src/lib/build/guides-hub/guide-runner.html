@@ -15,6 +15,10 @@
     />
   </header>
 
+  @if (taskId(); as task) {
+    <ga-task-in-runner [taskId]="task" />
+  }
+
   @if (draft()) {
     <p class="rule" role="note">{{ c.run.draft }}</p>
   }
@@ -123,6 +127,11 @@
       <section class="stage done" aria-labelledby="stage-title">
         <h2 id="stage-title" tabindex="-1" #stageTitle>{{ c.run.done }}</h2>
         <p>{{ c.run.doneBody(doneTime()) }}</p>
+        @if (taskId(); as task) {
+          <div class="actions bar">
+            <ga-task-in-runner [taskId]="task" [atEnd]="true" />
+          </div>
+        }
         <div class="actions bar">
           <a ahButton routerLink="/guides">{{ c.run.back }}</a>
           <button ahButton variant="secondary" type="button" (click)="again()">

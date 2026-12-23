@@ -22,6 +22,7 @@ import { BuildI18n } from '../build-i18n';
 import { HUBS } from '../app-areas';
 import { BuildStore } from '../build-store';
 import { VisitorsToday } from '../calendar/visitors-today';
+import { TasksToday } from '../tasks/tasks-today';
 import { PageLead } from '../help/page-lead';
 import { BuildIcon } from '../shared/build-icon';
 import {
@@ -44,6 +45,7 @@ import {
     BuildIcon,
     PageLead,
     RouterLink,
+    TasksToday,
     VisitorsToday,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,226 @@
+@let t = i18n.t();
+<header class="intro">
+  <h1>{{ t.title }}</h1>
+  <ga-lead page="tasks" />
+</header>
+
+<div class="bar" data-tour="tasks-day">
+  <div class="day-bar">
+    <button
+      ahButton="ghost"
+      size="sm"
+      type="button"
+      [attr.aria-label]="t.previous"
+      (click)="move(-1)"
+    >
+      ‹
+    </button>
+    <input
+      type="date"
+      [attr.aria-label]="t.day"
+      [value]="day()"
+      (change)="setDay(value($event))"
+    />
+    <button
+      ahButton="ghost"
+      size="sm"
+      type="button"
+      [attr.aria-label]="t.next"
+      (click)="move(1)"
+    >
+      ›
+    </button>
+    @if (day() !== today) {
+      <button ahButton="ghost" size="sm" type="button" (click)="setDay(today)">
+        {{ t.today }}
+      </button>
+    }
+  </div>
+  <ah-segmented-control
+    [options]="whoOptions()"
+    [value]="who()"
+    [label]="t.show"
+    (valueChange)="setWho($event)"
+  />
+  @if (store.canManage()) {
+    <button ahButton type="button" (click)="editing.set('new')">
+      <ga-icon name="add" />
+      {{ t.add }}
+    </button>
+  }
+</div>
+
+@if (earlier().length > 0) {
+  <section class="earlier" aria-labelledby="tasks-earlier">
+    <h2 id="tasks-earlier">{{ t.earlier }}</h2>
+    <ul class="tasks">
+      @for (v of earlier(); track v.task.id) {
+        <ng-container
+          *ngTemplateOutlet="card; context: { $implicit: v, showDay: true }"
+        />
+      }
+    </ul>
+  </section>
+}
+
+<section aria-labelledby="tasks-day-title">
+  <h2 id="tasks-day-title">
+    {{ day() === today ? t.today : i18n.build.day(day()) }}
+  </h2>
+  <p class="muted count" role="status">
+    {{ t.count(i18n.build.n(list().length, 0)) }}
+  </p>
+  @if (list().length === 0) {
+    <ah-empty-state
+      icon=""
+      [title]="who() === 'mine' ? t.noneMine : t.none"
+      [description]="t.noneLead"
+    >
+      @if (store.canManage()) {
+        <button
+          empty-actions
+          ahButton
+          type="button"
+          (click)="editing.set('new')"
+        >
+          {{ t.add }}
+        </button>
+      }
+    </ah-empty-state>
+  } @else {
+    <ul class="tasks">
+      @for (v of list(); track v.task.id) {
+        <ng-container
+          *ngTemplateOutlet="card; context: { $implicit: v, showDay: false }"
+        />
+      }
+    </ul>
+  }
+</section>
+
+<ng-template #card let-v let-showDay="showDay">
+  @let task = v.task;
+  <li class="task" [attr.data-status]="v.status">
+    <div class="task-head">
+      <span class="when">
+        @if (showDay) {
+          {{ i18n.build.day(task.day) }} ·
+        }
+        {{ i18n.when(task, end(task)) }}
+      </span>
+      <ah-badge [variant]="toneOf(v.status)" size="sm">
+        {{ statusText(v.status) }}
+      </ah-badge>
+    </div>
+    <h3 dir="auto">{{ task.title }}</h3>
+    <ul class="facts">
+      @if (i18n.where(task); as where) {
+        <li>
+          <ga-icon name="plan" /> <span dir="auto">{{ where }}</span>
+        </li>
+      }
+      <li>
+        <ga-icon name="team" /> <span>{{ i18n.people(task) }}</span>
+      </li>
+      @if (i18n.guideTitle(task.guideId); as guide) {
+        <li>
+          <ga-icon name="guide" /> <span>{{ guide }}</span>
+        </li>
+      }
+    </ul>
+    @if (task.note) {
+      <p class="note" dir="auto">{{ task.note }}</p>
+    }
+    @if (v.waitingFor.length > 0) {
+      <p class="waits">{{ t.waitsFor(waiting(v)) }}</p>
+    }
+    @if (v.status === 'stuck' && v.last?.note) {
+      <p class="stuck" dir="auto">{{ t.stuckWhy(v.last.note) }}</p>
+    }
+    @if (v.last; as last) {
+      <p class="muted small">
+        {{ statusText(v.status) }}:
+        {{ t.lastStep(i18n.nameOf(last.by), i18n.time(last.at)) }}
+      </p>
+    }
+    <div class="actions">
+      @if (task.guideId && v.status !== 'done' && v.status !== 'waiting') {
+        <button ahButton type="button" (click)="follow(v)">
+          {{ t.follow }}
+        </button>
+      }
+      @for (s of steps(v); track s) {
+        <button
+          [ahButton]="s === 'done' && !task.guideId ? 'primary' : 'secondary'"
+          type="button"
+          (click)="take(v, s)"
+        >
+          {{ t.steps[s] }}
+        </button>
+      }
+      @if (task.guideId && (v.status === 'done' || v.status === 'waiting')) {
+        <a
+          ahButton="ghost"
+          [routerLink]="['/guides/do', task.guideId]"
+          [queryParams]="{ task: task.id }"
+        >
+          {{ t.openGuide }}
+        </a>
+      }
+      @if (store.canManage()) {
+        <button ahButton="ghost" type="button" (click)="editing.set(task)">
+          {{ t.edit }}
+        </button>
+      }
+    </div>
+  </li>
+</ng-template>
+
+@let editing_ = editing();
+<ah-modal
+  [open]="editing_ !== null"
+  [title]="editing_ === 'new' ? t.form.newTitle : t.form.editTitle"
+  [closeLabel]="t.form.cancel"
+  [closeOnBackdrop]="false"
+  (closed)="editing.set(null)"
+>
+  @if (editing_ !== null) {
+    <ga-task-form
+      [task]="editing_ === 'new' ? null : editing_"
+      [day]="day()"
+      (saved)="saved($event)"
+      (closed)="editing.set(null)"
+    />
+  }
+</ah-modal>
+
+@let stuck = stuckOn();
+<ah-modal
+  [open]="stuck !== null"
+  [title]="t.stuck.title"
+  [closeLabel]="t.form.cancel"
+  (closed)="stuckOn.set(null)"
+>
+  @if (stuck) {
+    <form class="sheet" (submit)="sendStuck($event)">
+      <p>{{ t.stuck.lead }}</p>
+      <div class="field">
+        <label for="stuck-note">{{ t.stuck.note }}</label>
+        <textarea
+          id="stuck-note"
+          rows="3"
+          dir="auto"
+          maxlength="400"
+          [value]="stuckNote()"
+          (input)="stuckNote.set(value($event))"
+        ></textarea>
+      </div>
+      <div class="actions">
+        <button ahButton type="submit">{{ t.stuck.save }}</button>
+        <button ahButton="ghost" type="button" (click)="stuckOn.set(null)">
+          {{ t.form.cancel }}
+        </button>
+      </div>
+    </form>
+  }
+</ah-modal>

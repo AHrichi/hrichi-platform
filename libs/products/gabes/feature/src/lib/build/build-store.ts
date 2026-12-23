@@ -42,6 +42,7 @@ import {
   parkDay,
   shoppingList,
   stockLevels,
+  taskViews,
   testsOf,
 } from '@ah/products/gabes/domain';
 import { ParkClient } from '../park/park-client';
@@ -126,6 +127,11 @@ export class BuildStore {
   readonly who = computed<string | null>(
     () => this.session.me()?.staffId ?? (this.demo ? 'demo' : null),
   );
+  /** Every task and where it stands today, in the park's time (ADR-0054). */
+  readonly taskViews = computed(() => {
+    const s = this.state();
+    return taskViews(s.tasks, s.taskProgress, parkDay(new Date()));
+  });
   /** Records two phones edited from the same version. */
   readonly conflicts = computed(() => conflicts(this.events()));
   private readonly latest = computed(() => latestSaves(this.events()));
