@@ -175,6 +175,35 @@ describe('a film’s own page', () => {
     expect(words(root.querySelector('.when'))).toContain('Coming up');
   });
 
+  it('keeps the bookings of a film that is over', async () => {
+    const root = await open(`/screenings/${NEXT}`);
+    const log = await park.screenings();
+    const over = new Date(Date.now() - 9 * 86_400_000).toISOString();
+    vi.spyOn(park, 'screenings').mockResolvedValue({
+      ...log,
+      screenings: log.screenings.map((s) => ({ ...s, startsAt: over })),
+    });
+    await harness.navigateByUrl(`/screenings/${TONIGHT}`);
+    await settle();
+    expect(words(root.querySelector('.when'))).toContain('Shown');
+    // The website has dropped it: what it shows there goes, not who came.
+    expect(part(root, 'site')).toBeUndefined();
+    expect(
+      root.querySelectorAll('ga-night-bookings li.card').length,
+    ).toBeGreaterThan(0);
+
+    // On Requests, under the films that are over, by its name.
+    await harness.navigateByUrl('/requests?view=bookings');
+    await settle();
+    const past = root.querySelector<HTMLDetailsElement>('details.past');
+    expect(past?.open).toBe(false);
+    expect(words(past)).toContain('Demo film: The Oasis');
+    // The search opens the fold on the very ticket.
+    await harness.navigateByUrl('/requests?view=bookings&find=DEMG7TQ2');
+    await settle();
+    expect(past?.isConnected && past.open).toBe(true);
+  });
+
   it('goes back to the calendar it was opened from', async () => {
     const day = addDays(parkDay(new Date()), 5);
     const root = await open(`/screenings/${NEXT}?edit=1&back=${day}`);

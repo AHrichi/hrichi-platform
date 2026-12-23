@@ -147,7 +147,7 @@
 
 <ul class="bookings">
   @for (b of rows(); track b.id) {
-    <li class="card" [attr.data-status]="b.status">
+    <li class="card" [gaRef]="b.ref" [attr.data-status]="b.status">
       <div class="head">
         <p class="who">
           {{ b.name }} <span class="ref" dir="ltr">{{ b.ref }}</span>

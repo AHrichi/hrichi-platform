@@ -10,6 +10,7 @@ export const FR: GabesCopy = {
       reload: 'Recharger',
       later: 'Plus tard',
     },
+    search: 'Rechercher',
     skip: 'Aller au contenu',
     nav: 'Menu principal',
     board: 'Tableau d’état',

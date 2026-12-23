@@ -95,53 +95,14 @@ import { TicketDesigner } from './ticket-designer';
 import { type EditLang, WebsiteI18n } from './website-i18n';
 import { fixItems, fixTarget, tabOf, ticketOf } from './website-fixes';
 import { WebsiteGuide } from './website-guide';
+import {
+  TAB_GROUPS as GROUPS,
+  type TabGroup as Group,
+  type WebsiteTab as Tab,
+  WEBSITE_TABS as TABS,
+} from './website-tabs';
 import { WizardService } from '../../wizard/wizard.service';
 import { PageLead } from '../help/page-lead';
-
-export type WebsiteTab =
-  | 'guide'
-  | 'theme'
-  | 'layout'
-  | 'texts'
-  | 'activities'
-  | 'offers'
-  | 'events'
-  | 'faq'
-  | 'contact'
-  | 'cinema'
-  | 'tickets';
-
-type Tab = WebsiteTab;
-
-const TABS: readonly Tab[] = [
-  'theme',
-  'layout',
-  'texts',
-  'activities',
-  'offers',
-  'events',
-  'faq',
-  'contact',
-  'cinema',
-  'tickets',
-  'guide',
-];
-
-type Group = 'look' | 'words' | 'cinema' | 'practical';
-
-/**
- * The page's parts, by what someone wants to change (ADR-0052): eleven tabs
- * in a row showed three on a phone.
- */
-const GROUPS: readonly {
-  readonly id: Group;
-  readonly tabs: readonly [Tab, ...Tab[]];
-}[] = [
-  { id: 'look', tabs: ['theme', 'layout'] },
-  { id: 'words', tabs: ['texts', 'activities', 'offers', 'events', 'faq'] },
-  { id: 'cinema', tabs: ['cinema', 'tickets'] },
-  { id: 'practical', tabs: ['contact', 'guide'] },
-];
 
 /** Plain JSON, deeply writable: what an edit may change in its copy. */
 type Draft<T> = T extends readonly (infer U)[]

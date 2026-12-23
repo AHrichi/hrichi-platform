@@ -462,6 +462,8 @@ export interface WebsiteCopy {
     readonly noPlan: string;
   };
   readonly requests: {
+    readonly unknownFilm: string;
+    readonly pastFilms: (count: string) => string;
     readonly title: string;
     readonly lead: string;
     readonly tabRequests: string;
@@ -1150,6 +1152,8 @@ export const WEBSITE_EN: WebsiteCopy = {
     priceNoteHint: 'per person, for 4, per group…',
   },
   requests: {
+    unknownFilm: 'A film that is no longer listed',
+    pastFilms: (count) => `Past films (${count})`,
     title: 'Requests and tickets',
     lead: 'What visitors asked for on the website, and the cinema seats they booked. Answer on WhatsApp, then mark it.',
     tabRequests: 'Requests',

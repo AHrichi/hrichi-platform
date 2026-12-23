@@ -7,8 +7,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { Lang } from '@ah/products/gabes/domain';
+import { NgTemplateOutlet } from '@angular/common';
+import type { Lang, Screening } from '@ah/products/gabes/domain';
 import {
   type OpenDay,
   type OpenDaySignup,
@@ -31,6 +33,7 @@ import {
   type AhTabItem,
   AhTabs,
 } from '@ah/ui';
+import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
 import { CAMP_REMOTE } from '../camps/camp-store';
 import { CAMPS_COPY } from '../camps/camps-i18n';
@@ -42,6 +45,7 @@ import { ChairTickets } from './chair-tickets';
 import { SITE_ADMIN } from './site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from './website-i18n';
 import { PageLead } from '../help/page-lead';
+import { RefCard } from '../search/ref-card';
 
 const VIEWS = ['requests', 'bookings', 'openday'] as const;
 type View = (typeof VIEWS)[number];
@@ -75,6 +79,8 @@ function dayIn(lang: Lang, day: string): string {
     AhHint,
     BuildIcon,
     NightBookings,
+    RefCard,
+    NgTemplateOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './requests-screen.html',
@@ -86,8 +92,12 @@ export class RequestsScreen {
   private readonly arrived = inject(TeamNotifications).arrived;
   private readonly camps = inject(CAMP_REMOTE);
   private readonly router = inject(Router);
+  private readonly park = inject(PARK_REMOTE);
+  private readonly session = inject(ParkSession);
   /** Making a group's camp also needs `camps.manage`. */
-  protected readonly mayCamp = inject(ParkSession).can('camps.manage');
+  protected readonly mayCamp = this.session.can('camps.manage');
+  /** A film has its own page for whoever plans the movie nights. */
+  protected readonly mayFilm = this.session.can('screenings.manage');
   protected readonly camping = computed(
     () => CAMPS_COPY[this.copy.lang()].request,
   );
@@ -97,12 +107,8 @@ export class RequestsScreen {
     'declined',
     'done',
   ];
-  /** `?view=`: the tab a notification opens. */
-  protected readonly view = signal<View>(
-    VIEWS.find(
-      (v) => v === inject(ActivatedRoute).snapshot.queryParamMap.get('view'),
-    ) ?? 'requests',
-  );
+  /** `?view=`: the tab a notification or the search opens. */
+  protected readonly view = signal<View>('requests');
   protected readonly filter = signal<Filter>('new');
   protected readonly requests = signal<readonly ReservationRequest[]>([]);
   protected readonly bookings = signal<readonly SiteBooking[]>([]);
@@ -151,27 +157,47 @@ export class RequestsScreen {
     return this.requests().filter((r) => f === 'all' || r.status === f);
   });
 
+  /** Every film's title and time, those the website has dropped too. */
+  private readonly films = signal<readonly Screening[]>([]);
+
   /**
-   * Tickets by night, the next night first. A coming night with no ticket
-   * yet is listed too, so its chair tickets can be printed.
+   * Tickets by film, the next one first. A coming one with no ticket yet is
+   * listed too, so its chair tickets can be printed.
    */
   protected readonly byNight = computed(() => {
-    const nights = new Map(this.nights().map((n) => [n.id, n]));
-    const groups = new Map<string, SiteBooking[]>();
     const soon = Date.now() - 3 * 3_600_000;
+    const nights = new Map(this.nights().map((n) => [n.id, n]));
+    const films = new Map(this.films().map((f) => [f.id, f]));
+    const lists = new Map<string, SiteBooking[]>();
     for (const n of this.nights()) {
-      if (!n.cancelled && Date.parse(n.startsAt) > soon) groups.set(n.id, []);
+      if (!n.cancelled && Date.parse(n.startsAt) > soon) lists.set(n.id, []);
     }
     for (const b of this.bookings()) {
-      const list = groups.get(b.screeningId) ?? [];
+      const list = lists.get(b.screeningId) ?? [];
       list.push(b);
-      groups.set(b.screeningId, list);
+      lists.set(b.screeningId, list);
     }
-    return [...groups.entries()]
-      .map(([id, list]) => ({ id, night: nights.get(id) ?? null, list }))
-      .sort((a, b) =>
-        (a.night?.startsAt ?? '').localeCompare(b.night?.startsAt ?? ''),
-      );
+    const r = this.copy.t().requests;
+    const all = [...lists.entries()].map(([id, list]) => {
+      const night = nights.get(id) ?? null;
+      const about = night ?? films.get(id);
+      return {
+        id,
+        list,
+        night,
+        startsAt: about?.startsAt ?? '',
+        title: about
+          ? `${about.title} · ${this.copy.when(about.startsAt)}`
+          : r.unknownFilm,
+      };
+    });
+    const by = (a: { startsAt: string }, b: { startsAt: string }) =>
+      a.startsAt.localeCompare(b.startsAt);
+    const over = (g: { startsAt: string }) => !(Date.parse(g.startsAt) > soon);
+    return {
+      coming: all.filter((g) => !over(g)).sort(by),
+      past: all.filter(over).sort((a, b) => by(b, a)),
+    };
   });
 
   protected readonly printingNight = computed(() => {
@@ -201,6 +227,14 @@ export class RequestsScreen {
   });
 
   constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((q) => {
+        const view = VIEWS.find((v) => v === q.get('view'));
+        if (view) this.view.set(view);
+        // The one looked for may be answered already.
+        if (q.get('find')) this.filter.set('all');
+      });
     void this.load();
     // A notification while the page is open: the new booking shows by itself,
     // and notes being typed stay.
@@ -313,10 +347,6 @@ export class RequestsScreen {
     return whatsAppLink(r.phone, text);
   }
 
-  protected nightTitle(n: SiteScreening | null, id: string): string {
-    return n ? `${n.title} · ${this.copy.when(n.startsAt)}` : id;
-  }
-
   protected async setStatus(
     r: ReservationRequest,
     status: RequestStatus,
@@ -359,17 +389,26 @@ export class RequestsScreen {
   }
 
   private async fetch(keepNotes = false): Promise<void> {
-    const [requests, bookings, nights, signups, edition] = await Promise.all([
-      this.remote.requests(),
-      this.remote.bookings(),
-      this.remote.screenings().catch(() => [] as readonly SiteScreening[]),
-      // Not migrated yet, or no right to it: the tab stays away.
-      this.remote.openDaySignups().catch(() => [] as readonly OpenDaySignup[]),
-      this.remote.edition().catch(() => null),
-    ]);
+    const [requests, bookings, nights, signups, edition, films] =
+      await Promise.all([
+        this.remote.requests(),
+        this.remote.bookings(),
+        this.remote.screenings().catch(() => [] as readonly SiteScreening[]),
+        // Not migrated yet, or no right to it: the tab stays away.
+        this.remote
+          .openDaySignups()
+          .catch(() => [] as readonly OpenDaySignup[]),
+        this.remote.edition().catch(() => null),
+        // Only for the names of the films that are over.
+        this.park
+          .screenings()
+          .then((log) => log.screenings)
+          .catch(() => [] as readonly Screening[]),
+      ]);
     this.requests.set(requests);
     this.bookings.set(bookings);
     this.nights.set(nights);
+    this.films.set(films);
     this.signups.set(signups);
     this.openDay.set(edition?.draft.openDay ?? null);
     if (!keepNotes) this.notes.set({});

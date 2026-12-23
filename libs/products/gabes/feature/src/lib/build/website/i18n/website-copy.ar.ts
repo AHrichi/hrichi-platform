@@ -586,6 +586,8 @@ export const WEBSITE_AR: WebsiteCopy = {
     priceNoteHint: 'للشخص، لأربعة، للمجموعة…',
   },
   requests: {
+    unknownFilm: 'فيلم لم يعد في القائمة',
+    pastFilms: (count) => `أفلام سابقة (${count})`,
     title: 'الطلبات والتذاكر',
     lead: 'ما طلبه الزوّار على الموقع، ومقاعد السينما التي حجزوها. أجب على واتساب ثم علّم الطلب.',
     tabRequests: 'الطلبات',

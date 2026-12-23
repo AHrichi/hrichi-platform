@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Lang } from '@ah/products/gabes/domain';
+import { foldForSearch, type Lang } from '@ah/products/gabes/domain';
 import {
   TUTORIAL_TOPICS,
   type TutorialTopic,
@@ -22,10 +22,6 @@ import { inParts, More } from '../shared/in-parts';
  * tools and staying safe at height, by topic, in the reader's language
  * first. They show the general way; the maker and a real course win.
  */
-/** Without case or accents: "cable" finds "Câble". */
-const plain = (s: string) =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-
 @Component({
   selector: 'ga-howto-screen',
   imports: [More, PageLead, RouterLink, VideoCard],
@@ -46,9 +42,9 @@ export class HowtoScreen {
 
   protected readonly videos = computed(() => {
     const all = tutorialsFor(this.topic(), this.i18n.lang(), this.only());
-    const word = plain(this.word());
+    const word = foldForSearch(this.word());
     return word
-      ? all.filter((v) => plain(JSON.stringify(v)).includes(word))
+      ? all.filter((v) => foldForSearch(JSON.stringify(v)).includes(word))
       : all;
   });
   /** Six at first: the page was thirty screens of videos on a phone. */

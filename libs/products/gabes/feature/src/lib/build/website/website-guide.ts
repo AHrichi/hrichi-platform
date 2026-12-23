@@ -11,7 +11,7 @@ import { GUIDE_AR } from './i18n/website-guide.ar';
 import { GUIDE_EN, type GuidePartId } from './i18n/website-guide.en';
 import { GUIDE_FR } from './i18n/website-guide.fr';
 import { WebsiteI18n } from './website-i18n';
-import type { WebsiteTab } from './website-screen';
+import type { WebsiteTab } from './website-tabs';
 
 const GUIDES = { en: GUIDE_EN, fr: GUIDE_FR, ar: GUIDE_AR } as const;
 

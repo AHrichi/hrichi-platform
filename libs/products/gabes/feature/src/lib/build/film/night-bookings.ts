@@ -20,6 +20,7 @@ import {
 import { AhButton } from '@ah/ui';
 import { SITE_ADMIN } from '../website/site-admin.token';
 import { WEBSITE_COPY, WebsiteI18n } from '../website/website-i18n';
+import { RefCard } from '../search/ref-card';
 
 /**
  * Who booked one movie night: their seats, whether they paid, and what the
@@ -27,7 +28,7 @@ import { WEBSITE_COPY, WebsiteI18n } from '../website/website-i18n';
  */
 @Component({
   selector: 'ga-night-bookings',
-  imports: [AhButton],
+  imports: [AhButton, RefCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './night-bookings.html',
   styleUrls: ['../build.scss', '../website/requests-screen.scss'],

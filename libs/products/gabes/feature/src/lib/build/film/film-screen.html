@@ -97,51 +97,59 @@
           </ah-fold-section>
         </section>
       }
-      @if (session.can('bookings.manage')) {
-        <section class="panel">
-          <ah-fold-section
-            [heading]="c.bookings"
-            [summary]="bookedSummary()"
-            [open]="bookings().length > 0"
-            headingId="film-bookings"
-          >
-            @if (bookings().length) {
-              <p class="muted">{{ bookedSummary() }}</p>
-              <ga-night-bookings
-                [night]="onSite"
-                [bookings]="bookings()"
-                (changed)="onBooking($event)"
-              />
-            } @else {
-              <p class="muted">{{ c.noBookings }}</p>
-            }
-          </ah-fold-section>
-        </section>
-        @if (state() !== 'past' && state() !== 'cancelled') {
-          <section class="panel" aria-labelledby="film-tickets">
-            <div class="with-hint">
-              <h2 id="film-tickets">{{ c.tickets }}</h2>
-              <ah-hint [label]="c.tickets" [text]="c.ticketsHint" />
-            </div>
-            <div class="actions">
-              <button
+    }
+
+    @if (session.can('bookings.manage')) {
+      <section class="panel">
+        <ah-fold-section
+          [heading]="c.bookings"
+          [summary]="bookedSummary()"
+          [open]="bookings().length > 0"
+          headingId="film-bookings"
+        >
+          @if (bookings().length) {
+            <p class="muted">{{ bookedSummary() }}</p>
+            <ga-night-bookings
+              [night]="night()"
+              [bookings]="bookings()"
+              (changed)="onBooking($event)"
+            />
+          } @else {
+            <p class="muted">{{ c.noBookings }}</p>
+          }
+        </ah-fold-section>
+      </section>
+    }
+
+    @if (night()) {
+      @if (
+        session.can('bookings.manage') &&
+        state() !== 'past' &&
+        state() !== 'cancelled'
+      ) {
+        <section class="panel" aria-labelledby="film-tickets">
+          <div class="with-hint">
+            <h2 id="film-tickets">{{ c.tickets }}</h2>
+            <ah-hint [label]="c.tickets" [text]="c.ticketsHint" />
+          </div>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              type="button"
+              (click)="printing.set(true)"
+            >
+              {{ copy.t().chairs.open }}
+            </button>
+            @if (session.can('site.manage')) {
+              <a
                 ahButton="secondary"
-                type="button"
-                (click)="printing.set(true)"
+                routerLink="/website"
+                [queryParams]="{ tab: 'tickets', film: f.title }"
+                >{{ copy.t().nights.designTicket }}</a
               >
-                {{ copy.t().chairs.open }}
-              </button>
-              @if (session.can('site.manage')) {
-                <a
-                  ahButton="secondary"
-                  routerLink="/website"
-                  [queryParams]="{ tab: 'tickets', film: f.title }"
-                  >{{ copy.t().nights.designTicket }}</a
-                >
-              }
-            </div>
-          </section>
-        }
+            }
+          </div>
+        </section>
       }
     }
 

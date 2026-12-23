@@ -153,6 +153,52 @@
   }
 }
 
+// The search: a box to type in, as it looks on a wide screen; on a phone,
+// its icon.
+.find {
+  font-weight: var(--font-weight-regular);
+
+  kbd {
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--font-size-100);
+  }
+}
+
+@media (min-width: 64rem) {
+  .find {
+    min-inline-size: 15rem;
+    justify-content: start;
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+
+    kbd {
+      margin-inline-start: auto;
+    }
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .find kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .find .word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 // On a phone the language and the look are in the Menu, once signed in:
 // the header keeps what every page needs.
 @media (max-width: 47.99rem) {

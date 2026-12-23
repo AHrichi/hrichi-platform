@@ -6,7 +6,7 @@
 <ul class="list">
   @for (b of bookings(); track b.id) {
     @let st = statusOf(b);
-    <li class="card ticket" [attr.data-status]="st">
+    <li class="card ticket" [gaRef]="b.code" [attr.data-status]="st">
       <div class="top">
         <div>
           <p class="who">

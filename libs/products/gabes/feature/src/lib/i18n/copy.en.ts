@@ -15,6 +15,7 @@ export const EN = {
       reload: 'Reload',
       later: 'Later',
     },
+    search: 'Search',
     skip: 'Skip to content',
     nav: 'Main',
     board: 'Status board',

@@ -80,7 +80,7 @@
     />
     <ul class="list">
       @for (q of shown(); track q.id) {
-        <li class="card" [attr.data-status]="q.status">
+        <li class="card" [gaRef]="q.ref" [attr.data-status]="q.status">
           <div class="top">
             <div>
               <p class="who">
@@ -226,28 +226,19 @@
       (changed)="reload()"
     />
   } @else if (view() === 'bookings') {
-    @for (g of byNight(); track g.id) {
-      <section class="night" [attr.aria-label]="nightTitle(g.night, g.id)">
-        <div class="night-head">
-          <h2>{{ nightTitle(g.night, g.id) }}</h2>
-          @if (printable(g.night)) {
-            <button
-              ahButton="secondary"
-              type="button"
-              (click)="printing.set(g.id)"
-            >
-              {{ t.chairs.open }}
-            </button>
-          }
-        </div>
-        <ga-night-bookings
-          [night]="g.night"
-          [bookings]="g.list"
-          (changed)="bookingChanged($event)"
-        />
-      </section>
+    @let films = byNight();
+    @for (g of films.coming; track g.id) {
+      <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
     } @empty {
       <p class="muted">{{ r.none }}</p>
+    }
+    @if (films.past.length) {
+      <details class="more past">
+        <summary>{{ r.pastFilms(films.past.length + '') }}</summary>
+        @for (g of films.past; track g.id) {
+          <ng-container *ngTemplateOutlet="film; context: { $implicit: g }" />
+        }
+      </details>
     }
   } @else {
     <!-- The open day's sign-ups (ADR-0043). -->
@@ -266,7 +257,11 @@
         </div>
         <ul class="list">
           @for (s of g.list; track s.id) {
-            <li class="card ticket" [attr.data-status]="cardStatus(s)">
+            <li
+              class="card ticket"
+              [gaRef]="s.ref"
+              [attr.data-status]="cardStatus(s)"
+            >
               <div class="top">
                 <div>
                   <p class="who">
@@ -332,3 +327,27 @@
     }
   }
 </div>
+
+<ng-template #film let-g>
+  <section class="night" [attr.aria-label]="g.title">
+    <div class="night-head">
+      <h2>
+        @if (mayFilm && g.startsAt) {
+          <a [routerLink]="['/screenings', g.id]">{{ g.title }}</a>
+        } @else {
+          {{ g.title }}
+        }
+      </h2>
+      @if (printable(g.night)) {
+        <button ahButton="secondary" type="button" (click)="printing.set(g.id)">
+          {{ t.chairs.open }}
+        </button>
+      }
+    </div>
+    <ga-night-bookings
+      [night]="g.night"
+      [bookings]="g.list"
+      (changed)="bookingChanged($event)"
+    />
+  </section>
+</ng-template>

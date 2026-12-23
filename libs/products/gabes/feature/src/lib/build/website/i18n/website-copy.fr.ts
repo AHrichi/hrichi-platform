@@ -611,6 +611,8 @@ export const WEBSITE_FR: WebsiteCopy = {
     priceNoteHint: 'par personne, pour 4, par groupe…',
   },
   requests: {
+    unknownFilm: 'Un film qui n’est plus dans la liste',
+    pastFilms: (count) => `Films passés (${count})`,
     title: 'Demandes et billets',
     lead: 'Ce que les visiteurs ont demandé sur le site, et les places de cinéma réservées. Répondez sur WhatsApp, puis marquez-le.',
     tabRequests: 'Demandes',

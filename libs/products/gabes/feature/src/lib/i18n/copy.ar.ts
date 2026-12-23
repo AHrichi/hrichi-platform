@@ -11,6 +11,7 @@ export const AR: GabesCopy = {
       reload: 'أعد التحميل',
       later: 'لاحقًا',
     },
+    search: 'بحث',
     skip: 'انتقل إلى المحتوى',
     nav: 'القائمة الرئيسية',
     board: 'لوحة الحالة',

@@ -15,6 +15,18 @@
     @if (session.ready()) {
       <button
         type="button"
+        class="ask find"
+        data-tour="shell-search"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K"
+        (click)="searching.set(true)"
+      >
+        <ga-icon name="search" />
+        <span class="word">{{ t.app.search }}</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button
+        type="button"
         class="ask"
         data-tour="shell-help"
         aria-haspopup="dialog"
@@ -310,6 +322,9 @@
 
 <!-- The "?" of the page on screen: its words load the first time. -->
 @if (focused()) {
+  @defer (when searching()) {
+    <ga-search [(open)]="searching" />
+  }
   @defer (when helping()) {
     <ga-page-help [(open)]="helping" (tour)="help(top)" />
   }

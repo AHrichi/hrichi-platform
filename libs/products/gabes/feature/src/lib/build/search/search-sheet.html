@@ -1,0 +1,87 @@
+@let t = search.t();
+<ah-modal [(open)]="open" size="md" [title]="t.title" [closeLabel]="t.close">
+  <div
+    class="search"
+    (keydown.arrowdown)="move($event, 1)"
+    (keydown.arrowup)="move($event, -1)"
+  >
+    <form role="search" (submit)="first($event)">
+      <label for="quick-search">{{ t.label }}</label>
+      <div class="box">
+        <ga-icon name="search" />
+        <input
+          id="quick-search"
+          type="search"
+          data-autofocus
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          aria-describedby="quick-search-hint"
+          [value]="search.query()"
+          (input)="type($event)"
+        />
+      </div>
+      <p id="quick-search-hint" class="muted">{{ t.hint }}</p>
+    </form>
+    <p class="ah-visually-hidden" role="status">{{ said() }}</p>
+    @if (search.missing(); as why) {
+      <p class="missing">{{ why === 'offline' ? t.offline : t.failed }}</p>
+    }
+
+    @if (!typed()) {
+      <section aria-labelledby="found-start">
+        <h3 id="found-start">{{ t.start }}</h3>
+        <ul>
+          @for (x of search.start(); track x.key) {
+            <li>
+              <a class="hit" [routerLink]="x.link" (click)="open.set(false)">
+                <ga-icon [name]="x.icon" />
+                <strong>{{ x.title }}</strong>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @for (p of parts(); track p.group) {
+      <section [attr.aria-labelledby]="'found-' + p.group">
+        <h3 [id]="'found-' + p.group">{{ t.groups[p.group] }}</h3>
+        <ul>
+          @for (x of p.list; track x.key) {
+            <li>
+              <a
+                class="hit"
+                [routerLink]="x.link"
+                [queryParams]="x.params"
+                (click)="open.set(false)"
+              >
+                <ga-icon [name]="x.icon" />
+                <span>
+                  <strong
+                    ><bdi>{{ x.title }}</bdi></strong
+                  >
+                  <span class="detail">{{ x.detail }}</span>
+                </span>
+                @if (x.code) {
+                  <span class="code" dir="ltr">{{ x.code }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+        <ga-more [rest]="p.rest" (more)="showAll(p.group)" />
+      </section>
+    }
+    @if (typed() && !parts().length) {
+      @if (search.reading()) {
+        <p class="muted" aria-busy="true">{{ t.reading }}</p>
+      } @else {
+        <p class="none">
+          <strong>{{ t.none(typed()) }}</strong>
+          <span class="muted">{{ t.noneHint }}</span>
+        </p>
+      }
+    }
+  </div>
+</ah-modal>

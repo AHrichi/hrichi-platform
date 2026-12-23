@@ -1,7 +1,6 @@
 import { GUIDES } from './guides';
 import { KNOTS } from './knots';
 import {
-  foldForSearch,
   nextStage,
   previousStage,
   type Procedure,
@@ -12,6 +11,7 @@ import {
   runProgress,
   searchProcedures,
 } from './procedures';
+import { foldForSearch } from '../search';
 
 describe('procedures (ADR-0040)', () => {
   it('holds every safety guide and every knot or gear card with steps, once', () => {

@@ -2,11 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  holdsSeats,
   remoteErrorKind,
   type SiteBooking,
   type SiteScreening,
@@ -21,6 +25,7 @@ import {
   screeningDay,
 } from '@ah/products/gabes/domain';
 import { AhBadge, AhButton, AhFoldSection, AhHint } from '@ah/ui';
+import { map } from 'rxjs';
 import { GabesI18n } from '../../i18n/gabes-i18n';
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
@@ -81,7 +86,11 @@ export class FilmScreen {
   private readonly route = inject(ActivatedRoute);
   private readonly toCalendar = inject(CalendarReturn);
 
-  private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
+  /** The page stays while its address goes to another film (the search). */
+  private readonly id = toSignal(
+    this.route.paramMap.pipe(map((p) => p.get('id') ?? '')),
+    { initialValue: '' },
+  );
   protected readonly t = computed(() => FILM_COPY[this.i18n.lang()]);
   protected readonly n = computed(() => this.i18n.t().screenings);
 
@@ -93,9 +102,7 @@ export class FilmScreen {
   protected readonly message = signal('');
   protected readonly busy = signal(false);
   /** The film's own facts are being changed. */
-  protected readonly editing = signal(
-    this.route.snapshot.queryParamMap.has('edit'),
-  );
+  protected readonly editing = signal(false);
   protected readonly cancelling = signal(false);
   protected readonly printing = signal(false);
   private readonly today = parkDay(new Date());
@@ -150,17 +157,31 @@ export class FilmScreen {
       : t.complete;
   });
   protected readonly bookedSummary = computed(() => {
-    const night = this.night();
-    return night
-      ? this.t().booked(
-          this.i18n.num(night.booked),
-          this.i18n.num(night.capacity),
-        )
-      : '';
+    const taken = this.bookings().reduce(
+      (sum, b) => (holdsSeats(b) ? sum + b.people : sum),
+      0,
+    );
+    return this.t().booked(
+      this.i18n.num(taken),
+      this.i18n.num(this.film()?.capacity ?? 0),
+    );
   });
 
   constructor() {
-    void this.load();
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.film.set(null);
+        this.night.set(null);
+        this.bookings.set([]);
+        this.loaded.set(false);
+        this.message.set('');
+        this.cancelling.set(false);
+        this.printing.set(false);
+        this.editing.set(this.route.snapshot.queryParamMap.has('edit'));
+        void this.load();
+      });
+    });
   }
 
   /** Opens the part where a step is done, and goes to it. */
@@ -201,7 +222,7 @@ export class FilmScreen {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      await this.remote.setScreeningCancelled(this.id, cancelled);
+      await this.remote.setScreeningCancelled(this.id(), cancelled);
       this.cancelling.set(false);
       const n = this.n();
       this.message.set(cancelled ? n.cancelledDone : n.restoredDone);
@@ -214,10 +235,14 @@ export class FilmScreen {
   }
 
   protected async load(): Promise<void> {
+    const id = this.id();
+    // Another film was opened meanwhile: this answer is not for the page.
+    const late = () => this.id() !== id;
     this.problem.set('');
     try {
       const log = await this.remote.screenings();
-      this.film.set(log.screenings.find((s) => s.id === this.id) ?? null);
+      if (late()) return;
+      this.film.set(log.screenings.find((s) => s.id === id) ?? null);
       // Each may not be theirs, or not be read: the rest still shows.
       const [nights, bookings] = await Promise.all([
         this.site.screenings().catch(() => []),
@@ -225,12 +250,13 @@ export class FilmScreen {
           ? this.site.bookings().catch(() => [])
           : [],
       ]);
-      this.night.set(nights.find((n) => n.id === this.id) ?? null);
-      this.bookings.set(bookings.filter((b) => b.screeningId === this.id));
+      if (late()) return;
+      this.night.set(nights.find((n) => n.id === id) ?? null);
+      this.bookings.set(bookings.filter((b) => b.screeningId === id));
     } catch (error) {
-      this.problem.set(this.said(error));
+      if (!late()) this.problem.set(this.said(error));
     } finally {
-      this.loaded.set(true);
+      if (!late()) this.loaded.set(true);
     }
   }
 
