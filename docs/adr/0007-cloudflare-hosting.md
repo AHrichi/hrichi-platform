@@ -26,6 +26,7 @@ The site must cost nothing to host, have no cold starts, and let each micro-fron
   - `nx deploy <app>`: build → prepare → `wrangler deploy`.
   - `nx serve-cloudflare <app>`: the same output on the local Cloudflare runtime (`wrangler dev`).
 - **CI** (`.github/workflows/ci.yml`): after the lint/test/build/e2e job passes on `main`, `nx affected -t deploy` redeploys only the apps that changed. It uses the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` repository variable.
+  - **A run on `main` is never cancelled** (2026-12-23). Before, each merge cancelled the run in progress: three deploys in a row were lost in one afternoon, one while it was publishing. Now the next merge waits; of those waiting, only the newest runs, and it deploys everything since the last green run. The cost: a change merged during a run is live after that run and its own. On a pull request, a new push still cancels the run it replaces.
 
 ## What M0 found
 
