@@ -24,7 +24,7 @@ function show(runs: readonly RichInline[]): string {
 
 const one = (text: string) => {
   const [block] = parseRichText(text);
-  return block.kind === 'list' ? '' : show(block.inlines);
+  return 'inlines' in block ? show(block.inlines) : '';
 };
 
 describe('parseRichText', () => {
@@ -101,6 +101,32 @@ describe('parseRichText', () => {
   });
 });
 
+describe('blocks of code', () => {
+  it('keeps the lines, the spaces and the marks between fences', () => {
+    expect(
+      parseRichText(
+        'So:\n```python\ndef f(*args):\n\n    # **no**\n```\nDone.',
+      ),
+    ).toEqual([
+      { kind: 'paragraph', inlines: [{ kind: 'text', text: 'So:' }] },
+      { kind: 'pre', text: 'def f(*args):\n\n    # **no**' },
+      { kind: 'paragraph', inlines: [{ kind: 'text', text: 'Done.' }] },
+    ]);
+  });
+
+  it('takes a list’s own indent off, and only that', () => {
+    const blocks = parseRichText('1. Try\n   ```\n   a:\n     b\n   ```');
+    expect(blocks[1]).toEqual({ kind: 'pre', text: 'a:\n  b' });
+  });
+
+  it('shows code still being written', () => {
+    expect(parseRichText('```py\nx = 1')).toEqual([
+      { kind: 'pre', text: 'x = 1' },
+    ]);
+    expect(parseRichText('```py')).toEqual([]);
+  });
+});
+
 describe('RichText', () => {
   async function render(text: string) {
     TestBed.configureTestingModule({
@@ -122,6 +148,14 @@ describe('RichText', () => {
     expect(host.querySelector('em')?.textContent).toBe('Cooling');
     expect(host.querySelector('code')?.textContent).toBe('fog');
     expect(host.textContent).not.toContain('**');
+  });
+
+  it('draws a block of code as written, and scrollable by keyboard', async () => {
+    const host = await render('```\nif a < b:\n    pass\n```');
+    const pre = host.querySelector('pre');
+    expect(pre?.textContent).toBe('if a < b:\n    pass');
+    expect(pre?.tabIndex).toBe(0);
+    expect(pre?.dir).toBe('ltr');
   });
 
   it('shows markup in the text as text, never as elements', async () => {

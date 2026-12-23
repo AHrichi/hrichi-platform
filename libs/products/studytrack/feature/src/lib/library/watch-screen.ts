@@ -29,6 +29,7 @@ import { StatusSelect } from '../ui/status-select';
 import { StudyLmLinks } from './study-lm';
 import { SkillLog, StudyPanel } from './study-panel';
 import { clock, StudySession } from './study-session';
+import { TutorFold } from './tutor-fold';
 
 const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
 /** While playing, the spot is saved this often. */
@@ -47,7 +48,14 @@ const ENDED = 0;
  */
 @Component({
   selector: 'st-watch',
-  imports: [AhButton, RouterLink, SkillLog, StatusSelect, StudyPanel],
+  imports: [
+    AhButton,
+    RouterLink,
+    SkillLog,
+    StatusSelect,
+    StudyPanel,
+    TutorFold,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:message)': 'heard($event)' },
   template: `
@@ -127,6 +135,7 @@ const ENDED = 0;
             This link isn't a YouTube video Study Track can play.
           </p>
         }
+        <st-tutor-fold [material]="m" />
         <div class="st-card log">
           <st-skill-log [skill]="skill()" />
         </div>
