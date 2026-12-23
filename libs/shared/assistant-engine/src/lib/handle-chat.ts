@@ -18,6 +18,8 @@ export interface ChatDeps {
   readonly ladder: ChatLadder;
   /** Metadata only: never what was said. */
   readonly log?: (entry: ChatLog) => void;
+  /** Gives up on the answer: the reader pressed Stop. */
+  readonly signal?: AbortSignal;
 }
 
 export interface ChatLog {
@@ -103,7 +105,9 @@ export async function handleChat(
     return fail(400, 'BAD_REQUEST', `Unknown app "${request.app}"`);
   const { profile } = compiled;
 
-  if (jsonBytes(request.context) > ASSISTANT_LIMITS.contextBytes) {
+  const contextBytes =
+    profile.limits?.contextBytes ?? ASSISTANT_LIMITS.contextBytes;
+  if (jsonBytes(request.context) > contextBytes) {
     return fail(413, 'TOO_LARGE', 'The app state is too large', request.app);
   }
   const context = v.safeParse(profile.context, request.context);
@@ -130,6 +134,8 @@ export async function handleChat(
       messages: request.messages,
       specs,
       tools,
+      maxTokens: profile.limits?.maxOutputTokens,
+      signal: deps.signal,
     });
     deps.log?.({
       app: request.app,

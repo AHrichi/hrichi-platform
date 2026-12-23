@@ -103,6 +103,18 @@ The server side is `apps/assistant-edge` (a Cloudflare Worker) over `@ah/shared/
 
 SerraCalc is the full example: `libs/products/serracalc/domain/src/lib/assistant/` and `libs/products/serracalc/feature/src/lib/assistant/`.
 
+## An app that only explains, on the reader's own AI
+
+Study Track's Explain (ADR-0053) has no tools and no floating panel. It shows how to use the rest of this library on its own (`libs/products/studytrack/feature/src/lib/library/tutor.ts`):
+
+- **`LocalAi`** finds Ollama on this device (`check()`, `status()`, `models()`), loads the model ahead of the first question (`warmUp()`), and answers with the app's own profile through `transport(profile)`. It runs `handleChat` in the page, so nothing is sent anywhere. It takes profiles without tools only.
+- **`workerTransport()`** is the Worker, for an app that lets the reader choose between the two. Provide the choice as `ASSISTANT_TRANSPORT` next to `provideAssistant`. Never switch from local to online without asking.
+- **`draft()`** on `AssistantService` is the answer so far, from a transport that streams. Stop keeps what was written.
+- **`worksOffline`** and **`noAnswerText`** in the setup: a local AI needs no connection, and has its own reason not to answer.
+- **`limits`** on the profile: more state or longer answers than the defaults, within the same 48 KB request.
+
+A deployed site can reach Ollama only if its address is in the computer's `OLLAMA_ORIGINS`. `status()` is `blocked` when it isn't.
+
 ## Run it locally
 
 1. `ollama pull qwen2.5:7b` (or any model with tool calling).

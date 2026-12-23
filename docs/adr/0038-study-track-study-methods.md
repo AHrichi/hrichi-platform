@@ -64,6 +64,7 @@ A block ends at its length even when a background tab ticks late, and a break is
   - keep the timer stopped.
 - A session can **keep timing when the learner leaves the app**, for a paper book or another tab. It is on by default for a link studied in another tab (the Study view) and off for a book or a video in the app. The dialog can also turn it on.
 - The same holds across a reload or a closed tab: the time left is kept, and the question waits.
+- A focus block doesn't end while the learner is away, so its end can't log that time unasked. Time they then count is kept whole: if it passes the block's length, that block is done and a new one starts.
 
 **Focus lock.** A session can be locked from its study panel:
 

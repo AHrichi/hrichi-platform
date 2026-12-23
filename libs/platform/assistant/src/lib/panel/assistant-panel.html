@@ -48,7 +48,7 @@
               type="button"
               class="chip"
               dir="auto"
-              [disabled]="assistant.busy() || !assistant.online()"
+              [disabled]="assistant.busy() || !assistant.usable()"
               (click)="ask(suggestion)"
             >
               {{ suggestion }}
@@ -97,7 +97,15 @@
         }
       }
     }
-    @if (assistant.busy() && !waiting()) {
+    @if (assistant.draft()) {
+      <!-- Not read out as it grows: the finished answer is. -->
+      <ah-chat-message
+        from="assistant"
+        format="rich"
+        aria-live="off"
+        [text]="assistant.draft()"
+      />
+    } @else if (assistant.busy() && !waiting()) {
       <ah-chat-message [typing]="true" [typingLabel]="copy().typing" />
     }
   </div>
@@ -106,9 +114,9 @@
     class="composer"
     [label]="copy().message"
     [placeholder]="placeholder()"
-    [hint]="assistant.online() ? privacy() : copy().offline"
+    [hint]="assistant.usable() ? privacy() : copy().offline"
     [busy]="assistant.busy()"
-    [disabled]="!assistant.online()"
+    [disabled]="!assistant.usable()"
     [sendLabel]="copy().send"
     [stopLabel]="copy().stop"
     (send)="ask($event)"

@@ -376,6 +376,75 @@ describe('the study session', () => {
     expect(session.away()).toBeNull();
   });
 
+  it.each([
+    ['pomodoro', 25],
+    ['deep', 50],
+  ] as const)(
+    'asks about time away when a %s block of %i minutes would have ended meanwhile',
+    (mode, length) => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+      vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+      const min = 60_000;
+      const session = TestBed.inject(StudySession);
+      session.setMode(mode);
+      session.start(material('ddia'), 'read');
+      vi.advanceTimersByTime(2 * min);
+      session.left();
+      // The background tab keeps ticking, past the end of the block.
+      vi.advanceTimersByTime(58 * min);
+      expect(session.onBreak()).toBe(false);
+      session.back();
+      expect(session.running()).toBe(false);
+      expect(session.elapsed()).toBe(2 * min);
+      expect(session.away()?.ms).toBe(58 * min);
+
+      // Left out: the block goes on from its two minutes, to its length.
+      session.answerAway('drop');
+      vi.advanceTimersByTime(min);
+      expect(session.elapsed()).toBe(3 * min);
+      expect(session.onBreak()).toBe(false);
+      vi.advanceTimersByTime((length - 3) * min);
+      expect(session.onBreak()).toBe(true);
+      expect(session.elapsed()).toBe(length * min);
+    },
+  );
+
+  it('counts all the time away when told to, past the end of the block', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const min = 60_000;
+    const session = TestBed.inject(StudySession);
+    session.setMode('pomodoro');
+    session.start(material('ddia'), 'read');
+    vi.advanceTimersByTime(2 * min);
+    session.left();
+    vi.advanceTimersByTime(58 * min);
+    session.back();
+    session.answerAway('count');
+    vi.advanceTimersByTime(min);
+    // The hour stays, and a new block is a minute in.
+    expect(session.elapsed()).toBe(61 * min);
+    expect(session.running()).toBe(true);
+    expect(session.inBlock()).toBe(min);
+    expect(session.current()?.blocks).toBe(1);
+  });
+
+  it('ends a block on return from a glance away, at its length', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    session.setMode('pomodoro');
+    session.start(material('ddia'), 'read');
+    vi.advanceTimersByTime(25 * 60_000 - 10_000);
+    session.left();
+    vi.advanceTimersByTime(30_000);
+    session.back();
+    vi.advanceTimersByTime(1000);
+    expect(session.away()).toBeNull();
+    expect(session.onBreak()).toBe(true);
+    expect(session.elapsed()).toBe(25 * 60_000);
+  });
+
   it('times a link in another tab on, and asks after a reload when left', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     const now = Date.parse('2027-01-10T12:00:00');

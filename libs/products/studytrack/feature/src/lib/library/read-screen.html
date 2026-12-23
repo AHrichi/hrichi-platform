@@ -52,6 +52,17 @@
         <button
           class="icon-btn"
           type="button"
+          aria-label="Explain"
+          title="Explain a passage (E)"
+          aria-controls="read-side"
+          [attr.aria-expanded]="panel() === 'explain'"
+          (click)="toggle('explain')"
+        >
+          <st-reader-icon name="explain" />
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
           aria-label="Search"
           title="Search the book (Ctrl+F)"
           aria-controls="read-side"
@@ -530,6 +541,21 @@
               </p>
             }
           }
+          @case ('explain') {
+            @defer (on immediate) {
+              <st-tutor
+                [sources]="sources()"
+                (pick)="explainSource($event)"
+                (save)="keepAnswer($event)"
+              />
+            } @placeholder {
+              <p class="st-small st-muted">Opening…</p>
+            } @error {
+              <p class="st-small" role="alert">
+                Couldn't load this. Check your connection, then open it again.
+              </p>
+            }
+          }
           @case ('view') {
             <ah-segmented-control
               label="Layout"
@@ -801,6 +827,9 @@
       <button class="tool" type="button" (click)="highlight('yellow', true)">
         Note
       </button>
+      <button class="tool" type="button" (click)="explainSelection()">
+        Explain
+      </button>
       <button class="tool" type="button" (click)="copySelection()">Copy</button>
     </div>
   }
@@ -827,10 +856,12 @@
       <dd>Bookmark the page</dd>
       <dt><kbd>N</kbd> <kbd>T</kbd></dt>
       <dd>Notes, and the page thumbnails</dd>
+      <dt><kbd>E</kbd></dt>
+      <dd>Explain the page, the section or the selected text</dd>
       <dt><kbd>R</kbd></dt>
       <dd>Turn the pages</dd>
       <dt>Select text</dt>
-      <dd>Highlight it, add a note, or copy it</dd>
+      <dd>Highlight it, add a note, have it explained, or copy it</dd>
     </dl>
   </ah-modal>
 </section>

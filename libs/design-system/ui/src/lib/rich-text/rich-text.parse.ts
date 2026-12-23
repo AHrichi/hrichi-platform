@@ -4,7 +4,9 @@
  * writes is shown, never run.
  *
  * - Blocks: paragraphs (blank lines between), bulleted (`-`, `*`, `•`) and
- *   numbered (`1.`, `1)`) lists, and headings (`#`…) shown as a bold line.
+ *   numbered (`1.`, `1)`) lists, headings (`#`…) shown as a bold line, and
+ *   code between fences (three backticks), kept exactly as written. A fence
+ *   not closed yet, as while an answer streams in, runs to the end.
  * - Inline: `**bold**` or `__bold__`, `*italic*` or `_italic_`, `` `code` ``,
  *   and `\*` for a literal mark.
  * - A mark that isn't closed, or reads as arithmetic (`2 * 3`), stays as
@@ -19,6 +21,7 @@ export type RichInline =
 export type RichBlock =
   | { readonly kind: 'paragraph'; readonly inlines: readonly RichInline[] }
   | { readonly kind: 'heading'; readonly inlines: readonly RichInline[] }
+  | { readonly kind: 'pre'; readonly text: string }
   | {
       readonly kind: 'list';
       readonly ordered: boolean;
@@ -33,6 +36,7 @@ const MAX_DEPTH = 3;
 const BULLET = /^\s*[-*•+]\s+(.*)$/;
 const NUMBERED = /^\s*(\d{1,4})[.)]\s+(.*)$/;
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
+const FENCE = /^(\s*)```[\w+#.-]*\s*$/;
 
 /** Text as blocks; `transform` is applied to every run of plain text. */
 export function parseRichText(
@@ -42,6 +46,7 @@ export function parseRichText(
   const blocks: RichBlock[] = [];
   let paragraph: string[] = [];
   let list: { ordered: boolean; start: number; items: string[] } | null = null;
+  let code: { indent: number; lines: string[] } | null = null;
 
   const inline = (text: string) => parseInline(text, transform, 0);
   const endParagraph = () => {
@@ -62,7 +67,31 @@ export function parseRichText(
     }
   };
 
+  const endCode = () => {
+    if (code?.lines.length) {
+      blocks.push({ kind: 'pre', text: code.lines.join('\n') });
+    }
+    code = null;
+  };
+
   for (const line of source.replace(/\r\n?/g, '\n').split('\n')) {
+    const fence = FENCE.exec(line);
+    if (code) {
+      if (fence) {
+        endCode();
+      } else {
+        // A fence inside a list is indented, and so is its code.
+        const indent = /^\s*/.exec(line)?.[0].length ?? 0;
+        code.lines.push(line.slice(Math.min(indent, code.indent)));
+      }
+      continue;
+    }
+    if (fence) {
+      endParagraph();
+      endList();
+      code = { indent: fence[1].length, lines: [] };
+      continue;
+    }
     if (!line.trim()) {
       endParagraph();
       endList();
@@ -95,6 +124,7 @@ export function parseRichText(
   }
   endParagraph();
   endList();
+  endCode();
   return blocks;
 }
 

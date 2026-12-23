@@ -20,6 +20,7 @@ export type ReaderIconName =
   | 'bookmarked'
   | 'pages'
   | 'notes'
+  | 'explain'
   | 'prev'
   | 'next'
   | 'jump-back'
@@ -89,6 +90,12 @@ export type ReaderIconName =
         @case ('notes') {
           <path d="M4 20h4L19 9l-4-4L4 16v4z" />
           <path d="M13.5 6.5l4 4" />
+        }
+        @case ('explain') {
+          <path d="M9 18h6M10 21h4" />
+          <path
+            d="M12 3a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.2 1 2.4h6c0-1.2.3-1.8 1-2.4A6.5 6.5 0 0 0 12 3z"
+          />
         }
         @case ('prev') {
           <path d="M15 5l-7 7 7 7" />

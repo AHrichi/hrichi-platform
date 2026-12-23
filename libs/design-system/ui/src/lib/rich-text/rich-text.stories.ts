@@ -7,7 +7,7 @@ import { RichText } from './rich-text';
 
 /**
  * Light formatting for text from a model (or anyone): paragraphs, lists,
- * bold, italic and code, drawn from a parsed tree, never as HTML.
+ * bold, italic, code and blocks of code, drawn from a parsed tree, never as HTML.
  */
 const meta: Meta<RichText> = {
   title: 'Typography/RichText',
@@ -43,6 +43,25 @@ export const BulletsAndHeading: Story = {
       '### Before you save',
       '- check the *design night* temperature',
       '- 2 * 3 stays arithmetic, and **unclosed stays as typed',
+    ].join('\n'),
+  },
+};
+
+/** Code between fences keeps its lines; a long one scrolls on its own. */
+export const BlockOfCode: Story = {
+  args: {
+    text: [
+      'A **bounded** deque drops items from the other end:',
+      '',
+      '```python',
+      'from collections import deque',
+      '',
+      'last_seen = deque(maxlen=3)',
+      'for page in ["intro", "lists", "tuples", "deques", "memory views"]:',
+      '    last_seen.append(page)',
+      '```',
+      '',
+      'Run it and look at `last_seen`.',
     ].join('\n'),
   },
 };
