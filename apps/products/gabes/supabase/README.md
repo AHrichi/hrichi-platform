@@ -103,7 +103,7 @@ A check that comes from a checklist carries its `answers`, item words included, 
 - The price is set by the database (`private.course_total`, the same rule as `courseTotal` in the domain) and set again when the party changes, unless the team gave its own in the same change. Null when no price is set.
 - `course_person` never holds more names than the request has people. `give_course_certificates(session)` numbers whoever came, once, from the last day on; someone with a number can't be deleted or moved to another date.
 - **`public.request_status`, `park_calendar` and `move_planned` now wrap the ones in `private`** and add the courses, as `public_site()` does: change the private ones.
-- **To deploy:** the `notices` function first (it words the new `courses` topic), then the two migrations, together.
+- **To deploy:** the `notices` function first (it words the new `courses` topic), then the two migrations, together. On hosted since 2026-12-23. From a folder linked to the project, `supabase db push` needs `--remote`: without it, CLI 3 targets the local database. Look at `--dry-run` first.
 
 ## The calendar
 
