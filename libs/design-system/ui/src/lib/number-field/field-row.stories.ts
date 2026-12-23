@@ -4,7 +4,7 @@ import {
   type StoryObj,
 } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
-import { NumberField } from './number-field';
+import { AhNumberField } from './number-field';
 
 /**
  * Fields side by side: put `ah-field-row` on the grid that holds them. The
@@ -19,7 +19,7 @@ import { NumberField } from './number-field';
  */
 const meta: Meta = {
   title: 'Forms/Fields side by side',
-  decorators: [moduleMetadata({ imports: [NumberField] })],
+  decorators: [moduleMetadata({ imports: [AhNumberField] })],
 };
 export default meta;
 

@@ -45,6 +45,8 @@ textarea {
 
 input {
   max-inline-size: 12rem;
+  // Its larger letters would make it taller than the boxes beside it.
+  block-size: var(--control-height-md);
   font-size: var(--font-size-500);
 }
 
