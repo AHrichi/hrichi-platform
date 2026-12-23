@@ -45,7 +45,9 @@ export class SearchSheet {
   });
   protected readonly parts = computed(() =>
     this.search.found().map((p) => {
-      const list = this.whole().has(p.group) ? p.list : p.list.slice(0, FIRST);
+      // One more is shown rather than folded behind a button.
+      const all = this.whole().has(p.group) || p.list.length <= FIRST + 1;
+      const list = all ? p.list : p.list.slice(0, FIRST);
       return { group: p.group, list, rest: p.list.length - list.length };
     }),
   );

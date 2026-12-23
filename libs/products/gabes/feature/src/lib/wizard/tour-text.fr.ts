@@ -76,6 +76,10 @@ export const TOUR_FR: TourText = {
       title: 'Se repérer',
       body: 'L’app a quatre espaces. Aujourd’hui : ce qui vous attend. Visiteurs : réservations, cinéma, camping et site web. Chantier : les travaux. Guides : comment faire, avec les outils. Sur un téléphone, ce sont les onglets du bas, et Menu contient l’équipe et les réglages. Vous ne voyez que ce que votre rôle permet.',
     },
+    search: {
+      title: 'Tout rechercher',
+      body: 'Tapez un nom, un code de réservation, la fin d’un téléphone ou une page, et ouvrez-le aussitôt. Sur un ordinateur, Ctrl et K l’ouvrent de partout.',
+    },
     offline: {
       title: 'Marche sans réseau',
       body: 'Ce que vous enregistrez est d’abord gardé sur ce téléphone, puis envoyé dès qu’il y a du réseau. Tant que quelque chose attend, une barre le dit ici, avec un bouton pour l’envoyer.',

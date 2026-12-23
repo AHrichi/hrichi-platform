@@ -346,7 +346,7 @@ test.describe('the movie ticket and its payment', () => {
     await booking.getByRole('button', { name: 'Marquer payé' }).click();
     await expect(booking.locator('.pay')).toContainText('Payé');
     await expect(
-      booking.getByRole('button', { name: 'Pas payé' }),
+      booking.getByRole('button', { name: 'Marquer non payé' }),
     ).toBeVisible();
     await expectNoSideScroll(page);
   });

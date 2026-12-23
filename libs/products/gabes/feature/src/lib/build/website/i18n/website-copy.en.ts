@@ -1228,7 +1228,7 @@ export const WEBSITE_EN: WebsiteCopy = {
     payBy: (when) => `To pay by ${when}`,
     paid: 'Paid',
     markPaid: 'Mark paid',
-    unmarkPaid: 'Not paid',
+    unmarkPaid: 'Mark as not paid',
     remindPay: 'Remind on WhatsApp',
     replyPay: (name, code, when) =>
       `Hello ${name}, this is Gabès Adventure. Your movie seats (ticket ${code}) are held until ${when}: please pay at the front desk or by transfer before then, or they go back on sale. Thank you!`,

@@ -27,7 +27,7 @@
 
 .ready ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--space-2);
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -47,6 +47,7 @@
   background: var(--color-bg-canvas);
   color: var(--color-text-default);
   font: inherit;
+  line-height: var(--font-line-height-snug);
   text-align: start;
 }
 

@@ -683,7 +683,7 @@ export const WEBSITE_FR: WebsiteCopy = {
     payBy: (when) => `À payer avant ${when}`,
     paid: 'Payé',
     markPaid: 'Marquer payé',
-    unmarkPaid: 'Pas payé',
+    unmarkPaid: 'Marquer non payé',
     remindPay: 'Rappeler sur WhatsApp',
     replyPay: (name, code, when) =>
       `Bonjour ${name}, ici Gabès Adventure. Vos places de cinéma (billet ${code}) sont gardées jusqu’à ${when} : merci de payer à l’accueil ou par virement d’ici là, sinon elles seront remises en vente. Merci !`,

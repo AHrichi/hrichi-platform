@@ -664,7 +664,7 @@ export const WEBSITE_AR: WebsiteCopy = {
     payBy: (when) => `الدفع قبل ${when}`,
     paid: 'مدفوعة',
     markPaid: 'تأكيد الدفع',
-    unmarkPaid: 'غير مدفوعة',
+    unmarkPaid: 'تعليم كغير مدفوع',
     remindPay: 'تذكير على واتساب',
     replyPay: (name, code, when) =>
       `مرحبًا ${name}، معك مغامرة قابس. مقاعدك في السينما (التذكرة ${code}) محجوزة حتى ${when}: يرجى الدفع في الاستقبال أو بالتحويل قبل ذلك، وإلا تُعرض للبيع من جديد. شكرًا!`,

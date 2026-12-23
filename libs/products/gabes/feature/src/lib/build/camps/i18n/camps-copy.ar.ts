@@ -184,7 +184,7 @@ export const CAMPS_AR: CampsCopy = {
     noTotal: 'السعر يُتفق عليه',
     paid: 'مدفوع',
     markPaid: 'تسجيل الدفع',
-    unmarkPaid: 'لم يُدفع بعد',
+    unmarkPaid: 'تعليم كغير مدفوع',
     confirm: 'تأكيد',
     decline: 'إلغاء الحجز',
     restore: 'إعادته',

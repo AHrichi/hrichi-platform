@@ -75,6 +75,10 @@ export const TOUR_EN = {
       title: 'Finding your way',
       body: 'The app has four areas. Today: what needs you now. Visitors: bookings, movie nights, camping and the website. Site: the building work. Guides: how to do things, with the tools. On a phone they are the tabs at the bottom, and Menu has the team and the settings. You only see what your role allows.',
     },
+    search: {
+      title: 'Search for anything',
+      body: 'Type a name, a booking code, the end of a phone number or a page, and open it straight away. On a computer, Ctrl and K open it from anywhere.',
+    },
     offline: {
       title: 'Works with no signal',
       body: 'What you record is kept on this phone first and sent when there is a signal. While something waits, a bar says so here, with a button to send it now.',

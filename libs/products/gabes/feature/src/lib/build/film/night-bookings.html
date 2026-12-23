@@ -27,19 +27,13 @@
       } @else if (toPay(b)) {
         <p class="pay" data-pay="due">{{ r.payBy(payByText(b)) }}</p>
       }
-      <div class="contact">
-        @if (b.phone) {
-          <a ahButton="ghost" [href]="'tel:' + b.phone" dir="ltr"
-            >{{ r.call }} {{ b.phone }}</a
-          >
-        } @else {
-          <span class="muted">{{ t.chairs.printed }}</span>
-        }
-      </div>
+      @if (!b.phone) {
+        <p class="muted-line">{{ t.chairs.printed }}</p>
+      }
       <div class="actions">
         @if (st === 'booked' && (b.payBy || b.paidAt)) {
           <button
-            [ahButton]="b.paidAt ? 'ghost' : 'primary'"
+            [ahButton]="b.paidAt ? 'secondary' : 'primary'"
             type="button"
             [attr.aria-pressed]="!!b.paidAt"
             [disabled]="busy()"
@@ -48,9 +42,13 @@
             {{ b.paidAt ? r.unmarkPaid : r.markPaid }}
           </button>
           @if (toPay(b) && remind(b); as link) {
-            <a ahButton="ghost" [href]="link" target="_blank" rel="noopener">{{
-              r.remindPay
-            }}</a>
+            <a
+              ahButton="secondary"
+              [href]="link"
+              target="_blank"
+              rel="noopener"
+              >{{ r.remindPay }}</a
+            >
           }
         }
         @if (st === 'booked') {
@@ -62,6 +60,13 @@
           >
             {{ r.markUsed }}
           </button>
+        }
+        @if (b.phone) {
+          <a ahButton="secondary" [href]="'tel:' + b.phone"
+            >{{ r.call }} <bdi dir="ltr">{{ b.phone }}</bdi></a
+          >
+        }
+        @if (st === 'booked') {
           <button
             ahButton="secondary"
             class="danger"

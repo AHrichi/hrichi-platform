@@ -20,6 +20,7 @@ import { BuildStore } from '../build-store';
 import { VideoCard } from '../shared/video-card';
 import { GearSketchView } from './gear-sketch';
 import { pictureUrl, picturesFor } from './knot-pictures';
+import { RescueRules } from './rescue-rules';
 
 /**
  * One knot or piece of gear: what it is for, when, how to tie or use it, pictures of it tied and in
@@ -35,6 +36,7 @@ import { pictureUrl, picturesFor } from './knot-pictures';
     GearSketchView,
     RouterLink,
     VideoCard,
+    RescueRules,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -58,6 +60,9 @@ import { pictureUrl, picturesFor } from './knot-pictures';
         <p class="actions run-it">
           <a ahButton [routerLink]="['/guides/do', x.id]">{{ s.stepByStep }}</a>
         </p>
+      }
+      @if (x.group === 'rescue') {
+        <ga-rescue-rules [open]="true" />
       }
       <p class="rule">{{ k.note }}</p>
 

@@ -125,3 +125,11 @@
   gap: var(--space-3);
   align-items: center;
 }
+
+// The ways on from a film, one under the other, as wide as its card.
+.to-gate,
+.to-film {
+  inline-size: 100%;
+  justify-content: center;
+  margin-block-start: var(--space-2);
+}

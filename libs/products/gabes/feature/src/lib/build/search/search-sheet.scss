@@ -7,6 +7,13 @@
   min-block-size: min(60dvh, 30rem);
 }
 
+@media (max-width: 40rem) {
+  // As tall as the sheet may be, less its title and margins.
+  .search {
+    min-block-size: calc(92dvh - 7.5rem);
+  }
+}
+
 form {
   display: grid;
   gap: var(--space-2);
@@ -23,8 +30,7 @@ label {
     position: absolute;
     inset-block: 0;
     inset-inline-start: var(--space-3);
-    display: grid;
-    place-items: center;
+    margin-block: auto;
     color: var(--color-text-muted);
     pointer-events: none;
   }

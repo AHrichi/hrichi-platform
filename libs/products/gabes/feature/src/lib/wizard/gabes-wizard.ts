@@ -34,6 +34,8 @@ export interface WizardStep extends TourStep {
   readonly needs?: readonly AppPermission[];
   /** Hidden in the build-only app: its screen isn't there. */
   readonly parkOnly?: boolean;
+  /** Only in the build app: the park's own menu doesn't have it. */
+  readonly buildOnly?: boolean;
 }
 
 export interface WizardChapter {
@@ -74,6 +76,7 @@ export const CHAPTERS: readonly WizardChapter[] = [
       },
       { id: 'gust', targets: ['board-gust'], parkOnly: true },
       { id: 'menu', targets: ['shell-nav', 'build-rail', 'build-bar'] },
+      { id: 'search', targets: ['shell-search'], buildOnly: true },
       { id: 'offline', targets: ['shell-waiting'], placement: 'block-end' },
       { id: 'language', targets: ['shell-lang', 'build-more'] },
       { id: 'look', targets: ['shell-theme', 'build-more'] },
@@ -548,7 +551,8 @@ export function chapterFor(
   if (chapter.parkOnly && viewer.focused) return null;
   if (!allowed(chapter.needs, viewer)) return null;
   const steps = chapter.steps.filter(
-    (s) => allowed(s.needs, viewer) && !(s.parkOnly && viewer.focused),
+    (s) =>
+      allowed(s.needs, viewer) && !(viewer.focused ? s.parkOnly : s.buildOnly),
   );
   return steps.length === 0 ? null : { ...chapter, steps };
 }
@@ -575,7 +579,10 @@ export function wizardTour(
   const steps = chaptersFor(viewer)
     .filter((c) => pick.has(c.id))
     .flatMap((c) =>
-      c.steps.map(({ needs: _needs, parkOnly: _park, ...step }) => step),
+      c.steps.map(
+        ({ needs: _needs, parkOnly: _park, buildOnly: _build, ...step }) =>
+          step,
+      ),
     );
   return { app: 'gabes', id: 'wizard', version: WIZARD_VERSION, steps };
 }

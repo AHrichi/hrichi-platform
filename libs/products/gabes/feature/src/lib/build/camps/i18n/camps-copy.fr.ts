@@ -161,7 +161,7 @@ export const CAMPS_FR: CampsCopy = {
     noTotal: 'Prix à convenir',
     paid: 'Payé',
     markPaid: 'Marquer payé',
-    unmarkPaid: 'Pas payé finalement',
+    unmarkPaid: 'Marquer non payé',
     confirm: 'Confirmer',
     decline: 'Annuler la réservation',
     restore: 'Remettre',

@@ -184,7 +184,7 @@ export const CAMPS_EN = {
     noTotal: 'Price to agree',
     paid: 'Paid',
     markPaid: 'Mark as paid',
-    unmarkPaid: 'Not paid after all',
+    unmarkPaid: 'Mark as not paid',
     confirm: 'Confirm',
     decline: 'Cancel the booking',
     restore: 'Bring back',
