@@ -29,8 +29,11 @@
     > .ah-field-host > .field,
     > ah-number-field {
       display: grid;
+      // A box may be narrower than it would like: it never leaves its column.
+      grid-template-columns: minmax(0, 1fr);
       grid-row: span 6;
       grid-template-rows: subgrid;
+      min-inline-size: 0;
       row-gap: 0;
       margin-block-end: var(--field-row-gap, var(--space-3));
 

@@ -327,10 +327,18 @@ function uneven(): string[] {
       }
     }
   });
-  // A row's fields share six lines: a seventh would fall on the last one.
   for (const f of scope.querySelectorAll(
-    '.ah-field-row > .field, .ah-field-row > .ah-field-host > .field',
+    '.ah-field-row > .field, .ah-field-row > .ah-field-host > .field, .ah-field-row > ah-number-field',
   )) {
+    // A box wider than its column runs into the next one.
+    const column = f.getBoundingClientRect();
+    for (const part of [...f.children].filter(shown)) {
+      const r = part.getBoundingClientRect();
+      const past = Math.max(r.right - column.right, column.left - r.left);
+      if (past > 1)
+        out.push(`${called(part)} is ${past.toFixed(0)} px too wide`);
+    }
+    // A row's fields share six lines: a seventh would fall on the last one.
     const lines = [...f.children].filter(shown).length;
     if (lines > 6) out.push(`${lines} lines in a field of a row`);
   }
