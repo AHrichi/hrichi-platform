@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "check:zoneless": "node tools/scripts/check-zoneless.mjs",
+    "check:study-sites": "node tools/scripts/check-study-sites.mjs",
     "lint:styles": "stylelint \"{apps,libs}/**/*.scss\" --quiet"
   },
   "packageManager": "pnpm@10.34.9",
