@@ -41,7 +41,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** none. Everything is on `main`, up to PR #149 (2026-12-24).
+**Working branch:** none. Everything is on `main`, up to the fix for leaving sync during a sync (2026-12-24, from `fix/sync-leave-mid-sync`).
 
 1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -397,7 +397,9 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **A device still on the earlier version, with sync on:** it can't show the new ticks, and fetches them once it updates.
 - The portfolio card in the five languages, the route map in the live Storybook, and all 19 sites open without a page error.
 
-**Found there, not fixed:** leaving sync while a sync is in flight. After "Delete the cloud copy" or "Turn off on this device", the reply still on its way saves the old link again (`SyncEngine.rounds`, its `save`). The device says "Synced" until its next sync, within five minutes, then "This device was removed from device sync". The server did what was asked and nothing is lost, but the message is wrong. It dates from ADR-0032's client in `libs/platform/sync`, so SerraCalc has it too. To see it, hold the reply to `/v1/sync` back for two seconds and press either button.
+**Found there, then fixed in the shared engine (`libs/platform/sync`, so for SerraCalc too):** leaving sync while a sync was in flight. After "Delete the cloud copy" or "Turn off on this device", the reply still on its way saved the old link again, and the device said "Synced", then "This device was removed from device sync". If sync was turned on again before that reply came, the old link replaced the new one, and the device fell out of the new space too. The engine now drops a reply that isn't about the link the device has (`SyncEngine.linkedAs`). Thirteen tests cover it, and each part of the fix fails one when removed. In a browser, with the reply to `/v1/sync` held back, the old code got it wrong in both apps and the new code gets it right.
+
+**Found there, not fixed: two open tabs keep setting off each other's sync** (also in the shared engine, since ADR-0032). Each sync saves the link with a new `lastSyncAt`; the other tab hears that as a `storage` event, and `SyncEngine.reload` starts a sync for it, which does the same back. It goes on until one tab happens to find the other still syncing. Measured on the live pages with a server in memory: two idle tabs, both visible, synced 115 times in 3 seconds in Study Track and 417 in SerraCalc; one tab, none. With the live server's limit of 60 a minute and a delay of 100 ms, they reached the limit in 7 to 8 seconds, and a tab said "Sync will try again shortly." The limit is per address, so other devices at home would wait too.
 
 **Not verified yet, from that session:** a real phone, and the owner's own tracker.
 
@@ -473,7 +475,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
    - tick one "can do" item on one device and find it on the other;
    - open the Roadmap on a real phone.
 
-   **Then fix leaving sync while a sync is in flight** (§2, "Found there, not fixed"), if the owner wants it: a round should stop, and save nothing, once the link it started with is gone. Test it first in `sync-engine.spec.ts`, with a reply held back.
+   **Then stop two open tabs from setting off each other's sync** (§2, "Found there, not fixed"), if the owner wants it: `reload` should start a sync only when the link itself is new, not when only its cursor, token or time changed. Test it first in `sync-engine.spec.ts`, with two tabs on one `stateKey` and a count of the syncs.
 
 2. **Explain with the owner's Ollama** answers on the live site and in the owner's own Chrome (checked 2026-12-23). Still to do: update every device before writing review cards, if that wasn't done after PR #103.
 3. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.

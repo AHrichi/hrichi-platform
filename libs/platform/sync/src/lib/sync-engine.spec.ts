@@ -7,7 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import { recordId, type StoredRecord, type SyncRecord } from '@ah/shared/sync';
 import { InMemorySyncRepository, SyncService } from '@ah/shared/sync-server';
 import { webcrypto } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SyncLocalStore } from './sync.model';
 import { deviceKind, provideSync, SyncEngine } from './sync-engine';
 import {
@@ -87,13 +87,40 @@ class MemoryLocal implements SyncLocalStore {
   }
 }
 
+/** Something to wait for, and the function that ends the wait. */
+function gate(): { opened: Promise<void>; open: () => void } {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  return { opened, open };
+}
+
+/**
+ * What becomes of a sync still on its way when something else happens:
+ * `answered` first, its reply comes late; it reaches the server too late and
+ * is `refused`; or its reply is `lost`.
+ */
+type Late = 'answered' | 'refused' | 'lost';
+
 /** The sync server, in this process, as the transport reaches it. */
 function serverTransport(service: SyncService) {
   let before: (() => void) | null = null;
-  const transport: SyncTransport & { beforeReply(hook: () => void): void } = {
+  let held: { late: Late; until: Promise<void> } | null = null;
+  const transport: SyncTransport & {
+    beforeReply(hook: () => void): void;
+    /** Keeps the next sync on its way until the function it returns is called. */
+    holdSync(late: Late): () => void;
+    /** Whether `holdSync` still waits for a sync to keep. */
+    holding(): boolean;
+  } = {
     beforeReply(hook) {
       before = hook;
     },
+    holdSync(late) {
+      const { opened, open } = gate();
+      held = { late, until: opened };
+      return open;
+    },
+    holding: () => held !== null,
     async call<T>(
       method: string,
       path: string,
@@ -101,6 +128,9 @@ function serverTransport(service: SyncService) {
     ): Promise<SyncReply<T>> {
       const token = options.token ?? null;
       const device = path.match(/^\/v1\/devices\/(.+)$/)?.[1];
+      const hold = path === '/v1/sync' ? held : null;
+      if (hold) held = null;
+      if (hold?.late === 'refused') await hold.until;
       const outcome =
         method === 'POST' && path === '/v1/spaces'
           ? await service.createSpace(options.body)
@@ -118,6 +148,8 @@ function serverTransport(service: SyncService) {
       const hook = before;
       before = null;
       hook?.();
+      if (hold?.late !== 'refused') await hold?.until;
+      if (hold?.late === 'lost') return { ok: false, code: 'OFFLINE' };
       return outcome.body as SyncReply<T>;
     },
   };
@@ -130,8 +162,8 @@ const injectors: EnvironmentInjector[] = [];
 function device(
   name: string,
   transport: SyncTransport,
+  local = new MemoryLocal(),
 ): { engine: SyncEngine; local: MemoryLocal } {
-  const local = new MemoryLocal();
   const injector = createEnvironmentInjector(
     [
       provideSync(() => ({
@@ -161,6 +193,8 @@ function setup() {
     service,
     transport,
     device: (name: string) => device(name, transport),
+    /** Another tab of a device: the same link, the same data. */
+    tab: (name: string, local: MemoryLocal) => device(name, transport, local),
   };
 }
 
@@ -182,6 +216,7 @@ describe('SyncEngine', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     for (const injector of injectors.splice(0)) injector.destroy();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
@@ -274,6 +309,167 @@ describe('SyncEngine', () => {
     expect((await phone.engine.deleteCloudCopy()).ok).toBe(true);
     expect(phone.engine.on()).toBe(false);
     expect(phone.local.data()['north']).toEqual({ title: 'North' });
+  });
+
+  describe.each([
+    ['deleting the cloud copy', (e: SyncEngine) => e.deleteCloudCopy()],
+    ['turning off here', (e: SyncEngine) => e.turnOffHere()],
+  ])('%s while a sync is on its way', (_, leave) => {
+    it.each<Late>(['answered', 'refused', 'lost'])(
+      'stays off when that sync is %s',
+      async (late) => {
+        const { phone, transport } = await linked();
+        phone.local.edit('west', { title: 'West' });
+        const release = transport.holdSync(late);
+        const sync = phone.engine.syncNow();
+        await leave(phone.engine);
+        release();
+        await sync;
+        expect(phone.engine.on()).toBe(false);
+        expect(phone.engine.status()).toBe('off');
+        expect(phone.engine.usage()).toBeNull();
+        expect(localStorage.getItem('test.sync.phone')).toBeNull();
+        expect(phone.local.data()['west']).toEqual({ title: 'West' });
+      },
+    );
+  });
+
+  it('turns on again while a sync is on its way, and sends everything', async () => {
+    const { phone, transport, device: make } = await linked();
+    phone.local.edit('west', { title: 'West' });
+    const release = transport.holdSync('answered');
+    const sync = phone.engine.syncNow();
+    const before = phone.engine.deviceId();
+    await phone.engine.turnOffHere();
+    const again = phone.engine.turnOn('Phone');
+    // The new space waits for all of it when the old one's reply comes.
+    await vi.waitFor(() => expect(phone.local.box.size).toBe(3));
+    release();
+    expect((await again).ok).toBe(true);
+    await sync;
+    expect(phone.engine.deviceId()).not.toBe(before);
+    expect(phone.engine.status()).toBe('synced');
+
+    const pairing = await phone.engine.linkCode();
+    if (!pairing.ok) throw new Error('no code');
+    const tablet = make('tablet');
+    await tablet.engine.join(pairing.code, 'Tablet');
+    expect(tablet.local.data()).toEqual({
+      north: { title: 'North' },
+      south: { title: 'South' },
+      west: { title: 'West' },
+    });
+  });
+
+  it('sends what was still being queued when the last sync’s reply came', async () => {
+    const { phone, transport } = await linked();
+    const releaseOld = transport.holdSync('answered');
+    const sync = phone.engine.syncNow();
+    await phone.engine.turnOffHere();
+    // Queuing takes a moment, as it does in IndexedDB.
+    const queue = gate();
+    const queueAll = phone.local.queueAll.bind(phone.local);
+    phone.local.queueAll = async (id) => {
+      await queue.opened;
+      await queueAll(id);
+    };
+    const again = phone.engine.turnOn('Phone');
+    await vi.waitFor(() => expect(phone.engine.on()).toBe(true));
+    const releaseNew = transport.holdSync('answered');
+    releaseOld();
+    await vi.waitFor(() => expect(transport.holding()).toBe(false));
+    queue.open();
+    await vi.waitFor(() => expect(phone.local.box.size).toBe(2));
+    releaseNew();
+    await Promise.all([sync, again]);
+    expect(phone.local.box.size).toBe(0);
+    expect(phone.engine.status()).toBe('synced');
+  });
+
+  it('stays off when it leaves before its sync gets its turn', async () => {
+    const { phone } = await linked();
+    const turn = gate();
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      locks: {
+        async request(_: string, __: object, run: (lock: unknown) => unknown) {
+          await turn.opened;
+          return run({});
+        },
+      },
+    });
+    const sync = phone.engine.syncNow();
+    await phone.engine.turnOffHere();
+    turn.open();
+    await sync;
+    expect(phone.engine.status()).toBe('off');
+  });
+
+  it('stays off when it leaves while what it pulled is being saved', async () => {
+    const { phone, laptop } = await linked();
+    laptop.local.edit('east', { title: 'East' });
+    await laptop.engine.syncNow();
+    const apply = phone.local.apply.bind(phone.local);
+    phone.local.apply = async (records) => {
+      await phone.engine.turnOffHere();
+      await apply(records);
+    };
+    await phone.engine.syncNow();
+    expect(phone.engine.on()).toBe(false);
+    expect(phone.engine.status()).toBe('off');
+    expect(localStorage.getItem('test.sync.phone')).toBeNull();
+  });
+
+  it('stays off in a tab whose sync was on its way when another tab left', async () => {
+    const { phone, transport, tab } = await linked();
+    const other = tab('phone', phone.local);
+    const release = transport.holdSync('answered');
+    const sync = other.engine.syncNow();
+    await phone.engine.turnOffHere();
+    await vi.waitFor(() => expect(other.engine.on()).toBe(false));
+    release();
+    await sync;
+    expect(other.engine.on()).toBe(false);
+    expect(other.engine.status()).toBe('off');
+    expect(localStorage.getItem('test.sync.phone')).toBeNull();
+  });
+
+  it('sends everything to a new space, though another tab was still syncing the last one', async () => {
+    // One tab at a time: the others find the lock taken.
+    let taken = false;
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      locks: {
+        async request(_: string, __: object, run: (lock: unknown) => unknown) {
+          if (taken) return run(null);
+          taken = true;
+          return Promise.resolve(run({})).finally(() => (taken = false));
+        },
+      },
+    });
+    const { phone, transport, tab } = await linked();
+    const other = tab('phone', phone.local);
+    const release = transport.holdSync('answered');
+    const sync = other.engine.syncNow();
+    await phone.engine.turnOffHere();
+    await phone.engine.turnOn('Phone');
+    expect(phone.local.box.size).toBe(2);
+    await vi.waitFor(() =>
+      expect(other.engine.deviceId()).toBe(phone.engine.deviceId()),
+    );
+    release();
+    await sync;
+    await vi.waitFor(() => expect(phone.local.box.size).toBe(0));
+    expect(other.engine.status()).toBe('synced');
+  });
+
+  it('says it is off, not removed, when asked twice to delete the cloud copy', async () => {
+    const { phone } = await linked();
+    await Promise.all([
+      phone.engine.deleteCloudCopy(),
+      phone.engine.deleteCloudCopy(),
+    ]);
+    expect(phone.engine.status()).toBe('off');
   });
 
   it('refuses a wrong code and stays off', async () => {
