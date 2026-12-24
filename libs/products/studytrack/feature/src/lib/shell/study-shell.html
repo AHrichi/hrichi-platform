@@ -179,15 +179,24 @@
   <router-outlet />
   <!-- Here rather than in the route: a browser loads a frame again whenever
        it leaves the page, and the site would forget where you were. -->
-  @if (site.id(); as id) {
+  @if (site.id() || studyLm.visits().length) {
     @defer (on immediate) {
-      <st-site-view [id]="id" [shown]="site.shown()" [back]="site.back()" />
+      @if (site.id(); as id) {
+        <st-site-view [id]="id" [shown]="site.shown()" [back]="site.back()" />
+      }
+      @for (visit of studyLm.visits(); track visit.skill) {
+        <st-study-lm
+          [visit]="visit"
+          [shown]="studyLm.shown() === visit.skill"
+          (restart)="studyLm.restart(visit.skill)"
+        />
+      }
     } @placeholder {
-      @if (site.shown()) {
+      @if (framing()) {
         <p class="opening">Opening…</p>
       }
     } @error {
-      @if (site.shown()) {
+      @if (framing()) {
         <p class="opening" role="alert">
           Couldn't open this view. Check your connection, then reload, or go
           back to <a class="st-link" routerLink="/learn">Learn</a>.

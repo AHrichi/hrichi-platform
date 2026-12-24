@@ -1,7 +1,7 @@
 import type { Route } from '@angular/router';
 import { focusLockGuard } from './library/focus-lock';
 import { siteGuard, SiteScreen } from './library/open-site';
-import { studyLmGuard } from './library/study-lm-guard';
+import { studyLmGuard, StudyLmScreen } from './library/open-study-lm';
 import { JobsScreen } from './screens/jobs';
 import { LearnScreen } from './screens/learn';
 import { PlanScreen } from './screens/plan';
@@ -80,11 +80,10 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Study · Study Track',
         canDeactivate: [focusLockGuard],
       },
-      // StudyLM, handed a skill to study (ADR-0036), inside the app too.
+      // StudyLM, handed a skill to study (ADR-0036), drawn by the shell too.
       {
         path: 'studylm/:skill',
-        loadComponent: () =>
-          import('./library/study-lm-screen').then((m) => m.StudyLmScreen),
+        component: StudyLmScreen,
         title: 'StudyLM · Study Track',
         canActivate: [studyLmGuard],
       },

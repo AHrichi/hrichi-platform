@@ -4,52 +4,59 @@ import {
   computed,
   inject,
   input,
-  numberAttribute,
+  output,
   signal,
-  untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { findMaterial } from '@ah/products/studytrack/domain';
-import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
-import { cameFrom, LEARN } from './open-site';
+import type { StudyLmVisit } from './open-study-lm';
 import { ReaderIcon } from './reader-icon';
 import { type FrameState, SiteFrame } from './site-frame';
-import { StudyLmLinks } from './study-lm';
 import { sessionLink } from './study-panel';
 import { StudySession } from './study-session';
 
 /**
- * StudyLM inside Study Track (ADR-0060), handed a skill and the notes for
- * it (ADR-0036). A material being timed keeps its timer, with the way back
- * to it in the bar. StudyLM saves its own work, so it isn't kept loaded.
+ * StudyLM under a slim bar (ADR-0060), handed a skill and the notes for it
+ * (ADR-0036). A material being timed keeps its timer, with the way back to
+ * it in the bar. The shell keeps it loaded, out of sight (`OpenStudyLm`).
  */
 @Component({
   selector: 'st-study-lm',
   imports: [ReaderIcon, RouterLink, SiteFrame],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="site" aria-labelledby="study-lm-title">
+    <section class="site" [attr.aria-labelledby]="titleId()">
       <header class="topbar">
         <a
           class="icon-btn"
-          [routerLink]="backTo"
-          [attr.aria-label]="backLabel"
-          [title]="backLabel"
+          [routerLink]="backTo()"
+          [attr.aria-label]="backLabel()"
+          [title]="backLabel()"
           ><st-reader-icon name="back"
         /></a>
         <div class="titles">
-          <h2 class="book-title" id="study-lm-title">StudyLM</h2>
+          <h2 class="book-title" [id]="titleId()">StudyLM</h2>
           <p class="where-line">
-            {{ frame() === 'shown' ? f.skill(skill()) : 'Opening StudyLM…' }}
+            {{ frame() === 'shown' ? skill() : 'Opening StudyLM…' }}
           </p>
         </div>
         <div class="actions">
+          <button
+            class="icon-btn"
+            type="button"
+            aria-label="Start again with your latest notes"
+            title="Start again at New Subject, with your latest notes. What it's still writing stops."
+            (click)="restart.emit()"
+          >
+            <st-reader-icon name="restart" /><span class="label"
+              >Start again</span
+            >
+          </button>
           <a
             class="icon-btn"
             aria-label="Open in a new tab"
             title="Open in a new tab"
-            [href]="address()"
+            [href]="visit().address"
             target="_blank"
             rel="noopener"
             ><st-reader-icon name="external" /><span class="label"
@@ -88,51 +95,39 @@ import { StudySession } from './study-session';
       </div>
       <div class="body">
         <st-site-frame
-          [address]="address()"
-          [name]="'StudyLM, ' + f.skill(skill())"
+          [address]="visit().address"
+          [name]="'StudyLM, ' + skill()"
+          [again]="visit().starts"
+          [shown]="shown()"
           [(state)]="frame"
         />
       </div>
     </section>
   `,
   styleUrl: './site-view.scss',
+  host: { '[class.away]': '!shown()' },
 })
-export class StudyLmScreen {
-  private readonly store = inject(StudyStore);
-  private readonly links = inject(StudyLmLinks);
+export class StudyLmView {
+  private readonly router = inject(Router);
   protected readonly session = inject(StudySession);
-  protected readonly f = F;
   protected readonly link = sessionLink;
-  /** The skill, from the route. */
-  readonly skill = input.required({ transform: numberAttribute });
-  /** The material it's opened from, and its page: `?m=ddia&p=40`. */
-  readonly m = input<string>();
-  readonly p = input<string>();
+  readonly visit = input.required<StudyLmVisit>();
+  /** On screen, or only kept loaded. */
+  readonly shown = input.required<boolean>();
+  /** Start it again, at New Subject. */
+  readonly restart = output<void>();
 
   protected readonly frame = signal<FrameState>('loading');
-  /**
-   * The notes for StudyLM are taken once: written again with every hour
-   * logged, they would open the page again under the learner's hands.
-   */
-  protected readonly address = computed(() => {
-    const skill = this.skill();
-    const id = this.m() ?? '';
-    const page = Number(this.p()) || undefined;
-    return untracked(() =>
-      this.links.forSkill(skill, {
-        current: findMaterial(this.store.state(), id),
-        page,
-      }),
-    );
+  protected readonly skill = computed(() => F.skill(this.visit().skill));
+  /** Several can be loaded, and an id is for one element. */
+  protected readonly titleId = computed(
+    () => `study-lm-title-${this.visit().skill}`,
+  );
+  protected readonly backTo = computed(() =>
+    this.router.parseUrl(this.visit().back.url),
+  );
+  protected readonly backLabel = computed(() => {
+    const { label } = this.visit().back;
+    return label ? `Back to ${label}` : 'Back';
   });
-
-  protected readonly backTo;
-  protected readonly backLabel;
-
-  constructor() {
-    const router = inject(Router);
-    const from = cameFrom(router) ?? LEARN;
-    this.backTo = router.parseUrl(from.url);
-    this.backLabel = from.label ? `Back to ${from.label}` : 'Back';
-  }
 }

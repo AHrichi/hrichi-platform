@@ -271,7 +271,8 @@ test.describe('Study Track, websites inside the app', () => {
         contentType: 'text/html',
         body: html(
           'Roadmap',
-          `<button onclick="this.textContent = confirm('Sure?') ? 'Deleted' : 'Kept'">Delete</button>`,
+          `<button onclick="this.textContent = confirm('Sure?') ? 'Deleted' : 'Kept'">Delete</button>
+           <label>Answer <input></label>`,
         ),
       }),
     );
@@ -297,9 +298,24 @@ test.describe('Study Track, websites inside the app', () => {
     await expect(lm.getByRole('button', { name: 'Deleted' })).toBeVisible();
     await axe(page, 'StudyLM');
 
+    // It works on while you're back in the course, as another tab would.
+    const answer = lm.getByRole('textbox', { name: 'Answer' });
+    await answer.fill('half an ans');
     await page.getByRole('link', { name: 'Back to Learn React' }).click();
     await expect(page).toHaveURL('/site/react-learn');
     await expect(heading(page, 'Quick Start')).toBeVisible();
+    // The course has the keyboard again.
+    await expect(page.locator('st-site-view iframe')).toBeFocused();
+    await expect(answer).toBeHidden();
+
+    await page.locator('st-site-view .menu > summary').click();
+    await page.getByRole('link', { name: 'Study in StudyLM' }).click();
+    await expect(answer).toHaveValue('half an ans');
+    await page
+      .getByRole('button', { name: 'Start again with your latest notes' })
+      .click();
+    await expect(answer).toHaveValue('');
+    await axe(page, 'StudyLM, come back to');
     expect(csp).toEqual([]);
     await context.close();
   });

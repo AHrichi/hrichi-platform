@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -6,6 +7,7 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   model,
   untracked,
@@ -76,6 +78,8 @@ export class SiteFrame {
   readonly name = input.required<string>();
   /** Another number opens the first page again. */
   readonly again = input(0);
+  /** On screen, or only kept loaded. */
+  readonly shown = input(true);
   readonly state = model<FrameState>('loading');
 
   /**
@@ -95,6 +99,12 @@ export class SiteFrame {
   private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
 
   constructor() {
+    const injector = inject(Injector);
+    // Back on screen, once the view before it is gone.
+    effect(() => {
+      if (!this.shown() || untracked(this.state) !== 'shown') return;
+      afterNextRender(() => this.takeFocus(), { injector });
+    });
     effect((onCleanup) => {
       const any = this.pages().length > 0;
       untracked(() => this.state.set('loading'));
@@ -134,8 +144,19 @@ export class SiteFrame {
   protected arrived(): void {
     if (this.state() === 'shown' || !this.answered()) return;
     this.state.set('shown');
-    // As after following any link, the arrow keys scroll the page.
-    if (this.document.activeElement === this.document.body) {
+    if (this.shown()) this.takeFocus();
+  }
+
+  /** As after following any link, the arrow keys scroll the page. */
+  private takeFocus(): void {
+    const { activeElement, body } = this.document;
+    // Nothing has the focus, or something on the view that just went out of
+    // sight still does.
+    if (
+      activeElement === null ||
+      activeElement === body ||
+      activeElement.checkVisibility?.({ visibilityProperty: true }) === false
+    ) {
       this.frame()?.nativeElement.focus({ preventScroll: true });
     }
   }

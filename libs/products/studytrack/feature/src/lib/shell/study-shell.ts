@@ -39,8 +39,10 @@ import { PreferencesStore } from '@ah/shared/state';
 import { AhButton } from '@ah/ui';
 import { AwayDialog, LockDialog } from '../library/focus-lock';
 import { OpenSite } from '../library/open-site';
+import { OpenStudyLm } from '../library/open-study-lm';
 import { RecallDialog } from '../library/recall-dialog';
 import { SiteView } from '../library/site-view';
+import { StudyLmView } from '../library/study-lm-view';
 import { StudySession } from '../library/study-session';
 import { SessionBar } from '../library/study-panel';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
@@ -74,6 +76,7 @@ const TOAST_MS = 6000;
     RouterOutlet,
     SessionBar,
     SiteView,
+    StudyLmView,
   ],
   providers: [provideStudySync()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +93,12 @@ export class StudyShell {
   private readonly session = inject(StudySession);
   /** The website open in the app, which the shell keeps loaded (ADR-0060). */
   protected readonly site = inject(OpenSite);
+  /** StudyLM likewise: its AI works on while you read. */
+  protected readonly studyLm = inject(OpenStudyLm);
+  /** One of them is on screen. */
+  protected readonly framing = computed(
+    () => this.site.shown() || this.studyLm.shown() !== null,
+  );
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly views = VIEWS;
@@ -194,8 +203,13 @@ export class StudyShell {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    // A reload would send an open website back to its first page.
-    afterNextRender(() => this.updates.start(() => this.site.id() !== null));
+    // A reload would send an open website back to its first page, and stop
+    // what StudyLM's AI is writing.
+    afterNextRender(() =>
+      this.updates.start(
+        () => this.site.id() !== null || this.studyLm.visits().length > 0,
+      ),
+    );
     const engine = this.sync;
     this.store.onLocalChange = () => engine.changed();
     effect(() => {

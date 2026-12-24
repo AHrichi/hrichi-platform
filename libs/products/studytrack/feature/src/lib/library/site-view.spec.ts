@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findMaterial, type Material } from '@ah/products/studytrack/domain';
+import {
+  findMaterial,
+  inStudyLm,
+  type Material,
+} from '@ah/products/studytrack/domain';
 import { StudyActions } from '../state/study-actions';
 import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
@@ -17,6 +21,9 @@ type Screen = Awaited<ReturnType<typeof openScreen>>;
 
 const frame = (root: HTMLElement) =>
   root.querySelector<HTMLIFrameElement>('st-site-frame iframe');
+
+const studyLms = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll<HTMLIFrameElement>('st-study-lm iframe'));
 
 /** What a browser says once the site's page is there. */
 async function arrive({ harness, root }: Screen): Promise<void> {
@@ -138,6 +145,11 @@ describe('a website inside the app', () => {
     session().discard();
     await settle(screen.harness);
     expect(held?.()).toBe(false);
+
+    // StudyLM's AI works inside its page: a reload would stop it.
+    await go(screen, '/studylm/39');
+    await go(screen, '/today');
+    expect(held?.()).toBe(true);
   });
 
   it('opens its first page again in a new frame', async () => {
@@ -406,6 +418,53 @@ describe('StudyLM inside the app', () => {
     const timer =
       screen.root.querySelector<HTMLAnchorElement>('st-study-lm .timer');
     expect(timer?.getAttribute('href')).toBe('/site/react-learn');
+  });
+
+  it('works on out of sight, and is as you left it when you come back', async () => {
+    const screen = await openScreen('/studylm/39?m=react-learn');
+    const { root } = screen;
+    const [left] = studyLms(root);
+
+    await go(screen, '/today');
+    expect(studyLms(root)).toHaveLength(1);
+    expect(studyLms(root)[0]).toBe(left);
+    expect(root.querySelector('st-study-lm')?.classList).toContain('away');
+
+    // Asked for again from a later page, it is still the one you left.
+    await go(screen, '/studylm/39?m=react-learn&p=4');
+    expect(studyLms(root)[0]).toBe(left);
+    expect(root.querySelector('st-study-lm')?.classList).not.toContain('away');
+
+    // Starting again takes a press, and gets the notes of now.
+    await screen.press(/Start again/, root.querySelector('st-study-lm'));
+    expect(studyLms(root)).toHaveLength(1);
+    expect(studyLms(root)[0]).not.toBe(left);
+    const notes = new URL(studyLms(root)[0].src).searchParams.getAll('focus');
+    expect(notes.join('')).toMatch(/at page 4/);
+  });
+
+  it('is open on each skill by itself, on three at most', async () => {
+    const [a, b, c, d] = Array.from({ length: 60 }, (_, i) => i + 1).filter(
+      inStudyLm,
+    );
+    const screen = await openScreen(`/studylm/${a}`);
+    await go(screen, `/studylm/${b}`);
+    await go(screen, `/studylm/${c}`);
+    const [first, , third] = studyLms(screen.root);
+    const onScreen = () =>
+      screen.root.querySelectorAll('st-study-lm:not(.away)');
+    expect(studyLms(screen.root)).toHaveLength(3);
+    expect(onScreen()).toHaveLength(1);
+
+    // Back on the first, so the second is the one not seen for the longest.
+    await go(screen, `/studylm/${a}`);
+    expect(onScreen()[0].contains(first)).toBe(true);
+    await go(screen, `/studylm/${d}`);
+    const open = studyLms(screen.root);
+    expect(open).toHaveLength(3);
+    // The very same frames, in the same places: a moved one loads again.
+    expect(open[0]).toBe(first);
+    expect(open[1]).toBe(third);
   });
 
   it('has no page for a skill it has no place for', async () => {
