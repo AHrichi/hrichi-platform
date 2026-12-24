@@ -21,7 +21,7 @@ Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-d
 
 The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
-**Not on `main` yet:** websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)), on `feat/studytrack-in-app-sites` (§0, and §2 fourteenth session).
+Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) come from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (2026-12-24), which the owner said to merge once its checks pass (§2, fourteenth session). §6 says what to check on the live site.
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -43,7 +43,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-in-app-sites`, from `main` at `e18af491` (2026-12-24): websites and StudyLM inside the app (ADR-0060). It is pushed and has no pull request yet; the owner decides when. Everything else is on `main`, up to the fix for leaving sync during a sync ([PR #151](https://github.com/AHrichi/hrichi-platform/pull/151)).
+**Working branch:** `feat/studytrack-in-app-sites` (websites and StudyLM inside the app, ADR-0060) until [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) is merged; it merges by itself once its checks pass. After that there is none. Everything else is on `main`, up to the fix for leaving sync during a sync ([PR #151](https://github.com/AHrichi/hrichi-platform/pull/151)).
 
 1. **Branch:** continue on the working branch, or start a new one from `main` once it is merged. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -115,7 +115,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Recalculate the dates (ADR-0058)                 | **Live (PR #148)**             |
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
-| Websites and StudyLM inside the app (ADR-0060)   | **On the branch, not merged**  |
+| Websites and StudyLM inside the app (ADR-0060)   | **PR #152; live check to do**  |
 
 **Verified (2026-12-08):**
 
@@ -522,7 +522,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-1. **Websites inside the app (ADR-0060).** Open the pull request when the owner says so. It redeploys every app, because the hosting script is an input of them all. Once it is live:
+1. **Websites inside the app (ADR-0060)**, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152). Its merge redeploys every app, because the hosting script is an input of them all. Once it is live:
    - run `pnpm check:study-sites`: until the portfolio's new header is deployed, it reports the System Design course as refusing;
    - open StudyLM and the System Design course from Study Track, and check they have the data they have in their own tabs;
    - try a site and its Explain on a real phone.
