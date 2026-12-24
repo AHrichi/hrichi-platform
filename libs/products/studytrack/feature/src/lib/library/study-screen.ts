@@ -7,10 +7,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  allMaterials,
+  currentSkill,
+  findMaterial,
   canAttachPdf,
   isSafeUrl,
   MATERIAL_TYPES,
+  materialSkill,
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
@@ -119,18 +121,20 @@ import { TutorFold } from './tutor-fold';
 
         <div class="st-card more">
           <st-skill-log [skill]="skill()" />
-          <a
-            ahButton="secondary"
-            size="sm"
-            [href]="studyLm()"
-            target="_blank"
-            rel="noopener"
-            >Make a StudyLM roadmap for this skill<span
-              class="ah-visually-hidden"
+          @if (studyLm(); as url) {
+            <a
+              ahButton="secondary"
+              size="sm"
+              [href]="url"
+              target="_blank"
+              rel="noopener"
+              >Make a StudyLM roadmap for this skill<span
+                class="ah-visually-hidden"
+              >
+                (opens in a new tab)</span
+              ></a
             >
-              (opens in a new tab)</span
-            ></a
-          >
+          }
         </div>
       }
     </section>
@@ -178,11 +182,16 @@ export class StudyScreen {
   /** The material's id, from the route. */
   readonly id = input.required<string>();
 
-  protected readonly material = computed(
-    () =>
-      allMaterials(this.store.state()).find((m) => m.id === this.id()) ?? null,
+  protected readonly material = computed(() =>
+    findMaterial(this.store.state(), this.id()),
   );
-  protected readonly skill = computed(() => this.material()?.skills[0] ?? 1);
+  protected readonly skill = computed(() =>
+    materialSkill(
+      this.store.state(),
+      this.material() ?? { skills: [] },
+      currentSkill(this.store.model()),
+    ),
+  );
   protected readonly safe = computed(() =>
     isSafeUrl(this.material()?.url ?? ''),
   );
@@ -214,7 +223,7 @@ export class StudyScreen {
   });
   protected readonly studyLm = computed(() => {
     const m = this.material();
-    return m ? this.links.forSkill(m.skills[0], { current: m }) : '';
+    return m ? this.links.forSkill(this.skill(), { current: m }) : '';
   });
 
   /** Opening the link starts timing it, unless something else is timed. */

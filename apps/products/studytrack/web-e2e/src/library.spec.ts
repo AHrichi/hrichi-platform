@@ -182,7 +182,7 @@ test.describe('Study Track, the library', () => {
     ).toBeVisible();
 
     // Learn says where you are, and frees the PDF.
-    await page.goto('/learn');
+    await page.goto('/learn?skill=1#skill');
     const read = page.getByRole('link', {
       name: /^Read Fluent Python, 2nd edition \(your copy\)/,
     });
@@ -321,7 +321,7 @@ test.describe('Study Track, the library', () => {
       route.fulfill({ contentType: 'text/html', body: '<title>Docs</title>' }),
     );
     await page.clock.install();
-    await page.goto('/learn');
+    await page.goto('/learn?skill=1#skill');
     await page
       .locator('st-material')
       .getByRole('link', { name: 'The Python Tutorial', exact: true })
@@ -371,7 +371,7 @@ test.describe('Study Track, the library', () => {
       route.fulfill({ contentType: 'text/html', body: '<title>Docs</title>' }),
     );
     await page.clock.install({ time: new Date('2026-12-08T09:00:00') });
-    await page.goto('/learn');
+    await page.goto('/learn?skill=1#skill');
     await page
       .locator('st-material')
       .getByRole('link', { name: 'The Python Tutorial', exact: true })
@@ -521,11 +521,14 @@ test.describe('Study Track, the library', () => {
       browser,
     }) => {
       const { context, page, csp } = await device(browser, width);
-      // Learn offers Watch on its YouTube courses; one opens the Watch view.
+      // Learn's long list offers Watch on its YouTube courses.
       await page.goto('/learn');
-      expect(
-        await page.locator('st-material a[href^="/watch/"]').count(),
-      ).toBeGreaterThan(0);
+      await page
+        .getByRole('button', { name: /^Every material, by phase/ })
+        .click();
+      await expect(
+        page.locator('st-material a[href^="/watch/"]').first(),
+      ).toBeVisible();
       await page.goto('/watch/fastapi-bc');
       await expect(
         page.getByRole('heading', { name: 'FastAPI Beyond CRUD' }),

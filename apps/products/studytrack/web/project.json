@@ -5,6 +5,7 @@
   "prefix": "ah",
   "sourceRoot": "apps/products/studytrack/web/src",
   "tags": ["scope:product-studytrack", "type:app", "runtime:browser"],
+  "// targets": "deploy ships the sync server first: it refuses a kind of record it doesn't know yet, and the app would drop it (ADR-0059).",
   "targets": {
     "build": {
       "executor": "nx:run-commands",
@@ -133,7 +134,7 @@
       }
     },
     "deploy": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build", { "projects": ["sync-edge"], "target": "deploy" }],
       "executor": "nx:run-commands",
       "options": {
         "commands": [

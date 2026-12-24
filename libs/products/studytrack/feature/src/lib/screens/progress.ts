@@ -5,15 +5,18 @@ import {
   inject,
 } from '@angular/core';
 import {
-  endStanding,
   formatDay,
   formatDayYear,
   formatWeekday,
+  gateChecks,
   gateStanding,
   lateness,
   parseDay,
   PHASES,
+  planStanding,
   plural,
+  weekHours,
+  weekOf,
   whyNoEnd,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
@@ -91,37 +94,55 @@ export class ProgressScreen {
     const model = this.store.model();
     const target = model.targets.end;
     const late = model.end === null ? null : model.end - target;
-    const standing = endStanding(late);
-    const ahead = model.earned - model.expected;
+    const finished = model.finishedOn !== null;
+    // To the tenth shown, so that a rounding error isn't "−0 h".
+    const ahead = Math.round((model.earned - model.expected) * 10) / 10;
+    // In this week's study days: the plan's weeks aren't alike.
+    const state = this.store.state();
+    const week = weekOf(model.today);
+    const perDay =
+      weekHours(state, week, week).building /
+      state.set.days.filter(Boolean).length;
+    const days =
+      perDay && ahead
+        ? `, about ${plural(Math.round((Math.abs(ahead) / perDay) * 10) / 10, 'study day')}`
+        : '';
+    const against = ahead
+      ? `${F.h(Math.abs(ahead))} h ${ahead > 0 ? 'ahead of' : 'behind'}`
+      : 'level with';
     return {
       title:
         model.end === null
           ? `Behind: ${model.usesPace && !model.pace ? '' : 'the end is '}${whyNoEnd(model)}`
-          : `${standing.label}: ending ${formatDayYear(model.end)}, ${lateness(late)}`,
-      sub: `${F.h(model.earned)} of ${F.h(model.totalEstimate)} plan hours done. You are ${F.h(Math.abs(ahead))} h ${ahead >= 0 ? 'ahead of' : 'behind'} the plan's hours up to yesterday, about ${plural(Math.round((Math.abs(ahead) / 5) * 10) / 10, 'study day')}.`,
+          : `${planStanding(model).label}${finished ? '' : ': ending'} ${formatDayYear(model.end)}, ${lateness(late)}`,
+      sub: finished
+        ? `Every skill of the plan is finished, ${F.h(model.totalEstimate)} hours in all.`
+        : `${F.h(model.earned)} of ${F.h(model.totalEstimate)} plan hours done. You are ${against} the plan's hours up to yesterday${days}.`,
       kpis: [
         [
           `${F.h(model.earned)} h`,
           `plan hours done, ${Math.round((model.earned / model.totalEstimate) * 100)}% of the track`,
         ],
         [
-          `${ahead >= 0 ? '+' : '−'}${F.h(Math.abs(ahead))} h`,
+          `${ahead > 0 ? '+' : ahead < 0 ? '−' : ''}${F.h(Math.abs(ahead))} h`,
           'against the plan up to yesterday',
         ],
         [
           `${F.h(model.lastSevenDays)} h`,
-          `logged in the last 7 days, plan ${F.h(this.store.state().set.wh)} h`,
+          `on the plan's skills in the last 7 days, of ${F.h(model.plannedSevenDays)} h planned`,
         ],
         [
           model.pace === null ? 'Not yet' : `${F.h(model.pace * 7)} h/wk`,
           `your 14-day pace${model.pace === null ? ', after 7 days of data' : ''}`,
         ],
-        [
-          model.neededPerWeek === null
-            ? 'Past target'
-            : `${F.h(model.neededPerWeek)} h/wk`,
-          `needed to end by ${formatDayYear(target)}`,
-        ],
+        finished
+          ? ['0 h/wk', 'still needed: every skill is finished']
+          : [
+              model.neededPerWeek === null
+                ? 'Past target'
+                : `${F.h(model.neededPerWeek)} h/wk`,
+              `needed to end by ${formatDayYear(target)}`,
+            ],
       ] as const,
     };
   });
@@ -132,12 +153,13 @@ export class ProgressScreen {
     return PHASES.map((p, i) => {
       const projected = model.gates[i];
       const target = model.targets.gates[i];
+      const checks = gateChecks(state, p).filter((c) => !c.retired);
       return {
         phase: p,
         target: formatDay(target),
         projected: projected === null ? 'unknown' : formatDay(projected),
         standing: gateStanding(projected === null ? null : projected - target),
-        checks: `${p.checks.filter((_, j) => state.gc[`${p.n}-${j}`]).length} of ${p.checks.length}`,
+        checks: `${checks.filter((c) => c.done).length} of ${checks.length}`,
       };
     });
   });
@@ -148,10 +170,9 @@ export class ProgressScreen {
     const target = model.targets.end;
     const latenessOf = (d: number | null) =>
       lateness(d === null ? null : d - target);
-    return {
-      target: formatDayYear(target),
+    const dates = {
       plan: model.endAtPlan === null ? 'None' : formatDayYear(model.endAtPlan),
-      planText: `at ${F.h(state.set.wh)} h a week, ${latenessOf(model.endAtPlan)}`,
+      planText: `at your planned hours, ${latenessOf(model.endAtPlan)}`,
       pace: !model.paceReady
         ? 'Not yet'
         : model.endAtPace === null
@@ -160,6 +181,21 @@ export class ProgressScreen {
       paceText: model.paceReady
         ? `at your 14-day pace, ${latenessOf(model.endAtPace)}`
         : 'at your 14-day pace, after 7 days of data',
+    };
+    return {
+      target: formatDayYear(target),
+      dates:
+        model.finishedOn === null
+          ? [
+              [dates.plan, dates.planText],
+              [dates.pace, dates.paceText],
+            ]
+          : [
+              [
+                formatDayYear(model.finishedOn),
+                `the last skill finished, ${latenessOf(model.finishedOn)}`,
+              ],
+            ],
       history: Object.keys(state.hist)
         .sort()
         .reverse()
@@ -186,9 +222,9 @@ export class ProgressScreen {
           gates: `You recalculated these dates on ${day}. Each gate is on the Sunday of the week its phase should end, and up to 3 days late still counts as on track.`,
         }
       : {
-          line: 'Plan, 25 h a week with the buffer week',
+          line: 'The plan, with its buffer week',
           gates:
-            'Phases 1 to 3 hold 585 hours in 23 weeks, a little over 25 a week, so at exactly 25 hours a gate can land 2 to 3 days after its date. That counts as on track; the buffer week absorbs it.',
+            "At the plan's hours each phase ends about a week or more before its gate, so one short week doesn't move it. Up to 3 days late still counts as on track.",
         };
   });
 
@@ -202,7 +238,7 @@ export class ProgressScreen {
       end:
         model.end === null
           ? 'No end yet'
-          : `Projected ${formatWeekday(model.end)}`,
+          : `${model.finishedOn === null ? 'Projected' : 'Finished'} ${formatWeekday(model.end)}`,
     };
   });
 }

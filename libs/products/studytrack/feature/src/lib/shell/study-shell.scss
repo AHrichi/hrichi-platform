@@ -350,6 +350,10 @@ st-metro {
     }
   }
 
+  .narrow {
+    display: none;
+  }
+
   // Cards due today, beside Review.
   .due {
     min-inline-size: 1.25rem;
@@ -371,11 +375,22 @@ st-metro {
     border-block: var(--border-width-hairline) solid var(--color-border-default)
       0;
 
+    // Eight in a row: each as wide as its word, the rest shared out.
     a {
       position: relative;
+      flex: 1 1 auto;
+      min-inline-size: min(2.5rem, 10.5vw);
       max-inline-size: none;
       padding-inline: 0.0625rem;
       font-size: var(--font-size-100);
+    }
+
+    .wide {
+      display: none;
+    }
+
+    .narrow {
+      display: inline;
     }
 
     // On a phone the count sits on the tab's corner, taking no width.

@@ -904,7 +904,7 @@ export class AppsPage {
           },
           eyebrow: 'ساعات اليوم، المصادر، المراحل، التقدّم وفرص التوظيف',
           summary:
-            'خطة دراسة من 37 أسبوعًا، من الواجهة الخلفية بلغة Python إلى تطبيقات النماذج اللغوية والوكلاء وSAP، في تطبيق يعمل دون اتصال: سجّل جلسة بلمسة واحدة، واعرف ممّا تدرس اليوم، وأشّر على المعالم وشروط اجتياز كل مرحلة، وراقب تاريخ الانتهاء المتوقع وهو يتحرك مع تراكم الساعات. يُظهر خط مترو موقعك مقارنة بما تتوقعه الخطة. يتزامن بين الهاتف والحاسوب دون حساب. واجهة التطبيق بالإنجليزية.',
+            'خطة دراسة من 37 أسبوعًا، من Java وSpring Boot إلى مشروع Full-Stack منشور ووكلاء الذكاء الاصطناعي وتصميم الأنظمة، في تطبيق يعمل دون اتصال: سجّل جلسة بلمسة واحدة، واعرف ممّا تدرس اليوم، وأشّر على المعالم وشروط اجتياز كل مرحلة، وراقب تاريخ الانتهاء المتوقع وهو يتحرك مع تراكم الساعات. يُظهر خط مترو موقعك مقارنة بما تتوقعه الخطة، وتُظهر خريطة كيف ترتبط المهارات ببعضها. يتزامن بين الهاتف والحاسوب دون حساب. واجهة التطبيق بالإنجليزية.',
           // No route: it is a standalone PWA, so Launch opens it in a new tab.
           icon: '🚆',
           ctaLabel: 'Study Track',
@@ -1339,7 +1339,7 @@ export class AppsPage {
           eyebrow:
             'Heures du jour, ressources, étapes, progression et chances d’embauche',
           summary:
-            'Un plan d’études de 37 semaines, du backend Python aux applications LLM, aux agents et à SAP, en application hors ligne : enregistrez une séance d’un geste, voyez avec quoi étudier aujourd’hui, cochez jalons et critères de passage, et regardez la date de fin projetée bouger à mesure que les heures s’accumulent. Une ligne de métro montre où vous en êtes par rapport au plan. Il se synchronise entre téléphone et ordinateur, sans compte. L’application est en anglais.',
+            'Un plan d’études de 37 semaines, de Java et Spring Boot à un projet full-stack déployé, aux agents IA et à la conception de systèmes, en application hors ligne : enregistrez une séance d’un geste, voyez avec quoi étudier aujourd’hui, cochez jalons et critères de passage, et regardez la date de fin projetée bouger à mesure que les heures s’accumulent. Une ligne de métro montre où vous en êtes par rapport au plan, et une carte montre comment les compétences se relient. Il se synchronise entre téléphone et ordinateur, sans compte. L’application est en anglais.',
           // No route: it is a standalone PWA, so Launch opens it in a new tab.
           icon: '🚆',
           ctaLabel: 'Study Track',
@@ -1783,7 +1783,7 @@ export class AppsPage {
           eyebrow:
             'Ore del giorno, materiali, tappe, progressi e probabilità di assunzione',
           summary:
-            'Un piano di studio di 37 settimane, dal backend Python alle app LLM, agli agenti e a SAP, come app offline: registra una sessione con un tocco, vedi su cosa studiare oggi, spunta traguardi e verifiche di tappa, e guarda la data di fine prevista muoversi man mano che le ore crescono. Una linea della metropolitana mostra dove sei rispetto al piano. Si sincronizza tra telefono e computer senza account. L’app è in inglese.',
+            'Un piano di studio di 37 settimane, da Java e Spring Boot a un progetto full-stack pubblicato, agli agenti IA e alla progettazione di sistemi, come app offline: registra una sessione con un tocco, vedi su cosa studiare oggi, spunta traguardi e verifiche di tappa, e guarda la data di fine prevista muoversi man mano che le ore crescono. Una linea della metropolitana mostra dove sei rispetto al piano, e una mappa mostra come si collegano le competenze. Si sincronizza tra telefono e computer senza account. L’app è in inglese.',
           // No route: it is a standalone PWA, so Launch opens it in a new tab.
           icon: '🚆',
           ctaLabel: 'Study Track',
@@ -2225,7 +2225,7 @@ export class AppsPage {
           eyebrow:
             'Tagesstunden, Materialien, Etappen, Fortschritt und Jobchancen',
           summary:
-            'Ein 37-wöchiger Lernplan vom Python-Backend über LLM-Apps und Agenten bis SAP, als Offline-App: eine Lerneinheit mit einem Tippen erfassen, sehen, womit heute gelernt wird, Meilensteine und Etappenprüfungen abhaken und zusehen, wie sich das voraussichtliche Enddatum mit jeder Stunde verschiebt. Eine U-Bahn-Linie zeigt, wo man im Vergleich zum Plan steht. Synchronisiert zwischen Handy und Laptop, ohne Konto. Die App ist auf Englisch.',
+            'Ein 37-wöchiger Lernplan von Java und Spring Boot über ein veröffentlichtes Full-Stack-Projekt bis zu KI-Agenten und Systemdesign, als Offline-App: eine Lerneinheit mit einem Tippen erfassen, sehen, womit heute gelernt wird, Meilensteine und Etappenprüfungen abhaken und zusehen, wie sich das voraussichtliche Enddatum mit jeder Stunde verschiebt. Eine U-Bahn-Linie zeigt, wo man im Vergleich zum Plan steht, und eine Karte, wie die Fähigkeiten zusammenhängen. Synchronisiert zwischen Handy und Laptop, ohne Konto. Die App ist auf Englisch.',
           // No route: it is a standalone PWA, so Launch opens it in a new tab.
           icon: '🚆',
           ctaLabel: 'Study Track',
@@ -2654,7 +2654,7 @@ export class AppsPage {
         },
         eyebrow: 'Daily hours, materials, gates, progress and job odds',
         summary:
-          'A 37-week study plan from Python backend to LLM apps, agents and SAP, as an offline app: log a session in one tap, see what to study from today, tick milestones and gate checks, and watch the projected end date move as the hours come in. A metro line shows where you are against where the plan expects you. It syncs between phone and laptop without an account.',
+          'A 37-week study plan from Java and Spring Boot to a deployed full-stack project, AI agents and system design, as an offline app: log a session in one tap, see what to study from today, tick milestones and gate checks, and watch the projected end date move as the hours come in. A metro line shows where you are against where the plan expects you, and a map shows how every skill connects. It syncs between phone and laptop without an account.',
         // No route: it is a standalone PWA, so Launch opens it in a new tab.
         icon: '🚆',
         ctaLabel: 'Study Track',

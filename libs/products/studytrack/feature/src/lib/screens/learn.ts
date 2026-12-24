@@ -1,17 +1,26 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
+  Injector,
+  input,
+  linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import {
   allMaterials,
   chaptersRead,
   currentSkill,
   dayNumber,
+  firstDays,
   FLUENT_CHAPTERS,
   FLUENT_CORE,
   FLUENT_SKILLS,
@@ -20,40 +29,44 @@ import {
   isoDay,
   mainMaterials,
   MATERIAL_TYPES,
+  type Material,
   type MaterialType,
-  MATERIALS,
-  MILESTONES,
+  materialsFor,
+  milestonesOf,
+  parkedSkills,
   parseDay,
-  PHASE_MAIN,
   PHASES,
+  phaseOf,
+  planSkills,
   plural,
+  searching,
+  type Skill,
   SKILLS,
   skillMaterials,
   START,
+  startSkill,
   STUDY_ORDER,
   studyRank,
+  weeklySkills,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
+import { StudyFiles } from '../library/study-files';
 import { StudyActions } from '../state/study-actions';
+import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { Check } from '../ui/check';
 import { FoldAll, FoldCard } from '../ui/fold-card';
 import { F } from '../ui/format';
 import { Chapters, MaterialRow, SkillMaterialsBlock } from '../ui/materials';
+import { SkillGuideView } from '../ui/skill-guide';
 import { SkillSelect } from '../ui/skill-select';
-
-export const LEARN_CARDS = [
-  ['learn:by-month', false],
-  ['learn:fluent-python', false],
-  ['learn:by-phase', false],
-  ['learn:add-your-own', true],
-] as const;
 
 const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
 
 /**
- * Materials for every skill: what this month holds, the Fluent Python
- * chapter plan, everything by phase, and a form to add your own.
+ * Everything to learn: one skill at a time with its topics, materials and
+ * finish line (ADR-0059), what this month holds, the Fluent Python chapter
+ * plan, every material by phase, and a form to add your own.
  */
 @Component({
   selector: 'st-learn',
@@ -64,6 +77,7 @@ const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
     FoldAll,
     FoldCard,
     MaterialRow,
+    SkillGuideView,
     SkillMaterialsBlock,
     SkillSelect,
   ],
@@ -76,6 +90,25 @@ const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
       gap: var(--space-3);
       align-items: end;
       justify-content: space-between;
+    }
+
+    .pick {
+      max-inline-size: 28rem;
+      margin-block-end: var(--space-4);
+    }
+
+    .guide-title {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-500);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      // Clear of the tabs, which stay at the top.
+      scroll-margin-block-start: 6rem;
+
+      &:focus {
+        outline: none;
+      }
     }
 
     .months {
@@ -181,29 +214,89 @@ const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
 export class LearnScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  private readonly files = inject(StudyFiles);
+  protected readonly prefs = inject(StudyPrefs);
+  private readonly injector = inject(Injector);
   protected readonly f = F;
-  protected readonly cards = LEARN_CARDS;
+  protected readonly cards = computed(
+    () =>
+      [
+        ['learn:skill', false],
+        ['learn:by-month', false],
+        ['learn:fluent-python', !this.reading()],
+        ['learn:by-phase', true],
+        ['learn:add-your-own', true],
+      ] as const,
+  );
   protected readonly types = Object.entries(MATERIAL_TYPES) as [
     MaterialType,
     string,
   ][];
   private readonly monthsBar = viewChild<ElementRef<HTMLElement>>('monthsBar');
+  private readonly all = computed(() =>
+    allMaterials(this.store.state(), this.files.ids()),
+  );
+
+  // Skill by skill
+
+  /** The skill a link asks for, from the address: `?skill=14`. */
+  readonly skill = input<string>();
+  private readonly chosen = linkedSignal<number | null>(() => {
+    const n = Number(this.skill());
+    return SKILLS.some((s) => s.n === n) ? n : null;
+  });
+  /** The one chosen, or the one to study now. */
+  protected readonly shown = computed(
+    () => this.chosen() ?? startSkill(this.store.model()),
+  );
+  private readonly guideTitle =
+    viewChild<ElementRef<HTMLElement>>('guideTitle');
+
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+
+  constructor() {
+    // A link that asks for a skill, or for the chapters, opens its card.
+    effect(() => {
+      if (this.skill()) {
+        untracked(() => this.prefs.setFolded('learn:skill', false));
+      }
+    });
+    effect(() => {
+      if (this.fragment() === 'fluent-python') {
+        untracked(() => this.prefs.setFolded('learn:fluent-python', false));
+      }
+    });
+  }
+
+  protected choose(skill: number): void {
+    this.chosen.set(skill);
+  }
+
+  /** Goes to a skill from a link on this page: a connection, a month's. */
+  protected follow(skill: number): void {
+    this.choose(skill);
+    this.prefs.setFolded('learn:skill', false);
+    afterNextRender(() => this.guideTitle()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
 
   protected readonly kpis = computed(() => {
     const state = this.store.state();
-    const all = allMaterials(state);
+    const all = this.all();
     let doing = 0;
     let done = 0;
     for (const m of all) {
       if (state.res[m.id] === 'doing') doing++;
       if (state.res[m.id] === 'done') done++;
     }
+    const now = startSkill(this.store.model());
     return [
       [done, `done, of ${all.length} materials`],
       [doing, 'in progress'],
       [
-        MATERIALS.filter((m) => m.cost === 'Free').length,
-        `of the ${MATERIALS.length} picked for you are free`,
+        materialsFor(now, all).filter((m) => state.res[m.id] !== 'done').length,
+        `left for ${F.short(now)}`,
       ],
       [state.myres.length, 'added by you'],
     ] as const;
@@ -286,7 +379,7 @@ export class LearnScreen {
         name,
       } as const;
     }
-    const all = allMaterials(state);
+    const all = this.all();
     const seen = new Set<string>();
     const text = (n: number) => {
       const x = hours[n] ?? { logged: 0, planned: 0 };
@@ -311,12 +404,15 @@ export class LearnScreen {
             (p) =>
               ` Gate ${p.n}, ${p.name}, is on ${formatWeekday(model.targets.gates[p.n - 1])}.`,
           )
-          .join(''),
-      milestones: MILESTONES.map((ms, i) => ({ ...ms, i })).filter((ms) =>
-        finishing.includes(ms.skill),
+          .join('') +
+        (b > model.today && searching(state)
+          ? ' French, interview practice and applications go on beside it.'
+          : ''),
+      milestones: finishing.flatMap((n) =>
+        milestonesOf(state, n).map((ms) => ({ ...ms, n })),
       ),
       blocks: skills.map((n) => ({
-        block: skillMaterials(state, n, all, seen),
+        block: skillMaterials(state, n, all, seen, 3),
         meta: text(n),
         finishing: finishing.includes(n),
       })),
@@ -337,12 +433,7 @@ export class LearnScreen {
   protected readonly fluent = computed(() => {
     const state = this.store.state();
     const model = this.store.model();
-    const firstDay: Record<number, number> = {};
-    for (const d of Object.keys(model.plan.alloc)
-      .map(Number)
-      .sort((p, q) => p - q)) {
-      for (const [n] of model.plan.alloc[d]) firstDay[n] ??= d;
-    }
+    const firstDay = firstDays(model);
     const read = chaptersRead(state);
     const hours = FLUENT_CORE.reduce((s, c) => s + c.hours, 0);
     const left = FLUENT_CORE.filter((c) => !state.fp[c.n]).reduce(
@@ -369,39 +460,59 @@ export class LearnScreen {
     };
   });
 
+  /** Whether the skill studied now has chapters of it to read. */
+  protected readonly reading = computed(() =>
+    FLUENT_SKILLS.includes(startSkill(this.store.model())),
+  );
+
   // By phase
 
-  protected readonly openPhase = computed(() => {
-    const cur = currentSkill(this.store.model());
-    return cur === null ? 4 : SKILLS[cur - 1].phase;
-  });
-  protected readonly phases = computed(() => {
+  /** The plan's skills by phase, then the weekly ones and the parked. */
+  protected readonly groups = computed(() => {
     const state = this.store.state();
-    const all = allMaterials(state);
-    return PHASES.map((p) => {
-      const ids = new Set(
-        all
-          .filter((m) => m.skills.some((n) => SKILLS[n - 1].phase === p.n))
-          .map((m) => m.id),
-      );
-      const seen = new Set<string>(PHASE_MAIN[p.n]);
+    const all = this.all();
+    const current = currentSkill(this.store.model());
+    const open = current === null ? 0 : phaseOf(current).n;
+    const group = (
+      name: string,
+      line: string,
+      skills: readonly Skill[],
+      main: readonly Material[] = [],
+      isOpen = false,
+    ) => {
+      const mine = new Set(skills.map((s) => s.n));
+      const list = all.filter((m) => m.skills.some((n) => mine.has(n)));
+      const seen = new Set(main.map((m) => m.id));
       return {
-        phase: p,
-        done: [...ids].filter((id) => state.res[id] === 'done').length,
-        size: ids.size,
-        main: mainMaterials(p.n),
-        blocks: SKILLS.filter((s) => s.phase === p.n).map((s) =>
-          skillMaterials(state, s.n, all, seen),
-        ),
+        name,
+        line,
+        main,
+        open: isOpen,
+        done: list.filter((m) => state.res[m.id] === 'done').length,
+        size: list.length,
+        blocks: skills.map((s) => skillMaterials(state, s.n, all, seen)),
       };
-    });
+    };
+    return [
+      ...PHASES.map((p) =>
+        group(
+          `Phase ${p.n} · ${p.name}`,
+          `st-p${p.n}`,
+          planSkills(state, p.n),
+          mainMaterials(p.n),
+          p.n === open,
+        ),
+      ),
+      group('Every week', 'st-weekly', weeklySkills(state)),
+      group('Parked', 'st-parked', parkedSkills(state)),
+    ].filter((g) => g.blocks.length);
   });
 
   // Add your own
 
   protected readonly formSkill = signal<number | null>(null);
   protected readonly skillValue = computed(
-    () => this.formSkill() ?? currentSkill(this.store.model()) ?? 1,
+    () => this.formSkill() ?? this.shown(),
   );
   protected readonly title = signal('');
   protected readonly url = signal('');
@@ -435,7 +546,7 @@ export class LearnScreen {
     return {
       month: this.months().find((m) => m.key === this.month())?.label ?? '',
       fluent: `${f.read} of ${f.core} chapters read`,
-      phase: `${this.phases().reduce((s, p) => s + p.done, 0)} done`,
+      phase: `${this.kpis()[0][0]} done`,
       own: own ? `${plural(own, 'material')} added` : 'None added',
     };
   });

@@ -6,9 +6,9 @@
 
 ## Context
 
-The plan's dates were written once: week 1 on 7 December 2026, gates on 31 January, 11 April, 16 May and 22 August 2027. The schedule already lays the remaining hours from today, but it is judged against those fixed dates. Two weeks in, with about 7 of 60 hours done, everything read "Behind", every gate was missed in advance, and there was no way to start again. The owner asked for "a reset button or a recalculate button to get my dates in line and see where I am heading".
+The plan's dates were written once: week 1 on 7 December 2026, gates on 31 January, 11 April, 16 May and 22 August 2027. The schedule already lays the remaining hours from today, but it is judged against those fixed dates. Once a plan slips, everything reads "Behind", every gate is missed in advance, and there is no way to start again. The owner asked for "a reset button or a recalculate button to get my dates in line and see where I am heading".
 
-The header also said "No end date yet: no hours logged in the last two weeks" when hours had been logged. The schedule looked 1,500 days ahead, and at 2 or 3 hours a week the end is further away than that.
+The header also said "No end date yet: no hours logged in the last two weeks" when hours had been logged. The schedule only looked 1,500 days ahead, and an end further away counted as none.
 
 ## Decision
 

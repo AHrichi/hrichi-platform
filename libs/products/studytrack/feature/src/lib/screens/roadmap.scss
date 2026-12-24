@@ -1,0 +1,95 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  justify-content: space-between;
+}
+
+// Where the job title is and where it goes next: two lines of type and an
+// arrow, above the map that says how to get there.
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+  margin-block-end: var(--space-6);
+
+  p {
+    display: grid;
+    margin: 0;
+  }
+
+  b {
+    font-size: var(--font-size-500);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  svg {
+    flex: none;
+    inline-size: 3rem;
+    block-size: 1.5rem;
+    // Level with the titles, under their labels.
+    margin-block-start: 1.625rem;
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+  }
+
+  @media (width <= 520px) {
+    display: grid;
+
+    svg {
+      rotate: 90deg;
+      inline-size: 1.75rem;
+      block-size: 1rem;
+      margin: 0;
+    }
+
+    b {
+      font-size: var(--font-size-400);
+    }
+  }
+}
+
+:host-context([dir='rtl']) .titles svg {
+  scale: -1 1;
+}
+
+.map {
+  margin-block-end: var(--space-6);
+}
+
+.detail {
+  h3 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-400);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    // Clear of the tabs, which stay at the top.
+    scroll-margin-block-start: 6rem;
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.gate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-4);
+}
+
+.lead {
+  max-inline-size: 70ch;
+  margin: 0 0 var(--space-4);
+}

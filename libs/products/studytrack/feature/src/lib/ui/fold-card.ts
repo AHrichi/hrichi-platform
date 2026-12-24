@@ -57,7 +57,7 @@ let nextId = 0;
       inline-size: 100%;
       min-block-size: var(--control-height-md);
       margin: calc(-1 * var(--space-2)) 0;
-      padding: 0;
+      padding: var(--space-2) 0;
       border: 0;
       background: none;
       color: inherit;

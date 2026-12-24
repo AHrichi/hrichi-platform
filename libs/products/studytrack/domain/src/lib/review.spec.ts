@@ -152,7 +152,7 @@ describe('cards', () => {
     expect(c.id).toBe('rv1');
     expect(c.s).toBe(1);
     expect(c.q).toContain('Python for backend');
-    expect(c.a).toContain('milestones');
+    expect(c.a).toContain('Write a typed function and its tests');
     expect(c.due).toBe('2026-12-11');
   });
 

@@ -7,11 +7,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  allMaterials,
   ANSWER_MAX,
   type Card,
-  currentSkill,
   dueCards,
+  findMaterial,
   type Grade,
   GRADE_NAMES,
   GRADES,
@@ -20,6 +19,7 @@ import {
   parseDay,
   QUESTION_MAX,
   reviewStats,
+  startSkill,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
@@ -280,9 +280,7 @@ export class ReviewScreen {
   protected readonly source = computed(() => {
     const id = this.card()?.m;
     if (!id) return null;
-    return (
-      allMaterials(this.store.state()).find((m) => m.id === id)?.title ?? null
-    );
+    return findMaterial(this.store.state(), id)?.title ?? null;
   });
   protected readonly stats = computed(() =>
     reviewStats(this.store.state().cards, this.today()),
@@ -310,7 +308,7 @@ export class ReviewScreen {
   // The add form.
   protected readonly addSkill = signal<number | null>(null);
   protected readonly skillValue = computed(
-    () => this.addSkill() ?? currentSkill(this.store.model()) ?? 1,
+    () => this.addSkill() ?? startSkill(this.store.model()),
   );
   protected readonly addQ = signal('');
   protected readonly addA = signal('');

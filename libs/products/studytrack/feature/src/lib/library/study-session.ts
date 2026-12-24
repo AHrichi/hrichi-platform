@@ -7,9 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import {
+  currentSkill,
   isMaterialId,
   isPage,
   type Material,
+  materialSkill,
 } from '@ah/products/studytrack/domain';
 import { type DraftCard, StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
@@ -384,7 +386,11 @@ export class StudySession {
     }
     this.write({
       id: material.id,
-      skill: material.skills[0] ?? 1,
+      skill: materialSkill(
+        this.store.state(),
+        material,
+        currentSkill(this.store.model()),
+      ),
       title: material.title,
       kind,
       banked: 0,

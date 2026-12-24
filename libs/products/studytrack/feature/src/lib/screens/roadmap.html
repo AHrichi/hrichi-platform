@@ -1,0 +1,101 @@
+<section class="st-view" aria-labelledby="roadmap-title">
+  <div class="head">
+    <div>
+      <h2 class="st-title" id="roadmap-title">Roadmap</h2>
+      <p class="st-sub">
+        Every skill of the plan as a stop: what it builds on, what it opens, and
+        the gate each phase leads to. Choose a stop to see what to learn and
+        what you should be able to do at the end.
+      </p>
+    </div>
+    <st-fold-all [cards]="cards" />
+  </div>
+
+  @let t = titles();
+  <div class="titles">
+    <p>
+      <span class="st-small st-muted">You can apply as</span>
+      <b>{{ t.now }}</b>
+      <span class="st-small">{{ t.added }}</span>
+    </p>
+    @if (t.next; as next) {
+      <svg viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+        <path d="M2 12h42M35 4l9 8-9 8" />
+      </svg>
+      <p>
+        <span class="st-small st-muted"
+          >Next, when you finish
+          <button type="button" class="st-link" (click)="show(next.skill)">
+            {{ next.after }}
+          </button></span
+        >
+        <b>{{ next.name }}</b>
+        <span class="st-small">{{ next.added }}</span>
+      </p>
+    }
+  </div>
+
+  <ah-route-map
+    class="map"
+    label="The plan's skills by phase, in the order to study them"
+    [lines]="lines()"
+    [start]="start()"
+    [(selected)]="selected"
+  >
+    <ng-template let-id>
+      <div class="st-card detail">
+        @if (skillOf(id); as n) {
+          <h3 #detail tabindex="-1">{{ f.skill(n) }}</h3>
+          <st-skill-guide [skill]="n" [brief]="true" (go)="show($event)" />
+        } @else {
+          @let g = gateOf(id);
+          <h3 #detail tabindex="-1">
+            Gate {{ g.phase.n }}, {{ g.phase.name }}
+          </h3>
+          <p class="gate">
+            <span class="st-chip" [class]="'st-' + g.standing.tone">{{
+              g.standing.label
+            }}</span>
+            <span class="st-small st-muted">{{ g.dates }}</span>
+          </p>
+          <h4 class="st-h">You are through when</h4>
+          <st-gate-checks [phase]="g.phase" />
+        }
+      </div>
+    </ng-template>
+  </ah-route-map>
+
+  <div class="st-stack">
+    <st-fold-card
+      heading="Your job title, step by step"
+      key="roadmap:titles"
+      [summary]="summaries().titles"
+    >
+      <p class="lead st-small st-muted">
+        What you can apply as once a skill and all before it are finished, in
+        the words job ads use. Each skill says what it adds. Many ads also ask
+        for years, so read those lines too.
+      </p>
+      <st-title-ladder (go)="show($event)" />
+    </st-fold-card>
+
+    @if (weekly()) {
+      <st-fold-card
+        heading="Every week, beside the plan"
+        key="roadmap:week"
+        [summary]="weekly()"
+      >
+        <st-weekly-loop />
+      </st-fold-card>
+    }
+
+    <st-fold-card
+      heading="Parked"
+      key="roadmap:parked"
+      [foldedByDefault]="true"
+      [summary]="summaries().parked"
+    >
+      <st-parked-list />
+    </st-fold-card>
+  </div>
+</section>

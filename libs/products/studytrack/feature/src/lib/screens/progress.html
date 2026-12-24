@@ -86,18 +86,16 @@
             <b>{{ e.target }}</b
             ><span>target end, Gate 4</span>
           </div>
-          <div class="st-kpi">
-            <b>{{ e.plan }}</b
-            ><span>{{ e.planText }}</span>
-          </div>
-          <div class="st-kpi">
-            <b>{{ e.pace }}</b
-            ><span>{{ e.paceText }}</span>
-          </div>
+          @for (d of e.dates; track d[1]) {
+            <div class="st-kpi">
+              <b>{{ d[0] }}</b
+              ><span>{{ d[1] }}</span>
+            </div>
+          }
         </div>
         <p class="st-small st-muted">
-          End = the day your remaining plan hours run out, plus one week for the
-          exam and catch-up.
+          End = the day your remaining plan hours run out, plus one week to
+          catch up. The weekly skills and the parked ones don't move it.
         </p>
         <h4>How your end date has moved</h4>
         @if (e.history.length) {

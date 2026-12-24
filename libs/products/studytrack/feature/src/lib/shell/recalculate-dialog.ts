@@ -16,17 +16,20 @@ import {
   hoursToEndBy,
   lateness,
   oneDecimal,
-  ORIGINAL_TARGETS,
   outlook,
   parseDay,
   PHASES,
+  PLAN_END,
   plural,
   replanAt,
   span,
+  weekHours,
+  weekOf,
 } from '@ah/products/studytrack/domain';
-import { AhButton, AhModal, AhRuler } from '@ah/ui';
+import { AhButton, AhModal, AhRuler, AhSegmentedControl } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
+import { planWeeksText, WEEK_KINDS, type WeekKind } from '../ui/format';
 
 interface Pick {
   readonly label: string;
@@ -41,13 +44,13 @@ function shift(days: number): string {
 
 /**
  * Where the learner is heading, and the plan's dates counted again from
- * today (ADR-0058). They choose the hours they can really study a week and
- * see every gate move before anything is saved. Only the targets change:
- * sessions, finished skills and cards stay.
+ * today (ADR-0058). They keep the plan's weeks or choose the hours they can
+ * really study, and see every gate move before anything is saved. Only the
+ * targets change: sessions, finished skills and cards stay.
  */
 @Component({
   selector: 'st-recalculate-dialog',
-  imports: [AhButton, AhModal, AhRuler],
+  imports: [AhButton, AhModal, AhRuler, AhSegmentedControl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ah-modal
@@ -78,25 +81,35 @@ function shift(days: number): string {
         <p class="ask st-small" id="st-rc-hours">
           How many hours a week can you really study?
         </p>
-        <ah-ruler
-          [(value)]="hours"
-          [min]="min"
-          [max]="max"
-          labelledBy="st-rc-hours"
-          unit="h a week"
-          [valueText]="hoursText"
+        <ah-segmented-control
+          class="weeks"
+          label="Hours a week"
+          [options]="kinds"
+          [(value)]="weeks"
         />
-        <div class="picks" role="group" aria-label="Quick choices">
-          @for (pick of picks(); track pick.label) {
-            <button
-              type="button"
-              [attr.aria-pressed]="hours() === pick.hours"
-              (click)="hours.set(pick.hours)"
-            >
-              {{ pick.label }} <b>{{ pick.hours }} h</b>
-            </button>
-          }
-        </div>
+        @if (weeks() === 'same') {
+          <ah-ruler
+            [(value)]="hours"
+            [min]="min"
+            [max]="max"
+            labelledBy="st-rc-hours"
+            unit="h a week"
+            [valueText]="hoursText"
+          />
+          <div class="picks" role="group" aria-label="Quick choices">
+            @for (pick of picks(); track pick.label) {
+              <button
+                type="button"
+                [attr.aria-pressed]="hours() === pick.hours"
+                (click)="hours.set(pick.hours)"
+              >
+                {{ pick.label }} <b>{{ pick.hours }} h</b>
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="plan-weeks st-small">{{ planWeeks() }}</p>
+        }
 
         @if (dates(); as d) {
           <p class="result" aria-live="polite">
@@ -125,8 +138,11 @@ function shift(days: number): string {
           </ul>
         } @else {
           <p class="result" aria-live="polite">
-            At {{ hoursText(hours()) }} the plan takes over ten years. Choose
-            more hours.
+            {{
+              nothingLeft()
+                ? "Every skill is done: there's nothing to move."
+                : 'That takes over ten years. Choose more hours.'
+            }}
           </p>
         }
         <p class="keeps st-small st-muted">
@@ -193,6 +209,15 @@ function shift(days: number): string {
 
     .ask {
       margin: var(--space-1) 0 var(--space-2);
+    }
+
+    .weeks {
+      display: block;
+      margin-block: var(--space-2) var(--space-3);
+    }
+
+    .plan-weeks {
+      margin: 0;
     }
 
     .picks {
@@ -300,12 +325,33 @@ export class RecalculateDialog {
   readonly open = model(false);
   protected readonly min = HOURS_MIN;
   protected readonly max = HOURS_MAX;
+  protected readonly kinds = WEEK_KINDS;
 
-  /** The hours tried here; each opening starts from the settings. */
-  protected readonly hours = linkedSignal({
+  /** What is tried here; each opening starts from the settings. */
+  protected readonly weeks = linkedSignal<boolean, WeekKind>({
     source: this.open,
-    computation: () => untracked(() => this.store.state().set.wh),
+    computation: () =>
+      untracked(() => (this.store.state().set.same ? 'same' : 'plan')),
   });
+  protected readonly hours = linkedSignal<boolean, number>({
+    source: this.open,
+    computation: () => untracked(() => Math.round(this.thisWeek())),
+  });
+  /** The choice as the domain takes it: null for the plan's weeks. */
+  private readonly wanted = computed(() =>
+    this.weeks() === 'same' ? this.hours() : null,
+  );
+  private readonly thisWeek = computed(() => {
+    const state = this.store.state();
+    const week = weekOf(this.store.today());
+    return state.set.same ? state.set.wh : weekHours(state, week, week).total;
+  });
+  protected readonly planWeeks = computed(() =>
+    planWeeksText(this.store.state(), this.store.today()),
+  );
+  protected readonly nothingLeft = computed(
+    () => this.store.model().remainingTotal <= 0,
+  );
   protected readonly hoursText = (hours: number) =>
     `${oneDecimal(hours)} h a week`;
 
@@ -329,14 +375,14 @@ export class RecalculateDialog {
       late: end === null ? '' : lateness(end - target),
     });
     const plan = row(
-      `At your planned ${this.hoursText(now.planned)}`,
+      'At your planned hours',
       now.endAtPlan,
       'Over ten years away',
     );
     if (now.recent === null) return [plan];
     return [
       row(
-        `At your last 14 days, ${this.hoursText(now.recent)}`,
+        `At your last 14 days, ${this.hoursText(now.recent)} on the plan's skills`,
         now.endAtRecent,
         now.recent > 0 ? 'Over ten years away' : 'No end: nothing logged',
       ),
@@ -344,20 +390,19 @@ export class RecalculateDialog {
     ];
   });
 
-  /** Hours worth trying: the plan's, the real ones, what a date takes. */
+  /** Hours worth trying: this week's, the real ones, what a date takes. */
   protected readonly picks = computed<readonly Pick[]>(() => {
     const now = this.outlook();
     if (!now) return [];
     const state = this.store.state();
     const today = this.store.today();
-    const picks: Pick[] = [{ label: 'As planned', hours: now.planned }];
-    const recent = Math.round(now.recent ?? 0);
+    const picks: Pick[] = [
+      { label: 'This week', hours: Math.round(this.thisWeek()) },
+    ];
+    const recent = Math.round(now.recentTotal ?? 0);
     if (recent >= HOURS_MIN)
       picks.push({ label: 'Last 14 days', hours: recent });
-    const ends = new Set([
-      this.store.model().targets.end,
-      ORIGINAL_TARGETS.end,
-    ]);
+    const ends = new Set([this.store.model().targets.end, PLAN_END]);
     for (const end of ends) {
       const hours = hoursToEndBy(state, today, end);
       if (hours !== null)
@@ -369,7 +414,8 @@ export class RecalculateDialog {
   protected readonly dates = computed(() => {
     if (!this.open()) return null;
     const state = this.store.state();
-    const replan = replanAt(state, this.store.today(), this.hours());
+    const wanted = this.wanted();
+    const replan = replanAt(state, this.store.today(), wanted);
     if (!replan) return null;
     const { targets } = this.store.model();
     const days = replan.g.map(parseDay);
@@ -377,10 +423,13 @@ export class RecalculateDialog {
     const studyDays = state.set.days.filter(Boolean).length;
     const text = (day: number) =>
       // The year only where it isn't the plan's own.
-      day > ORIGINAL_TARGETS.end + 131 ? formatDayYear(day) : formatDay(day);
+      day > PLAN_END + 131 ? formatDayYear(day) : formatDay(day);
     return {
       end: `${formatWeekday(end)} ${formatDayYear(end).slice(-4)}`,
-      note: `${oneDecimal(this.hours() / studyDays)} h on each of your ${plural(studyDays, 'study day')} a week`,
+      note:
+        wanted === null
+          ? "In the plan's weeks"
+          : `${oneDecimal(wanted / studyDays)} h on each of your ${plural(studyDays, 'study day')} a week`,
       gates: PHASES.map((phase, i) => ({
         n: phase.n,
         name: phase.name,
@@ -392,7 +441,7 @@ export class RecalculateDialog {
   });
 
   protected apply(): void {
-    if (this.actions.recalculate(this.hours())) this.open.set(false);
+    if (this.actions.recalculate(this.wanted())) this.open.set(false);
   }
 
   protected restore(): void {
