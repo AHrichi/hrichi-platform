@@ -60,10 +60,14 @@ import { StudySession } from './study-session';
             <a
               class="icon-btn timer"
               [routerLink]="link(s)"
-              [attr.aria-label]="'Back to ' + s.title + ', which is timed'"
               [title]="'Back to ' + s.title"
             >
-              <span class="dot" [class.on]="session.running()"></span>
+              <span class="ah-visually-hidden">Back to {{ s.title }}</span>
+              <span
+                class="dot"
+                [class.on]="session.running()"
+                aria-hidden="true"
+              ></span>
               <span class="time st-num">{{
                 session.onBreak() ? 'Break' : session.shown()
               }}</span>

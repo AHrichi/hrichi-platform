@@ -47,15 +47,20 @@
         <button
           class="icon-btn timer"
           type="button"
-          aria-label="Study session"
-          title="Study session: pause it, log it"
+          title="Pause it, log it, take a note"
           aria-controls="site-side"
           [attr.aria-expanded]="panel() === 'study'"
           (click)="toggle('study')"
           #studyButton
         >
+          <!-- The time is part of the name: it's what the button shows. -->
+          <span class="ah-visually-hidden">Study session</span>
           @if (timing()) {
-            <span class="dot" [class.on]="session.running()"></span>
+            <span
+              class="dot"
+              [class.on]="session.running()"
+              aria-hidden="true"
+            ></span>
             <span class="time st-num">{{
               session.onBreak() ? 'Break' : session.shown()
             }}</span>
