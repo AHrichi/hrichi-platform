@@ -50,7 +50,7 @@ const KEPT = 3;
 export class OpenStudyLm {
   private readonly links = inject(StudyLmLinks);
   private readonly store = inject(StudyStore);
-  /** In the order they were opened: a frame that moves loads again. */
+  /** Each keeps its place in the list: a frame that moves loads again. */
   private readonly open = signal<readonly StudyLmVisit[]>([]);
   readonly visits = this.open.asReadonly();
   private readonly onScreen = signal<number | null>(null);
@@ -61,22 +61,23 @@ export class OpenStudyLm {
 
   show(skill: number, place: StudyLmPlace, from: BackTo | null): void {
     const back = from ?? LEARN;
-    const known = this.open().some((v) => v.skill === skill);
     this.seen = [...this.seen.filter((s) => s !== skill), skill].slice(-KEPT);
-    this.open.update((all) =>
-      known
-        ? all.map((v) => (v.skill === skill ? { ...v, place, back } : v))
-        : [
-            ...all.filter((v) => this.seen.includes(v.skill)),
-            {
-              skill,
-              address: this.address(skill, place),
-              starts: 0,
-              place,
-              back,
-            },
-          ],
-    );
+    this.open.update((all) => {
+      if (all.some((v) => v.skill === skill)) {
+        return all.map((v) => (v.skill === skill ? { ...v, place, back } : v));
+      }
+      const visit: StudyLmVisit = {
+        skill,
+        address: this.address(skill, place),
+        starts: 0,
+        place,
+        back,
+      };
+      // In the place of the one that has to go, so that no other moves.
+      return all.length < KEPT
+        ? [...all, visit]
+        : all.map((v) => (this.seen.includes(v.skill) ? v : visit));
+    });
     this.onScreen.set(skill);
   }
 

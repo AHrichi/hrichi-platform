@@ -458,21 +458,28 @@ describe('StudyLM inside the app', () => {
     const screen = await openScreen(`/studylm/${a}`);
     await go(screen, `/studylm/${b}`);
     await go(screen, `/studylm/${c}`);
-    const [first, , third] = studyLms(screen.root);
-    const onScreen = () =>
-      screen.root.querySelectorAll('st-study-lm:not(.away)');
-    expect(studyLms(screen.root)).toHaveLength(3);
-    expect(onScreen()).toHaveLength(1);
+    const views = () => Array.from(screen.root.querySelectorAll('st-study-lm'));
+    const onScreen = () => views().filter((v) => !v.matches('.away'));
+    const [first, second, third] = views();
+    expect(views()).toHaveLength(3);
+    expect(onScreen()).toEqual([third]);
 
     // Back on the first, so the second is the one not seen for the longest.
     await go(screen, `/studylm/${a}`);
-    expect(onScreen()[0].contains(first)).toBe(true);
+    expect(onScreen()).toEqual([first]);
+
+    // A browser loads a frame again when it is only moved, so nothing but
+    // the second may leave its place, not even for a moment.
+    const taken: Node[] = [];
+    const watch = new MutationObserver((changes) =>
+      changes.forEach((c) => taken.push(...Array.from(c.removedNodes))),
+    );
+    watch.observe(first.parentElement as Element, { childList: true });
     await go(screen, `/studylm/${d}`);
-    const open = studyLms(screen.root);
-    expect(open).toHaveLength(3);
-    // The very same frames, in the same places: a moved one loads again.
-    expect(open[0]).toBe(first);
-    expect(open[1]).toBe(third);
+    watch.disconnect();
+    expect(views()).toHaveLength(3);
+    expect(views()).toEqual(expect.arrayContaining([first, third]));
+    expect(taken.filter((n) => n instanceof Element)).toEqual([second]);
   });
 
   it('has no page for a skill it has no place for', async () => {
