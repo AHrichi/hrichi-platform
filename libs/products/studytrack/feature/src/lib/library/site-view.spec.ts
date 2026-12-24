@@ -397,6 +397,7 @@ describe('where a material opens', () => {
 describe('StudyLM inside the app', () => {
   it('gets the skill and the notes once, and keeps the timer at hand', async () => {
     const screen = await openScreen('/site/react-learn');
+    const site = frame(screen.root);
     const skill = material('react-learn').skills[0];
     await screen.press(/Study in StudyLM/);
     expect(path()).toBe(`/studylm/${skill}?m=react-learn`);
@@ -418,6 +419,13 @@ describe('StudyLM inside the app', () => {
     const timer =
       screen.root.querySelector<HTMLAnchorElement>('st-study-lm .timer');
     expect(timer?.getAttribute('href')).toBe('/site/react-learn');
+
+    // And back: the same page of the site, not a new start.
+    await screen.press(/^Back to/, screen.root.querySelector('st-study-lm'));
+    expect(path()).toBe('/site/react-learn');
+    expect(site).not.toBeNull();
+    expect(frame(screen.root)).toBe(site);
+    expect(screen.root.querySelector('st-site-view.away')).toBeNull();
   });
 
   it('works on out of sight, and is as you left it when you come back', async () => {
