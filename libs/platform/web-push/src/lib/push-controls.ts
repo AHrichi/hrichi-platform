@@ -137,9 +137,12 @@ export class PushControls {
       case 'unsupported':
         return 'This browser can’t receive notifications.';
       default:
-        return this.push.permission() === 'denied' && !this.push.subscribed()
-          ? 'Notifications are blocked for this site. Allow them in the browser’s site settings (the lock or ⓘ icon next to the address), then come back.'
-          : null;
+        if (this.push.permission() !== 'denied' || this.push.subscribed()) {
+          return null;
+        }
+        return this.push.framed
+          ? 'Browsers let an app ask for notifications only in its own tab. Open this one in a new tab and turn them on there.'
+          : 'Notifications are blocked for this site. Allow them in the browser’s site settings (the lock or ⓘ icon next to the address), then come back.';
     }
   });
 

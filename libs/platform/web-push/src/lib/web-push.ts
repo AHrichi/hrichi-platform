@@ -47,6 +47,8 @@ export class WebPush {
   /** The last good news ("Test sent"). */
   readonly info = signal<string | null>(null);
   readonly installed = this.device.installed();
+  /** Shown inside another app: only its own tab can ask for permission. */
+  readonly framed = this.device.framed();
 
   /** Reads the permission and subscription again. */
   async refresh(): Promise<void> {
