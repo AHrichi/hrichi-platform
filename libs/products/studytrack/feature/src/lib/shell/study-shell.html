@@ -177,6 +177,33 @@
 <main id="st-main" tabindex="-1" [class.reading]="reading()">
   <st-session-bar />
   <router-outlet />
+  <!-- Here rather than in the route: a browser loads a frame again whenever
+       it leaves the page, and the site would forget where you were. -->
+  @if (site.id() || studyLm.visits().length) {
+    @defer (on immediate) {
+      @if (site.id(); as id) {
+        <st-site-view [id]="id" [shown]="site.shown()" [back]="site.back()" />
+      }
+      @for (visit of studyLm.visits(); track visit.skill) {
+        <st-study-lm
+          [visit]="visit"
+          [shown]="studyLm.shown() === visit.skill"
+          (restart)="studyLm.restart(visit.skill)"
+        />
+      }
+    } @placeholder {
+      @if (framing()) {
+        <p class="opening">Opening…</p>
+      }
+    } @error {
+      @if (framing()) {
+        <p class="opening" role="alert">
+          Couldn't open this view. Check your connection, then reload, or go
+          back to <a class="st-link" routerLink="/learn">Learn</a>.
+        </p>
+      }
+    }
+  }
 </main>
 
 <st-recalculate-dialog [(open)]="recalculating" />

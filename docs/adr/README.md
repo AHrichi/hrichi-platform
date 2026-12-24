@@ -64,6 +64,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0056](0056-gabes-courses.md)                     | Gabes Adventure: courses (kinds of course as data, dates and requests, attendance and its certificate)                                       |
 | [0058](0058-study-track-recalculate-dates.md)     | Study Track: recalculate the plan's dates from today (targets move, the work done stays)                                                     |
 | [0059](0059-study-track-job-first.md)             | Study Track: a job-first plan in three tracks, finish lines, job titles, a Roadmap drawn as metro lines, and nothing saved ever renumbered   |
+| [0060](0060-study-track-websites-inside.md)       | Study Track: websites and StudyLM open inside the app, timed; what a site that refuses gets instead                                          |
 
 ## Proposed (written when the area is built)
 

@@ -1,5 +1,7 @@
 import type { Route } from '@angular/router';
 import { focusLockGuard } from './library/focus-lock';
+import { siteGuard, SiteScreen } from './library/open-site';
+import { studyLmGuard, StudyLmScreen } from './library/open-study-lm';
 import { JobsScreen } from './screens/jobs';
 import { LearnScreen } from './screens/learn';
 import { PlanScreen } from './screens/plan';
@@ -12,7 +14,8 @@ import { StudyShell } from './shell/study-shell';
 
 /**
  * Study Track's views inside its shell (ADR-0034): six, Review (ADR-0038)
- * and the Roadmap (ADR-0059); and the library's three.
+ * and the Roadmap (ADR-0059); and the library's five, where materials are
+ * studied (ADR-0036, ADR-0060).
  */
 export const STUDYTRACK_ROUTES: Route[] = [
   {
@@ -60,6 +63,15 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Watch · Study Track',
         canDeactivate: [focusLockGuard],
       },
+      // A website, inside the app (ADR-0060). The shell draws it, so that it
+      // stays loaded while other views are open.
+      {
+        path: 'site/:id',
+        component: SiteScreen,
+        title: 'Study · Study Track',
+        canActivate: [siteGuard],
+        canDeactivate: [focusLockGuard],
+      },
       // Any other material: its link, the timer and the notes for it.
       {
         path: 'study/:id',
@@ -67,6 +79,13 @@ export const STUDYTRACK_ROUTES: Route[] = [
           import('./library/study-screen').then((m) => m.StudyScreen),
         title: 'Study · Study Track',
         canDeactivate: [focusLockGuard],
+      },
+      // StudyLM, handed a skill to study (ADR-0036), drawn by the shell too.
+      {
+        path: 'studylm/:skill',
+        component: StudyLmScreen,
+        title: 'StudyLM · Study Track',
+        canActivate: [studyLmGuard],
       },
       { path: '**', redirectTo: 'today' },
     ],

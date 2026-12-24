@@ -1,3 +1,5 @@
+@use './full-screen' as full;
+
 // Not encapsulated: pdf.js builds the text layer's spans itself, so they
 // carry no component attribute. Everything is scoped under st-read instead.
 st-read {
@@ -20,47 +22,7 @@ st-read {
     }
   }
 
-  // Round icon buttons, at least 44 pixels, on the bars and the sheets.
-  .icon-btn {
-    display: inline-flex;
-    flex: none;
-    gap: var(--space-1);
-    align-items: center;
-    justify-content: center;
-    min-inline-size: var(--control-height-md);
-    min-block-size: var(--control-height-md);
-    padding-inline: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: none;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &:hover:not(:disabled) {
-      background: var(--color-bg-raised);
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.4;
-    }
-
-    &:focus-visible {
-      outline: var(--focus-ring-width) solid var(--color-focus-ring);
-      outline-offset: calc(var(--focus-ring-width) * -1);
-    }
-
-    &:is([aria-expanded='true'], [aria-pressed='true']) {
-      background: var(--color-accent-subtle);
-    }
-  }
+  @include full.icon-buttons;
 
   .topbar,
   .bottombar {
@@ -99,22 +61,7 @@ st-read {
     padding-block-end: var(--space-1);
   }
 
-  .book-title,
-  .where-line {
-    margin: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .book-title {
-    font-size: var(--font-size-300);
-  }
-
-  .where-line {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-200);
-  }
+  @include full.titles;
 
   .actions {
     grid-area: actions;
@@ -196,53 +143,7 @@ st-read {
     }
   }
 
-  .menu {
-    position: relative;
-
-    &[open] > summary {
-      background: var(--color-accent-subtle);
-    }
-  }
-
-  .menu-body {
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-1));
-    inset-inline-end: 0;
-    z-index: 3;
-    display: grid;
-    inline-size: max-content;
-    max-inline-size: min(20rem, 90vw);
-    padding: var(--space-1);
-    border: var(--border-width-hairline) solid var(--color-border-default);
-    border-radius: var(--radius-md);
-    background: var(--color-bg-surface);
-    box-shadow: var(--shadow-overlay);
-
-    > :is(a, button) {
-      display: flex;
-      gap: var(--space-3);
-      align-items: center;
-      min-block-size: var(--control-height-md);
-      padding-inline: var(--space-3);
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: none;
-      color: var(--color-text-default);
-      font: inherit;
-      text-align: start;
-      text-decoration: none;
-      cursor: pointer;
-
-      &:hover {
-        background: var(--color-bg-raised);
-      }
-
-      &:focus-visible {
-        outline: var(--focus-ring-width) solid var(--color-focus-ring);
-        outline-offset: calc(var(--focus-ring-width) * -1);
-      }
-    }
-  }
+  @include full.menu;
 
   .menu-row {
     display: flex;
@@ -319,56 +220,9 @@ st-read {
     }
   }
 
-  // A panel: a sheet from the bottom on a phone, a drawer on a wide screen.
-  .sheet {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline: 0;
-    z-index: 4;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-    align-content: start;
-    max-block-size: 75%;
-    padding: var(--space-2) var(--space-4) var(--space-4);
-    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
-    overflow: auto;
-    border-start-start-radius: var(--radius-lg);
-    border-start-end-radius: var(--radius-lg);
-    background: var(--color-bg-surface);
-    box-shadow: var(--shadow-modal);
-    overscroll-behavior: contain;
+  @include full.sheet;
 
-    p {
-      margin: 0;
-    }
-
-    @media (width > 700px) {
-      inset-block-start: 0;
-      inset-inline: auto 0;
-      z-index: 1;
-      inline-size: min(24rem, 90vw);
-      max-block-size: none;
-      border-radius: 0;
-    }
-  }
-
-  // Explain (ADR-0053) is read at length: a wider drawer, with the question
-  // box, and its Stop, always in reach under a long answer.
-  .sheet:has(> st-tutor) {
-    scroll-padding-block: var(--space-7) 5rem;
-
-    @media (width > 700px) {
-      inline-size: min(30rem, 90vw);
-    }
-
-    ah-chat-composer {
-      position: sticky;
-      inset-block-end: calc(var(--space-3) * -1);
-      z-index: 1;
-      background: var(--color-bg-surface);
-    }
-  }
+  @include full.explain-sheet;
 
   // With the bars showing, a drawer fits between them.
   @media (width > 700px) {
@@ -377,23 +231,7 @@ st-read {
     }
   }
 
-  .sheet-head {
-    position: sticky;
-    inset-block-start: calc(var(--space-2) * -1);
-    z-index: 1;
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    justify-content: space-between;
-    margin-block: calc(var(--space-2) * -1) 0;
-    padding-block: var(--space-1);
-    background: var(--color-bg-surface);
-  }
-
-  .side-title {
-    margin: 0;
-    font-size: var(--font-size-200);
-  }
+  @include full.sheet-head;
 
   .outline,
   .hits,

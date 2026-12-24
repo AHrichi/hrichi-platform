@@ -281,12 +281,7 @@ export class ReadScreen {
   protected readonly percent = computed(() =>
     this.pages() ? Math.round((this.page() / this.pages()) * 100) : 0,
   );
-  protected readonly studyLm = computed(() => {
-    const m = this.material();
-    return m
-      ? this.links.forSkill(this.skill(), { current: m, page: this.page() })
-      : '';
-  });
+  protected readonly inStudyLm = computed(() => this.links.has(this.skill()));
 
   // How it's shown
   private readonly prefs = readPrefs(

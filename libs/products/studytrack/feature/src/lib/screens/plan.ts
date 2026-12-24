@@ -31,6 +31,7 @@ import {
 } from '@ah/products/studytrack/domain';
 import { RouterLink } from '@angular/router';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
+import { MaterialViews } from '../library/material-views';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { SyncPanel } from '../sync/sync-panel';
@@ -188,6 +189,7 @@ import { ParkedList } from '../ui/parked-list';
 export class PlanScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  protected readonly views = inject(MaterialViews);
   protected readonly f = F;
   protected readonly dayNames = DAY_NAMES;
   protected readonly weekKinds = WEEK_KINDS;

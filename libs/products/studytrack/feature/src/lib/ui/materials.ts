@@ -20,6 +20,7 @@ import {
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
+import { MaterialViews } from '../library/material-views';
 import { StudyLmLinks } from '../library/study-lm';
 import { PdfPick } from '../library/pdf-pick';
 import { StudyFiles } from '../library/study-files';
@@ -29,12 +30,6 @@ import { StudyStore } from '../state/study-store';
 import { Check } from './check';
 import { F } from './format';
 import { StatusSelect } from './status-select';
-
-/** Where a material opens in the app: the player, the reader, its own view. */
-export function materialView(m: Material, hasPdf: boolean): string[] {
-  if (youtubeEmbed(m.url) !== null) return ['/watch', m.id];
-  return [hasPdf ? '/read' : '/study', m.id];
-}
 
 /** Fluent Python's chapters for one skill, in reading order, to tick. */
 @Component({
@@ -109,7 +104,7 @@ export class Chapters {
       @if (watch() || pdf() || safe()) {
         <div class="study">
           @if (!watch() && !hasPdf() && safe()) {
-            <a ahButton size="sm" [routerLink]="['/study', m.id]"
+            <a ahButton size="sm" [routerLink]="view()"
               >Study<span class="ah-visually-hidden">{{ m.title }}</span></a
             >
           }
@@ -261,6 +256,7 @@ export class MaterialRow {
   protected readonly actions = inject(StudyActions);
   protected readonly files = inject(StudyFiles);
   private readonly session = inject(StudySession);
+  private readonly views = inject(MaterialViews);
   protected readonly types = MATERIAL_TYPES;
   protected readonly core = FLUENT_CORE.length;
   readonly material = input.required<Material>();
@@ -286,9 +282,7 @@ export class MaterialRow {
   protected readonly page = computed(
     () => this.store.state().pl[this.material().id] ?? 0,
   );
-  protected readonly view = computed(() =>
-    materialView(this.material(), this.hasPdf()),
-  );
+  protected readonly view = computed(() => this.views.link(this.material()));
   protected readonly timing = computed(
     () => this.session.current()?.id === this.material().id,
   );
@@ -333,14 +327,10 @@ export class MaterialRow {
       @if (finishing()) {
         <span class="st-tag">finish this month</span>
       }
-      @if (studyLm(); as url) {
-        <a
-          class="st-link st-small studylm"
-          [href]="url"
-          target="_blank"
-          rel="noopener"
+      @if (inStudyLm()) {
+        <a class="st-link st-small studylm" [routerLink]="['/studylm', b.skill]"
           >Study in StudyLM<span class="ah-visually-hidden">
-            for {{ f.skill(b.skill) }} (opens in a new tab)</span
+            for {{ f.skill(b.skill) }}</span
           ></a
         >
       }
@@ -475,7 +465,7 @@ export class SkillMaterialsBlock {
     F.line(this.block().skill, this.store.state()),
   );
   /** Hands the skill and its materials to StudyLM (ADR-0036). */
-  protected readonly studyLm = computed(() =>
-    this.links.forSkill(this.block().skill),
+  protected readonly inStudyLm = computed(() =>
+    this.links.has(this.block().skill),
   );
 }

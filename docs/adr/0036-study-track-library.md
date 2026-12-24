@@ -47,7 +47,7 @@ The owner chose two things on 2026-12-08:
 
 - A material whose link is a YouTube video or playlist plays in a Watch view.
 - The player is `youtube-nocookie.com/embed`, and the link is parsed into an id; nothing from the material is put into the page as HTML.
-- `prepare-hosting.mjs` gets an opt-in `--youtube` flag that adds `https://www.youtube-nocookie.com` to `frame-src`. Only Study Track passes it.
+- `prepare-hosting.mjs` gets an opt-in `--youtube` flag that adds `https://www.youtube-nocookie.com` to `frame-src`. Only Study Track passes it. (Amended by [ADR-0060](0060-study-track-websites-inside.md): Study Track passes `--sites`, for any `https` website.)
 - Where a video was paused isn't tracked yet: that needs YouTube's script in `script-src`.
 
 **A study timer, in both.** Reading or watching runs a timer. **Log** turns it into a study session for the material's main skill, through `StudyActions.logSession` and so `StudyStore.commit`, with a note such as "Read Fluent Python, pp. 40–62".
@@ -55,7 +55,7 @@ The owner chose two things on 2026-12-08:
 **The hand-off to StudyLM.**
 
 - Each skill, and the reader and Watch views, have **Study in StudyLM**.
-- It opens StudyLM's standalone app at `/roadmap?new=<topic>&domain=<domain>&focus=<notes>&from=studytrack`. The skill's name is the topic, the domain comes from a table in Study Track's domain library, and the focus notes are the skill's materials.
+- It opens StudyLM's standalone app at `/roadmap?new=<topic>&domain=<domain>&focus=<notes>&from=studytrack`. The skill's name is the topic, the domain comes from a table in Study Track's domain library, and the focus notes are the skill's materials. (Amended by [ADR-0060](0060-study-track-websites-inside.md): it opens inside Study Track.)
 - StudyLM reads those parameters once:
   - if a subject with that title exists, it opens it;
   - otherwise it opens New Subject filled in.
@@ -90,7 +90,7 @@ The owner asked for everything to open from the app with its time logged, a read
 - **Log** still goes through `StudyActions.logSession`, so `StudyStore.commit`, with a note written from what was studied ("Read Fluent Python, pp. 40–62", "Watched …", "Studied …"), or the learner's own.
 - A bar above every other view shows the session, with Pause and Log, and links back to it.
 
-**A Study view** (`/study/:id`) for every material that isn't a PDF or a video: an Open button that opens the link in a new tab and starts the timer, the material's status, the latest sessions logged on its skill, adding its PDF where it takes one, and the StudyLM hand-off. Material titles now open the material in the app (the reader, the Watch view or the Study view).
+**A Study view** (`/study/:id`) for every material that isn't a PDF or a video: an Open button that opens the link in a new tab and starts the timer, the material's status, the latest sessions logged on its skill, adding its PDF where it takes one, and the StudyLM hand-off. Material titles now open the material in the app (the reader, the Watch view or the Study view). (Amended by [ADR-0060](0060-study-track-websites-inside.md): a website that allows it opens in the app; the Study view is for the others.)
 
 **The reader** adds:
 

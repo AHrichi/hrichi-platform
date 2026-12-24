@@ -19,12 +19,13 @@ import {
   stageOf,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
+import { MaterialViews } from '../library/material-views';
 import { StudyFiles } from '../library/study-files';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { FinishLine } from './finish-line';
 import { F } from './format';
-import { materialView, SkillMaterialsBlock } from './materials';
+import { SkillMaterialsBlock } from './materials';
 import { SkillTies } from './skill-ties';
 import { TitleLine } from './title-line';
 
@@ -249,6 +250,7 @@ import { TitleLine } from './title-line';
 export class SkillGuideView {
   private readonly store = inject(StudyStore);
   private readonly files = inject(StudyFiles);
+  private readonly views = inject(MaterialViews);
   protected readonly actions = inject(StudyActions);
   readonly skill = input.required<number>();
   /** The short version, for a narrow panel. */
@@ -327,7 +329,7 @@ export class SkillGuideView {
     this.block().list.map((m) => ({
       id: m.id,
       title: m.title,
-      view: materialView(m, this.files.ids().has(m.id)),
+      view: this.views.link(m),
       meta: [m.by, m.hours ? `${F.h(m.hours)} h` : '']
         .filter(Boolean)
         .join(' · '),

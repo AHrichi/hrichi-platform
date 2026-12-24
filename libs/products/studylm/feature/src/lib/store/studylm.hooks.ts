@@ -1,5 +1,7 @@
 import { effect, inject, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { patchState, signalStoreFeature, type, withHooks } from '@ngrx/signals';
+import { concatMap, filter } from 'rxjs';
 import type {
   N8nConnectionConfig,
   N8nConnectionMode,
@@ -45,6 +47,28 @@ async function hydrateSubjectsFromStorage(
   }
 }
 
+/** The subjects, once another copy has saved this one, or deleted it. */
+function withSubject(
+  { subjects, activeSubjectId }: StudyLmState,
+  id: string,
+  saved: StudySubject | null,
+): Partial<StudyLmState> {
+  if (saved) {
+    return {
+      subjects: subjects.some((s) => s.id === id)
+        ? subjects.map((s) => (s.id === id ? saved : s))
+        : [...subjects, saved],
+    };
+  }
+  const left = subjects.filter((s) => s.id !== id);
+  // One subject is always open, so the last one stays.
+  if (left.length === 0) return {};
+  return {
+    subjects: left,
+    activeSubjectId: activeSubjectId === id ? left[0].id : activeSubjectId,
+  };
+}
+
 export function withStudyLmHooks() {
   return signalStoreFeature(
     { state: type<StudyLmState>() },
@@ -79,6 +103,21 @@ export function withStudyLmHooks() {
             );
           });
         }
+
+        // 1c. Another copy on this device saved a subject. Take it over, or
+        // this copy's next change would put its own older one back.
+        storageService.savedElsewhere
+          .pipe(
+            filter(({ kind }) => kind === 'subject'),
+            concatMap(async ({ id }) => ({
+              id,
+              saved: await storageService.getSubject(id),
+            })),
+            takeUntilDestroyed(),
+          )
+          .subscribe(({ id, saved }) =>
+            patchState(store, (state) => withSubject(state, id, saved)),
+          );
 
         // 2. Pick the endpoint (the learner's choice, else site config), then check it.
         const report = (change: Partial<N8nConnectionConfig>) =>

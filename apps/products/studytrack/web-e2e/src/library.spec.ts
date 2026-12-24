@@ -26,6 +26,13 @@ async function device(browser: Browser, width = 1280) {
       body: '<!doctype html><html lang="en"><title>Player</title><body></body></html>',
     }),
   );
+  // Nor StudyLM itself.
+  await page.route('http://localhost:4307/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>StudyLM</title><body></body></html>',
+    }),
+  );
   return { context, page, csp };
 }
 
@@ -91,10 +98,11 @@ test.describe('Study Track, the library', () => {
     await page.reload();
     await sheet(page, 3).toContainText('Study Track test page 3');
     await page.locator('st-read .menu > summary').click();
+    // StudyLM opens inside the app too, and the book is where it was.
+    await page.getByRole('link', { name: /Study in StudyLM/ }).click();
+    await expect(page).toHaveURL('/studylm/1?m=fluent&p=3');
     const studyLm = new URL(
-      (await page
-        .getByRole('link', { name: /Study in StudyLM/ })
-        .getAttribute('href')) ?? '',
+      (await page.locator('st-study-lm iframe').getAttribute('src')) ?? '',
     );
     expect(studyLm.pathname).toBe('/roadmap');
     expect(studyLm.searchParams.get('new')).toBe('Python for backend');
@@ -103,6 +111,9 @@ test.describe('Study Track, the library', () => {
     const focus = studyLm.searchParams.getAll('focus').join('');
     expect(focus).toContain('By the end I must be able to:');
     expect(focus).toContain('at page 3');
+    await page.getByRole('link', { name: /^Back to / }).click();
+    await sheet(page, 3).toContainText('Study Track test page 3');
+    await page.locator('st-read .menu > summary').click();
     await page.keyboard.press('Escape');
     await expect(page.locator('st-read .menu')).not.toHaveAttribute('open');
 
@@ -313,31 +324,37 @@ test.describe('Study Track, the library', () => {
     await context.close();
   });
 
-  test('studies a link from the Study view, timed across the app', async ({
+  test('studies a site that refuses to show inside from the Study view, timed across the app', async ({
     browser,
   }) => {
     const { context, page, csp } = await device(browser);
-    await page.route('https://docs.python.org/**', (route) =>
+    await page.route('https://docs.github.com/**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<title>Docs</title>' }),
     );
     await page.clock.install();
-    await page.goto('/learn?skill=1#skill');
+    await page.goto('/learn?skill=37#skill');
     await page
       .locator('st-material')
-      .getByRole('link', { name: 'The Python Tutorial', exact: true })
+      .getByRole('link', { name: 'GitHub Actions documentation', exact: true })
       .first()
       .click();
     await expect(
-      page.getByRole('heading', { name: 'The Python Tutorial' }),
+      page.getByRole('heading', { name: 'GitHub Actions documentation' }),
     ).toBeVisible();
 
-    // Opening the link starts the timer, and puts it in progress.
+    // It says why it can't open in here. Opening the link starts the timer,
+    // and puts it in progress.
+    await expect(
+      page.getByText(/docs\.github\.com doesn't let other apps show/),
+    ).toBeVisible();
     const popup = page.waitForEvent('popup');
-    await page.getByRole('link', { name: /^Open docs\.python\.org/ }).click();
+    await page.getByRole('link', { name: /^Open docs\.github\.com/ }).click();
     await (await popup).close();
     await expect(page.getByRole('timer')).toBeVisible();
     await expect(
-      page.getByRole('combobox', { name: 'Status of The Python Tutorial' }),
+      page.getByRole('combobox', {
+        name: 'Status of GitHub Actions documentation',
+      }),
     ).toHaveValue('doing');
     await axe(page, 'study');
 
@@ -348,7 +365,7 @@ test.describe('Study Track, the library', () => {
       .getByRole('link', { name: /^Today/ })
       .click();
     const bar = page.getByRole('region', { name: 'Study timer' });
-    await expect(bar).toContainText('Studying The Python Tutorial');
+    await expect(bar).toContainText('Studying GitHub Actions documentation');
     await axe(page, 'today, with the timer bar');
     await bar.getByRole('button', { name: 'Log 0.15 h' }).click();
     // Log asks what was recalled first (ADR-0038); it may stay empty.
@@ -356,9 +373,11 @@ test.describe('Study Track, the library', () => {
       .getByRole('dialog', { name: 'What do you remember?' })
       .getByRole('button', { name: 'Log 0.15 h' })
       .click();
-    await expect(page.getByText('Logged 0.15 h on #1')).toBeVisible();
+    await expect(page.getByText('Logged 0.15 h on #37')).toBeVisible();
     await expect(bar).toHaveCount(0);
-    await expect(page.getByText('Studied The Python Tutorial')).toBeVisible();
+    await expect(
+      page.getByText('Studied GitHub Actions documentation'),
+    ).toBeVisible();
     expect(csp).toEqual([]);
     await context.close();
   });
@@ -367,18 +386,18 @@ test.describe('Study Track, the library', () => {
     browser,
   }) => {
     const { context, page, csp } = await device(browser);
-    await page.route('https://docs.python.org/**', (route) =>
+    await page.route('https://docs.github.com/**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<title>Docs</title>' }),
     );
     await page.clock.install({ time: new Date('2026-12-08T09:00:00') });
-    await page.goto('/learn?skill=1#skill');
+    await page.goto('/learn?skill=37#skill');
     await page
       .locator('st-material')
-      .getByRole('link', { name: 'The Python Tutorial', exact: true })
+      .getByRole('link', { name: 'GitHub Actions documentation', exact: true })
       .first()
       .click();
     const popup = page.waitForEvent('popup');
-    await page.getByRole('link', { name: /^Open docs\.python\.org/ }).click();
+    await page.getByRole('link', { name: /^Open docs\.github\.com/ }).click();
     await (await popup).close();
     await expect(page.getByRole('timer')).toBeVisible();
 
@@ -431,7 +450,7 @@ test.describe('Study Track, the library', () => {
     await axe(page, 'the lock');
     await leave.getByRole('button', { name: 'Stay focused' }).click();
     await expect(
-      page.getByRole('heading', { name: 'The Python Tutorial' }),
+      page.getByRole('heading', { name: 'GitHub Actions documentation' }),
     ).toBeVisible();
     await expect(leave).toHaveCount(0);
     await page.getByRole('button', { name: 'Unlock', exact: true }).click();
@@ -442,13 +461,13 @@ test.describe('Study Track, the library', () => {
     const recall = page.getByRole('dialog', { name: 'What do you remember?' });
     await recall
       .getByLabel('What you recall')
-      .fill('Lists are mutable, tuples are not; slices copy');
+      .fill('A job is a set of steps on one runner; jobs run side by side');
     await recall
       .getByLabel('Question', { exact: true })
-      .fill('What does a slice of a list return?');
+      .fill('What makes one job wait for another?');
     await recall
       .getByLabel('Answer', { exact: true })
-      .fill('A new list: a shallow copy');
+      .fill('needs: the job it waits for');
     await axe(page, 'the recall step');
     await recall.getByRole('button', { name: /and 1 card$/ }).click();
     await expect(
@@ -463,11 +482,11 @@ test.describe('Study Track, the library', () => {
       tabs.getByRole('link', { name: /Review 1 due/ }),
     ).toBeVisible();
     await expect(page.locator('.question')).toHaveText(
-      'What does a slice of a list return?',
+      'What makes one job wait for another?',
     );
     await axe(page, 'review, a card');
     await page.getByRole('button', { name: 'I know it' }).click();
-    await expect(page.locator('.answer')).toContainText('A new list');
+    await expect(page.locator('.answer')).toContainText('needs: the job');
     await axe(page, 'review, the answer');
     await page.getByRole('button', { name: /^Good/ }).click();
     await expect(

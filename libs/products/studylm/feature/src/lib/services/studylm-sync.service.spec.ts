@@ -113,6 +113,15 @@ describe('StudyLmSyncService', () => {
     expect(sync.status()).toBe('unavailable');
   });
 
+  it('shows a lesson another copy on this device wrote, as it does a pulled one', () => {
+    const { storage, sync } = setup();
+    storage.savedElsewhere.next({ kind: 'subject', id: 'subj-1' });
+    expect(sync.lessonsPulledRevision()).toBe(0);
+    storage.savedElsewhere.next({ kind: 'lesson', id: 'gen-subj-1-sec-1' });
+    expect(sync.lessonsPulledRevision()).toBe(1);
+    expect([...sync.lastPulledLessonIds()]).toEqual(['gen-subj-1-sec-1']);
+  });
+
   it('pairs via Telegram code, uploads local subjects, and pulls remote lessons', async () => {
     const pushed: StudyLmSyncRequest[] = [];
     const pulledRecord: StudyLmPulledRecord = {

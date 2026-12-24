@@ -96,6 +96,16 @@ describe('WebPushDevice', () => {
     expect(new WebPushDevice(null).support()).toBe('unsupported');
   });
 
+  it('knows when another app shows it, where no permission is asked', () => {
+    const { browser } = fakeBrowser();
+    const page = {};
+    const at = (top: unknown) =>
+      new WebPushDevice({ ...browser, self: page, top }).framed();
+    expect(at(page)).toBe(false);
+    expect(at({})).toBe(true);
+    expect(new WebPushDevice(null).framed()).toBe(false);
+  });
+
   it('asks for permission, then subscribes with the server key', async () => {
     const fake = fakeBrowser();
     const device = new WebPushDevice(fake.browser);

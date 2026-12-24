@@ -417,9 +417,14 @@ main {
     padding-block-end: 7rem;
   }
 
-  // The reader fills the screen and pads itself.
+  // The reader, a website and StudyLM fill the screen and pad themselves.
   &.reading {
     padding: 0;
+  }
+
+  .opening {
+    margin: 0;
+    padding: var(--space-5) var(--st-gutter);
   }
 }
 

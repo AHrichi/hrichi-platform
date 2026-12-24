@@ -41,6 +41,9 @@ export interface BrowserLike {
   PushManager?: unknown;
   matchMedia?(query: string): { matches: boolean };
   focus?(): void;
+  /** The page itself, and the one around it when another app shows it. */
+  self?: unknown;
+  top?: unknown;
 }
 
 export interface RegistrationLike {
@@ -100,6 +103,16 @@ export class WebPushDevice {
 
   permission(): PushPermission {
     return this.browser?.Notification?.permission ?? 'unsupported';
+  }
+
+  /**
+   * Whether another app shows this one in a frame, as Study Track shows
+   * StudyLM (ADR-0060). Browsers don't ask for permission there, and say
+   * `denied` even when the app has it in its own tab.
+   */
+  framed(): boolean {
+    const b = this.browser;
+    return !!b && b.self !== b.top;
   }
 
   /** Whether the app runs installed (Home Screen, standalone window). */
