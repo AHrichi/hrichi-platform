@@ -27,8 +27,8 @@
 //   --img <origin>        Also allow <origin> in img-src: pictures an app
 //                         shows from its own backend's storage, such as the
 //                         Gabes public site's photos (ADR-0041). Repeatable
-//   --youtube             Let the page frame YouTube's nocookie player (Study
-//                         Track's Watch view, ADR-0036); every other app can't
+//   --youtube             Let the page frame YouTube's nocookie player, such as
+//                         the Gabes apps' film trailers (ADR-0041)
 //   --sites               Let the page show any https website in a frame (Study
 //                         Track's site view, ADR-0060); every other app can't
 //   --framed-by <origin>  Let the app at <origin> show this one in a frame:
@@ -300,7 +300,7 @@ const remotes = cspSources(remoteOrigins).join(' ');
 const turnstile = turnstileOrigins.join(' ');
 const self = values['frame-self'] ? "'self'" : '';
 const evaluate = values['allow-eval'] ? "'unsafe-eval'" : '';
-// Study Track plays the plan's YouTube courses in the nocookie player (--youtube).
+// The Gabes apps play films' trailers in the nocookie player (--youtube).
 const youtube = values.youtube ? 'https://www.youtube-nocookie.com' : '';
 // Study Track shows the websites it studies from, and the learner's own links
 // can be any of them (--sites). In development its StudyLM is a localhost one.
