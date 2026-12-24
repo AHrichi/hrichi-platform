@@ -537,12 +537,13 @@ export class SessionBar {
 
   /**
    * The session, except on a material's own view: there the study panel
-   * shows it, or offers to switch to that material.
+   * shows it, or offers to switch to that material. StudyLM's view has it
+   * in its bar.
    */
   protected readonly shown = computed(() => {
     const s = this.session.current();
     const here = this.url().split(/[?#]/)[0];
-    return s && !/^\/(read|watch|site|study)\//.test(here) ? s : null;
+    return s && !/^\/(read|watch|site|study|studylm)\//.test(here) ? s : null;
   });
 }
 

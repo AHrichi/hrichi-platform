@@ -38,7 +38,9 @@ import {
 import { PreferencesStore } from '@ah/shared/state';
 import { AhButton } from '@ah/ui';
 import { AwayDialog, LockDialog } from '../library/focus-lock';
+import { OpenSite } from '../library/open-site';
 import { RecallDialog } from '../library/recall-dialog';
+import { SiteView } from '../library/site-view';
 import { StudySession } from '../library/study-session';
 import { SessionBar } from '../library/study-panel';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
@@ -49,23 +51,7 @@ import { SYNC_LINE } from '../sync/sync-copy';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
 import { RecalculateDialog } from './recalculate-dialog';
-
-/** `short` is the label on a phone, where eight tabs share the width. */
-export const VIEWS: readonly {
-  readonly path: string;
-  readonly label: string;
-  readonly short?: string;
-}[] = [
-  { path: 'today', label: 'Today' },
-  { path: 'week', label: 'Week' },
-  { path: 'learn', label: 'Learn' },
-  { path: 'plan', label: 'Plan' },
-  { path: 'progress', label: 'Progress' },
-  { path: 'jobs', label: 'Jobs' },
-  // Newer views go last, so every key opens what it always did.
-  { path: 'review', label: 'Review' },
-  { path: 'roadmap', label: 'Roadmap', short: 'Map' },
-];
+import { VIEWS } from './views';
 
 const TOAST_MS = 6000;
 
@@ -87,6 +73,7 @@ const TOAST_MS = 6000;
     RouterLinkActive,
     RouterOutlet,
     SessionBar,
+    SiteView,
   ],
   providers: [provideStudySync()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +88,8 @@ export class StudyShell {
   protected readonly preferences = inject(PreferencesStore);
   protected readonly sync = inject(SyncEngine);
   private readonly session = inject(StudySession);
+  /** The website open in the app, which the shell keeps loaded (ADR-0060). */
+  protected readonly site = inject(OpenSite);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly views = VIEWS;
@@ -112,15 +101,15 @@ export class StudyShell {
     { initialValue: this.router.url },
   );
   /**
-   * Reading a book: the reader fills the screen, like a reading app, so the
-   * header and the tabs step aside (ADR-0036).
+   * A book, a website or StudyLM fills the screen, like a reading app, so
+   * the header and the tabs step aside (ADR-0036, ADR-0060).
    */
   protected readonly reading = computed(() =>
-    /^\/read\//.test(this.url().split(/[?#]/)[0]),
+    /^\/(read|site|studylm)\//.test(this.url().split(/[?#]/)[0]),
   );
   /**
-   * The header and the tabs step aside: reading a book, or a locked
-   * session on its material's view (ADR-0038).
+   * The header and the tabs step aside: for a view that fills the screen,
+   * or a locked session on its material's view (ADR-0038).
    */
   protected readonly bare = computed(
     () =>

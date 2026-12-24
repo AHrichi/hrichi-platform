@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   inject,
   input,
 } from '@angular/core';
@@ -13,13 +14,17 @@ import {
   isSafeUrl,
   MATERIAL_TYPES,
   materialSkill,
+  siteHost,
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
+import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
 import { StatusSelect } from '../ui/status-select';
+import { MaterialViews } from './material-views';
 import { PdfPick } from './pdf-pick';
+import { canSplit } from './split-view';
 import { StudyFiles } from './study-files';
 import { StudyLmLinks } from './study-lm';
 import { SkillLog, StudyPanel } from './study-panel';
@@ -27,9 +32,11 @@ import { StudySession } from './study-session';
 import { TutorFold } from './tutor-fold';
 
 /**
- * Any material studied from Study Track (ADR-0036): its link opens beside
- * the app and starts the study session, which logs the time when you come
- * back. A book can take its PDF here; a video plays in the Watch view.
+ * A material studied from Study Track (ADR-0036) whose link opens beside
+ * the app: it starts the study session, which logs the time when you come
+ * back. That is for sites that refuse to show inside another app, and it
+ * says so; the others open in the site view (ADR-0060). A book can take its
+ * PDF here; a video plays in the Watch view.
  */
 @Component({
   selector: 'st-study',
@@ -74,13 +81,16 @@ import { TutorFold } from './tutor-fold';
         <div class="st-card open">
           @if (safe()) {
             <div class="st-row">
+              @if (inApp()) {
+                <a ahButton [routerLink]="['/site', m.id]">Study it here</a>
+              }
               <a
-                ahButton
+                [ahButton]="inApp() ? 'secondary' : 'primary'"
                 [href]="m.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 (click)="opened()"
-                >Open {{ host()
+                >Open {{ host() || 'the link'
                 }}<span class="ah-visually-hidden">
                   (opens in a new tab)</span
                 ></a
@@ -96,9 +106,42 @@ import { TutorFold } from './tutor-fold';
                 >
               }
             </div>
+            @switch (fit()) {
+              @case ('refuses') {
+                @if (!watch()) {
+                  <p class="st-small">
+                    {{ host() }} doesn't let other apps show its pages, so it
+                    can't open in here.
+                  </p>
+                }
+              }
+              @case ('own-tab') {
+                <p class="st-small">
+                  This page runs a live code editor, which browsers only allow
+                  in a tab of its own.
+                </p>
+              }
+              @case ('chosen') {
+                <p class="st-small">
+                  You chose a new tab for {{ host() }} on this device.
+                  <button class="again" type="button" (click)="showHere()">
+                    Show it in the app again
+                  </button>
+                </p>
+              }
+            }
             <p class="st-small st-muted">
-              It opens in a new tab and the timer starts. Come back here, or use
-              the bar at the top of any view, to log the time.
+              @if (inApp()) {
+                In a new tab, the timer starts as well.
+              } @else {
+                It opens in a new tab and the timer starts.
+              }
+              Come back here, or use the bar at the top of any view, to log the
+              time.
+              @if (split && !inApp()) {
+                To have both on screen, right-click the button and choose “Open
+                link in split view”, then start the timer here.
+              }
             </p>
           } @else {
             <p class="st-small st-muted">
@@ -121,18 +164,13 @@ import { TutorFold } from './tutor-fold';
 
         <div class="st-card more">
           <st-skill-log [skill]="skill()" />
-          @if (studyLm(); as url) {
+          @if (inStudyLm()) {
             <a
               ahButton="secondary"
               size="sm"
-              [href]="url"
-              target="_blank"
-              rel="noopener"
-              >Make a StudyLM roadmap for this skill<span
-                class="ah-visually-hidden"
-              >
-                (opens in a new tab)</span
-              ></a
+              [routerLink]="['/studylm', skill()]"
+              [queryParams]="{ m: m.id }"
+              >Make a StudyLM roadmap for this skill</a
             >
           }
         </div>
@@ -158,6 +196,16 @@ import { TutorFold } from './tutor-fold';
       margin-block: var(--space-2) 0;
     }
 
+    .again {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
     .open,
     .pdf,
     .more {
@@ -174,6 +222,8 @@ import { TutorFold } from './tutor-fold';
 })
 export class StudyScreen {
   private readonly store = inject(StudyStore);
+  private readonly prefs = inject(StudyPrefs);
+  private readonly views = inject(MaterialViews);
   protected readonly files = inject(StudyFiles);
   private readonly links = inject(StudyLmLinks);
   private readonly session = inject(StudySession);
@@ -196,13 +246,18 @@ export class StudyScreen {
     isSafeUrl(this.material()?.url ?? ''),
   );
   /** The site it opens, so the button says where it goes. */
-  protected readonly host = computed(() => {
-    try {
-      return new URL(this.material()?.url ?? '').hostname.replace(/^www\./, '');
-    } catch {
-      return 'the link';
-    }
-  });
+  protected readonly host = computed(() =>
+    siteHost(this.material()?.url ?? ''),
+  );
+  /** Why it isn't shown in the app, when it isn't (ADR-0060). */
+  protected readonly fit = computed(() =>
+    this.views.fit({ url: this.material()?.url ?? '' }),
+  );
+  protected readonly inApp = computed(() =>
+    this.views.inApp({ url: this.material()?.url ?? '' }),
+  );
+  /** This browser can put a link beside the app itself. */
+  protected readonly split = canSplit(inject(DOCUMENT).defaultView);
   protected readonly watch = computed(
     () => youtubeEmbed(this.material()?.url ?? '') !== null,
   );
@@ -221,10 +276,11 @@ export class StudyScreen {
           .join(' · ')
       : '';
   });
-  protected readonly studyLm = computed(() => {
-    const m = this.material();
-    return m ? this.links.forSkill(this.skill(), { current: m }) : '';
-  });
+  protected readonly inStudyLm = computed(() => this.links.has(this.skill()));
+
+  protected showHere(): void {
+    this.prefs.setSite(this.host(), null);
+  }
 
   /** Opening the link starts timing it, unless something else is timed. */
   protected opened(): void {

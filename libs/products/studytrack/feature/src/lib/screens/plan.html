@@ -36,12 +36,7 @@
         <p class="main st-small">
           Main material:
           @for (m of p.main; track m.id; let last = $last) {
-            <a
-              class="st-link"
-              [href]="m.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              >{{ m.title }}</a
+            <a class="st-link" [routerLink]="views.link(m)">{{ m.title }}</a
             >{{ last ? '' : ' · ' }}
           }
         </p>

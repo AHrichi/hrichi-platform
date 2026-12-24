@@ -44,6 +44,12 @@ describe('siteFit', () => {
     expect(siteFit('https://angular.dev/tutorials-list')).toBe('inside');
   });
 
+  it('knows our own apps refuse, unless they are on the list', () => {
+    const app = (name: string) => `https://${name}.ahmed-hrichi.workers.dev/`;
+    expect(siteFit(app('portfolio'))).toBe('inside');
+    expect(siteFit(app('product-studytrack'))).toBe('refuses');
+  });
+
   it('asks about a site it was never told about, and passes over what is not a web address', () => {
     expect(siteFit('https://example.com/course')).toBe('ask');
     for (const url of [

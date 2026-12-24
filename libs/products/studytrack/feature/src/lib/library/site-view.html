@@ -1,0 +1,242 @@
+@let m = material();
+<section class="site" aria-labelledby="site-title">
+  <header class="topbar">
+    <a
+      class="icon-btn"
+      [routerLink]="backTo()"
+      [attr.aria-label]="'Back to ' + back().label"
+      [title]="'Back to ' + back().label"
+      ><st-reader-icon name="back"
+    /></a>
+    <div class="titles">
+      <h2 class="book-title" id="site-title">
+        {{ m ? m.title : 'Material not found' }}
+      </h2>
+      @if (m) {
+        <p class="where-line">
+          {{ opening() ? 'Opening ' + host() + '…' : host() }}
+        </p>
+      }
+    </div>
+    @if (m) {
+      <div class="actions" role="group" aria-label="This site">
+        <button
+          class="icon-btn"
+          type="button"
+          aria-label="Explain"
+          title="Explain a passage"
+          aria-controls="site-side"
+          [attr.aria-expanded]="panel() === 'explain'"
+          (click)="toggle('explain')"
+          #explainButton
+        >
+          <st-reader-icon name="explain" /><span class="label">Explain</span>
+        </button>
+        <a
+          class="icon-btn wide"
+          aria-label="Open in a new tab"
+          title="Open in a new tab"
+          [href]="address()"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="opened()"
+          ><st-reader-icon name="external" /><span class="label"
+            >New tab</span
+          ></a
+        >
+        <button
+          class="icon-btn timer"
+          type="button"
+          aria-label="Study session"
+          title="Study session: pause it, log it"
+          aria-controls="site-side"
+          [attr.aria-expanded]="panel() === 'study'"
+          (click)="toggle('study')"
+          #studyButton
+        >
+          @if (timing()) {
+            <span class="dot" [class.on]="session.running()"></span>
+            <span class="time st-num">{{
+              session.onBreak() ? 'Break' : session.shown()
+            }}</span>
+          } @else {
+            <st-reader-icon name="timer" />
+          }
+        </button>
+        <details class="menu">
+          <summary class="icon-btn" aria-label="More" title="More">
+            <st-reader-icon name="more" />
+          </summary>
+          <div class="menu-body">
+            <button type="button" (click)="firstPage()">
+              <st-reader-icon name="restart" /> Back to its first page
+            </button>
+            <a
+              class="narrow"
+              [href]="address()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="opened()"
+              ><st-reader-icon name="external" /> Open in a new tab</a
+            >
+            @if (inStudyLm()) {
+              <a
+                [routerLink]="['/studylm', skill()]"
+                [queryParams]="{ m: m.id }"
+                (click)="closeMenus()"
+                ><st-reader-icon name="next" /> Study in StudyLM</a
+              >
+            }
+            <button type="button" (click)="moveOut()">
+              <st-reader-icon name="external" /> Always use a new tab for
+              {{ host() }}
+            </button>
+          </div>
+        </details>
+      </div>
+      @if (opening()) {
+        <span class="progress" aria-hidden="true"></span>
+      }
+    }
+  </header>
+
+  @if (m) {
+    <!-- Always there, so what comes into it is read out. -->
+    <div class="strip" role="status">
+      @if (reached()) {
+        @if (frame() === 'slow') {
+          <p>
+            {{ host() }} is taking a while. Give it a moment, or
+            <a
+              class="st-link"
+              [href]="address()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="opened()"
+              >open it in a new tab</a
+            >.
+          </p>
+        } @else if (asking()) {
+          <p>
+            Is {{ host() }} showing below? Some sites refuse to open inside
+            another app: then it's blank, or says it refused to connect.
+          </p>
+          <div class="st-row">
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              (click)="shows()"
+            >
+              Yes, it shows
+            </button>
+            <a
+              ahButton="secondary"
+              size="sm"
+              [href]="address()"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="moveOut(true)"
+              >No, open it in a new tab</a
+            >
+          </div>
+        }
+      }
+    </div>
+
+    <div class="body">
+      <!-- Before the site, so the keyboard reaches it without crossing it. -->
+      @if (panel(); as open) {
+        <div
+          class="sheet"
+          id="site-side"
+          role="region"
+          aria-labelledby="site-side-title"
+          tabindex="-1"
+          #sheet
+        >
+          <div class="sheet-head">
+            <h3 class="side-title" id="site-side-title">
+              {{ titles[open] }}
+            </h3>
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label="Close"
+              title="Close (Esc)"
+              (click)="closePanel()"
+            >
+              <st-reader-icon name="close" />
+            </button>
+          </div>
+          @if (open === 'explain') {
+            <p class="st-small st-muted">
+              Study Track can't read {{ host() }}. Copy the part you want
+              explained, then paste it here.
+            </p>
+            @defer (on immediate) {
+              <st-tutor />
+            } @placeholder {
+              <p class="st-small st-muted">Opening…</p>
+            } @error {
+              <p class="st-small" role="alert">
+                Couldn't load this. Check your connection, then open it again.
+              </p>
+            }
+          } @else {
+            <st-study-panel [material]="m" kind="site" />
+            <div class="about">
+              <div class="st-row">
+                <span class="st-tag">{{ types[m.type] }}</span>
+                <st-status-select [material]="m" />
+              </div>
+              <p class="st-small">
+                {{ f.skill(skill()) }}
+                @if (meta()) {
+                  <span class="st-muted">· {{ meta() }}</span>
+                }
+              </p>
+              @if (m.note) {
+                <p class="st-small">{{ m.note }}</p>
+              }
+              <p class="st-small st-muted">
+                @if (own()) {
+                  Your progress on this site is the same here as in its own tab.
+                } @else {
+                  What {{ host() }} saves in here usually stays apart from its
+                  own tab. To sign in, use a new tab: you see the address there,
+                  and in here a sign-in may not last.
+                }
+                Study Track can't tell which page you're on, so it opens at the
+                first one next time.
+              </p>
+            </div>
+            <st-skill-log [skill]="skill()" />
+          }
+        </div>
+      }
+      @if (reached()) {
+        <st-site-frame
+          [address]="address()"
+          [name]="m.title + ', ' + host()"
+          [again]="starts()"
+          [(state)]="frame"
+        />
+      } @else {
+        <div class="state">
+          <p class="st-card" role="status">
+            You're offline, and {{ host() }} needs the internet. It opens here
+            by itself once you're back online; until then the timer waits.
+          </p>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="state">
+      <p>
+        It may have been removed on another device. Your materials are in
+        <a class="st-link" routerLink="/learn">Learn</a>.
+      </p>
+    </div>
+  }
+</section>

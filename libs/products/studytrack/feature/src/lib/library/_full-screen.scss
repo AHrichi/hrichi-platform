@@ -192,3 +192,104 @@
     font-size: var(--font-size-200);
   }
 }
+
+// One slim row, on a phone too: the site below can't tell the app to put it
+// away, so it never takes more of the screen than it needs.
+@mixin site-bar {
+  .topbar {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1);
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    padding-block-start: max(var(--space-1), env(safe-area-inset-top));
+    border-block-end: var(--border-width-hairline) solid
+      var(--color-border-default);
+    background: var(--color-bg-surface);
+  }
+
+  .titles {
+    min-inline-size: 0;
+    padding-inline: var(--space-1);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+  }
+
+  // The words beside an icon, where there is room for them.
+  .label {
+    font-size: var(--font-size-200);
+  }
+
+  @media (width <= 700px) {
+    .label,
+    .wide {
+      display: none;
+    }
+  }
+
+  @media (width > 700px) {
+    .narrow {
+      display: none !important;
+    }
+  }
+
+  // The study session: a dot that is green while the timer runs, the time.
+  .timer {
+    gap: var(--space-2);
+    border: var(--border-width-hairline) solid var(--color-border-control);
+    padding-inline: var(--space-3);
+  }
+
+  .dot {
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border-radius: 50%;
+    background: var(--color-border-strong);
+
+    &.on {
+      background: var(--color-success-default);
+    }
+  }
+
+  .time {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  // A line that runs along the bar until the page is there.
+  .progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(var(--border-width-hairline) * -1);
+    block-size: 0.1875rem;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      display: block;
+      inline-size: 40%;
+      block-size: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent-default);
+      animation: st-site-opening 1.4s var(--motion-easing-standard) infinite;
+    }
+
+    &:dir(rtl) {
+      scale: -1 1;
+    }
+  }
+
+  @keyframes st-site-opening {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(250%);
+    }
+  }
+}

@@ -1,0 +1,119 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  input,
+  model,
+  untracked,
+} from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { siteAddress } from '@ah/products/studytrack/domain';
+import { studyLmBase } from './pdf';
+
+/** Where a framed page stands, as far as the app can tell. */
+export type FrameState = 'loading' | 'slow' | 'shown';
+
+/** Past this, the learner is told the site is slow. */
+const SLOW_MS = 10_000;
+
+/**
+ * A website inside Study Track (ADR-0060). With the Watch view's player it
+ * is the only place that hands a frame an address, so the address is
+ * checked here: https, or StudyLM's own.
+ *
+ * The site keeps to itself: it can run, save its own data and open new
+ * tabs, but it can't take the app's page elsewhere. The app can't look
+ * into it either: not at its text, nor at which of its pages is open, nor
+ * whether it refused to show.
+ */
+@Component({
+  selector: 'st-site-frame',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @for (page of pages(); track page) {
+      <iframe
+        [src]="page.src"
+        [title]="name()"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-storage-access-by-user-activation"
+        allow="fullscreen; clipboard-write; picture-in-picture"
+        referrerpolicy="no-referrer"
+        (load)="arrived($event)"
+      ></iframe>
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-block-size: 0;
+    }
+
+    // A page with no background of its own is drawn on the browser's, as in
+    // a tab, not on the app's.
+    iframe {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+      background: Canvas;
+    }
+  `,
+})
+export class SiteFrame {
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly document = inject(DOCUMENT);
+  readonly address = input.required<string>();
+  /** What the frame holds, for a screen reader. */
+  readonly name = input.required<string>();
+  /** Another number opens the first page again. */
+  readonly again = input(0);
+  readonly state = model<FrameState>('loading');
+
+  /**
+   * The page to load, as a list of one: a new address or a new start makes
+   * a new frame. Changing the old one's address instead would leave a step
+   * in the browser's history for every restart.
+   */
+  protected readonly pages = computed(() => {
+    this.again();
+    const address = this.address();
+    const checked = siteAddress(address) ?? this.studyLm(address);
+    return checked
+      ? [{ src: this.sanitizer.bypassSecurityTrustResourceUrl(checked) }]
+      : [];
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const any = this.pages().length > 0;
+      untracked(() => this.state.set('loading'));
+      if (!any) return;
+      const timer = setTimeout(
+        () => this.state.update((s) => (s === 'loading' ? 'slow' : s)),
+        SLOW_MS,
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  /** The site's first page is there, or the browser's word that it isn't. */
+  protected arrived(event: Event): void {
+    const frame = event.target as HTMLIFrameElement;
+    // The blank page every frame starts with, the only one that is ours.
+    if (frame.contentDocument) return;
+    if (this.state() === 'shown') return;
+    this.state.set('shown');
+    // As after following any link, the arrow keys scroll the page.
+    if (this.document.activeElement === this.document.body) {
+      frame.focus({ preventScroll: true });
+    }
+  }
+
+  /** StudyLM's address, on localhost too when Study Track runs there. */
+  private studyLm(address: string): string | null {
+    const base = studyLmBase(this.document.defaultView?.location);
+    return address.startsWith(`${base}/`) ? address : null;
+  }
+}

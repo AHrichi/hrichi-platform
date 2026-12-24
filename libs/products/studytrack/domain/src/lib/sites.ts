@@ -133,7 +133,9 @@ export function siteFit(url: string): SiteFit {
   if (host === 'angular.dev' && ANGULAR_EDITOR.test(parsed.pathname)) {
     return 'own-tab';
   }
-  return SITES_INSIDE.has(host) ? 'inside' : 'ask';
+  if (SITES_INSIDE.has(host)) return 'inside';
+  // Our own apps refuse, unless their deploy names Study Track.
+  return isOwnSite(url) ? 'refuses' : 'ask';
 }
 
 /**
