@@ -5,13 +5,14 @@ import { LearnScreen } from './screens/learn';
 import { PlanScreen } from './screens/plan';
 import { ProgressScreen } from './screens/progress';
 import { ReviewScreen } from './screens/review';
+import { RoadmapScreen } from './screens/roadmap';
 import { TodayScreen } from './screens/today';
 import { WeekScreen } from './screens/week';
 import { StudyShell } from './shell/study-shell';
 
 /**
- * Study Track's views inside its shell (ADR-0034): six, and Review
- * (ADR-0038); and the library's three.
+ * Study Track's views inside its shell (ADR-0034): six, Review (ADR-0038)
+ * and the Roadmap (ADR-0059); and the library's three.
  */
 export const STUDYTRACK_ROUTES: Route[] = [
   {
@@ -34,6 +35,12 @@ export const STUDYTRACK_ROUTES: Route[] = [
         path: 'review',
         component: ReviewScreen,
         title: 'Review · Study Track',
+      },
+      // The plan as a map: skills, gates and job titles (ADR-0059).
+      {
+        path: 'roadmap',
+        component: RoadmapScreen,
+        title: 'Roadmap · Study Track',
       },
       // A book's PDF and a YouTube course, studied in the app (ADR-0036).
       // A locked session asks before its view is left (ADR-0038). These load

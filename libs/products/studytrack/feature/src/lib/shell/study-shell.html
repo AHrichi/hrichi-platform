@@ -82,7 +82,11 @@
         v.standing.label
       }}</span>
       <span class="endline">
-        @if (v.end) {
+        @if (v.finished) {
+          Every skill of the plan by <b>{{ v.end }}</b
+          >, {{ v.lateness }}
+          <span class="st-muted"> · target {{ v.target }}</span>
+        } @else if (v.end) {
           Projected end <b>{{ v.end }}</b
           >, {{ v.lateness }}
           <span class="st-muted"> · target {{ v.target }} · {{ v.basis }}</span>
@@ -129,7 +133,13 @@
         ariaCurrentWhenActive="page"
         [attr.aria-keyshortcuts]="i + 1"
         [attr.title]="view.label + ' (' + (i + 1) + ')'"
-        >{{ view.label }}
+      >
+        @if (view.short) {
+          <span class="wide">{{ view.label }}</span
+          ><span class="narrow">{{ view.short }}</span>
+        } @else {
+          {{ view.label }}
+        }
         @if (view.path === 'review' && due()) {
           <span class="due st-num"
             >{{ due() }}<span class="ah-visually-hidden"> due</span></span

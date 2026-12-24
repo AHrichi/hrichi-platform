@@ -1,6 +1,7 @@
 import { isIsoDay, isoDay, parseDay } from './dates';
 import type { Chapter } from './materials.data';
-import { MILESTONES, skill as skillOf, SKILLS } from './plan.data';
+import { skill as skillOf, SKILLS } from './plan.data';
+import { SKILL_GUIDES } from './roadmap.data';
 
 /**
  * Review cards and their schedule (ADR-0038). Testing yourself and spacing
@@ -315,15 +316,12 @@ export const chapterCardId = (n: number) => `fp${n}`;
  */
 export function revisitCard(n: number, today: string, now = Date.now()): Card {
   const s = skillOf(n);
-  const goals = MILESTONES.filter((m) => m.skill === n).map((m) => m.text);
   return newCard(
     {
       id: revisitId(n),
       skill: n,
       q: `From memory: the main ideas of #${n} ${s.name}, and one thing you built with them.`,
-      a: goals.length
-        ? `Check yourself against its milestones: ${goals.join('; ')}.`
-        : 'Check yourself against your notes and the materials.',
+      a: `Check that you still can: ${SKILL_GUIDES[n].can.join('; ')}.`,
     },
     today,
     now,

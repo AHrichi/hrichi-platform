@@ -1,16 +1,15 @@
 import { jsonBytes, syncSpecProblems } from '@ah/shared/sync';
 import {
-  BASE_HOURS,
   dayNumber,
   isoDay,
   isIsoDay,
   parseDay,
+  PLAN_START,
   START,
   TARGET_END,
   weekday,
   weekOf,
 } from './dates';
-import { applicationTarget, jobOdds } from './jobs';
 import { type Card, newCard } from './review';
 import {
   FLUENT_CHAPTERS,
@@ -19,23 +18,26 @@ import {
   OPTIONAL_MATERIALS,
   PHASE_MAIN,
 } from './materials.data';
-import { allMaterials, materialsFor, skillMaterials } from './materials';
+import {
+  allMaterials,
+  findMaterial,
+  materialSkill,
+  materialsFor,
+  skillMaterials,
+} from './materials';
 import {
   currentSkill,
   endStanding,
+  firstDays,
+  gateChecks,
   gateStanding,
   lateness,
+  phaseHours,
+  planStanding,
+  startSkill,
   trackModel,
 } from './model';
-import { baseHours } from './targets';
-import {
-  MILESTONES,
-  NEVER_DROP,
-  PHASES,
-  SKILLS,
-  STUDY_ORDER,
-  studyRank,
-} from './plan.data';
+import { PHASES, SKILLS, STUDY_ORDER } from './plan.data';
 import {
   blankState,
   newId,
@@ -76,127 +78,130 @@ describe('dates', () => {
     expect(isIsoDay('2027-02-30')).toBe(false);
     expect(isIsoDay('2027-02-28')).toBe(true);
   });
-
-  it("holds the plan's 885 hours: 25 a week, 10 in week 24, a buffer week", () => {
-    let total = 0;
-    for (let d = START; d <= TARGET_END; d++) total += baseHours(d);
-    expect(total).toBe(BASE_HOURS);
-  });
 });
 
-describe('the plan data', () => {
-  it('numbers the 35 skills in order, each in a phase', () => {
-    expect(SKILLS.map((s) => s.n)).toEqual(
-      Array.from({ length: 35 }, (_, i) => i + 1),
-    );
-    expect(SKILLS.find((s) => s.n === 14)).toMatchObject({
-      name: 'Java and Spring Boot gateway',
-      hours: 85,
-    });
-    expect(PHASES.map((p) => p.gate)).toEqual([
-      '2027-01-31',
-      '2027-04-11',
-      '2027-05-16',
-      '2027-08-22',
-    ]);
-  });
-
-  it('points every milestone, material and chapter at a real skill', () => {
-    for (const m of MILESTONES) expect(SKILLS[m.skill - 1]).toBeDefined();
+describe('the materials data', () => {
+  it('points every material and chapter at a real skill, with a safe link', () => {
     const ids = new Set<string>();
     for (const m of MATERIALS) {
       expect(ids.has(m.id), m.id).toBe(false);
       ids.add(m.id);
-      expect(m.url).toMatch(/^https:\/\//);
-      for (const s of m.skills) expect(SKILLS[s - 1]).toBeDefined();
+      expect(m.url, m.id).toMatch(/^https:\/\//);
+      expect(m.skills.length, m.id).toBeGreaterThan(0);
+      for (const s of m.skills) expect(SKILLS[s - 1], m.id).toBeDefined();
     }
-    expect(MATERIALS).toHaveLength(73);
     for (const list of Object.values(PHASE_MAIN)) {
       for (const id of list) expect(ids.has(id), id).toBe(true);
     }
     for (const id of OPTIONAL_MATERIALS) expect(ids.has(id), id).toBe(true);
     expect(FLUENT_CHAPTERS).toHaveLength(25);
-    expect(FLUENT_CORE).toHaveLength(13);
-  });
-});
-
-describe('system design in the plan', () => {
-  it('studies the fundamentals (#35) at the end of phase 1, before #9', () => {
-    expect(SKILLS[34]).toMatchObject({
-      n: 35,
-      name: 'System design fundamentals',
-      phase: 1,
-      hours: 15,
-    });
-    expect(STUDY_ORDER.map((s) => s.n).slice(0, 10)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 35, 9,
-    ]);
-    expect(studyRank(35)).toBe(8);
-    expect(STUDY_ORDER).toHaveLength(SKILLS.length);
+    for (const c of FLUENT_CORE) expect(SKILLS[c.skill - 1]).toBeDefined();
+    const fluent = MATERIALS.find((m) => m.id === 'fluent');
+    expect(FLUENT_CORE.reduce((sum, c) => sum + c.hours, 0)).toBe(
+      fluent?.hours,
+    );
   });
 
-  it('schedules #35 after #8 and before #9, inside phase 1', () => {
-    const state = blankState();
-    for (let n = 1; n <= 7; n++) state.done[n] = '2026-12-08';
-    const model = trackModel(state, START);
-    expect(currentSkill(model)).toBe(8);
-    const end = model.plan.end;
-    expect(end[35]).toBeGreaterThanOrEqual(end[8]);
-    expect(end[9]).toBeGreaterThan(end[35]);
-    // #8 is 20 h at 5 a day: #35 starts on the fifth study day.
-    expect(model.plan.alloc[START + 4]).toEqual([[35, 5]]);
-  });
-
-  it('keeps the fundamentals when the plan runs late, with three milestones', () => {
-    expect(NEVER_DROP).toContain(35);
-    expect(MILESTONES.filter((m) => m.skill === 35)).toHaveLength(3);
-    expect(MATERIALS.find((m) => m.id === 'sd-course')?.skills).toEqual([
-      35, 20,
-    ]);
+  it('gives every skill in the plan at least three free ones', () => {
+    for (const s of SKILLS.filter((k) => k.track === 'plan')) {
+      const free = MATERIALS.filter((m) => m.skills.includes(s.n) && !m.paid);
+      expect(free.length, s.name).toBeGreaterThan(2);
+    }
   });
 });
 
 describe('the model', () => {
-  it('plans 5 hours of skill #1 on the first day and ends near the target', () => {
-    const model = trackModel(blankState(), START);
-    expect(model.plan.alloc[START]).toEqual([[1, 5]]);
-    expect(model.capacity(day('2026-12-12'))).toBe(0);
-    expect(currentSkill(model)).toBe(1);
+  it("lays the first skill's hours onto the days, and ends before the target", () => {
+    const model = trackModel(blankState(), PLAN_START);
+    // Week 4 holds 7 hours for the plan's skills, over five days.
+    expect(model.plan.alloc[PLAN_START]).toEqual([[36, 1.4]]);
+    expect(model.capacity(PLAN_START + 5)).toBe(0);
+    expect(currentSkill(model)).toBe(36);
     expect(model.usesPace).toBe(false);
-    expect(model.end).not.toBeNull();
-    expect(model.gates).toHaveLength(4);
-    expect(model.totalEstimate).toBe(
-      SKILLS.reduce((sum, s) => sum + s.hours, 0),
+    expect(model.totalEstimate).toBe(410);
+    model.gates.forEach((gate, i) => {
+      const late = (gate ?? Infinity) - model.targets.gates[i];
+      expect(gateStanding(late).label, `gate ${i + 1}`).toBe('On track');
+    });
+    expect(endStanding((model.end ?? Infinity) - model.targets.end).label).toBe(
+      'On track',
     );
+  });
+
+  it('studies Java right after Angular, in the same phase', () => {
+    const { end } = trackModel(blankState(), PLAN_START).plan;
+    expect(end[14]).toBeGreaterThan(end[36]);
+    expect(end[3]).toBeGreaterThan(end[14]);
+    expect(end[1]).toBeGreaterThan(end[38]);
+    // Nothing is planned for a weekly or a parked skill.
+    expect(end[42]).toBeUndefined();
+    expect(end[24]).toBeUndefined();
   });
 
   it('counts logged hours, done skills and the 5-hour rule over an estimate', () => {
     const state = withLogs([
-      { d: '2026-12-07', s: 1, h: 4 },
-      { d: '2026-12-08', s: 2, h: 25 },
+      { d: '2026-12-28', s: 36, h: 4 },
+      { d: '2026-12-29', s: 4, h: 20 },
     ]);
-    state.done['3'] = '2026-12-08';
-    const model = trackModel(state, day('2026-12-08'));
-    expect(model.logged[1]).toBe(4);
-    expect(model.remaining[1]).toBe(26);
-    // #2 is 20 h; 25 logged and not done: 5 more.
-    expect(model.remaining[2]).toBe(5);
+    state.done['3'] = '2026-12-29';
+    const model = trackModel(state, day('2026-12-29'));
+    expect(model.logged[36]).toBe(4);
+    expect(model.remaining[36]).toBe(11);
+    // #4 is 15 h; 20 logged and not done: 5 more.
+    expect(model.remaining[4]).toBe(5);
     expect(model.remaining[3]).toBe(0);
-    expect(model.earned).toBe(4 + 20 + 40);
-    expect(model.loggedToday).toBe(25);
+    expect(model.earned).toBe(4 + 15 + 20);
+    expect(model.loggedToday).toBe(20);
+    expect(phaseHours(state, model, 1)).toEqual({ done: 24, total: 120 });
   });
 
-  it('uses the 14-day pace after a week of data, unless set to the plan', () => {
-    const logs = Array.from({ length: 10 }, (_, i) => ({
-      d: isoDay(START + i),
-      s: 1,
-      h: 2,
-    }));
+  it('keeps weekly and parked skills out of the totals, not out of sight', () => {
+    const state = withLogs([
+      { d: '2026-12-28', s: 42, h: 3 },
+      { d: '2026-12-28', s: 24, h: 2 },
+      { d: '2026-12-28', s: 36, h: 1 },
+    ]);
+    const model = trackModel(state, PLAN_START);
+    expect(model.logged).toMatchObject({ 42: 3, 24: 2, 36: 1 });
+    expect(model.earned).toBe(1);
+    expect(model.loggedToday).toBe(1);
+    expect(model.remaining[42]).toBe(0);
+    expect(model.remaining[24]).toBe(0);
+  });
+
+  it('moves the end when a skill is parked or brought back', () => {
+    const plain = trackModel(blankState(), PLAN_START);
+    const less = trackModel({ ...blankState(), park: { 17: 1 } }, PLAN_START);
+    expect(less.totalEstimate).toBe(400);
+    expect(less.end as number).toBeLessThan(plain.end as number);
+    const more = trackModel({ ...blankState(), park: { 11: 0 } }, PLAN_START);
+    expect(more.totalEstimate).toBe(445);
+    expect(more.end as number).toBeGreaterThan(plain.end as number);
+    // It comes back in the last phase: no earlier gate moves.
+    expect(more.gates.slice(0, 3)).toEqual(plain.gates.slice(0, 3));
+    expect(more.skills.map((s) => s.n)).toContain(11);
+  });
+
+  it('gives a phase with every skill parked the date of the one before', () => {
+    const state = blankState();
+    for (const s of SKILLS) if (s.phase === 2) state.park[s.n] = 1;
+    const model = trackModel(state, PLAN_START);
+    expect(model.gates[1]).toBe(model.gates[0]);
+    expect(model.gates[2] as number).toBeGreaterThan(model.gates[1] as number);
+  });
+
+  it("reads the pace as a share of the plan's own weeks", () => {
+    // Half of what weeks 4 and 5 planned, every study day.
+    const logs: { d: string; s: number; h: number }[] = [];
+    for (let d = PLAN_START; d < PLAN_START + 14; d++) {
+      if (weekday(d) > 4) continue;
+      logs.push({ d: isoDay(d), s: 14, h: d < PLAN_START + 7 ? 0.7 : 1 });
+    }
     const state = withLogs(logs);
-    const today = START + 10;
+    const today = PLAN_START + 14;
     const model = trackModel(state, today);
     expect(model.paceReady).toBe(true);
-    expect(model.pace).toBeCloseTo(2);
+    expect(model.share).toBeCloseTo(0.5);
     expect(model.usesPace).toBe(true);
     expect(model.end).toBe(model.endAtPace);
     expect(model.endAtPace as number).toBeGreaterThan(
@@ -207,14 +212,74 @@ describe('the model', () => {
     expect(trackModel(state, today).end).toBe(model.endAtPlan);
   });
 
-  it('follows week overrides and study days', () => {
+  it('follows week overrides, study days and the same hours every week', () => {
     const state = blankState();
-    state.set.ov['2'] = 10;
+    state.set.ov['5'] = 25;
     state.set.days = [1, 1, 0, 0, 0, 0, 0];
-    const model = trackModel(state, START);
-    expect(model.capacity(START)).toBe(12.5);
-    expect(model.capacity(START + 2)).toBe(0);
-    expect(model.capacity(START + 7)).toBe(5);
+    const model = trackModel(state, PLAN_START);
+    // Week 4: 12 h less 5 for the weekly skills, over two days.
+    expect(model.capacity(PLAN_START)).toBe(3.5);
+    expect(model.capacity(PLAN_START + 2)).toBe(0);
+    expect(model.capacity(PLAN_START + 7)).toBe(10);
+    // Hours saved for the plan before this one change nothing by themselves.
+    state.set.wh = 40;
+    expect(trackModel(state, PLAN_START).capacity(PLAN_START)).toBe(3.5);
+    state.set.same = true;
+    expect(trackModel(state, PLAN_START).capacity(PLAN_START)).toBe(17.5);
+  });
+
+  it('shows a check the plan dropped only when it was ticked', () => {
+    const state = blankState();
+    const ids = () => gateChecks(state, PHASES[0]).map((c) => c.id);
+    expect(ids()).toEqual(['1-0', '1-2', '1-3', '1-4']);
+    state.gc['1-1'] = '2026-12-20';
+    expect(ids()).toEqual(['1-0', '1-2', '1-3', '1-4', '1-1']);
+    expect(gateChecks(state, PHASES[0])[4]).toMatchObject({
+      done: true,
+      retired: true,
+    });
+  });
+
+  it('knows the day each skill still ahead begins', () => {
+    const state = blankState();
+    const model = trackModel(state, PLAN_START);
+    const first = firstDays(model);
+    expect(first[36]).toBe(PLAN_START);
+    const days = model.skills.map((s) => first[s.n]);
+    expect(Object.keys(first)).toHaveLength(15);
+    expect(days).toEqual([...days].sort((a, b) => a - b));
+
+    state.done[36] = isoDay(PLAN_START);
+    const next = trackModel(state, PLAN_START + 1);
+    expect(firstDays(next)[36]).toBeUndefined();
+    expect(firstDays(next)[14]).toBe(PLAN_START + 1);
+    expect(startSkill(next)).toBe(14);
+  });
+
+  it('ends a finished plan on the day of its last skill, for good', () => {
+    const state = blankState();
+    state.set.mode = 'plan';
+    for (const s of STUDY_ORDER) state.done[s.n] = '2027-07-01';
+    state.done[17] = '2027-07-20';
+    const finished = day('2027-07-20');
+    // Long after, it is still that day.
+    for (const today of [finished, finished + 90]) {
+      const model = trackModel(state, today);
+      expect(model.finishedOn).toBe(finished);
+      expect(model.end).toBe(finished);
+      expect(model.endAtPlan).toBe(finished);
+      expect(model.gates[3]).toBe(finished);
+      expect(planStanding(model)).toEqual({ tone: 'ok', label: 'Finished' });
+      expect(currentSkill(model)).toBeNull();
+      expect(startSkill(model)).toBe(36);
+    }
+
+    // One skill not finished after all: a forecast again.
+    delete state.done[17];
+    const model = trackModel(state, finished);
+    expect(model.finishedOn).toBeNull();
+    expect(model.end as number).toBeGreaterThan(finished + 7);
+    expect(planStanding(model).label).toBe('On track');
   });
 
   it('says where a date stands', () => {
@@ -228,22 +293,7 @@ describe('the model', () => {
     // Far dates in round numbers.
     expect(lateness(61)).toBe('about 2 months late');
     expect(lateness(-120)).toBe('about 4 months early');
-    expect(lateness(1911)).toBe('about 5 years late');
-  });
-});
-
-describe('job odds', () => {
-  it('expects 1.5 applications a week, then 3.5', () => {
-    expect(applicationTarget(START + 13)).toBeCloseTo(3);
-    expect(applicationTarget(START + 8 * 7 - 1)).toBeCloseTo(12);
-  });
-
-  it('counts missing applications at 5% until there are 20', () => {
-    const state = blankState();
-    const odds = jobOdds(state, trackModel(state, START));
-    expect(odds.rate).toBeCloseTo(0.05);
-    expect(odds.chance).toBeGreaterThan(0);
-    expect(odds.chanceWithReferrals).toBeGreaterThan(odds.chance);
+    expect(lateness(1100)).toBe('about 3 years late');
   });
 });
 
@@ -254,8 +304,36 @@ describe('materials', () => {
       (m) => m.skills[0] === 2 && !OPTIONAL_MATERIALS.has(m.id),
     ).map((m) => m.id);
     expect(list.slice(0, own.length)).toEqual(own);
-    expect(list[own.length]).toBe('fluent');
+    // No chapter of Fluent Python is for #2 any more.
+    expect(list).not.toContain('fluent');
     expect(list.at(-1)).toBe('fcc-api');
+    expect(materialsFor(16, MATERIALS).map((m) => m.id)).toContain('fluent');
+  });
+
+  it('asks for free materials only, and keeps a paid one already in use', () => {
+    const state = blankState();
+    const ids = (held?: ReadonlySet<string>) =>
+      allMaterials(state, held).map((m) => m.id);
+    expect(allMaterials(state).filter((m) => m.paid)).toEqual([]);
+    state.res['aie'] = 'doing';
+    state.pl['ddia'] = 12;
+    expect(ids()).toEqual(expect.arrayContaining(['aie', 'ddia']));
+    expect(ids()).not.toContain('rapbook');
+    expect(ids(new Set(['rapbook']))).toContain('rapbook');
+    // Listed or not, its page still opens.
+    expect(findMaterial(blankState(), 'rapbook')?.title).toBeTruthy();
+    expect(findMaterial(blankState(), 'nothing')).toBeNull();
+  });
+
+  it('counts time on a material for the skill studied now, never a parked one', () => {
+    const state = blankState();
+    const shared = { skills: [2, 16, 1] };
+    expect(materialSkill(state, shared, 1)).toBe(1);
+    // #2 is parked, so the first that isn't.
+    expect(materialSkill(state, shared, 36)).toBe(16);
+    expect(materialSkill(state, shared, null)).toBe(16);
+    // All parked: still the material's own.
+    expect(materialSkill(state, { skills: [2] }, 36)).toBe(2);
   });
 
   it('shows at most the limit of open materials and counts the rest', () => {
@@ -267,7 +345,7 @@ describe('materials', () => {
     expect(block.doneCount).toBe(1);
     expect(block.list.length).toBeLessThanOrEqual(3);
     expect(seen.size).toBe(block.list.length);
-    const again = skillMaterials(state, 2, allMaterials(state), seen, 2);
+    const again = skillMaterials(state, 16, allMaterials(state), seen, 2);
     expect(again.chaptersAgain).toBe(true);
   });
 });
@@ -289,7 +367,7 @@ describe('state', () => {
       done: { 1: '2026-12-20', 2: 'yesterday' },
       logs: [
         { id: 'a', d: '2026-12-07', s: 1, h: 2, n: 'ok', at: 1 },
-        { id: 'b', d: '2026-12-07', s: 40, h: 2 },
+        { id: 'b', d: '2026-12-07', s: SKILLS.length + 1, h: 2 },
         { id: 'c', d: 'nope', s: 1, h: 2 },
       ],
       tasks: {
@@ -351,9 +429,10 @@ describe('state', () => {
 function fullState(): TrackState {
   const state = withLogs([
     { d: '2026-12-07', s: 1, h: 2 },
-    { d: '2026-12-08', s: 1, h: 3 },
+    { d: '2026-12-08', s: 42, h: 3 },
   ]);
   state.set.wh = 22;
+  state.set.same = true;
   state.set.ov['10'] = 15;
   state.est['14'] = 90;
   state.done['5'] = '2026-12-08';
@@ -363,6 +442,9 @@ function fullState(): TrackState {
   ];
   state.ms['3'] = '2026-12-08';
   state.gc['2-1'] = '2026-12-08';
+  state.can['36-0'] = '2026-12-08';
+  state.park['17'] = 1;
+  state.park['11'] = 0;
   state.hab['1'] = { noai: true, talk: true };
   state.apps.push({
     id: 'a1',
@@ -388,6 +470,7 @@ function fullState(): TrackState {
     h: 2,
     g: ['2027-02-07', '2027-04-18', '2027-05-23', '2027-08-29'],
     p: [225, 470, 600, 900],
+    v: 2,
   };
   // The largest a recall and a card may be, in three-byte characters.
   state.logs[1].r = '字'.repeat(1000);

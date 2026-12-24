@@ -1,28 +1,65 @@
 import {
   FLUENT_CORE,
   type Material,
+  MATERIAL_BY_ID,
   MATERIALS,
   OPTIONAL_MATERIALS,
 } from './materials.data';
-import type { TrackState } from './state';
+import type { MyMaterial, TrackState } from './state';
+import { trackOf } from './tracks';
 
-/** The plan's materials, then the learner's own. */
-export function allMaterials(state: TrackState): Material[] {
+const ownMaterial = (m: MyMaterial): Material => ({
+  id: m.id,
+  skills: [m.s],
+  type: m.k,
+  title: m.t,
+  by: 'Added by you',
+  cost: '',
+  hours: 0,
+  url: m.u,
+  note: '',
+  mine: true,
+});
+
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * The materials to list: the plan's, then the learner's own. The plan asks
+ * for free ones only (ADR-0059): one that costs money is listed when the
+ * learner already uses it, because it has a status or a page, or its id is
+ * in `held` (its PDF is on this device).
+ */
+export function allMaterials(
+  state: TrackState,
+  held: ReadonlySet<string> = NONE,
+): Material[] {
   return [
-    ...MATERIALS,
-    ...state.myres.map((m): Material => ({
-      id: m.id,
-      skills: [m.s],
-      type: m.k,
-      title: m.t,
-      by: 'Added by you',
-      cost: '',
-      hours: 0,
-      url: m.u,
-      note: '',
-      mine: true,
-    })),
+    ...MATERIALS.filter(
+      ({ id, paid }) =>
+        !paid || !!state.res[id] || !!state.pl[id] || held.has(id),
+    ),
+    ...state.myres.map(ownMaterial),
   ];
+}
+
+/** A material by its id, listed or not; null when there is none. */
+export function findMaterial(state: TrackState, id: string): Material | null {
+  const own = state.myres.find((m) => m.id === id);
+  return MATERIAL_BY_ID.get(id) ?? (own ? ownMaterial(own) : null);
+}
+
+/**
+ * The skill that time on a material counts for: the one studied now when
+ * the material lists it, or else the first that isn't parked.
+ */
+export function materialSkill(
+  state: TrackState,
+  material: Pick<Material, 'skills'>,
+  current: number | null,
+): number {
+  const { skills } = material;
+  if (current !== null && skills.includes(current)) return current;
+  return skills.find((n) => trackOf(state, n) !== 'parked') ?? skills[0] ?? 1;
 }
 
 /** Whether Fluent Python has chapters for a skill. */

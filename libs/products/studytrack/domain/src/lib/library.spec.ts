@@ -4,6 +4,7 @@ import {
   canAttachPdf,
   FOCUS_MAX,
   STUDYLM_DOMAINS,
+  inStudyLm,
   studyLmFocus,
   studyLmLink,
   youtubeEmbed,
@@ -89,10 +90,11 @@ describe('canAttachPdf', () => {
 });
 
 describe('studyLmLink', () => {
-  it('gives every skill a StudyLM domain', () => {
-    for (const skill of SKILLS) {
-      expect(STUDYLM_DOMAINS[skill.n], skill.name).toBeTruthy();
-    }
+  it('gives every skill about software a StudyLM domain', () => {
+    const none = SKILLS.filter((s) => !inStudyLm(s.n)).map((s) => s.n);
+    // Languages to speak, and applications.
+    expect(none).toEqual([40, 42]);
+    expect(STUDYLM_DOMAINS[14]).toBe('languages-runtimes');
   });
 
   it('hands StudyLM the skill, its domain and the focus notes', () => {
@@ -112,14 +114,14 @@ describe('studyLmFocus', () => {
     const state = blankState();
     state.logs.push({ id: 'a', d: '2026-12-08', s: 1, h: 2.5, n: '', at: 1 });
     const focus = studyLmFocus(state, 1, { current: fluent, page: 42 });
-    expect(focus).toContain('skill 1 of 35 in my plan, "Python for backend"');
-    expect(focus).toContain('phase 1, Backend core');
+    expect(focus).toContain('skill 7 of 15 in my plan, "Python for backend"');
+    expect(focus).toContain('phase 3, AI edge');
     expect(focus).toContain('about 30 hours; I have logged 2.5 h so far');
     expect(focus).toContain('By the end I must be able to:');
-    expect(focus).toContain(
-      '- Webhook classifier typed end to end and passing a type checker',
-    );
-    expect(focus).toContain('The phase 1 gate checks:');
+    expect(focus).toContain('- Write a typed function and its tests');
+    expect(focus).toContain('What to cover, in order: Python for someone');
+    // Not what the plan dropped.
+    expect(focus).not.toContain('Webhook classifier');
     expect(focus).toContain('I study from, in this order:');
     expect(focus).toContain('Fluent Python, 2nd edition');
     expect(focus).toContain(
@@ -127,8 +129,29 @@ describe('studyLmFocus', () => {
     );
     expect(focus).toContain('Right now I am on "Fluent Python');
     expect(focus).toContain('at page 42');
-    expect(focus).toContain('Next in my plan: #2 FastAPI and REST design.');
     expect(focus).toContain('Make it practical');
+  });
+
+  it('names what comes next, and the gate, when there is room', () => {
+    const focus = studyLmFocus(blankState(), 17);
+    expect(focus).toContain('to August 2027');
+    expect(focus).toContain('What I must have made by then:');
+    expect(focus).toContain('The phase 4 gate checks:');
+    expect(focus).not.toContain('Next in my plan');
+    expect(studyLmFocus(blankState(), 39)).toContain(
+      'Next in my plan: #7 Auth and web security.',
+    );
+  });
+
+  it('says when a skill is weekly or set aside, with no gate', () => {
+    const weekly = studyLmFocus(blankState(), 41);
+    expect(weekly).toContain('one I practise every week beside my plan');
+    expect(weekly).toContain('about 2 hours a week');
+    const parked = studyLmFocus(blankState(), 24);
+    expect(parked).toContain('is set aside in my plan for now');
+    for (const focus of [weekly, parked]) {
+      expect(focus).not.toContain('gate');
+    }
   });
 
   it('leaves out materials marked done, and says when the skill is done', () => {

@@ -3,9 +3,9 @@
     <div>
       <h2 class="st-title" id="plan-title">The plan</h2>
       <p class="st-sub">
-        Change an estimate, mark a skill done early, or tick a gate check, and
-        every date in the tracker moves with it. Skills tagged "never drop" stay
-        even when you fall behind; "drop first" go first.
+        Change an estimate, finish a skill early or park one, and every date in
+        the tracker moves with it. When you fall behind, park the skills tagged
+        "drop first"; the ones tagged "never drop" stay.
       </p>
     </div>
     <st-fold-all [cards]="cards()" />
@@ -49,7 +49,13 @@
           @for (s of p.skills; track s.n) {
             <div class="skill">
               <div class="skill-head">
-                <b>{{ s.name }}</b>
+                <a
+                  class="st-link"
+                  routerLink="/learn"
+                  [queryParams]="{ skill: s.n }"
+                  fragment="skill"
+                  ><b>{{ s.name }}</b></a
+                >
                 @if (s.keep) {
                   <span class="st-tag">never drop</span>
                 }
@@ -89,51 +95,128 @@
                   >
                     {{ s.done ? 'Undo done' : 'Mark done' }}
                   </button>
+                  @if (!s.done) {
+                    <button
+                      ahButton="ghost"
+                      size="sm"
+                      type="button"
+                      (click)="actions.setParked(s.n, true)"
+                    >
+                      Park<span class="ah-visually-hidden"> {{ s.name }}</span>
+                    </button>
+                  }
                 </span>
               </div>
-              @for (m of s.milestones; track m.k) {
+              @for (m of s.milestones; track m.id) {
                 <st-check
-                  [checked]="!!store.state().ms[m.k]"
-                  (toggled)="actions.setMilestone(m.k, $event)"
-                  >{{ m.text }}</st-check
+                  [checked]="m.done"
+                  (toggled)="actions.setMilestone(+m.id, $event)"
                 >
+                  {{ m.text }}
+                  @if (m.by) {
+                    <span class="st-muted st-num"
+                      >· by {{ f.isoDay(m.by) }}</span
+                    >
+                  }
+                  @if (m.retired) {
+                    <span class="st-tag">from the earlier plan</span>
+                  }
+                </st-check>
               }
             </div>
+          } @empty {
+            <p class="st-empty">Every skill of this phase is parked.</p>
           }
         </div>
         <div class="skill gate">
           <b>Gate {{ p.phase.n }} checks</b>
-          @for (c of p.checks; track c.id) {
-            <st-check
-              [checked]="c.done"
-              (toggled)="actions.setGateCheck(c.id, $event)"
-              >{{ c.text }}</st-check
-            >
-          }
+          <st-gate-checks [phase]="p.phase" />
         </div>
       </st-fold-card>
     }
 
     <st-fold-card
+      heading="Every week, beside the plan"
+      key="plan:every-week"
+      [foldedByDefault]="true"
+      [summary]="summaries().weekly"
+    >
+      <p class="st-small st-muted">
+        These run next to the plan's skills until you have a job. They have
+        hours of their own, outside the totals and the end date.
+      </p>
+      @for (s of weekly(); track s.n) {
+        <div class="st-item">
+          <span class="st-dot st-weekly"></span>
+          <div class="st-grow">
+            <a
+              class="st-link"
+              routerLink="/learn"
+              [queryParams]="{ skill: s.n }"
+              fragment="skill"
+              >{{ f.skill(s.n) }}</a
+            >
+            <div class="st-small st-muted st-tabular">
+              {{ f.h(s.hours) }} h in a full week · {{ f.h(s.logged) }} h logged
+              so far
+            </div>
+          </div>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="actions.setParked(s.n, true)"
+          >
+            Park<span class="ah-visually-hidden"> {{ f.skill(s.n) }}</span>
+          </button>
+        </div>
+      } @empty {
+        <p class="st-empty">All of them are parked: bring one back below.</p>
+      }
+    </st-fold-card>
+
+    <st-fold-card
+      heading="Parked"
+      key="plan:parked"
+      [foldedByDefault]="true"
+      [summary]="summaries().parked"
+    >
+      <st-parked-list />
+    </st-fold-card>
+
+    <st-fold-card
       heading="Settings"
       key="plan:settings"
       [foldedByDefault]="true"
-      [summary]="f.h(store.state().set.wh) + ' h a week'"
+      [summary]="summaries().settings"
     >
       @let set = store.state().set;
+      <div class="hours">
+        <span class="st-small st-muted">Study hours a week</span>
+        <ah-segmented-control
+          label="Study hours a week"
+          [options]="weekKinds"
+          [value]="weekKind()"
+          (valueChange)="setWeekKind($event)"
+        />
+        @if (weekKind() === 'same') {
+          <label class="st-field">
+            Hours in every week
+            <input
+              type="number"
+              [min]="hoursMin"
+              [max]="hoursMax"
+              step="1"
+              inputmode="numeric"
+              [value]="set.wh"
+              (change)="setHours($event)"
+            />
+          </label>
+        } @else {
+          <p class="st-small">{{ planWeeks() }}</p>
+        }
+      </div>
       <div class="st-form">
-        <label class="st-field">
-          Study hours per week
-          <input
-            type="number"
-            min="1"
-            max="80"
-            step="1"
-            inputmode="numeric"
-            [value]="set.wh"
-            (change)="setNumber($event, 'wh', 1, 80)"
-          />
-        </label>
         <label class="st-field">
           End date uses
           <select (change)="setMode($event)">
@@ -141,7 +224,7 @@
               Your 14-day pace once you have a week of data
             </option>
             <option value="plan" [selected]="set.mode === 'plan'">
-              Planned hours per week
+              Your planned hours
             </option>
             <option value="recent" [selected]="set.mode === 'recent'">
               Your 14-day pace
@@ -157,7 +240,7 @@
             step="1"
             inputmode="numeric"
             [value]="set.refm"
-            (change)="setNumber($event, 'refm', 0, 10)"
+            (change)="setReferrals($event)"
           />
         </label>
       </div>
@@ -173,11 +256,6 @@
             <span>{{ d }}</span>
           </label>
         }
-      </div>
-      <div class="st-row section-lead">
-        <button ahButton="secondary" type="button" (click)="actions.ramadan()">
-          Ramadan: weeks 10 to 14 at 15 h
-        </button>
       </div>
 
       <h4>Backup</h4>

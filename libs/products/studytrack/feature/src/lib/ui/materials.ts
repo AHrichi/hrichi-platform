@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -28,6 +29,12 @@ import { StudyStore } from '../state/study-store';
 import { Check } from './check';
 import { F } from './format';
 import { StatusSelect } from './status-select';
+
+/** Where a material opens in the app: the player, the reader, its own view. */
+export function materialView(m: Material, hasPdf: boolean): string[] {
+  if (youtubeEmbed(m.url) !== null) return ['/watch', m.id];
+  return [hasPdf ? '/read' : '/study', m.id];
+}
 
 /** Fluent Python's chapters for one skill, in reading order, to tick. */
 @Component({
@@ -228,16 +235,23 @@ export class Chapters {
       align-items: center;
     }
 
-    // On a phone the status goes above, so the words get the full width.
+    // On a phone the status shares the first row with the kind, so the
+    // words get the full width.
     @media (width <= 520px) {
       :host {
-        flex-direction: column;
-        gap: var(--space-2);
+        position: relative;
+      }
+
+      .tags {
+        align-items: center;
+        min-block-size: var(--control-height-md);
+        padding-inline-end: 11rem;
       }
 
       .actions {
-        order: -1;
-        align-self: flex-end;
+        position: absolute;
+        inset-block-start: var(--space-3);
+        inset-inline-end: 0;
       }
     }
   `,
@@ -272,13 +286,9 @@ export class MaterialRow {
   protected readonly page = computed(
     () => this.store.state().pl[this.material().id] ?? 0,
   );
-  /** Where the title goes: the reader, the player, or the study view. */
-  protected readonly view = computed(() => {
-    const id = this.material().id;
-    if (this.watch()) return ['/watch', id];
-    if (this.hasPdf()) return ['/read', id];
-    return ['/study', id];
-  });
+  protected readonly view = computed(() =>
+    materialView(this.material(), this.hasPdf()),
+  );
   protected readonly timing = computed(
     () => this.session.current()?.id === this.material().id,
   );
@@ -313,23 +323,27 @@ export class MaterialRow {
   template: `
     @let b = block();
     <div class="head">
-      <span class="st-dot" [class]="f.phase(b.skill)"></span>
-      <b>{{ f.skill(b.skill) }}</b>
+      @if (named()) {
+        <span class="st-dot" [class]="line()"></span>
+        <b>{{ f.skill(b.skill) }}</b>
+      }
       @if (meta()) {
         <span class="st-small st-muted st-num">{{ meta() }}</span>
       }
       @if (finishing()) {
         <span class="st-tag">finish this month</span>
       }
-      <a
-        class="st-link st-small studylm"
-        [href]="studyLm()"
-        target="_blank"
-        rel="noopener"
-        >Study in StudyLM<span class="ah-visually-hidden">
-          for {{ f.skill(b.skill) }} (opens in a new tab)</span
-        ></a
-      >
+      @if (studyLm(); as url) {
+        <a
+          class="st-link st-small studylm"
+          [href]="url"
+          target="_blank"
+          rel="noopener"
+          >Study in StudyLM<span class="ah-visually-hidden">
+            for {{ f.skill(b.skill) }} (opens in a new tab)</span
+          ></a
+        >
+      }
     </div>
     <div class="list">
       @for (m of b.list; track m.id) {
@@ -365,9 +379,19 @@ export class MaterialRow {
           <span>{{ b.doneCount }} done</span>
         }
         @if (b.hidden) {
-          <a class="st-link" routerLink="/learn"
-            >{{ b.hidden }} more in Learn</a
-          >
+          @if (inLearn()) {
+            <button class="st-link" type="button" (click)="more.emit(b.skill)">
+              {{ b.hidden }} more for #{{ b.skill }}
+            </button>
+          } @else {
+            <a
+              class="st-link"
+              routerLink="/learn"
+              [queryParams]="{ skill: b.skill }"
+              fragment="skill"
+              >{{ b.hidden }} more for #{{ b.skill }}</a
+            >
+          }
         }
       </p>
     }
@@ -435,11 +459,21 @@ export class MaterialRow {
 })
 export class SkillMaterialsBlock {
   protected readonly f = F;
+  private readonly store = inject(StudyStore);
   private readonly links = inject(StudyLmLinks);
   readonly block = input.required<SkillMaterials>();
   /** Hours beside the name: this week's, this month's. */
   readonly meta = input('');
   readonly finishing = input(false);
+  /** Off where the skill's name is already above the list. */
+  readonly named = input(true);
+  /** On Learn, the rest of the list is on the same page. */
+  readonly inLearn = input(false);
+  /** The skill whose whole list is asked for, from `inLearn`. */
+  readonly more = output<number>();
+  protected readonly line = computed(() =>
+    F.line(this.block().skill, this.store.state()),
+  );
   /** Hands the skill and its materials to StudyLM (ADR-0036). */
   protected readonly studyLm = computed(() =>
     this.links.forSkill(this.block().skill),

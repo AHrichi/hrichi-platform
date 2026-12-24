@@ -24,7 +24,7 @@ import {
 export const STUDY_SYNC = {
   app: 'studytrack',
   kinds: {
-    /** `me`: hours a week, study days, end-date mode, referrals. */
+    /** `me`: hours a week and how they apply, study days, end date, referrals. */
     settings: { maxBytes: 1_024 },
     /** By week number: that week's hours. */
     'week-hours': { maxBytes: 256 },
@@ -58,6 +58,10 @@ export const STUDY_SYNC = {
     card: { maxBytes: 8_192 },
     /** `me`: the learner's own dates, once recalculated (ADR-0058). */
     replan: { maxBytes: 512 },
+    /** By `skill-index`: the day a "you can" was ticked (ADR-0059). */
+    'can-do': { maxBytes: 256 },
+    /** By skill: parked by the learner, or brought back (ADR-0059). */
+    parked: { maxBytes: 128 },
   },
 } as const satisfies SyncAppSpec;
 
@@ -94,10 +98,10 @@ const day = (d: string) => ({ d });
 
 /** The whole tracker as records. */
 export function studyParts(state: TrackState): StudyPart[] {
-  const { wh, days, mode, refm } = state.set;
-  const parts: StudyPart[] = [
-    { kind: 'settings', key: 'me', data: { wh, days, mode, refm } },
-  ];
+  const settings: Partial<TrackState['set']> = { ...state.set };
+  // Each week's own hours are records of their own, below.
+  delete settings.ov;
+  const parts: StudyPart[] = [{ kind: 'settings', key: 'me', data: settings }];
   const each = <T>(
     kind: StudyKind,
     map: Record<string, T>,
@@ -130,6 +134,8 @@ export function studyParts(state: TrackState): StudyPart[] {
   }
   each('milestone', state.ms, day);
   each('gate-check', state.gc, day);
+  each('can-do', state.can, day);
+  each('parked', state.park, (p) => ({ p }));
   for (const app of state.apps) {
     parts.push({ kind: 'application', key: app.id, data: app });
   }
@@ -145,6 +151,40 @@ export function studyParts(state: TrackState): StudyPart[] {
   }
   if (state.re) parts.push({ kind: 'replan', key: 'me', data: state.re });
   return parts;
+}
+
+/** The last skill and the habits of the plan before ADR-0059. */
+const LAST_SKILL_BEFORE = 35;
+const HABITS_BEFORE: readonly string[] = HABITS.slice(0, 3);
+
+/**
+ * The records an app from before ADR-0059 can't hold: it reads the tracker
+ * without them, and loses them when it saves it. The device keeps them
+ * aside, for the day a tab left open in that version does.
+ */
+export function newerParts(state: TrackState): StudyPart[] {
+  return studyParts(state).filter(({ kind, key, data }) => {
+    switch (kind) {
+      case 'can-do':
+      case 'parked':
+        return true;
+      case 'settings':
+        return field(data, 'same') === true;
+      case 'replan':
+        return field(data, 'v') !== undefined;
+      case 'habit':
+        return !HABITS_BEFORE.includes(key.split(':')[1]);
+      case 'estimate':
+      case 'done':
+        return Number(key) > LAST_SKILL_BEFORE;
+      case 'log':
+      case 'card':
+      case 'my-material':
+        return Number(field(data, 's')) > LAST_SKILL_BEFORE;
+      default:
+        return false;
+    }
+  });
 }
 
 /** What changed between two versions: new or changed records, and deletions. */
@@ -266,6 +306,20 @@ export function applyParts(
           next.gc,
           key,
           normalizeState({ gc: { [key]: raw('d') } }).gc[key],
+        );
+        break;
+      case 'can-do':
+        setOrDelete(
+          next.can,
+          key,
+          normalizeState({ can: { [key]: raw('d') } }).can[key],
+        );
+        break;
+      case 'parked':
+        setOrDelete(
+          next.park,
+          key,
+          normalizeState({ park: { [key]: raw('p') } }).park[key],
         );
         break;
       case 'chapter':

@@ -15,10 +15,12 @@ import {
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
-  allMaterials,
+  currentSkill,
+  findMaterial,
   isPage,
   isSafeUrl,
   MATERIAL_TYPES,
+  materialSkill,
   youtubeEmbed,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
@@ -82,16 +84,18 @@ const ENDED = 0;
           </div>
           <div class="tools">
             <st-status-select [material]="m" />
-            <a
-              ahButton="secondary"
-              size="sm"
-              [href]="studyLm()"
-              target="_blank"
-              rel="noopener"
-              >Study in StudyLM<span class="ah-visually-hidden">
-                (opens in a new tab)</span
-              ></a
-            >
+            @if (studyLm(); as url) {
+              <a
+                ahButton="secondary"
+                size="sm"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                >Study in StudyLM<span class="ah-visually-hidden">
+                  (opens in a new tab)</span
+                ></a
+              >
+            }
           </div>
         </div>
         <st-study-panel class="panel" [material]="m" kind="watch" />
@@ -213,12 +217,17 @@ export class WatchScreen {
   /** The material's id, from the route. */
   readonly id = input.required<string>();
 
-  protected readonly material = computed(
-    () =>
-      allMaterials(this.store.state()).find((m) => m.id === this.id()) ?? null,
+  protected readonly material = computed(() =>
+    findMaterial(this.store.state(), this.id()),
   );
   private readonly url = computed(() => this.material()?.url ?? '');
-  protected readonly skill = computed(() => this.material()?.skills[0] ?? 1);
+  protected readonly skill = computed(() =>
+    materialSkill(
+      this.store.state(),
+      this.material() ?? { skills: [] },
+      currentSkill(this.store.model()),
+    ),
+  );
   protected readonly safe = computed(() => isSafeUrl(this.url()));
   /** A playlist moves between videos, so only a single video keeps its spot. */
   private readonly single = computed(() => {
@@ -253,7 +262,7 @@ export class WatchScreen {
   });
   protected readonly studyLm = computed(() => {
     const m = this.material();
-    return m ? this.links.forSkill(m.skills[0], { current: m }) : '';
+    return m ? this.links.forSkill(this.skill(), { current: m }) : '';
   });
 
   /** Where the video is, in seconds, as the player last said. */

@@ -7,6 +7,7 @@ import {
   CHANNELS,
   type Channel,
   PHASES,
+  PLAN_VERSION,
   SKILLS,
 } from './plan.data';
 
@@ -14,11 +15,17 @@ import {
 export type EndMode = 'auto' | 'plan' | 'recent';
 
 export interface Settings {
-  /** Study hours a week. */
+  /** Study hours a week, everything included, when `same` is on. */
   wh: number;
+  /**
+   * The same hours every week (`wh`) instead of the plan's own weeks. Left
+   * out when off, so `wh` saved for the plan before ADR-0059, which had one
+   * number for every week, changes nothing in this one.
+   */
+  same?: true;
   /** Mon to Sun: 1 on a study day. */
   days: number[];
-  /** Hours for one week, by week number, instead of `wh`. */
+  /** Hours for one week, by week number, before anything else. */
   ov: Record<string, number>;
   mode: EndMode;
   /** Referrals aimed for each month. */
@@ -70,8 +77,16 @@ export interface MyMaterial {
   k: MaterialType;
 }
 
-export type Habit = 'noai' | 'bug' | 'talk';
-export const HABITS: readonly Habit[] = ['noai', 'bug', 'talk'];
+/** Append only: a tick is kept by the habit's id. */
+export const HABITS = [
+  'noai',
+  'bug',
+  'talk',
+  'french',
+  'mock',
+  'contact',
+] as const;
+export type Habit = (typeof HABITS)[number];
 
 export type MaterialStatus = 'doing' | 'done';
 
@@ -85,6 +100,8 @@ export interface Replan {
   g: string[];
   /** Plan hours due by each gate. */
   p: number[];
+  /** The plan they were counted for (PLAN_VERSION); left out before 2. */
+  v?: number;
 }
 
 /**
@@ -106,6 +123,12 @@ export interface TrackState {
   ms: Record<string, string>;
   /** Ticked gate checks by `phase-index`. */
   gc: Record<string, string>;
+  /**
+   * What the learner can do, ticked by `skill-index` (ADR-0059): the day.
+   */
+  can: Record<string, string>;
+  /** By skill: 1 when the learner parked it, 0 when they brought it back. */
+  park: Record<string, 0 | 1>;
   /** Weekly habits by week number. */
   hab: Record<string, Partial<Record<Habit, boolean>>>;
   apps: Application[];
@@ -132,6 +155,11 @@ export interface TrackState {
    * for the plan's. New here too.
    */
   re: Replan | null;
+  /**
+   * The plan this was saved by. A version from before it leaves it out, and
+   * drops what it doesn't know: seeing it gone is how that is noticed.
+   */
+  plan: typeof PLAN_VERSION;
   /** When anything last changed here (ms). */
   updated: number;
 }
@@ -150,6 +178,8 @@ export function blankState(): TrackState {
     tasks: {},
     ms: {},
     gc: {},
+    can: {},
+    park: {},
     hab: {},
     apps: [],
     hist: {},
@@ -159,6 +189,7 @@ export function blankState(): TrackState {
     pl: {},
     cards: [],
     re: null,
+    plan: PLAN_VERSION,
     updated: 0,
   };
 }
@@ -225,6 +256,7 @@ export function normalizeSettings(value: unknown): Settings {
   const set = defaultSettings();
   if (!isObject(value)) return set;
   if (inRange(value['wh'], 1, 80)) set.wh = value['wh'];
+  if (value['same'] === true) set.same = true;
   const days = value['days'];
   if (
     Array.isArray(days) &&
@@ -330,7 +362,10 @@ export function normalizeReplan(value: unknown): Replan | null {
     days.push(day);
     hours.push(due);
   }
-  return days[days.length - 1] > d ? { d, h, g: days, p: hours } : null;
+  if (days[days.length - 1] <= d) return null;
+  const replan: Replan = { d, h, g: days, p: hours };
+  if (inRange(value['v'], 2, 99)) replan.v = value['v'];
+  return replan;
 }
 
 /** One map, one list, one id: keeps the first of each id. */
@@ -373,6 +408,14 @@ export function normalizeState(value: unknown): TrackState {
   );
   state.gc = mapOf(value['gc'], (entry, key) =>
     /^[1-4]-\d$/.test(key) ? dayValue(entry) : undefined,
+  );
+  state.can = mapOf(value['can'], (entry, key) =>
+    /^\d{1,2}-\d{1,2}$/.test(key) && isSkill(Number(key.split('-')[0]))
+      ? dayValue(entry)
+      : undefined,
+  );
+  state.park = mapOf(value['park'], (entry, key) =>
+    isSkill(Number(key)) && (entry === 0 || entry === 1) ? entry : undefined,
   );
   state.hab = mapOf(value['hab'], (entry, key) => {
     if (!/^\d{1,3}$/.test(key) || !isObject(entry)) return undefined;

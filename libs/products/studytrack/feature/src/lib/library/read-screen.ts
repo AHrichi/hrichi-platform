@@ -17,13 +17,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  allMaterials,
+  currentSkill,
+  findMaterial,
   HIGHLIGHT_COLORS,
   type Highlight,
   type HighlightColor,
   isPage,
   isSafeUrl,
   MATERIAL_TYPES,
+  materialSkill,
   marksMarkdown,
   MAX_NOTE,
   pageFromInput,
@@ -254,11 +256,16 @@ export class ReadScreen {
   /** The material's id, from the route. */
   readonly id = input.required<string>();
 
-  protected readonly material = computed(
-    () =>
-      allMaterials(this.store.state()).find((m) => m.id === this.id()) ?? null,
+  protected readonly material = computed(() =>
+    findMaterial(this.store.state(), this.id()),
   );
-  protected readonly skill = computed(() => this.material()?.skills[0] ?? 1);
+  protected readonly skill = computed(() =>
+    materialSkill(
+      this.store.state(),
+      this.material() ?? { skills: [] },
+      currentSkill(this.store.model()),
+    ),
+  );
 
   // The book
   protected readonly phase = signal<Phase>('loading');
@@ -277,7 +284,7 @@ export class ReadScreen {
   protected readonly studyLm = computed(() => {
     const m = this.material();
     return m
-      ? this.links.forSkill(m.skills[0], { current: m, page: this.page() })
+      ? this.links.forSkill(this.skill(), { current: m, page: this.page() })
       : '';
   });
 

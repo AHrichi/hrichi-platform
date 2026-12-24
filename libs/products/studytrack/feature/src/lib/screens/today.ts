@@ -8,30 +8,40 @@ import {
 import {
   allMaterials,
   currentSkill,
+  currentTitle,
+  dayHours,
   dueCards,
   formatWeekday,
-  MILESTONES,
   nextDue,
   parseDay,
   phaseOf,
+  PLAN_START,
   plural,
   skill,
   skillMaterials,
-  START,
+  skillProof,
+  startSkill,
+  titleText,
+  trackOf,
+  weeklyBlocks,
   weekOf,
 } from '@ah/products/studytrack/domain';
 import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
+import { StudyFiles } from '../library/study-files';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { Check } from '../ui/check';
+import { FinishLine } from '../ui/finish-line';
 import { FoldAll, FoldCard } from '../ui/fold-card';
 import { F } from '../ui/format';
 import { SkillMaterialsBlock } from '../ui/materials';
 import { SkillSelect } from '../ui/skill-select';
+import { WeeklyBlocks } from '../ui/weekly-blocks';
 
 export const TODAY_CARDS = [
   ['today:todays-plan', false],
+  ['today:every-week', false],
   ['today:review', false],
   ['today:study-from', false],
   ['today:log-a-study-session', false],
@@ -40,25 +50,29 @@ export const TODAY_CARDS = [
 ] as const;
 
 /**
- * Today: the plan's hours for today with one-tap logging, what to study
- * from, a session form, the day's to-dos and the milestones in reach.
+ * Today: the plan's hours for today with one-tap logging, the week's work
+ * beside them, what to study from, a session form, the day's to-dos, and
+ * what finishes the skill.
  */
 @Component({
   selector: 'st-today',
   imports: [
     AhButton,
     Check,
+    FinishLine,
     RouterLink,
     FoldAll,
     FoldCard,
     SkillMaterialsBlock,
     SkillSelect,
+    WeeklyBlocks,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today.html',
   styles: `
     // Three columns on a wide screen; on a phone one, in the order the
-    // day is used: the plan, what to study from, the log, to-dos, milestones.
+    // day is used: the plan, what to study from, the log, what finishes the
+    // skill, to-dos.
     .layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
@@ -69,8 +83,11 @@ export const TODAY_CARDS = [
         grid-template-rows: auto 1fr;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
 
-        .col-b {
+        .col-a {
           grid-row: 1 / span 2;
+        }
+
+        .col-c {
           grid-column: 2;
         }
       }
@@ -145,11 +162,27 @@ export const TODAY_CARDS = [
     .review-line {
       margin: 0 0 var(--space-3);
     }
+
+    .whole {
+      margin: var(--space-3) 0 0;
+    }
+
+    .beside {
+      margin: var(--space-3) 0 0;
+    }
+
+    .finish + .finish {
+      margin-block-start: var(--space-5);
+      padding-block-start: var(--space-4);
+      border-block-start: var(--border-width-hairline) solid
+        var(--color-border-default);
+    }
   `,
 })
 export class TodayScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  private readonly files = inject(StudyFiles);
   protected readonly f = F;
   protected readonly cards = TODAY_CARDS;
 
@@ -161,7 +194,9 @@ export class TodayScreen {
   );
   protected readonly sub = computed(() => {
     const t = this.model().today;
-    if (t < START) return 'The plan starts on Mon 7 Dec 2026.';
+    if (t < PLAN_START) {
+      return `The plan counts from ${formatWeekday(PLAN_START)}. What you log before then is a head start.`;
+    }
     const week = weekOf(t);
     const { weeks } = this.model().targets;
     const cur = this.current();
@@ -177,11 +212,19 @@ export class TodayScreen {
   protected readonly capacity = computed(() =>
     this.model().capacity(this.model().today),
   );
+  /** Today's share of the weekly skills' hours. */
+  protected readonly beside = computed(
+    () =>
+      dayHours(this.store.state(), this.model().today, this.model().today)
+        .search,
+  );
+  protected readonly week = computed(() => weekOf(this.model().today));
   protected readonly items = computed(
     () => this.model().plan.alloc[this.model().today] ?? [],
   );
   protected readonly meter = computed(() => {
-    const cap = this.capacity();
+    // Nothing is planned once every skill is finished.
+    const cap = this.current() === null ? 0 : this.capacity();
     const logged = this.model().loggedToday;
     if (!(cap > 0 || logged > 0)) return null;
     return {
@@ -209,16 +252,29 @@ export class TodayScreen {
   });
   protected readonly materials = computed(() => {
     const state = this.store.state();
-    const all = allMaterials(state);
+    const all = allMaterials(state, this.files.ids());
     const seen = new Set<string>();
     return this.skills().map((n) => skillMaterials(state, n, all, seen, 3));
   });
 
-  protected readonly milestones = computed(() => {
-    const on = new Set(this.skills());
-    return MILESTONES.map((m, i) => ({ ...m, i })).filter((m) =>
-      on.has(m.skill),
-    );
+  /** What finishes today's skills, and the title that comes next. */
+  protected readonly finishing = computed(() => {
+    const state = this.store.state();
+    const proofs = this.skills().map((n) => skillProof(state, n));
+    const ticked = proofs.reduce((sum, p) => sum + p.ticked, 0);
+    const total = proofs.reduce((sum, p) => sum + p.total, 0);
+    const { title, plus } = currentTitle(state);
+    return {
+      heading:
+        proofs.length === 1
+          ? `What finishes ${F.short(this.skills()[0])}`
+          : proofs.length
+            ? 'What finishes these skills'
+            : 'Every skill is finished',
+      skills: this.skills(),
+      summary: total ? `${ticked} of ${total} ticked` : 'All done',
+      title: titleText({ title, plus }),
+    };
   });
 
   /** Cards due today (ADR-0038), at about 20 seconds a card. */
@@ -264,19 +320,24 @@ export class TodayScreen {
   protected readonly summaries = computed(() => {
     const model = this.model();
     const sessions = this.loggedToday().length;
-    const ticked = this.milestones().filter(
-      (m) => this.store.state().ms[m.i],
-    ).length;
+    const blocks = weeklyBlocks(this.store.state(), this.week(), this.week());
+    const sum = (key: 'logged' | 'planned') =>
+      F.h(blocks.reduce((total, b) => total + b[key], 0));
     const open = this.tasks().filter((t) => !t.x).length;
     return {
-      plan: `${F.h(model.loggedToday)} of ${F.h(this.capacity())} h done today`,
+      plan:
+        this.current() === null
+          ? 'Every skill is done'
+          : `${F.h(model.loggedToday)} of ${F.h(this.capacity())} h done today`,
       log: sessions
         ? `${plural(sessions, 'session')} logged today`
         : 'Nothing logged today',
       todo: this.tasks().length
         ? `${open} open of ${this.tasks().length}`
         : 'None yet',
-      ms: `${ticked} of ${this.milestones().length} ticked`,
+      weekly: blocks.length
+        ? `${sum('logged')} of ${sum('planned')} h this week`
+        : 'Parked',
       from: `${plural(
         this.materials().reduce((n, b) => n + b.list.length, 0),
         'material',
@@ -291,8 +352,14 @@ export class TodayScreen {
   protected readonly formNote = signal('');
   protected readonly formFinishes = signal(false);
   protected readonly skillValue = computed(
-    () => this.formSkill() ?? this.items()[0]?.[0] ?? this.current() ?? 34,
+    () => this.formSkill() ?? this.items()[0]?.[0] ?? startSkill(this.model()),
   );
+  /** A weekly skill goes on every week: no session finishes it. */
+  protected readonly canFinish = computed(() => {
+    const state = this.store.state();
+    const n = this.skillValue();
+    return !state.done[n] && trackOf(state, n) !== 'weekly';
+  });
   protected readonly dayValue = computed(
     () => this.formDay() ?? this.model().todayIso,
   );
@@ -304,7 +371,7 @@ export class TodayScreen {
       hours: Number(this.formHours()),
       day: this.dayValue(),
       note: this.formNote(),
-      finishes: this.formFinishes(),
+      finishes: this.formFinishes() && this.canFinish(),
     });
     if (!logged) return;
     this.formSkill.set(null);
