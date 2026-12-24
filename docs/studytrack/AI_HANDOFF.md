@@ -19,7 +19,7 @@ All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hric
 
 Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button has not been tried on the live site.
 
-**Finished on `feat/studytrack-job-first`, PR #149** (the owner decides when it merges): the job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
+The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -41,9 +41,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch: `feat/studytrack-job-first`**, four commits on `main` at `8be7f96e`, pushed. It is finished, and its pull request is #149: merge it only when the owner says so (§6). Once it is merged, start a new branch from `main`.
+**Working branch:** none. Everything is on `main`, up to PR #149 (2026-12-24).
 
-1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -90,28 +90,28 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 2. Status
 
-| Slice                                            | State                                          |
-| ------------------------------------------------ | ---------------------------------------------- |
-| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**                  |
-| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**                  |
-| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**                  |
-| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**                  |
-| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**                  |
-| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**                  |
-| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**                  |
-| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**                            |
-| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                            |
-| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**                  |
-| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**                  |
-| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**                  |
-| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**                  |
-| System design: skill #35, course, study order    | **Merged (PR #66)**                            |
-| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**                           |
-| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**                           |
-| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**                          |
-| Recalculate the dates (ADR-0058)                 | Merged (#148)                                  |
-| Job-first plan, titles, Roadmap (ADR-0059)       | **On `feat/studytrack-job-first`, not merged** |
-| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)**                 |
+| Slice                                            | State                          |
+| ------------------------------------------------ | ------------------------------ |
+| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**  |
+| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**  |
+| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**  |
+| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**  |
+| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**  |
+| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**  |
+| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**  |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**            |
+| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**            |
+| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**  |
+| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**  |
+| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**  |
+| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**  |
+| System design: skill #35, course, study order    | **Merged (PR #66)**            |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**           |
+| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**           |
+| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**          |
+| Recalculate the dates (ADR-0058)                 | Merged (#148)                  |
+| Job-first plan, titles, Roadmap (ADR-0059)       | **Merged (PR #149)**           |
+| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 
 **Verified (2026-12-08):**
 
@@ -325,7 +325,6 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 - **Study methods (ADR-0038):**
   - update every device before writing cards: an older version ignores `card` records and may not fetch them again after it updates (as with #35);
-  - the deployed `sync-edge` accepting `card` records and 8 KB logs (only the in-process `SyncService` was tried);
   - the chime and the buzz on a real phone, and a block ending while the phone is locked (a background tab ticks late; the block still ends at its length, but the chime waits for the tab);
   - full screen on a phone, and `beforeunload` there (mobile browsers often skip it);
   - the away check on a real phone: switching apps fires `visibilitychange`, but a phone that kills the tab only asks on the next open;
@@ -358,7 +357,6 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - The hand-off against the deployed StudyLM. Only the local static build has been tried.
 - The reader and Watch views under Lighthouse.
 
-- Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
 - A new version reaching an installed copy after a deploy (the notice).
 - The portfolio card and the graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
@@ -389,6 +387,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Storybook in CI's image: all 887 checks pass (axe and pictures), with six new pictures, the route map's, and no other changed. Repeating the new ones found that a map drawn before its web font arrived kept its lines where the stand-in font had put them (1 run in 5, right to left). It now watches its names; compared eight times over since, 96 of 96.
 - Every link of the materials opened that day: 116 of 122 answer with the page they name. The other six refuse scripts: five O'Reilly pages (paid, shown only when already in use) and one SAP Community post (a parked skill).
 - The screens by eye, 375 to 1600 px, light and dark, and right to left for the map and the materials.
+
+**Checked against the deployed `sync-edge` (2026-12-24, just before PR #149 was deployed), with a made-up space, deleted afterwards:** a `card`, a log of nearly 8 KB and a milestone come back unchanged on a second device. That version refused `can-do` and `parked` as `invalid`, as expected: it has to be deployed before the app.
 
 **Not verified yet, from that session:**
 
@@ -463,7 +463,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-1. **Merge PR #149 when the owner says so.** Nothing else is left on it. When it merges, CI deploys `sync-edge`, then the app. Then:
+1. **Check the job-first plan on the live site** once CI has deployed PR #149 (run 51593688597 on `main`): `sync-edge` should now accept `can-do` and `parked`, and the Roadmap should open. Then, with the owner:
    - on each device, close every tab, open the app, and press Reload if it says a new version is ready, before anything is logged on a new skill (#36 to #42);
    - tick one "can do" item on one device and find it on the other: only the in-process server was tried;
    - open the Roadmap on a real phone.
