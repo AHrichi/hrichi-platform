@@ -21,14 +21,13 @@ import {
 
 /** The view a session's material is studied in. */
 export function sessionLink(s: Pick<StudySessionState, 'id' | 'kind'>): string {
-  const view =
-    s.kind === 'read' ? 'read' : s.kind === 'watch' ? 'watch' : 'study';
-  return `/${view}/${s.id}`;
+  return `/${s.kind === 'open' ? 'study' : s.kind}/${s.id}`;
 }
 
 const VERB: Record<StudyKind, string> = {
   read: 'Reading',
   watch: 'Watching',
+  site: 'Studying',
   open: 'Studying',
 };
 
@@ -543,7 +542,7 @@ export class SessionBar {
   protected readonly shown = computed(() => {
     const s = this.session.current();
     const here = this.url().split(/[?#]/)[0];
-    return s && !/^\/(read|watch|study)\//.test(here) ? s : null;
+    return s && !/^\/(read|watch|site|study)\//.test(here) ? s : null;
   });
 }
 
