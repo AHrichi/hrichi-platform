@@ -17,7 +17,7 @@ Last updated 2026-12-24 (thirteenth session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button has not been tried on the live site.
+Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button works on the live site (tried 2026-12-24, with a made-up tracker).
 
 The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
@@ -109,8 +109,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**           |
 | Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**           |
 | Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**          |
-| Recalculate the dates (ADR-0058)                 | Merged (#148)                  |
-| Job-first plan, titles, Roadmap (ADR-0059)       | **Merged (PR #149)**           |
+| Recalculate the dates (ADR-0058)                 | **Live (PR #148)**             |
+| Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 
 **Verified (2026-12-08):**
@@ -358,8 +358,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - The reader and Watch views under Lighthouse.
 
 - The PWA installed on a real phone, and offline after install.
-- A new version reaching an installed copy after a deploy (the notice).
-- The portfolio card and the graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
+- The graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
 
 **Verified in the thirteenth session (2026-12-24), the job-first plan (ADR-0059):**
 
@@ -388,13 +387,19 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Every link of the materials opened that day: 116 of 122 answer with the page they name. The other six refuse scripts: five O'Reilly pages (paid, shown only when already in use) and one SAP Community post (a parked skill).
 - The screens by eye, 375 to 1600 px, light and dark, and right to left for the map and the materials.
 
-**Checked against the deployed `sync-edge` (2026-12-24, just before PR #149 was deployed), with a made-up space, deleted afterwards:** a `card`, a log of nearly 8 KB and a milestone come back unchanged on a second device. That version refused `can-do` and `parked` as `invalid`, as expected: it has to be deployed before the app.
+**After PR #149 went live (2026-12-24, CI run 51593688597), checked on the live site in clean browsers, with made-up trackers and sync spaces:**
 
-**Not verified yet, from that session:**
+- **The server:** the deployed `sync-edge` keeps `can-do` and `parked`, a `card`, a log of nearly 8 KB and a milestone, and a second device reads each back unchanged. Just before the deploy it refused the two new kinds as `invalid`, so the check can tell.
+- **Two devices** (1280 px, and a phone's 390 px) linked with a code: a "can do" tick and a parked skill cross over, "Recalculate my dates" works and the other device follows, and the cloud copy is deleted from the app.
+- **The Roadmap** at both sizes: 19 stops, nothing touching, no sideways scroll, no error in the console.
+- **A device that had the earlier version installed,** with a record on every number: it opens straight in the new version (`navigationRequestStrategy` is `freshness`) and loses nothing. It still says that a new version is ready; one Reload clears that.
+- **A tab left open in the earlier version** (its real files, from that device's cache): when it saves, it drops the new ticks; the new version puts them back, and keeps the sessions logged in the old tab. Its notice and its Reload button work.
+- **A device still on the earlier version, with sync on:** it can't show the new ticks, and fetches them once it updates.
+- The portfolio card in the five languages, the route map in the live Storybook, and all 19 sites open without a page error.
 
-- the deployed `sync-edge` with the two new kinds of record (only the in-process `SyncService` was tried);
-- a real phone, and the owner's own tracker: the backup in the tests is made up, written by the earlier version's code;
-- the new version reaching a device where an old tab is still open. Only the tests' stand-in for it was tried.
+**Found there, not fixed:** leaving sync while a sync is in flight. After "Delete the cloud copy" or "Turn off on this device", the reply still on its way saves the old link again (`SyncEngine.rounds`, its `save`). The device says "Synced" until its next sync, within five minutes, then "This device was removed from device sync". The server did what was asked and nothing is lost, but the message is wrong. It dates from ADR-0032's client in `libs/platform/sync`, so SerraCalc has it too. To see it, hold the reply to `/v1/sync` back for two seconds and press either button.
+
+**Not verified yet, from that session:** a real phone, and the owner's own tracker.
 
 ## 3. Code map
 
@@ -463,10 +468,12 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-1. **Check the job-first plan on the live site** once CI has deployed PR #149 (run 51593688597 on `main`): `sync-edge` should now accept `can-do` and `parked`, and the Roadmap should open. Then, with the owner:
-   - on each device, close every tab, open the app, and press Reload if it says a new version is ready, before anything is logged on a new skill (#36 to #42);
-   - tick one "can do" item on one device and find it on the other: only the in-process server was tried;
+1. **The job-first plan on the owner's devices.** It is live and checked with made-up trackers (§2). Left:
+   - on each device, open the app and press Reload if it says a new version is ready;
+   - tick one "can do" item on one device and find it on the other;
    - open the Roadmap on a real phone.
+
+   **Then fix leaving sync while a sync is in flight** (§2, "Found there, not fixed"), if the owner wants it: a round should stop, and save nothing, once the link it started with is gone. Test it first in `sync-engine.spec.ts`, with a reply held back.
 
 2. **Explain with the owner's Ollama** answers on the live site and in the owner's own Chrome (checked 2026-12-23). Still to do: update every device before writing review cards, if that wasn't done after PR #103.
 3. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
