@@ -218,24 +218,26 @@ let focusLines = 0;
             Resume
           </button>
         }
-        <button
-          ahButton
-          size="sm"
-          type="button"
-          [disabled]="!session.canLog()"
-          (click)="session.wrapUp()"
-        >
-          {{ session.canLog() ? 'Log ' + session.hours() + ' h' : 'Log' }}
-        </button>
-        <button
-          class="st-x"
-          type="button"
-          aria-label="Stop timing, without logging"
-          title="Stop timing, without logging"
-          (click)="session.discard()"
-        >
-          ×
-        </button>
+        <span class="end">
+          <button
+            ahButton
+            size="sm"
+            type="button"
+            [disabled]="!session.canLog()"
+            (click)="session.wrapUp()"
+          >
+            {{ session.canLog() ? 'Log ' + session.hours() + ' h' : 'Log' }}
+          </button>
+          <button
+            class="st-x"
+            type="button"
+            aria-label="Stop timing, without logging"
+            title="Stop timing, without logging"
+            (click)="session.discard()"
+          >
+            ×
+          </button>
+        </span>
       </div>
       <st-focus-line />
       <div class="lockline">
@@ -335,6 +337,13 @@ let focusLines = 0;
     .row {
       display: flex;
       flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    /* Beside a site or a book the row wraps: both ways to end it, together. */
+    .end {
+      display: inline-flex;
       gap: var(--space-2);
       align-items: center;
     }
