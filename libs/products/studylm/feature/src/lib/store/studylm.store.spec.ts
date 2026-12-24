@@ -13,8 +13,12 @@ import type {
   StudyFlashcard,
   StudySubject,
 } from '@ah/products/studylm/domain';
+import { Subject } from 'rxjs';
 import { StudyLmApiService } from '../services/studylm-api.service';
-import { StudyLmStorageService } from '../services/studylm-storage.service';
+import {
+  type StudyLmSavedElsewhere,
+  StudyLmStorageService,
+} from '../services/studylm-storage.service';
 import { StudyLmSyncService } from '../services/studylm-sync.service';
 import { keepApprovals } from './studylm.methods';
 import { StudyLmStore } from './studylm.store';
@@ -92,11 +96,15 @@ async function setup(saved: StudySubject[]) {
         fail = reject;
       }),
   };
+  const savedElsewhere = new Subject<StudyLmSavedElsewhere>();
+  const written: StudySubject[] = [];
   const storage = {
-    getAllSubjects: async () => saved,
+    savedElsewhere,
+    getAllSubjects: async () => [...saved],
+    getSubject: async (id: string) => saved.find((s) => s.id === id) ?? null,
     getSetting: async () => null,
     saveSetting: async () => undefined,
-    saveSubject: async () => undefined,
+    saveSubject: async (s: StudySubject) => void written.push(s),
   };
   const store = Injector.create({
     providers: [
@@ -111,6 +119,15 @@ async function setup(saved: StudySubject[]) {
     store,
     answer: (result: GenerateSectionFlashcardsResponse) => answer(result),
     fail: (error: Error) => fail(error),
+    /** What this copy has saved. */
+    written,
+    /** Another copy saves a subject, or deletes it. */
+    elsewhere: async (id: string, next: StudySubject | null) => {
+      const at = saved.findIndex((s) => s.id === id);
+      saved.splice(at < 0 ? saved.length : at, 1, ...(next ? [next] : []));
+      savedElsewhere.next({ kind: 'subject', id });
+      await settle();
+    },
   };
 }
 
@@ -149,6 +166,41 @@ describe('StudyLmStore', () => {
       flashcardsStatus: 'error',
       lastError: 'Couldn’t reach n8n.',
     });
+  });
+});
+
+describe('StudyLmStore, with another copy open', () => {
+  const ids = (list: readonly { id: string }[]) => list.map((x) => x.id);
+
+  it('builds on what the other copy saved, not on its own older one', async () => {
+    const { store, written, elsewhere } = await setup([
+      subject('a', [card('c1', 's1')]),
+      subject('b'),
+    ]);
+    store.setActiveSubject('a');
+    await elsewhere('a', subject('a', [card('c1', 's1'), card('c2', 's1')]));
+    expect(ids(store.subjects()[0].flashcards)).toEqual(['c1', 'c2']);
+
+    store.toggleCardBookmark('c1');
+    expect(ids(written[written.length - 1].flashcards)).toEqual(['c1', 'c2']);
+  });
+
+  it('lists its new subject, and stays on the one that is open', async () => {
+    const { store, elsewhere } = await setup([subject('a'), subject('b')]);
+    store.setActiveSubject('b');
+    await elsewhere('c', subject('c'));
+    expect(ids(store.subjects())).toEqual(['a', 'b', 'c']);
+    expect(store.activeSubjectId()).toBe('b');
+  });
+
+  it('drops a subject it deleted, but never the last one', async () => {
+    const { store, elsewhere } = await setup([subject('a'), subject('b')]);
+    store.setActiveSubject('a');
+    await elsewhere('a', null);
+    expect(ids(store.subjects())).toEqual(['b']);
+    expect(store.activeSubjectId()).toBe('b');
+    await elsewhere('b', null);
+    expect(ids(store.subjects())).toEqual(['b']);
   });
 });
 
@@ -202,6 +254,7 @@ describe('StudyLmStore sync pull refresh', () => {
         {
           provide: StudyLmStorageService,
           useValue: {
+            savedElsewhere: new Subject(),
             getAllSubjects: async () => storedSubjects,
             getSetting: async (key: string) =>
               key === 'activeSubjectId' ? 'remote-2' : null,
