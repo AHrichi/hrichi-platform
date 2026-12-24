@@ -54,8 +54,29 @@ export interface PassageSource {
         }
       </div>
     }
-    <details class="paste" [open]="!sources().length && !tutor.passage()">
-      <summary class="st-small">Paste a passage</summary>
+    @if (canPaste && !sources().length) {
+      <button
+        class="copied"
+        [ahButton]="tutor.passage() ? 'secondary' : 'primary'"
+        size="sm"
+        type="button"
+        (click)="pasteCopied()"
+      >
+        Paste what you copied
+      </button>
+    }
+    <details
+      class="paste"
+      [open]="!canPaste && !sources().length && !tutor.passage()"
+      #box
+    >
+      <summary class="st-small">
+        {{
+          canPaste && !sources().length
+            ? 'Or paste it in a box'
+            : 'Paste a passage'
+        }}
+      </summary>
       <form class="paste-form" (submit)="paste($event)">
         <label class="ah-visually-hidden" [for]="id + '-paste'"
           >Passage to explain</label
@@ -67,6 +88,7 @@ export interface PassageSource {
           [id]="id + '-paste'"
           [value]="pasted()"
           (input)="pasted.set($any($event.target).value)"
+          #passageBox
         ></textarea>
         <button
           ahButton="secondary"
@@ -358,7 +380,8 @@ export interface PassageSource {
       margin-block-start: calc(-1 * var(--space-3));
     }
 
-    .again {
+    .again,
+    .copied {
       justify-self: start;
     }
 
@@ -408,6 +431,9 @@ export class TutorPanel {
   ];
   protected readonly allow = `setx OLLAMA_ORIGINS "${this.document.location.origin}"`;
   protected readonly pasted = signal('');
+  /** The browser can hand over what was copied, on a press. */
+  protected readonly canPaste =
+    !!this.document.defaultView?.navigator.clipboard?.readText;
   protected readonly broken = computed(() =>
     ['blocked', 'empty', 'denied', 'off'].includes(this.local.status()),
   );
@@ -419,6 +445,10 @@ export class TutorPanel {
   );
   protected readonly canSave = computed(() => !!this.tutor.passage()?.mark);
   private readonly log = viewChild.required<ElementRef<HTMLElement>>('log');
+  private readonly box =
+    viewChild.required<ElementRef<HTMLDetailsElement>>('box');
+  private readonly passageBox =
+    viewChild.required<ElementRef<HTMLTextAreaElement>>('passageBox');
 
   constructor() {
     // This device's AI is looked for only when it is the one to answer.
@@ -441,6 +471,27 @@ export class TutorPanel {
   protected paste(event: Event): void {
     event.preventDefault();
     if (this.tutor.take(this.pasted(), 'Pasted text')) this.pasted.set('');
+  }
+
+  /**
+   * One press instead of a trip to the box, for the sites this app can't
+   * read. The text is shown before anything is asked about it. The browser
+   * may say no: then the box is there.
+   */
+  protected async pasteCopied(): Promise<void> {
+    let text: string;
+    try {
+      text =
+        (await this.document.defaultView?.navigator.clipboard.readText()) ?? '';
+    } catch {
+      this.store.say("Your browser didn't share it; paste it in the box");
+      this.box().nativeElement.open = true;
+      this.passageBox().nativeElement.focus();
+      return;
+    }
+    if (!this.tutor.take(text, 'What you copied')) {
+      this.store.say('Nothing copied yet: select some text and copy it first');
+    }
   }
 
   protected send(text: string): void {

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { AssistantService, LocalAi } from '@ah/platform/assistant';
 import { SiteConfigService } from '@ah/shared/site-config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StudyStore } from '../state/study-store';
 import { provideTutor, Tutor, TUTOR_KEY } from './tutor';
 import { type PassageSource, TutorPanel } from './tutor-panel';
 
@@ -216,6 +217,70 @@ describe('Explain', () => {
     await settle();
     expect(button('Save as note')).toBeUndefined();
     expect(button('Copy answer')).toBeTruthy();
+  });
+
+  describe('beside a site the app can’t read', () => {
+    /** The browser's clipboard, which answers or refuses. */
+    const clipboard = (readText: () => Promise<string>) =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText },
+      });
+    /** The panel with nothing to offer, and its one-press button. */
+    const open = async () => {
+      const calls = network();
+      const view = await render();
+      view.host.sources.set([]);
+      await view.settle();
+      const paste = async () => {
+        view.button('Paste what you copied').click();
+        // The clipboard answers in its own time.
+        await new Promise((resolve) => setTimeout(resolve));
+        await view.settle();
+      };
+      return { ...view, calls, paste };
+    };
+    const said = () => TestBed.inject(StudyStore).toast()?.text;
+
+    afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
+
+    it('takes what was copied, in one press, and asks nothing yet', async () => {
+      clipboard(async () => ' A component is a function. ');
+      const { host, root, calls, paste } = await open();
+      expect(root.querySelector('details')?.open).toBe(false);
+      await paste();
+      expect(host.tutor.passage()).toMatchObject({
+        text: 'A component is a function.',
+        from: 'What you copied',
+      });
+      expect(calls.filter((c) => c.url.endsWith('/chat'))).toEqual([]);
+    });
+
+    it('says when nothing was copied', async () => {
+      clipboard(async () => '  ');
+      const { host, paste } = await open();
+      await paste();
+      expect(host.tutor.passage()).toBeNull();
+      expect(said()).toMatch(/Nothing copied yet/);
+    });
+
+    it('opens the box when the browser says no', async () => {
+      clipboard(async () => {
+        throw new DOMException('denied', 'NotAllowedError');
+      });
+      const { root, paste } = await open();
+      document.body.append(root);
+      await paste();
+      expect(root.querySelector('details')?.open).toBe(true);
+      expect(document.activeElement).toBe(root.querySelector('textarea'));
+      expect(said()).toMatch(/paste it in the box/);
+    });
+
+    it('has the box open where a browser can’t share it', async () => {
+      const { root, button } = await open();
+      expect(root.querySelector('details')?.open).toBe(true);
+      expect(button('Paste what you copied')).toBeUndefined();
+    });
   });
 
   it('takes a pasted passage', async () => {
