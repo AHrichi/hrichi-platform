@@ -106,11 +106,7 @@ export interface CheckRecord {
             </button>
           }
           @if (!showingSolution()) {
-            <button
-              type="button"
-              class="action-btn solution-btn"
-              (click)="showSolution()"
-            >
+            <button type="button" class="action-btn" (click)="showSolution()">
               Show me the answer
             </button>
           }
@@ -269,29 +265,11 @@ export interface CheckRecord {
       cursor: pointer;
       transition: all var(--motion-duration-fast, 150ms) ease;
     }
-    .action-btn:hover {
-      background: var(--color-bg-raised, rgba(0, 0, 0, 0.04));
-      border-color: var(--color-text-default);
-    }
     /* The thing to do after a miss, so it leads. */
     .retry-btn {
       border-color: transparent;
       background: var(--color-accent-solid);
       color: var(--color-accent-on-solid);
-    }
-    .retry-btn:hover {
-      border-color: transparent;
-      background: var(--color-accent-solid-hover);
-    }
-    .solution-btn {
-      border-color: var(--color-accent-default, #6366f1);
-      color: var(--color-accent-default, #6366f1);
-      background: var(--color-accent-subtle, rgba(99, 102, 241, 0.05));
-    }
-    .solution-btn:hover,
-    .solution-btn.active {
-      background: var(--color-accent-default, #6366f1);
-      color: var(--color-accent-on, #ffffff);
     }
     @keyframes fadeIn {
       from {
@@ -301,6 +279,18 @@ export interface CheckRecord {
       to {
         opacity: 1;
         transform: translateY(0);
+      }
+    }
+    /* Only with a mouse: on a phone these appear under the finger that just
+       tapped, and would light up as if chosen. */
+    @media (hover: hover) {
+      .action-btn:hover {
+        background: var(--color-bg-raised, rgba(0, 0, 0, 0.04));
+        border-color: var(--color-text-default);
+      }
+      .retry-btn:hover {
+        border-color: transparent;
+        background: var(--color-accent-solid-hover);
       }
     }
   `,
