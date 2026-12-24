@@ -54,7 +54,7 @@ import { WalkthroughView } from '../visuals/walkthrough-view';
 import { playCodeTrace, playEventLoop } from './executed';
 import { injectReducedMotion } from './reduced-motion';
 import { StepControls } from './step-controls';
-import { StepTimeline } from './step-timeline';
+import { readingMs, StepTimeline } from './step-timeline';
 
 /** A request to show a step, such as a prediction's reveal. */
 export interface SeekRequest {
@@ -106,6 +106,27 @@ interface Played {
   },
   template: `
     @let v = view();
+    <!-- The words come first: read what happens, then look for it below. -->
+    <div class="narration" aria-live="polite">
+      @if (current(); as step) {
+        <p class="step-title">
+          <span class="count"
+            >Step {{ timeline.index() + 1 }} of {{ timeline.count() }}</span
+          >
+          {{ step.title }}
+        </p>
+        <p>{{ step.narration }}</p>
+      } @else {
+        <p class="step-title">
+          <span class="count">{{ timeline.count() }} steps</span>
+          This is the starting point
+        </p>
+        <p>Look it over, then go through the steps at your own pace.</p>
+      }
+      @if (timeline.held()) {
+        <p class="held">Answer the question below to go on.</p>
+      }
+    </div>
     <div class="stage">
       @switch (v.kind) {
         @case ('array') {
@@ -190,7 +211,7 @@ interface Played {
     @if (played().note; as note) {
       <p class="note">{{ note }}</p>
     }
-    <sl-step-controls [timeline]="timeline" [steps]="steps()" />
+    <sl-step-controls [timeline]="timeline" />
   `,
   styles: `
     :host {
@@ -219,6 +240,31 @@ interface Played {
       outline: 3px solid var(--color-accent-default);
       outline-offset: 2px;
     }
+    .narration {
+      display: grid;
+      align-content: start;
+      gap: var(--space-1);
+      /* Room for a long step, so the picture doesn't jump as words change. */
+      min-block-size: 6.5rem;
+      line-height: 1.55;
+    }
+    .narration p {
+      margin: 0;
+      max-inline-size: 65ch;
+    }
+    .step-title {
+      font-weight: var(--font-weight-semibold);
+    }
+    .count {
+      margin-inline-end: var(--space-2);
+      color: var(--sl-muted);
+      font-size: var(--font-size-100);
+      font-weight: var(--font-weight-medium);
+    }
+    .held {
+      color: var(--color-warning-default);
+      font-size: var(--font-size-200);
+    }
     .stage {
       overflow-x: auto;
       padding-block: var(--space-2);
@@ -245,7 +291,8 @@ export class SteppedVisual {
   readonly seek = input<SeekRequest | null>(null);
   readonly indexChange = output<number>();
 
-  protected readonly timeline = new StepTimeline();
+  /** Public so the lesson's own button can move it too. */
+  readonly timeline = new StepTimeline();
   protected readonly reducedMotion = injectReducedMotion();
 
   /**
@@ -292,6 +339,9 @@ export class SteppedVisual {
     }
   });
   protected readonly steps = computed(() => this.played().steps);
+  protected readonly current = computed(
+    () => this.steps()[this.timeline.index()] ?? null,
+  );
 
   /** The block and its state at the current step. */
   protected readonly view = computed(() => {
@@ -344,6 +394,9 @@ export class SteppedVisual {
       const count = this.steps().length;
       const start = untracked(() => this.start());
       this.timeline.reset(count, start);
+      this.timeline.dwell.set(
+        this.steps().map((step) => readingMs(step.narration)),
+      );
     });
     effect(() => {
       const answered = this.answered();

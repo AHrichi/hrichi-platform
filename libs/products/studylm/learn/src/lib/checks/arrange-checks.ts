@@ -186,7 +186,12 @@ export class OrderStepsCheck {
               @if (isRight) {
                 ✓ {{ categoryLabel(item.category) }}
               } @else {
-                ✗ Belongs to: {{ categoryLabel(item.category) }}
+                ✗
+                {{
+                  showingSolution()
+                    ? 'Belongs to: ' + categoryLabel(item.category)
+                    : 'Not here'
+                }}
               }
             </span>
           }

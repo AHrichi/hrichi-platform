@@ -25,8 +25,6 @@ export interface ShownFrame {
     <div class="layout" dir="ltr">
       <pre
         class="code"
-        tabindex="0"
-        aria-label="Code"
       ><code>@for (line of lines(); track $index) {<span class="line" [class.now]="f?.line === $index + 1"><span class="n" aria-hidden="true">{{ $index + 1 }}</span>{{ line }}
 </span>}</code></pre>
       <div class="state">
@@ -38,7 +36,9 @@ export interface ShownFrame {
                 <tr>
                   <th scope="row">{{ v.name }}</th>
                   <td>{{ v.value }}</td>
-                  <td class="scope">{{ v.scope }}</td>
+                  @if (scopes() > 1) {
+                    <td class="scope">{{ v.scope }}</td>
+                  }
                 </tr>
               }
             </table>
@@ -46,20 +46,23 @@ export interface ShownFrame {
             <p class="empty">none yet</p>
           }
         </section>
-        <section aria-label="Call stack">
-          <p class="title">Call stack</p>
-          <ol class="stack">
-            @for (call of f?.stack ?? []; track $index) {
-              <li>{{ call }}</li>
-            } @empty {
-              <li class="empty">top level</li>
-            }
-          </ol>
-        </section>
-        <section aria-label="Output">
-          <p class="title">Output</p>
-          <pre class="out">{{ f?.output || '' }}</pre>
-        </section>
+        <!-- Shown once they say something: one call deep, the stack doesn't. -->
+        @if ((f?.stack?.length ?? 0) > 1) {
+          <section aria-label="Call stack">
+            <p class="title">Call stack</p>
+            <ol class="stack">
+              @for (call of f!.stack; track $index) {
+                <li>{{ call }}</li>
+              }
+            </ol>
+          </section>
+        }
+        @if (f?.output) {
+          <section aria-label="Output">
+            <p class="title">Output</p>
+            <pre class="out">{{ f!.output }}</pre>
+          </section>
+        }
       </div>
     </div>
   `,
@@ -69,22 +72,34 @@ export interface ShownFrame {
       color: var(--sl-muted);
       font-size: var(--font-size-100);
     }
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     .layout {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
+    }
+    @container (min-width: 36rem) {
+      .layout {
+        grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+      }
     }
     .code {
       margin: 0;
       padding: var(--space-2) 0;
-      overflow-x: auto;
       font-family: var(--font-family-mono);
       font-size: var(--font-size-200);
       line-height: 1.6;
     }
+    /* Long lines wrap under their own code, never out of sight. */
     .line {
       display: block;
-      padding-inline: var(--space-2);
+      padding-inline: calc(2.5ch + var(--space-4)) var(--space-2);
+      text-indent: calc(-2.5ch - var(--space-2));
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
     .now {
       background: color-mix(in srgb, var(--color-data-3) 25%, transparent);
@@ -96,6 +111,7 @@ export interface ShownFrame {
       margin-inline-end: var(--space-2);
       color: var(--sl-muted);
       text-align: end;
+      text-indent: 0;
       user-select: none;
     }
     .state {
@@ -162,5 +178,9 @@ export class CodeTraceView {
   readonly code = input.required<string>();
   readonly frame = input<ShownFrame | null>(null);
   readonly executed = input(false);
+  /** Whose variable it is only matters with more than one owner. */
+  protected readonly scopes = computed(
+    () => new Set(this.frame()?.vars.map((v) => v.scope)).size,
+  );
   protected readonly lines = computed(() => this.code().split('\n'));
 }

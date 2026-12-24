@@ -158,4 +158,30 @@ describe('StudyLM sync domain contracts', () => {
     expect(legacyProgress.steps).toEqual({ v1: -1, v2: 1 });
     expect(legacyProgress.checks['c1']?.answer).toBeNull();
   });
+
+  it('keeps the screen a learner is on and the questions that still come back', () => {
+    const progress = normalizeStudyLmRecord(
+      'progress',
+      'binary-search',
+      {
+        lessonId: 'binary-search',
+        checks: { q1: { answer: [0], correct: true, missed: true } },
+        completedAt: null,
+        place: 'q1',
+      },
+      '2026-12-24T10:00:00.000Z',
+    );
+    expect(progress.place).toBe('q1');
+    expect(progress.checks['q1']).toEqual({
+      answer: [0],
+      correct: true,
+      missed: true,
+    });
+    expect(
+      v.safeParse(StudyLmSyncRequestSchema, {
+        cursor: 0,
+        push: { ...emptyStudyLmPush(), progress: [progress] },
+      }).success,
+    ).toBe(true);
+  });
 });

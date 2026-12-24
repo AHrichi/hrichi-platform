@@ -1,4 +1,10 @@
-import { type Clock, STEP_MS, StepTimeline } from './step-timeline';
+import {
+  type Clock,
+  readingMs,
+  SCENE_MS,
+  STEP_MS,
+  StepTimeline,
+} from './step-timeline';
 
 /** Time that moves only when the test says so. */
 class FakeClock implements Clock {
@@ -101,5 +107,21 @@ describe('StepTimeline', () => {
     expect(timeline.index()).toBe(-1);
     clock.advance(STEP_MS);
     expect(timeline.index()).toBe(0);
+  });
+
+  it('gives each step the time its narration takes to read', () => {
+    expect(readingMs('Short.')).toBe(STEP_MS);
+    const long = readingMs(Array(40).fill('word').join(' '));
+    expect(long).toBeGreaterThan(STEP_MS * 4);
+
+    const { clock, timeline } = setup(3);
+    timeline.dwell.set([long, STEP_MS, STEP_MS]);
+    timeline.play();
+    clock.advance(SCENE_MS);
+    expect(timeline.index()).toBe(0);
+    clock.advance(long - 1);
+    expect(timeline.index()).toBe(0);
+    clock.advance(1);
+    expect(timeline.index()).toBe(1);
   });
 });

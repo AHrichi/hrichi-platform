@@ -32,9 +32,14 @@ export interface LessonProgress {
   lessonId: string;
   /** The step each stepped block was left on. */
   steps: Record<string, number>;
-  /** Each check's answer, and whether it was right. */
-  checks: Record<string, { answer?: unknown; correct: boolean }>;
+  /** Each check's answer, whether it was right, and if it was ever missed. */
+  checks: Record<
+    string,
+    { answer?: unknown; correct: boolean; missed?: boolean }
+  >;
   completedAt: string | null;
+  /** The screen of the lesson they are on. */
+  place?: string | null;
   updatedAt: string;
 }
 

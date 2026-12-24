@@ -371,6 +371,7 @@ function hash(text: string): number {
         [explanation]="b.explanation"
         [isTypo]="isTypo()"
         [aiFeedback]="aiFeedback()"
+        [answers]="[run().expected]"
         [askingAi]="askingAi()"
         [canAskAi]="result() === false && !askingAi() && !!askAiEvaluator"
         (solutionToggled)="showingSolution.set($event)"
@@ -384,7 +385,7 @@ function hash(text: string): number {
             dir="ltr"
           ><code>{{ run().expected }}</code></pre>
         </div>
-        @if (run().executed) {
+        @if (run().executed && (result() === true || showingSolution())) {
           <p class="source">
             {{
               run().corrected
@@ -540,6 +541,7 @@ export class PredictOutputCheck {
         [explanation]="b.explanation"
         [isTypo]="isTypo()"
         [aiFeedback]="aiFeedback()"
+        [answers]="blankAnswers()"
         [askingAi]="askingAi()"
         [canAskAi]="result() === false && !askingAi() && !!askAiEvaluator"
         (solutionToggled)="showingSolution.set($event)"
@@ -616,6 +618,10 @@ export class ClozeCheck {
     this.block()
       .blanks.map((blank) => `${blank.id}: ${blank.answers.join(' / ')}`)
       .join('; '),
+  );
+
+  protected readonly blankAnswers = computed(() =>
+    this.block().blanks.flatMap((blank) => blank.answers),
   );
 
   protected readonly completedText = computed(() => {

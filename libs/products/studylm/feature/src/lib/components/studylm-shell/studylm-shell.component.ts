@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -67,6 +68,7 @@ const SHORT_LABELS: Record<StudyLmScreen, string> = {
 @Component({
   selector: 'ah-studylm-shell',
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -117,7 +119,7 @@ export class StudyLmShellComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly queryParams = toSignal(this.route.queryParamMap);
-  /** Inside a lesson, phones give the lesson the room the stats take. */
+  /** Inside a lesson, only the lesson shows. */
   protected readonly inLesson = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),

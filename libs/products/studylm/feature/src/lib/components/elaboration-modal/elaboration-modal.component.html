@@ -1,10 +1,8 @@
 <ah-modal
   [open]="store.showElaborationModal()"
-  [title]="store.activeElaboration()?.conceptTitle || 'Concept Breakdown'"
+  [title]="store.activeElaboration()?.conceptTitle || 'A closer look'"
   [eyebrow]="
-    store.activeElaboration()?.mode === 'hint'
-      ? '💡 Pedagogical Hint'
-      : '🔍 Architectural Deep Dive'
+    store.activeElaboration()?.mode === 'hint' ? 'Hint' : 'A closer look'
   "
   size="lg"
   (closed)="close()"
@@ -18,11 +16,7 @@
             [variant]="elab.mode === 'hint' ? 'warning' : 'accent'"
             size="sm"
           >
-            <span>{{
-              elab.mode === 'hint'
-                ? '💡 Concept Hint'
-                : '🔍 Architectural Deep Dive'
-            }}</span>
+            <span>{{ elab.mode === 'hint' ? 'Hint' : 'A closer look' }}</span>
           </ah-badge>
 
           @if (elab.sectionCode) {
@@ -47,13 +41,13 @@
           }
         } @else {
           <ah-badge variant="accent" size="sm">
-            <span>⚡ Deep Dive Engine</span>
+            <span>A closer look</span>
           </ah-badge>
         }
       </div>
 
       <h3 class="elaboration-title">
-        {{ store.activeElaboration()?.conceptTitle || 'Concept Synthesis' }}
+        {{ store.activeElaboration()?.conceptTitle || 'Explaining…' }}
       </h3>
     </header>
 
@@ -63,10 +57,9 @@
       @if (store.isLoadingElaboration()) {
         <div class="elaboration-loading">
           <div class="loading-spinner" aria-hidden="true"></div>
-          <h4 class="loading-heading">Consulting AI Knowledge Engine...</h4>
+          <h4 class="loading-heading">Working on it…</h4>
           <p class="loading-subtext">
-            Synthesizing specification invariants, architectural flowcharts, and
-            verified code patterns.
+            The AI is writing an explanation. It can take a little while.
           </p>
         </div>
       }
@@ -74,7 +67,7 @@
       <!-- Error State -->
       @if (store.elaborationError(); as err) {
         <div class="elaboration-error">
-          <ah-alert variant="danger" title="Unable to retrieve details">
+          <ah-alert variant="danger" title="No explanation this time">
             {{ err }}
           </ah-alert>
         </div>
@@ -95,11 +88,7 @@
           </div>
           <div class="summary-content">
             <h4 class="section-title">
-              {{
-                elab.mode === 'hint'
-                  ? 'Pedagogical Clue'
-                  : 'Specification Overview'
-              }}
+              {{ elab.mode === 'hint' ? 'A clue' : 'In short' }}
             </h4>
             <p class="summary-text">{{ elab.summary }}</p>
           </div>
@@ -109,11 +98,7 @@
         @if (elab.bulletPoints.length > 0) {
           <section class="nuances-section">
             <h4 class="section-subtitle">
-              {{
-                elab.mode === 'hint'
-                  ? 'Key Invariants to Test'
-                  : 'Architectural Invariants & Mechanisms'
-              }}
+              {{ elab.mode === 'hint' ? 'Things to check' : 'The main points' }}
             </h4>
             <ul class="nuances-list">
               @for (bullet of elab.bulletPoints; track $index) {
@@ -129,9 +114,7 @@
         <!-- Architectural Diagram / Flowchart -->
         @if (elab.graph) {
           <section class="diagram-section">
-            <h4 class="section-subtitle">
-              Visual Lifecycle & State Transitions
-            </h4>
+            <h4 class="section-subtitle">The picture</h4>
             <ah-flow-chart [graph]="elab.graph" />
           </section>
         }
@@ -141,11 +124,7 @@
           <section class="code-section">
             <div class="code-section-header">
               <h4 class="section-subtitle">
-                {{
-                  elab.mode === 'hint'
-                    ? 'Diagnostic Assertion'
-                    : 'Verified Implementation Pattern'
-                }}
+                {{ elab.mode === 'hint' ? 'A line to try' : 'An example' }}
               </h4>
             </div>
 
@@ -161,9 +140,7 @@
         <!-- Official Citations / Docs -->
         @if (elab.officialDocs && elab.officialDocs.length > 0) {
           <section class="docs-section">
-            <h4 class="section-subtitle">
-              Official Grounded Reference Documentation
-            </h4>
+            <h4 class="section-subtitle">Read more</h4>
             <div class="docs-links-grid">
               @for (doc of elab.officialDocs; track doc.url) {
                 <a

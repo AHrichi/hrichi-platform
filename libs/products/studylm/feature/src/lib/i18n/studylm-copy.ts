@@ -147,7 +147,6 @@ export interface StudyLmCopy {
     jumpQuiz: string;
     jumpRoadmap: string;
     allLessonsBack: string;
-    sectionPrefix: string;
     planningLesson: string;
     writingBlockPrefix: string;
     errorWritingPrefix: string;
@@ -159,12 +158,14 @@ export interface StudyLmCopy {
     tryBlockAgain: string;
     loadingLesson: string;
     noLessonAtAddress: string;
-    practiceTag: string;
-    continueMastering: string;
-    nextStepsDesc: string;
     practiceFlashcardsBtn: string;
     takeDiagnosticQuizBtn: string;
     backToRoadmapCardBtn: string;
+    /** Opens the lesson after this one. */
+    nextLesson: string;
+    /** While a lesson is written: its first parts can be read already. */
+    startReadingNow: string;
+    seeParts: string;
     /** Sends the lesson's cards to the Learning Engine (ADR-0024). */
     addToReviews: string;
   };
@@ -522,7 +523,7 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
     learn: {
       heading: 'Lessons',
       description:
-        'Each lesson explains one idea with visuals you step through, and asks you to predict, explain and practise as you go. Write one for any roadmap section from the Roadmap screen; the built-in ones work offline.',
+        'Each lesson teaches one idea in short screens: read a little, watch it happen, then answer a question. What you miss comes back at the end. Write one for any roadmap section from the Roadmap screen; the built-in ones work offline.',
       bulkTitle: 'Bulk Lesson Generation',
       bulkPill: 'Batches of 2 • Auto-retry',
       bulkGeneratingSubtitle:
@@ -577,7 +578,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       jumpQuiz: 'Quiz',
       jumpRoadmap: 'Roadmap',
       allLessonsBack: '← All lessons',
-      sectionPrefix: 'Section',
       planningLesson: 'Planning the lesson…',
       writingBlockPrefix: 'Writing block',
       errorWritingPrefix: 'The lesson couldn’t be written:',
@@ -591,13 +591,12 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       tryBlockAgain: 'Try this block again',
       loadingLesson: 'Loading the lesson…',
       noLessonAtAddress: 'There’s no lesson at this address.',
-      practiceTag: 'Practice & Reinforce',
-      continueMastering: 'Continue mastering',
-      nextStepsDesc:
-        'Test your recall with flashcards and check your conceptual understanding with quiz questions designed for this section.',
       practiceFlashcardsBtn: '🃏 Practice Flashcards',
       takeDiagnosticQuizBtn: '🎯 Take Diagnostic Quiz',
       backToRoadmapCardBtn: '🗺️ Back to Roadmap Card',
+      nextLesson: 'Next lesson:',
+      startReadingNow: 'You can start with the parts that are ready.',
+      seeParts: 'See every part',
       addToReviews: 'Add to my daily reviews',
     },
     flashcards: {
@@ -1029,7 +1028,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       jumpQuiz: 'Quiz',
       jumpRoadmap: 'Parcours',
       allLessonsBack: '← Toutes les leçons',
-      sectionPrefix: 'Section',
       planningLesson: 'Planification de la leçon…',
       writingBlockPrefix: 'Rédaction du bloc',
       errorWritingPrefix: 'Impossible de rédiger la leçon :',
@@ -1043,13 +1041,12 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       tryBlockAgain: 'Réessayer ce bloc',
       loadingLesson: 'Chargement de la leçon…',
       noLessonAtAddress: 'Aucune leçon à cette adresse.',
-      practiceTag: 'Pratiquer & Renforcer',
-      continueMastering: 'Continuer à maîtriser',
-      nextStepsDesc:
-        'Testez votre mémorisation avec des cartes mémoire et vérifiez votre compréhension avec les quiz de cette section.',
       practiceFlashcardsBtn: '🃏 Pratiquer les cartes',
       takeDiagnosticQuizBtn: '🎯 Passer le quiz diagnostique',
       backToRoadmapCardBtn: '🗺️ Retour à la carte du parcours',
+      nextLesson: 'Leçon suivante :',
+      startReadingNow: 'Vous pouvez commencer par les parties déjà prêtes.',
+      seeParts: 'Voir toutes les parties',
       addToReviews: 'Ajouter à mes révisions du jour',
     },
     flashcards: {
@@ -1479,7 +1476,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       jumpQuiz: 'الاختبار',
       jumpRoadmap: 'الخارطة',
       allLessonsBack: '← جميع الدروس',
-      sectionPrefix: 'القسم',
       planningLesson: 'جارٍ تخطيط الدرس…',
       writingBlockPrefix: 'جارٍ كتابة الجزء',
       errorWritingPrefix: 'تعذّر كتابة الدرس:',
@@ -1493,13 +1489,12 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       tryBlockAgain: 'إعادة محاولة هذا الجزء',
       loadingLesson: 'جارٍ تحميل الدرس…',
       noLessonAtAddress: 'لا يوجد درس في هذا العنوان.',
-      practiceTag: 'التدريب والتعزيز',
-      continueMastering: 'واصل إتقان',
-      nextStepsDesc:
-        'اختبر تذكرك عبر البطاقات التعليمية وتحقق من فهمك المفاهيمي من خلال أسئلة الاختبار المخصصة لهذا القسم.',
       practiceFlashcardsBtn: '🃏 التدرب على البطاقات',
       takeDiagnosticQuizBtn: '🎯 خوض الاختبار التشخيصي',
       backToRoadmapCardBtn: '🗺️ العودة إلى بطاقة الخارطة',
+      nextLesson: 'الدرس التالي:',
+      startReadingNow: 'يمكنك البدء بالأجزاء الجاهزة.',
+      seeParts: 'عرض كل الأجزاء',
       addToReviews: 'أضِف إلى مراجعاتي اليومية',
     },
     flashcards: {
@@ -1927,7 +1922,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       jumpQuiz: 'Quiz',
       jumpRoadmap: 'Roadmap',
       allLessonsBack: '← Tutte le lezioni',
-      sectionPrefix: 'Sezione',
       planningLesson: 'Pianificazione della lezione…',
       writingBlockPrefix: 'Scrittura blocco',
       errorWritingPrefix: 'Impossibile scrivere la lezione:',
@@ -1941,13 +1935,12 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       tryBlockAgain: 'Riprova questo blocco',
       loadingLesson: 'Caricamento della lezione…',
       noLessonAtAddress: 'Nessuna lezione a questo indirizzo.',
-      practiceTag: 'Pratica e consolida',
-      continueMastering: 'Continua a padroneggiare',
-      nextStepsDesc:
-        'Metti alla prova la memoria con le flashcard e verifica la comprensione concettuale con i quiz dedicati a questa sezione.',
       practiceFlashcardsBtn: '🃏 Pratica Flashcard',
       takeDiagnosticQuizBtn: '🎯 Fai il Quiz Diagnostico',
       backToRoadmapCardBtn: '🗺️ Torna alla scheda Roadmap',
+      nextLesson: 'Prossima lezione:',
+      startReadingNow: 'Puoi iniziare dalle parti già pronte.',
+      seeParts: 'Mostra tutte le parti',
       addToReviews: 'Aggiungi alle revisioni quotidiane',
     },
     flashcards: {
@@ -2380,7 +2373,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       jumpQuiz: 'Quiz',
       jumpRoadmap: 'Lehrplan',
       allLessonsBack: '← Alle Lektionen',
-      sectionPrefix: 'Abschnitt',
       planningLesson: 'Lektion wird geplant…',
       writingBlockPrefix: 'Schreibe Block',
       errorWritingPrefix: 'Die Lektion konnte nicht erstellt werden:',
@@ -2394,13 +2386,12 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       tryBlockAgain: 'Diesen Block erneut versuchen',
       loadingLesson: 'Lektion wird geladen…',
       noLessonAtAddress: 'Unter dieser Adresse existiert keine Lektion.',
-      practiceTag: 'Üben & Vertiefen',
-      continueMastering: 'Weiter vertiefen:',
-      nextStepsDesc:
-        'Testen Sie Ihr Wissen mit Karteikarten und prüfen Sie Ihr Konzeptverständnis mit Quizfragen zu diesem Abschnitt.',
       practiceFlashcardsBtn: '🃏 Karteikarten üben',
       takeDiagnosticQuizBtn: '🎯 Diagnose-Quiz starten',
       backToRoadmapCardBtn: '🗺️ Zurück zum Lehrplan',
+      nextLesson: 'Nächste Lektion:',
+      startReadingNow: 'Du kannst mit den fertigen Teilen schon anfangen.',
+      seeParts: 'Alle Teile anzeigen',
       addToReviews: 'Zu meinen täglichen Wiederholungen',
     },
     flashcards: {
