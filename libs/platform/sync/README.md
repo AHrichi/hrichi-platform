@@ -66,6 +66,10 @@ The server side is `apps/sync-edge` (a Cloudflare Worker on D1) over `@ah/shared
 3. Start the Worker on :8789: the `sync-edge (wrangler dev)` launch config, or `pnpm nx serve sync-edge`.
 4. Build the app and write its development config: `node tools/scripts/prepare-hosting.mjs <dist>/browser --env development --cors --site-config`.
 
+## Known problem
+
+Two open tabs of an app keep setting off each other's sync, until the server's limit makes one wait. The cause and the way to fix it are in [Study Track's hand-off](../../../docs/studytrack/AI_HANDOFF.md), §2 and §6.
+
 ## Tests
 
 - `pnpm nx test platform-sync`: two devices against the real `SyncService` in memory. They cover:
@@ -75,5 +79,6 @@ The server side is `apps/sync-edge` (a Cloudflare Worker on D1) over `@ah/shared
   - rounds;
   - a fast clock;
   - a removed device;
-  - turning off, and deleting the cloud copy.
+  - turning off, and deleting the cloud copy;
+  - doing either while a sync is on its way, from this tab or another, and turning sync on again before that sync ends.
 - In an app's e2e, answer the sync URL from an in-process `SyncService` with `page.route`, one browser context per device (see `apps/portfolio/shell-e2e/src/serracalc.spec.ts`).
