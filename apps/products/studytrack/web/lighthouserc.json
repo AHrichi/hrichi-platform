@@ -10,7 +10,8 @@
         "http://localhost:4316/learn",
         "http://localhost:4316/plan",
         "http://localhost:4316/progress",
-        "http://localhost:4316/jobs"
+        "http://localhost:4316/jobs",
+        "http://localhost:4316/roadmap"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -66,7 +67,7 @@
           }
         ]
       },
-      "$comment": "Measured 2026-12-08 under devtools throttling, 3 runs a view: performance 84-88 (Learn 78-80), LCP 3.1-3.8 s, TBT 0-270 ms (Learn's long material list is the most), CLS 0; accessibility, best practices and SEO 100 on all six views. The budget is BARQ's; Learn has the least room."
+      "$comment": "Measured 2026-12-24 under devtools throttling, 3 runs a view: performance 77-82, LCP 3.7-4.2 s, TBT 0, CLS 0; accessibility, best practices and SEO 100 on all seven views. The budget is BARQ's; Learn and Plan have the least room (median 78), and what the first load weighs decides it."
     },
     "upload": {
       "target": "filesystem",

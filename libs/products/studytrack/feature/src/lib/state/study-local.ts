@@ -4,9 +4,12 @@ import {
   applyParts,
   blankState,
   changedParts,
+  newerParts,
   normalizeState,
   partId,
+  PLAN_VERSION,
   STUDY_SYNC,
+  type StudyPart,
   studyParts,
   type TrackState,
 } from '@ah/products/studytrack/domain';
@@ -18,12 +21,28 @@ export const STATE_KEY = 'studytrack.v1';
 export const OUTBOX_KEY = 'studytrack.outbox';
 /** When each record last changed, so a device joining a space sends true times. */
 export const STAMPS_KEY = 'studytrack.stamps';
+/** What a version from before ADR-0059 can't hold, for the day one saves. */
+export const KEEP_KEY = 'studytrack.keep';
+/** Set when such a version saved here, until the next start. */
+export const MISSED_KEY = 'studytrack.missed';
 /** A record never edited here: any real edit elsewhere is newer. */
 export const NEVER = '1970-01-01T00:00:00.000Z';
 
+/** A record kept aside, with the time it last changed. */
+type Kept = StudyPart & { readonly at?: string };
+type Stamps = Record<string, string>;
+
+function text(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function read<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = text(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -40,16 +59,71 @@ function write(key: string, value: unknown): boolean {
 }
 
 /**
+ * Whether the tracker stored here was last saved by a version from before
+ * this plan: it leaves the plan's number out. A quote inside the learner's
+ * own words is escaped, so this text is only ever the field.
+ */
+function savedByOlder(): boolean {
+  const raw = text(STATE_KEY);
+  return raw !== null && !raw.includes(`"plan":${PLAN_VERSION}`);
+}
+
+/**
  * Where the tracker lives on this device: localStorage, which holds it in
  * one small JSON document. Each save writes the tracker, the time each
  * changed record was edited, and (while sync is on) the outbox, in one
  * synchronous step, so no edit is lost between them (ADR-0034). It answers
  * the sync engine as its `SyncLocalStore`.
+ *
+ * An older version may still be open in another tab. It drops what it
+ * doesn't know each time it saves, so each save here also keeps those
+ * records aside, and `load` puts them back (ADR-0059).
  */
 @Injectable({ providedIn: 'root' })
 export class StudyLocal {
   load(): TrackState {
-    return normalizeState(read<unknown>(STATE_KEY, blankState()));
+    const state = normalizeState(read<unknown>(STATE_KEY, blankState()));
+    if (!savedByOlder()) return state;
+    const stamps = read<Stamps>(STAMPS_KEY, {});
+    const kept = read<unknown>(KEEP_KEY, []);
+    return applyParts(
+      state,
+      // One changed since, there or on another device, isn't put back.
+      (Array.isArray(kept) ? (kept as Kept[]) : []).filter(
+        (part) => stamps[partId(part)] === part.at,
+      ),
+    );
+  }
+
+  /**
+   * At the start: repairs the tracker if an older version saved it last.
+   * True when one did since the last start: what it pulled from other
+   * devices and didn't know, it dropped, so all of it has to come again.
+   */
+  mend(): boolean {
+    if (savedByOlder()) this.put(this.load(), read<Stamps>(STAMPS_KEY, {}));
+    const missed = text(MISSED_KEY) !== null;
+    try {
+      localStorage.removeItem(MISSED_KEY);
+    } catch {
+      // Nothing stored: nothing to clear.
+    }
+    return missed;
+  }
+
+  /** Writes the tracker and its stamps; false when the browser refused. */
+  private put(state: TrackState, stamps: Stamps): boolean {
+    if (savedByOlder()) write(MISSED_KEY, 1);
+    if (!write(STATE_KEY, state)) return false;
+    write(STAMPS_KEY, stamps);
+    write(
+      KEEP_KEY,
+      newerParts(state).map((part): Kept => {
+        const at = stamps[partId(part)];
+        return at === undefined ? part : { ...part, at };
+      }),
+    );
+    return true;
   }
 
   /**
@@ -60,7 +134,7 @@ export class StudyLocal {
   save(before: TrackState, after: TrackState, at = new Date()): boolean {
     const changes = changedParts(before, after);
     const updatedAt = at.toISOString();
-    const stamps = read<Record<string, string>>(STAMPS_KEY, {});
+    const stamps = read<Stamps>(STAMPS_KEY, {});
     for (const change of changes) {
       if (change.deleted) delete stamps[partId(change)];
       else stamps[partId(change)] = updatedAt;
@@ -80,9 +154,7 @@ export class StudyLocal {
         };
       }
     }
-    const saved = write(STATE_KEY, after);
-    if (!saved) return false;
-    write(STAMPS_KEY, stamps);
+    if (!this.put(after, stamps)) return false;
     if (outbox) write(OUTBOX_KEY, outbox);
     return true;
   }
@@ -108,18 +180,22 @@ export class StudyLocal {
   }
 
   async apply(records: readonly StoredRecord[]): Promise<void> {
-    const next = applyParts(this.load(), records);
-    const stamps = read<Record<string, string>>(STAMPS_KEY, {});
-    for (const record of records) {
+    const stamps = read<Stamps>(STAMPS_KEY, {});
+    // Pulled from the start again, an old record can be behind an edit made
+    // here since: that edit stays.
+    const fresh = records.filter(
+      (record) => !((stamps[partId(record)] ?? '') > record.updatedAt),
+    );
+    const next = applyParts(this.load(), fresh);
+    for (const record of fresh) {
       if (record.deleted) delete stamps[partId(record)];
       else stamps[partId(record)] = record.updatedAt;
     }
-    write(STATE_KEY, next);
-    write(STAMPS_KEY, stamps);
+    this.put(next, stamps);
   }
 
   async queueAll(deviceId: string): Promise<void> {
-    const stamps = read<Record<string, string>>(STAMPS_KEY, {});
+    const stamps = read<Stamps>(STAMPS_KEY, {});
     const outbox: Record<string, SyncRecord> = {};
     for (const part of studyParts(this.load())) {
       const id = partId(part);

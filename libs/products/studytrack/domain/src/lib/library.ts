@@ -1,17 +1,14 @@
 // Study Track's library (ADR-0036): what plays in the app, what takes a
 // PDF, and the link that hands a skill to StudyLM.
-import { formatDayYear, parseDay } from './dates';
+import { formatDayYear, formatMonth } from './dates';
 import { allMaterials, materialsFor } from './materials';
 import { FLUENT_CORE, type Material, MATERIAL_TYPES } from './materials.data';
 import { estimateOf } from './model';
-import {
-  MILESTONES,
-  PHASES,
-  SKILLS,
-  STUDY_ORDER,
-  studyRank,
-} from './plan.data';
+import { MILESTONES, PHASES, SKILLS } from './plan.data';
+import { guideOf } from './roadmap';
 import type { TrackState } from './state';
+import { targetsOf } from './targets';
+import { planSkills, trackOf } from './tracks';
 
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
@@ -114,7 +111,10 @@ export type StudyLmDomain =
   | 'architecture-patterns'
   | 'security-testing';
 
-/** The StudyLM domain each skill is studied under. */
+/**
+ * The StudyLM domain each skill is studied under. Left out for the skills
+ * that aren't software: the languages (#40) and the applications (#42).
+ */
 export const STUDYLM_DOMAINS: Readonly<Record<number, StudyLmDomain>> = {
   1: 'languages-runtimes',
   2: 'backend-distributed',
@@ -151,7 +151,17 @@ export const STUDYLM_DOMAINS: Readonly<Record<number, StudyLmDomain>> = {
   33: 'backend-distributed',
   34: 'languages-runtimes',
   35: 'architecture-patterns',
+  36: 'frontend-web',
+  37: 'security-testing',
+  38: 'backend-distributed',
+  39: 'frontend-web',
+  41: 'languages-runtimes',
 };
+
+/** Whether StudyLM can teach a skill: it knows software. */
+export function inStudyLm(skill: number): boolean {
+  return skill in STUDYLM_DOMAINS;
+}
 
 /** Where StudyLM runs on its own. */
 export const STUDYLM_URLS = {
@@ -184,10 +194,10 @@ interface Piece {
 
 /**
  * The focus notes for StudyLM's roadmap (ADR-0036): what the skill is for
- * in the plan, how many hours it gets, what the learner must be able to do
- * (its milestones and the phase's gate), the materials in order with their
- * notes and chapters, where the learner is now, and how to shape the
- * roadmap. Written in the learner's voice, as StudyLM puts it in its
+ * in the plan, how many hours it gets, what the learner must be able to do,
+ * what to learn, the materials in order with their notes and chapters, what
+ * to build, the phase's gate, where the learner is now, and how to shape
+ * the roadmap. Written in the learner's voice, as StudyLM puts it in its
  * prompt. Cut to FOCUS_MAX by dropping the least needed lines first.
  */
 export function studyLmFocus(
@@ -206,24 +216,34 @@ export function studyLmFocus(
   const add = (text: string, rank: number, head?: string) =>
     pieces.push({ text, rank, head });
 
+  // Only the dates are read, so the days' hours don't matter.
+  const targets = targetsOf(state, () => 1);
+  const track = trackOf(state, s.n);
+  const order = planSkills(state);
+  const place = order.indexOf(s);
   add(
-    `My plan: ${PHASES.length} phases from December 2026 to August 2027 (${PHASES.map((p) => p.name).join(', then ')}). I already program.`,
-    0,
+    `My plan: ${PHASES.length} phases from December 2026 to ${formatMonth(targets.end, true)} (${PHASES.map((p) => p.name).join(', then ')}).`,
+    5,
   );
+  const standing =
+    track === 'plan'
+      ? `This subject is skill ${place + 1} of ${order.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(targets.gates[phase.n - 1])}. `
+      : track === 'weekly'
+        ? `This subject, "${s.name}", is one I practise every week beside my plan. `
+        : `This subject, "${s.name}", is set aside in my plan for now. `;
   add(
-    `This subject is skill ${studyRank(s.n) + 1} of ${SKILLS.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(parseDay(phase.gate))}. ` +
-      `Size the roadmap for about ${h(planned)} hours` +
+    standing +
+      `I already program. Size the roadmap for about ${h(planned)} hours` +
+      (track === 'weekly' ? ' a week' : '') +
       (logged ? `; I have logged ${h(logged)} h so far.` : '.') +
       (state.done[skill] ? ' I marked it done, so aim at review.' : ''),
     0,
   );
 
+  const guide = guideOf(skill);
   const goals = 'By the end I must be able to:';
-  for (const m of MILESTONES.filter((m) => m.skill === skill)) {
-    add(`- ${m.text}`, 1, goals);
-  }
-  const gate = `The phase ${phase.n} gate checks:`;
-  for (const check of phase.checks) add(`- ${check}`, 3, gate);
+  for (const can of guide.can) add(`- ${can}`, 1, goals);
+  add(`What to cover, in order: ${guide.learn.join('; ')}.`, 2);
 
   const from = 'I study from, in this order:';
   const materials = materialsFor(skill, allMaterials(state)).filter(
@@ -239,8 +259,8 @@ export function studyLmFocus(
       .join(', ');
     add(
       `- ${clip(m.title, 120)} (${about})` +
-        (m.note ? `: ${clip(m.note, 160)}` : ''),
-      i < 3 ? 2 : 4,
+        (m.note && i < 3 ? `: ${clip(m.note, 110)}` : ''),
+      i < 3 ? 3 : 6,
       from,
     );
     if (m.id === 'fluent') {
@@ -250,10 +270,21 @@ export function studyLmFocus(
           `  Its chapters for this skill: ${chapters
             .map((c) => `${c.n} ${c.title}${c.skim ? ' (skim)' : ''}`)
             .join('; ')}.`,
-          2,
+          3,
           from,
         );
       }
+    }
+  }
+
+  const builds = 'What I must have made by then:';
+  for (const m of MILESTONES) {
+    if (m.skill === skill && !m.retired) add(`- ${m.text}`, 4, builds);
+  }
+  if (track === 'plan') {
+    const gate = `The phase ${phase.n} gate checks:`;
+    for (const check of phase.checks) {
+      if (!check.retired) add(`- ${check.text}`, 5, gate);
     }
   }
 
@@ -266,10 +297,10 @@ export function studyLmFocus(
       0,
     );
   }
-  const next = STUDY_ORDER[studyRank(skill) + 1];
-  if (next) add(`Next in my plan: #${next.n} ${next.name}.`, 5);
+  const next = track === 'plan' ? order[place + 1] : undefined;
+  if (next) add(`Next in my plan: #${next.n} ${next.name}.`, 7);
   add(
-    'Make it practical: sections that build toward those milestones in the order of my materials, no programming basics, and flashcards and quiz questions on what the milestones and the gate need.',
+    'Make it practical: sections that build toward what I must be able to do, in the order of my materials, without programming basics, and flashcards and quiz questions on the same.',
     0,
   );
 
@@ -277,10 +308,10 @@ export function studyLmFocus(
   const kept = new Set<number>();
   const heads = new Set<string>();
   let length = 0;
-  const order = pieces
+  const ranked = pieces
     .map((p, i) => ({ p, i }))
     .sort((a, b) => a.p.rank - b.p.rank || a.i - b.i);
-  for (const { p, i } of order) {
+  for (const { p, i } of ranked) {
     const cost =
       p.text.length +
       1 +

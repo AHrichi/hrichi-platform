@@ -8,6 +8,7 @@ import {
   effect,
   ElementRef,
   inject,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -22,17 +23,20 @@ import {
 import { filter, map } from 'rxjs';
 import { SyncEngine } from '@ah/platform/sync';
 import {
-  endStanding,
+  dayHours,
+  formatDay,
   formatDayYear,
   isoDay,
   lateness,
-  parseDay,
+  planStanding,
   START,
-  TARGET_END,
+  weekHours,
   weekOf,
   weekStart,
+  whyNoEnd,
 } from '@ah/products/studytrack/domain';
 import { PreferencesStore } from '@ah/shared/state';
+import { AhButton } from '@ah/ui';
 import { AwayDialog, LockDialog } from '../library/focus-lock';
 import { RecallDialog } from '../library/recall-dialog';
 import { StudySession } from '../library/study-session';
@@ -44,31 +48,40 @@ import { provideStudySync } from '../sync/study-sync';
 import { SYNC_LINE } from '../sync/sync-copy';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
+import { RecalculateDialog } from './recalculate-dialog';
 
-export const VIEWS = [
+/** `short` is the label on a phone, where eight tabs share the width. */
+export const VIEWS: readonly {
+  readonly path: string;
+  readonly label: string;
+  readonly short?: string;
+}[] = [
   { path: 'today', label: 'Today' },
   { path: 'week', label: 'Week' },
   { path: 'learn', label: 'Learn' },
   { path: 'plan', label: 'Plan' },
   { path: 'progress', label: 'Progress' },
   { path: 'jobs', label: 'Jobs' },
-  // Last, so keys 1 to 6 open what they always did (ADR-0038).
+  // Newer views go last, so every key opens what it always did.
   { path: 'review', label: 'Review' },
-] as const;
+  { path: 'roadmap', label: 'Roadmap', short: 'Map' },
+];
 
 const TOAST_MS = 6000;
 
 /**
- * The frame of Study Track: the verdict and the metro line on top, the six
+ * The frame of Study Track: the verdict and the metro line on top, the
  * views as tabs (fixed at the bottom on a phone), the toast, the theme
  * menu, and device sync for everything inside.
  */
 @Component({
   selector: 'st-shell',
   imports: [
+    AhButton,
     AwayDialog,
     LockDialog,
     Metro,
+    RecalculateDialog,
     RecallDialog,
     RouterLink,
     RouterLinkActive,
@@ -131,41 +144,49 @@ export class StudyShell {
 
   protected readonly verdict = computed(() => {
     const model = this.store.model();
-    const late = model.end === null ? null : model.end - TARGET_END;
+    const { targets } = model;
+    const late = model.end === null ? null : model.end - targets.end;
     return {
-      standing: endStanding(late),
+      standing: planStanding(model),
+      finished: model.finishedOn !== null,
       end: model.end === null ? null : formatDayYear(model.end),
       lateness: lateness(late),
+      why: whyNoEnd(model),
+      target:
+        formatDayYear(targets.end) +
+        (targets.moved ? `, recalculated ${formatDay(targets.since)}` : ''),
       basis: model.usesPace
         ? 'at your 14-day pace'
         : 'at your planned hours a week',
     };
   });
+  /** Moving the dates only makes sense mid-plan. */
+  protected readonly canRecalculate = computed(() => {
+    const model = this.store.model();
+    return model.today >= START && model.remainingTotal > 0;
+  });
+  protected readonly recalculating = signal(false);
 
+  /** Everything logged against everything planned, the weekly skills too. */
   protected readonly stats = computed(() => {
     const model = this.store.model();
     const state = this.store.state();
     const t = model.today;
-    const cap = model.capacity(t);
-    const start = weekStart(t < START ? 1 : weekOf(t));
-    let weekCap = 0;
-    for (let d = start; d < start + 7; d++) weekCap += model.capacity(d);
-    const startIso = isoDay(start);
-    const endIso = isoDay(start + 6);
-    const weekLogged = state.logs
-      .filter((l) => l.d >= startIso && l.d <= endIso)
-      .reduce((s, l) => s + l.h, 0);
+    const week = t < START ? 1 : weekOf(t);
+    const logged = (from: number, to: number) =>
+      state.logs
+        .filter((l) => l.d >= isoDay(from) && l.d <= isoDay(to))
+        .reduce((s, l) => s + l.h, 0);
+    const today = logged(t, t);
+    const day = dayHours(state, t, t).total;
+    const start = weekStart(week);
     return [
-      cap > 0 || model.loggedToday > 0
-        ? {
-            value: F.h(model.loggedToday),
-            of: ` / ${F.h(cap)} h`,
-            label: 'today',
-          }
+      day > 0 || today > 0
+        ? { value: F.h(today), of: ` / ${F.h(day)} h`, label: 'today' }
         : { value: 'Rest', of: '', label: 'today' },
       {
-        value: F.h(weekLogged),
-        of: ` / ${F.h(weekCap)} h`,
+        value: F.h(logged(start, start + 6)),
+        of: ` / ${F.h(weekHours(state, week, week).total)} h`,
         label: 'this week',
       },
       {
@@ -181,7 +202,6 @@ export class StudyShell {
     return SYNC_LINE[this.sync.on() ? this.sync.status() : 'off'];
   });
 
-  protected readonly target = formatDayYear(TARGET_END);
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -210,7 +230,7 @@ export class StudyShell {
     });
   }
 
-  /** Keys 1 to 7 open the views; Escape closes the theme menu. */
+  /** Keys 1 to 8 open the views; Escape closes the theme menu. */
   protected shortcut(event: KeyboardEvent): void {
     const menu = this.themeMenu()?.nativeElement;
     if (event.key === 'Escape' && menu?.open) {
@@ -234,10 +254,5 @@ export class StudyShell {
 
   protected setMotion(event: Event): void {
     this.prefs.motion.set((event.target as HTMLInputElement).checked);
-  }
-
-  /** The gates' dates, for the legend. */
-  protected gateDay(iso: string): string {
-    return F.day(parseDay(iso));
   }
 }

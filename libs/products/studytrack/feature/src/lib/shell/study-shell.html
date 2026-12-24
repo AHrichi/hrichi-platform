@@ -82,17 +82,32 @@
         v.standing.label
       }}</span>
       <span class="endline">
-        @if (v.end) {
+        @if (v.finished) {
+          Every skill of the plan by <b>{{ v.end }}</b
+          >, {{ v.lateness }}
+          <span class="st-muted"> · target {{ v.target }}</span>
+        } @else if (v.end) {
           Projected end <b>{{ v.end }}</b
           >, {{ v.lateness }}
-          <span class="st-muted"> · target {{ target }} · {{ v.basis }}</span>
+          <span class="st-muted"> · target {{ v.target }} · {{ v.basis }}</span>
         } @else {
           <b>No end date yet</b>
           <span class="st-muted">
-            at your 14-day pace: no hours logged in the last two weeks</span
+            {{ v.basis }}: {{ v.why }} · target {{ v.target }}</span
           >
         }
       </span>
+      @if (canRecalculate()) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="recalculating.set(true)"
+        >
+          Recalculate my dates
+        </button>
+      }
       <a
         class="sync"
         routerLink="/plan"
@@ -118,7 +133,13 @@
         ariaCurrentWhenActive="page"
         [attr.aria-keyshortcuts]="i + 1"
         [attr.title]="view.label + ' (' + (i + 1) + ')'"
-        >{{ view.label }}
+      >
+        @if (view.short) {
+          <span class="wide">{{ view.label }}</span
+          ><span class="narrow">{{ view.short }}</span>
+        } @else {
+          {{ view.label }}
+        }
         @if (view.path === 'review' && due()) {
           <span class="due st-num"
             >{{ due() }}<span class="ah-visually-hidden"> due</span></span
@@ -158,6 +179,7 @@
   <router-outlet />
 </main>
 
+<st-recalculate-dialog [(open)]="recalculating" />
 <st-recall-dialog />
 <st-away-dialog />
 <st-lock-dialog />

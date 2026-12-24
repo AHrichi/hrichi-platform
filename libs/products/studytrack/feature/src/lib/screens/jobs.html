@@ -90,6 +90,17 @@
       </st-fold-card>
 
       <div class="st-stack">
+        @if (searching()) {
+          <st-fold-card
+            heading="What your numbers say"
+            key="jobs:next"
+            [summary]="step().title"
+          >
+            <p class="lead">{{ step().title }}</p>
+            <p class="note st-small">{{ step().text }}</p>
+          </st-fold-card>
+        }
+
         <st-fold-card
           heading="Add an application"
           key="jobs:add-an-application"
@@ -147,40 +158,92 @@
         </st-fold-card>
 
         <st-fold-card
-          heading="Your odds to Gate 4"
-          key="jobs:odds"
-          [summary]="summaries().odds"
+          heading="What to apply for now"
+          key="jobs:titles"
+          [summary]="titles().now"
         >
-          @let o = odds();
-          @if (o.offers) {
-            <p class="offer">
-              <b>You have an offer logged.</b> The odds below assume you keep
-              applying anyway.
-            </p>
-          }
-          <div class="st-kpis">
-            <div class="st-kpi">
-              <b>{{ f.pct(o.chance) }}</b
-              ><span
-                >from about {{ o.moreApplications }} more applications</span
-              >
-            </div>
-            <div class="st-kpi">
-              <b>{{ f.pct(o.chanceWithReferrals) }}</b
-              ><span
-                >adding {{ f.plural(o.moreReferrals, 'referral') }},
-                {{ store.state().set.refm }} a month</span
-              >
-            </div>
-          </div>
-          <p class="note st-small st-muted">
-            Chance of at least one offer by 22 Aug 2027, from 1 − (1 − i × o)^n.
-            i is your interview rate per application (now
-            {{ f.h(o.rate * 100) }}%; until you have 20 applications, the
-            missing ones count at 5%); o is 20% of interview processes ending in
-            an offer; a referral counts as a 1-in-16 chance. The plan's middle
-            estimates were 10%, 34%, 50% and 75% at Gates 1 to 4.
+          <p class="lead">{{ titles().now }}</p>
+          <p class="note st-small st-muted">Type these into a job board:</p>
+          <ul class="words">
+            @for (word of titles().words; track word) {
+              <li>{{ word }}</li>
+            }
+          </ul>
+          <p class="note st-small">
+            Apply to Angular jobs with another backend too, .NET or Node: what
+            they need first is the Angular you have.
+            @if (titles().next; as next) {
+              Finish {{ next.after }} and it becomes {{ next.name }}.
+            }
+            <a class="st-link" routerLink="/roadmap">See every step</a>
           </p>
+        </st-fold-card>
+
+        @if (searching()) {
+          <st-fold-card
+            heading="Your odds of an offer"
+            key="jobs:odds"
+            [summary]="summaries().odds"
+          >
+            @let o = odds();
+            <div class="st-kpis">
+              <div class="st-kpi">
+                <b>{{ f.pct(o.chance) }}</b
+                ><span
+                  >from about {{ o.moreApplications }} more applications</span
+                >
+              </div>
+              <div class="st-kpi">
+                <b>{{ f.pct(o.chanceWithReferrals) }}</b
+                ><span
+                  >adding {{ f.plural(o.moreReferrals, 'referral') }},
+                  {{ store.state().set.refm }} a month</span
+                >
+              </div>
+            </div>
+            <p class="note st-small st-muted">
+              Chance of at least one offer by
+              {{ f.dayYear(o.until) }}, from 1 − (1 − i × o)^n. i is your
+              interview rate per application (now {{ f.h(o.rate * 100) }}%;
+              until you have {{ rateAfter }} applications, the missing ones
+              count at {{ coldRate }}%, what cold applications bring on
+              average); o is 20% of interview processes ending in an offer; a
+              referral counts as a 1-in-16 chance.
+            </p>
+          </st-fold-card>
+        }
+
+        <st-fold-card
+          [heading]="searching() ? 'Got the job?' : 'You have a job'"
+          key="jobs:hired"
+        >
+          @if (searching()) {
+            <p class="st-small">
+              This parks the weekly job search, sets {{ jobHours }} h a week and
+              counts the gates again from today. The plan goes on beside the
+              job, and you can undo it.
+            </p>
+            <button
+              ahButton="secondary"
+              class="hired"
+              type="button"
+              (click)="actions.gotJob()"
+            >
+              I got the job
+            </button>
+          } @else {
+            <p class="st-small">
+              The weekly job search is parked, with its hours and ticks kept.
+            </p>
+            <button
+              ahButton="secondary"
+              class="hired"
+              type="button"
+              (click)="actions.searchAgain()"
+            >
+              I'm looking again
+            </button>
+          }
         </st-fold-card>
       </div>
     </div>

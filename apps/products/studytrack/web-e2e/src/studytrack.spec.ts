@@ -129,6 +129,36 @@ test.describe('Study Track, device sync', () => {
     await a.page.goto('/today');
     await expect(a.page.getByText('Send two applications')).toBeVisible();
 
+    // B confirms something it can do, and parks a skill; A sees both
+    // (ADR-0059).
+    await b.page.goto('/learn?skill=14#skill');
+    const finish = (page: Page) =>
+      page.locator('#skill st-finish-line').getByRole('checkbox').first();
+    await finish(b.page).check();
+    await b.page.goto('/plan');
+    await b.page.getByRole('button', { name: /^Phase 4/ }).click();
+    await b.page.getByRole('button', { name: /^Park #17/ }).click();
+    await syncNow(b);
+    await syncNow(a);
+    await a.page.getByRole('button', { name: /^Parked/ }).click();
+    await expect(
+      a.page.getByRole('button', { name: /^Bring back #17/ }),
+    ).toBeVisible();
+    await a.page.goto('/learn?skill=14#skill');
+    await expect(finish(a.page)).toBeChecked();
+
+    // B moves its dates to today; A follows (ADR-0058).
+    await b.page
+      .getByRole('button', { name: 'Recalculate my dates' })
+      .first()
+      .click();
+    await b.page.getByRole('button', { name: 'Use these dates' }).click();
+    await expect(b.page.locator('.status')).toContainText('recalculated');
+    await syncNow(b);
+    await syncNow(a);
+    await expect(a.page.locator('.status')).toContainText('recalculated');
+    await a.page.goto('/today');
+
     // A deletes the session; B loses it too.
     await a.page.getByRole('button', { name: 'Delete this session' }).click();
     await syncNow(a);
@@ -224,9 +254,11 @@ test.describe('Study Track, on one device', () => {
     await expect(
       page.getByRole('status').filter({ hasText: 'Backup restored' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Undo done' }).first(),
-    ).toBeVisible();
+    // #1 moved to phase 3, which starts folded (ADR-0059).
+    await page.getByRole('button', { name: /^Phase 3/ }).click();
+    await expect(page.getByRole('button', { name: /^Undo done/ })).toHaveCount(
+      1,
+    );
   });
 
   test('stays English, left to right, whatever the browser or another app on this origin chose', async ({
@@ -281,10 +313,12 @@ test.describe('Study Track, on one device', () => {
         'today',
         'week',
         'learn',
+        'learn?skill=14#skill',
         'plan',
         'progress',
         'jobs',
         'review',
+        'roadmap',
       ]) {
         await page.goto(`/${view}`);
         await expect(page.locator('h2').first()).toBeVisible();

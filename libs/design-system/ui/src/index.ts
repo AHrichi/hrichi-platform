@@ -114,6 +114,13 @@ export * from './lib/thermometer/thermometer';
 export { Thermometer as AhThermometer } from './lib/thermometer/thermometer';
 export * from './lib/ruler/ruler';
 export { Ruler as AhRuler } from './lib/ruler/ruler';
+export {
+  RouteMap as AhRouteMap,
+  type RouteLine as AhRouteLine,
+  type RouteMapLabels as AhRouteMapLabels,
+  type RouteState as AhRouteState,
+  type RouteStop as AhRouteStop,
+} from './lib/route-map/route-map';
 export * from './lib/bubble-level/bubble-level';
 export { BubbleLevel as AhBubbleLevel } from './lib/bubble-level/bubble-level';
 export * from './lib/number-field/number-field';

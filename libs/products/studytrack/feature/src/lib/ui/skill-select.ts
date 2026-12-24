@@ -1,20 +1,31 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  inject,
   input,
   output,
 } from '@angular/core';
-import { PHASES, SKILLS } from '@ah/products/studytrack/domain';
+import {
+  parkedSkills,
+  PHASES,
+  planSkills,
+  weeklySkills,
+} from '@ah/products/studytrack/domain';
+import { StudyStore } from '../state/study-store';
 
-/** A skill picker, grouped by phase. */
+/**
+ * A skill picker: the plan's by phase, in study order, then the weekly ones
+ * and the parked.
+ */
 @Component({
   selector: 'st-skill-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <select [id]="selectId()" (change)="pick($event)">
-      @for (p of phases; track p.n) {
-        <optgroup [label]="'Phase ' + p.n + ' · ' + p.name">
-          @for (s of skillsOf(p.n); track s.n) {
+      @for (g of groups(); track g.label) {
+        <optgroup [label]="g.label">
+          @for (s of g.skills; track s.n) {
             <option [value]="s.n" [selected]="s.n === value()">
               #{{ s.n }} {{ s.name }}
             </option>
@@ -30,15 +41,23 @@ import { PHASES, SKILLS } from '@ah/products/studytrack/domain';
   `,
 })
 export class SkillSelect {
-  protected readonly phases = PHASES;
+  private readonly store = inject(StudyStore);
   readonly value = input.required<number>();
   /** The select's id, for its label's \`for\`. */
   readonly selectId = input.required<string>();
   readonly picked = output<number>();
 
-  protected skillsOf(phase: number) {
-    return SKILLS.filter((s) => s.phase === phase);
-  }
+  protected readonly groups = computed(() => {
+    const state = this.store.state();
+    return [
+      ...PHASES.map((p) => ({
+        label: `Phase ${p.n} · ${p.name}`,
+        skills: planSkills(state, p.n),
+      })),
+      { label: 'Every week', skills: weeklySkills(state) },
+      { label: 'Parked', skills: parkedSkills(state) },
+    ].filter((g) => g.skills.length);
+  });
 
   protected pick(event: Event): void {
     this.picked.emit(Number((event.target as HTMLSelectElement).value));

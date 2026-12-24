@@ -3,12 +3,12 @@
     <div>
       <h2 class="st-title" id="learn-title">Learn</h2>
       <p class="st-sub">
-        Courses, videos, books and docs for every skill, mostly free, listed in
-        the order to use them. "Main" marks the one to finish in each phase.
+        What to learn for every skill, with free courses, videos, books and docs
+        in the order to use them. "Main" marks the one to finish in each phase.
         Marking a material done does not move your dates; the hours you log do.
       </p>
     </div>
-    <st-fold-all [cards]="cards" />
+    <st-fold-all [cards]="cards()" />
   </div>
 
   <div class="st-stack">
@@ -20,6 +20,26 @@
         </div>
       }
     </div>
+
+    <st-fold-card
+      id="skill"
+      heading="Skill by skill"
+      key="learn:skill"
+      [summary]="f.short(shown())"
+    >
+      <label class="st-field pick" for="guide-skill">
+        Skill
+        <st-skill-select
+          selectId="guide-skill"
+          [value]="shown()"
+          (picked)="choose($event)"
+        />
+      </label>
+      <h4 class="guide-title" #guideTitle tabindex="-1">
+        {{ f.skill(shown()) }}
+      </h4>
+      <st-skill-guide [skill]="shown()" (go)="follow($event)" />
+    </st-fold-card>
 
     <st-fold-card
       heading="By month"
@@ -47,12 +67,12 @@
           <div class="goal">
             <b>Goals for {{ mv.name }}</b>
             <p class="st-small">{{ mv.goal }}</p>
-            @for (m of mv.milestones; track m.i) {
+            @for (m of mv.milestones; track m.id) {
               <st-check
-                [checked]="!!store.state().ms[m.i]"
-                (toggled)="actions.setMilestone(m.i, $event)"
+                [checked]="m.done"
+                (toggled)="actions.setMilestone(+m.id, $event)"
               >
-                <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
+                <span class="st-muted">#{{ m.n }}</span> {{ m.text }}
               </st-check>
             }
           </div>
@@ -62,6 +82,8 @@
                 [block]="b.block"
                 [meta]="b.meta"
                 [finishing]="b.finishing"
+                [inLearn]="true"
+                (more)="follow($event)"
               />
             }
           </div>
@@ -73,73 +95,88 @@
       id="fluent-python"
       heading="Fluent Python: your chapter plan"
       key="learn:fluent-python"
+      [foldedByDefault]="!reading()"
       [summary]="summaries().fluent"
     >
-      @let fp = fluent();
-      <p class="st-small">
-        <b class="st-num">{{ fp.read }} of {{ fp.core }}</b> chapters read,
-        <span class="st-num">{{ f.h(fp.left) }} of {{ f.h(fp.hours) }} h</span>
-        left. Reading time is part of each skill's hours, so log it to that
-        skill. Page numbers are your PDF's.
-      </p>
-      <div class="st-bar" aria-hidden="true">
-        <i [style.inline-size.%]="fp.pct"></i>
-      </div>
-      <div class="fp">
-        @for (g of fp.groups; track g.skill) {
-          <div>
-            <div class="group-head">
-              <span class="st-dot" [class]="f.phase(g.skill)"></span>
-              <b>{{ f.skill(g.skill) }}</b>
-              <span class="st-small st-muted">{{ g.when }}</span>
+      <!-- Built the first time the card opens: it is long. -->
+      @defer (when !prefs.folded('learn:fluent-python', !reading())) {
+        @let fp = fluent();
+        <p class="st-small">
+          <b class="st-num">{{ fp.read }} of {{ fp.core }}</b> chapters read,
+          <span class="st-num"
+            >{{ f.h(fp.left) }} of {{ f.h(fp.hours) }} h</span
+          >
+          left. Reading time is part of each skill's hours, so log it to that
+          skill. Page numbers are your PDF's.
+        </p>
+        <div class="st-bar" aria-hidden="true">
+          <i [style.inline-size.%]="fp.pct"></i>
+        </div>
+        <div class="fp">
+          @for (g of fp.groups; track g.skill) {
+            <div>
+              <div class="group-head">
+                <span
+                  class="st-dot"
+                  [class]="f.line(g.skill, store.state())"
+                ></span>
+                <b>{{ f.skill(g.skill) }}</b>
+                <span class="st-small st-muted">{{ g.when }}</span>
+              </div>
+              <st-chapters [skill]="g.skill" />
             </div>
-            <st-chapters [skill]="g.skill" />
-          </div>
-        }
-      </div>
-      <details class="later">
-        <summary>
-          <b>Later: not needed for the track</b>
-          <span class="st-small st-muted">{{
-            f.plural(fp.later.length, 'chapter')
-          }}</span>
-        </summary>
-        @for (c of fp.later; track c.n) {
-          <p class="st-small">
-            Ch {{ c.n }} {{ c.title }}
-            <span class="st-muted st-tabular"
-              >· pp. {{ c.from }}–{{ c.to
-              }}{{ c.why ? ' · ' + c.why : '' }}</span
+          }
+        </div>
+        <details class="later">
+          <summary>
+            <b>Later: not needed for the track</b>
+            <span class="st-small st-muted">{{
+              f.plural(fp.later.length, 'chapter')
+            }}</span>
+          </summary>
+          @for (c of fp.later; track c.n) {
+            <st-check
+              [checked]="!!store.state().fp[c.n]"
+              (toggled)="actions.setChapter(c.n, $event)"
             >
-          </p>
-        }
-      </details>
+              Ch {{ c.n }} {{ c.title }}
+              <span class="st-muted st-tabular"
+                >· pp. {{ c.from }}–{{ c.to
+                }}{{ c.why ? ' · ' + c.why : '' }}</span
+              >
+            </st-check>
+          }
+        </details>
+      }
     </st-fold-card>
 
     <st-fold-card
-      heading="By phase"
+      heading="Every material, by phase"
       key="learn:by-phase"
+      [foldedByDefault]="true"
       [summary]="summaries().phase"
     >
-      @for (p of phases(); track p.phase.n) {
-        <details
-          [class]="'st-p' + p.phase.n"
-          [open]="p.phase.n === openPhase()"
-        >
-          <summary>
-            <b>Phase {{ p.phase.n }} · {{ p.phase.name }}</b>
-            <span class="st-small st-muted st-num"
-              >{{ p.done }} of {{ p.size }} done</span
-            >
-          </summary>
-          <p class="st-small st-muted">Main for this phase</p>
-          @for (m of p.main; track m.id) {
-            <st-material [material]="m" />
-          }
-          @for (b of p.blocks; track b.skill) {
-            <st-skill-materials [block]="b" />
-          }
-        </details>
+      <!-- Built the first time the card opens: it lists every material. -->
+      @defer (when !prefs.folded('learn:by-phase', true)) {
+        @for (g of groups(); track g.name) {
+          <details [class]="g.line" [open]="g.open">
+            <summary>
+              <b>{{ g.name }}</b>
+              <span class="st-small st-muted st-num"
+                >{{ g.done }} of {{ g.size }} done</span
+              >
+            </summary>
+            @if (g.main.length) {
+              <p class="st-small st-muted">Main for this phase</p>
+            }
+            @for (m of g.main; track m.id) {
+              <st-material [material]="m" />
+            }
+            @for (b of g.blocks; track b.skill) {
+              <st-skill-materials [block]="b" />
+            }
+          </details>
+        }
       }
     </st-fold-card>
 

@@ -1,12 +1,16 @@
 // Study Track's shared classes (ADR-0034), loaded once by the app after the
-// design system. Tokens only; the four phase colours are this app's own
-// names for platform primitives, darker by day and lighter at night.
+// design system. Tokens only; the colours of the four phases and of the
+// weekly line are this app's own names for platform primitives, darker by
+// day and lighter at night. They are told apart in every kind of colour
+// vision, and never without a number or a name beside them.
 
 :root {
-  --st-p1: var(--color-blue-600);
+  --st-p1: var(--color-blue-800);
   --st-p2: var(--color-teal-600);
   --st-p3: var(--color-amber-600);
   --st-p4: var(--color-rose-600);
+  --st-weekly: var(--color-violet-600);
+  --st-parked: var(--color-text-muted);
   --st-ok: var(--color-success-default);
   --st-warn: var(--color-warning-default);
   --st-bad: var(--color-danger-default);
@@ -15,18 +19,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --st-p1: var(--color-blue-300);
+    --st-p1: var(--color-blue-400);
     --st-p2: var(--color-teal-300);
     --st-p3: var(--color-amber-300);
     --st-p4: var(--color-rose-300);
+    --st-weekly: var(--color-violet-400);
   }
 }
 
 :root[data-theme='dark'] {
-  --st-p1: var(--color-blue-300);
+  --st-p1: var(--color-blue-400);
   --st-p2: var(--color-teal-300);
   --st-p3: var(--color-amber-300);
   --st-p4: var(--color-rose-300);
+  --st-weekly: var(--color-violet-400);
 }
 
 // Nothing moves when the learner or the device says so.
@@ -84,6 +90,14 @@
 
   .st-p4 {
     --c: var(--st-p4);
+  }
+
+  .st-weekly {
+    --c: var(--st-weekly);
+  }
+
+  .st-parked {
+    --c: var(--st-parked);
   }
 
   .st-ok {
@@ -190,6 +204,13 @@
     min-inline-size: 0;
   }
 
+  // A heading inside a card, under the card's own.
+  .st-h {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-300);
+    font-weight: var(--font-weight-bold);
+  }
+
   // A labelled list row: phase dot, text, numbers, an action.
   .st-item {
     display: flex;
@@ -234,6 +255,12 @@
     // Two a row on a 375 px phone; one a row doubled every KPI block's height.
     grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr));
     gap: var(--space-4);
+  }
+
+  .st-kpis + p,
+  .st-scroll + p,
+  p + st-skill-materials {
+    margin-block-start: var(--space-3);
   }
 
   .st-kpi {
@@ -292,7 +319,7 @@
 
   .st-form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr));
     gap: var(--space-3);
     align-items: end;
   }
@@ -303,7 +330,9 @@
 
   .st-field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
+    min-inline-size: 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-200);
 
@@ -425,5 +454,15 @@
   .st-link {
     color: var(--color-accent-default);
     text-underline-offset: 0.15em;
+  }
+
+  button.st-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
   }
 }

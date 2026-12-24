@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-23 (eleventh session).
+Last updated 2026-12-24 (thirteenth session).
 
 **On `main`:**
 
@@ -11,11 +11,15 @@ Last updated 2026-12-23 (eleventh session).
 - the premium PDF reader, from [PR #64](https://github.com/AHrichi/hrichi-platform/pull/64) (merge commit `d65f604`, 2026-12-09): continuous pages, thumbnails, highlights, notes, bookmarks, search, read aloud (ADR-0036's second amendment);
 - the immersive reader, from [PR #65](https://github.com/AHrichi/hrichi-platform/pull/65) (merge commit `241c40c`, 2026-12-09): full screen like ReadEra, a tap for the bars, sheets, a page slider (ADR-0036's third amendment);
 - system design as a fundamental, from [PR #66](https://github.com/AHrichi/hrichi-platform/pull/66) (merged 2026-12-09), described below;
-- study methods, from [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103) (squash commit `9e6535f`, merged 2026-12-18; CI passed on it), described below.
+- study methods, from [PR #103](https://github.com/AHrichi/hrichi-platform/pull/103) (squash commit `9e6535f`, merged 2026-12-18; CI passed on it), described below;
+- Explain, an AI beside what you read ([ADR-0053](../adr/0053-study-track-explain.md)), from [PR #136](https://github.com/AHrichi/hrichi-platform/pull/136) (squash commit `b3a3a585`, 2026-12-23). It brought [PR #108](https://github.com/AHrichi/hrichi-platform/pull/108)'s changes with it, so #108 was closed without a merge: review intervals stay within a year and in order at the cap, tests for `dates.ts` and the review schedule (§2, ninth session), and the away check in Pomodoro and Deep (§2, tenth session);
+- two fixes to the reader's panels and to Explain's search for Ollama, from [PR #141](https://github.com/AHrichi/hrichi-platform/pull/141) (squash commit `7d10ec75`, 2026-12-23; §2, eleventh session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-**On the branch `claude/project-thread-ryaagm`, in [PR #108](https://github.com/AHrichi/hrichi-platform/pull/108), not merged:** restarted from `main` at `718166f` after PR #103 merged. A fix that keeps review intervals within a year and in order at the cap, tests for `dates.ts` and the review schedule (§2, ninth session), and a fix to the away check in Pomodoro and Deep (§2, tenth session).
+Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button has not been tried on the live site.
+
+**Finished on `feat/studytrack-job-first`, PR #149** (the owner decides when it merges): the job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -37,7 +41,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `claude/project-thread-ryaagm`, from `main` at `718166f`. The old `claude/study-track-features-d9dbc1` holds PR #103's merged commits; leave it. Study Track's domain and this hand-off change on it. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+**Working branch: `feat/studytrack-job-first`**, four commits on `main` at `8be7f96e`, pushed. It is finished, and its pull request is #149: merge it only when the owner says so (§6). Once it is merged, start a new branch from `main`.
+
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -45,7 +51,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
    pnpm nx run-many -t lint test build -p "product-studytrack*" "product-studylm*" sync-edge --output-style=static
    pnpm exec stylelint "libs/products/studytrack/**/*.scss" "apps/products/studytrack/**/*.scss"
    CI=1 pnpm exec playwright test -c apps/products/studytrack/web-e2e/playwright.config.mts --reporter=line --trace off
-   pnpm nx run product-studytrack:lighthouse   # about 8 minutes; reports in dist/.lighthouse/studytrack
+   pnpm nx run product-studytrack:lighthouse   # about 9 minutes; reports in dist/.lighthouse/studytrack
    ```
 
    The e2e builds the app and serves it on :4316 under its real CSP. The sync server is a `SyncService` in the test process, so no Worker is needed. Free :4316 first.
@@ -54,11 +60,12 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 1. What this is
 
-The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then LLM apps, then agents, then SAP. It is ported from a single-page tracker he used in a Claude artifact.
+The owner's study plan, to 22 August 2027: a full-stack job first (Angular by hand, Java, SQL, a live shop app, AI agents), then growing in it. It began as a single-page tracker in a Claude artifact.
 
-- **Today:** the plan's hours with one-tap logging, what to study from, a session form, to-dos (carried over from earlier days), and the milestones in reach.
-- **Week:** each day's logged and planned hours, materials, the week's hours (Ramadan and holidays), habits and milestones.
+- **Today:** the plan's hours with one-tap logging, the weekly skills beside it, what to study from, a session form, what finishes the current skill, and to-dos (carried over from earlier days).
+- **Week:** each day's logged and planned hours, the weekly skills, materials, the week's hours (Ramadan and holidays), habits and milestones.
 - **Learn:**
+  - skill by skill (`/learn?skill=14#skill`): what to learn in order, where to practise, what it builds on and opens, the finish line, the job title it brings, and every material;
   - by month;
   - the Fluent Python chapter plan, with ticks;
   - every material by phase;
@@ -71,37 +78,40 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - **one study session** (`StudySession`): opening a book, playing a video or opening a link times it, across every view and a reload. A bar above the other views shows it; **Log** records a session on the material's skill, with the pages read;
   - **Study in StudyLM** on each skill and in the three views. It opens StudyLM's New Subject filled in with detailed notes (the plan, the skill's milestones and gate, the materials in order, where you are), and StudyLM's own AI makes the roadmap, flashcards and quizzes.
 - **Plan:**
-  - phases with skills, estimates, Mark done, milestones and gate checks;
-  - settings: hours, study days, end-date mode, referrals;
+  - phases with skills, estimates, Mark done, Park, milestones and gate checks, then the weekly and the parked skills;
+  - settings: hours (the plan's own weeks, or the same every week), study days, end-date mode, referrals;
   - backup and restore (the single-page tracker's backups work);
   - **Your devices**, which is device sync.
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
-- **Jobs:** applications, the interview rate, and the odds of an offer by Gate 4.
+- **Jobs:** applications against the plan's, what the numbers say to do next, what to apply for now, the odds of an offer by Gate 3, and "I got the job".
+- **Roadmap (ADR-0059):** the plan as metro lines. Choose a stop for its guide, materials and finish line; below, the ladder of job titles, the weekly loop, and what is parked.
 - **Explain (ADR-0053), in the reader and the Study and Watch views:** an AI explains the selected text, the page or the section (in Study and Watch, a pasted passage): Explain, Simplify, Go deeper, Give an example, Quiz me, or your own question. It answers from the owner's own Ollama; Online (the assistant's Worker) only when he chooses it. An answer can be saved as the selected text's note.
 - **Review (ADR-0038):** today's cards one at a time (say whether you know it, see the answer, grade it), how it's going, add a card, and every card to edit or delete.
 
 ## 2. Status
 
-| Slice                                            | State                            |
-| ------------------------------------------------ | -------------------------------- |
-| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**    |
-| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**    |
-| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**    |
-| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**    |
-| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**    |
-| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**    |
-| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**    |
-| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**              |
-| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**              |
-| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**    |
-| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**    |
-| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**    |
-| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**    |
-| System design: skill #35, course, study order    | **Merged (PR #66)**              |
-| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**             |
-| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**             |
-| Review cap fix, `dates.ts` and review tests      | **Built, tested, pushed for PR** |
-| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136)**               |
+| Slice                                            | State                                          |
+| ------------------------------------------------ | ---------------------------------------------- |
+| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**                  |
+| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**                  |
+| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**                  |
+| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**                  |
+| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**                  |
+| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**                  |
+| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**                  |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**                            |
+| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                            |
+| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**                  |
+| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**                  |
+| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**                  |
+| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**                  |
+| System design: skill #35, course, study order    | **Merged (PR #66)**                            |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**                           |
+| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**                           |
+| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**                          |
+| Recalculate the dates (ADR-0058)                 | Merged (#148)                                  |
+| Job-first plan, titles, Roadmap (ADR-0059)       | **On `feat/studytrack-job-first`, not merged** |
+| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)**                 |
 
 **Verified (2026-12-08):**
 
@@ -275,7 +285,7 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 **Verified in the eleventh session (2026-12-23), Explain (ADR-0053):**
 
-- The branch is `feat/studytrack-explain`, on top of the PR #108 branch, with `main` merged in (at `88e5662f`). It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
+- It changes shared code too: `@ah/shared/assistant` (a profile's `limits`), `@ah/shared/assistant-engine` (`OllamaModel`, the model ranking moved from WhatsApp, Stop), `@ah/platform/assistant` (`LocalAi`, `workerTransport`, `draft`), `@ah/ui` (blocks of code in `RichText`) and `apps/assistant-edge` (the profile and Study Track's origins).
 - With the real Ollama (`qwen2.5:7b`) from the built app under its CSP: the section over two pages, first words in 1 to 7 s once the model is loaded, whole answers in 5 to 60 s, at 1280 px and 390 px. The only requests outside the app went to `127.0.0.1:11434`.
 - E2e 17 of 17 (adds 4, with stand-ins for Ollama and the Worker): selected text to a saved note; no Ollama, then Online, checking exactly what is sent; a site Ollama refuses; a pasted passage in the Study view. Axe on each, on a phone and a laptop.
 - `nx affected -t lint test` against `main`: 73 projects pass.
@@ -285,19 +295,29 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - WhatsApp now compiles the shared engine, and it is the one app without `strict`: there `if (!x.ok)` doesn't narrow a union, `x.ok === false` does. CI's build caught it; `nx affected -t build` (22 projects) passes since.
 - The first load is smaller, because the reader, Watch and Study load when opened: 216 kB gzip, against 239 kB on the live site that day.
 
+**Verified in the twelfth session (2026-12-23), recalculating the dates (ADR-0058):**
+
+- Domain 114 tests, feature 65, e2e 21 of 21 (adds 3: the dialog on a phone, a tablet and a laptop, with axe; and the device-sync test now moves the dates on one device and finds them on the other).
+- Serve the build for e2e with `product-studytrack:serve-static` only. `tools/scripts/serve-static.mjs` alone skips `prepare-hosting.mjs`: no `site-config.json` (Explain's online test fails) and no CSP (that check passes without testing anything).
+- Not tried yet: a real phone, and the owner's own tracker.
+
 **After Explain went live (PR #136, squash `b3a3a585`, 2026-12-23), checked on the live site in a clean browser:**
 
-- It holds PR #108's commits too, so #108 can be closed.
 - Online answers there in about a second, at 1280 and 390 px, from the deployed Worker (`gpt-oss-120b`).
-- **On the branch `fix/studytrack-explain-panel`, not merged:**
+- Two problems found there, fixed in PR #141:
   - wider than 700 px, the page's invisible text lay over every drawer of the reader and took its taps (both were at `z-index: 1`). The stage is now its own layer. An e2e at 820 px covers it, and fails without the fix;
   - Chrome asks before a site may reach programs on the device, and `LocalAi` gave up after 5 s with "Ollama isn't running". It now waits a minute (`asking`) and says when the browser refused (`denied`).
 - E2e 18 of 18; `nx affected -t lint test build`, 7 projects; no point of the panel is under the page at six widths, 390 to 1280 px.
 
+**After PR #141 went live (2026-12-23, CI run 51384976930), checked on the live site in a clean browser with a short test PDF:**
+
+- No point of the Explain panel is under the page at 1280, 1024, 820, 768, 701 and 390 px, before and after an answer, and "This page" and "This section" both respond. Search, Contents and Reading settings are clear too, at 1280, 820 and 390 px.
+- Online answers in 1.2 to 1.4 s at all six widths.
+- Without Chrome's permission, the panel says it can't reach Ollama and to choose Allow. With the permission granted, it shows the `OLLAMA_ORIGINS` command, because Ollama still refuses the site.
+
 **Not verified yet:**
 
 - **Explain:**
-  - the deployed site with Ollama: it needs `OLLAMA_ORIGINS` on the owner's computer (still unset on 2026-12-23), and Chrome's question was only tried with the permission granted or left unanswered, not by pressing Allow;
   - a real book: the section's end depends on headings standing on their own line in the PDF's text. When one isn't found, the whole page is used;
   - the first question while the model is still loading from disk (about 2 minutes), beyond the message shown.
 
@@ -340,22 +360,62 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 
 - Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
-- The Lighthouse target in CI (`affected -t lighthouse`): only run locally. CI runners may be slower; Learn is nearest the 0.75 budget.
 - A new version reaching an installed copy after a deploy (the notice).
 - The portfolio card and the graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
+
+**Verified in the thirteenth session (2026-12-24), the job-first plan (ADR-0059):**
+
+- Unit tests: domain 180, feature 94, the route map 23. Three files guard what is saved:
+  - `plan.spec.ts` holds every skill, milestone and gate check number from before, and fails if one changes hands;
+  - `earlier-backup.spec.ts` restores a backup as the earlier version wrote it, with a record on every number, and loses nothing;
+  - `older-version.spec.ts` lets an earlier version save over a new tracker, and finds everything again at the next start.
+- E2e 27 of 27 on the production build. New: `roadmap.spec.ts` (the whole map drawn with nothing touching at 390, 820, 1280 and 1600 px, with axe; a skill confirmed, and the title that moves; the details on a phone). The device-sync test also ticks a "can do" item and parks a skill on one device, and finds both on the other.
+- Lighthouse, devtools throttling, 3 runs a view, all assertions pass:
+
+  | View      | Perf  | A11y | Best pr. | SEO | LCP       | TBT  | CLS |
+  | --------- | ----- | ---- | -------- | --- | --------- | ---- | --- |
+  | /today    | 79–81 | 100  | 100      | 100 | 3.8–4.0 s | 0 ms | 0   |
+  | /week     | 80–81 | 100  | 100      | 100 | 3.8–3.9 s | 0 ms | 0   |
+  | /learn    | 77–78 | 100  | 100      | 100 | 4.2 s     | 0 ms | 0   |
+  | /plan     | 78–79 | 100  | 100      | 100 | 4.1 s     | 0 ms | 0   |
+  | /progress | 79–80 | 100  | 100      | 100 | 4.0 s     | 0 ms | 0   |
+  | /jobs     | 82    | 100  | 100      | 100 | 3.7 s     | 0 ms | 0   |
+  | /roadmap  | 79    | 100  | 100      | 100 | 4.1 s     | 0 ms | 0   |
+
+  The limits are 75 and 4.5 s. That morning, with the machine quieter, Learn had 80 and the Roadmap 82. Each view is a few points under the second session's numbers: the first load has grown since. CI's own run last passed for PR #148, before this branch.
+
+  Two problems it found, both fixed: Learn drew every material and chapter on each visit, inside folded cards, and now builds them when a card first opens (`@defer`); the Roadmap loaded on its own, which cost a second trip to the server for 7 kB, and now loads with the other views.
+
+- Storybook in CI's image: all 887 checks pass (axe and pictures), with six new pictures, the route map's, and no other changed. Repeating the new ones found that a map drawn before its web font arrived kept its lines where the stand-in font had put them (1 run in 5, right to left). It now watches its names; compared eight times over since, 96 of 96.
+- Every link of the materials opened that day: 116 of 122 answer with the page they name. The other six refuse scripts: five O'Reilly pages (paid, shown only when already in use) and one SAP Community post (a parked skill).
+- The screens by eye, 375 to 1600 px, light and dark, and right to left for the map and the materials.
+
+**Not verified yet, from that session:**
+
+- the deployed `sync-edge` with the two new kinds of record (only the in-process `SyncService` was tried);
+- a real phone, and the owner's own tracker: the backup in the tests is made up, written by the earlier version's code;
+- the new version reaching a device where an old tab is still open. Only the tests' stand-in for it was tried.
 
 ## 3. Code map
 
 | Where                                                               | What                                                                                    |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `libs/products/studytrack/domain/src/lib/plan.data.ts`              | Skills, phases and gates, milestones (append only: ticks use the index)                 |
-| `…/domain/src/lib/materials.data.ts`                                | 72 materials, main per phase, optional ones, Fluent Python chapters                     |
+| `libs/products/studytrack/domain/src/lib/plan.data.ts`              | Skills with their track, `PLAN_ORDER`, phases and gates, milestones (append only)       |
+| `…/domain/src/lib/materials.data.ts`                                | 122 materials, in the order to use them; paid ones hidden unless in use; the chapters   |
 | `…/domain/src/lib/model.ts`                                         | `trackModel`: fill, pace, gates, end, series; standings                                 |
+| `…/domain/src/lib/targets.ts`, `replan.ts`                          | `targetsOf`: the dates in force; `replanAt`, `hoursToEndBy`, `outlook` (ADR-0058)       |
+| `…/domain/src/lib/tracks.ts`, `hours.ts`                            | `trackOf`: plan, weekly or parked; `weekHours`: a week's hours and the search's share   |
+| `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`     |
+| `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                     |
+| `…/feature/src/lib/screens/roadmap.*`, `roadmap/`                   | The Roadmap view, its ladder of titles and its weekly loop                              |
+| `…/feature/src/lib/ui/`                                             | The pieces screens share: finish line, title line, skill guide and ties, weekly blocks  |
+| `libs/design-system/ui/src/lib/route-map/`                          | `ah-route-map`: lines, stops and links from data; a list on a phone; its own stories    |
+| `…/feature/src/lib/shell/recalculate-dialog.ts`                     | The dialog behind "Recalculate my dates"                                                |
 | `…/domain/src/lib/state.ts`                                         | `TrackState`, the single-page tracker's shape; `normalizeState`, `parseBackup`          |
 | `…/domain/src/lib/sync.ts`                                          | `STUDY_SYNC`, `studyParts`, `changedParts`, `applyParts`                                |
 | `libs/products/studytrack/feature/src/lib/state/`                   | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs` |
 | `…/feature/src/lib/shell/`                                          | Header, metro line, tabs, theme menu, toast, `provideStudySync`                         |
-| `…/feature/src/lib/screens/`                                        | The six views                                                                           |
+| `…/feature/src/lib/screens/`                                        | The views; `testing/open-screen.ts` opens one through the real routes in a test         |
 | `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`        |
 | `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
 | `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                 |
@@ -376,7 +436,8 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
   - tokens-only `.scss` and logical properties (strict stylelint);
   - no `innerHTML`, no `@angular/animations`, zoneless;
   - axe-clean.
-- Milestones and gate checks are stored by index: add new ones at the end, never in between.
+- Skills, milestones, gate checks and "can do" items are kept by number: add new ones at the end, never in between, and never give a number a new meaning. Drop one with `retired`, or park the skill. `plan.spec.ts` holds the numbers from before ADR-0059.
+- The repo is public. Nothing about the owner's own progress (hours, pace, applications) goes in code, tests, docs or commits: make test data up.
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
 - PDFs never leave the device: no sync, no upload. The StudyLM link carries the skill's name, its domain and notes written from the plan (milestones, materials, the page you're on), never anything from a PDF.
@@ -393,21 +454,27 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
 - **Port and ADR clash with Gabes Adventure: decided.** The unmerged branch `claude/gabes-adventure-arch-review-3e5668` also used port **4316** (`product-gabes-ops`) and **ADR-0034** (`0034-gabes-adventure.md`). **The owner decided on 2026-12-08 that Study Track keeps both.** Gabes Adventure moves to the next free ones: ADR-0035 and port 4317 (free on every branch on 2026-12-08). That change belongs on the Gabes branch, not here. Both apps on one port also shared `localStorage` locally, which is how the language bug above showed.
 - The e2e's `webServer` reuses anything already on :4316. Stop a preview server first, or the tests run against an old build.
 - The service worker caches the app in the browser pane: after a rebuild, unregister it (or use a fresh context) before judging a change.
-- The study plan's dates are fixed in `dates.ts` (`START`, `TARGET_END`). The tests that depend on dates use explicit days, not the real date.
+- The plan's own dates are fixed in `dates.ts` (`START`, `TARGET_END`) and `plan.data.ts` (each phase's `gate`), but the learner can move them (ADR-0058). Screens read `model.targets`, never those constants. The tests that depend on dates use explicit days, not the real date.
+- Keys 1 to 8 open the views, except on Review, where they grade the card.
+- The tracker carries `plan: 2` (`PLAN_VERSION`). A stored tracker without it was last saved by a version from before ADR-0059: the next start repairs it. Raise the number, and extend `newerParts`, when a later version adds something an earlier one would drop.
 - The reader isn't view-encapsulated (`ViewEncapsulation.None`, styles scoped under `st-read`): pdf.js builds the text layer's spans itself, so they carry no component attribute.
 - pdf.js is loaded from `pdfjs/pdf.min.mjs` by URL, not bundled; only its types are imported. After upgrading `pdfjs-dist`, check `getDocument`'s options; v6 dropped `isEvalSupported`, for one.
 - In unit tests, jsdom's `Blob` has no `arrayBuffer()`; `library.spec.ts` adds one for the test only.
 
 ## 6. Next step
 
-1. **The owner reviews and merges the PR for `claude/project-thread-ryaagm`** (the review cap fix and the new `dates.ts` and review tests). Merging deploys Study Track. Update every device before writing cards, if that wasn't done after PR #103.
-2. **On a real phone, after deploying:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
-3. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
+1. **Merge PR #149 when the owner says so.** Nothing else is left on it. When it merges, CI deploys `sync-edge`, then the app. Then:
+   - on each device, close every tab, open the app, and press Reload if it says a new version is ready, before anything is logged on a new skill (#36 to #42);
+   - tick one "can do" item on one device and find it on the other: only the in-process server was tried;
+   - open the Roadmap on a real phone.
+
+2. **Explain with the owner's Ollama** answers on the live site and in the owner's own Chrome (checked 2026-12-23). Still to do: update every device before writing review cards, if that wasn't done after PR #103.
+3. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
+4. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
    - reminders when reviews are due (Web Push through the Worker, free);
    - cards from highlights: they quote the book, so ADR-0036 needs the owner's call first;
    - practice sessions (Parsons problems, worked examples, write it from a blank file) and a "built vs read" share on Progress;
    - Review's list of all cards filtered by skill, once there are many.
-4. Absorb #35's 15 hours (PR #66): 26 hours a week in Plan, or a smaller estimate elsewhere.
 5. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
 6. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
@@ -421,8 +488,9 @@ The owner's 37-week plan, from 7 Dec 2026 to 22 Aug 2027: Python backend, then L
    - ink (drawing) on a page;
    - a reading-time estimate per chapter;
    - syncing highlights and notes. They quote the book, so today they stay on the device (ADR-0036); syncing them would need the owner's decision.
-9. **The owner's calls** (unchanged):
-   - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
-   - a FastAPI version of the sync server as a Phase 1 exercise, speaking the ADR-0032 protocol;
-   - whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones;
-   - Learn's performance (78–80): its long material list is most of the blocking time.
+9. **Read the market again** around March 2027, before Gate 1: [the review](market-review.md) says how. Change the plan only if the order of the first three phases would change.
+10. **The owner's calls** (unchanged):
+
+- PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
+- another version of the sync server as an exercise, speaking the ADR-0032 protocol (FastAPI is parked now; Spring Boot would fit #14);
+- whether the header's numbers (today, this week, % done), hidden under 520 px, should show on phones.

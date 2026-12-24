@@ -7,8 +7,13 @@ import {
   input,
   untracked,
 } from '@angular/core';
-import type { Material } from '@ah/products/studytrack/domain';
+import {
+  currentSkill,
+  type Material,
+  materialSkill,
+} from '@ah/products/studytrack/domain';
 import { StudyPrefs } from '../state/study-prefs';
+import { StudyStore } from '../state/study-store';
 import { FoldCard } from '../ui/fold-card';
 import { F } from '../ui/format';
 import { provideTutor, Tutor } from './tutor';
@@ -60,6 +65,7 @@ const KEY = 'study:explain';
 export class TutorFold {
   private readonly prefs = inject(StudyPrefs);
   private readonly tutor = inject(Tutor);
+  private readonly store = inject(StudyStore);
   readonly material = input.required<Material>();
   protected readonly key = KEY;
   protected readonly open = computed(() => !this.prefs.folded(KEY, true));
@@ -74,7 +80,13 @@ export class TutorFold {
         this.tutor.clear();
         this.tutor.material.set({
           title: m.title,
-          skill: F.skill(m.skills[0] ?? 1),
+          skill: F.skill(
+            materialSkill(
+              this.store.state(),
+              m,
+              currentSkill(this.store.model()),
+            ),
+          ),
         });
       });
     });

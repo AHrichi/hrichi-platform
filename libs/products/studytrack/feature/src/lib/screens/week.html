@@ -25,9 +25,13 @@
   <div class="st-stack">
     <div class="st-card">
       <div class="st-small">
-        <b class="st-num">{{ f.h(v.logged) }} h</b> logged ·
-        <span class="st-num">{{ f.h(v.planned) }} h</span> still planned ·
-        <span class="st-num">{{ f.h(v.capacity) }} h</span> capacity this week
+        <b class="st-num">{{ f.h(v.logged) }} h</b> logged of
+        <span class="st-num">{{ f.h(v.hours.total) }} h</span> this week:
+        <span class="st-num">{{ f.h(v.hours.building) }} h</span> for the plan's
+        skills
+        @if (v.hours.search) {
+          and <span class="st-num">{{ f.h(v.hours.search) }} h</span> beside it
+        }
       </div>
       <div class="st-bar st-ok" aria-hidden="true">
         <i [style.inline-size.%]="v.pct"></i>
@@ -45,7 +49,7 @@
               @for (p of day.pills; track $index) {
                 <span
                   class="pill"
-                  [class]="f.phase(p.skill)"
+                  [class]="f.line(p.skill, store.state())"
                   [class.done]="!p.planned"
                   [class.planned]="p.planned"
                 >
@@ -79,14 +83,24 @@
 
       <div class="st-stack">
         <st-fold-card
+          heading="Every week, beside the plan"
+          key="week:every-week"
+          [summary]="summaries().weekly"
+        >
+          <st-weekly-blocks [week]="week()" />
+        </st-fold-card>
+
+        <st-fold-card
           heading="Study hours this week"
           key="week:study-hours-this-week"
           [foldedByDefault]="true"
           [summary]="summaries().hours"
         >
           <p class="st-small st-muted">
-            Lower it for a holiday, Ramadan or a busy week, raise it to catch
-            up. Every later date moves with it.
+            Lower it for a holiday or a busy week, raise it to catch up: every
+            later date moves with it. The plan goes up a little at a time, and
+            is already lighter in Ramadan. Go up only after a week that reached
+            8 hours in 10.
           </p>
           <div class="hours">
             <label class="st-field">
@@ -98,7 +112,7 @@
                 step="1"
                 inputmode="numeric"
                 [value]="v.override ?? ''"
-                [placeholder]="store.state().set.wh"
+                [placeholder]="f.h(v.usual)"
                 (change)="setHours($event)"
               />
             </label>
@@ -108,7 +122,7 @@
               [disabled]="v.override === null"
               (click)="actions.setWeekHours(week(), null)"
             >
-              Use default
+              Use the plan's
             </button>
           </div>
         </st-fold-card>
@@ -118,17 +132,19 @@
           key="week:weekly-habits"
           [summary]="summaries().habits"
         >
-          @for (h of habits; track h[0]) {
+          @for (h of habits(); track h.id) {
             <st-check
-              [checked]="!!v.habits[h[0]]"
-              (toggled)="actions.setHabit(week(), h[0], $event)"
-              >{{ h[1] }}</st-check
+              [checked]="!!v.habits[h.id]"
+              (toggled)="actions.setHabit(week(), h.id, $event)"
+              >{{ h.text }}</st-check
             >
           }
           <p class="apps st-small">
             <b class="st-num">{{ f.plural(v.applications, 'application') }}</b>
             sent this week
-            <span class="st-muted">· target {{ v.target }}</span>
+            @if (v.target) {
+              <span class="st-muted">· the plan has {{ v.target }}</span>
+            }
           </p>
         </st-fold-card>
 
@@ -137,15 +153,15 @@
           key="week:milestones"
           [summary]="summaries().ms"
         >
-          @for (m of v.milestones; track m.i) {
+          @for (m of v.milestones; track m.id) {
             <st-check
-              [checked]="!!store.state().ms[m.i]"
-              (toggled)="actions.setMilestone(m.i, $event)"
+              [checked]="m.done"
+              (toggled)="actions.setMilestone(+m.id, $event)"
             >
-              <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
+              <span class="st-muted">#{{ m.n }}</span> {{ m.text }}
             </st-check>
           } @empty {
-            <p class="st-empty">No skills planned or logged this week.</p>
+            <p class="st-empty">No milestones for this week's skills.</p>
           }
         </st-fold-card>
       </div>

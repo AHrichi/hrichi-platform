@@ -9,15 +9,13 @@ import {
   signal,
 } from '@angular/core';
 import {
-  BASE_HOURS,
-  baseHours,
   dayNumber,
-  endStanding,
   formatDay,
+  formatDayYear,
   formatMonth,
   oneDecimal,
+  planStanding,
   START,
-  TARGET_END,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 
@@ -26,10 +24,18 @@ const LEFT = 46;
 const RIGHT = 16;
 const TOP = 40;
 const BOTTOM = 28;
+/** An end further past the target than this would flatten the chart. */
+const FAR = 180;
+/** Room a month's label takes, px. */
+const MONTH_WIDTH = 40;
+/** The same for a letter of "You, 193.5 h". */
+const LETTER_WIDTH = 8;
+/** Hours between two grid lines: the first that keeps them few. */
+const STEPS = [20, 50, 100, 200, 250, 500, 1000];
 
 /**
- * Plan hours done over time against the plan's own 885 hours, with the
- * target and projected end, and a dotted line from today to the end.
+ * Plan hours done over time against the hours due, with the target and
+ * projected end, and a dotted line from today to the end.
  */
 @Component({
   selector: 'st-burn-chart',
@@ -90,7 +96,7 @@ const BOTTOM = 28;
               y="30"
               [attr.text-anchor]="e.right ? 'start' : 'end'"
             >
-              Projected {{ e.text }}
+              {{ e.text }}
             </text>
           </g>
         }
@@ -108,12 +114,21 @@ const BOTTOM = 28;
           <path class="you" pathLength="1" [attr.d]="y.path" />
           <g class="you-end">
             <circle [attr.cx]="y.lastX" [attr.cy]="y.lastY" r="5" />
-            <text [attr.x]="y.lastX + 8" [attr.y]="y.lastY - 8">
-              You, {{ y.hours }} h
+            <text
+              [attr.x]="y.name.x"
+              [attr.y]="y.name.y"
+              [attr.text-anchor]="y.name.anchor"
+            >
+              {{ y.text }}
             </text>
           </g>
         }
-        <text class="axis" [attr.x]="c.planLabel.x" [attr.y]="c.planLabel.y">
+        <text
+          class="axis"
+          [attr.x]="c.planName.x"
+          [attr.y]="c.planName.y"
+          [attr.text-anchor]="c.planName.anchor"
+        >
           Plan
         </text>
       }
@@ -231,20 +246,34 @@ export class BurnChart {
     const w = this.width();
     if (!w) return null;
     const model = this.store.model();
-    const xmax = Math.max(TARGET_END, model.end ?? TARGET_END, model.today) + 4;
+    const { targets } = model;
+    const target = targets.end;
+    const xmax =
+      Math.max(target, Math.min(model.end ?? 0, target + FAR), model.today) + 4;
     const ymax =
-      Math.ceil(Math.max(model.totalEstimate, BASE_HOURS) / 100) * 100;
+      Math.ceil(Math.max(model.totalEstimate, targets.hours, 1) / 50) * 50;
     const X = (d: number) =>
       LEFT + ((d - START) / (xmax - START)) * (w - LEFT - RIGHT);
     const Y = (v: number) =>
       HEIGHT - BOTTOM - (v / ymax) * (HEIGHT - BOTTOM - TOP);
     const r = (n: number) => n.toFixed(1);
 
-    const grid = (w < 520 ? [0, 400, 800] : [0, 200, 400, 600, 800])
-      .filter((v) => v <= ymax)
-      .map((v) => ({ v, y: Y(v) }));
+    const step = STEPS.find((s) => s >= ymax / (w < 520 ? 3 : 5)) ?? ymax;
+    const grid = Array.from(
+      { length: Math.floor(ymax / step) + 1 },
+      (_, i) => ({
+        v: i * step,
+        y: Y(i * step),
+      }),
+    );
 
     const months: { x: number; text: string }[] = [];
+    const every = Math.max(
+      w < 520 ? 2 : 1,
+      Math.ceil(
+        (((xmax - START) / 30.4) * MONTH_WIDTH) / Math.max(1, w - LEFT - RIGHT),
+      ),
+    );
     let index = 0;
     for (let y = 2026, m = 12; dayNumber(y, m, 1) <= xmax; m++) {
       if (m > 12) {
@@ -253,62 +282,95 @@ export class BurnChart {
       }
       const d = dayNumber(y, m, 1);
       if (d < START) continue;
-      if (w >= 520 || index % 2 === 0)
-        months.push({ x: X(d), text: formatMonth(d) });
+      if (index % every === 0) months.push({ x: X(d), text: formatMonth(d) });
       index++;
     }
 
     let plan = '';
-    let cumulative = 0;
-    for (let d = START; d <= TARGET_END; d++) {
-      cumulative += baseHours(d);
-      plan += `${d === START ? 'M' : 'L'}${r(X(d))} ${r(Y(cumulative))}`;
+    for (let d = targets.since; d <= target; d++) {
+      plan += `${plan ? 'L' : 'M'}${r(X(d))} ${r(Y(targets.plannedBy(d)))}`;
     }
-    const mid = START + Math.round((TARGET_END - START) * 0.5);
-    let midHours = 0;
-    for (let d = START; d <= mid; d++) midHours += baseHours(d);
-
-    const tone = endStanding(
-      model.end === null ? null : model.end - TARGET_END,
-    ).tone;
+    const { tone } = planStanding(model);
+    // Past the edge, the end is only named in the text above the chart.
     const end =
-      model.end === null
+      model.end === null || model.end > xmax
         ? null
         : {
             x: X(model.end),
             right: X(model.end) + 110 < w,
-            text: formatDay(model.end),
+            text: `${model.finishedOn === null ? 'Projected' : 'Finished'} ${formatDay(model.end)}`,
           };
 
+    // Both lines climb: a name fits above a point to its left, or below it
+    // to its right.
+    const above = (x: number, y: number) => ({
+      x: x - 8,
+      y: y - 8,
+      anchor: 'end',
+    });
+    const below = (x: number, y: number) => ({
+      x: x + 8,
+      y: y + 18,
+      anchor: 'start',
+    });
+    const last = model.series.at(-1);
+    const behind = !!last && last[1] < targets.plannedBy(last[0]);
+
+    const youName = (x: number, y: number, text: string) => {
+      const room = text.length * LETTER_WIDTH;
+      const low = y + 24 > HEIGHT - BOTTOM;
+      const left = x - room < LEFT;
+      const right = x + room < w;
+      if (behind && right && !low) return below(x, y);
+      if (!left) return above(x, y);
+      // At the start, on the axis: over the point, clear of the months.
+      return { x: x + 8, y: y - 12, anchor: 'start' };
+    };
     let you = null;
-    if (model.series.length) {
-      const last = model.series[model.series.length - 1];
+    if (last) {
       const finish = model.projection.finish;
+      // Where the dotted line leaves the chart, when it ends past the edge.
+      const shown = finish === null ? 0 : Math.min(finish, xmax);
+      const share =
+        finish === null || finish <= last[0]
+          ? 1
+          : (shown - last[0]) / (finish - last[0]);
+      const text = `You, ${oneDecimal(last[1])} h`;
       you = {
         path: model.series
           .map(([d, v], i) => `${i ? 'L' : 'M'}${r(X(d))} ${r(Y(v))}`)
           .join(''),
         lastX: X(last[0]),
         lastY: Y(last[1]),
-        hours: oneDecimal(last[1]),
+        text,
+        name: youName(X(last[0]), Y(last[1]), text),
         projection:
           finish !== null && model.remainingTotal > 0
-            ? { x: X(finish), y: Y(model.totalEstimate) }
+            ? {
+                x: X(shown),
+                y: Y(last[1] + (model.totalEstimate - last[1]) * share),
+              }
             : null,
       };
     }
+
+    const mid = targets.since + Math.round((target - targets.since) * 0.5);
+    const planName = (behind ? above : below)(
+      X(mid),
+      Y(targets.plannedBy(mid)),
+    );
 
     return {
       w,
       grid,
       months,
       plan,
-      target: X(TARGET_END),
-      targetText: formatDay(TARGET_END),
+      target: X(target),
+      targetText: formatDay(target),
       tone,
       end,
       you,
-      planLabel: { x: X(mid) + 6, y: Y(midHours) + 18 },
+      planName,
     };
   });
 
@@ -317,8 +379,8 @@ export class BurnChart {
     const end =
       model.end === null
         ? 'no projected end yet'
-        : `projected to end ${formatDay(model.end)}`;
-    return `Plan hours done over time: ${oneDecimal(model.earned)} of ${oneDecimal(model.totalEstimate)} hours, against the plan; ${end}, target ${formatDay(TARGET_END)}.`;
+        : `${model.finishedOn === null ? 'projected to end' : 'finished'} ${formatDayYear(model.end)}`;
+    return `Plan hours done over time: ${oneDecimal(model.earned)} of ${oneDecimal(model.totalEstimate)} hours, against the plan; ${end}, target ${formatDayYear(model.targets.end)}.`;
   });
 
   constructor() {

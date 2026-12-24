@@ -8,13 +8,29 @@ import {
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
+  CHANGE_REACH_AT,
   type Channel,
   CHANNELS,
+  COLD_RATE,
+  currentTitle,
   formatDay,
+  formatWeekday,
+  JOB_HOURS,
+  type JobOdds,
   jobOdds,
   parseDay,
+  PLAN_START,
   plural,
+  RATE_AFTER,
+  REVIEW_CV_AT,
+  searching,
+  searchWords,
+  type SearchStep,
+  titleText,
+  weeklyApplications,
+  weekOf,
 } from '@ah/products/studytrack/domain';
+import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
@@ -23,14 +39,56 @@ import { F } from '../ui/format';
 
 export const JOBS_CARDS = [
   ['jobs:applications', false],
+  ['jobs:next', false],
   ['jobs:add-an-application', false],
+  ['jobs:titles', false],
   ['jobs:odds', false],
+  ['jobs:hired', false],
 ] as const;
 
-/** Applications sent, how they're going, and the odds of an offer by Gate 4. */
+/** What to do next, for what the numbers say. */
+const STEPS: Readonly<
+  Record<
+    SearchStep,
+    { readonly title: string; readonly text: (o: JobOdds) => string }
+  >
+> = {
+  send: {
+    title: 'Keep sending',
+    text: () =>
+      `Too few to judge the CV yet. Review it after ${REVIEW_CV_AT} applications without an interview.`,
+  },
+  works: {
+    title: 'Your CV works, keep the pace',
+    text: (o) =>
+      `${plural(o.applications, 'application')} brought ${plural(o.interviews, 'interview')}. Keep to the week's number, and note what every interviewer asks: that is what to practise next.`,
+  },
+  cv: {
+    title: 'Review your CV',
+    text: (o) =>
+      `${o.sinceInterview} applications in a row without an interview. Ask someone who hires to read the CV, put the words of the ads you want first, then go on. Low numbers prove little on their own: at ${Math.round(COLD_RATE * 100)} in 100, even ${CHANGE_REACH_AT} applications bring no interview 3 times in 10.`,
+  },
+  reach: {
+    title: 'Change how you reach companies',
+    text: (o) =>
+      `${o.sinceInterview} applications in a row without an interview. Rewrite the CV for one title, and begin with a person before you apply: someone in the team, a former colleague, the recruiter named in the ad.`,
+  },
+  practise: {
+    title: 'Practise interviews',
+    text: (o) =>
+      `The CV works: ${plural(o.interviews, 'interview')} so far. Write down every question you couldn't answer, and answer it aloud before the next one.`,
+  },
+  offer: {
+    title: 'You have an offer',
+    text: () =>
+      'Read the contract, ask who reviews your code and what you will build in the first months, and keep applying until you have signed.',
+  },
+};
+
+/** Applications sent, how they're going, and the odds of an offer. */
 @Component({
   selector: 'st-jobs',
-  imports: [AhButton, FoldAll, FoldCard],
+  imports: [AhButton, FoldAll, FoldCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './jobs.html',
   styles: `
@@ -54,12 +112,38 @@ export const JOBS_CARDS = [
       font-size: var(--font-size-200);
     }
 
-    .offer {
-      margin: 0 0 var(--space-3);
+    .lead {
+      margin: 0 0 var(--space-2);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: var(--space-2) 0 var(--space-3);
+      padding: 0;
+      list-style: none;
+
+      li {
+        padding: var(--space-1) var(--space-3);
+        border: var(--border-width-hairline) solid var(--color-border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--color-bg-canvas);
+        font-size: var(--font-size-200);
+      }
+    }
+
+    p {
+      text-wrap: pretty;
     }
 
     .note {
       margin-block-end: 0;
+    }
+
+    .hired {
+      margin-block-start: var(--space-3);
     }
   `,
 })
@@ -74,14 +158,43 @@ export class JobsScreen {
   protected readonly odds = computed(() =>
     jobOdds(this.store.state(), this.store.model()),
   );
+  protected readonly searching = computed(() => searching(this.store.state()));
+  protected readonly jobHours = JOB_HOURS;
+  protected readonly coldRate = Math.round(COLD_RATE * 100);
+  protected readonly rateAfter = RATE_AFTER;
+
   protected readonly sub = computed(() => {
     const o = this.odds();
-    return `${plural(o.applications, 'application')} so far against about ${o.target} by today in the plan. Targets: 1 to 2 a week until week 8, then 3 to 4 a week.`;
+    const { today } = this.store.model();
+    const sent = `${plural(o.applications, 'application')} so far`;
+    if (!this.searching()) return `${sent}. The search is parked.`;
+    return today < PLAN_START
+      ? `${sent}. The plan starts sending on ${formatWeekday(PLAN_START)}, ${weeklyApplications(weekOf(PLAN_START))} a week at first.`
+      : `${sent}, against about ${o.target} by today in the plan, which has ${weeklyApplications(weekOf(today))} this week.`;
+  });
+  protected readonly step = computed(() => {
+    const { title, text } = STEPS[this.odds().step];
+    return { title, text: text(this.odds()) };
+  });
+  /** The title to apply with, and what to type into a job board. */
+  protected readonly titles = computed(() => {
+    const state = this.store.state();
+    const { title, plus, next } = currentTitle(state);
+    return {
+      now: titleText({ title, plus }),
+      words: searchWords(state),
+      next: next && { name: titleText(next), after: F.short(next.skill.n) },
+    };
   });
   protected readonly kpis = computed(() => {
     const o = this.odds();
     return [
-      [o.applications, `applications, plan about ${o.target}`],
+      [
+        o.applications,
+        this.searching()
+          ? `applications, plan about ${o.target}`
+          : 'applications',
+      ],
       [o.interviews, 'interviews'],
       [
         o.applications ? F.pct(o.interviews / o.applications) : '–',

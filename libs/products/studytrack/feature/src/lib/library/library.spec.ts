@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { allMaterials, type Material } from '@ah/products/studytrack/domain';
+import { findMaterial, type Material } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 import { studyLmBase } from './pdf';
 import { looksLikePdf, MAX_PDF_BYTES, StudyFiles } from './study-files';
@@ -82,9 +82,7 @@ describe('StudyFiles', () => {
 });
 
 const material = (id: string): Material => {
-  const m = allMaterials(TestBed.inject(StudyStore).state()).find(
-    (x) => x.id === id,
-  );
+  const m = findMaterial(TestBed.inject(StudyStore).state(), id);
   if (!m) throw new Error(`no material ${id}`);
   return m;
 };

@@ -11,6 +11,7 @@ import {
   FLUENT_CHAPTERS,
   estimateOf,
   FLUENT_CORE,
+  formatDayYear,
   type Grade,
   type Habit,
   isMaterialId,
@@ -23,15 +24,25 @@ import {
   newId,
   plural,
   parseBackup,
+  parseDay,
   QUESTION_MAX,
   RECALL_MAX,
   rateCard,
+  replanAt,
   revisitCard,
   revisitId,
   chapterCardId,
-  SKILLS,
+  guideOf,
+  oneDecimal,
+  skill as skillOf,
   type Settings,
+  titleNews,
+  trackOf,
   type TrackState,
+  weeklySkills,
+  withHours,
+  withJob,
+  withParked,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from './study-store';
 
@@ -41,12 +52,24 @@ export interface DraftCard {
   readonly a: string;
 }
 
+/** The skills that make up the job search. */
+const PARKED_WITH_JOB = weeklySkills({ park: {} });
+
 /** Adds `card` unless the tracker is full or has one with its id. */
 function addCard(state: TrackState, card: Card | null): boolean {
   if (!card || state.cards.length >= MAX_CARDS) return false;
   if (state.cards.some((c) => c.id === card.id)) return false;
   state.cards.push(card);
   return true;
+}
+
+/** What finishing a skill changes, for its toast: ` · you can apply as …`. */
+function newsOf(state: TrackState, skill: number, day: string): string {
+  const news = titleNews(
+    { ...state, done: { ...state.done, [skill]: day } },
+    skill,
+  );
+  return news ? ` · ${news}` : '';
 }
 
 /** Removes the card `id` if it was never reviewed: nothing is lost. */
@@ -124,6 +147,9 @@ export class StudyActions {
       },
       // To the hundredth: the timer logs in steps of 0.05 h.
       `Logged ${Math.round(entry.hours * 100) / 100} h on #${entry.skill}` +
+        (entry.finishes
+          ? newsOf(this.store.state(), entry.skill, entry.day || today)
+          : '') +
         (cards.length
           ? ` · ${plural(cards.length, 'card')} to review from tomorrow`
           : refused && this.store.state().cards.length >= MAX_CARDS
@@ -258,6 +284,16 @@ export class StudyActions {
     });
   }
 
+  /** Ticks one "you can …" of a skill (ADR-0059). */
+  setCan(skill: number, index: number, done: boolean): void {
+    if (!guideOf(skill).can[index]) return;
+    this.store.commit((s) => {
+      const id = `${skill}-${index}`;
+      if (done) s.can[id] = this.today();
+      else delete s.can[id];
+    });
+  }
+
   setGateCheck(id: string, done: boolean): void {
     this.store.commit((s) => {
       if (done) s.gc[id] = this.today();
@@ -288,7 +324,7 @@ export class StudyActions {
         dropUnreviewed(s, chapterCardId(chapter));
       }
       const count = chaptersRead(s);
-      if (count === FLUENT_CORE.length) s.res['fluent'] = 'done';
+      if (count >= FLUENT_CORE.length) s.res['fluent'] = 'done';
       else if (count) s.res['fluent'] = 'doing';
       else delete s.res['fluent'];
     });
@@ -299,7 +335,7 @@ export class StudyActions {
   setEstimate(skill: number, hours: number): boolean {
     if (!(hours >= 0 && hours <= 400)) return false;
     this.store.commit((s) => {
-      if (hours === SKILLS[skill - 1].hours) delete s.est[skill];
+      if (hours === skillOf(skill).hours) delete s.est[skill];
       else s.est[skill] = hours;
     });
     return true;
@@ -311,6 +347,7 @@ export class StudyActions {
 
   toggleDone(skill: number): void {
     const done = !!this.store.state().done[skill];
+    const news = done ? '' : newsOf(this.store.state(), skill, this.today());
     this.store.commit(
       (s) => {
         if (done) {
@@ -324,7 +361,25 @@ export class StudyActions {
       },
       done
         ? `#${skill} reopened`
-        : `#${skill} marked done · a review card is due tomorrow`,
+        : `#${skill} marked done${news} · a review card is due tomorrow`,
+      true,
+    );
+  }
+
+  /**
+   * Sets a skill aside, or takes it back into the plan (ADR-0059). Its
+   * hours and ticks stay; only the totals and the end date leave it out.
+   */
+  setParked(skill: number, parked: boolean): void {
+    const before = this.store.state();
+    if ((trackOf(before, skill) === 'parked') === parked) return;
+    this.store.commit(
+      (s) => {
+        Object.assign(s, withParked(s, skill, parked));
+      },
+      parked
+        ? `#${skill} parked · its hours and ticks are kept`
+        : `#${skill} is back in the plan`,
       true,
     );
   }
@@ -392,21 +447,52 @@ export class StudyActions {
     });
   }
 
-  /** Ramadan 2027 falls in weeks 10 to 14: 15 hours each. */
-  ramadan(): void {
-    this.store.commit(
-      (s) => {
-        for (let w = 10; w <= 14; w++) s.set.ov[w] = 15;
-      },
-      'Weeks 10 to 14 set to 15 h',
-      true,
-    );
+  /**
+   * The same hours every week, or the plan's own weeks for null. The plan's
+   * weeks already go easy in Ramadan.
+   */
+  setHours(hours: number | null): void {
+    this.store.commit((s) => {
+      s.set = withHours(s, hours).set;
+    });
   }
 
-  setSettings(change: Partial<Omit<Settings, 'ov'>>): void {
+  setSettings(change: Partial<Pick<Settings, 'days' | 'mode' | 'refm'>>): void {
     this.store.commit((s) => {
       Object.assign(s.set, change);
     });
+  }
+
+  // The dates (ADR-0058)
+
+  /**
+   * Counts the plan's dates again from today, at `hours` a week or in the
+   * plan's own weeks (null), which become the planned hours. False when
+   * there are no dates to give.
+   */
+  recalculate(hours: number | null): boolean {
+    const replan = replanAt(this.store.state(), this.store.today(), hours);
+    if (!replan) return false;
+    this.store.commit(
+      (s) => {
+        s.set = withHours(s, hours).set;
+        s.re = replan;
+      },
+      `New dates from today: Gate 4 is on ${formatDayYear(parseDay(replan.g[3]))}`,
+      true,
+    );
+    return true;
+  }
+
+  /** Back to the dates the plan was written with. */
+  restoreDates(): void {
+    this.store.commit(
+      (s) => {
+        s.re = null;
+      },
+      "Back to the plan's own dates",
+      true,
+    );
   }
 
   /** Turns a study day on or off; one at least stays on. */
@@ -454,6 +540,37 @@ export class StudyActions {
       app.st = status;
       if (status === 'interview' || status === 'offer') app.iv = true;
     });
+  }
+
+  /**
+   * The learner got the job: the search is parked, the weeks get shorter
+   * and the dates are counted again from today, in one undoable step.
+   */
+  gotJob(): void {
+    const next = withJob(this.store.state(), this.store.today());
+    const end = next.re
+      ? `, and Gate 4 moves to ${formatDayYear(parseDay(next.re.g[3]))}`
+      : '';
+    this.store.commit(
+      (s) => {
+        Object.assign(s, next);
+      },
+      `Well done! The search is parked, ${oneDecimal(next.set.wh)} h a week from now on${end}`,
+      true,
+    );
+  }
+
+  /** Looking for a job again: the weekly skills come back. */
+  searchAgain(): void {
+    this.store.commit(
+      (s) => {
+        for (const { n } of PARKED_WITH_JOB) {
+          Object.assign(s, withParked(s, n, false));
+        }
+      },
+      'The weekly job search is back in the plan',
+      true,
+    );
   }
 
   deleteApplication(id: string): void {

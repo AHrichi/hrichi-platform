@@ -18,7 +18,8 @@
         @if (meter(); as m) {
           <div class="st-small">
             <b class="st-num">{{ f.h(m.logged) }} h</b> logged of
-            <span class="st-num">{{ f.h(m.cap) }} h</span> planned today
+            <span class="st-num">{{ f.h(m.cap) }} h</span> planned today on the
+            plan's skills
           </div>
           <div class="st-bar st-ok" aria-hidden="true">
             <i [style.inline-size.%]="m.pct"></i>
@@ -26,7 +27,10 @@
         }
         @for (item of items(); track item[0]) {
           <div class="st-item">
-            <span class="st-dot" [class]="f.phase(item[0])"></span>
+            <span
+              class="st-dot"
+              [class]="f.line(item[0], store.state())"
+            ></span>
             <div class="st-grow">
               <b>{{ f.skill(item[0]) }}</b>
               <div class="st-small st-muted st-num">
@@ -47,7 +51,8 @@
         } @empty {
           @if (current() === null) {
             <p class="st-empty">
-              Every skill is done. Book the exam, then rest.
+              Every skill of the plan is done. Bring back a parked one in
+              <a class="st-link" routerLink="/plan">Plan</a>, or rest.
             </p>
           } @else {
             <p class="st-empty">
@@ -64,7 +69,10 @@
               </p>
               @for (item of n.items; track item[0]) {
                 <div class="st-item">
-                  <span class="st-dot" [class]="f.phase(item[0])"></span>
+                  <span
+                    class="st-dot"
+                    [class]="f.line(item[0], store.state())"
+                  ></span>
                   <div class="st-grow">
                     <b>{{ f.skill(item[0]) }}</b>
                   </div>
@@ -74,6 +82,20 @@
             }
           }
         }
+        @if (beside(); as h) {
+          <p class="beside st-small st-muted">
+            Beside it, about {{ f.h(h) }} h of the day for the three below.
+          </p>
+        }
+      </st-fold-card>
+
+      <st-fold-card
+        class="o1"
+        heading="Every week"
+        key="today:every-week"
+        [summary]="summaries().weekly"
+      >
+        <st-weekly-blocks [week]="week()" />
       </st-fold-card>
 
       <st-fold-card
@@ -150,14 +172,16 @@
               (input)="formNote.set(value($event))"
             />
           </label>
-          <div class="st-wide">
-            <st-check
-              [checked]="formFinishes()"
-              (toggled)="formFinishes.set($event)"
-            >
-              This session finishes the skill
-            </st-check>
-          </div>
+          @if (canFinish()) {
+            <div class="st-wide">
+              <st-check
+                [checked]="formFinishes()"
+                (toggled)="formFinishes.set($event)"
+              >
+                This session finishes the skill
+              </st-check>
+            </div>
+          }
           <button ahButton type="submit">Log session</button>
         </form>
         @if (loggedToday().length) {
@@ -165,7 +189,10 @@
             <p class="st-small st-muted">Logged today</p>
             @for (log of loggedToday(); track log.id) {
               <div class="st-item">
-                <span class="st-dot" [class]="f.phase(log.s)"></span>
+                <span
+                  class="st-dot"
+                  [class]="f.line(log.s, store.state())"
+                ></span>
                 <div class="st-grow">
                   {{ f.skill(log.s) }}
                   @if (log.n) {
@@ -194,11 +221,22 @@
         key="today:study-from"
         [summary]="summaries().from"
       >
-        <p class="st-small st-muted">
-          For today's skills, in the order to use them.
-        </p>
+        @if (materials().length) {
+          <p class="st-small st-muted">
+            For today's skills, in the order to use them.
+          </p>
+        }
         @for (block of materials(); track block.skill) {
           <st-skill-materials [block]="block" />
+          <p class="whole st-small">
+            <a
+              class="st-link"
+              routerLink="/learn"
+              [queryParams]="{ skill: block.skill }"
+              fragment="skill"
+              >What to learn in #{{ block.skill }}, and every material</a
+            >
+          </p>
         } @empty {
           <p class="st-empty">Every skill is done.</p>
         }
@@ -207,6 +245,32 @@
     <div class="col col-c">
       <st-fold-card
         class="o4"
+        [heading]="finishing().heading"
+        key="today:milestones"
+        [summary]="finishing().summary"
+      >
+        @for (n of finishing().skills; track n) {
+          <div class="finish">
+            @if (finishing().skills.length > 1) {
+              <p class="st-h">{{ f.skill(n) }}</p>
+            }
+            <st-finish-line [skill]="n" />
+          </div>
+        } @empty {
+          <p class="st-empty">You can apply as {{ finishing().title }}.</p>
+        }
+        <p class="whole st-small">
+          <a
+            class="st-link"
+            routerLink="/roadmap"
+            [queryParams]="{ stop: finishing().skills[0] }"
+            >See where it leads on the roadmap</a
+          >
+        </p>
+      </st-fold-card>
+
+      <st-fold-card
+        class="o5"
         heading="To-do today"
         key="today:to-do-today"
         [summary]="summaries().todo"
@@ -256,24 +320,6 @@
             Nothing yet. Add what you mean to finish today, such as the no-AI
             session or two applications.
           </p>
-        }
-      </st-fold-card>
-
-      <st-fold-card
-        class="o5"
-        heading="Milestones for what you're on"
-        key="today:milestones"
-        [summary]="summaries().ms"
-      >
-        @for (m of milestones(); track m.i) {
-          <st-check
-            [checked]="!!store.state().ms[m.i]"
-            (toggled)="actions.setMilestone(m.i, $event)"
-          >
-            <span class="st-muted">#{{ m.skill }}</span> {{ m.text }}
-          </st-check>
-        } @empty {
-          <p class="st-empty">No milestones left for today.</p>
         }
       </st-fold-card>
     </div>

@@ -10,13 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import {
-  BASE_HOURS,
-  formatDay,
-  parseDay,
-  phaseHours,
-  PHASES,
-} from '@ah/products/studytrack/domain';
+import { formatDay, phaseHours, PHASES } from '@ah/products/studytrack/domain';
 import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 
@@ -193,7 +187,7 @@ export class Metro {
           ? width - MARGIN
           : Math.min(Math.max(x, MARGIN + 24), width - MARGIN - 24),
         label: big
-          ? `Gate ${phase.n} · ${formatDay(parseDay(phase.gate))}`
+          ? `Gate ${phase.n} · ${formatDay(model.targets.gates[i])}`
           : `G${phase.n}`,
       };
     });
@@ -201,7 +195,9 @@ export class Metro {
     const labelX = Math.min(Math.max(you, MARGIN + 14), width - MARGIN - 14);
     return {
       phases,
-      expected: MARGIN + usable * Math.min(1, model.expected / BASE_HOURS),
+      expected:
+        MARGIN +
+        usable * Math.min(1, model.expected / (model.targets.hours || 1)),
       you,
       labelShift: labelX - you,
     };
@@ -213,7 +209,7 @@ export class Metro {
     const model = this.store.model();
     const done = Math.round((model.earned / (model.totalEstimate || 1)) * 100);
     const expected = Math.round(
-      (Math.min(model.expected, BASE_HOURS) / BASE_HOURS) * 100,
+      Math.min(1, model.expected / (model.targets.hours || 1)) * 100,
     );
     return `Progress along the four phases: ${done}% of the plan hours done; the plan expects ${expected}% by today.`;
   });

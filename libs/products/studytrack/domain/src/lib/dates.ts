@@ -33,12 +33,15 @@ export function localToday(now: Date = new Date()): number {
   return dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-/** Monday 7 December 2026, the first day of week 1. */
+/**
+ * Monday 7 December 2026, the first day of week 1. It never moves: week
+ * hours and weekly habits are kept by week number.
+ */
 export const START = dayNumber(2026, 12, 7);
+/** Monday 28 December 2026, week 4: the plan's hours count from here. */
+export const PLAN_START = dayNumber(2026, 12, 28);
 /** Sunday 22 August 2027, Gate 4. */
 export const TARGET_END = dayNumber(2027, 8, 22);
-/** The plan's hours, without the buffer week. */
-export const BASE_HOURS = 885;
 /** Weeks from the start to Gate 4. */
 export const WEEKS = 37;
 
@@ -55,6 +58,11 @@ export function weekOf(day: number): number {
 /** The Monday a plan week starts on. */
 export function weekStart(week: number): number {
   return START + (week - 1) * 7;
+}
+
+/** The Sunday of the plan week a day falls in. */
+export function weekEnd(day: number): number {
+  return weekStart(weekOf(day)) + 6;
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();

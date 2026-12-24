@@ -13,29 +13,51 @@ import {
   type EndMode,
   formatWeekday,
   gateStanding,
+  HOURS_MAX,
+  HOURS_MIN,
   mainMaterials,
-  MILESTONES,
+  milestonesOf,
   NEVER_DROP,
+  parkedSkills,
   parseDay,
   phaseHours,
+  phaseOf,
   PHASES,
-  SKILLS,
+  planSkills,
+  plural,
+  weekHours,
+  weeklySkills,
+  weekOf,
 } from '@ah/products/studytrack/domain';
-import { AhButton } from '@ah/ui';
+import { RouterLink } from '@angular/router';
+import { AhButton, AhSegmentedControl } from '@ah/ui';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { SyncPanel } from '../sync/sync-panel';
 import { Check } from '../ui/check';
 import { FoldAll, FoldCard } from '../ui/fold-card';
-import { F } from '../ui/format';
+import { F, planWeeksText, WEEK_KINDS, type WeekKind } from '../ui/format';
+import { GateChecks } from '../ui/gate-checks';
+import { ParkedList } from '../ui/parked-list';
 
 /**
  * The plan: each phase with its skills, estimates, milestones and gate
- * checks; the settings every date follows; backups; and device sync.
+ * checks; what runs every week and what is parked; the settings every date
+ * follows; backups; and device sync.
  */
 @Component({
   selector: 'st-plan',
-  imports: [AhButton, Check, FoldAll, FoldCard, SyncPanel],
+  imports: [
+    AhButton,
+    AhSegmentedControl,
+    Check,
+    FoldAll,
+    FoldCard,
+    GateChecks,
+    ParkedList,
+    RouterLink,
+    SyncPanel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan.html',
   styles: `
@@ -95,6 +117,22 @@ import { F } from '../ui/format';
       justify-content: space-between;
     }
 
+    .hours {
+      display: grid;
+      gap: var(--space-2);
+      justify-items: start;
+      margin-block-end: var(--space-4);
+
+      > p {
+        max-inline-size: 60ch;
+        margin: 0;
+      }
+
+      > .st-field {
+        inline-size: min(100%, 14rem);
+      }
+    }
+
     .estimate {
       display: inline-flex;
       gap: var(--space-2);
@@ -152,10 +190,13 @@ export class PlanScreen {
   protected readonly actions = inject(StudyActions);
   protected readonly f = F;
   protected readonly dayNames = DAY_NAMES;
+  protected readonly weekKinds = WEEK_KINDS;
+  protected readonly hoursMin = HOURS_MIN;
+  protected readonly hoursMax = HOURS_MAX;
 
   protected readonly currentPhase = computed(() => {
     const cur = currentSkill(this.store.model());
-    return cur === null ? 0 : SKILLS[cur - 1].phase;
+    return cur === null ? 0 : phaseOf(cur).n;
   });
 
   protected readonly cards = computed(
@@ -164,6 +205,8 @@ export class PlanScreen {
         ...PHASES.map(
           (p) => [`plan:phase-${p.n}`, p.n !== this.currentPhase()] as const,
         ),
+        ['plan:every-week', true],
+        ['plan:parked', true],
         ['plan:settings', true],
         ['plan:your-devices', false],
       ] as const,
@@ -175,15 +218,10 @@ export class PlanScreen {
     return PHASES.map((p, i) => {
       const hours = phaseHours(state, model, p.n);
       const projected = model.gates[i];
-      const gate = parseDay(p.gate);
+      const gate = model.targets.gates[i];
       const standing = gateStanding(
         projected === null ? null : projected - gate,
       );
-      const checks = p.checks.map((text, j) => ({
-        id: `${p.n}-${j}`,
-        text,
-        done: !!state.gc[`${p.n}-${j}`],
-      }));
       return {
         phase: p,
         key: `plan:phase-${p.n}`,
@@ -196,8 +234,7 @@ export class PlanScreen {
         }`,
         summary: `${F.h(hours.done)} of ${F.h(hours.total)} h · ${standing.label}`,
         main: mainMaterials(p.n),
-        checks,
-        skills: SKILLS.filter((s) => s.phase === p.n).map((s) => {
+        skills: planSkills(state, p.n).map((s) => {
           const logged = model.logged[s.n] ?? 0;
           const estimate = model.estimate[s.n];
           const done = state.done[s.n];
@@ -220,13 +257,34 @@ export class PlanScreen {
                 : end !== undefined
                   ? `planned to finish ${formatWeekday(end)}`
                   : '',
-            milestones: MILESTONES.map((m, k) => ({ ...m, k })).filter(
-              (m) => m.skill === s.n,
-            ),
+            milestones: milestonesOf(state, s.n),
           };
         }),
       };
     });
+  });
+
+  protected readonly weekly = computed(() => {
+    const { logged } = this.store.model();
+    return weeklySkills(this.store.state()).map((s) => ({
+      n: s.n,
+      hours: s.hours,
+      logged: logged[s.n] ?? 0,
+    }));
+  });
+
+  protected readonly summaries = computed(() => {
+    const state = this.store.state();
+    const weekly = this.weekly();
+    return {
+      weekly: weekly.length
+        ? `${F.h(weekly.reduce((sum, s) => sum + s.hours, 0))} h in a full week`
+        : 'Parked',
+      parked: plural(parkedSkills(state).length, 'skill'),
+      settings: state.set.same
+        ? `${F.h(state.set.wh)} h every week`
+        : "The plan's weeks",
+    };
   });
 
   protected setEstimate(skill: number, event: Event): void {
@@ -238,15 +296,33 @@ export class PlanScreen {
 
   // Settings
 
-  protected setNumber(
-    event: Event,
-    key: 'wh' | 'refm',
-    min: number,
-    max: number,
-  ): void {
+  protected readonly weekKind = computed<WeekKind>(() =>
+    this.store.state().set.same ? 'same' : 'plan',
+  );
+  protected readonly planWeeks = computed(() =>
+    planWeeksText(this.store.state(), this.store.today()),
+  );
+
+  /** The plan's weeks, or the hours of this one in every week. */
+  protected setWeekKind(kind: WeekKind): void {
+    if (kind === this.weekKind()) return;
+    const week = weekOf(this.store.today());
+    const { total } = weekHours(this.store.state(), week, week);
+    this.actions.setHours(
+      kind === 'plan' ? null : Math.max(HOURS_MIN, Math.round(total)),
+    );
+  }
+
+  protected setHours(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const value = Number(input.value);
+    if (value >= HOURS_MIN && value <= HOURS_MAX) this.actions.setHours(value);
+    else input.value = String(this.store.state().set.wh);
+  }
+
+  protected setReferrals(event: Event): void {
     const value = Number((event.target as HTMLInputElement).value);
-    if (value >= min && value <= max)
-      this.actions.setSettings({ [key]: value });
+    if (value >= 0 && value <= 10) this.actions.setSettings({ refm: value });
   }
 
   protected setMode(event: Event): void {

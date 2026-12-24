@@ -1,0 +1,406 @@
+/*
+ * Until it is measured, and on a narrow screen, one list from top to bottom.
+ * The drawing lies behind the stations, which stay plain buttons.
+ */
+:host {
+  --mark: 2.5rem;
+  --arcs: 2.25rem;
+
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.map {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.drawing {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: visible;
+  pointer-events: none;
+
+  path {
+    fill: none;
+    stroke-linecap: round;
+  }
+}
+
+.lines,
+.stops,
+.legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines {
+  position: relative;
+  padding-inline-start: var(--arcs);
+}
+
+.line:not(:first-child) {
+  margin-block-start: var(--space-5);
+}
+
+.head,
+.stop {
+  display: grid;
+  grid-template-columns: var(--mark) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  inline-size: 100%;
+}
+
+.head {
+  min-block-size: 3.25rem;
+}
+
+.badge {
+  display: grid;
+  place-self: center;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 4px solid var(--route);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.words {
+  display: grid;
+  gap: 0.0625rem;
+  justify-items: start;
+  justify-self: start;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+.head .name {
+  font-size: var(--font-size-300);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.stop {
+  position: relative;
+  min-block-size: 3.5rem;
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // The outline goes round the words; the mark has its own.
+  &:focus-visible {
+    outline: none;
+
+    .words {
+      border-radius: var(--radius-sm);
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 4px;
+    }
+  }
+
+  &:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.mark {
+  display: block;
+  inline-size: var(--mark);
+  block-size: var(--mark);
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  text {
+    fill: var(--color-text-default);
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+}
+
+.face {
+  fill: var(--color-bg-canvas);
+  stroke: color-mix(in srgb, var(--route) 45%, var(--color-bg-canvas));
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 4;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.tick {
+  fill: none;
+  stroke: var(--color-bg-canvas);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-state='done'] .face {
+  fill: var(--route);
+  stroke: var(--route);
+}
+
+// Where the reader is: a full ring, a wash of the line's colour and a tag.
+[data-state='current'] {
+  .face {
+    fill: color-mix(in srgb, var(--route) 16%, var(--color-bg-canvas));
+  }
+
+  .mark {
+    border-radius: 50%;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--route) 26%, transparent);
+  }
+}
+
+.here {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-text-default);
+  color: var(--color-bg-canvas);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+// The stop shown, and the ones its lines lead to.
+.is-shown .words,
+[data-tie] .words {
+  border-radius: var(--radius-sm);
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+}
+
+.is-shown .words {
+  outline-color: var(--color-text-default);
+}
+
+[data-tie='needs'] .words {
+  outline-color: var(--color-text-muted);
+}
+
+[data-tie='opens'] .words {
+  outline-color: var(--color-accent-default);
+  outline-style: dashed;
+}
+
+.rail {
+  stroke: color-mix(in srgb, var(--route) 34%, var(--color-bg-canvas));
+  stroke-width: 6;
+
+  &.is-done {
+    stroke: var(--route);
+  }
+}
+
+.drawing > g > .link {
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.loud {
+  --link: var(--color-accent-default);
+
+  .halo {
+    stroke: var(--color-bg-canvas);
+    stroke-width: 6;
+  }
+
+  .link {
+    stroke: var(--link);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 5;
+  }
+
+  .tip {
+    fill: var(--link);
+    stroke: var(--link);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  &.is-need {
+    --link: var(--color-text-muted);
+
+    .link {
+      stroke-dasharray: none;
+    }
+  }
+}
+
+.detail {
+  margin-block: var(--space-2) var(--space-4);
+  margin-inline-start: calc(var(--mark) + var(--space-3));
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-100);
+
+  li {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+}
+
+.key {
+  inline-size: 1.5rem;
+  border-block-start: 2.5px solid var(--color-text-muted);
+}
+
+.key--open {
+  border-block-start: 2.5px dashed var(--color-accent-default);
+}
+
+.key--done,
+.key--started,
+.key--waiting {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 2.5px solid var(--color-border-control);
+  border-radius: 50%;
+}
+
+.key--done {
+  background: var(--color-border-control);
+}
+
+.key--started {
+  border-color: var(--color-border-strong);
+  border-block-start-color: var(--color-border-control);
+  border-inline-end-color: var(--color-border-control);
+}
+
+.key--waiting {
+  border-color: var(--color-border-strong);
+}
+
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Lines side by side. Every line shares the rows of the widest, so the gaps
+ * between the rows run straight across: the thin lines travel there.
+ */
+:host(.is-columns) {
+  .lines {
+    display: grid;
+    grid-template-rows: auto repeat(var(--rows), auto);
+    grid-template-columns: repeat(var(--lines), minmax(0, 1fr));
+    gap: var(--space-5) 3.25rem;
+    padding-inline: 0 var(--space-5);
+  }
+
+  .line,
+  .stops {
+    display: grid;
+    grid-template-rows: subgrid;
+    margin: 0;
+  }
+
+  .line {
+    grid-row: 1 / -1;
+  }
+
+  .stops {
+    grid-row: 2 / -1;
+  }
+
+  .head {
+    align-items: start;
+  }
+
+  .head,
+  .stop {
+    gap: var(--space-2);
+  }
+
+  .head .name {
+    font-size: var(--font-size-200);
+  }
+}
+
+.panel {
+  min-inline-size: 0;
+}
+
+// The legend stays right under the map, however long the details are.
+:host(.has-panel) {
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
+  column-gap: var(--space-6);
+
+  .lines {
+    row-gap: var(--space-6);
+  }
+
+  .panel {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loud {
+    animation: ah-route-in var(--motion-duration-base)
+      var(--motion-easing-enter);
+  }
+}
+
+@keyframes ah-route-in {
+  from {
+    opacity: 0;
+  }
+}
