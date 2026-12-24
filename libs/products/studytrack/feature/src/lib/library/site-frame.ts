@@ -4,10 +4,12 @@ import {
   computed,
   DOCUMENT,
   effect,
+  ElementRef,
   inject,
   input,
   model,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { siteAddress } from '@ah/products/studytrack/domain';
@@ -16,8 +18,12 @@ import { studyLmBase } from './pdf';
 /** Where a framed page stands, as far as the app can tell. */
 export type FrameState = 'loading' | 'slow' | 'shown';
 
-/** Past this, the learner is told the site is slow. */
+/** With nothing from the site by then, the learner is told it's slow. */
 const SLOW_MS = 10_000;
+/** How often to look whether the site has answered. */
+const LOOK_MS = 250;
+/** Once it has, how long its page may take to draw. */
+const DRAW_MS = 2_000;
 
 /**
  * A website inside Study Track (ADR-0060). With the Watch view's player it
@@ -40,7 +46,8 @@ const SLOW_MS = 10_000;
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals allow-storage-access-by-user-activation"
         allow="fullscreen; clipboard-write; picture-in-picture"
         referrerpolicy="no-referrer"
-        (load)="arrived($event)"
+        (load)="arrived()"
+        #frame
       ></iframe>
     }
   `,
@@ -85,29 +92,51 @@ export class SiteFrame {
       : [];
   });
 
+  private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
+
   constructor() {
     effect((onCleanup) => {
       const any = this.pages().length > 0;
       untracked(() => this.state.set('loading'));
       if (!any) return;
-      const timer = setTimeout(
-        () => this.state.update((s) => (s === 'loading' ? 'slow' : s)),
+      // A page that waits for its adverts and trackers is "loading" for a
+      // minute after it can be read, so its load event isn't waited for.
+      let answered = 0;
+      const look = setInterval(() => {
+        if (this.state() === 'shown') return clearInterval(look);
+        if (!this.answered()) return;
+        answered += LOOK_MS;
+        if (answered >= DRAW_MS) this.arrived();
+      }, LOOK_MS);
+      const slow = setTimeout(
+        () =>
+          this.state.update((s) =>
+            s === 'loading' && !this.answered() ? 'slow' : s,
+          ),
         SLOW_MS,
       );
-      onCleanup(() => clearTimeout(timer));
+      onCleanup(() => {
+        clearInterval(look);
+        clearTimeout(slow);
+      });
     });
   }
 
+  /**
+   * The site's page has replaced the blank one every frame starts with,
+   * the only page in it that this app may look at.
+   */
+  private answered(): boolean {
+    return this.frame()?.nativeElement.contentDocument === null;
+  }
+
   /** The site's first page is there, or the browser's word that it isn't. */
-  protected arrived(event: Event): void {
-    const frame = event.target as HTMLIFrameElement;
-    // The blank page every frame starts with, the only one that is ours.
-    if (frame.contentDocument) return;
-    if (this.state() === 'shown') return;
+  protected arrived(): void {
+    if (this.state() === 'shown' || !this.answered()) return;
     this.state.set('shown');
     // As after following any link, the arrow keys scroll the page.
     if (this.document.activeElement === this.document.body) {
-      frame.focus({ preventScroll: true });
+      this.frame()?.nativeElement.focus({ preventScroll: true });
     }
   }
 

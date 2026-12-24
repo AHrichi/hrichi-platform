@@ -183,6 +183,33 @@ describe('a website inside the app', () => {
     expect(strip()).toBe('');
   });
 
+  it('is open once its page is there, whatever its trackers still load', async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    });
+    const opening = openScreen('/site/react-learn');
+    await vi.advanceTimersByTimeAsync(100);
+    const screen = await opening;
+    const where = () => {
+      screen.harness.fixture.detectChanges();
+      return text(screen.root.querySelector('.where-line'));
+    };
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(where()).toBe('Opening react.dev…');
+    // The page replaces the blank one, and never says it has loaded.
+    Object.defineProperty(frame(screen.root), 'contentDocument', {
+      configurable: true,
+      value: null,
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(where()).toBe('Opening react.dev…');
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(where()).toBe('react.dev');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(where()).toBe('react.dev');
+    expect(text(screen.root.querySelector('.strip'))).toBe('');
+  });
+
   it('waits for a connection, with the timer', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const { root, harness } = await openScreen('/site/react-learn');

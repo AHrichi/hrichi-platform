@@ -214,6 +214,28 @@ test.describe('Study Track, websites inside the app', () => {
     await context.close();
   });
 
+  test('a page counts as open while its trackers still load', async ({
+    browser,
+  }) => {
+    const { context, page } = await device(browser);
+    await page.route('https://react.dev/**', (route) =>
+      // The picture never comes, so the browser never says "loaded".
+      route.request().url().endsWith('/tracker.png')
+        ? undefined
+        : route.fulfill({
+            contentType: 'text/html',
+            body: html('Quick Start', '<img alt="" src="/tracker.png">'),
+          }),
+    );
+    await page.goto('/site/react-learn', { waitUntil: 'commit' });
+    await expect(heading(page, 'Quick Start')).toBeVisible();
+    await expect(page.locator('st-site-view .where-line')).toHaveText(
+      'react.dev',
+    );
+    await expect(page.locator('st-site-view .progress')).toHaveCount(0);
+    await context.close();
+  });
+
   test('without a connection it waits, then opens by itself', async ({
     browser,
   }) => {
