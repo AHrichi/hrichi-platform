@@ -21,7 +21,7 @@ Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-d
 
 The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
-Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) come from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (2026-12-24), which the owner said to merge once its checks pass (§2, fourteenth session). §6 says what to check on the live site.
+Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -43,9 +43,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-in-app-sites` (websites and StudyLM inside the app, ADR-0060) until [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) is merged; it merges by itself once its checks pass. After that there is none. Everything else is on `main`, up to the fix for leaving sync during a sync ([PR #151](https://github.com/AHrichi/hrichi-platform/pull/151)).
+**Working branch:** none. Everything is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
 
-1. **Branch:** continue on the working branch, or start a new one from `main` once it is merged. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -115,7 +115,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Recalculate the dates (ADR-0058)                 | **Live (PR #148)**             |
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
-| Websites and StudyLM inside the app (ADR-0060)   | **PR #152; live check to do**  |
+| Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
 
 **Verified (2026-12-08):**
 
@@ -434,14 +434,21 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
   | /jobs     | 80–81 | 100  | 100      | 100 | 3.7–3.9 s | 0 ms   | 0   |
   | /roadmap  | 77–78 | 100  | 100      | 100 | 4.2–4.3 s | 0 ms   | 0   |
 
-  The limits are 75 and 4.5 s. The scores are a little under the thirteenth session's because the computer was slower, not because of this branch: Learn, measured in turns with the build from before it, gave 76, 76, 77 and 77 for both. Learn is the view closest to the limits. CI last passed for PR #151; it doesn't print its scores.
+  The limits are 75 and 4.5 s. The scores are a little under the thirteenth session's because the computer was slower, not because of this branch: Learn, measured in turns with the build from before it, gave 76, 76, 77 and 77 for both. Learn is the view closest to the limits. CI passed for PR #152; it doesn't print its scores.
+
+**Verified on the live site, after the deploy (2026-12-24):**
+
+- **Headers:** of the 20 deployed apps, only Study Track may show other websites, and only StudyLM and the portfolio let it show them. The other 18 refuse to be framed.
+- **`pnpm check:study-sites`:** 46 of the 108 links show and 62 refuse, as the lists say. The System Design course is now one of the 46.
+- **In a new browser:** Learn React opens at 1280 and 390 px, is timed, and is at the same place after another view. StudyLM opens at New Subject, filled in, and the System Design course at its first lesson. Data saved in the tab of each was there inside Study Track too.
+- **In a browser that had the previous version of the three apps stored:** its first page was already the new version, and a made-up tick was still there. Learn React, StudyLM and the System Design course opened inside at the first try, the last two with the data saved before the deploy.
+- **StudyLM's AI is off on the live site,** in its own tab too: its deploy has no n8n address (`n8nUrl` is null). An address typed in StudyLM's settings (the n8n button) turns it on, on that device: typed inside Study Track, it was still there after a reload and in StudyLM's own tab. When that address is on the same computer, the browser has to let Study Track, not StudyLM, reach the local network. Checked with a stand-in server, not with n8n.
 
 **Not verified yet, from that session:**
 
 - a real phone, Safari and Firefox;
 - signing in to a site inside the app. The view advises a new tab for it;
 - StudyLM's own AI from inside Study Track: only with stood-in answers, never with n8n;
-- StudyLM and the System Design course on the live sites: their new header (`--framed-by`) has to be deployed first. With that header put in by the test browser, both showed under Study Track's live address with the data they have in their own tabs;
 - Chrome's split view, which the Study view mentions for the sites that refuse. The menu entry comes from [Chrome's help](https://support.google.com/chrome/answer/16971124), not from a test.
 
 ## 3. Code map
@@ -522,10 +529,10 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-1. **Websites inside the app (ADR-0060)**, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152). Its merge redeploys every app, because the hosting script is an input of them all. Once it is live:
-   - run `pnpm check:study-sites`: until the portfolio's new header is deployed, it reports the System Design course as refusing;
-   - open StudyLM and the System Design course from Study Track, and check they have the data they have in their own tabs;
-   - try a site and its Explain on a real phone.
+1. **Websites inside the app (ADR-0060)** are live and checked (§2). Left:
+   - try a site and its Explain on a real phone;
+   - StudyLM's AI on the live site, if the owner wants it: give its deploy an n8n address, or type one in StudyLM's settings, then ask for a roadmap from inside Study Track;
+   - run `pnpm check:study-sites` now and then: sites change their minds.
 
    Next, if the owner wants it: a small timer window that stays on top, for the 63 materials whose sites need their own tab.
 
