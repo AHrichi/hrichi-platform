@@ -194,7 +194,8 @@ export class StudyShell {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    afterNextRender(() => this.updates.start());
+    // A reload would send an open website back to its first page.
+    afterNextRender(() => this.updates.start(() => this.site.id() !== null));
     const engine = this.sync;
     this.store.onLocalChange = () => engine.changed();
     effect(() => {

@@ -5,6 +5,7 @@ import { findMaterial, type Material } from '@ah/products/studytrack/domain';
 import { StudyActions } from '../state/study-actions';
 import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
+import { StudyUpdates } from '../state/study-updates';
 import { openScreen, settle, text } from '../testing/open-screen';
 import { FocusLock } from './focus-lock';
 import { MaterialViews } from './material-views';
@@ -124,6 +125,19 @@ describe('a website inside the app', () => {
     await settle(harness);
     expect(frame(root)).toBeNull();
     expect(TestBed.inject(OpenSite).id()).toBeNull();
+  });
+
+  it('holds an update back while it is loaded, or the page would be lost', async () => {
+    const start = vi.spyOn(StudyUpdates.prototype, 'start');
+    const screen = await openScreen('/site/react-learn');
+    const held = start.mock.calls[0]?.[0];
+    expect(held?.()).toBe(true);
+    await go(screen, '/today');
+    // Out of sight, but timed, so still loaded.
+    expect(held?.()).toBe(true);
+    session().discard();
+    await settle(screen.harness);
+    expect(held?.()).toBe(false);
   });
 
   it('opens its first page again in a new frame', async () => {

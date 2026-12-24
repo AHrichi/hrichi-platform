@@ -31,8 +31,11 @@ export class StudyUpdates {
   );
   private started = false;
 
-  /** Starts watching; call once, in the browser. */
-  start(): void {
+  /**
+   * Starts watching; call once, in the browser. While `held` says so, the
+   * next view doesn't bring the new version by itself; the offer stays.
+   */
+  start(held: () => boolean = () => false): void {
     const worker = this.worker?.isEnabled ? this.worker : null;
     const window = this.window;
     if (!worker || !window || this.started) return;
@@ -56,7 +59,7 @@ export class StudyUpdates {
     this.router?.events
       .pipe(filter((event) => event instanceof NavigationStart))
       .subscribe((event) => {
-        if (this.state() === 'ready') void this.reload(event.url);
+        if (this.state() === 'ready' && !held()) void this.reload(event.url);
       });
   }
 
