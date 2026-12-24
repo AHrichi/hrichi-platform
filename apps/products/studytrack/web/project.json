@@ -45,7 +45,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env development --cors --site-config --youtube && node tools/scripts/serve-static.mjs dist/apps/products/studytrack/web/browser 4316"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env development --cors --site-config --sites && node tools/scripts/serve-static.mjs dist/apps/products/studytrack/web/browser 4316"
       }
     },
     "esbuild": {
@@ -138,7 +138,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env production --app product-studytrack --site-config --youtube",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studytrack/web/browser --env production --app product-studytrack --site-config --sites",
           "wrangler deploy --config apps/products/studytrack/web/wrangler.jsonc"
         ],
         "parallel": false

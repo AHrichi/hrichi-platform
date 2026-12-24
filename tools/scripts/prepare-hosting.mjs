@@ -29,6 +29,11 @@
 //                         Gabes public site's photos (ADR-0041). Repeatable
 //   --youtube             Let the page frame YouTube's nocookie player (Study
 //                         Track's Watch view, ADR-0036); every other app can't
+//   --sites               Let the page show any https website in a frame (Study
+//                         Track's site view, ADR-0060); every other app can't
+//   --framed-by <origin>  Let the app at <origin> show this one in a frame:
+//                         Study Track shows StudyLM and the System Design
+//                         course (ADR-0060). Repeatable; no one else can
 //   --media-blob          Let the page play videos it fetched itself (blob:
 //                         URLs; Gabes' tour videos, which Cloudflare can't
 //                         serve seekably)
@@ -74,6 +79,8 @@ const { positionals, values } = parseArgs({
     connect: { type: 'string', multiple: true, default: [] },
     img: { type: 'string', multiple: true, default: [] },
     youtube: { type: 'boolean', default: false },
+    sites: { type: 'boolean', default: false },
+    'framed-by': { type: 'string', multiple: true, default: [] },
     'media-blob': { type: 'boolean', default: false },
     media: { type: 'string', multiple: true, default: [] },
   },
@@ -295,6 +302,13 @@ const self = values['frame-self'] ? "'self'" : '';
 const evaluate = values['allow-eval'] ? "'unsafe-eval'" : '';
 // Study Track plays the plan's YouTube courses in the nocookie player (--youtube).
 const youtube = values.youtube ? 'https://www.youtube-nocookie.com' : '';
+// Study Track shows the websites it studies from, and the learner's own links
+// can be any of them (--sites). In development its StudyLM is a localhost one.
+const frames = values.sites
+  ? `https:${values.env === 'development' ? ' http://localhost:*' : ''}`
+  : [turnstile, youtube].join(' ');
+// The apps that may show this one in a frame (--framed-by).
+const framedBy = values['framed-by'].map((url) => new URL(url).origin);
 // OpenStreetMap tiles for LuxPath's site map. In img-src for the page, and in
 // connect-src because once the service worker controls the page it fetches
 // every request itself, and a worker's fetches are checked against
@@ -319,7 +333,7 @@ const csp = [
   `script-src 'self' ${evaluate} ${inlineScriptHashes(dir).join(' ')} blob: ${remotes} ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   `connect-src 'self' ${cspSources([...remoteOrigins, ...apiOrigins]).join(' ')} ${socketOrigins.join(' ')} ${tiles} ${geocoder} ${weather}${devConnectSources}`,
-  `frame-src ${[self, turnstile, youtube].join(' ').trim() || "'none'"}`,
+  `frame-src ${`${self} ${frames}`.trim() || "'none'"}`,
   // The remotes: an embedded app's own images (SerraCalc's Science photos)
   // are served from its origin.
   `img-src 'self' data: ${tiles} ${remotes} ${values.img.join(' ')}`,
@@ -341,7 +355,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  `frame-ancestors ${self || "'none'"}`,
+  `frame-ancestors ${[self, ...framedBy].join(' ').trim() || "'none'"}`,
 ]
   .map((directive) => directive.replace(/\s+/g, ' ').trim())
   .join('; ');

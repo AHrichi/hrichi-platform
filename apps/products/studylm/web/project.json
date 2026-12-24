@@ -58,7 +58,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studylm/web/browser --env development --cors --site-config --headers-only && node tools/scripts/serve-static.mjs dist/apps/products/studylm/web/browser 4307"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/studylm/web/browser --env development --cors --site-config --framed-by http://localhost:4316 --headers-only && node tools/scripts/serve-static.mjs dist/apps/products/studylm/web/browser 4307"
       }
     },
     "esbuild": {
@@ -128,7 +128,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studylm/web/browser --env production --app product-studylm --cors --site-config",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/studylm/web/browser --env production --app product-studylm --cors --site-config --framed-by https://product-studytrack.ahmed-hrichi.workers.dev",
           "wrangler deploy --config apps/products/studylm/web/wrangler.jsonc"
         ],
         "parallel": false
