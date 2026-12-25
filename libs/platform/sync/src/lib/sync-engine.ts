@@ -12,6 +12,7 @@ import {
   recordId,
   type StoredRecord,
   SYNC_LIMITS,
+  type SyncConnector,
   type SyncDevices,
   type SyncDone,
   type SyncFailure,
@@ -174,6 +175,21 @@ export class SyncEngine {
 
   devices(): Promise<SyncReply<SyncDevices>> {
     return this.authed<SyncDevices>('GET', '/v1/devices');
+  }
+
+  /**
+   * A key for an assistant, such as Claude, where the app's spec allows one
+   * (ADR-0064). It is in this reply only: nothing keeps it. It is listed
+   * with the devices, and removed like one.
+   */
+  async createConnector(name: string): Promise<SyncReply<SyncConnector>> {
+    const reply = await this.authed<SyncConnector>('POST', '/v1/connectors', {
+      v: 1,
+      name,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    if (!reply.ok) this.handleAuth(reply);
+    return reply;
   }
 
   /** Unlinks a device; this one too, which turns sync off here. */
@@ -381,6 +397,7 @@ export class SyncEngine {
   private authed<T>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
+    body?: unknown,
   ): Promise<SyncReply<T>> {
     const state = this.state();
     if (!state) {
@@ -391,7 +408,7 @@ export class SyncEngine {
         message: 'Sync is off',
       });
     }
-    return this.transport.call<T>(method, path, { token: state.token });
+    return this.transport.call<T>(method, path, { token: state.token, body });
   }
 
   private save(state: SyncState | null): void {

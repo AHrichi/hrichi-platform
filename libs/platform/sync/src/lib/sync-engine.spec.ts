@@ -33,6 +33,7 @@ if (!globalThis.crypto?.subtle) {
 const SPEC = {
   app: 'demo',
   kinds: { item: { maxBytes: 1000 }, page: { maxBytes: 80_000 } },
+  connector: ['item'],
 };
 
 /** An app's data and outbox, in memory: records by kind and key. */
@@ -154,11 +155,13 @@ function serverTransport(service: SyncService) {
               ? await service.claim(options.body)
               : method === 'GET' && path === '/v1/devices'
                 ? await service.devices(token)
-                : method === 'DELETE' && device
-                  ? await service.revoke(token, device)
-                  : method === 'DELETE' && path === '/v1/spaces/current'
-                    ? await service.deleteSpace(token)
-                    : await service.sync(token, options.body);
+                : method === 'POST' && path === '/v1/connectors'
+                  ? await service.createConnector(token, options.body, 'at')
+                  : method === 'DELETE' && device
+                    ? await service.revoke(token, device)
+                    : method === 'DELETE' && path === '/v1/spaces/current'
+                      ? await service.deleteSpace(token)
+                      : await service.sync(token, options.body);
       const hook = before;
       before = null;
       hook?.();
@@ -503,6 +506,38 @@ describe('SyncEngine', () => {
       phone.engine.deleteCloudCopy(),
     ]);
     expect(phone.engine.status()).toBe('off');
+  });
+
+  it('gives an assistant a key, and brings in what it writes', async () => {
+    const { service, phone } = await linked();
+    const made = await phone.engine.createConnector('Claude');
+    if (!made.ok) throw new Error('no key');
+    const claude = await service.openConnector(made.key);
+    if ('status' in claude) throw new Error('refused');
+    expect(claude.timeZone).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    await claude.write([
+      { kind: 'item', key: 'east', data: { title: 'From Claude' } },
+    ]);
+    await phone.engine.syncNow();
+    expect(phone.local.data()['east']).toEqual({ title: 'From Claude' });
+
+    // The key is in the reply only, and stops with its place in the list.
+    expect(JSON.stringify(localStorage)).not.toContain(made.key);
+    await phone.engine.removeDevice(made.deviceId);
+    expect(await service.openConnector(made.key)).toMatchObject({
+      status: 401,
+    });
+    expect(phone.engine.on()).toBe(true);
+  });
+
+  it('gives no key when it is off', async () => {
+    const { device: make } = setup();
+    expect(await make('other').engine.createConnector('Claude')).toMatchObject({
+      ok: false,
+      code: 'UNAUTHORIZED',
+    });
   });
 
   it('refuses a wrong code and stays off', async () => {
