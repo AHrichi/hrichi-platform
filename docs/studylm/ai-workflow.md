@@ -148,7 +148,7 @@ The other actions climb the same ladder, each with its own schema and a fixed sy
 3. Save and publish it.
 4. Wait about a minute: right after a start, n8n can still answer with the older version. Then open **n8n Engine** in StudyLM and test the connection.
 
-To check from a terminal, `ping` should answer with `"version": 2`.
+To check from a terminal, `ping` should answer with `"version": 2`. That doesn't tell two builds of version 2 apart. For that, export the workflow and compare its nodes with the file in git.
 
 The same without the editor, and without restarting n8n (tried on n8n 2.43.7; the new version answers after about 15 seconds):
 
@@ -159,5 +159,7 @@ docker exec n8n n8n publish:workflow --id=DeA78ziIV0C4jZZ9
 ```
 
 n8n says a restart is needed. For this workflow, which only has a webhook, it isn't.
+
+The stored version can be ahead of the running one for some seconds. On 2026-12-25 a throwaway n8n, restarted right after an import, answered `ping` and seven more requests with the old version. The running one is in n8n's database: `workflow_publication_trigger_status.versionId` must equal `workflow_entity.activeVersionId`.
 
 Testing in a real n8n instance needs a separate throwaway container (for example on port 5679), never the n8n instance you run day to day.
