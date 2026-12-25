@@ -17,6 +17,7 @@ import {
   validateFeedback,
   validateLesson,
   validateOutline,
+  type ValidationResult,
 } from '@ah/products/studylm/lessons';
 import { isTrusted, proofreadingOf, runFault } from './block-review';
 
@@ -159,20 +160,27 @@ export class LessonGenerator {
   ) {}
 
   async outline(topic: LessonTopic, signal: AbortSignal): Promise<LessonPlan> {
-    const reply = await this.call(
-      'lesson-outline',
-      {
-        subject: clip(topic.subject, 120),
-        sectionTitle: clip(topic.sectionTitle, 120),
-        sectionSummary: clip(topic.sectionSummary || topic.sectionTitle, 600),
-        subtopics: topic.subtopics.slice(0, 8).map((s) => clip(s, 80)),
-        tier: topic.tier,
-        minutes: 15,
-        ...(topic.pages?.length ? { pages: [...topic.pages] } : {}),
-      },
-      signal,
-    );
-    const checked = validateOutline(reply.data);
+    const plan = () =>
+      this.call(
+        'lesson-outline',
+        {
+          subject: clip(topic.subject, 120),
+          sectionTitle: clip(topic.sectionTitle, 120),
+          sectionSummary: clip(topic.sectionSummary || topic.sectionTitle, 600),
+          subtopics: topic.subtopics.slice(0, 8).map((s) => clip(s, 80)),
+          tier: topic.tier,
+          minutes: 15,
+          ...(topic.pages?.length ? { pages: [...topic.pages] } : {}),
+        },
+        signal,
+      );
+    let reply = await plan();
+    let checked = checkOrShorten(reply.data, validateOutline);
+    if (!checked.ok) {
+      // Without a plan there is no lesson, so a bad one is worth one more call.
+      reply = await plan();
+      checked = checkOrShorten(reply.data, validateOutline);
+    }
     if (!checked.ok) {
       throw new LessonGenerationError(
         `The AI's lesson plan didn't pass the checks: ${firstIssue(checked) || 'unknown problem'}`,
@@ -319,9 +327,8 @@ export class LessonGenerator {
         },
         signal,
       );
-      const second = checkOrShorten(
-        withId(repaired.data, planned.id),
-        planned.kind,
+      const second = checkOrShorten(withId(repaired.data, planned.id), (data) =>
+        validateBlock(data, planned.kind),
       );
       const left = second.ok
         ? await runFault(second.value)
@@ -360,7 +367,9 @@ export class LessonGenerator {
     if (!request.ok) return block;
     try {
       const reply = await this.ask(request.value as GenerateRequest, signal);
-      const checked = checkOrShorten(withId(reply.data, block.id), block.kind);
+      const checked = checkOrShorten(withId(reply.data, block.id), (data) =>
+        validateBlock(data, block.kind),
+      );
       return reply.success && checked.ok && isTrusted(checked.value)
         ? checked.value
         : block;
@@ -508,11 +517,14 @@ function withId(data: unknown, id: string): unknown {
 }
 
 /** A result's issues; written so it narrows without strict null checks too. */
-/** A block's checks, once more with long texts shortened if that is all. */
-function checkOrShorten(data: unknown, kind: PlannedBlock['kind']) {
-  const checked = validateBlock(data, kind);
+/** What the checks say, or, if only long texts fail them, of it shortened. */
+function checkOrShorten<T>(
+  data: unknown,
+  validate: (data: unknown) => ValidationResult<T>,
+): ValidationResult<T> {
+  const checked = validate(data);
   if (checked.ok) return checked;
-  const shorter = validateBlock(shortenToFit(data, issuesOf(checked)), kind);
+  const shorter = validate(shortenToFit(data, issuesOf(checked)));
   return shorter.ok ? shorter : checked;
 }
 

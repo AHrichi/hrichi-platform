@@ -196,6 +196,56 @@ describe('LessonGenerator', () => {
     expect(kept.endsWith('is left.')).toBe(true);
   });
 
+  it('shortens a long brief in a plan instead of refusing the lesson', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const plan = outlineOf(golden);
+    // One sentence of 271 characters, as a real model wrote it.
+    const brief = `Show ${'a snippet and '.repeat(19)}`.trim();
+    const { outline } = await new LessonGenerator(async (request) => {
+      const reply = await ask(request);
+      const [first, ...rest] = plan.sections;
+      const [block, ...others] = first.blocks;
+      return {
+        ...reply,
+        data: {
+          ...plan,
+          sections: [
+            { ...first, blocks: [{ ...block, brief }, ...others] },
+            ...rest,
+          ],
+        },
+      };
+    }).outline(topic, new AbortController().signal);
+    const kept = outline.sections[0].blocks[0].brief;
+    expect(brief.length).toBeGreaterThan(240);
+    expect(kept.length).toBeLessThanOrEqual(240);
+    expect(brief.startsWith(`${kept} `)).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('asks once more for a plan that fails the checks, then says why', async () => {
+    const signal = new AbortController().signal;
+    const { ask } = fakeWorkflow();
+    let asked = 0;
+    const second = new LessonGenerator(async (request) =>
+      ++asked === 1 ? ok({ title: 'No sections' }) : ask(request),
+    );
+    expect((await second.outline(topic, signal)).outline.title).toBe(
+      golden.title,
+    );
+    expect(asked).toBe(2);
+
+    asked = 0;
+    const never = new LessonGenerator(async () => {
+      asked++;
+      return ok({ title: 'No sections' });
+    });
+    await expect(never.outline(topic, signal)).rejects.toThrow(
+      "plan didn't pass the checks",
+    );
+    expect(asked).toBe(2);
+  });
+
   it('runs a trace before showing it, and has one that fails rewritten', async () => {
     const trace = golden.sections
       .flatMap((s) => s.blocks)
@@ -263,8 +313,12 @@ describe('LessonGenerator', () => {
     const asked = golden.sections
       .flatMap((s) => s.blocks)
 
-      .filter((b) =>
-        ['quiz', 'predict', 'cloze', 'code-walkthrough'].includes(b.kind),
+      .filter(
+        (b) =>
+          ['quiz', 'predict', 'cloze', 'parsons', 'code-walkthrough'].includes(
+            b.kind,
+          ) ||
+          (b.kind === 'predict-output' && b.mode === 'given'),
       );
     // One look each, and none at the rest.
     expect(

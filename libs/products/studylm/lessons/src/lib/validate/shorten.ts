@@ -1,7 +1,14 @@
 import type { Issue } from './issues';
 
 /** Texts that still make sense without their last sentences. */
-const PROSE = new Set(['explanation', 'narration', 'markdown', 'text', 'back']);
+const PROSE = new Set([
+  'explanation',
+  'narration',
+  'markdown',
+  'text',
+  'back',
+  'brief',
+]);
 
 /** The whole sentences that fit; null when not even one does. */
 function wholeSentences(text: string, limit: number): string | null {
@@ -11,6 +18,13 @@ function wholeSentences(text: string, limit: number): string | null {
   const last = ends.at(-1);
   return last ? text.slice(0, last) : null;
 }
+
+/** A brief is a note for the AI, which can do with half a sentence. */
+const wholeWords = (text: string, limit: number) =>
+  text
+    .slice(0, limit + 1)
+    .replace(/\s+\S*$/, '')
+    .slice(0, limit);
 
 /**
  * The value with its over-long prose cut after the last sentence that fits.
@@ -35,7 +49,9 @@ export function shortenToFit(
     }
     const text = parent?.[field];
     if (!parent || typeof text !== 'string') continue;
-    parent[field] = wholeSentences(text, limit) ?? text;
+    parent[field] =
+      wholeSentences(text, limit) ??
+      (field === 'brief' ? wholeWords(text, limit) : text);
   }
   return copy;
 }
