@@ -3,9 +3,10 @@ import { type Pause, pauseFor } from './lesson-generator';
 /**
  * How long everything waits when the free models are busy. Their budgets are
  * per minute and shared, so trying the next job at once would only use up
- * another refusal.
+ * another refusal. The last wait is for the model that reads the official
+ * pages, which can be in high demand for minutes.
  */
-export const BUSY_WAITS_MS = [20_000, 45_000, 60_000] as const;
+export const BUSY_WAITS_MS = [20_000, 45_000, 60_000, 120_000] as const;
 
 export type BulkJobStatus = 'waiting' | 'writing' | 'done' | 'failed';
 

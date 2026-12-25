@@ -463,6 +463,21 @@ describe('LessonGenerator', () => {
     });
   });
 
+  it('asks to wait for the pages only when there are some to wait for', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const generator = new LessonGenerator(ask);
+    const signal = new AbortController().signal;
+    const pages = ['https://example.com/docs'];
+    await generator.outline(topic, signal);
+    await generator.outline({ ...topic, pages }, signal);
+    await generator.outline({ ...topic, pages, fromMemory: true }, signal);
+    expect(calls.map((call) => call.waitForPages)).toEqual([
+      undefined,
+      true,
+      undefined,
+    ]);
+  });
+
   it('stops when cancelled', async () => {
     const controller = new AbortController();
     const { ask } = fakeWorkflow();

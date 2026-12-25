@@ -82,7 +82,9 @@ export class BulkPanel {
         ? copy.runningFor
         : copy.running
       : outcome === 'busy'
-        ? copy.stillBusy
+        ? this.bulk.pagesBusy()
+          ? copy.pagesBusy
+          : copy.stillBusy
         : outcome === 'cancelled'
           ? copy.stopped
           : values.failed > 0

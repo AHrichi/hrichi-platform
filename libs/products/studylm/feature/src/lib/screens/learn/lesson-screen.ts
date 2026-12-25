@@ -25,6 +25,7 @@ import {
   loadBuiltInLessons,
 } from '@ah/products/studylm/lessons';
 import type { RoadmapSection } from '@ah/products/studylm/domain';
+import { PagesNotice } from '../../components/pages-notice/pages-notice';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
 import {
   type GeneratedLessonRecord,
@@ -44,7 +45,7 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
 /** One lesson, opened where the learner left it, or followed as it's written. */
 @Component({
   selector: 'ah-studylm-lesson-screen',
-  imports: [LearnThis, LessonView, RouterLink],
+  imports: [LearnThis, LessonView, PagesNotice, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="lesson-top-nav" aria-label="Lesson navigation">
@@ -72,6 +73,9 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
                   '…'
             }}
           </p>
+          @if (j.resumesAt) {
+            <studylm-pages-notice [until]="j.resumesAt" />
+          }
           @if (planned().length) {
             <p>{{ copy().learn.startReadingNow }}</p>
             <details>
@@ -90,6 +94,15 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
             {{ copy().learn.cancel }}
           </button>
         </section>
+      } @else if (j.status === 'failed' && j.pagesBusy) {
+        <div class="progress">
+          <studylm-pages-notice
+            [until]="null"
+            [canRetry]="true"
+            (retry)="again(false)"
+            (fromMemory)="again(true)"
+          />
+        </div>
       } @else if (j.status === 'failed') {
         <p class="error" role="alert">
           {{ copy().learn.errorWritingPrefix }} {{ j.error }}
@@ -589,6 +602,11 @@ export class LessonScreen {
 
   protected cancel(): void {
     this.generation.cancel(this.lessonId());
+  }
+
+  /** Another go when the official pages couldn't be read. */
+  protected again(fromMemory: boolean): void {
+    this.generation.again(this.lessonId(), { fromMemory });
   }
 
   protected retry(blockId: string): void {

@@ -369,16 +369,31 @@
                         </div>
                       }
 
-                      @if (
-                        section.lastError &&
-                        (section.flashcardsStatus === 'error' ||
-                          section.quizStatus === 'error')
-                      ) {
-                        <p class="section-error" role="alert">
-                          {{ section.lastError }}
-                        </p>
+                      @for (wait of pagesWaits(section.id); track wait.what) {
+                        <studylm-pages-notice
+                          [attr.role]="wait.until ? 'status' : null"
+                          [until]="wait.until"
+                          [what]="wait.what"
+                          (fromMemory)="store.writePracticeFromMemory(wait)"
+                        />
+                      } @empty {
+                        @if (
+                          section.lastError &&
+                          (section.flashcardsStatus === 'error' ||
+                            section.quizStatus === 'error')
+                        ) {
+                          <p class="section-error" role="alert">
+                            {{ section.lastError }}
+                          </p>
+                        }
                       }
-                      @if (lesson.status === 'failed') {
+                      @if (lesson.status === 'failed' && lesson.pagesBusy) {
+                        <studylm-pages-notice
+                          [until]="null"
+                          [what]="words.flow().pages.lesson"
+                          (fromMemory)="writeLessonFromMemory(section)"
+                        />
+                      } @else if (lesson.status === 'failed') {
                         <p class="section-error" role="alert">
                           {{ lesson.error }}
                         </p>

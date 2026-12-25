@@ -742,6 +742,84 @@ describe('Roadmaps, hints and marking', () => {
   });
 });
 
+describe('When the official pages can’t be read', () => {
+  /** An HTTP error as n8n reports it: the status leads the cause's message. */
+  const failure = (status: number) =>
+    new Error('n8n’s own words for it', {
+      cause: { message: `${status} - "{\\"error\\":{}}"` },
+    });
+  const plan = {
+    action: 'generate_lesson_part',
+    task: 'lesson-outline',
+    specVersion: kit.specVersion,
+    input: { subject: 'JavaScript', pages: [DOCS] },
+  };
+  const practice = withDocs(DOCS);
+  /** The models asked, when the one that opens pages answers with `pages`. */
+  const ask = async (body: Json, pages: Model) => {
+    const asked: string[] = [];
+    const { response } = await run(body, (request) => {
+      asked.push(readsPages(request) ? 'pages' : modelOf(request));
+      if (readsPages(request)) return pages(request);
+      return answer(request, JSON.stringify(pack));
+    });
+    return { asked, response };
+  };
+  const failing =
+    (error: Error): Model =>
+    () => {
+      throw error;
+    };
+
+  it.each([
+    ['in high demand', failure(503)],
+    ['out of requests', failure(429)],
+    ['too slow to answer', new Error('The connection was aborted')],
+  ])(
+    'says so to an app that waits, and asks no other model: %s',
+    async (_, error) => {
+      for (const body of [plan, practice]) {
+        const { asked, response } = await ask(
+          { ...body, waitForPages: true },
+          failing(error),
+        );
+        expect(asked).toEqual(['pages']);
+        expect(response).toMatchObject({ success: false, code: 'PAGES_BUSY' });
+      }
+    },
+  );
+
+  it('goes on from memory for an app that doesn’t wait', async () => {
+    const { asked, response } = await ask(practice, failing(failure(503)));
+    expect(asked).toEqual(['pages', BIG]);
+    expect(response).toMatchObject({ success: true, readPages: [] });
+  });
+
+  it.each([
+    ['a request it will never accept', failing(failure(400))],
+    ['a reply that doesn’t fit', reply('Sure! Here you go.')],
+  ])(
+    'doesn’t make the app wait for what won’t pass: %s',
+    async (_, pages: Model) => {
+      const { asked, response } = await ask(
+        { ...practice, waitForPages: true },
+        pages,
+      );
+      expect(asked).toEqual(['pages', BIG]);
+      expect(response).toMatchObject({ success: true, readPages: [] });
+    },
+  );
+
+  it('has nothing to wait for when the section has no pages', async () => {
+    const { asked, response } = await ask(
+      { ...practiceRequest, waitForPages: true },
+      failing(failure(503)),
+    );
+    expect(asked).toEqual([BIG]);
+    expect(response).toMatchObject({ success: true });
+  });
+});
+
 describe('Lesson plans', () => {
   it('reads the official pages first when the section has some', async () => {
     const requests: Json[] = [];

@@ -32,6 +32,15 @@ export interface CardSession {
   forgotten: string[];
 }
 
+/** Cards, a quiz or both that wait for the section's official pages. */
+export interface PagesWaitState {
+  sectionId: string;
+  cards: boolean;
+  quiz: boolean;
+  /** When the pages are tried again; null once StudyLM gave up. */
+  until: number | null;
+}
+
 export interface StudyLmState {
   subjects: StudySubject[];
   activeSubjectId: string;
@@ -40,6 +49,7 @@ export interface StudyLmState {
   isGeneratingRoadmap: boolean;
   generatingFlashcardSectionIds: string[];
   generatingQuizSectionIds: string[];
+  pagesWaits: PagesWaitState[];
   roadmapRejectionReason: string | null;
   /** Why the AI couldn't make a roadmap (not a refused topic). */
   roadmapError: string | null;
@@ -341,6 +351,7 @@ export const initialStudyLmState: StudyLmState = {
   isGeneratingRoadmap: false,
   generatingFlashcardSectionIds: [],
   generatingQuizSectionIds: [],
+  pagesWaits: [],
   roadmapRejectionReason: null,
   roadmapError: null,
   isSynthesizing: false,

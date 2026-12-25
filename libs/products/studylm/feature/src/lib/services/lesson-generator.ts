@@ -35,6 +35,8 @@ export class LessonGenerationError extends Error {
     message: string,
     /** The models were busy, so the same request may work later. */
     readonly passes = false,
+    /** It was the official pages that couldn't be read (`whenPagesOpen`). */
+    readonly pagesBusy = false,
   ) {
     super(message);
   }
@@ -48,6 +50,8 @@ export interface LessonTopic {
   tier: Lesson['tier'];
   /** Official pages to read before planning (ADR-0062). */
   pages?: readonly string[];
+  /** Write without the pages when they can't be read, instead of failing. */
+  fromMemory?: boolean;
 }
 
 type PlannedBlock = LessonOutline['sections'][number]['blocks'][number];
@@ -173,6 +177,7 @@ export class LessonGenerator {
           ...(topic.pages?.length ? { pages: [...topic.pages] } : {}),
         },
         signal,
+        topic.pages?.length && !topic.fromMemory ? { waitForPages: true } : {},
       );
     let reply = await plan();
     let checked = checkOrShorten(reply.data, validateOutline);
@@ -296,7 +301,7 @@ export class LessonGenerator {
           ...(facts?.length ? { facts } : {}),
         },
         signal,
-        lane,
+        { lane },
       );
     } catch (error) {
       if (signal.aborted) throw error;
@@ -398,19 +403,20 @@ export class LessonGenerator {
     task: T,
     input: TaskInput<T>,
     signal: AbortSignal,
-    lane?: 0 | 1,
+    { lane, ...options }: Pick<GenerateRequest, 'lane' | 'waitForPages'> = {},
   ): Promise<GenerateResponse> {
-    const request = buildGenerateRequest(task, input, lane);
-    if (!request.ok) {
+    const checked = buildGenerateRequest(task, input, lane);
+    if (!checked.ok) {
       throw new LessonGenerationError(
-        `StudyLM built a request the workflow would refuse: ${firstIssue(request)}`,
+        `StudyLM built a request the workflow would refuse: ${firstIssue(checked)}`,
       );
     }
-    let reply = await this.ask(request.value as GenerateRequest, signal);
+    const request = { ...checked.value, ...options } as GenerateRequest;
+    let reply = await this.ask(request, signal);
     for (const wait of BUSY_RETRIES_MS) {
       if (reply.code !== 'AI_FAILOVER_EXHAUSTED') break;
       await this.pause(wait, signal);
-      reply = await this.ask(request.value as GenerateRequest, signal);
+      reply = await this.ask(request, signal);
     }
     if (reply.code === 'SPEC_MISMATCH') {
       throw new LessonGenerationError(
@@ -423,7 +429,8 @@ export class LessonGenerator {
           (reply.code === 'AI_FAILOVER_EXHAUSTED'
             ? 'The free AI models are busy. Try again in a few minutes.'
             : `The workflow answered ${reply.code}.`),
-        reply.code === 'AI_FAILOVER_EXHAUSTED',
+        reply.code === 'AI_FAILOVER_EXHAUSTED' || reply.code === 'PAGES_BUSY',
+        reply.code === 'PAGES_BUSY',
       );
     }
     return reply;

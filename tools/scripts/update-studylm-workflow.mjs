@@ -211,6 +211,20 @@ function replyText(output) {
 }
 
 /**
+ * Whether a call failed for a reason that passes by itself: too many
+ * requests, a server in trouble, or no answer at all. n8n gives the HTTP
+ * status only at the start of the cause's message.
+ */
+function passesByItself(output) {
+  if (!output.error) return false;
+  const status = /^\s*(\d{3})\b/.exec(
+    String(output.error.cause?.message || ''),
+  );
+  const code = status ? Number(status[1]) : 0;
+  return code === 0 || code === 408 || code === 429 || code >= 500;
+}
+
+/**
  * Fixes the near-misses that need no model: keys the schema doesn't have
  * are dropped, and a missing field that may be null becomes null.
  */
@@ -448,6 +462,7 @@ function lessonPart(body, kit, models) {
     task: body.task,
     specVersion: kit.specVersion,
     schema,
+    waitForPages: body.waitForPages === true,
     reading:
       pages.length > 0 ? withPages(read, models, pages, kit.reading) : null,
     attempts: ladder(spec, models),
@@ -596,6 +611,7 @@ function studyPart(action, body, kit, models) {
     action,
     schema,
     atLeast: plan.atLeast || null,
+    waitForPages: body.waitForPages === true,
     reading:
       pages.length > 0
         ? withPages(
@@ -673,7 +689,10 @@ const modelCall = ({
       : { googlePalmApi: GEMINI_CREDENTIAL },
 });
 
-/** Reads a model's reply and says whether it fits what was asked. */
+/**
+ * Reads a model's reply and says whether it fits what was asked. On the call
+ * that opens the pages it also says whether to answer `PAGES_BUSY`.
+ */
 const replyCheck = ({ id, name, source, at }) => ({
   parameters: {
     jsCode: `
@@ -683,6 +702,7 @@ ${keepWhole.toString()}
 ${parseReply.toString()}
 ${replyText.toString()}
 ${pagesRead.toString()}
+${passesByItself.toString()}
 ${tidy.toString()}
 
 // A reply that won't parse, or doesn't fit the schema, goes on to the next
@@ -703,7 +723,8 @@ if (parsed !== null && schema) {
   if (!enough || !conforms(parsed, schema)) parsed = null;
 }
 const { pages: checked, ...reply } = parsed || {};
-return [{ json: { usable: parsed !== null, parsed: parsed && reply, provider: attempt.label, pages: pagesRead(output, checked) } }];
+const pagesBusy = ${source === 'reading'} && promptItem.waitForPages === true && passesByItself(output);
+return [{ json: { usable: parsed !== null, parsed: parsed && reply, provider: attempt.label, pages: pagesRead(output, checked), pagesBusy } }];
 `,
   },
   id,
@@ -715,8 +736,10 @@ return [{ json: { usable: parsed !== null, parsed: parsed && reply, provider: at
 
 /**
  * The call that opens the official pages, when there are any. It gets three
- * tries, as "high demand" errors come within seconds and pass as fast; after
- * them the ladder writes from what the models know, which is often wrong.
+ * tries, as "high demand" errors come within seconds and pass as fast. What
+ * the ladder would write after them comes from what the models know, which is
+ * often wrong, so an app that sends `waitForPages` is told PAGES_BUSY instead
+ * and asks again later. Older apps don't send it and get the ladder.
  * Real reads take 4 to 13 seconds, and all tries with the whole ladder after
  * them still end before the app stops waiting (290 seconds).
  */
@@ -751,7 +774,7 @@ const readingNodes = () => [
   branch(
     'with-pages-usable',
     READING.usable,
-    '$json.usable === true',
+    '$json.usable === true || $json.pagesBusy === true',
     [1420, 500],
   ),
 ];
@@ -914,6 +937,18 @@ const BUSY = 'Every AI model failed or returned output that does not fit the sch
 const input = $input.first()?.json || {};
 const parsed = input.usable === true ? input.parsed : null;
 const providerUsed = input.provider;
+
+if (input.pagesBusy === true) {
+  return [{
+    json: {
+      success: false,
+      code: 'PAGES_BUSY',
+      provider: 'StudyLM workflow',
+      ...(isLessonPart ? { specVersion: promptItem.specVersion, data: null } : {}),
+      message: 'The official pages can’t be read right now: the free AI that opens them is busy. Try again in a few minutes.'
+    }
+  }];
+}
 
 if (parsed === null) {
   if (isLessonPart) {

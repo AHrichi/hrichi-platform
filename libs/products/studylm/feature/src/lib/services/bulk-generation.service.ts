@@ -4,6 +4,7 @@ import type { RoadmapSection, StudySubject } from '@ah/products/studylm/domain';
 import { StudyLmStore } from '../store/studylm.store';
 import { type BulkJobStatus, type QueueJob, runBulkQueue } from './bulk-queue';
 import { LessonGenerationService } from './lesson-generation.service';
+import { isPagesBusy } from './pages-wait';
 
 /**
  * Inside the portfolio (embedded-demo) a visitor shares the owner's free
@@ -57,6 +58,11 @@ export class BulkGenerationService {
   readonly resumesAt = signal<number | null>(null);
   /** How the last run ended; null before one, and during one. */
   readonly outcome = signal<BulkOutcome | null>(null);
+  /**
+   * What the last busy refusal was about: the official pages, which can be
+   * done without, or every model.
+   */
+  readonly pagesBusy = signal(false);
   /** The subject being written, which may not be the open one. */
   readonly runSubject = signal<Pick<StudySubject, 'id' | 'title'> | null>(null);
 
@@ -71,6 +77,8 @@ export class BulkGenerationService {
   });
 
   private controller: AbortController | null = null;
+  /** This run may write without the official pages. */
+  private fromMemory = false;
 
   /** The open subject's sections that lack each kind. */
   readonly missing = computed<Record<BulkKind, readonly RoadmapSection[]>>(
@@ -140,6 +148,17 @@ export class BulkGenerationService {
     );
   }
 
+  /** What a run left when the pages stayed out of reach, without them. */
+  writeRestFromMemory(): Promise<BulkOutcome | null> {
+    return this.run(
+      this.jobs()
+        .filter(({ status }) => status !== 'done')
+        .map(({ job }) => job),
+      this.runSubject(),
+      true,
+    );
+  }
+
   cancel(): void {
     this.controller?.abort();
   }
@@ -154,10 +173,13 @@ export class BulkGenerationService {
   private async run(
     jobs: readonly BulkJob[],
     subject: Pick<StudySubject, 'id' | 'title'> | null,
+    fromMemory = false,
   ): Promise<BulkOutcome | null> {
     if (this.isGenerating() || jobs.length === 0) return null;
     const controller = new AbortController();
     this.controller = controller;
+    this.fromMemory = fromMemory;
+    this.pagesBusy.set(false);
     this.isGenerating.set(true);
     this.outcome.set(null);
     this.runSubject.set(subject);
@@ -182,7 +204,14 @@ export class BulkGenerationService {
             ),
           paused: (until) => this.resumesAt.set(until),
         },
-        { signal: controller.signal, passes },
+        {
+          signal: controller.signal,
+          passes: (error) => {
+            if (!passes(error)) return false;
+            this.pagesBusy.set(isPagesBusy(error));
+            return true;
+          },
+        },
       );
       this.outcome.set(outcome);
       return outcome;
@@ -201,7 +230,15 @@ export class BulkGenerationService {
       // A lesson writes two blocks at a time, so it takes both lanes.
       lanes: 2,
       run: async (_lane, signal) => {
-        await this.lessons.generateLesson(subject, section, signal);
+        // Written by hand while the run was waiting or busy elsewhere.
+        if (this.lessons.saved().has(this.lessons.idFor(subject, section))) {
+          return;
+        }
+        await this.lessons.generateLesson(subject, section, {
+          signal,
+          fromMemory: this.fromMemory,
+          waits: false,
+        });
       },
     };
   }
@@ -220,7 +257,13 @@ export class BulkGenerationService {
         this.store.generatePractice(
           section.id,
           { cards: kinds.includes('cards'), quiz: kinds.includes('quiz') },
-          { subjectId: subject.id, lane, cancel: signal },
+          {
+            subjectId: subject.id,
+            lane,
+            cancel: signal,
+            fromMemory: this.fromMemory,
+            waits: false,
+          },
         ),
     };
   }

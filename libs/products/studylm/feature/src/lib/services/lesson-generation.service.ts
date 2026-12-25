@@ -18,6 +18,7 @@ import {
   LessonGenerator,
   lessonIdFor,
 } from './lesson-generator';
+import { isPagesBusy, whenPagesOpen } from './pages-wait';
 import { StudyLmApiService, WORKFLOW_FEATURES } from './studylm-api.service';
 import {
   type GeneratedLessonRecord,
@@ -32,6 +33,18 @@ export interface LessonJob {
   /** The lesson so far: the blocks finished, in order. */
   lesson: Lesson | null;
   error: string | null;
+  /** While planning waits for the official pages: when they are tried again. */
+  resumesAt?: number | null;
+  /** Failed because the pages stayed out of reach: memory is an offer. */
+  pagesBusy?: boolean;
+}
+
+export interface LessonWriting {
+  signal?: AbortSignal;
+  /** Write without the official pages when they can't be read. */
+  fromMemory?: boolean;
+  /** False in a bulk run, which waits for all its jobs at once. */
+  waits?: boolean;
 }
 
 /**
@@ -46,6 +59,11 @@ export class LessonGenerationService {
   private readonly store = inject(StudyLmStore);
   private readonly sync = inject(StudyLmSyncService, { optional: true });
   private readonly running = new Map<string, AbortController>();
+  /** What each lesson was asked for, to ask again. */
+  private readonly asked = new Map<
+    string,
+    { subject: StudySubject; section: RoadmapSection }
+  >();
 
   readonly jobs = signal<Record<string, LessonJob>>({});
   /** Lesson ids already saved, so the roadmap can offer to open them. */
@@ -89,6 +107,15 @@ export class LessonGenerationService {
     return id;
   }
 
+  /** Writes a lesson that failed once more, from memory if need be. */
+  again(id: string, { fromMemory = false } = {}): void {
+    const asked = this.asked.get(id);
+    if (!asked) return;
+    void this.generateLesson(asked.subject, asked.section, {
+      fromMemory,
+    }).catch(() => undefined);
+  }
+
   /**
    * Generates a lesson and returns a Promise that resolves when finished,
    * or throws if generation failed (so retry mechanisms can retry it).
@@ -96,9 +123,10 @@ export class LessonGenerationService {
   async generateLesson(
     subject: StudySubject,
     section: RoadmapSection,
-    signal?: AbortSignal,
+    { signal, fromMemory = false, waits = true }: LessonWriting = {},
   ): Promise<Lesson> {
     const id = this.idFor(subject, section);
+    this.asked.set(id, { subject, section });
     this.running.get(id)?.abort();
     const controller = new AbortController();
     this.running.set(id, controller);
@@ -113,30 +141,41 @@ export class LessonGenerationService {
       }
     }
 
-    this.setJob(id, {
-      status: 'planning',
-      draft: null,
-      lesson: null,
-      error: null,
-    });
+    const planning = (resumesAt: number | null) =>
+      this.setJob(id, {
+        status: 'planning',
+        draft: null,
+        lesson: null,
+        error: null,
+        resumesAt,
+      });
+    planning(null);
 
     try {
-      const plan = await this.generator.outline(
-        {
-          subject: subject.title,
-          sectionTitle: section.title,
-          sectionSummary: section.summary,
-          subtopics: section.subtopics,
-          tier: section.difficultyTier,
-          pages: this.readsPages()
-            ? pagesFor(
-                section,
-                subject.roadmap?.branches.flatMap((b) => b.sections) ?? [],
-              ).map(({ url }) => url)
-            : [],
-        },
-        controller.signal,
-      );
+      const outline = () =>
+        this.generator.outline(
+          {
+            subject: subject.title,
+            sectionTitle: section.title,
+            sectionSummary: section.summary,
+            subtopics: section.subtopics,
+            tier: section.difficultyTier,
+            pages: this.readsPages()
+              ? pagesFor(
+                  section,
+                  subject.roadmap?.branches.flatMap((b) => b.sections) ?? [],
+                ).map(({ url }) => url)
+              : [],
+            fromMemory,
+          },
+          controller.signal,
+        );
+      const plan = await (waits
+        ? whenPagesOpen(outline, {
+            signal: controller.signal,
+            waiting: planning,
+          })
+        : outline());
       const draft = await this.generator.write(
         plan,
         section.difficultyTier,
@@ -153,16 +192,20 @@ export class LessonGenerationService {
       await this.finish(id, subject.id, section.id, draft);
       return lesson;
     } catch (error) {
+      // Asked for again meanwhile: the job now tells how that one is going.
+      if (this.running.get(id) !== controller) throw error;
       const job = this.jobs()[id];
+      const { aborted } = controller.signal;
       this.setJob(id, {
-        status: controller.signal.aborted ? 'cancelled' : 'failed',
+        status: aborted ? 'cancelled' : 'failed',
         draft: job?.draft ?? null,
         lesson: job?.lesson ?? null,
-        error: controller.signal.aborted ? null : messageOf(error),
+        error: aborted ? null : messageOf(error),
+        pagesBusy: !aborted && waits && isPagesBusy(error),
       });
       throw error;
     } finally {
-      if (this.running.get(id)?.signal === controller.signal) {
+      if (this.running.get(id) === controller) {
         this.running.delete(id);
       }
     }

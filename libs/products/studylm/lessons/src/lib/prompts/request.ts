@@ -118,6 +118,12 @@ export interface GenerateRequest<T extends GenerateTask = GenerateTask> {
    * different models, so they draw on different free-tier rate limits.
    */
   lane?: 0 | 1;
+  /**
+   * When the official pages can't be read because the model that opens them
+   * is busy, answer PAGES_BUSY instead of writing from memory. A workflow
+   * from before this flag ignores it.
+   */
+  waitForPages?: true;
 }
 
 /** The workflow's reply; `data` still has to pass the matching validator. */
@@ -128,6 +134,7 @@ export interface GenerateResponse {
     | 'SPEC_MISMATCH'
     | 'BAD_INPUT'
     | 'AI_FAILOVER_EXHAUSTED'
+    | 'PAGES_BUSY'
     | 'INVALID_RESPONSE';
   provider: string;
   specVersion: number;

@@ -154,6 +154,69 @@ describe('Writing a whole roadmap', () => {
     );
   });
 
+  it('offers memory for the rest when the official pages stay out of reach', async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, lessons, store } = setup({ sections: [section('s1')] });
+      lessons.generateLesson.mockRejectedValue(
+        Object.assign(new Error('Busy.'), { passes: true, pagesBusy: true }),
+      );
+      const running = service.start();
+      await vi.runAllTimersAsync();
+      await expect(running).resolves.toBe('busy');
+      expect(service.pagesBusy()).toBe(true);
+      // The run waits for all its jobs at once, so none waits by itself.
+      expect(lessons.generateLesson).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ fromMemory: false, waits: false }),
+      );
+
+      lessons.generateLesson.mockReset().mockResolvedValue({});
+      await expect(service.writeRestFromMemory()).resolves.toBe('finished');
+      expect(service.pagesBusy()).toBe(false);
+      expect(lessons.generateLesson).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ fromMemory: true }),
+      );
+      expect(store.generatePractice).toHaveBeenLastCalledWith(
+        's1',
+        expect.anything(),
+        expect.objectContaining({ fromMemory: true, waits: false }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('doesn’t offer memory when every model is busy', async () => {
+    vi.useFakeTimers();
+    try {
+      const { service, lessons } = setup({ sections: [section('s1')] });
+      lessons.generateLesson.mockRejectedValue(
+        Object.assign(new Error('Busy.'), { passes: true }),
+      );
+      const running = service.start();
+      await vi.runAllTimersAsync();
+      await expect(running).resolves.toBe('busy');
+      expect(service.pagesBusy()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves a lesson alone that was written by hand meanwhile', async () => {
+    const { service, lessons, store } = setup();
+    lessons.generateLesson.mockImplementation(async () => {
+      lessons.saved.set(new Set(['a-s1', 'a-s2']));
+      return {};
+    });
+    await expect(service.start()).resolves.toBe('finished');
+    expect(lessons.generateLesson).toHaveBeenCalledTimes(1);
+    expect(store.generatePractice).toHaveBeenCalledTimes(2);
+  });
+
   it('stops when told to', async () => {
     const { service, store, lessons } = setup();
     lessons.generateLesson.mockImplementation(async () => {

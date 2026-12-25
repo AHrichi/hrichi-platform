@@ -6,7 +6,8 @@ import {
   withMethods,
 } from '@ngrx/signals';
 import { carryOver } from './carry-over';
-import type { StudyLmState } from './studylm.state';
+import { isPagesBusy, whenPagesOpen } from '../services/pages-wait';
+import type { PagesWaitState, StudyLmState } from './studylm.state';
 import {
   StudyLmApiService,
   WORKFLOW_FEATURES,
@@ -227,6 +228,26 @@ export function withStudyLmMethods() {
         }
 
         /** Puts a section's new cards and questions into its subject. */
+        /** Says where the wait for the pages stands; `undefined` when over. */
+        function setPagesWait(
+          sectionId: string,
+          { cards, quiz }: { cards: boolean; quiz: boolean },
+          until: number | null | undefined,
+        ) {
+          patchState(state, ({ pagesWaits }) => ({
+            pagesWaits: [
+              ...pagesWaits.filter(
+                (wait) =>
+                  wait.sectionId !== sectionId ||
+                  !((cards && wait.cards) || (quiz && wait.quiz)),
+              ),
+              ...(until === undefined
+                ? []
+                : [{ sectionId, cards, quiz, until }]),
+            ],
+          }));
+        }
+
         function savePractice(
           subjectId: string,
           sectionId: string,
@@ -527,10 +548,16 @@ export function withStudyLmMethods() {
               subjectId = state.activeSubjectId(),
               lane,
               cancel,
+              fromMemory = false,
+              waits = true,
             }: {
               subjectId?: string;
               lane?: 0 | 1;
               cancel?: AbortSignal;
+              /** Write without the official pages when they can't be read. */
+              fromMemory?: boolean;
+              /** False in a bulk run, which waits for all its jobs at once. */
+              waits?: boolean;
             } = {},
           ): Promise<void> {
             const subject = state.subjects().find((s) => s.id === subjectId);
@@ -553,8 +580,9 @@ export function withStudyLmMethods() {
                 : [want];
             for (const round of rounds) {
               setGenerating(sectionId, round, true);
-              try {
-                const res = await apiService.generateSectionPractice(
+              setPagesWait(sectionId, round, undefined);
+              const write = () =>
+                apiService.generateSectionPractice(
                   subject.title,
                   subject.domain || 'languages-runtimes',
                   branch.title,
@@ -567,8 +595,16 @@ export function withStudyLmMethods() {
                     ),
                   },
                   activeEndpoint,
-                  { ...round, lane, features, cancel },
+                  { ...round, lane, features, cancel, fromMemory },
                 );
+              try {
+                const res = await (waits
+                  ? whenPagesOpen(write, {
+                      signal: cancel,
+                      waiting: (until) =>
+                        setPagesWait(sectionId, round, until ?? undefined),
+                    })
+                  : write());
                 savePractice(subjectId, sectionId, round, res);
               } catch (err) {
                 if (!cancel?.aborted) {
@@ -577,6 +613,9 @@ export function withStudyLmMethods() {
                     ...(round.quiz ? { quizStatus: 'error' } : {}),
                     lastError: failureMessage(err, 'Writing failed'),
                   });
+                  if (waits && isPagesBusy(err)) {
+                    setPagesWait(sectionId, round, null);
+                  }
                 }
                 throw err;
               } finally {
@@ -598,6 +637,19 @@ export function withStudyLmMethods() {
               cards: false,
               quiz: true,
             }).catch(() => undefined);
+          },
+
+          /** The learner would rather have it now, without the pages. */
+          async writePracticeFromMemory({
+            sectionId,
+            cards,
+            quiz,
+          }: PagesWaitState) {
+            await this.generatePractice(
+              sectionId,
+              { cards, quiz },
+              { fromMemory: true },
+            ).catch(() => undefined);
           },
 
           async synthesizeCurriculum() {

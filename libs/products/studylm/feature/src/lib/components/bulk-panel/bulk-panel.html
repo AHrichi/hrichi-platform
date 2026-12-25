@@ -53,6 +53,17 @@
             {{ copy().stop }}
           </button>
         } @else {
+          @if (bulk.outcome() === 'busy' && bulk.pagesBusy()) {
+            <button
+              type="button"
+              ahButton="secondary"
+              size="sm"
+              [disabled]="!store.aiReady()"
+              (click)="bulk.writeRestFromMemory()"
+            >
+              {{ copy().restFromMemory }}
+            </button>
+          }
           @if (bulk.failed().length) {
             <button
               type="button"

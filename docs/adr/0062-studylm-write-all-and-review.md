@@ -22,7 +22,7 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 - **One panel**, on the Roadmap and Lessons screens: choose lessons, flashcards and quizzes, each with how many are missing.
 - **Section by section, in roadmap order**, so the first can be studied while the rest is written. Everything is saved as it arrives; starting again goes on where it stopped.
 - **Two lanes**, as the workflow has. A lesson takes both, a section's practice takes one.
-- **When every free model is busy the run waits** (20, 45, then 60 seconds; free quotas are per minute) and says when it goes on. Still busy after that: it stops and says so, because the daily quota is then the likely cause.
+- **When every free model is busy the run waits** (20, 45, 60, then 120 seconds; free quotas are per minute) and says when it goes on. Still busy after that: it stops and says so, because the daily quota is then the likely cause.
 - **Cards and questions come from one request**, so the pages are read once.
 
 **Sources**
@@ -34,6 +34,7 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 - **A page counts as read only when it is about the section.** Half the addresses in a real Angular roadmap didn't exist. That site then shows its home page, Gemini reports it as opened, and the model wrote "facts" from memory under that page's name, one of them false. So a reply that read pages starts with each page's own heading and whether it is on topic, and the workflow drops the rest. Asked that way, the model judged six test pages out of six correctly. It remains the model's word: Google Search, which could find the right page, isn't free on these models, and this server doesn't fetch pages itself.
 - **The app also offers the page above, and related ones.** For `/guide/signals/derived`, which doesn't exist, it adds `/guide/signals`, which does, then pages of other sections on the same words, three in all. The model that reads them says which are about the section, so an extra page does no harm. A real lesson on a section with no page of its own was written from the page above.
 - **Reading gets three tries.** Gemini often answers "high demand" within seconds, and the page call had one try, so lessons were quietly written from memory: 5 of 7 calls within ten minutes on 2026-12-25. Those lessons had more mistakes than the ones written from pages.
+- **Then the app waits, and never writes from memory unasked.** Three quick tries aren't enough when the model is in demand for minutes. So the workflow answers `PAGES_BUSY` at once instead of spending the other models on a text that is often wrong. The app says when it tries again (after 30, 60 and 120 seconds), and only then offers "Write it from memory". Cards and quizzes do the same on their section, and a bulk run waits for all its work together and offers it for the rest. The app asks for this with `waitForPages`, so older copies of it keep getting an answer, and an older workflow ignores it. A failure that waiting can't cure (a refused request, a reply that doesn't fit) still goes on from memory, and says so.
 - Google Search grounding was left out: it isn't free on current Gemini models.
 
 **A second look**

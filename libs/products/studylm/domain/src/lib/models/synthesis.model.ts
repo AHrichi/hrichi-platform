@@ -98,6 +98,8 @@ export interface GenerateSectionPracticeRequest {
   questions?: 0;
   /** Two requests at once use different models first. */
   lane: 0 | 1;
+  /** Answer PAGES_BUSY instead of writing without the official pages. */
+  waitForPages?: true;
 }
 
 export interface SectionPractice {

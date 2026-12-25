@@ -29,6 +29,9 @@ export interface StudyFlowCopy {
     done: string;
     stopped: string;
     stillBusy: string;
+    /** As `stillBusy`, when it was the official pages that couldn't be read. */
+    pagesBusy: string;
+    restFromMemory: string;
     someFailed: string;
     retryFailed: string;
     close: string;
@@ -95,6 +98,17 @@ export interface StudyFlowCopy {
   readMore: string;
   /** On AI-written material when the official pages could not be read. */
   fromMemory: string;
+  /** While the official pages can't be read, and what the learner can do. */
+  pages: {
+    waiting: string;
+    stillBusy: string;
+    tryAgain: string;
+    fromMemory: string;
+    /** What it is about, before a colon. */
+    lesson: string;
+    cards: string;
+    quiz: string;
+  };
 }
 
 /** Puts values into a text's `{name}` places. */
@@ -132,6 +146,9 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
       stopped: 'Stopped. What was written is saved: {done} of {total}.',
       stillBusy:
         'The free AI has reached its limit for now. What was written is saved: {done} of {total}. Try the rest later today or tomorrow.',
+      pagesBusy:
+        'The official pages can’t be read right now. What was written is saved: {done} of {total}. Try the rest later, or have it written from memory. It may then contain mistakes.',
+      restFromMemory: 'Write the rest from memory',
       someFailed: 'Written: {done} of {total}. Not written: {failed}.',
       retryFailed: 'Try those again',
       close: 'Close',
@@ -198,6 +215,17 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'Read more:',
     fromMemory:
       'The AI wrote this from memory, not from the docs. It may be wrong.',
+    pages: {
+      waiting:
+        'The free AI that reads the official pages is busy. Trying them again at {time}.',
+      stillBusy:
+        'The official pages still can’t be read, because the free AI that opens them is busy. Try again later, or have this written from memory. It may then contain mistakes.',
+      tryAgain: 'Try the pages again',
+      fromMemory: 'Write it from memory',
+      lesson: 'Lesson',
+      cards: 'Flashcards',
+      quiz: 'Quiz',
+    },
   },
   fr: {
     rewriteRoadmap:
@@ -224,6 +252,9 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
       stopped: 'Arrêté. Ce qui est écrit est enregistré : {done} sur {total}.',
       stillBusy:
         'L’IA gratuite a atteint sa limite pour le moment. Ce qui est écrit est enregistré : {done} sur {total}. Réessayez plus tard ou demain.',
+      pagesBusy:
+        'Les pages officielles sont illisibles pour le moment. Ce qui est écrit est enregistré : {done} sur {total}. Réessayez plus tard, ou faites écrire le reste de mémoire. Il peut alors contenir des erreurs.',
+      restFromMemory: 'Écrire le reste de mémoire',
       someFailed: 'Écrits : {done} sur {total}. Non écrits : {failed}.',
       retryFailed: 'Réessayer ceux-là',
       close: 'Fermer',
@@ -291,6 +322,17 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'En savoir plus :',
     fromMemory:
       'L’IA a écrit ceci de mémoire, sans lire la documentation. Cela peut être faux.',
+    pages: {
+      waiting:
+        'L’IA gratuite qui lit les pages officielles est occupée. Nouvel essai à {time}.',
+      stillBusy:
+        'Les pages officielles restent illisibles, car l’IA gratuite qui les ouvre est occupée. Réessayez plus tard, ou faites écrire ceci de mémoire. Le texte peut alors contenir des erreurs.',
+      tryAgain: 'Réessayer avec les pages',
+      fromMemory: 'Écrire de mémoire',
+      lesson: 'Leçon',
+      cards: 'Cartes',
+      quiz: 'Quiz',
+    },
   },
   ar: {
     rewriteRoadmap:
@@ -316,6 +358,9 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
       stopped: 'توقفت الكتابة. ما كُتب محفوظ: {done} من {total}.',
       stillBusy:
         'بلغ الذكاء الاصطناعي المجاني حدّه الآن. ما كُتب محفوظ: {done} من {total}. جرّب الباقي لاحقًا اليوم أو غدًا.',
+      pagesBusy:
+        'تتعذّر قراءة الصفحات الرسمية الآن. ما كُتب محفوظ: {done} من {total}. جرّب الباقي لاحقًا، أو اطلب كتابته من الذاكرة، وقد يحتوي عندها على أخطاء.',
+      restFromMemory: 'اكتب الباقي من الذاكرة',
       someFailed: 'كُتب: {done} من {total}. لم يُكتب: {failed}.',
       retryFailed: 'أعد المحاولة لهذه',
       close: 'إغلاق',
@@ -381,6 +426,17 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'اقرأ المزيد:',
     fromMemory:
       'كتب الذكاء الاصطناعي هذا من ذاكرته دون قراءة الوثائق. قد يكون خاطئًا.',
+    pages: {
+      waiting:
+        'الذكاء الاصطناعي المجاني الذي يقرأ الصفحات الرسمية مشغول. ستُعاد المحاولة عند {time}.',
+      stillBusy:
+        'ما زالت قراءة الصفحات الرسمية متعذّرة لأن الذكاء الاصطناعي المجاني الذي يفتحها مشغول. حاول لاحقًا، أو اطلب الكتابة من الذاكرة، وقد تحتوي عندها على أخطاء.',
+      tryAgain: 'أعد محاولة قراءة الصفحات',
+      fromMemory: 'اكتب من الذاكرة',
+      lesson: 'الدرس',
+      cards: 'البطاقات',
+      quiz: 'الاختبار',
+    },
   },
   it: {
     rewriteRoadmap:
@@ -407,6 +463,9 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
       stopped: 'Fermato. Ciò che è scritto è salvato: {done} di {total}.',
       stillBusy:
         'L’IA gratuita ha raggiunto il limite per ora. Ciò che è scritto è salvato: {done} di {total}. Riprova più tardi o domani.',
+      pagesBusy:
+        'Ora le pagine ufficiali non si possono leggere. Ciò che è scritto è salvato: {done} di {total}. Riprova più tardi, oppure fai scrivere il resto a memoria. Potrebbe allora contenere errori.',
+      restFromMemory: 'Scrivi il resto a memoria',
       someFailed: 'Scritti: {done} di {total}. Non scritti: {failed}.',
       retryFailed: 'Riprova quelli',
       close: 'Chiudi',
@@ -472,6 +531,17 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'Per saperne di più:',
     fromMemory:
       'L’IA ha scritto questo a memoria, senza leggere la documentazione. Potrebbe essere sbagliato.',
+    pages: {
+      waiting:
+        'L’IA gratuita che legge le pagine ufficiali è occupata. Nuovo tentativo alle {time}.',
+      stillBusy:
+        'Le pagine ufficiali non si possono ancora leggere, perché l’IA gratuita che le apre è occupata. Riprova più tardi, oppure fai scrivere questo a memoria. Potrebbe allora contenere errori.',
+      tryAgain: 'Riprova con le pagine',
+      fromMemory: 'Scrivi a memoria',
+      lesson: 'Lezione',
+      cards: 'Flashcard',
+      quiz: 'Quiz',
+    },
   },
   de: {
     rewriteRoadmap:
@@ -498,6 +568,9 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
       stopped: 'Angehalten. Geschriebenes ist gespeichert: {done} von {total}.',
       stillBusy:
         'Die kostenlose KI hat ihr Limit vorerst erreicht. Geschriebenes ist gespeichert: {done} von {total}. Versuche den Rest später oder morgen.',
+      pagesBusy:
+        'Die offiziellen Seiten lassen sich gerade nicht lesen. Geschriebenes ist gespeichert: {done} von {total}. Versuche den Rest später, oder lass ihn aus dem Gedächtnis schreiben. Er kann dann Fehler enthalten.',
+      restFromMemory: 'Rest aus dem Gedächtnis schreiben',
       someFailed:
         'Geschrieben: {done} von {total}. Nicht geschrieben: {failed}.',
       retryFailed: 'Diese erneut versuchen',
@@ -565,5 +638,16 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'Mehr dazu:',
     fromMemory:
       'Die KI hat das aus dem Gedächtnis geschrieben, ohne die Doku zu lesen. Es kann falsch sein.',
+    pages: {
+      waiting:
+        'Die kostenlose KI, die die offiziellen Seiten liest, ist ausgelastet. Neuer Versuch um {time}.',
+      stillBusy:
+        'Die offiziellen Seiten lassen sich noch immer nicht lesen, weil die kostenlose KI, die sie öffnet, ausgelastet ist. Versuche es später, oder lass dies aus dem Gedächtnis schreiben. Es kann dann Fehler enthalten.',
+      tryAgain: 'Seiten erneut versuchen',
+      fromMemory: 'Aus dem Gedächtnis schreiben',
+      lesson: 'Lektion',
+      cards: 'Karten',
+      quiz: 'Quiz',
+    },
   },
 };

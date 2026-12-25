@@ -64,6 +64,8 @@ export class StudyLmAiError extends Error {
     message: string,
     /** Busy models or a dropped connection: the same request may work later. */
     readonly passes = false,
+    /** It was the official pages that couldn't be read (`whenPagesOpen`). */
+    readonly pagesBusy = false,
   ) {
     super(message);
   }
@@ -83,6 +85,8 @@ export interface PracticeOptions {
   lane?: 0 | 1;
   /** What the connected workflow can do. */
   features?: readonly string[];
+  /** Write without the official pages when they can't be read. */
+  fromMemory?: boolean;
   cancel?: AbortSignal;
 }
 
@@ -187,7 +191,14 @@ export class StudyLmApiService {
     branchTitle: string,
     section: RoadmapSection,
     endpoint: string | undefined,
-    { cards, quiz, lane = 0, features = [], cancel }: PracticeOptions,
+    {
+      cards,
+      quiz,
+      lane = 0,
+      features = [],
+      fromMemory = false,
+      cancel,
+    }: PracticeOptions,
   ): Promise<SectionPractice> {
     const combined: GenerateSectionPracticeRequest = {
       action: 'generate_section_practice',
@@ -198,6 +209,7 @@ export class StudyLmApiService {
       ...(cards ? {} : { cards: 0 as const }),
       ...(quiz ? {} : { questions: 0 as const }),
       lane,
+      ...(fromMemory ? {} : { waitForPages: true as const }),
     };
     const raw = await this.request(
       endpoint,
@@ -462,7 +474,8 @@ function refuseFailedReply(raw: string): void {
     typeof reply.message === 'string'
       ? reply.message
       : 'The AI assistant couldn’t answer this time. Try again in a moment.',
-    reply.code === 'AI_FAILOVER_EXHAUSTED',
+    reply.code === 'AI_FAILOVER_EXHAUSTED' || reply.code === 'PAGES_BUSY',
+    reply.code === 'PAGES_BUSY',
   );
 }
 

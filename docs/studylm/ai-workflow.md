@@ -35,11 +35,20 @@ An action it doesn't know is answered with `BAD_INPUT`.
 }
 ```
 
-`cards: 0` or `questions: 0` leaves that kind out. `lane` (0 or 1) picks the model to start on, so two requests at once draw on two budgets. The reply holds `flashcards`, `quiz`, `provider` and `readPages`. When every model is busy it is `{ "success": false, "code": "AI_FAILOVER_EXHAUSTED" }`, which the app waits for.
+`cards: 0` or `questions: 0` leaves that kind out. `lane` (0 or 1) picks the model to start on, so two requests at once draw on two budgets. The reply holds `flashcards`, `quiz`, `provider` and `readPages`. When every model is busy it is `{ "success": false, "code": "AI_FAILOVER_EXHAUSTED" }`, which the app waits for. `waitForPages: true`, also taken beside a lesson outline's `input`, is explained below.
 
 ## Reading the official pages
 
-A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 Flash-Lite with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. The app picks them with `pagesFor` (`domain`): the section's own, the page above, then pages of other sections on the same words. `readPages` lists the ones it really opened, and only those are shown as a source. It gets three tries of up to 25 seconds, five seconds apart, because Gemini is often busy for a moment. If they all fail, or the reply can't be used, the ladder below answers without pages, and the app marks each card and question written that way as from memory. The models that can't open a page are not told of any.
+A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 Flash-Lite with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. The app picks them with `pagesFor` (`domain`): the section's own, the page above, then pages of other sections on the same words. `readPages` lists the ones it really opened, and only those are shown as a source. It gets three tries of up to 25 seconds, five seconds apart, because Gemini is often busy for a moment. The models that can't open a page are not told of any.
+
+What happens when the pages can't be read depends on why:
+
+| Why                                                                      | With `waitForPages: true`                      | Without it (older apps, or "Write it from memory") |
+| ------------------------------------------------------------------------ | ---------------------------------------------- | -------------------------------------------------- |
+| Gemini is busy, limited or silent (408, 429, 5xx, a timeout) three times | `PAGES_BUSY` at once; no other model is called | The ladder below answers without pages             |
+| Gemini refuses the request (another 4xx), or its reply doesn't fit       | The ladder below answers without pages         | The ladder below answers without pages             |
+
+The app waits 30, 60, then 120 seconds after `PAGES_BUSY` (`whenPagesOpen`), a bulk run 20, 45, 60, then 120 (`BUSY_WAITS_MS`). After that it offers to write without the pages. It marks what was written that way as from memory.
 
 An outline that read its pages also returns `facts`: up to 14 short statements and code examples from them. They come beside `data`, never inside it. The app sends them with every `lesson-block` request, because the models that write the blocks can't open a page. When no page was opened, `facts` is empty.
 
@@ -94,6 +103,7 @@ The workflow puts the input in the user message as data, fenced in `<data>` tags
 | `SPEC_MISMATCH`         | The app and the workflow serve different spec versions: re-import the workflow.                                            |
 | `BAD_INPUT`             | An unknown task or kind, or input that is missing or too large.                                                            |
 | `AI_FAILOVER_EXHAUSTED` | All five models failed, or replied with JSON that doesn't fit the schema. The app waits 20 s, then 60 s, before giving up. |
+| `PAGES_BUSY`            | The official pages can't be read for now, and the request said `waitForPages`.                                             |
 
 ## Models and failover
 
@@ -127,6 +137,7 @@ The other actions climb the same ladder, each with its own schema and a fixed sy
 - salvaging a reply Groq refused for one stray key;
 - the whole ladder down to Gemini, then Flash-Lite, and every model failing;
 - outlines going to gpt-oss with the schema in the prompt;
+- the official pages being busy, for an app that waits and one that doesn't;
 - version and input refusals;
 - `ping` and `generate_roadmap` unchanged.
 

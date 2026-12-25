@@ -620,6 +620,126 @@ test('one press writes the whole roadmap, and today says what to study', async (
   await axe('ah-studylm-lesson-screen');
 });
 
+/** A working workflow whose model that opens the official pages is busy. */
+async function pagesBusy(page: Page) {
+  await page.clock.install();
+  await n8nWorking(page, n8nCalls, ['section-practice', 'pages']);
+  let busy = true;
+  const refuse = async (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+    const body = route.request().postData() ?? '';
+    if (!busy || !body.includes('"waitForPages":true')) return route.fallback();
+    n8nCalls.push(body);
+    await route.fulfill({
+      json: {
+        success: false,
+        code: 'PAGES_BUSY',
+        data: null,
+        message: 'Busy.',
+      },
+    });
+  };
+  await page.route('http://127.0.0.1:5678/**', refuse);
+  if (development.n8nUrl) await page.route(`${development.n8nUrl}/**`, refuse);
+  const asked = (what: string) =>
+    n8nCalls.filter((c) => c.includes(what)).length;
+  return {
+    asked,
+    open: () => (busy = false),
+    /** Lets each wait pass; `notice` shows while one goes on. */
+    sitOut: async (what: string, waits: number[], notice: Locator) => {
+      const before = asked(what);
+      for (const [i, seconds] of waits.entries()) {
+        await expect(notice).toBeVisible();
+        await page.clock.fastForward(seconds * 1000);
+        await expect.poll(() => asked(what)).toBe(before + i + 1);
+      }
+    },
+    axe: async (part: string) => {
+      const { violations } = await new AxeBuilder({ page })
+        .include(part)
+        .analyze();
+      expect(violations).toEqual([]);
+    },
+  };
+}
+const TRYING_AGAIN = /Trying them again at \d\d:\d\d/;
+
+test('a lesson waits for the official pages, and is not written from memory unasked', async ({
+  page,
+}) => {
+  const { asked, axe, open, sitOut } = await pagesBusy(page);
+  await page.goto('/apps/studylm/roadmap');
+  await page.getByRole('button', { name: 'Generate Roadmap' }).first().click();
+  await page.getByText('Binary search', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'Write a Lesson' }).click();
+
+  const lesson = page.locator('ah-studylm-lesson-screen');
+  const waiting = lesson.getByText(TRYING_AGAIN);
+  await expect(waiting).toBeVisible();
+  await expect(lesson.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await axe('ah-studylm-lesson-screen');
+  await sitOut('lesson-outline', [30, 60, 120], waiting);
+  await expect(lesson.getByRole('alert')).toContainText('still can’t be read');
+  await expect(
+    lesson.getByRole('button', { name: 'Write it from memory' }),
+  ).toBeVisible();
+  await axe('ah-studylm-lesson-screen');
+  expect(asked('"lesson-block"')).toBe(0);
+
+  // Another go, and this time they open during the first wait.
+  await lesson.getByRole('button', { name: 'Try the pages again' }).click();
+  await expect(waiting).toBeVisible();
+  open();
+  await page.clock.fastForward(30_000);
+  await expect(lesson.getByText('Written from:')).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+test('cards and a bulk run wait for the official pages too, then offer memory', async ({
+  page,
+}) => {
+  const { axe, sitOut } = await pagesBusy(page);
+  await page.goto('/apps/studylm/roadmap');
+  await page.getByRole('button', { name: 'Generate Roadmap' }).first().click();
+  await page.getByText('Binary search', { exact: true }).first().click();
+
+  const section = page.locator('#section-sec-1-1');
+  await section.getByRole('button', { name: 'Generate Flashcards' }).click();
+  const waiting = section.getByRole('status').filter({ hasText: TRYING_AGAIN });
+  await expect(waiting).toContainText('Flashcards:');
+  await axe('#section-sec-1-1');
+  await sitOut('"questions":0', [30, 60, 120], waiting);
+  await expect(section.getByRole('alert')).toContainText('still can’t be read');
+  await axe('#section-sec-1-1');
+  await section
+    .getByRole('button', { name: 'Flashcards: Write it from memory' })
+    .click();
+  await expect(
+    section.getByRole('button', { name: 'Study Cards (2)' }),
+  ).toBeVisible();
+  await expect(section.getByRole('alert')).toHaveCount(0);
+
+  // A bulk run waits for all it has left, then makes the same offer.
+  const bulk = page.locator('studylm-bulk-panel');
+  await bulk.getByRole('button', { name: 'Write what is missing' }).click();
+  await sitOut(
+    'lesson-outline',
+    [20, 45, 60, 120],
+    bulk.getByText(/Going on at/),
+  );
+  await expect(bulk.getByRole('status')).toContainText(
+    'The official pages can’t be read right now',
+  );
+  await axe('studylm-bulk-panel');
+  await bulk
+    .getByRole('button', { name: 'Write the rest from memory' })
+    .click();
+  await expect(bulk.getByRole('status')).toContainText('All written.', {
+    timeout: 20_000,
+  });
+});
+
 test('a screen the learner doesn’t get is explained more simply', async ({
   page,
 }) => {

@@ -20,6 +20,7 @@ import {
   StudyLmStorageService,
 } from '../services/studylm-storage.service';
 import { StudyLmSyncService } from '../services/studylm-sync.service';
+import { PAGES_WAITS_MS } from '../services/pages-wait';
 import { StudyLmStore } from './studylm.store';
 
 function section(id: string, approved = false): RoadmapSection {
@@ -182,6 +183,44 @@ describe('StudyLmStore', () => {
       flashcardsStatus: 'error',
       lastError: 'Couldn’t reach n8n.',
     });
+  });
+});
+
+describe('A section whose official pages can’t be read', () => {
+  const busy = () =>
+    Object.assign(new Error('Busy.'), { passes: true, pagesBusy: true });
+  const written = { provider: 'test', readPages: [], quiz: [] };
+
+  it('waits, offers memory, and writes from it only when asked', async () => {
+    const { store, fail, answer } = await setup([subject('a')]);
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const generating = store.generateFlashcardsForSection('s1');
+      for (const ms of PAGES_WAITS_MS) {
+        fail(busy());
+        await vi.advanceTimersByTimeAsync(0);
+        expect(store.pagesWaits()).toEqual([
+          { sectionId: 's1', cards: true, quiz: false, until: Date.now() + ms },
+        ]);
+        // Still being written, as far as the section's button is concerned.
+        expect(store.generatingFlashcardSectionIds()).toEqual(['s1']);
+        await vi.advanceTimersByTimeAsync(ms);
+        expect(store.pagesWaits()).toEqual([]);
+      }
+      fail(busy());
+      await generating;
+      expect(store.generatingFlashcardSectionIds()).toEqual([]);
+      const [gaveUp] = store.pagesWaits();
+      expect(gaveUp).toMatchObject({ sectionId: 's1', until: null });
+
+      const again = store.writePracticeFromMemory(gaveUp);
+      expect(store.pagesWaits()).toEqual([]);
+      answer({ ...written, flashcards: [card('new', 's1')] });
+      await again;
+      expect(store.subjects()[0].flashcards.map((c) => c.id)).toEqual(['new']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
