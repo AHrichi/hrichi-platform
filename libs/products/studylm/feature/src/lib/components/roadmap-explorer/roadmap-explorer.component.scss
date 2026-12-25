@@ -95,40 +95,6 @@
   gap: var(--space-3, 0.75rem);
 }
 
-.bulk-generation-banner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 0.5rem);
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  background: color-mix(
-    in srgb,
-    var(--color-accent-subtle) 20%,
-    var(--color-bg-surface)
-  );
-  border: 1px solid var(--color-accent-default);
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-2, 0.5rem);
-
-  .bulk-banner-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .bulk-status-title {
-    font-weight: var(--font-weight-semibold, 600);
-    font-size: var(--font-size-200, 0.85rem);
-    color: var(--color-text-default);
-  }
-
-  .bulk-banner-message {
-    margin: 0;
-    font-size: var(--font-size-100, 0.75rem);
-    color: var(--color-text-muted);
-  }
-}
-
 .rejection-alert-wrapper {
   margin-bottom: var(--space-2, 0.5rem);
 }

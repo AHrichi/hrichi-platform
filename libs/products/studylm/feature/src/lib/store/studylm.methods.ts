@@ -6,7 +6,10 @@ import {
   withMethods,
 } from '@ngrx/signals';
 import type { StudyLmState } from './studylm.state';
-import { StudyLmApiService } from '../services/studylm-api.service';
+import {
+  StudyLmApiService,
+  WORKFLOW_FEATURES,
+} from '../services/studylm-api.service';
 
 /**
  * In-flight AI requests a learner can walk away from, per store instance:
@@ -50,7 +53,13 @@ import {
   type CurriculumRoadmap,
   type MasteryRating,
   type N8nConnectionConfig,
+  inRoadmapOrder,
+  NEW_CARDS_PER_DAY,
+  planStudySession,
+  rateStudyCard,
+  replaceSectionCards,
   type RoadmapSection,
+  type SectionPractice,
   type StudyFlashcard,
   type StudyLmJsonImport,
   type StudyQuizQuestion,
@@ -200,13 +209,107 @@ export function withStudyLmMethods() {
           );
         }
 
+        function clearAnswers(ids: ReadonlySet<string>) {
+          updateActiveSubject((curr) => ({
+            ...curr,
+            quizQuestions: curr.quizQuestions.map((q) =>
+              ids.has(q.id)
+                ? {
+                    ...q,
+                    isAnswered: false,
+                    userSelectedIndex: undefined,
+                    isCorrect: undefined,
+                  }
+                : q,
+            ),
+          }));
+        }
+
+        /** Marks a section as being written, for each kind asked for. */
+        function setGenerating(
+          sectionId: string,
+          { cards, quiz }: { cards: boolean; quiz: boolean },
+          on: boolean,
+        ) {
+          const next = (ids: string[]) => {
+            const others = ids.filter((id) => id !== sectionId);
+            return on ? [...others, sectionId] : others;
+          };
+          patchState(state, (s) => ({
+            ...(cards
+              ? {
+                  generatingFlashcardSectionIds: next(
+                    s.generatingFlashcardSectionIds,
+                  ),
+                }
+              : {}),
+            ...(quiz
+              ? { generatingQuizSectionIds: next(s.generatingQuizSectionIds) }
+              : {}),
+          }));
+        }
+
+        /** Puts a section's new cards and questions into its subject. */
+        function savePractice(
+          subjectId: string,
+          sectionId: string,
+          { cards, quiz }: { cards: boolean; quiz: boolean },
+          res: SectionPractice,
+        ) {
+          updateSubject(subjectId, (curr) => {
+            const branches = curr.roadmap?.branches ?? [];
+            const order = branches.flatMap((b) => b.sections.map((s) => s.id));
+            return {
+              ...curr,
+              flashcards: cards
+                ? inRoadmapOrder(
+                    replaceSectionCards(
+                      curr.flashcards,
+                      sectionId,
+                      res.flashcards,
+                    ),
+                    order,
+                  )
+                : curr.flashcards,
+              quizQuestions: quiz
+                ? inRoadmapOrder(
+                    [
+                      ...curr.quizQuestions.filter(
+                        (q) =>
+                          q.sectionId !== sectionId ||
+                          q.sourceCitation === 'Manual Note',
+                      ),
+                      ...res.quiz,
+                    ],
+                    order,
+                  )
+                : curr.quizQuestions,
+            };
+          });
+          updateSection(subjectId, sectionId, {
+            approved: true,
+            ...(cards
+              ? {
+                  flashcardsStatus: 'ready' as const,
+                  flashcardsProvider: res.provider,
+                }
+              : {}),
+            ...(quiz
+              ? { quizStatus: 'ready' as const, quizProvider: res.provider }
+              : {}),
+            lastError: undefined,
+          });
+        }
+
         return {
           setActiveTier(activeTier: CompetencyTier | 'all') {
             patchState(state, {
               activeTier,
               activeCardIndex: 0,
               isCardFlipped: false,
+              cardSession: null,
               activeQuizIndex: 0,
+              quizFocusIds: null,
             });
           },
 
@@ -221,6 +324,8 @@ export function withStudyLmMethods() {
               isCardFlipped: false,
               activeQuizIndex: 0,
               quizSubmitted: false,
+              cardSession: null,
+              quizFocusIds: null,
               cardFilter: { ...state.cardFilter(), sectionId: 'all' },
               quizFilter: { ...state.quizFilter(), sectionId: 'all' },
             });
@@ -235,6 +340,7 @@ export function withStudyLmMethods() {
               cardFilter: { ...state.cardFilter(), sectionId },
               activeCardIndex: 0,
               isCardFlipped: false,
+              cardSession: null,
             });
           },
 
@@ -243,6 +349,7 @@ export function withStudyLmMethods() {
               quizFilter: { ...state.quizFilter(), sectionId },
               activeQuizIndex: 0,
               quizSubmitted: false,
+              quizFocusIds: null,
             });
           },
 
@@ -431,186 +538,82 @@ export function withStudyLmMethods() {
             });
           },
 
-          async generateFlashcardsForSection(sectionId: string) {
-            const subjectId = state.activeSubjectId();
+          /**
+           * Writes a section's cards, quiz or both, and saves what arrives.
+           * Rejects when it fails, so a bulk run can wait and try again; the
+           * section keeps what it had and says why.
+           */
+          async generatePractice(
+            sectionId: string,
+            want: { cards: boolean; quiz: boolean },
+            {
+              subjectId = state.activeSubjectId(),
+              lane,
+              cancel,
+            }: {
+              subjectId?: string;
+              lane?: 0 | 1;
+              cancel?: AbortSignal;
+            } = {},
+          ): Promise<void> {
             const subject = state.subjects().find((s) => s.id === subjectId);
-            if (!subject || !subject.roadmap) return;
+            const branch = subject?.roadmap?.branches.find((b) =>
+              b.sections.some((s) => s.id === sectionId),
+            );
+            const section = branch?.sections.find((s) => s.id === sectionId);
+            if (!subject || !branch || !section) return;
 
-            let targetBranchTitle = 'Curriculum Branch';
-            let targetSection: RoadmapSection | null = null;
-
-            for (const branch of subject.roadmap.branches) {
-              const found = branch.sections.find((s) => s.id === sectionId);
-              if (found) {
-                targetBranchTitle = branch.title;
-                targetSection = found;
-                break;
+            const { activeEndpoint, features = [] } = state.n8nConfig();
+            // One call for both, unless the workflow is older than that.
+            const rounds =
+              want.cards &&
+              want.quiz &&
+              !features.includes(WORKFLOW_FEATURES.practice)
+                ? [
+                    { cards: true, quiz: false },
+                    { cards: false, quiz: true },
+                  ]
+                : [want];
+            for (const round of rounds) {
+              setGenerating(sectionId, round, true);
+              try {
+                const res = await apiService.generateSectionPractice(
+                  subject.title,
+                  subject.domain || 'languages-runtimes',
+                  branch.title,
+                  section,
+                  activeEndpoint,
+                  { ...round, lane, features, cancel },
+                );
+                savePractice(subjectId, sectionId, round, res);
+              } catch (err) {
+                if (!cancel?.aborted) {
+                  updateSection(subjectId, sectionId, {
+                    ...(round.cards ? { flashcardsStatus: 'error' } : {}),
+                    ...(round.quiz ? { quizStatus: 'error' } : {}),
+                    lastError: failureMessage(err, 'Writing failed'),
+                  });
+                }
+                throw err;
+              } finally {
+                setGenerating(sectionId, round, false);
               }
-            }
-
-            if (!targetSection) return;
-
-            patchState(state, {
-              generatingFlashcardSectionIds: [
-                ...state.generatingFlashcardSectionIds(),
-                sectionId,
-              ],
-            });
-
-            try {
-              const endpoint = state.n8nConfig().activeEndpoint;
-              const res = await apiService.generateSectionFlashcards(
-                subject.title,
-                subject.domain || 'languages-runtimes',
-                targetBranchTitle,
-                targetSection,
-                endpoint,
-              );
-
-              const incomingCards: StudyFlashcard[] = res.flashcards.map(
-                (c) => ({
-                  ...c,
-                  sectionId,
-                  sectionCode: targetSection?.code,
-                  masteryCount: 0,
-                }),
-              );
-
-              updateSubject(subjectId, (curr) => {
-                const existingOtherCards = curr.flashcards.filter(
-                  (c) => c.sectionId !== sectionId,
-                );
-                const allCards = [...existingOtherCards, ...incomingCards];
-
-                const updatedBranches = (curr.roadmap?.branches ?? []).map(
-                  (b) => ({
-                    ...b,
-                    sections: b.sections.map((sec) => {
-                      if (sec.id !== sectionId) return sec;
-                      return {
-                        ...sec,
-                        approved: true,
-                        flashcardsStatus: 'ready' as const,
-                        flashcardsProvider: res.provider,
-                        lastError: undefined,
-                      };
-                    }),
-                  }),
-                );
-
-                return {
-                  ...curr,
-                  flashcards: allCards,
-                  roadmap: curr.roadmap
-                    ? { ...curr.roadmap, branches: updatedBranches }
-                    : null,
-                };
-              });
-            } catch (err) {
-              // The section keeps its cards and says what went wrong.
-              updateSection(subjectId, sectionId, {
-                flashcardsStatus: 'error',
-                lastError: failureMessage(err, 'Flashcard generation failed'),
-              });
-            } finally {
-              patchState(state, {
-                generatingFlashcardSectionIds: state
-                  .generatingFlashcardSectionIds()
-                  .filter((id) => id !== sectionId),
-              });
             }
           },
 
+          async generateFlashcardsForSection(sectionId: string) {
+            // The section shows the error.
+            await this.generatePractice(sectionId, {
+              cards: true,
+              quiz: false,
+            }).catch(() => undefined);
+          },
+
           async generateQuizForSection(sectionId: string) {
-            const subjectId = state.activeSubjectId();
-            const subject = state.subjects().find((s) => s.id === subjectId);
-            if (!subject || !subject.roadmap) return;
-
-            let targetBranchTitle = 'Curriculum Branch';
-            let targetSection: RoadmapSection | null = null;
-
-            for (const branch of subject.roadmap.branches) {
-              const found = branch.sections.find((s) => s.id === sectionId);
-              if (found) {
-                targetBranchTitle = branch.title;
-                targetSection = found;
-                break;
-              }
-            }
-
-            if (!targetSection) return;
-
-            patchState(state, {
-              generatingQuizSectionIds: [
-                ...state.generatingQuizSectionIds(),
-                sectionId,
-              ],
-            });
-
-            try {
-              const endpoint = state.n8nConfig().activeEndpoint;
-              const res = await apiService.generateSectionQuiz(
-                subject.title,
-                subject.domain || 'languages-runtimes',
-                targetBranchTitle,
-                targetSection,
-                endpoint,
-              );
-
-              const incomingQuestions: StudyQuizQuestion[] = res.quiz.map(
-                (q) => ({
-                  ...q,
-                  sectionId,
-                  sectionCode: targetSection?.code,
-                  isAnswered: false,
-                }),
-              );
-
-              updateSubject(subjectId, (curr) => {
-                const existingOtherQuestions = curr.quizQuestions.filter(
-                  (q) => q.sectionId !== sectionId,
-                );
-                const allQuestions = [
-                  ...existingOtherQuestions,
-                  ...incomingQuestions,
-                ];
-
-                const updatedBranches = (curr.roadmap?.branches ?? []).map(
-                  (b) => ({
-                    ...b,
-                    sections: b.sections.map((sec) => {
-                      if (sec.id !== sectionId) return sec;
-                      return {
-                        ...sec,
-                        approved: true,
-                        quizStatus: 'ready' as const,
-                        quizProvider: res.provider,
-                        lastError: undefined,
-                      };
-                    }),
-                  }),
-                );
-
-                return {
-                  ...curr,
-                  quizQuestions: allQuestions,
-                  roadmap: curr.roadmap
-                    ? { ...curr.roadmap, branches: updatedBranches }
-                    : null,
-                };
-              });
-            } catch (err) {
-              updateSection(subjectId, sectionId, {
-                quizStatus: 'error',
-                lastError: failureMessage(err, 'Quiz generation failed'),
-              });
-            } finally {
-              patchState(state, {
-                generatingQuizSectionIds: state
-                  .generatingQuizSectionIds()
-                  .filter((id) => id !== sectionId),
-              });
-            }
+            await this.generatePractice(sectionId, {
+              cards: false,
+              quiz: true,
+            }).catch(() => undefined);
           },
 
           async synthesizeCurriculum() {
@@ -821,6 +824,52 @@ export function withStudyLmMethods() {
             });
           },
 
+          /**
+           * Starts a sitting: today's cards from the whole subject, or one
+           * section's. `extraNew` goes past the daily number of new cards.
+           */
+          startCardSession({
+            sectionId = 'all',
+            extraNew = 0,
+          }: { sectionId?: string; extraNew?: number } = {}) {
+            const cards =
+              state
+                .subjects()
+                .find((s) => s.id === state.activeSubjectId())
+                ?.flashcards.filter(
+                  (c) => sectionId === 'all' || c.sectionId === sectionId,
+                ) ?? [];
+            const now = Date.now();
+            const plan = planStudySession(
+              cards,
+              new Date(now),
+              // A section just learnt is studied whole.
+              (sectionId === 'all' ? NEW_CARDS_PER_DAY : cards.length) +
+                extraNew,
+            );
+            if (plan.cards.length === 0) return;
+            patchState(state, {
+              now,
+              isCardFlipped: false,
+              activeTier: 'all',
+              cardFilter: { ...state.cardFilter(), sectionId },
+              cardSession: {
+                queue: plan.cards.map((c) => c.id),
+                total: plan.cards.length,
+                forgotten: [],
+              },
+            });
+          },
+
+          endCardSession() {
+            patchState(state, {
+              cardSession: null,
+              isCardFlipped: false,
+              activeCardIndex: 0,
+              now: Date.now(),
+            });
+          },
+
           rateCard(
             cardId: string,
             rating: MasteryRating,
@@ -830,28 +879,36 @@ export function withStudyLmMethods() {
               .subjects()
               .find((subject) => subject.id === state.activeSubjectId())
               ?.flashcards.find((c) => c.id === cardId);
+            if (!card) return;
             // Linked to the Learning Engine, the rating counts as a review.
-            if (card) reviews?.cardRated(card, rating);
+            reviews?.cardRated(card, rating);
+            const now = new Date();
             updateActiveSubject((curr) => ({
               ...curr,
-              flashcards: curr.flashcards.map((c) => {
-                if (c.id !== cardId) return c;
-                let delta = 0;
-                if (rating === 'easy') delta = 1;
-                else if (rating === 'again') delta = -1;
-                const nextCount = Math.max(
-                  0,
-                  Math.min(5, c.masteryCount + delta),
-                );
-                return {
-                  ...c,
-                  masteryCount: nextCount,
-                  lastStudiedAt: new Date().toISOString(),
-                };
-              }),
+              flashcards: curr.flashcards.map((c) =>
+                c.id === cardId ? rateStudyCard(c, rating, now) : c,
+              ),
             }));
 
-            this.nextCard(totalFiltered);
+            const session = state.cardSession();
+            if (!session) {
+              this.nextCard(totalFiltered);
+              return;
+            }
+            const queue = session.queue.filter((id) => id !== cardId);
+            // Forgotten: again a few cards later, until it is recalled.
+            if (rating === 'again') queue.splice(3, 0, cardId);
+            patchState(state, {
+              isCardFlipped: false,
+              cardSession: {
+                ...session,
+                queue,
+                forgotten:
+                  rating === 'again' && !session.forgotten.includes(cardId)
+                    ? [...session.forgotten, cardId]
+                    : session.forgotten,
+              },
+            });
           },
 
           toggleCardBookmark(cardId: string) {
@@ -930,21 +987,34 @@ export function withStudyLmMethods() {
             patchState(state, { activeQuizIndex: prevIdx });
           },
 
-          resetQuiz() {
-            updateActiveSubject((curr) => ({
-              ...curr,
-              quizQuestions: curr.quizQuestions.map((q) => ({
-                ...q,
-                isAnswered: false,
-                userSelectedIndex: undefined,
-                isCorrect: undefined,
-              })),
-            }));
-            patchState(state, { activeQuizIndex: 0, quizSubmitted: false });
+          /** Clears the answers of the questions on show, not the others'. */
+          resetQuiz(ids: readonly string[]) {
+            clearAnswers(new Set(ids));
+            patchState(state, {
+              activeQuizIndex: 0,
+              quizSubmitted: false,
+              quizFocusIds: null,
+            });
+          },
+
+          /** Asks again only what was answered wrong. */
+          retryQuizMistakes(ids: readonly string[]) {
+            if (ids.length === 0) return;
+            clearAnswers(new Set(ids));
+            patchState(state, {
+              activeQuizIndex: 0,
+              quizSubmitted: false,
+              quizFocusIds: [...ids],
+            });
           },
 
           submitQuizSession() {
             patchState(state, { quizSubmitted: true });
+          },
+
+          /** Back from the results to the questions. */
+          reviewQuizSession() {
+            patchState(state, { quizSubmitted: false });
           },
 
           addSource(input: AddSourceInput) {

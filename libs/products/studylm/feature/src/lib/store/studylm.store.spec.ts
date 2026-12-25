@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import type {
   CurriculumRoadmap,
-  GenerateSectionFlashcardsResponse,
   RoadmapSection,
+  SectionPractice,
   StudyFlashcard,
   StudySubject,
 } from '@ah/products/studylm/domain';
@@ -76,8 +76,7 @@ function subject(id: string, flashcards: StudyFlashcard[] = []): StudySubject {
 
 /** A store whose AI answers when the test says so. */
 async function setup(saved: StudySubject[]) {
-  let answer: (result: GenerateSectionFlashcardsResponse) => void = () =>
-    undefined;
+  let answer: (result: SectionPractice) => void = () => undefined;
   let fail: (error: Error) => void = () => undefined;
   const api = {
     getDefaultConfig: async () => ({
@@ -90,8 +89,8 @@ async function setup(saved: StudySubject[]) {
       isChecking: false,
     }),
     testConnection: async () => ({ ok: false, latencyMs: 1, error: 'down' }),
-    generateSectionFlashcards: () =>
-      new Promise<GenerateSectionFlashcardsResponse>((resolve, reject) => {
+    generateSectionPractice: () =>
+      new Promise<SectionPractice>((resolve, reject) => {
         answer = resolve;
         fail = reject;
       }),
@@ -117,7 +116,7 @@ async function setup(saved: StudySubject[]) {
   await new Promise((resolve) => setTimeout(resolve));
   return {
     store,
-    answer: (result: GenerateSectionFlashcardsResponse) => answer(result),
+    answer: (result: SectionPractice) => answer(result),
     fail: (error: Error) => fail(error),
     /** What this copy has saved. */
     written,
@@ -140,11 +139,10 @@ describe('StudyLmStore', () => {
     const generating = store.generateFlashcardsForSection('s1');
     store.setActiveSubject('b');
     answer({
-      success: true,
       provider: 'test',
-      sectionId: 's1',
-      docsGrounded: [],
+      readPages: [],
       flashcards: [card('new', 's1')],
+      quiz: [],
     });
     await generating;
 
@@ -166,6 +164,97 @@ describe('StudyLmStore', () => {
       flashcardsStatus: 'error',
       lastError: 'Couldn’t reach n8n.',
     });
+  });
+});
+
+describe('A review session', () => {
+  const start = () =>
+    setup([subject('a', [card('c1', 's1'), card('c2', 's1')])]);
+
+  it('goes card by card, and ends when each was recalled', async () => {
+    const { store } = await start();
+    store.startCardSession();
+    expect(store.cardSession()?.total).toBe(2);
+    expect(store.currentCard()?.id).toBe('c1');
+    store.rateCard('c1', 'good');
+    expect(store.currentCard()?.id).toBe('c2');
+    store.rateCard('c2', 'good');
+    expect(store.currentCard()).toBeNull();
+    expect(store.cardSession()?.queue).toEqual([]);
+    // Nothing is due again today, and the next date is known.
+    expect(store.cardPlan().count).toBe(0);
+    expect(store.cardPlan().nextAt?.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('brings a forgotten card back before the end', async () => {
+    const { store } = await start();
+    store.startCardSession();
+    store.rateCard('c1', 'again');
+    expect(store.cardSession()).toMatchObject({
+      queue: ['c2', 'c1'],
+      forgotten: ['c1'],
+    });
+    store.rateCard('c2', 'easy');
+    expect(store.currentCard()?.id).toBe('c1');
+    store.rateCard('c1', 'good');
+    expect(store.cardSession()?.queue).toEqual([]);
+  });
+
+  it('keeps the schedule with the card', async () => {
+    const { store, written } = await start();
+    store.rateCard('c1', 'good');
+    const saved = written[written.length - 1].flashcards[0];
+    expect(saved.schedule?.reps).toBe(1);
+    expect(saved.lastStudiedAt).toBeTruthy();
+  });
+});
+
+describe('Quiz results', () => {
+  const question = (id: string, sectionId: string) => ({
+    id,
+    sectionId,
+    tier: 'beginner' as const,
+    question: `Q ${id}`,
+    options: ['right', 'wrong'],
+    correctIndex: 0,
+    explanation: '',
+    sourceCitation: '',
+  });
+  const start = () =>
+    setup([
+      {
+        ...subject('a'),
+        quizQuestions: [
+          question('q1', 's1'),
+          question('q2', 's1'),
+          question('q3', 's2'),
+        ],
+      },
+    ]);
+
+  it('retries only the mistakes', async () => {
+    const { store } = await start();
+    store.selectQuizAnswer('q1', 0);
+    store.selectQuizAnswer('q2', 1);
+    expect(store.quizMistakes().map(({ id }) => id)).toEqual(['q2']);
+
+    store.retryQuizMistakes(['q2']);
+    expect(store.filteredQuiz().map(({ id }) => id)).toEqual(['q2']);
+    expect(store.currentQuizQuestion()?.isAnswered).toBeFalsy();
+    // The question answered right keeps its answer.
+    expect(store.activeQuizQuestions()[0].isCorrect).toBe(true);
+  });
+
+  it('resets the questions on show and leaves the others', async () => {
+    const { store } = await start();
+    store.selectQuizAnswer('q1', 0);
+    store.selectQuizAnswer('q3', 0);
+    store.resetQuiz(['q1', 'q2']);
+    expect(store.activeQuizQuestions().map((q) => !!q.isAnswered)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 });
 

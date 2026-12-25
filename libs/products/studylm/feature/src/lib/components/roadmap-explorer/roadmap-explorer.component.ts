@@ -20,7 +20,8 @@ import {
 import { StudyLmStore } from '../../store/studylm.store';
 import { StudyLmScreens } from '../../shell/studylm-screens';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
-import { BulkGenerationService } from '../../services/bulk-generation.service';
+import { BulkPanel } from '../bulk-panel/bulk-panel';
+import { TodayPanel } from '../today-panel/today-panel';
 import { PreferencesStore } from '@ah/shared/state';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
 import type { RoadmapSection } from '@ah/products/studylm/domain';
@@ -38,7 +39,9 @@ import {
   selector: 'studylm-roadmap-explorer',
   standalone: true,
   imports: [
+    BulkPanel,
     CommonModule,
+    TodayPanel,
     AhAccordionItem,
     AhAlert,
     AhBadge,
@@ -54,7 +57,6 @@ import {
 })
 export class RoadmapExplorerComponent {
   readonly store = inject(StudyLmStore);
-  readonly bulk = inject(BulkGenerationService);
   private readonly preferences = inject(PreferencesStore, { optional: true });
   readonly copy = computed(
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
@@ -186,18 +188,6 @@ export class RoadmapExplorerComponent {
 
   onApproveAll(): void {
     this.store.approveAllSections();
-  }
-
-  onBulkGenerateLessons(): void {
-    void this.bulk.bulkGenerateLessons({
-      batchSize: 2,
-      maxRetries: 2,
-      retryDelayMs: 1200,
-    });
-  }
-
-  onCancelBulkGenerate(): void {
-    this.bulk.cancel();
   }
 
   onGenerateFlashcards(sectionId: string): void {

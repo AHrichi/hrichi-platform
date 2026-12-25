@@ -9,7 +9,7 @@ import {
 } from '@ah/products/studylm/lessons';
 import {
   assembleLesson,
-  BUSY_RETRY_MS,
+  BUSY_RETRIES_MS,
   formatId,
   LessonGenerationError,
   LessonGenerator,
@@ -169,7 +169,7 @@ describe('LessonGenerator', () => {
     expect(lanes).toEqual(new Set([0, 1]));
   });
 
-  it('waits and tries once more when every model was busy', async () => {
+  it('waits out a busy minute before giving up', async () => {
     const { ask } = fakeWorkflow();
     const busy = {
       ...ok(null),
@@ -181,7 +181,7 @@ describe('LessonGenerator', () => {
     const pauses: number[] = [];
     const generator = new LessonGenerator(
       async (request, signal) => {
-        if (request.task === 'lesson-outline' && outlineCalls++ === 0) {
+        if (request.task === 'lesson-outline' && outlineCalls++ < 2) {
           return busy;
         }
         return ask(request, signal);
@@ -193,15 +193,21 @@ describe('LessonGenerator', () => {
     await expect(
       generator.outline(topic, new AbortController().signal),
     ).resolves.toMatchObject({ provider: 'test model' });
-    expect(pauses).toEqual([BUSY_RETRY_MS]);
+    // Per-minute quotas can take the whole minute to clear.
+    expect(pauses).toEqual([...BUSY_RETRIES_MS]);
+    expect(Math.max(...pauses)).toBeGreaterThanOrEqual(60_000);
 
     const always = new LessonGenerator(
       async () => busy,
       async () => undefined,
     );
+    // `passes` tells a bulk run to wait instead of moving on.
     await expect(
       always.outline(topic, new AbortController().signal),
-    ).rejects.toThrow('All four AI models failed.');
+    ).rejects.toMatchObject({
+      message: 'All four AI models failed.',
+      passes: true,
+    });
   });
 
   it('stops when cancelled', async () => {

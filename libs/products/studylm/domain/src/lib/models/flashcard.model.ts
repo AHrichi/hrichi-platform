@@ -20,6 +20,8 @@ export interface StudyFlashcard {
   front: string;
   back: string;
   sourceCitation: string;
+  /** The AI opened the cited page while writing this. */
+  sourceRead?: boolean;
   category: string;
   sectionId?: string;
   sectionCode?: string;

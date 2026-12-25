@@ -25,6 +25,14 @@ export type AskWorkflow = (
 /** A generation failure the learner can act on. */
 export class LessonGenerationError extends Error {
   override readonly name = 'LessonGenerationError';
+
+  constructor(
+    message: string,
+    /** The models were busy, so the same request may work later. */
+    readonly passes = false,
+  ) {
+    super(message);
+  }
 }
 
 export interface LessonTopic {
@@ -33,6 +41,8 @@ export interface LessonTopic {
   sectionSummary: string;
   subtopics: readonly string[];
   tier: Lesson['tier'];
+  /** Official pages to read before planning (ADR-0062). */
+  pages?: readonly string[];
 }
 
 type PlannedBlock = LessonOutline['sections'][number]['blocks'][number];
@@ -57,15 +67,16 @@ export interface LessonDraft {
 const MAX_CONCURRENT = 2;
 /**
  * When every model in the workflow failed, which on free tiers usually
- * means their per-minute token budgets ran out, a call waits this long
- * and tries once more.
+ * means their per-minute token budgets ran out, a call waits this long and
+ * tries again. The second wait outlasts any per-minute budget, so a busy
+ * moment doesn't leave a hole in the lesson.
  */
-export const BUSY_RETRY_MS = 20_000;
+export const BUSY_RETRIES_MS = [20_000, 60_000] as const;
 
 /** Waits, unless the signal aborts first. */
 export type Pause = (ms: number, signal: AbortSignal) => Promise<void>;
 
-const pauseFor: Pause = (ms, signal) =>
+export const pauseFor: Pause = (ms, signal) =>
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
     const timer = setTimeout(resolve, ms);
@@ -104,6 +115,7 @@ export class LessonGenerator {
         subtopics: topic.subtopics.slice(0, 8).map((s) => clip(s, 80)),
         tier: topic.tier,
         minutes: 15,
+        ...(topic.pages?.length ? { pages: [...topic.pages] } : {}),
       },
       signal,
     );
@@ -284,8 +296,9 @@ export class LessonGenerator {
       );
     }
     let reply = await this.ask(request.value as GenerateRequest, signal);
-    if (reply.code === 'AI_FAILOVER_EXHAUSTED') {
-      await this.pause(BUSY_RETRY_MS, signal);
+    for (const wait of BUSY_RETRIES_MS) {
+      if (reply.code !== 'AI_FAILOVER_EXHAUSTED') break;
+      await this.pause(wait, signal);
       reply = await this.ask(request.value as GenerateRequest, signal);
     }
     if (reply.code === 'SPEC_MISMATCH') {
@@ -297,8 +310,9 @@ export class LessonGenerator {
       throw new LessonGenerationError(
         reply.message ??
           (reply.code === 'AI_FAILOVER_EXHAUSTED'
-            ? 'Every AI model failed to answer, twice. Free-tier models may be busy; try again in a minute.'
+            ? 'The free AI models are busy. Try again in a few minutes.'
             : `The workflow answered ${reply.code}.`),
+        reply.code === 'AI_FAILOVER_EXHAUSTED',
       );
     }
     return reply;

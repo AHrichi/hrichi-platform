@@ -1,0 +1,101 @@
+@if (visible()) {
+  <section class="panel" aria-labelledby="studylm-bulk-title">
+    <div class="head">
+      <h3 id="studylm-bulk-title">{{ copy().title }}</h3>
+      @if (!bulk.jobs().length) {
+        <p>{{ copy().intro }}</p>
+      }
+    </div>
+
+    @if (bulk.jobs().length) {
+      <div class="run" role="status">
+        <p class="now">{{ progress() }}</p>
+        @if (bulk.isGenerating()) {
+          <p class="note">{{ pausedUntil() ?? copy().canStudy }}</p>
+        }
+      </div>
+      <ah-progress-bar
+        [value]="bulk.percent()"
+        [label]="copy().title"
+        [hideLabel]="true"
+        size="sm"
+      />
+      <details class="list">
+        <summary>{{ copy().listLabel }}</summary>
+        <ul>
+          @for (state of bulk.jobs(); track state.job.id) {
+            <li>
+              <span class="what">
+                <strong
+                  >{{ state.job.section.code }}
+                  {{ state.job.section.title }}</strong
+                >
+                <span class="kinds">{{ kindsOf(state) }}</span>
+                @if (state.error) {
+                  <span class="error">{{ state.error }}</span>
+                }
+              </span>
+              <ah-badge [variant]="statusOf(state).variant" size="sm">{{
+                statusOf(state).label
+              }}</ah-badge>
+            </li>
+          }
+        </ul>
+      </details>
+      <div class="actions">
+        @if (bulk.isGenerating()) {
+          <button
+            type="button"
+            ahButton="secondary"
+            size="sm"
+            (click)="bulk.cancel()"
+          >
+            {{ copy().stop }}
+          </button>
+        } @else {
+          @if (bulk.failed().length) {
+            <button
+              type="button"
+              ahButton="primary"
+              size="sm"
+              [disabled]="!store.aiReady()"
+              (click)="bulk.retryFailed()"
+            >
+              {{ copy().retryFailed }}
+            </button>
+          }
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="bulk.dismiss()"
+          >
+            {{ copy().close }}
+          </button>
+        }
+      </div>
+    } @else {
+      <ah-filter-chips
+        [chips]="chips()"
+        [value]="chosen()"
+        [label]="copy().chooseLabel"
+        (toggled)="bulk.toggle($event)"
+      />
+      <div class="actions">
+        <button
+          type="button"
+          ahButton="primary"
+          [disabled]="blocked() !== null"
+          (click)="bulk.start()"
+        >
+          {{ copy().start }}
+        </button>
+        @if (blocked(); as why) {
+          <p class="note">{{ why }}</p>
+        } @else if (bulk.capped) {
+          <p class="note">{{ words.fill(copy().demoCap, { n: demoLimit }) }}</p>
+        }
+      </div>
+    }
+  </section>
+}

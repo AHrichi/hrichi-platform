@@ -23,6 +23,15 @@ export interface StudyLmQuizFilter {
 
 import type { SubjectDraft } from '../shell/studytrack-handoff';
 
+/** One sitting of spaced repetition: the cards still to recall, in order. */
+export interface CardSession {
+  /** Cards left; the first is on the table. Empty when the sitting is over. */
+  queue: string[];
+  total: number;
+  /** How many needed another go. */
+  forgotten: string[];
+}
+
 export interface StudyLmState {
   subjects: StudySubject[];
   activeSubjectId: string;
@@ -40,10 +49,16 @@ export interface StudyLmState {
   synthesisProvider: string;
   activeCardIndex: number;
   isCardFlipped: boolean;
+  /** Null while browsing the deck. */
+  cardSession: CardSession | null;
   cardFilter: StudyLmCardFilter;
   quizFilter: StudyLmQuizFilter;
   activeQuizIndex: number;
   quizSubmitted: boolean;
+  /** Only these questions, while the learner retries their mistakes. */
+  quizFocusIds: string[] | null;
+  /** The present, as of the last time the app came into view. */
+  now: number;
   n8nConfig: N8nConnectionConfig;
   showSettingsModal: boolean;
   showAddSourceModal: boolean;
@@ -333,6 +348,7 @@ export const initialStudyLmState: StudyLmState = {
   synthesisProvider: 'Groq LPU (openai/gpt-oss-120b)',
   activeCardIndex: 0,
   isCardFlipped: false,
+  cardSession: null,
   cardFilter: {
     tier: 'all',
     sectionId: 'all',
@@ -345,6 +361,8 @@ export const initialStudyLmState: StudyLmState = {
   },
   activeQuizIndex: 0,
   quizSubmitted: false,
+  quizFocusIds: null,
+  now: Date.now(),
   // The endpoint arrives from site config on init (withStudyLmHooks). Until
   // then there is none, so nothing can call localhost from a public page.
   n8nConfig: {

@@ -14,7 +14,7 @@ import {
   LessonGenerator,
   lessonIdFor,
 } from './lesson-generator';
-import { StudyLmApiService } from './studylm-api.service';
+import { StudyLmApiService, WORKFLOW_FEATURES } from './studylm-api.service';
 import {
   type GeneratedLessonRecord,
   StudyLmStorageService,
@@ -124,6 +124,9 @@ export class LessonGenerationService {
           sectionSummary: section.summary,
           subtopics: section.subtopics,
           tier: section.difficultyTier,
+          pages: this.readsPages()
+            ? section.officialDocs.map(({ url }) => url).slice(0, 3)
+            : [],
         },
         controller.signal,
       );
@@ -157,6 +160,12 @@ export class LessonGenerationService {
         this.running.delete(id);
       }
     }
+  }
+
+  private readsPages(): boolean {
+    return (this.store.n8nConfig().features ?? []).includes(
+      WORKFLOW_FEATURES.pages,
+    );
   }
 
   /** AI feedback on a self-explanation, for the lesson checks. */

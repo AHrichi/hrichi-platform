@@ -7,21 +7,18 @@ import {
   type AnswerEvaluationResponse,
   type GenerateRoadmapRequest,
   type GenerateRoadmapResponse,
-  type GenerateSectionFlashcardsRequest,
-  type GenerateSectionFlashcardsResponse,
-  type GenerateSectionQuizRequest,
-  type GenerateSectionQuizResponse,
+  type GenerateSectionPracticeRequest,
   type N8nConnectionConfig,
   type N8nConnectionMode,
+  parseSectionPractice,
   type RoadmapSection,
+  type SectionPractice,
   type SoftwareEngineeringDomain,
   type SynthesisRequest,
   type SynthesisResponse,
   validateAndParseAnswerEvaluation,
   validateAndParseElaboration,
   validateAndParseRoadmap,
-  validateAndParseSectionFlashcards,
-  validateAndParseSectionQuiz,
 } from '@ah/products/studylm/domain';
 import type {
   GenerateRequest,
@@ -43,12 +40,12 @@ export function isLocalPage(): boolean {
 }
 
 /**
- * Generation can take a while on the free model pool: the workflow may try
- * five models in turn (25 s each on Groq, up to two 30 s tries on each
- * Gemini). Hints and answer grading are short, so a learner never waits
+ * Generation can take a while on the free model pool: the workflow may read
+ * official pages first (75 s), then try five models in turn (25 s each on
+ * Groq, up to two 30 s tries on each Gemini). Hints and answer grading are short, so a learner never waits
  * minutes for them; a ping is shorter still.
  */
-const GENERATE_TIMEOUT_MS = 210_000;
+const GENERATE_TIMEOUT_MS = 290_000;
 const QUICK_TIMEOUT_MS = 40_000;
 const PING_TIMEOUT_MS = 8_000;
 
@@ -62,6 +59,31 @@ export const AI_UNAVAILABLE_MESSAGE =
  */
 export class StudyLmAiError extends Error {
   override readonly name = 'StudyLmAiError';
+
+  constructor(
+    message: string,
+    /** Busy models or a dropped connection: the same request may work later. */
+    readonly passes = false,
+  ) {
+    super(message);
+  }
+}
+
+/** Features a workflow names in its ping (tools/scripts/update-studylm-workflow.mjs). */
+export const WORKFLOW_FEATURES = {
+  /** Cards and quiz in one call. */
+  practice: 'section-practice',
+  /** Reads a section's official pages before writing. */
+  pages: 'pages',
+} as const;
+
+export interface PracticeOptions {
+  cards: boolean;
+  quiz: boolean;
+  lane?: 0 | 1;
+  /** What the connected workflow can do. */
+  features?: readonly string[];
+  cancel?: AbortSignal;
 }
 
 @Injectable({
@@ -107,6 +129,7 @@ export class StudyLmApiService {
     latencyMs: number;
     error?: string;
     providers?: string[];
+    features?: string[];
   }> {
     const start = performance.now();
     try {
@@ -121,8 +144,14 @@ export class StudyLmApiService {
       const latencyMs = Math.round(performance.now() - start);
       const data = (await res.json().catch(() => ({}))) as {
         providers?: string[];
+        features?: string[];
       };
-      return { ok: true, latencyMs, providers: data.providers };
+      return {
+        ok: true,
+        latencyMs,
+        providers: data.providers,
+        features: Array.isArray(data.features) ? data.features : [],
+      };
     } catch (err) {
       const latencyMs = Math.round(performance.now() - start);
       return { ok: false, latencyMs, error: describeFailure(err) };
@@ -148,56 +177,54 @@ export class StudyLmApiService {
     return validateAndParseRoadmap(raw);
   }
 
-  async generateSectionFlashcards(
+  /**
+   * Cards, quiz questions or both for one section. A workflow from before
+   * ADR-0062 writes one kind per call: ask it for one at a time.
+   */
+  async generateSectionPractice(
     subject: string,
     domain: SoftwareEngineeringDomain,
     branchTitle: string,
     section: RoadmapSection,
-    endpoint?: string,
-  ): Promise<GenerateSectionFlashcardsResponse> {
-    const payload: GenerateSectionFlashcardsRequest = {
-      action: 'generate_section_flashcards',
+    endpoint: string | undefined,
+    { cards, quiz, lane = 0, features = [], cancel }: PracticeOptions,
+  ): Promise<SectionPractice> {
+    const combined: GenerateSectionPracticeRequest = {
+      action: 'generate_section_practice',
       subject,
       domain,
       branchTitle,
       section: sectionPayload(section),
+      ...(cards ? {} : { cards: 0 as const }),
+      ...(quiz ? {} : { questions: 0 as const }),
+      lane,
     };
-    const parsed = validateAndParseSectionFlashcards(
-      await this.request(endpoint, payload),
-      section.id,
+    const raw = await this.request(
+      endpoint,
+      features.includes(WORKFLOW_FEATURES.practice)
+        ? combined
+        : {
+            ...combined,
+            action: cards
+              ? 'generate_section_flashcards'
+              : 'generate_section_quiz',
+          },
+      { cancel },
     );
-    if (!parsed.success || parsed.flashcards.length === 0) {
-      throw new StudyLmAiError(
-        parsed.message ?? 'The AI replied without any usable flashcards.',
-      );
+    refuseFailedReply(raw);
+    let practice: SectionPractice;
+    try {
+      practice = parseSectionPractice(raw, section, { stamp: newStamp() });
+    } catch {
+      throw new StudyLmAiError('The AI’s reply could not be read.');
     }
-    return parsed;
-  }
-
-  async generateSectionQuiz(
-    subject: string,
-    domain: SoftwareEngineeringDomain,
-    branchTitle: string,
-    section: RoadmapSection,
-    endpoint?: string,
-  ): Promise<GenerateSectionQuizResponse> {
-    const payload: GenerateSectionQuizRequest = {
-      action: 'generate_section_quiz',
-      subject,
-      domain,
-      branchTitle,
-      section: sectionPayload(section),
-    };
-    const parsed = validateAndParseSectionQuiz(
-      await this.request(endpoint, payload),
-      section.id,
-    );
-    if (!parsed.success || parsed.quiz.length === 0) {
-      throw new StudyLmAiError(
-        parsed.message ?? 'The AI replied without any usable questions.',
-      );
+    if (cards && practice.flashcards.length === 0) {
+      throw new StudyLmAiError('The AI replied without any usable flashcards.');
     }
-    return parsed;
+    if (quiz && practice.quiz.length === 0) {
+      throw new StudyLmAiError('The AI replied without any usable questions.');
+    }
+    return practice;
   }
 
   async elaborateConcept(
@@ -292,7 +319,7 @@ export class StudyLmApiService {
       if (cancel.aborted) throw err;
       throw err instanceof StudyLmAiError
         ? err
-        : new StudyLmAiError(describeFailure(err));
+        : new StudyLmAiError(describeFailure(err), err instanceof TypeError);
     }
     let reply: Partial<GenerateResponse>;
     try {
@@ -338,7 +365,7 @@ export class StudyLmApiService {
       if (cancel?.aborted) throw err;
       throw err instanceof StudyLmAiError
         ? err
-        : new StudyLmAiError(describeFailure(err));
+        : new StudyLmAiError(describeFailure(err), err instanceof TypeError);
     }
   }
 
@@ -354,7 +381,7 @@ export class StudyLmApiService {
     { cancel, retry = false }: { cancel?: AbortSignal; retry?: boolean } = {},
   ): Promise<Response> {
     const send = () =>
-      fetch(url, {
+      fetch(bypassServiceWorker(url), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -377,10 +404,21 @@ export class StudyLmApiService {
         res.status === 429
           ? 'The AI assistant is busy. Wait a minute and try again.'
           : 'The AI assistant couldn’t answer this time. Try again in a moment.',
+        // The workflow answers 500 when every model refused.
+        res.status === 429 || res.status >= 500,
       );
     }
     return res;
   }
+}
+
+/**
+ * Angular's service worker answers 504 for an address it doesn't cache when
+ * its own fetch fails, and the app then looked offline from its second visit
+ * on. A query parameter, unlike a header, needs no extra CORS permission.
+ */
+function bypassServiceWorker(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}ngsw-bypass=true`;
 }
 
 /** The endpoint to call, or the "AI unavailable" error. Never a fallback. */
@@ -401,6 +439,29 @@ function describeFailure(err: unknown): string {
       : 'The AI assistant can’t be reached right now. Your lessons, flashcards and quizzes still work.';
   }
   return err instanceof Error ? err.message : 'The request failed.';
+}
+
+/** Unique per request, so two sections never share a card id. */
+function newStamp(): string {
+  const random = Math.floor(Math.random() * 36 ** 4).toString(36);
+  return `${Date.now().toString(36)}${random}`;
+}
+
+/** The workflow says in JSON that every model was busy. */
+function refuseFailedReply(raw: string): void {
+  let reply: { success?: unknown; code?: unknown; message?: unknown };
+  try {
+    reply = JSON.parse(raw) as typeof reply;
+  } catch {
+    return;
+  }
+  if (reply?.success !== false) return;
+  throw new StudyLmAiError(
+    typeof reply.message === 'string'
+      ? reply.message
+      : 'The AI assistant couldn’t answer this time. Try again in a moment.',
+    reply.code === 'AI_FAILOVER_EXHAUSTED',
+  );
 }
 
 function sectionPayload(section: RoadmapSection) {

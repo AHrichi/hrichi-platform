@@ -1,0 +1,32 @@
+@if (store.allSections().length || store.activeFlashcards().length) {
+  <section class="today" aria-labelledby="studylm-today-title">
+    <h3 id="studylm-today-title">{{ copy().title }}</h3>
+    @if (steps().length) {
+      <ol>
+        @for (step of steps(); track step.id; let first = $first) {
+          <li>
+            <span class="icon" aria-hidden="true">{{ step.icon }}</span>
+            <span class="text">
+              <button
+                type="button"
+                [ahButton]="first ? 'primary' : 'secondary'"
+                [attr.data-step]="step.id"
+                (click)="step.go()"
+              >
+                {{ step.title }}
+              </button>
+              <span class="hint">{{ step.hint }}</span>
+            </span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p>
+        {{ copy().allDone }}
+        @if (nextCards(); as next) {
+          {{ next }}
+        }
+      </p>
+    }
+  </section>
+}

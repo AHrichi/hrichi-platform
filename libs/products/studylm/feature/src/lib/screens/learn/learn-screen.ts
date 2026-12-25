@@ -3,9 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -13,13 +15,14 @@ import {
   type Lesson,
   loadBuiltInLessons,
 } from '@ah/products/studylm/lessons';
-import { AhEmptyState, AhPagination, AhProgressBar, AhButton } from '@ah/ui';
+import { AhEmptyState, AhPagination, AhButton } from '@ah/ui';
+import { BulkPanel } from '../../components/bulk-panel/bulk-panel';
 import { StudyLmStore } from '../../store/studylm.store';
 import {
   type LessonProgress,
   StudyLmStorageService,
 } from '../../services/studylm-storage.service';
-import { BulkGenerationService } from '../../services/bulk-generation.service';
+import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { StudyLmSyncService } from '../../services/studylm-sync.service';
 import { StudyLmScreens } from '../../shell/studylm-screens';
 import { PreferencesStore } from '@ah/shared/state';
@@ -56,8 +59,8 @@ export interface LessonGroup {
     RouterLink,
     AhPagination,
     AhEmptyState,
-    AhProgressBar,
     AhButton,
+    BulkPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -69,113 +72,8 @@ export interface LessonGroup {
         </p>
       </div>
 
-      <!-- Bulk Generation Card / Status -->
-      @if (store.activeSubject()) {
-        <div class="bulk-card" [class.is-running]="bulk.isGenerating()">
-          <div class="bulk-content">
-            <div class="bulk-text">
-              <div class="bulk-title-row">
-                <span class="bulk-badge-icon" aria-hidden="true">⚡</span>
-                <span class="bulk-title">{{ copy().learn.bulkTitle }}</span>
-                <span class="bulk-pill">{{ copy().learn.bulkPill }}</span>
-              </div>
-              <p class="bulk-subtitle">
-                @if (bulk.isGenerating()) {
-                  {{ copy().learn.bulkGeneratingSubtitle }}
-                } @else if (bulk.pendingSections().length > 0) {
-                  {{ bulk.pendingSections().length }}
-                  {{ copy().learn.bulkReadyPrefix }} "{{
-                    store.activeSubject()?.title
-                  }}" {{ copy().learn.bulkReadySuffix }}
-                } @else {
-                  {{ copy().learn.bulkAllDonePrefix }} "{{
-                    store.activeSubject()?.title
-                  }}" {{ copy().learn.bulkAllDoneSuffix }}
-                }
-              </p>
-            </div>
-
-            <div class="bulk-cta">
-              @if (bulk.isGenerating()) {
-                <button
-                  type="button"
-                  ahButton="danger"
-                  size="sm"
-                  (click)="cancelBulkGeneration()"
-                >
-                  {{ copy().learn.cancel }}
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  ahButton="primary"
-                  size="sm"
-                  [disabled]="
-                    bulk.pendingSections().length === 0 || !store.aiReady()
-                  "
-                  [attr.title]="store.aiStatus()"
-                  (click)="startBulkGeneration()"
-                >
-                  {{ copy().learn.bulkGenerateBtn }} ({{
-                    bulk.pendingSections().length
-                  }})
-                </button>
-              }
-            </div>
-          </div>
-
-          @if (bulk.isGenerating() || bulk.statusMessage()) {
-            <div class="bulk-status-panel">
-              @if (bulk.isGenerating() && bulk.progress(); as p) {
-                <div class="bulk-progress-bar-wrap">
-                  <ah-progress-bar
-                    [value]="p.percentage"
-                    [label]="
-                      copy().learn.batch +
-                      ' ' +
-                      p.currentBatch +
-                      ' ' +
-                      copy().learn.of +
-                      ' ' +
-                      p.totalBatches
-                    "
-                    size="sm"
-                    [showValue]="true"
-                  />
-                </div>
-              }
-
-              <div class="bulk-msg-row">
-                <span class="status-msg">{{ bulk.statusMessage() }}</span>
-                @if (bulk.retryingCount() > 0) {
-                  <span class="retry-indicator">
-                    ⚠️ {{ bulk.retryingCount() }}
-                    {{ copy().learn.retryAttempts }}
-                  </span>
-                }
-              </div>
-
-              @if (bulk.failedItems().length > 0) {
-                <div class="bulk-failures-list" role="alert">
-                  <strong
-                    >{{ copy().learn.failedToWritePrefix }}
-                    {{ bulk.failedItems().length }}
-                    {{ copy().learn.failedToWriteSuffix }}</strong
-                  >
-                  <ul>
-                    @for (item of bulk.failedItems(); track item.item.id) {
-                      <li>
-                        <strong>{{ item.item.title }}</strong
-                        >: {{ item.error }} ({{ item.attempts }}
-                        {{ copy().learn.attempts }})
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </div>
-          }
-        </div>
+      @if (store.activeRoadmap()) {
+        <studylm-bulk-panel />
       }
     </header>
 
@@ -471,117 +369,6 @@ export interface LessonGroup {
       max-inline-size: 48rem;
     }
 
-    /* Bulk Generation Card */
-    .bulk-card {
-      display: grid;
-      gap: var(--space-3);
-      padding: var(--space-4);
-      border: 1px solid var(--color-border-default);
-      border-radius: var(--radius-lg);
-      background: var(--color-bg-surface);
-      box-shadow: var(--shadow-subtle, 0 1px 2px rgba(0, 0, 0, 0.05));
-      transition: border-color var(--motion-duration-fast) ease;
-
-      &.is-running {
-        border-color: var(--color-accent-default);
-        background: color-mix(
-          in srgb,
-          var(--color-accent-subtle) 15%,
-          var(--color-bg-surface)
-        );
-      }
-    }
-    .bulk-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-    }
-    .bulk-text {
-      display: grid;
-      gap: var(--space-1);
-    }
-    .bulk-title-row {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-    }
-    .bulk-badge-icon {
-      font-size: 1.1rem;
-      line-height: 1;
-    }
-    .bulk-title {
-      font-size: var(--font-size-300);
-      font-weight: var(--font-weight-semibold);
-      color: var(--color-text-default);
-    }
-    .bulk-pill {
-      font-size: var(--font-size-100);
-      font-weight: var(--font-weight-medium);
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      background: color-mix(
-        in srgb,
-        var(--color-accent-default) 14%,
-        transparent
-      );
-      color: var(--color-accent-default);
-      border: 1px solid
-        color-mix(in srgb, var(--color-accent-default) 30%, transparent);
-    }
-    .bulk-subtitle {
-      font-size: var(--font-size-200);
-      color: var(--color-text-muted);
-    }
-    .bulk-cta {
-      flex-shrink: 0;
-    }
-    .bulk-status-panel {
-      display: grid;
-      gap: var(--space-2);
-      padding-top: var(--space-3);
-      border-top: 1px dashed var(--color-border-default);
-    }
-    .bulk-progress-bar-wrap {
-      width: 100%;
-    }
-    .bulk-msg-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: var(--space-2);
-      font-size: var(--font-size-200);
-      flex-wrap: wrap;
-    }
-    .status-msg {
-      color: var(--color-text-default);
-      font-weight: var(--font-weight-medium);
-    }
-    .retry-indicator {
-      color: var(--color-warning-default, #f59e0b);
-      font-weight: var(--font-weight-medium);
-      font-size: var(--font-size-100);
-    }
-    .bulk-failures-list {
-      background: color-mix(
-        in srgb,
-        var(--color-danger-subtle, #fecaca) 25%,
-        transparent
-      );
-      border: 1px solid var(--color-danger-default, #ef4444);
-      padding: var(--space-3);
-      border-radius: var(--radius-md);
-      font-size: var(--font-size-100);
-      color: var(--color-danger-default, #ef4444);
-
-      ul {
-        margin: var(--space-1) 0 0;
-        padding-inline-start: var(--space-4);
-      }
-    }
-
     /* Filters Toolbar */
     .filters-toolbar {
       display: flex;
@@ -862,7 +649,7 @@ export class LearnScreen {
   private readonly storage = inject(StudyLmStorageService);
   private readonly sync = inject(StudyLmSyncService, { optional: true });
   protected readonly store = inject(StudyLmStore);
-  protected readonly bulk = inject(BulkGenerationService);
+  private readonly writer = inject(LessonGenerationService);
   protected readonly screens = inject(StudyLmScreens);
   private readonly preferences = inject(PreferencesStore, { optional: true });
   readonly copy = computed(
@@ -890,6 +677,18 @@ export class LearnScreen {
       return { lessons, progress, generated };
     },
   });
+
+  constructor() {
+    // A lesson finished while this is open joins the list. `reload` keeps
+    // the list on show meanwhile; a new `params` value would blank it.
+    let known = untracked(() => this.writer.saved().size);
+    effect(() => {
+      const size = this.writer.saved().size;
+      if (size === known) return;
+      known = size;
+      untracked(() => this.lessons.reload());
+    });
+  }
 
   private readonly progress = computed(
     () =>
@@ -1091,23 +890,6 @@ export class LearnScreen {
     event.preventDefault();
     this.store.setQuizSectionFilter(sectionId);
     void this.screens.goToSectionQuiz(sectionId);
-  }
-
-  async startBulkGeneration(): Promise<void> {
-    try {
-      await this.bulk.bulkGenerateLessons({
-        batchSize: 2,
-        maxRetries: 2,
-        retryDelayMs: 1200,
-      });
-      this.lessons.reload();
-    } catch {
-      // Error state recorded in bulk service signals
-    }
-  }
-
-  cancelBulkGeneration(): void {
-    this.bulk.cancel();
   }
 }
 

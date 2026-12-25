@@ -219,7 +219,7 @@ export class StudyLmNotifications {
       ...progress.map((p) => p.updatedAt),
       ...this.store
         .flashcards()
-        .map((card) => card.lastReviewedAt)
+        .map((card) => card.lastStudiedAt)
         .filter((at): at is string => !!at),
     ].sort();
     const last = moments.at(-1);
@@ -312,12 +312,15 @@ export class StudyLmNotifications {
       const running = this.bulk.isGenerating();
       untracked(() => {
         if (bulkWasRunning && !running) {
-          const done = this.bulk.succeededCount();
-          const failed = this.bulk.failedItems().length;
+          const done = this.bulk.done().length;
+          const total = this.bulk.jobs().length;
           this.notifyDone({
-            title: 'Bulk generation finished',
-            body: `${done} lesson${done === 1 ? '' : 's'} written${failed ? `, ${failed} failed` : ''}.`,
-            url: '/learn',
+            title:
+              done === total
+                ? 'Your roadmap is written'
+                : 'Writing your roadmap stopped',
+            body: `${done} of ${total} ready to study.`,
+            url: '/roadmap',
             tag: 'studylm-bulk',
           });
         }
@@ -384,7 +387,10 @@ export class StudyLmNotifications {
       const now = new Set(read());
       untracked(() => {
         for (const id of before) {
-          if (!now.has(id)) this.notifyDone(message(id));
+          // A bulk run says so once, at its end.
+          if (!now.has(id) && !this.bulk.isGenerating()) {
+            this.notifyDone(message(id));
+          }
         }
         before = now;
       });

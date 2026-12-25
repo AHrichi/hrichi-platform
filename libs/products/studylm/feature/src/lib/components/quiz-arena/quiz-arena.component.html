@@ -82,8 +82,27 @@
     </div>
   }
 
+  @if (store.quizFocusIds()) {
+    <div class="focus-bar">
+      <strong>{{ flow().quizResult.retrying }}</strong>
+      <button
+        type="button"
+        ahButton="ghost"
+        size="sm"
+        (click)="store.setQuizSectionFilter(store.quizFilter().sectionId)"
+      >
+        {{ flow().quizResult.allQuestions }}
+      </button>
+    </div>
+  }
+
   <!-- Quiz Workspace -->
-  @if (store.currentQuizQuestion(); as q) {
+  @if (store.quizSubmitted() && store.quizSummary().answeredCount) {
+    <studylm-quiz-result
+      (studyCards)="goToFlashcards($event)"
+      (readLesson)="goToLesson($event)"
+    />
+  } @else if (store.currentQuizQuestion(); as q) {
     <div class="active-quiz-workspace">
       <!-- Question Position Meta -->
       <div class="quiz-meta-bar">
@@ -234,7 +253,7 @@
             @if (getQuestionDocLink(q); as doc) {
               <div class="citation-row">
                 <span class="citation-label">{{
-                  copy().quiz.groundedReference
+                  q.sourceRead ? flow().writtenFrom : flow().readMore
                 }}</span>
                 <a
                   [href]="doc.url"
@@ -249,9 +268,7 @@
               </div>
             } @else if (q.sourceCitation) {
               <div class="citation-row">
-                <span class="citation-label">{{
-                  copy().quiz.groundedReference
-                }}</span>
+                <span class="citation-label">{{ flow().readMore }}</span>
                 <span class="citation-text">{{ q.sourceCitation }}</span>
               </div>
             }
@@ -311,9 +328,16 @@
         [title]="copy().quiz.emptyTitle"
         [description]="copy().quiz.emptyDescription"
         icon="🎯"
-        [actionLabel]="copy().quiz.emptyAction"
-        (actionClick)="screens.go('roadmap')"
-      />
+      >
+        <button
+          empty-actions
+          type="button"
+          ahButton="primary"
+          (click)="screens.go('roadmap')"
+        >
+          {{ copy().quiz.emptyAction }}
+        </button>
+      </ah-empty-state>
     </div>
   }
 </div>

@@ -64,7 +64,9 @@ export function parseSectionPractice(
         ? text(item['codeLanguage']) || 'typescript'
         : undefined,
       // A source is only named when the AI really opened that page.
-      sourceCitation: readPages.includes(cited) ? cited : '',
+      ...(readPages.includes(cited)
+        ? { sourceCitation: cited, sourceRead: true }
+        : { sourceCitation: '' }),
     };
   };
 

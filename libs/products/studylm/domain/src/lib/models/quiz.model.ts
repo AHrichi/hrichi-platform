@@ -8,6 +8,8 @@ export interface StudyQuizQuestion {
   correctIndex: number;
   explanation: string;
   sourceCitation: string;
+  /** The AI opened the cited page while writing this. */
+  sourceRead?: boolean;
   sectionId?: string;
   sectionCode?: string;
   codeSnippet?: string;
