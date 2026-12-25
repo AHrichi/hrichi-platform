@@ -306,6 +306,14 @@ describe('Lesson validation', () => {
     expect(validateLesson(lesson)).toMatchObject({ ok: true });
   });
 
+  it('takes tags inside code for code, not for HTML', () => {
+    const prose = (markdown: string) =>
+      validateBlock({ id: 'p', kind: 'prose', markdown }, 'prose');
+    expect(prose('It is a `Signal<T>`, read in a `<p>`.').ok).toBe(true);
+    expect(prose('Write:\n\n```html\n<b>{{ n() }}</b>\n```').ok).toBe(true);
+    expect(prose('A `Signal<T>` in <b>bold</b>.').ok).toBe(false);
+  });
+
   it('warns, without failing, when a lesson asks nothing', () => {
     const lesson = golden('binary-search') as {
       sections: { blocks: { kind: string }[] }[];

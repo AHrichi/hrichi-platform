@@ -1,4 +1,5 @@
 import {
+  type Block,
   type GenerateRequest,
   type GenerateResponse,
   type Lesson,
@@ -6,14 +7,16 @@ import {
   loadBuiltInLessons,
   SPEC_VERSION,
   validateLesson,
+  validateOutline,
 } from '@ah/products/studylm/lessons';
 import {
   assembleLesson,
-  BUSY_RETRY_MS,
+  BUSY_RETRIES_MS,
   formatId,
   LessonGenerationError,
   LessonGenerator,
   lessonIdFor,
+  withPractice,
 } from './lesson-generator';
 
 let golden: Lesson;
@@ -86,11 +89,10 @@ async function generate(
   generator: LessonGenerator,
   signal = new AbortController().signal,
 ) {
-  const { outline, provider } = await generator.outline(topic, signal);
+  const plan = await generator.outline(topic, signal);
   const draft = await generator.write(
-    outline,
+    plan,
     topic.tier,
-    provider,
     signal,
     () => undefined,
   );
@@ -109,6 +111,38 @@ describe('LessonGenerator', () => {
     expect(lesson.sections.flatMap((s) => s.blocks.map((b) => b.id))).toEqual(
       golden.sections.flatMap((s) => s.blocks.map((b) => b.id)),
     );
+  });
+
+  it('hands every block what the plan read in the official pages', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const page = 'https://example.com/docs';
+    const facts = ['The midpoint is lo + (hi - lo) / 2.', 'x'.repeat(500), ' '];
+    const reading = async (request: GenerateRequest) => ({
+      ...(await ask(request)),
+      ...(request.task === 'lesson-outline' && { facts, readPages: [page] }),
+    });
+    const draft = await generate(new LessonGenerator(reading));
+    const sent = calls
+      .filter((c) => c.task === 'lesson-block')
+      .map((c) => (c.input as { facts?: string[] }).facts);
+    expect(sent.length).toBeGreaterThan(1);
+    for (const given of sent) {
+      expect(given).toEqual([facts[0], `${'x'.repeat(359)}…`]);
+    }
+    expect(draft.readPages).toEqual([page]);
+  });
+
+  it('names no page when the blocks were given nothing from it', async () => {
+    const { ask, calls } = fakeWorkflow();
+    // Version 2 of the workflow before it returned facts.
+    const draft = await generate(
+      new LessonGenerator(async (request) => ({
+        ...(await ask(request)),
+        readPages: ['https://example.com/docs'],
+      })),
+    );
+    expect(draft.readPages).toEqual([]);
+    expect(calls.some((c) => 'facts' in c.input)).toBe(false);
   });
 
   it('repairs a block that fails its checks, once', async () => {
@@ -145,6 +179,254 @@ describe('LessonGenerator', () => {
     expect(validateLesson(lesson)).toMatchObject({ ok: true });
   });
 
+  it('keeps a question whose explanation is still too long after its repair', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as { id: string; explanation: string };
+    const explanation = 'It halves what is left. '.repeat(22).trim();
+    const { ask } = fakeWorkflow({
+      [quiz.id]: () => ({ ...quiz, explanation }),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    const status = draft.blocks[quiz.id];
+    expect(status).toMatchObject({ state: 'ready', repaired: true });
+    if (status.state !== 'ready') return;
+    const kept = (status.block as { explanation: string }).explanation;
+    expect(kept.length).toBeLessThanOrEqual(400);
+    expect(kept.endsWith('is left.')).toBe(true);
+  });
+
+  it('shortens a long brief in a plan instead of refusing the lesson', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const plan = outlineOf(golden);
+    // One sentence of 271 characters, as a real model wrote it.
+    const brief = `Show ${'a snippet and '.repeat(19)}`.trim();
+    const { outline } = await new LessonGenerator(async (request) => {
+      const reply = await ask(request);
+      const [first, ...rest] = plan.sections;
+      const [block, ...others] = first.blocks;
+      return {
+        ...reply,
+        data: {
+          ...plan,
+          sections: [
+            { ...first, blocks: [{ ...block, brief }, ...others] },
+            ...rest,
+          ],
+        },
+      };
+    }).outline(topic, new AbortController().signal);
+    const kept = outline.sections[0].blocks[0].brief;
+    expect(brief.length).toBeGreaterThan(240);
+    expect(kept.length).toBeLessThanOrEqual(240);
+    expect(brief.startsWith(`${kept} `)).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('asks once more for a plan that fails the checks, then says why', async () => {
+    const signal = new AbortController().signal;
+    const { ask } = fakeWorkflow();
+    let asked = 0;
+    const second = new LessonGenerator(async (request) =>
+      ++asked === 1 ? ok({ title: 'No sections' }) : ask(request),
+    );
+    expect((await second.outline(topic, signal)).outline.title).toBe(
+      golden.title,
+    );
+    expect(asked).toBe(2);
+
+    asked = 0;
+    const never = new LessonGenerator(async () => {
+      asked++;
+      return ok({ title: 'No sections' });
+    });
+    await expect(never.outline(topic, signal)).rejects.toThrow(
+      "plan didn't pass the checks",
+    );
+    expect(asked).toBe(2);
+  });
+
+  it('runs a trace before showing it, and has one that fails rewritten', async () => {
+    const trace = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'code-trace') as Block;
+    const runs = {
+      ...trace,
+      language: 'javascript',
+      mode: 'execute',
+      code: 'let n = 1;\nn = n + 1;',
+      call: null,
+      frames: [],
+    };
+    // What a real model wrote: it fits the format, and can't run in the app.
+    const imports = {
+      ...runs,
+      code: "import { signal } from '@angular/core';\nconst count = signal(0);",
+    };
+    const { ask, calls } = fakeWorkflow({
+      [trace.id]: (task) => (task === 'lesson-block' ? imports : runs),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    expect(draft.blocks[trace.id]).toMatchObject({
+      state: 'ready',
+      repaired: true,
+      block: { code: runs.code },
+    });
+    const repair = calls.find(
+      (c) =>
+        c.task === 'block-repair' &&
+        (c.input as { kind: string }).kind === 'code-trace',
+    )?.input as { issues: { path: string; message: string }[] };
+    expect(repair.issues).toHaveLength(1);
+    expect(repair.issues[0].path).toBe('/code');
+    expect(repair.issues[0].message).toContain('no imports');
+    // The whole advice arrives: nothing cut off its end.
+    expect(repair.issues[0].message.endsWith('code itself.')).toBe(true);
+
+    const stubborn = fakeWorkflow({ [trace.id]: () => imports });
+    const without = await generate(new LessonGenerator(stubborn.ask));
+    expect(without.blocks[trace.id].state).toBe('skipped');
+  });
+
+  it('has every question proofread against the facts, and keeps the correction', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as Block & { correct: number[] };
+    const wrongKey = [quiz.correct[0] === 0 ? 1 : 0];
+    const { ask, calls } = fakeWorkflow({
+      [quiz.id]: (task) =>
+        task === 'lesson-block' ? { ...quiz, correct: wrongKey } : quiz,
+    });
+    const facts = ['The midpoint is lo + (hi - lo) / 2.'];
+    const draft = await generate(
+      new LessonGenerator(async (request) => ({
+        ...(await ask(request)),
+        ...(request.task === 'lesson-outline' && { facts }),
+      })),
+    );
+    expect(draft.blocks[quiz.id]).toMatchObject({
+      state: 'ready',
+      repaired: false,
+      block: { correct: quiz.correct },
+    });
+    const looks = calls.filter((c) => c.task === 'block-repair');
+    const asked = golden.sections
+      .flatMap((s) => s.blocks)
+
+      .filter(
+        (b) =>
+          ['quiz', 'predict', 'cloze', 'parsons', 'code-walkthrough'].includes(
+            b.kind,
+          ) ||
+          (b.kind === 'predict-output' && b.mode === 'given'),
+      );
+    // One look each, and none at the rest.
+    expect(
+      looks.map((c) => (c.input as { block: Block }).block.id).sort(),
+    ).toEqual(asked.map((b) => b.id).sort());
+    for (const { input } of looks) expect(input).toMatchObject({ facts });
+  });
+
+  it('shows a real import path, even when proofreading left the wrong one', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as Block;
+    const importing = (path: string) => ({
+      ...quiz,
+      code: {
+        language: 'typescript',
+        code: `import { signal } from '${path}';`,
+      },
+    });
+    const { ask, calls } = fakeWorkflow({
+      [quiz.id]: () => importing('@angular/core/rxjs-signals'),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    expect(draft.blocks[quiz.id]).toEqual({
+      state: 'ready',
+      repaired: false,
+      block: importing('@angular/core'),
+    });
+    expect(
+      calls.some(
+        ({ task, input }) =>
+          task === 'block-repair' &&
+          (input as { block: Block }).block.id === quiz.id,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps a question as written when its proofreading fails', async () => {
+    const { ask } = fakeWorkflow();
+    const busy = {
+      ...ok(null),
+      success: false,
+      code: 'AI_FAILOVER_EXHAUSTED' as const,
+    };
+    for (const answer of [
+      async () => busy,
+      async () => ok({ kind: 'quiz' }),
+      // It was told not to number the options, and small models get them wrong.
+      async ({ input }: GenerateRequest) => {
+        const { block } = input as { block: Record<string, unknown> };
+        return ok(
+          'explanation' in block
+            ? { ...block, explanation: 'Option 4 is true.' }
+            : block,
+        );
+      },
+      async () => {
+        throw new Error('offline');
+      },
+    ]) {
+      const waits: number[] = [];
+      const draft = await generate(
+        new LessonGenerator(
+          (request) =>
+            request.task === 'block-repair' ? answer(request) : ask(request),
+          async (ms) => void waits.push(ms),
+        ),
+      );
+      for (const block of golden.sections.flatMap((s) => s.blocks)) {
+        expect(draft.blocks[block.id]).toMatchObject({
+          state: 'ready',
+          block,
+        });
+      }
+      // A second look isn't worth making the learner wait for.
+      expect(waits).toEqual([]);
+    }
+  });
+
+  it('adds questions on the objectives to a plan with too little practice', () => {
+    const plan = outlineOf(golden);
+    expect(withPractice(plan)).toBe(plan);
+    const reading = {
+      ...plan,
+      sections: [
+        {
+          id: 'check-yourself',
+          title: 'Reading',
+          intent: 'explain' as const,
+          blocks: [{ id: 'p', kind: 'prose' as const, brief: 'Read.' }],
+        },
+      ],
+    };
+    const { sections } = withPractice(reading);
+    expect(sections[0]).toBe(reading.sections[0]);
+    expect(sections[1]).toMatchObject({
+      id: 'check-yourself-2',
+      intent: 'recap',
+    });
+    expect(sections[1].blocks.map((b) => b.kind)).toEqual(
+      plan.objectives.slice(0, 3).map(() => 'quiz'),
+    );
+    expect(sections[1].blocks[0].brief).toContain(plan.objectives[0]);
+    expect(validateOutline({ ...reading, sections })).toMatchObject({
+      ok: true,
+    });
+  });
+
   it('tells the learner to re-import the workflow when the versions differ', async () => {
     const generator = new LessonGenerator(async () => ({
       ...ok(null),
@@ -169,7 +451,7 @@ describe('LessonGenerator', () => {
     expect(lanes).toEqual(new Set([0, 1]));
   });
 
-  it('waits and tries once more when every model was busy', async () => {
+  it('waits out a busy minute before giving up', async () => {
     const { ask } = fakeWorkflow();
     const busy = {
       ...ok(null),
@@ -181,7 +463,7 @@ describe('LessonGenerator', () => {
     const pauses: number[] = [];
     const generator = new LessonGenerator(
       async (request, signal) => {
-        if (request.task === 'lesson-outline' && outlineCalls++ === 0) {
+        if (request.task === 'lesson-outline' && outlineCalls++ < 2) {
           return busy;
         }
         return ask(request, signal);
@@ -193,15 +475,36 @@ describe('LessonGenerator', () => {
     await expect(
       generator.outline(topic, new AbortController().signal),
     ).resolves.toMatchObject({ provider: 'test model' });
-    expect(pauses).toEqual([BUSY_RETRY_MS]);
+    // Per-minute quotas can take the whole minute to clear.
+    expect(pauses).toEqual([...BUSY_RETRIES_MS]);
+    expect(Math.max(...pauses)).toBeGreaterThanOrEqual(60_000);
 
     const always = new LessonGenerator(
       async () => busy,
       async () => undefined,
     );
+    // `passes` tells a bulk run to wait instead of moving on.
     await expect(
       always.outline(topic, new AbortController().signal),
-    ).rejects.toThrow('All four AI models failed.');
+    ).rejects.toMatchObject({
+      message: 'All four AI models failed.',
+      passes: true,
+    });
+  });
+
+  it('asks to wait for the pages only when there are some to wait for', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const generator = new LessonGenerator(ask);
+    const signal = new AbortController().signal;
+    const pages = ['https://example.com/docs'];
+    await generator.outline(topic, signal);
+    await generator.outline({ ...topic, pages }, signal);
+    await generator.outline({ ...topic, pages, fromMemory: true }, signal);
+    expect(calls.map((call) => call.waitForPages)).toEqual([
+      undefined,
+      true,
+      undefined,
+    ]);
   });
 
   it('stops when cancelled', async () => {

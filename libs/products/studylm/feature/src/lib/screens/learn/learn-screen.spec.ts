@@ -12,7 +12,7 @@ import type { StudySubject } from '@ah/products/studylm/domain';
 import { LearnScreen } from './learn-screen';
 import { StudyLmStorageService } from '../../services/studylm-storage.service';
 import { StudyLmStore } from '../../store/studylm.store';
-import { BulkGenerationService } from '../../services/bulk-generation.service';
+import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { StudyLmScreens } from '../../shell/studylm-screens';
 
 describe('LearnScreen', () => {
@@ -36,16 +36,7 @@ describe('LearnScreen', () => {
     goToSectionQuiz: ReturnType<typeof vi.fn>;
     goToLesson: ReturnType<typeof vi.fn>;
   };
-  let mockBulk: {
-    isGenerating: ReturnType<typeof signal<boolean>>;
-    pendingSections: ReturnType<typeof signal<unknown[]>>;
-    progress: ReturnType<typeof signal<unknown>>;
-    statusMessage: ReturnType<typeof signal<string>>;
-    retryingCount: ReturnType<typeof signal<number>>;
-    failedItems: ReturnType<typeof signal<unknown[]>>;
-    bulkGenerateLessons: ReturnType<typeof vi.fn>;
-    cancel: ReturnType<typeof vi.fn>;
-  };
+  let savedLessons: ReturnType<typeof signal<ReadonlySet<string>>>;
 
   const dummySubject: StudySubject = {
     id: 'sub-react',
@@ -112,20 +103,7 @@ describe('LearnScreen', () => {
       setQuizSectionFilter: vi.fn(),
     };
 
-    mockBulk = {
-      isGenerating: signal(false),
-      pendingSections: signal([]),
-      progress: signal(null),
-      statusMessage: signal(''),
-      retryingCount: signal(0),
-      failedItems: signal([]),
-      bulkGenerateLessons: vi.fn().mockResolvedValue({
-        succeeded: [],
-        failed: [],
-        cancelled: false,
-      }),
-      cancel: vi.fn(),
-    };
+    savedLessons = signal<ReadonlySet<string>>(new Set());
 
     mockScreens = {
       go: vi.fn().mockResolvedValue(true),
@@ -152,7 +130,10 @@ describe('LearnScreen', () => {
         },
         { provide: StudyLmStorageService, useValue: mockStorage },
         { provide: StudyLmStore, useValue: mockStore },
-        { provide: BulkGenerationService, useValue: mockBulk },
+        {
+          provide: LessonGenerationService,
+          useValue: { saved: savedLessons },
+        },
         { provide: StudyLmScreens, useValue: mockScreens },
         LearnScreen,
       ],
@@ -233,20 +214,6 @@ describe('LearnScreen', () => {
     screen.onPageSizeChange(24);
     expect(screen.pageSize()).toBe(24);
     expect(screen.currentPage()).toBe(1);
-  });
-
-  it('triggers bulk generation through BulkGenerationService', async () => {
-    await screen.startBulkGeneration();
-    expect(mockBulk.bulkGenerateLessons).toHaveBeenCalledWith({
-      batchSize: 2,
-      maxRetries: 2,
-      retryDelayMs: 1200,
-    });
-  });
-
-  it('cancels bulk generation when requested', () => {
-    screen.cancelBulkGeneration();
-    expect(mockBulk.cancel).toHaveBeenCalled();
   });
 
   it('navigates to roadmap section, cards, and quiz with proper state', () => {

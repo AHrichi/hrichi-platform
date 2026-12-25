@@ -64,7 +64,8 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     ],
     avoidWhen: ['showing how values change as code runs: use code-trace'],
     rules: [
-      'Real, idiomatic code that would compile.',
+      'Real, idiomatic code that would compile, without comments: the notes say what a line does.',
+      'Count lines from 1, blank ones too. A step highlights the line it talks about.',
       'One idea per step; 3 to 10 steps.',
     ],
   },
@@ -78,6 +79,7 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     avoidWhen: ['long programs: keep the code short and the input small'],
     rules: [
       'For JavaScript use mode "execute" with a short "call": the app runs it and records every frame, so it is always right.',
+      'Executed code runs alone: no imports, libraries or network. To show how a library behaves, write a small stand-in for it in plain JavaScript.',
       'For other languages use "scripted" and write each frame\'s state exactly as the program would have it.',
       'Small inputs: the run should take 5 to 30 frames.',
     ],
@@ -273,8 +275,8 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     useWhen: ['checking understanding after a section'],
     avoidWhen: ['testing recall of wording'],
     rules: [
-      'Distractors come from real misconceptions.',
-      'The explanation says why the right answers are right and the others wrong.',
+      'Distractors come from real misconceptions, and each one fails: an option that would also work belongs in "correct".',
+      'The explanation says why the right answers are right and the others wrong, naming options by their words, never by number or letter.',
     ],
   },
   'self-explain': {
@@ -336,6 +338,10 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     purpose: 'A sentence with key terms blanked out for the learner to recall.',
     useWhen: ['terminology, key facts at the end of a section'],
     avoidWhen: ['blanks with many possible answers'],
-    rules: ['Blank only the key terms; list accepted variants.'],
+    rules: [
+      'Blank only the key terms; list accepted variants.',
+      'Every accepted answer must be right in that exact place: in "count.{{m}}(3)", "set" is and "update" is not.',
+      'Of two words that could swap places, blank only one.',
+    ],
   },
 };

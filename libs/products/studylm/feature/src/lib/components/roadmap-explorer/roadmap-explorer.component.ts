@@ -19,9 +19,13 @@ import {
 } from '@ah/ui';
 import { StudyLmStore } from '../../store/studylm.store';
 import { StudyLmScreens } from '../../shell/studylm-screens';
-import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { BulkGenerationService } from '../../services/bulk-generation.service';
+import { LessonGenerationService } from '../../services/lesson-generation.service';
+import { BulkPanel } from '../bulk-panel/bulk-panel';
+import { PagesNotice } from '../pages-notice/pages-notice';
+import { TodayPanel } from '../today-panel/today-panel';
 import { PreferencesStore } from '@ah/shared/state';
+import { injectStudyFlowWords } from '../../i18n/study-flow-words';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
 import type { RoadmapSection } from '@ah/products/studylm/domain';
 import {
@@ -38,7 +42,10 @@ import {
   selector: 'studylm-roadmap-explorer',
   standalone: true,
   imports: [
+    BulkPanel,
     CommonModule,
+    PagesNotice,
+    TodayPanel,
     AhAccordionItem,
     AhAlert,
     AhBadge,
@@ -54,11 +61,13 @@ import {
 })
 export class RoadmapExplorerComponent {
   readonly store = inject(StudyLmStore);
-  readonly bulk = inject(BulkGenerationService);
   private readonly preferences = inject(PreferencesStore, { optional: true });
   readonly copy = computed(
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
   );
+  protected readonly words = injectStudyFlowWords();
+  /** While it writes, the sections it writes for must stay. */
+  readonly bulk = inject(BulkGenerationService);
   private readonly screens = inject(StudyLmScreens);
   private readonly lessons = inject(LessonGenerationService);
   private readonly route = inject(ActivatedRoute);
@@ -176,6 +185,13 @@ export class RoadmapExplorerComponent {
     return this.store.generatingQuizSectionIds().includes(sectionId);
   }
 
+  /** The header's button: asks first when there is a roadmap to replace. */
+  onRewriteRoadmap(): void {
+    const { rewriteRoadmap } = this.words.flow();
+    if (this.store.activeRoadmap() && !confirm(rewriteRoadmap)) return;
+    this.onGenerateRoadmap();
+  }
+
   onGenerateRoadmap(): void {
     void this.store.generateRoadmapForSubject();
   }
@@ -186,18 +202,6 @@ export class RoadmapExplorerComponent {
 
   onApproveAll(): void {
     this.store.approveAllSections();
-  }
-
-  onBulkGenerateLessons(): void {
-    void this.bulk.bulkGenerateLessons({
-      batchSize: 2,
-      maxRetries: 2,
-      retryDelayMs: 1200,
-    });
-  }
-
-  onCancelBulkGenerate(): void {
-    this.bulk.cancel();
   }
 
   onGenerateFlashcards(sectionId: string): void {
@@ -215,16 +219,37 @@ export class RoadmapExplorerComponent {
     status: string | null;
     saved: boolean;
     error: string | null;
+    pagesBusy: boolean;
   } {
     const subject = this.store.activeSubject();
-    if (!subject) return { status: null, saved: false, error: null };
+    if (!subject) {
+      return { status: null, saved: false, error: null, pagesBusy: false };
+    }
     const id = this.lessons.idFor(subject, section);
     const job = this.lessons.jobs()[id];
     return {
       status: job?.status ?? null,
       saved: this.lessons.saved().has(id),
       error: job?.error ?? null,
+      pagesBusy: job?.pagesBusy ?? false,
     };
+  }
+
+  /** This section's cards and quiz that wait for the official pages. */
+  pagesWaits(sectionId: string) {
+    const { cards, quiz } = this.words.flow().pages;
+    return this.store
+      .pagesWaits()
+      .filter((wait) => wait.sectionId === sectionId)
+      .map((wait) => ({ ...wait, what: wait.cards ? cards : quiz }));
+  }
+
+  writeLessonFromMemory(section: RoadmapSection): void {
+    const subject = this.store.activeSubject();
+    if (!subject) return;
+    const id = this.lessons.idFor(subject, section);
+    this.lessons.again(id, { fromMemory: true });
+    void this.screens.go('learn', id);
   }
 
   writeLesson(section: RoadmapSection): void {

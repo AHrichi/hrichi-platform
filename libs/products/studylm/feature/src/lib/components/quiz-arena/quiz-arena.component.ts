@@ -22,6 +22,8 @@ import { StudyLmScreens } from '../../shell/studylm-screens';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { PreferencesStore } from '@ah/shared/state';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
+import { injectStudyFlowWords } from '../../i18n/study-flow-words';
+import { QuizResult } from '../quiz-result/quiz-result';
 import {
   COMPETENCY_TIERS,
   type CompetencyTier,
@@ -33,6 +35,7 @@ import {
   selector: 'ah-quiz-arena',
   standalone: true,
   imports: [
+    QuizResult,
     CommonModule,
     AhCodeBlock,
     AhButton,
@@ -52,6 +55,7 @@ export class QuizArenaComponent {
   readonly copy = computed(
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
   );
+  protected readonly flow = injectStudyFlowWords().flow;
   private readonly lessonService = inject(LessonGenerationService);
   private readonly route = inject(ActivatedRoute);
   private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -138,7 +142,11 @@ export class QuizArenaComponent {
 
     const citation = q.sourceCitation?.trim() || '';
     if (citation.startsWith('http://') || citation.startsWith('https://')) {
-      return { title: citation, url: citation };
+      const doc = this.store
+        .allSections()
+        .flatMap((s) => s.officialDocs)
+        .find((d) => d.url === citation);
+      return { title: doc?.title ?? citation, url: citation };
     }
 
     if (q.sectionId) {
@@ -207,7 +215,7 @@ export class QuizArenaComponent {
   }
 
   onResetQuiz(): void {
-    this.store.resetQuiz();
+    this.store.resetQuiz(this.store.filteredQuiz().map((q) => q.id));
   }
 
   onSubmitQuiz(): void {
@@ -229,8 +237,8 @@ export class QuizArenaComponent {
       conceptTitle: q.sectionCode ? `Section ${q.sectionCode}` : 'Quiz Concept',
       difficultyTier: q.tier,
       sectionCode: q.sectionCode,
+      // Not the explanation: a hint must not give the answer away.
       promptOrQuestion: q.question,
-      answerOrExplanation: q.explanation,
       codeSnippet: q.codeSnippet,
     });
   }

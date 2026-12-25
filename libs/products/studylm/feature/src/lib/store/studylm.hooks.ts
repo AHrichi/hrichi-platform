@@ -1,7 +1,7 @@
 import { effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { patchState, signalStoreFeature, type, withHooks } from '@ngrx/signals';
-import { concatMap, filter } from 'rxjs';
+import { concatMap, filter, fromEvent } from 'rxjs';
 import type {
   N8nConnectionConfig,
   N8nConnectionMode,
@@ -119,6 +119,16 @@ export function withStudyLmHooks() {
             patchState(store, (state) => withSubject(state, id, saved)),
           );
 
+        // 1d. Cards fall due while the app sits in the background overnight.
+        if (typeof document !== 'undefined') {
+          fromEvent(document, 'visibilitychange')
+            .pipe(
+              filter(() => document.visibilityState === 'visible'),
+              takeUntilDestroyed(),
+            )
+            .subscribe(() => patchState(store, { now: Date.now() }));
+        }
+
         // 2. Pick the endpoint (the learner's choice, else site config), then check it.
         const report = (change: Partial<N8nConnectionConfig>) =>
           patchState(store, (s) => ({
@@ -164,6 +174,7 @@ export function withStudyLmHooks() {
             report({
               isConnected: true,
               lastPingMs: res.latencyMs,
+              features: res.features ?? [],
               lastError: undefined,
             });
             return;
@@ -180,6 +191,7 @@ export function withStudyLmHooks() {
               activeEndpoint: localUrl,
               isConnected: true,
               lastPingMs: localRes.latencyMs,
+              features: localRes.features ?? [],
               lastError: undefined,
             });
           } else {

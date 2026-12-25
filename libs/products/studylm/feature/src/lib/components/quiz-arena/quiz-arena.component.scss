@@ -54,7 +54,7 @@
       var(--color-accent-default) 20%,
       transparent
     );
-    color: var(--color-accent-default);
+    color: var(--color-text-default);
     white-space: nowrap;
   }
 
@@ -70,8 +70,8 @@
   .hub-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-2, 0.5rem);
-    flex-shrink: 0;
   }
 }
 
@@ -159,12 +159,15 @@
 
 .quiz-meta-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .meta-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2, 0.5rem);
 }
@@ -437,6 +440,13 @@
   color: var(--color-text-muted);
 }
 
+.memory-note {
+  margin: 0;
+  color: var(--color-text-default);
+  font-size: var(--font-size-100, 0.75rem);
+  font-weight: 600;
+}
+
 .citation-row {
   display: flex;
   align-items: center;
@@ -519,4 +529,12 @@
     max-inline-size: 640px;
     margin-inline: auto;
   }
+}
+
+.focus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }

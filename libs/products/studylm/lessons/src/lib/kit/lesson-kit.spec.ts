@@ -28,6 +28,13 @@ describe('Lesson kit', () => {
     expect(strictnessProblems(kit.feedback.schema)).toEqual([]);
   });
 
+  it('keeps every other schema strict and its prompt free of the input', () => {
+    for (const [task, entry] of Object.entries(kit.study.tasks)) {
+      expect(strictnessProblems(entry.schema), task).toEqual([]);
+      expect(entry.system, task).toContain('<data>');
+    }
+  });
+
   it('lists every kind in the outline prompt and fences user text as data', () => {
     for (const kind of BLOCK_KINDS) {
       expect(kit.outline.system).toContain(`- ${kind}: `);

@@ -104,6 +104,7 @@ export class N8nSettingsModalComponent {
       this.store.updateN8nConfig({
         isConnected: true,
         lastPingMs: res.latencyMs,
+        features: res.features ?? [],
         lastError: undefined,
       });
     } else {

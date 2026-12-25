@@ -10,6 +10,7 @@ import {
   text,
   TierSchema,
 } from '../spec/primitives';
+import { STUDY_LIMITS } from '../spec/study';
 import { fromValibot, type ValidationResult } from '../validate/issues';
 
 /**
@@ -26,6 +27,14 @@ export const GENERATE_TASKS = [
 ] as const;
 export type GenerateTask = (typeof GENERATE_TASKS)[number];
 
+const Facts = v.optional(
+  v.pipe(
+    v.array(text(LIMITS.factChars, 'A fact.')),
+    v.maxLength(LIMITS.facts),
+    v.description('What the official pages say, from the outline call.'),
+  ),
+);
+
 export const TASK_INPUT_SCHEMAS = {
   'lesson-outline': v.strictObject({
     subject: text(120, 'The subject.'),
@@ -34,6 +43,13 @@ export const TASK_INPUT_SCHEMAS = {
     subtopics: v.pipe(v.array(text(80, 'A subtopic.')), v.maxLength(8)),
     tier: TierSchema,
     minutes: int(LIMITS.minutesMin, LIMITS.minutesMax, 'The time to aim for.'),
+    pages: v.optional(
+      v.pipe(
+        v.array(text(300, 'An https address.')),
+        v.maxLength(STUDY_LIMITS.pages),
+        v.description('Official documentation to read before planning.'),
+      ),
+    ),
   }),
   'lesson-block': v.strictObject({
     lessonTitle: text(120, 'The lesson title.'),
@@ -53,6 +69,7 @@ export const TASK_INPUT_SCHEMAS = {
       v.maxLength(8),
       v.description('Briefs of the blocks around this one, for continuity.'),
     ),
+    facts: Facts,
   }),
   'block-repair': v.strictObject({
     kind: v.picklist(BLOCK_KINDS),
@@ -72,6 +89,7 @@ export const TASK_INPUT_SCHEMAS = {
       20,
       'The issues to fix.',
     ),
+    facts: Facts,
   }),
   'self-explain-feedback': v.strictObject({
     prompt: text(LIMITS.questionChars, 'The question asked.'),
@@ -100,6 +118,12 @@ export interface GenerateRequest<T extends GenerateTask = GenerateTask> {
    * different models, so they draw on different free-tier rate limits.
    */
   lane?: 0 | 1;
+  /**
+   * When the official pages can't be read because the model that opens them
+   * is busy, answer PAGES_BUSY instead of writing from memory. A workflow
+   * from before this flag ignores it.
+   */
+  waitForPages?: true;
 }
 
 /** The workflow's reply; `data` still has to pass the matching validator. */
@@ -110,10 +134,15 @@ export interface GenerateResponse {
     | 'SPEC_MISMATCH'
     | 'BAD_INPUT'
     | 'AI_FAILOVER_EXHAUSTED'
+    | 'PAGES_BUSY'
     | 'INVALID_RESPONSE';
   provider: string;
   specVersion: number;
   data: unknown;
+  /** The official pages the AI really opened, for an outline. */
+  readPages?: string[];
+  /** What those pages say, for the blocks; empty when none was opened. */
+  facts?: string[];
   message: string | null;
 }
 

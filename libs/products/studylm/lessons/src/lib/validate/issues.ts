@@ -32,6 +32,8 @@ export interface Issue {
   code: IssueCode;
   message: string;
   severity: 'error' | 'warning';
+  /** For a text that is too long: the most characters it may have. */
+  limit?: number;
 }
 
 export type ValidationResult<T> =
@@ -126,10 +128,13 @@ export function fromValibot(
               'too-many',
               `"${field}" allows at most ${quote(issue.requirement)} items; it has ${received}.`,
             )
-          : error(
-              'too-long',
-              `"${field}" allows at most ${quote(issue.requirement)} characters; it has ${received}.`,
-            );
+          : {
+              ...error(
+                'too-long',
+                `"${field}" allows at most ${quote(issue.requirement)} characters; it has ${received}.`,
+              ),
+              limit: Number(issue.requirement),
+            };
       case 'regex':
         return error(
           'bad-id',

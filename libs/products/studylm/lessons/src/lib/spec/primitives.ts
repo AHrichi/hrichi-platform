@@ -58,6 +58,9 @@ export const LIMITS = {
   variables: 12,
   stackFrames: 8,
   traceFrames: 40,
+  /** What the plan brings back from the official pages, for its blocks. */
+  facts: 14,
+  factChars: 360,
   minutesMin: 5,
   minutesMax: 60,
 } as const;

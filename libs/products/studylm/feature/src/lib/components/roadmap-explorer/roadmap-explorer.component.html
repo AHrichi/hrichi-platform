@@ -56,10 +56,14 @@
     <div class="header-actions">
       <button
         type="button"
-        ahButton="primary"
+        [ahButton]="store.activeRoadmap() ? 'ghost' : 'primary'"
         size="md"
-        [disabled]="store.isGeneratingRoadmap()"
-        (click)="onGenerateRoadmap()"
+        [disabled]="
+          store.aiStarting() ||
+          store.isGeneratingRoadmap() ||
+          bulk.isGenerating()
+        "
+        (click)="onRewriteRoadmap()"
       >
         <span>{{
           store.isGeneratingRoadmap()
@@ -83,73 +87,12 @@
           <span>{{ copy().roadmap.approveAllSections }}</span>
         </button>
       }
-
-      @if (store.activeRoadmap() && bulk.pendingSections().length > 0) {
-        <button
-          type="button"
-          ahButton="secondary"
-          size="md"
-          [disabled]="bulk.isGenerating()"
-          (click)="onBulkGenerateLessons()"
-          title="Generate lessons for all pending sections in batches with automatic retries"
-        >
-          <span>{{
-            bulk.isGenerating()
-              ? copy().roadmap.generatingLessons +
-                ' (' +
-                (bulk.progress()?.percentage ?? 0) +
-                '%)...'
-              : copy().roadmap.bulkGenerateLessons +
-                ' (' +
-                bulk.pendingSections().length +
-                ')'
-          }}</span>
-        </button>
-      }
     </div>
   </header>
 
-  @if (
-    bulk.isGenerating() ||
-    (bulk.statusMessage() && bulk.failedItems().length > 0)
-  ) {
-    <div class="bulk-generation-banner">
-      <div class="bulk-banner-header">
-        <span class="bulk-status-title">{{
-          copy().roadmap.bulkBannerTitle
-        }}</span>
-        @if (bulk.isGenerating()) {
-          <button
-            type="button"
-            ahButton="ghost"
-            size="sm"
-            (click)="onCancelBulkGenerate()"
-          >
-            {{ copy().roadmap.cancel }}
-          </button>
-        }
-      </div>
-      @if (bulk.isGenerating() && bulk.progress(); as p) {
-        <ah-progress-bar
-          [value]="p.percentage"
-          [label]="
-            copy().roadmap.batch +
-            ' ' +
-            p.currentBatch +
-            ' ' +
-            copy().roadmap.of +
-            ' ' +
-            p.totalBatches +
-            ' (' +
-            p.percentage +
-            '%)'
-          "
-          size="sm"
-          [showValue]="true"
-        />
-      }
-      <p class="bulk-banner-message">{{ bulk.statusMessage() }}</p>
-    </div>
+  @if (store.activeRoadmap()) {
+    <studylm-today-panel />
+    <studylm-bulk-panel />
   }
 
   @if (store.aiStatus(); as status) {
@@ -426,16 +369,31 @@
                         </div>
                       }
 
-                      @if (
-                        section.lastError &&
-                        (section.flashcardsStatus === 'error' ||
-                          section.quizStatus === 'error')
-                      ) {
-                        <p class="section-error" role="alert">
-                          {{ section.lastError }}
-                        </p>
+                      @for (wait of pagesWaits(section.id); track wait.what) {
+                        <studylm-pages-notice
+                          [attr.role]="wait.until ? 'status' : null"
+                          [until]="wait.until"
+                          [what]="wait.what"
+                          (fromMemory)="store.writePracticeFromMemory(wait)"
+                        />
+                      } @empty {
+                        @if (
+                          section.lastError &&
+                          (section.flashcardsStatus === 'error' ||
+                            section.quizStatus === 'error')
+                        ) {
+                          <p class="section-error" role="alert">
+                            {{ section.lastError }}
+                          </p>
+                        }
                       }
-                      @if (lesson.status === 'failed') {
+                      @if (lesson.status === 'failed' && lesson.pagesBusy) {
+                        <studylm-pages-notice
+                          [until]="null"
+                          [what]="words.flow().pages.lesson"
+                          (fromMemory)="writeLessonFromMemory(section)"
+                        />
+                      } @else if (lesson.status === 'failed') {
                         <p class="section-error" role="alert">
                           {{ lesson.error }}
                         </p>
@@ -456,9 +414,17 @@
         [title]="copy().roadmap.emptyTitle"
         [description]="copy().roadmap.emptyDescription"
         icon="🗺️"
-        [actionLabel]="copy().roadmap.emptyAction"
-        (actionClick)="onGenerateRoadmap()"
-      />
+      >
+        <button
+          empty-actions
+          type="button"
+          ahButton="primary"
+          [disabled]="!store.aiReady() || store.isGeneratingRoadmap()"
+          (click)="onGenerateRoadmap()"
+        >
+          {{ copy().roadmap.emptyAction }}
+        </button>
+      </ah-empty-state>
     </div>
   }
 </div>

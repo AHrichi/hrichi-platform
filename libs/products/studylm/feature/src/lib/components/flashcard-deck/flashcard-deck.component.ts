@@ -23,6 +23,7 @@ import {
   AhCodeBlock,
   AhEmptyState,
   AhFlipCard,
+  AhProgressBar,
   AhSegmentedControl,
   AhSelect,
   type AhSelectOption,
@@ -36,6 +37,7 @@ import { StudyLmScreens } from '../../shell/studylm-screens';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { PreferencesStore } from '@ah/shared/state';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
+import { injectStudyFlowWords } from '../../i18n/study-flow-words';
 import {
   COMPETENCY_TIERS,
   type CompetencyTier,
@@ -44,12 +46,15 @@ import {
   type StudyFlashcard,
 } from '@ah/products/studylm/domain';
 
+const RATINGS = ['again', 'hard', 'good', 'easy'] as const;
+
 @Component({
   selector: 'ah-flashcard-deck',
   standalone: true,
   imports: [
     CommonModule,
     AhFlipCard,
+    AhProgressBar,
     AhCodeBlock,
     AhButton,
     AhBadge,
@@ -132,6 +137,77 @@ export class FlashcardDeckComponent {
   readonly copy = computed(
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
   );
+  protected readonly words = injectStudyFlowWords();
+  protected readonly flow = this.words.flow;
+
+  /** Cards of this sitting recalled so far. */
+  protected readonly recalled = computed(() => {
+    const session = this.store.cardSession();
+    return session ? session.total - session.queue.length : 0;
+  });
+
+  /** The button that starts a sitting; null when there is nothing to do. */
+  protected readonly sessionOffer = computed(() => {
+    const copy = this.flow().session;
+    if (this.store.cardFilter().sectionId !== 'all') {
+      return this.store.filteredCards().length > 0 ? copy.studySection : null;
+    }
+    const n = this.store.cardPlan().count;
+    return n > 0 ? this.words.fill(copy.reviewToday, { n }) : null;
+  });
+
+  /** The ratings, each with when it would bring the card back. */
+  protected readonly ratings = computed(() => {
+    const names = this.copy().flashcards;
+    const copy = this.flow().session;
+    const intervals = this.store.currentCardIntervals();
+    return RATINGS.map((rating) => {
+      const days = intervals?.[rating] ?? 0;
+      return {
+        rating,
+        label: names[rating],
+        returns:
+          days === 0
+            ? copy.thisSession
+            : days < 60
+              ? this.words.fill(copy.days, { n: days })
+              : this.words.fill(copy.months, { n: Math.round(days / 30) }),
+      };
+    });
+  });
+
+  protected readonly nextReview = computed(() => {
+    const at = this.store.cardPlan().nextAt;
+    return at
+      ? this.words.fill(this.flow().session.nextOn, {
+          date: this.words.day(at),
+        })
+      : null;
+  });
+
+  /** Cards never studied are left, beyond today's number. */
+  protected readonly canLearnMore = computed(
+    () =>
+      this.store.cardFilter().sectionId === 'all' &&
+      this.store
+        .activeFlashcards()
+        .some((card) => !card.schedule && card.masteryCount === 0),
+  );
+
+  protected startSession(): void {
+    this.store.startCardSession({
+      sectionId: this.store.cardFilter().sectionId,
+    });
+  }
+
+  protected takeQuiz(): void {
+    const sectionId = this.store.cardFilter().sectionId;
+    this.store.setQuizSectionFilter(sectionId);
+    void (sectionId === 'all'
+      ? this.screens.go('quiz')
+      : this.screens.goToSectionQuiz(sectionId));
+  }
+
   private readonly lessonService = inject(LessonGenerationService);
   private readonly route = inject(ActivatedRoute);
   private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -222,7 +298,11 @@ export class FlashcardDeckComponent {
     // 1. If sourceCitation itself is a URL:
     const citation = card.sourceCitation?.trim() || '';
     if (citation.startsWith('http://') || citation.startsWith('https://')) {
-      return { title: citation, url: citation };
+      const doc = this.store
+        .allSections()
+        .flatMap((s) => s.officialDocs)
+        .find((d) => d.url === citation);
+      return { title: doc?.title ?? citation, url: citation };
     }
 
     // 2. If the card belongs to a section with official docs:
@@ -322,20 +402,19 @@ export class FlashcardDeckComponent {
     if (event.code === 'Space') {
       event.preventDefault();
       this.store.flipCard();
+    } else if (this.store.cardSession() && event.code.startsWith('Arrow')) {
+      // A sitting goes card by card, by rating.
+      return;
     } else if (event.code === 'ArrowRight') {
       event.preventDefault();
       this.store.nextCard(this.store.filteredCards().length);
     } else if (event.code === 'ArrowLeft') {
       event.preventDefault();
       this.store.prevCard(this.store.filteredCards().length);
-    } else if (event.key === '1') {
-      this.rate('again');
-    } else if (event.key === '2') {
-      this.rate('hard');
-    } else if (event.key === '3') {
-      this.rate('good');
-    } else if (event.key === '4') {
-      this.rate('easy');
+    } else if (this.store.isCardFlipped()) {
+      // Only once the answer is showing: rating before looking says nothing.
+      const rating = RATINGS[Number(event.key) - 1];
+      if (rating) this.rate(rating);
     }
   }
 
@@ -377,8 +456,8 @@ export class FlashcardDeckComponent {
       conceptTitle: card.category || 'Core Specification Concept',
       difficultyTier: card.tier,
       sectionCode: card.sectionCode,
+      // Not the answer: a hint must not give it away.
       promptOrQuestion: card.front,
-      answerOrExplanation: card.back,
       codeSnippet: card.codeSnippet,
     });
   }

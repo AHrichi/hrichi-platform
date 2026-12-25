@@ -1,0 +1,76 @@
+<section class="result" aria-labelledby="studylm-quiz-result">
+  <div role="status">
+    <h2 id="studylm-quiz-result">{{ copy().title }}</h2>
+    <p class="score">{{ score() }}</p>
+    @if (unanswered(); as n) {
+      <p class="muted">{{ words.fill(copy().unanswered, { n }) }}</p>
+    }
+    @if (!missed().length) {
+      <p>{{ copy().perfect }}</p>
+    }
+  </div>
+
+  <div class="actions">
+    @if (store.quizMistakes().length; as n) {
+      <button type="button" ahButton="primary" (click)="retry()">
+        {{ words.fill(copy().retry, { n }) }}
+      </button>
+    }
+    <button
+      type="button"
+      ahButton="secondary"
+      (click)="store.reviewQuizSession()"
+    >
+      {{ copy().review }}
+    </button>
+  </div>
+
+  @if (missed().length) {
+    <h3>{{ copy().missedLabel }}</h3>
+    @for (group of missed(); track group.section?.id ?? 'other') {
+      <div class="group">
+        @if (group.section; as section) {
+          <div class="group-head">
+            <strong>{{ section.code }} {{ section.title }}</strong>
+            <span class="actions">
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                [attr.aria-label]="copy().readLesson + ': ' + section.title"
+                (click)="readLesson.emit(section)"
+              >
+                {{ copy().readLesson }}
+              </button>
+              <button
+                type="button"
+                ahButton="ghost"
+                size="sm"
+                [attr.aria-label]="copy().studyCards + ': ' + section.title"
+                (click)="studyCards.emit(section)"
+              >
+                {{ copy().studyCards }}
+              </button>
+            </span>
+          </div>
+        }
+        <ul>
+          @for (q of group.questions; track q.id) {
+            <li>
+              <p class="question" dir="auto">{{ q.question }}</p>
+              <p>
+                <span class="muted">{{ copy().yourAnswer }}</span>
+                <bdi>{{ q.options[q.userSelectedIndex ?? 0] }}</bdi>
+              </p>
+              <p>
+                <span class="muted">{{ copy().rightAnswer }}</span
+                >&ngsp;
+                <strong dir="auto">{{ q.options[q.correctIndex] }}</strong>
+              </p>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+</section>
