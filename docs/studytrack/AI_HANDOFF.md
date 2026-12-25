@@ -45,7 +45,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-claude-connector` (ADR-0064), pushed, without a pull request yet. It holds `claude/study-track-job-tracking-56f52f` (ADR-0063) too, which has no pull request either: one pull request from the first brings both. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
+**Working branch:** `feat/studytrack-claude-connector` (ADR-0064), in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), which the owner asked on 2026-12-25 to merge once CI passes (auto-merge is on). It holds `claude/study-track-job-tracking-56f52f` (ADR-0063) too: the one pull request brings both. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
 
 1. **Branch:** go on with the one above until it is merged; after that, start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -120,8 +120,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
-| Job applications followed up and kept (ADR-0063) | **Pushed, no PR yet**          |
-| Claude adds and updates applications (ADR-0064)  | **Pushed, no PR yet**          |
+| Job applications followed up and kept (ADR-0063) | **PR #157, auto-merge on**     |
+| Claude adds and updates applications (ADR-0064)  | **PR #157, auto-merge on**     |
 
 **Verified (2026-12-08):**
 
@@ -476,7 +476,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 **Verified in the sixteenth session (2026-12-25), the connector for Claude (ADR-0064), on its branch:**
 
 - **Unit tests:** domain 210, feature 146, `platform-sync` 26, `shared-sync` 10, `shared-sync-server` 32, `sync-edge` 30. The last include the five tools through the official MCP client, over the Worker's routes and real SQL. SerraCalc and StudyLM pass too.
-- **End to end, 41 of 41,** under the real CSP. New, on a phone (dark), a tablet and a laptop: connecting from the Jobs link, the key shown once and kept nowhere, axe-clean with nothing cut off, an application written with the key showing in Jobs with its letter, and removing the key.
+- **End to end, under the real CSP:** 38 of 41 in the one full run. The three new ones failed on two buttons' hidden names; once those were fixed, the three passed with the sync tests. New, on a phone (dark), a tablet and a laptop: connecting from the Jobs link, the key shown once and kept nowhere, axe-clean with nothing cut off, an application written with the key showing in Jobs with its letter, and removing the key.
 - **On the real Worker, run locally** (`wrangler dev`, a fresh database with both migrations): a key made in the built app, then used by the official client and by raw requests in the 2025 version of the protocol. Tools answered in 21 to 36 ms. Refused, as they should be: no key, a wrong key, another website's page, the key on the devices' routes, and the key once removed.
 
 **Not verified yet, from that session:**
@@ -485,7 +485,19 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - the deployed Worker, with migration `0002_connectors.sql`;
 - a real phone.
 
-**Lighthouse with both changes:** running when this was written.
+**Lighthouse with both changes (three runs a view): every view passes.** Learn is still the closest to the limits, so weigh anything new on its first screen.
+
+| View     | Performance | Largest paint, median |
+| -------- | ----------- | --------------------- |
+| Today    | 76 to 82    | 3.84 s                |
+| Week     | 75 to 81    | 3.82 s                |
+| Learn    | 74 to 76    | 4.43 s                |
+| Plan     | 79 to 80    | 4.06 s                |
+| Progress | 77 to 81    | 3.90 s                |
+| Jobs     | 78 to 80    | 3.94 s                |
+| Roadmap  | 74 to 77    | 4.34 s                |
+
+The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO are 100 everywhere, with no layout shift and no blocking time.
 
 ## 3. Code map
 
@@ -572,8 +584,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are on `feat/studytrack-claude-connector`, done and tested, without a pull request.
-   - Ask the owner for the pull request, and again before merging.
+0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), set to merge once CI passes.
    - Once it is live, the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Try with a made-up tracker and sync space first: add an application from a chat, see it in Jobs, remove the key.
    - If Claude's screens differ from the steps in the panel, correct `claude-copy.ts`.
    - `sync-edge` has to deploy before the app, as CI does. Then check on the live site, with a made-up tracker and sync space, that a `job-track` and a `job-text` record reach a second device.
