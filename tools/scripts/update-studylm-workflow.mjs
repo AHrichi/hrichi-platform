@@ -36,6 +36,18 @@ const MODELS = {
 /** The app asks for this in a ping, to know what this workflow can do. */
 const WORKFLOW_VERSION = 2;
 const FEATURES = ['section-practice', 'pages'];
+/**
+ * The sites whose pages may use the webhook: the portfolio, StudyLM on its
+ * own (also when Study Track opens it), and both running on this machine.
+ */
+const ALLOWED_ORIGINS = [
+  'https://portfolio.ahmed-hrichi.workers.dev',
+  'https://product-studylm.ahmed-hrichi.workers.dev',
+  'http://localhost:4200',
+  'http://localhost:4307',
+  'http://127.0.0.1:4200',
+  'http://127.0.0.1:4307',
+];
 const GROQ_CREDENTIAL = { id: 'jVafRHRNVmsszaE8', name: 'Groq' };
 const GEMINI_CREDENTIAL = { id: 'dISTV0tMmBYHUXlX', name: 'Google Gemini' };
 const ATTEMPTS = [
@@ -773,7 +785,9 @@ const workflow = [
           httpMethod: 'POST',
           path: 'study-synthesizer',
           responseMode: 'responseNode',
-          options: {},
+          // n8n answers each of these with its own address, on the preflight
+          // and the reply. The reply must not set the header as well.
+          options: { allowedOrigins: ALLOWED_ORIGINS.join(',') },
         },
         id: 'webhook-in',
         name: 'Webhook Ingest',
@@ -905,19 +919,6 @@ return [{
           responseBody: '={{ $json }}',
           options: {
             responseCode: 200,
-            responseHeaders: {
-              entries: [
-                {
-                  name: 'Access-Control-Allow-Origin',
-                  value: 'https://portfolio.ahmed-hrichi.workers.dev',
-                },
-                { name: 'Access-Control-Allow-Headers', value: '*' },
-                {
-                  name: 'Access-Control-Allow-Methods',
-                  value: 'POST, OPTIONS',
-                },
-              ],
-            },
           },
         },
         id: 'respond-webhook',

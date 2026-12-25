@@ -9,7 +9,9 @@
           "httpMethod": "POST",
           "path": "study-synthesizer",
           "responseMode": "responseNode",
-          "options": {}
+          "options": {
+            "allowedOrigins": "https://portfolio.ahmed-hrichi.workers.dev,https://product-studylm.ahmed-hrichi.workers.dev,http://localhost:4200,http://localhost:4307,http://127.0.0.1:4200,http://127.0.0.1:4307"
+          }
         },
         "id": "webhook-in",
         "name": "Webhook Ingest",
@@ -447,23 +449,7 @@
           "respondWith": "json",
           "responseBody": "={{ $json }}",
           "options": {
-            "responseCode": 200,
-            "responseHeaders": {
-              "entries": [
-                {
-                  "name": "Access-Control-Allow-Origin",
-                  "value": "https://portfolio.ahmed-hrichi.workers.dev"
-                },
-                {
-                  "name": "Access-Control-Allow-Headers",
-                  "value": "*"
-                },
-                {
-                  "name": "Access-Control-Allow-Methods",
-                  "value": "POST, OPTIONS"
-                }
-              ]
-            }
+            "responseCode": 200
           }
         },
         "id": "respond-webhook",
