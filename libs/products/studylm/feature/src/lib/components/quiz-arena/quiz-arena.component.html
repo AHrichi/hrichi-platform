@@ -146,7 +146,7 @@
       <!-- Question Card -->
       <article class="question-card">
         <div class="question-header">
-          <h3 class="question-text">{{ q.question }}</h3>
+          <h3 class="question-text" dir="auto">{{ q.question }}</h3>
           @if (!q.isAnswered) {
             <button
               type="button"
@@ -199,7 +199,7 @@
               (click)="selectOption($index)"
             >
               <span class="option-letter">{{ getOptionLetter($index) }}</span>
-              <span class="option-content" [attr.title]="option">{{
+              <span class="option-content" dir="auto" [attr.title]="option">{{
                 option
               }}</span>
 
@@ -249,7 +249,7 @@
                 <span>{{ copy().quiz.deepDive }}</span>
               </button>
             </div>
-            <p class="explanation-text">{{ q.explanation }}</p>
+            <p class="explanation-text" dir="auto">{{ q.explanation }}</p>
             @if (getQuestionDocLink(q); as doc) {
               <div class="citation-row">
                 <span class="citation-label">{{

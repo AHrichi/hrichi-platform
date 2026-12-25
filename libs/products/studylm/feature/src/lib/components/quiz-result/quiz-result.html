@@ -57,15 +57,15 @@
         <ul>
           @for (q of group.questions; track q.id) {
             <li>
-              <p class="question">{{ q.question }}</p>
+              <p class="question" dir="auto">{{ q.question }}</p>
               <p>
                 <span class="muted">{{ copy().yourAnswer }}</span>
-                {{ q.options[q.userSelectedIndex ?? 0] }}
+                <bdi>{{ q.options[q.userSelectedIndex ?? 0] }}</bdi>
               </p>
               <p>
                 <span class="muted">{{ copy().rightAnswer }}</span
                 >&ngsp;
-                <strong>{{ q.options[q.correctIndex] }}</strong>
+                <strong dir="auto">{{ q.options[q.correctIndex] }}</strong>
               </p>
             </li>
           }
