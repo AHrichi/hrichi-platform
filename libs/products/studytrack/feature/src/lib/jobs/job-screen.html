@@ -89,6 +89,7 @@
                 [kind]="t.kind"
                 [label]="t.heading"
                 [hint]="t.hint"
+                (view)="paper.set({ id: id(), show: 'letter' })"
               />
             </st-fold-card>
           }
@@ -96,7 +97,10 @@
 
         <div class="st-stack">
           <st-fold-card heading="CV" key="job:cv" [summary]="v.track.cv ?? ''">
-            <st-job-cv [id]="id()" />
+            <st-job-cv
+              [id]="id()"
+              (view)="paper.set({ id: id(), show: 'cv' })"
+            />
           </st-fold-card>
 
           <st-fold-card heading="Details" key="job:details">
@@ -205,6 +209,7 @@
         </div>
       </div>
     </div>
+    <st-job-papers [(paper)]="paper" />
   </section>
 } @else {
   <section class="st-view" aria-labelledby="job-title">

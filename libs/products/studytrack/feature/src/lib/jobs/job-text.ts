@@ -6,6 +6,7 @@ import {
   DOCUMENT,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import {
@@ -43,9 +44,21 @@ const SAVE_MS = 800;
     @if (words()) {
       <div class="foot">
         <span class="st-small st-muted">{{ state() }}</span>
-        <button ahButton="secondary" size="sm" type="button" (click)="copy()">
-          Copy<span class="ah-visually-hidden">: {{ label() }}</span>
-        </button>
+        <div class="st-row">
+          @if (kind() === 'letter') {
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              (click)="view.emit()"
+            >
+              View<span class="ah-visually-hidden"> the letter</span>
+            </button>
+          }
+          <button ahButton="secondary" size="sm" type="button" (click)="copy()">
+            Copy<span class="ah-visually-hidden">: {{ label() }}</span>
+          </button>
+        </div>
       </div>
     }
   `,
@@ -79,6 +92,8 @@ export class JobTextField {
   readonly kind = input.required<JobText>();
   readonly label = input.required<string>();
   readonly hint = input('');
+  /** Asked to read the letter, saved first. */
+  readonly view = output<void>();
 
   /** What was typed and isn't saved yet, with the text it belongs to. */
   private readonly draft = signal<{

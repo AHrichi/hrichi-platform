@@ -1,0 +1,166 @@
+// Not encapsulated: pdf.js builds the text layer's spans itself, so they
+// carry no component attribute. Everything is scoped under st-pdf-page.
+st-pdf-page {
+  display: block;
+  position: relative;
+  // A PDF page is laid out in its own coordinates, whatever the language.
+  direction: ltr;
+  flex: none;
+  inline-size: var(--page-inline, 100%);
+  block-size: var(--page-block, auto);
+  background: var(--color-neutral-0);
+  box-shadow: var(--shadow-raised);
+
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+
+  > canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .pdf-page-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--font-size-500);
+  }
+
+  // The learner's highlights and the search's matches, under the text.
+  .mark-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .mark,
+  .hit-box {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--w);
+    block-size: var(--h);
+    border-radius: var(--radius-sm);
+  }
+
+  .mark {
+    mix-blend-mode: multiply;
+  }
+
+  .mark-yellow {
+    background: var(--color-amber-200);
+  }
+
+  .mark-green {
+    background: var(--color-green-200);
+  }
+
+  .mark-blue {
+    background: var(--color-blue-200);
+  }
+
+  .mark-pink {
+    background: var(--color-rose-200);
+  }
+
+  // A highlight with a note shows a dot at its start.
+  .mark-note {
+    position: absolute;
+    inset-block-start: calc(var(--space-1) * -1);
+    inset-inline-start: calc(var(--space-1) * -1);
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-default);
+  }
+
+  .hit-box {
+    background: var(--color-amber-300);
+    opacity: 0.45;
+
+    &.current {
+      background: var(--color-rose-300);
+      opacity: 0.6;
+      outline: var(--border-width-hairline) solid var(--color-rose-600);
+    }
+  }
+
+  // pdf.js's text layer, from its pdf_viewer.css: transparent text laid over
+  // the canvas, so it can be selected and read by a screen reader.
+  .text-layer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+
+    --min-font-size: 1;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+
+    :is(span, br) {
+      position: absolute;
+      color: transparent;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+      user-select: text;
+    }
+
+    > :not(.markedContent),
+    .markedContent span:not(.markedContent) {
+      --font-height: 0;
+      --scale-x: 1;
+      --rotate: 0deg;
+
+      z-index: 1;
+      font-size: calc(var(--text-scale-factor) * var(--font-height));
+      transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+        scale(var(--min-font-size-inv));
+    }
+
+    .markedContent {
+      display: contents;
+    }
+
+    ::selection {
+      background: var(--color-blue-300);
+    }
+  }
+
+  // The page's own links, over the text.
+  .link-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .pdf-link {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    inline-size: var(--w);
+    block-size: var(--h);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:hover {
+      background: var(--color-accent-subtle);
+      opacity: 0.5;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    }
+  }
+}

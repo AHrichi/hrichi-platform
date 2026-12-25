@@ -93,6 +93,7 @@ function boxOf(viewport: PdfViewport, [x1, y1, x2, y2]: PdfRect): Box {
 @Component({
   selector: 'st-pdf-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './pdf-page.scss',
   encapsulation: ViewEncapsulation.None,
   host: {
     class: 'pdf-page',

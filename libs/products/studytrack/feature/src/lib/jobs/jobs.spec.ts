@@ -123,7 +123,9 @@ describe('Jobs', () => {
     };
     await pick(/^To send 1$/);
     expect(names(list())).toEqual(['Globex']);
-    expect(text(list()?.querySelector('.st-tag'))).toBe('Letter');
+    expect(text(list()?.querySelector('.st-tag'))).toBe(
+      'View letter for Globex',
+    );
     await pick(/^Replies 1$/);
     expect(names(list())).toEqual(['Umbrella']);
     await pick(/^Closed 0$/);
@@ -269,6 +271,70 @@ describe('an application’s page', () => {
     expect(text(root.querySelector('main'))).toContain(
       "This application isn't here",
     );
+  });
+});
+
+describe('reading what was sent', () => {
+  it('opens the letter and the CV from the list, one beside the other', async () => {
+    const { harness, root, store, press } = await openScreen('/jobs');
+    const id = add('Globex', 'applied', 2);
+    add('Acme', 'applied', 3);
+    const actions = TestBed.inject(StudyActions);
+    actions.setJobText(id, 'letter', 'Dear team,\n\nI build things.');
+    await settle(harness);
+    const dialog = () => root.querySelector('st-job-papers dialog');
+    const buttons = Array.from(root.querySelectorAll('ul.list .saved'));
+    // Nothing is kept with Acme, so there is nothing to read.
+    expect(buttons.map(text)).toEqual(['View letter for Globex']);
+
+    await press(/^View letter for Globex$/);
+    expect(text(dialog()?.querySelector('h2'))).toBe('Developer at Globex');
+    expect(dialog()?.querySelector('.letter p')?.textContent).toBe(
+      'Dear team,\n\nI build things.',
+    );
+    // One paper needs no choice.
+    expect(dialog()?.querySelector('[role=radio]')).toBeNull();
+
+    // Another device added the CV: its name came, the file didn't.
+    actions.setJobCv(id, 'my-cv.pdf');
+    await settle(harness);
+    const cv = Array.from(
+      dialog()?.querySelectorAll<HTMLElement>('[role=radio]') ?? [],
+    ).find((el) => text(el) === 'CV');
+    cv?.click();
+    await settle(harness);
+    expect(text(dialog())).toContain(
+      'my-cv.pdf is on the device where you added it',
+    );
+    expect(text(dialog())).not.toContain('Download');
+
+    // The CV goes away while it's open: the letter takes its place.
+    actions.setJobCv(id, null);
+    await settle(harness);
+    expect(text(dialog())).toContain('I build things.');
+    await press(/^Done$/, dialog());
+    expect(text(dialog())).toBe('');
+
+    // Deleted on another device while it's open: it closes.
+    await press(/^View letter for Globex$/);
+    store.commit((s) => {
+      s.apps = [];
+    });
+    await settle(harness);
+    expect(text(dialog())).toBe('');
+  });
+
+  it('shows the letter as it was just typed, on its page', async () => {
+    const { harness, root, press } = await openScreen('/jobs');
+    const id = add('Acme', 'ready', 0);
+    await settle(harness);
+    await press(/^Acme$/);
+    type(root.querySelector('textarea'), 'Dear Acme');
+    await settle(harness);
+    root.querySelector('textarea')?.dispatchEvent(new Event('blur'));
+    await press(/^View the letter$/);
+    expect(text(root.querySelector('.letter'))).toBe('Dear Acme');
+    expect(TestBed.inject(Router).url).toBe(`/jobs/${id}`);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { AhButton } from '@ah/ui';
@@ -54,6 +55,14 @@ function size(bytes: number): string {
     }
     <div class="st-row">
       @if (cv(); as file) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="view.emit()"
+        >
+          View<span class="ah-visually-hidden"> the CV</span>
+        </button>
         <a
           ahButton="secondary"
           size="sm"
@@ -133,6 +142,8 @@ export class JobCv {
   private readonly store = inject(StudyStore);
   /** The application's id. */
   readonly id = input.required<string>();
+  /** Asked to read it. */
+  readonly view = output<void>();
 
   /** The file here, with an address to download it from while it's shown. */
   protected readonly cv = signal<{
