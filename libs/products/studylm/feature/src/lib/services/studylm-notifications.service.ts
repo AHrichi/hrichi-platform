@@ -16,6 +16,7 @@ import {
   type PushTarget,
   WebPush,
 } from '@ah/platform/web-push';
+import type { RoadmapSection } from '@ah/products/studylm/domain';
 import { SiteConfigService } from '@ah/shared/site-config';
 import { StudyLmStore } from '../store/studylm.store';
 import { BulkGenerationService } from './bulk-generation.service';
@@ -61,6 +62,37 @@ function localDate(iso: string, timeZone: string): string {
 
 const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/**
+ * What to say when a section's cards or quiz leave the writing list: they
+ * leave it as well when they couldn't be written.
+ */
+export function practiceNotice(
+  kind: 'cards' | 'quiz',
+  id: string,
+  section: RoadmapSection | undefined,
+): LocalNotification {
+  const cards = kind === 'cards';
+  const tag = cards ? 'studylm-flashcards' : 'studylm-quiz';
+  const status = cards ? section?.flashcardsStatus : section?.quizStatus;
+  const name = section ? `${section.code} ${section.title}` : 'a section';
+  if (status === 'error') {
+    return {
+      title: cards
+        ? 'The flashcards couldn’t be written'
+        : 'The quiz couldn’t be written',
+      body: clip([name, section?.lastError].filter(Boolean).join(': '), 120),
+      url: '/roadmap',
+      tag,
+    };
+  }
+  return {
+    title: cards ? 'Flashcards ready' : 'Quiz ready',
+    body: name,
+    url: `/${cards ? 'flashcards' : 'quiz'}?section=${encodeURIComponent(id)}`,
+    tag,
+  };
+}
 
 /**
  * StudyLM's notifications:
@@ -269,9 +301,13 @@ export class StudyLmNotifications {
     void this.push.notify(message);
   }
 
-  private sectionTitle(id: string): string {
-    const section = this.store.allSections().find((s) => s.id === id);
-    return section ? `${section.code} ${section.title}` : 'a section';
+  /** In any subject: the learner may have opened another one meanwhile. */
+  private section(id: string): RoadmapSection | undefined {
+    return this.store
+      .subjects()
+      .flatMap((subject) => subject.roadmap?.branches ?? [])
+      .flatMap((branch) => branch.sections)
+      .find((section) => section.id === id);
   }
 
   private watchGeneration(): void {
@@ -330,21 +366,11 @@ export class StudyLmNotifications {
 
     this.watchSet(
       () => this.store.generatingFlashcardSectionIds(),
-      (id) => ({
-        title: 'Flashcards ready',
-        body: this.sectionTitle(id),
-        url: `/flashcards?section=${encodeURIComponent(id)}`,
-        tag: 'studylm-flashcards',
-      }),
+      (id) => practiceNotice('cards', id, this.section(id)),
     );
     this.watchSet(
       () => this.store.generatingQuizSectionIds(),
-      (id) => ({
-        title: 'Quiz ready',
-        body: this.sectionTitle(id),
-        url: `/quiz?section=${encodeURIComponent(id)}`,
-        tag: 'studylm-quiz',
-      }),
+      (id) => practiceNotice('quiz', id, this.section(id)),
     );
 
     let roadmapWasRunning = this.store.isGeneratingRoadmap();
