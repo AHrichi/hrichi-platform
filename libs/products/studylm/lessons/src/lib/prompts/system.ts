@@ -46,6 +46,8 @@ Shape: 3 to 6 sections, 2 to 5 blocks each, at most 20 blocks. Minutes must be r
 Briefs: self-contained and specific. Name the example, the data or input, the code language and the point the block makes.
 Cards: 4 to 8 seeds for spaced review, one idea each; type "fact" to remember, "concept" to understand, "procedure" to practise.
 
+Pages: when the input lists "pages", read them first and build the lesson on what they say now; where they differ from what you remember, they are right. Put the names, numbers and code a block needs from them in its brief: whoever writes the block can't open them.
+
 Block kinds:
 ${catalogList()}`;
 }

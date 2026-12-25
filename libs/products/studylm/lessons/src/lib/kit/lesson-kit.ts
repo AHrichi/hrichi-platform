@@ -14,6 +14,8 @@ import {
 } from '../spec/lesson';
 import { LIMITS, SPEC_VERSION } from '../spec/primitives';
 import { GENERATE_TASKS } from '../prompts/request';
+import { STUDY_TASKS, type StudyTask } from '../prompts/study';
+import { STUDY_LIMITS } from '../spec/study';
 import {
   blockSystemPrompt,
   feedbackSystemPrompt,
@@ -44,6 +46,14 @@ export interface LessonKit {
   };
   repair: { system: string; instruction: string };
   feedback: { system: string; instruction: string; schema: JsonSchema };
+  /** Everything that isn't a lesson: cards, quizzes, roadmaps, hints, marking. */
+  study: {
+    limits: { cards: number; questions: number; pages: number };
+    tasks: Record<
+      StudyTask,
+      { name: string; system: string; instruction: string; schema: JsonSchema }
+    >;
+  };
 }
 
 /** The first block of each kind in the golden lessons. */
@@ -97,6 +107,19 @@ export function buildLessonKit(): LessonKit {
       system: feedbackSystemPrompt(),
       instruction: TASK_INSTRUCTIONS['self-explain-feedback'],
       schema: strictJsonSchema(SelfExplainFeedbackSchema),
+    },
+    study: {
+      limits: {
+        cards: STUDY_LIMITS.cards,
+        questions: STUDY_LIMITS.questions,
+        pages: STUDY_LIMITS.pages,
+      },
+      tasks: Object.fromEntries(
+        Object.entries(STUDY_TASKS).map(([task, { schema, ...prompt }]) => [
+          task,
+          { ...prompt, schema: strictJsonSchema(schema) },
+        ]),
+      ) as LessonKit['study']['tasks'],
     },
   };
 }

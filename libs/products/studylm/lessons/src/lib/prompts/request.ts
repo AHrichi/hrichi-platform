@@ -10,6 +10,7 @@ import {
   text,
   TierSchema,
 } from '../spec/primitives';
+import { STUDY_LIMITS } from '../spec/study';
 import { fromValibot, type ValidationResult } from '../validate/issues';
 
 /**
@@ -34,6 +35,13 @@ export const TASK_INPUT_SCHEMAS = {
     subtopics: v.pipe(v.array(text(80, 'A subtopic.')), v.maxLength(8)),
     tier: TierSchema,
     minutes: int(LIMITS.minutesMin, LIMITS.minutesMax, 'The time to aim for.'),
+    pages: v.optional(
+      v.pipe(
+        v.array(text(300, 'An https address.')),
+        v.maxLength(STUDY_LIMITS.pages),
+        v.description('Official documentation to read before planning.'),
+      ),
+    ),
   }),
   'lesson-block': v.strictObject({
     lessonTitle: text(120, 'The lesson title.'),
