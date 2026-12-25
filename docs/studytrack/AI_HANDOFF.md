@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-25 (fifteenth session).
+Last updated 2026-12-25 (sixteenth session).
 
 **On `main`:**
 
@@ -23,7 +23,7 @@ The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [
 
 Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
 
-**Not on `main` yet:** following job applications up, and keeping the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), on `claude/study-track-job-tracking-56f52f` (§2, fifteenth session).
+**Not on `main` yet:** following job applications up, and keeping the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), on `claude/study-track-job-tracking-56f52f` (§2, fifteenth session); and letting Claude read, add and update them ([ADR-0064](../adr/0064-study-track-claude-connector.md)), on `feat/studytrack-claude-connector`, which starts from the first (§2, sixteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -45,7 +45,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `claude/study-track-job-tracking-56f52f` (ADR-0063), pushed, without a pull request yet. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
+**Working branch:** `feat/studytrack-claude-connector` (ADR-0064), pushed, without a pull request yet. It holds `claude/study-track-job-tracking-56f52f` (ADR-0063) too, which has no pull request either: one pull request from the first brings both. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
 
 1. **Branch:** go on with the one above until it is merged; after that, start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -90,6 +90,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
 - **Jobs:** what to do next about each application (send it, write to them, answer, prepare, close it), the applications by stage (to send, sent, replies, closed), applications against the plan's, what the numbers say, what to apply for now, the odds of an offer by Gate 3, and "I got the job".
   - **An application's page (ADR-0063),** `/jobs/:id`: its next step with a day and a message to start from (French or English), the cover letter, what was sent, the ad, notes, the CV, who to write to, and its history. Everything syncs but the CV's file.
+  - **Connect Claude (ADR-0064),** in Your devices, with a link from Jobs: a key for a custom connector in Claude. Claude lists the applications, adds and updates them and saves their texts. It sees nothing else and deletes nothing.
 - **Roadmap (ADR-0059):** the plan as metro lines. Choose a stop for its guide, materials and finish line; below, the ladder of job titles, the weekly loop, and what is parked.
 - **Explain (ADR-0053), in the reader and the Study and Watch views:** an AI explains the selected text, the page or the section (in Study and Watch, a pasted passage): Explain, Simplify, Go deeper, Give an example, Quiz me, or your own question. It answers from the owner's own Ollama; Online (the assistant's Worker) only when he chooses it. An answer can be saved as the selected text's note.
 - **Review (ADR-0038):** today's cards one at a time (say whether you know it, see the answer, grade it), how it's going, add a card, and every card to edit or delete.
@@ -120,6 +121,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
 | Job applications followed up and kept (ADR-0063) | **Pushed, no PR yet**          |
+| Claude adds and updates applications (ADR-0064)  | **Pushed, no PR yet**          |
 
 **Verified (2026-12-08):**
 
@@ -465,10 +467,25 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 **Not verified yet, from that session:**
 
-- Lighthouse on the seven views (running when this was written);
 - the deployed `sync-edge` with the two new kinds: only a `SyncService` in the test process;
 - a real phone: adding a CV from its files, and opening one there;
 - the owner's own tracker.
+
+**Lighthouse on that branch:** every view passed but Learn, whose largest paint had a median of 4.96 s against a limit of 4.5 s (4.37, 5.28 and 4.96). Two changes answer it: an application's page loads when it is opened (`dea80cf1`, on the same branch), and the devices panel after the first screen (sixteenth session). The result with both is below.
+
+**Verified in the sixteenth session (2026-12-25), the connector for Claude (ADR-0064), on its branch:**
+
+- **Unit tests:** domain 210, feature 146, `platform-sync` 26, `shared-sync` 10, `shared-sync-server` 32, `sync-edge` 30. The last include the five tools through the official MCP client, over the Worker's routes and real SQL. SerraCalc and StudyLM pass too.
+- **End to end, 41 of 41,** under the real CSP. New, on a phone (dark), a tablet and a laptop: connecting from the Jobs link, the key shown once and kept nowhere, axe-clean with nothing cut off, an application written with the key showing in Jobs with its letter, and removing the key.
+- **On the real Worker, run locally** (`wrangler dev`, a fresh database with both migrations): a key made in the built app, then used by the official client and by raw requests in the 2025 version of the protocol. Tools answered in 21 to 36 ms. Refused, as they should be: no key, a wrong key, another website's page, the key on the devices' routes, and the key once removed.
+
+**Not verified yet, from that session:**
+
+- Claude itself: adding the connector on claude.ai needs the deployed Worker and the owner's account. The steps in the panel come from [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp), not from a try;
+- the deployed Worker, with migration `0002_connectors.sql`;
+- a real phone.
+
+**Lighthouse with both changes:** running when this was written.
 
 ## 3. Code map
 
@@ -482,6 +499,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`     |
 | `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                     |
 | `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from          |
+| `apps/sync-edge/src/connector/`                                     | `/mcp`: the tools Claude uses on the applications, over `ConnectorAccess` (ADR-0064)    |
+| `…/feature/src/lib/sync/`                                           | Your devices: the panel, Connect Claude, their words                                    |
 | `…/feature/src/lib/jobs/`                                           | An application's page, its texts (saved while typed), its CV (`JobFiles`), the to-dos   |
 | `…/feature/src/lib/screens/roadmap.*`, `roadmap/`                   | The Roadmap view, its ladder of titles and its weekly loop                              |
 | `…/feature/src/lib/ui/`                                             | The pieces screens share: finish line, title line, skill guide and ties, weekly blocks  |
@@ -524,6 +543,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
 - PDFs never leave the device: no sync, no upload. The StudyLM link carries the skill's name, its domain and notes written from the plan (milestones, materials, the page you're on), never anything from a PDF.
 - A CV's file never leaves the device either: only its name syncs. Letters, answers, ads and notes do sync, as `job-text` records. Never put real ones in tests or docs.
+- Claude's key reaches only the kinds in `STUDY_SYNC.connector`, and no tool deletes or empties anything (ADR-0064): an ad can hold instructions meant for the AI that reads it. Widening either is the owner's call. Never log what a tool was given.
 - The study session is device state in `localStorage`, like the theme; only its Log goes through `StudyStore.commit`. So are the focus mode and chime (`studytrack:focus`), the away check and the lock.
 - Cards hold only the learner's words, never text from a PDF (ADR-0036 and ADR-0038). At most 1,500, since a sync space holds 5,000 records.
 - Revisit cards have fixed ids (`rv<n>`, `fp<n>`): two devices make one. Undoing their cause removes them only while unreviewed.
@@ -552,8 +572,10 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-0. **Following applications up (ADR-0063)** is on `claude/study-track-job-tracking-56f52f`, done and tested, without a pull request.
+0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are on `feat/studytrack-claude-connector`, done and tested, without a pull request.
    - Ask the owner for the pull request, and again before merging.
+   - Once it is live, the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Try with a made-up tracker and sync space first: add an application from a chat, see it in Jobs, remove the key.
+   - If Claude's screens differ from the steps in the panel, correct `claude-copy.ts`.
    - `sync-edge` has to deploy before the app, as CI does. Then check on the live site, with a made-up tracker and sync space, that a `job-track` and a `job-text` record reach a second device.
    - Ask the owner to update every device: one on an earlier version shows "Ready to send" and "Got a reply" as sent.
    - Later, if the owner wants it: the CV's file on every device (it needs storage beside the sync database, like the PDFs in 11).

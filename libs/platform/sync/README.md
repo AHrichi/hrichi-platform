@@ -54,6 +54,8 @@ The server side is `apps/sync-edge` (a Cloudflare Worker on D1) over `@ah/shared
 
 6. **Point it at the Worker:** `syncUrl` in `tools/hosting/environments.json` goes into `site-config.json`.
 
+7. **Let an assistant in, if it helps** (ADR-0064): name the kinds its key may reach in the spec (`connector: ['item']`), and write its tools beside the ones in `apps/sync-edge/src/connector/`. `createConnector(name)` returns the address and the key, once; the key is then a row of `devices()` with `keyUntil`, and `removeDevice(id)` stops it. An app without `connector` has no keys.
+
 ## Run it locally
 
 1. Copy `apps/sync-edge/.dev.vars.example` to `.dev.vars` (ignored by git).
@@ -72,6 +74,7 @@ Two open tabs of an app keep setting off each other's sync, until the server's l
 
 ## Tests
 
+- `pnpm nx test sync-edge`: the Worker's routes over SQL, and the assistant's tools through the official MCP client.
 - `pnpm nx test platform-sync`: two devices against the real `SyncService` in memory. They cover:
   - linking, and both devices ending up with both devices' data;
   - the later of two edits winning;
