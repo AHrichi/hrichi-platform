@@ -119,9 +119,15 @@ interface Played {
       } @else {
         <p class="step-title">
           <span class="count">{{ timeline.count() }} steps</span>
-          This is the starting point
+          {{ startsEmpty() ? 'It starts empty' : 'This is the starting point' }}
         </p>
-        <p>Look it over, then go through the steps at your own pace.</p>
+        <p>
+          {{
+            startsEmpty()
+              ? 'Each step adds to the picture. Go at your own pace.'
+              : 'Look it over, then go through the steps at your own pace.'
+          }}
+        </p>
       }
       @if (timeline.held()) {
         <p class="held">Answer the question below to go on.</p>
@@ -342,6 +348,25 @@ export class SteppedVisual {
   protected readonly current = computed(
     () => this.steps()[this.timeline.index()] ?? null,
   );
+
+  /** Whether nothing is drawn before the first step, so there's nothing to look over. */
+  protected readonly startsEmpty = computed(() => {
+    const block = this.block();
+    switch (block.kind) {
+      case 'recursion-tree':
+        return true;
+      case 'concept-map': {
+        const { shown } = conceptMapStateAt(block, -1);
+        return !block.nodes.some((node) => shown.includes(node.id));
+      }
+      case 'array':
+        return !block.values.length;
+      case 'tree':
+        return !block.nodes.length;
+      default:
+        return false;
+    }
+  });
 
   /** The block and its state at the current step. */
   protected readonly view = computed(() => {
