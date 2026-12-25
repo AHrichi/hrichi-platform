@@ -27,8 +27,9 @@ import { SYNC_COPY } from './sync-copy';
  * panel, ADR-0032). Off: what it does and where the data goes, then "Turn
  * on" or "I have a code". On: where it stands, Sync now, a code to link
  * another device (with a countdown and a link to copy), a key for Claude
- * (ADR-0064), the linked devices, and the ways out. A link from another device (`#link=CODE`)
- * opens the code form, filled in, and waits for the learner to confirm.
+ * (ADR-0064), the linked devices, and the ways out. A link from another
+ * device (`#link=CODE`) opens the code form, filled in, and waits for the
+ * learner to confirm.
  */
 @Component({
   selector: 'st-sync-panel',
