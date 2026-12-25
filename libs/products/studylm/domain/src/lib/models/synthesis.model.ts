@@ -18,6 +18,7 @@ export type StudySynthesizerAction =
   | 'generate_roadmap'
   | 'generate_section_flashcards'
   | 'generate_section_quiz'
+  | 'generate_section_practice'
   | 'synthesize_sources';
 
 export interface GenerateRoadmapRequest {
@@ -85,6 +86,28 @@ export interface GenerateSectionQuizResponse {
   message?: string;
 }
 
+/** Cards and quiz questions for one section, written in one call (ADR-0062). */
+export interface GenerateSectionPracticeRequest {
+  action: 'generate_section_practice';
+  subject: string;
+  domain: SoftwareEngineeringDomain;
+  branchTitle: string;
+  section: GenerateSectionQuizRequest['section'];
+  /** 0 for none; left out for the usual number. */
+  cards?: 0;
+  questions?: 0;
+  /** Two requests at once use different models first. */
+  lane: 0 | 1;
+}
+
+export interface SectionPractice {
+  provider: string;
+  /** The official pages the AI really opened; empty when it wrote from memory. */
+  readPages: string[];
+  flashcards: StudyFlashcard[];
+  quiz: StudyQuizQuestion[];
+}
+
 // Backward compatibility for legacy sources synthesis
 export interface SynthesisRequest {
   subject: string;
@@ -120,5 +143,7 @@ export interface N8nConnectionConfig {
   isConnected: boolean;
   isChecking: boolean;
   lastPingMs?: number;
+  /** What the connected workflow can do; empty for one from before ADR-0062. */
+  features?: string[];
   lastError?: string;
 }
