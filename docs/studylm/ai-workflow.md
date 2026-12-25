@@ -1,10 +1,51 @@
-# StudyLM lesson generation: the n8n contract
+# StudyLM and its n8n workflow
 
 StudyLM calls this action when a learner presses **Write a Lesson** on a roadmap section, and for feedback on self-explanations (ADR-0023). If the workflow in n8n predates the action, StudyLM asks you to re-import it.
 
-StudyLM's AI runs in the n8n workflow defined by `tools/scripts/update-studylm-workflow.mjs`, which writes `tools/scripts/studylm_workflow.json`. The `study-synthesizer` webhook keeps its existing actions (`ping`, `generate_roadmap`, `generate_section_flashcards`, `generate_section_quiz`, `elaborate_concept`, `synthesize_sources`). Lessons use one more: `generate_lesson_part`.
+StudyLM's AI runs in the n8n workflow defined by `tools/scripts/update-studylm-workflow.mjs`, which writes `tools/scripts/studylm_workflow.json`. The `study-synthesizer` webhook has these actions:
 
-## Request
+| Action                                                 | For                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `ping`                                                 | Is it up, and what can it do: `version` (2) and `features`                 |
+| `generate_roadmap`                                     | A subject's sections                                                       |
+| `generate_section_practice`                            | A section's flashcards and quiz, in one request (ADR-0062)                 |
+| `generate_section_flashcards`, `generate_section_quiz` | The same, one kind at a time; used when `ping` lists no `section-practice` |
+| `generate_lesson_part`                                 | Lessons, described below                                                   |
+| `elaborate_concept`                                    | Hints and simpler explanations. A hint never receives the answer           |
+| `evaluate_answer`                                      | Feedback on a written answer                                               |
+| `synthesize_sources`                                   | An overview of the learner's own sources                                   |
+
+An action it doesn't know is answered with `BAD_INPUT`.
+
+## Cards and quizzes
+
+```json
+{
+  "action": "generate_section_practice",
+  "subject": "React",
+  "domain": "frontend-frameworks",
+  "branchTitle": "Rendering",
+  "section": {
+    "code": "1.2",
+    "title": "...",
+    "officialDocs": [{ "url": "..." }]
+  },
+  "cards": 0,
+  "lane": 0
+}
+```
+
+`cards: 0` or `questions: 0` leaves that kind out. `lane` (0 or 1) picks the model to start on, so two requests at once draw on two budgets. The reply holds `flashcards`, `quiz`, `provider` and `readPages`. When every model is busy it is `{ "success": false, "code": "AI_FAILOVER_EXHAUSTED" }`, which the app waits for.
+
+## Reading the official pages
+
+A practice request, and a lesson outline with `pages`, first goes to Gemini 3.8 Flash with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. `readPages` lists the ones it really opened, and only those are shown as a source. If this call fails, or its reply can't be used, the ladder below answers without pages.
+
+## Who may call it
+
+The webhook answers browsers from the portfolio, StudyLM's own site and local development only (`ALLOWED_ORIGINS` in the generator). This is a browser rule, not a lock: anything else that knows the address can still call it, which is why no prompt or schema can be sent in.
+
+## Lesson requests
 
 ```json
 {
@@ -19,7 +60,7 @@ The app builds it with `buildGenerateRequest(task, input)` from `@ah/products/st
 
 | Task                    | Input                                                                                                            | Reply (`data`)         | Check it with               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------- |
-| `lesson-outline`        | subject, section title and summary, subtopics, tier, minutes                                                     | `LessonOutline`        | `validateOutline`           |
+| `lesson-outline`        | subject, section title and summary, subtopics, tier, minutes, official pages (optional)                          | `LessonOutline`        | `validateOutline`           |
 | `lesson-block`          | lesson and section titles, intent, tier, kind, block id, brief, ids of the section's checks, neighbouring briefs | one block of that kind | `validateBlock(data, kind)` |
 | `block-repair`          | kind, the block, the issues (`path`, `message`)                                                                  | the corrected block    | `validateBlock(data, kind)` |
 | `self-explain-feedback` | prompt, rubric, model answer, the learner's answer                                                               | `SelfExplainFeedback`  | `validateFeedback`          |
@@ -41,12 +82,12 @@ The workflow puts the input in the user message as data, fenced in `<data>` tags
 }
 ```
 
-| `code`                  | Meaning                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `OK`                    | `data` fits the task's schema. The app still runs the matching validator for the semantic checks.                 |
-| `SPEC_MISMATCH`         | The app and the workflow serve different spec versions: re-import the workflow.                                   |
-| `BAD_INPUT`             | An unknown task or kind, or input that is missing or too large.                                                   |
-| `AI_FAILOVER_EXHAUSTED` | All five models failed, or replied with JSON that doesn't fit the schema. The app waits 20 s and tries once more. |
+| `code`                  | Meaning                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `OK`                    | `data` fits the task's schema. The app still runs the matching validator for the semantic checks.                          |
+| `SPEC_MISMATCH`         | The app and the workflow serve different spec versions: re-import the workflow.                                            |
+| `BAD_INPUT`             | An unknown task or kind, or input that is missing or too large.                                                            |
+| `AI_FAILOVER_EXHAUSTED` | All five models failed, or replied with JSON that doesn't fit the schema. The app waits 20 s, then 60 s, before giving up. |
 
 ## Models and failover
 
@@ -64,14 +105,14 @@ Groq's free tier gives each model its own budget of 8K tokens a minute, and a le
 - **Checks.** After each attempt, **Check Attempt n** parses the reply and tests it against the task's schema. It first drops keys the schema doesn't have and nulls missing fields that may be null. When Groq refuses a reply for not fitting the schema, the check salvages what it generated from the error. Qwen loops under strict mode, and gpt-oss drops fields from whole outlines under it, so those get the schema in the prompt.
 - **Exhausted.** If all five fail, the reply is `AI_FAILOVER_EXHAUSTED`. The app never receives canned content dressed up as AI output.
 
-The older actions (roadmaps, flashcards, quizzes, hints) climb the same ladder without a schema: any reply that parses as JSON is used.
+The other actions climb the same ladder, each with its own schema and a fixed system prompt. The prompt comes first and never changes, so Groq's prompt cache applies: cached tokens don't count towards the limits. A list cut off at the token cap keeps the items that arrived whole.
 
 ## Changing the format
 
 1. Change the schemas in `libs/products/studylm/lessons`, and bump `SPEC_VERSION` if a generated lesson or the workflow could notice.
 2. Rewrite the generated files: `pnpm nx test product-studylm-lessons -u`.
 3. Regenerate the workflow: `node tools/scripts/update-studylm-workflow.mjs`.
-4. Re-import `tools/scripts/studylm_workflow.json` into n8n, replacing the existing workflow. It keeps the same id and the Groq and Google Gemini credential references.
+4. [Re-import it](#re-importing).
 
 `workflow.spec.ts` fails if the committed workflow embeds an older kit than the code generates. It also runs the workflow's Code nodes along its connections against a fake model. It covers:
 
@@ -82,5 +123,14 @@ The older actions (roadmaps, flashcards, quizzes, hints) climb the same ladder w
 - outlines going to gpt-oss with the schema in the prompt;
 - version and input refusals;
 - `ping` and `generate_roadmap` unchanged.
+
+## Re-importing
+
+1. In n8n, open the StudyLM workflow.
+2. In the menu at the top right choose **Import from File** and pick `tools/scripts/studylm_workflow.json`. It keeps the same id and the same Groq and Google Gemini credentials.
+3. Save and publish it.
+4. Wait about a minute: right after a start, n8n can still answer with the older version. Then open **n8n Engine** in StudyLM and test the connection.
+
+To check from a terminal, `ping` should answer with `"version": 2`.
 
 Testing in a real n8n instance needs a separate throwaway container (for example on port 5679), never the n8n instance you run day to day.

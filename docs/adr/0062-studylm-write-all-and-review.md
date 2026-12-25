@@ -1,0 +1,47 @@
+# ADR-0062: StudyLM writes a whole roadmap, and says what to study today
+
+- **Status:** Accepted
+- **Date:** 2026-12-25
+- **Extends:** [ADR-0023](0023-studylm-lesson-generation.md) (generation) and [ADR-0061](0061-studylm-guided-lessons.md) (lessons)
+
+## Context
+
+The owner asked for flashcards and quizzes in bulk, for the app to be better at making things stick, and for an n8n workflow that wastes less and uses current sources. What was there:
+
+- Bulk writing covered lessons only, in fixed batches. A busy model lost its lesson, and sections nobody had approved were counted but never written.
+- Ratings only moved a counter. No card had a date, so nothing said what to review.
+- "Submit" in the quiz hid its own button and showed no result. "Reset" cleared the whole subject.
+- Cards and questions took two requests per section, without a schema. They cited documents the model had never opened, under the label "verified".
+- Two sections' cards could share an id, so rating one card rated another.
+- With the service worker in charge, StudyLM's calls to n8n came back as 504 and the AI showed as offline.
+
+## Decision
+
+**Writing**
+
+- **One panel**, on the Roadmap and Lessons screens: choose lessons, flashcards and quizzes, each with how many are missing.
+- **Section by section, in roadmap order**, so the first can be studied while the rest is written. Everything is saved as it arrives; starting again goes on where it stopped.
+- **Two lanes**, as the workflow has. A lesson takes both, a section's practice takes one.
+- **When every free model is busy the run waits** (20, 45, then 60 seconds; free quotas are per minute) and says when it goes on. Still busy after that: it stops and says so, because the daily quota is then the likely cause.
+- **Cards and questions come from one request**, so the pages are read once.
+
+**Sources**
+
+- The workflow gives the section's official pages to Gemini's URL context, which is free, and asks for JSON to a schema in the same call. If that fails, the older ladder answers without pages.
+- The app says "Written from" only for a page the reply lists as read. Other official links are "Read more".
+- Google Search grounding was left out: it isn't free on current Gemini models.
+
+**Studying**
+
+- **FSRS** (`ts-fsrs`, as in Study Track) schedules cards. Older mastery counts become a plausible starting memory, so nothing is lost.
+- **A review is a sitting:** think, show the answer, rate. Ratings show when the card would come back, and appear only after the answer. "Again" brings the card back three cards later. 15 new cards a day, 40 cards a sitting.
+- **Today** lists what to do in the order that helps most: cards about to be forgotten, quiz mistakes, the next lesson, new cards.
+- **The quiz ends with a result**, what was missed by section, and a retry of the mistakes only.
+
+## Consequences
+
+- The workflow must be re-imported into n8n ([how](../studylm/ai-workflow.md#re-importing)). Until then the app notices the older one (no `features` in its `ping`) and uses the two older actions.
+- In the portfolio's demo, one click writes at most three pieces: visitors share one free quota.
+- Regenerating a section's cards keeps those that were rated, bookmarked or written by hand.
+- The Learning Engine link still sends ratings to the engine. Its schedule and StudyLM's own are separate.
+- FSRS adds one package to StudyLM's bundle.
