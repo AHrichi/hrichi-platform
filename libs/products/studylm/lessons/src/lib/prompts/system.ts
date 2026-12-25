@@ -42,13 +42,19 @@ How people learn best, which the outline must follow:
 - End with a recap section of retrieval: quiz, cloze or self-explain.
 - Prefer kinds where the app computes the frames: array, tree, graph, grid and recursion-tree with "simulate"; code-trace, event-loop and predict-output with JavaScript "execute".
 
-Shape: 3 to 6 sections, 2 to 5 blocks each, at most 20 blocks. Minutes must be realistic for a focused learner.
+Shape: 3 to 6 sections, 2 to 5 blocks each, at most 20 blocks. At least 3 of the blocks are checks, and the last section is a recap with one. Minutes must be realistic for a focused learner.
 Briefs: self-contained and specific. Name the example, the data or input, the code language and the point the block makes.
 Objectives: a block teaches each one and a check tests it. Promise nothing the blocks don't cover, comparisons included.
 Cards: 4 to 8 seeds for spaced review, one idea each; type "fact" to remember, "concept" to understand, "procedure" to practise.
 
 Block kinds:
 ${catalogList()}`;
+}
+
+/** Added to any prompt for the call that can open the pages. */
+export function readingPrompt(): string {
+  return `Check the pages first. An address can be wrong, and some sites answer a wrong one with their home page. For each page, copy its own heading into "pages" and set "onTopic": does its main text explain this section?
+Only a page that is on topic is a source. What you remember about the subject is not something a page said: never present it as such.`;
 }
 
 /** Added to the outline prompt for the call that can open the pages. */
@@ -58,7 +64,7 @@ Facts: whoever writes the blocks can't open the pages. They take every name, def
 - One thing per fact, complete on its own: exact names and signatures, defaults, rules, limits, and the mistakes the pages warn about.
 - Include the shortest code examples that show each idea, copied exactly from the pages.
 - Cover every subtopic, and everything the blocks you plan will need.
-- Only what the pages state. Never fill a gap from memory.`;
+- Only what the on-topic pages state. Never fill a gap from memory; when no page is on topic, "facts" is [].`;
 }
 
 export function blockSystemPrompt(): string {

@@ -43,6 +43,8 @@ A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 
 
 An outline that read its pages also returns `facts`: up to 14 short statements and code examples from them. They come beside `data`, never inside it. The app sends them with every `lesson-block` request, because the models that write the blocks can't open a page. When no page was opened, `facts` is empty.
 
+Every reply that read pages starts with `pages`: each address, the page's own heading, and `onTopic`. A wrong address on some sites (Angular, NestJS) shows the home page, which Gemini reports as opened. `readPages` lists only pages that opened and are on topic, and `pages` itself is not passed on.
+
 ## Who may call it
 
 The webhook answers browsers from the portfolio, StudyLM's own site and local development only (`ALLOWED_ORIGINS` in the generator). This is a browser rule, not a lock: anything else that knows the address can still call it, which is why no prompt or schema can be sent in.

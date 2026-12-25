@@ -22,6 +22,7 @@ const COMMON = `You write study material for StudyLM, an app for software engine
 
 const PAGES = `When the input lists pages, read them before writing:
 - Build on what they say now. Where they differ from what you remember, they are right: names, defaults and versions change.
+- sourceCitation is the address of the on-topic page that states it, or null.
 - Skip what a page only mentions in passing, and never say "the page" or "the documentation" in the text.`;
 
 const CARD_RULES = `Flashcards, for recall weeks later:

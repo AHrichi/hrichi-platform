@@ -122,14 +122,17 @@ export const LessonOutlineSchema = v.strictObject({
  * models that write the blocks can't open a page, so they get these. Not
  * part of the outline: it travels beside it, and saved outlines don't change.
  */
-export const LessonFactsSchema = list(
-  text(
-    LIMITS.factChars,
-    'One thing the pages state: an exact name, signature, default, rule or warning, or a short code example copied exactly.',
+export const LessonFactsSchema = v.pipe(
+  v.array(
+    text(
+      LIMITS.factChars,
+      'One thing the pages state: an exact name, signature, default, rule or warning, or a short code example copied exactly.',
+    ),
   ),
-  6,
-  LIMITS.facts,
-  'What the blocks need from the pages.',
+  v.maxLength(LIMITS.facts),
+  v.description(
+    `What the blocks need from the pages that are on topic: 6 to ${LIMITS.facts} facts, or [] when no page is.`,
+  ),
 );
 
 export const SelfExplainFeedbackSchema = v.strictObject({

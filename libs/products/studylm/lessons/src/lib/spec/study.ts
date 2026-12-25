@@ -127,6 +127,31 @@ export const SourceSynthesisSchema = v.strictObject({
   quiz: SectionPracticeSchema.entries.quiz,
 });
 
+/**
+ * First in every reply that read pages: what each one turned out to be. Some
+ * sites answer a wrong address with their home page, and Gemini still says
+ * it opened the page. Only the pages marked here count as read.
+ */
+export const PagesCheckSchema = v.pipe(
+  v.array(
+    v.strictObject({
+      url: text(300, 'The address, exactly as listed.'),
+      heading: text(
+        200,
+        "The page's own title or main heading, copied word for word.",
+      ),
+      onTopic: v.pipe(
+        v.boolean(),
+        v.description(
+          'True when the main text of the page explains this section. False for a home page, an error page, or a page about something else.',
+        ),
+      ),
+    }),
+  ),
+  v.maxLength(STUDY_LIMITS.pages),
+  v.description('Every listed page, as it turned out to be.'),
+);
+
 const DocLink = v.strictObject({
   title: text(120, "The page's title."),
   url: text(300, 'Its full https address.'),

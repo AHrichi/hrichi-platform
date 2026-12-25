@@ -16,13 +16,14 @@ import {
 import { LIMITS, SPEC_VERSION } from '../spec/primitives';
 import { GENERATE_TASKS } from '../prompts/request';
 import { STUDY_TASKS, type StudyTask } from '../prompts/study';
-import { STUDY_LIMITS } from '../spec/study';
+import { PagesCheckSchema, STUDY_LIMITS } from '../spec/study';
 import {
   blockSystemPrompt,
   feedbackSystemPrompt,
   kindPrompt,
   outlineSystemPrompt,
   pagesPrompt,
+  readingPrompt,
   repairSystemPrompt,
   TASK_INSTRUCTIONS,
 } from '../prompts/system';
@@ -41,9 +42,11 @@ export interface LessonKit {
     system: string;
     instruction: string;
     schema: JsonSchema;
-    /** For the call that opens the pages: more prompt, and one more field. */
+    /** For its call that opens the pages: more prompt, and one more field. */
     pages: { prompt: string; facts: JsonSchema };
   };
+  /** For any call that opens pages: more prompt, and the first field. */
+  reading: { prompt: string; pages: JsonSchema };
   block: {
     system: string;
     instruction: string;
@@ -105,6 +108,10 @@ export function buildLessonKit(): LessonKit {
         prompt: pagesPrompt(),
         facts: strictJsonSchema(LessonFactsSchema),
       },
+    },
+    reading: {
+      prompt: readingPrompt(),
+      pages: strictJsonSchema(PagesCheckSchema),
     },
     block: {
       system: blockSystemPrompt(),

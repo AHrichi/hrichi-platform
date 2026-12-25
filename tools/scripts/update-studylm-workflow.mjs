@@ -138,13 +138,21 @@ function pagesToRead(docs, max) {
  * The call that reads `pages` before it answers. They are named again at the
  * end: listed only in the data, Gemini at times answers without opening them.
  */
-function withPages(spec, models, pages) {
+function withPages(spec, models, pages, reading) {
   const open = `Before you write, open every one of these pages with the URL context tool, and take the facts from them:\n${pages.join('\n')}`;
+  // First in the reply: what each page turned out to be.
+  const schema = {
+    ...spec.schema,
+    properties: { pages: reading.pages, ...spec.schema.properties },
+    required: ['pages', ...spec.schema.required],
+  };
   return {
     label: `Google Gemini (${models.pages})`,
-    schema: spec.schema,
+    schema,
     body: {
-      systemInstruction: { parts: [{ text: spec.system }] },
+      systemInstruction: {
+        parts: [{ text: `${spec.system}\n\n${reading.prompt}` }],
+      },
       contents: [
         { role: 'user', parts: [{ text: `${spec.user}\n\n${open}` }] },
       ],
@@ -153,19 +161,28 @@ function withPages(spec, models, pages) {
         maxOutputTokens: 16000,
         thinkingConfig: { thinkingLevel: 'low' },
         responseFormat: {
-          text: { mimeType: 'APPLICATION_JSON', schema: spec.schema },
+          text: { mimeType: 'APPLICATION_JSON', schema },
         },
       },
     },
   };
 }
 
-/** The pages Gemini really opened, from its reply. */
-function pagesRead(output) {
+/**
+ * The pages Gemini really opened, less those it found to be about something
+ * else: a wrong address that lands on a home page also counts as opened.
+ */
+function pagesRead(output, checked) {
   const meta = output.candidates?.[0]?.urlContextMetadata?.urlMetadata;
-  return (Array.isArray(meta) ? meta : [])
+  const plain = (url) =>
+    String(url).replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase();
+  const onTopic = (Array.isArray(checked) ? checked : [])
+    .filter((page) => page && page.onTopic === true)
+    .map((page) => plain(page.url));
+  const opened = (Array.isArray(meta) ? meta : [])
     .filter((page) => /SUCCESS$/.test(String(page.urlRetrievalStatus)))
     .map((page) => String(page.retrievedUrl));
+  return [...new Set(opened)].filter((url) => onTopic.includes(plain(url)));
 }
 
 /**
@@ -431,7 +448,8 @@ function lessonPart(body, kit, models) {
     task: body.task,
     specVersion: kit.specVersion,
     schema,
-    reading: pages.length > 0 ? withPages(read, models, pages) : null,
+    reading:
+      pages.length > 0 ? withPages(read, models, pages, kit.reading) : null,
     attempts: ladder(spec, models),
   };
 }
@@ -584,6 +602,7 @@ function studyPart(action, body, kit, models) {
             { ...spec, user: ask({ ...plan.input, pages }) },
             models,
             pages,
+            kit.reading,
           )
         : null,
     attempts: ladder(spec, models),
@@ -683,7 +702,8 @@ if (parsed !== null && schema) {
   );
   if (!enough || !conforms(parsed, schema)) parsed = null;
 }
-return [{ json: { usable: parsed !== null, parsed, provider: attempt.label, pages: pagesRead(output) } }];
+const { pages: checked, ...reply } = parsed || {};
+return [{ json: { usable: parsed !== null, parsed: parsed && reply, provider: attempt.label, pages: pagesRead(output, checked) } }];
 `,
   },
   id,
@@ -917,8 +937,8 @@ if (parsed === null) {
 }
 
 if (isLessonPart) {
-  // The facts are for the blocks, not part of the plan. Without an opened
-  // page they would be from memory, so they are not passed on.
+  // The facts are for the blocks, not part of the plan. Without a page on
+  // the topic they would be from memory, so they are not passed on.
   const { facts, ...plan } = parsed;
   const readPages = input.pages || [];
   return [{

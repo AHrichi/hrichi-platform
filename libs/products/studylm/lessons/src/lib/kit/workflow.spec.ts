@@ -406,6 +406,14 @@ const withDocs = (...urls: string[]) => ({
     officialDocs: urls.map((url) => ({ title: 'Docs', url })),
   },
 });
+/** An address that doesn't exist, on a site that then shows its home page. */
+const HOME = 'https://angular.dev/guide/signals/rxjs';
+/** What Gemini says a page turned out to be. */
+const seen = (url: string, onTopic: boolean) => ({
+  url,
+  heading: onTopic ? 'Closures' : 'Home',
+  onTopic,
+});
 const readsPages = (request: Json) => 'tools' in request;
 const userText = (request: Json) =>
   'contents' in request
@@ -442,10 +450,10 @@ describe('Cards and quizzes for a section', () => {
     expect(system.content).toBe(kit.study.tasks.practice.system);
   });
 
-  it('reads the official pages first, and says which ones opened', async () => {
+  it('reads the official pages first, and names only those that opened and are on topic', async () => {
     const requests: Json[] = [];
     const { response, path } = await run(
-      withDocs(DOCS, 'https://example.com/gone'),
+      withDocs(DOCS, HOME, 'https://example.com/gone'),
       (request) => {
         requests.push(request);
         const page = (retrievedUrl: string, status: string) => ({
@@ -455,10 +463,24 @@ describe('Cards and quizzes for a section', () => {
         return {
           candidates: [
             {
-              content: { parts: [{ text: JSON.stringify(pack) }] },
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      pages: [
+                        seen(DOCS, true),
+                        seen(HOME, false),
+                        seen('https://example.com/gone', true),
+                      ],
+                      ...pack,
+                    }),
+                  },
+                ],
+              },
               urlContextMetadata: {
                 urlMetadata: [
-                  page(DOCS, 'SUCCESS'),
+                  page(`${DOCS}/`, 'SUCCESS'),
+                  page(HOME, 'SUCCESS'),
                   page('https://example.com/gone', 'ERROR'),
                 ],
               },
@@ -474,7 +496,14 @@ describe('Cards and quizzes for a section', () => {
         responseFormat: {
           text: {
             mimeType: 'APPLICATION_JSON',
-            schema: kit.study.tasks.practice.schema,
+            schema: {
+              ...kit.study.tasks.practice.schema,
+              properties: {
+                pages: kit.reading.pages,
+                ...(kit.study.tasks.practice.schema['properties'] as Json),
+              },
+              required: expect.arrayContaining(['pages', 'flashcards', 'quiz']),
+            },
           },
         },
       },
@@ -482,8 +511,11 @@ describe('Cards and quizzes for a section', () => {
     expect(userText(requests[0])).toContain(DOCS);
     expect(response).toMatchObject({
       provider: 'Google Gemini (gemini-3.5-flash-lite)',
-      readPages: [DOCS],
+      readPages: [`${DOCS}/`],
+      ...pack,
     });
+    // The report on the pages is for the workflow only.
+    expect(response).not.toHaveProperty('pages');
     expect(path).not.toContain('AI Attempt 1 (Groq)');
   });
 
@@ -713,7 +745,7 @@ describe('Lesson plans', () => {
     }
   });
 
-  it('returns what the pages say beside the plan, only when one was opened', async () => {
+  it('returns what the pages say beside the plan, only when one is on topic', async () => {
     const outline = {
       title: 'Closures',
       minutes: 15,
@@ -722,7 +754,7 @@ describe('Lesson plans', () => {
       cards: [],
     };
     const facts = ['A closure keeps the variables, not their values.'];
-    const plan = (opened: string[]) =>
+    const plan = (opened: string[], onTopic = true) =>
       run(
         {
           action: 'generate_lesson_part',
@@ -734,7 +766,15 @@ describe('Lesson plans', () => {
           candidates: [
             {
               content: {
-                parts: [{ text: JSON.stringify({ facts, ...outline }) }],
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      pages: [seen(DOCS, onTopic)],
+                      facts,
+                      ...outline,
+                    }),
+                  },
+                ],
               },
               urlContextMetadata: {
                 urlMetadata: opened.map((retrievedUrl) => ({
@@ -753,10 +793,14 @@ describe('Lesson plans', () => {
       readPages: [DOCS],
     });
     expect((await plan([DOCS])).response['data']).toEqual(outline);
-    expect((await plan([])).response).toMatchObject({
-      data: outline,
-      facts: [],
-      readPages: [],
-    });
+    // Never opened, or opened and about something else: its "facts" are
+    // from memory, whatever the reply calls them.
+    for (const { response } of [await plan([]), await plan([DOCS], false)]) {
+      expect(response).toMatchObject({
+        data: outline,
+        facts: [],
+        readPages: [],
+      });
+    }
   });
 });

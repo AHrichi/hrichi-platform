@@ -64,7 +64,8 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     ],
     avoidWhen: ['showing how values change as code runs: use code-trace'],
     rules: [
-      'Real, idiomatic code that would compile.',
+      'Real, idiomatic code that would compile, without comments: the notes say what a line does.',
+      'Count lines from 1, blank ones too. A step highlights the line it talks about.',
       'One idea per step; 3 to 10 steps.',
     ],
   },
