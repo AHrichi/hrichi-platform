@@ -421,6 +421,28 @@ const userText = (request: Json) =>
     : (request['messages'] as { content: string }[])[1].content;
 
 describe('Cards and quizzes for a section', () => {
+  it('opens the pages again when Gemini is busy, within the time the app waits', () => {
+    interface Call {
+      type: string;
+      maxTries?: number;
+      waitBetweenTries?: number;
+      parameters: { options: { timeout: number } };
+    }
+    const calls = ([...nodes.values()] as unknown as Call[]).filter(
+      ({ type }) => type === 'n8n-nodes-base.httpRequest',
+    );
+    expect(nodes.get('AI With Pages (Gemini)')).toMatchObject({
+      retryOnFail: true,
+      maxTries: 3,
+    });
+    // Every try of every call timing out: `GENERATE_TIMEOUT_MS` in the app.
+    const worst = calls.reduce((sum, { maxTries = 1, ...call }) => {
+      const waits = (maxTries - 1) * (call.waitBetweenTries ?? 0);
+      return sum + maxTries * call.parameters.options.timeout + waits;
+    }, 0);
+    expect(worst).toBeLessThan(290_000);
+  });
+
   it('writes both in one strict call, with the input fenced and the prompt fixed', async () => {
     const requests: Json[] = [];
     const { response, path } = await run(practiceRequest, (request) => {

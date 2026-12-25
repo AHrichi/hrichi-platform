@@ -39,6 +39,22 @@ const UNCHANGED = {
     'Keep everything that is right as it is. If all of it is, return the block unchanged.',
 };
 
+const IMPORTS: Look = {
+  path: '/code',
+  message:
+    'Correct an import path that does not exist: a package exports from its own documented entry points only. Leave an import out if you are not certain of its path.',
+};
+const OUTPUT: Look = {
+  path: '/expected',
+  message:
+    'Proofread this as an expert. Work out what the code prints line by line, by the real rules of the language and library: what is cached, copied, or changed without anyone being told. Correct "expected" and the explanation where they are wrong.',
+};
+const ORDERED: Look = {
+  path: '/lines',
+  message:
+    'Proofread this code as an expert. Put together in the order given, with the blanks filled, it must compile and do what the prompt asks. Correct a line that would not, such as a class field read without "this.". Keep every ___ as it is.',
+};
+
 const PROOFREAD: { [kind in Block['kind']]?: readonly Look[] } = {
   quiz: [QUESTION, EXPLANATION, UNCHANGED],
   predict: [
@@ -59,6 +75,7 @@ const PROOFREAD: { [kind in Block['kind']]?: readonly Look[] } = {
     EXPLANATION,
     UNCHANGED,
   ],
+  parsons: [ORDERED, IMPORTS, UNCHANGED],
 };
 
 /** The most characters a request takes in one issue, and issues in all. */
@@ -85,8 +102,9 @@ const walkthrough = ({ code }: BlockOf<'code-walkthrough'>): Look[] => [
   {
     path: '/code',
     message:
-      'Proofread this code as an expert, using the facts given. Correct an import path, name or signature that does not exist; leave an import out if you are not certain of its path.',
+      'Proofread this code as an expert, using the facts given. Correct a name or signature that does not exist.',
   },
+  IMPORTS,
   {
     path: '/steps',
     message:
@@ -103,11 +121,15 @@ const walkthrough = ({ code }: BlockOf<'code-walkthrough'>): Look[] => [
  * one found these on real lessons and left what was right alone.
  */
 export function proofreadingOf(block: Block): readonly Look[] | null {
-  const looks =
-    block.kind === 'code-walkthrough'
-      ? walkthrough(block)
-      : (PROOFREAD[block.kind] ?? null);
-  return looks && looks.length <= ISSUES ? looks : null;
+  if (block.kind === 'code-walkthrough') {
+    const looks = walkthrough(block);
+    return looks.length <= ISSUES ? looks : null;
+  }
+  if (block.kind === 'predict-output') {
+    // What the app runs, it prints itself.
+    return block.mode === 'given' ? [OUTPUT, IMPORTS, UNCHANGED] : null;
+  }
+  return PROOFREAD[block.kind] ?? null;
 }
 
 /**

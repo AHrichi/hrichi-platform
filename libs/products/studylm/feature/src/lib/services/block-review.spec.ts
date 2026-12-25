@@ -27,6 +27,13 @@ describe('proofreadingOf', () => {
     expect(lines.join('\n').match(/^\d+: /gm)).toHaveLength(60);
   });
 
+  it('checks an output the AI worked out, not one the app prints itself', () => {
+    const output = (mode: 'given' | 'execute') =>
+      ({ id: 'o', kind: 'predict-output', mode }) as BlockOf<'predict-output'>;
+    expect(proofreadingOf(output('given'))?.[0].path).toBe('/expected');
+    expect(proofreadingOf(output('execute'))).toBeNull();
+  });
+
   it('leaves code too long to list, and blocks with nothing to check', () => {
     const long = Array.from({ length: 80 }, () => 'x'.repeat(190)).join('\n');
     expect(proofreadingOf(walkthrough(long))).toBeNull();

@@ -8,7 +8,7 @@ Last updated 2026-12-25.
 
 - **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154) (squash commit `a0428688`). Live: a built-in lesson opened and started on a phone-sized screen on 2026-12-25.
 - **Branch `feat/studylm-bulk-practice`:** bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)). A pull request was opened on 2026-12-25 (`gh pr list --head feat/studylm-bulk-practice`); merging is the owner's call.
-- **The owner's n8n runs this branch's workflow as of `2995f7b9`** (2026-12-25), put in with their yes. The live site still has the older app. The later change is **not imported**: rules on imports, on code the app runs, and on options and gaps. The app works with either. To tell which one runs, compare an export of the workflow with the file in git; `ping` answers the same for both.
+- **The owner's n8n runs this branch's workflow as of `d7e84254`** (2026-12-25), put in with their yes. The live site still has the older app. The later change is **not imported**: three tries at reading the pages, and the import rule for every kind of block. The app works with either. To tell which one runs, compare an export of the workflow with the file in git; `ping` answers the same for both.
 
 ## 1. Where things are
 
@@ -35,8 +35,8 @@ Last updated 2026-12-25.
 ## 3. Not done
 
 - **Real replies** were read for three sections' cards and quizzes and two lesson outlines, on 2026-12-25. Not yet: a whole bulk run on the real models, and Flash-Lite's own daily limit.
-- **An invented import path.** Five lessons on Angular signals were written through the app on the real models on 2026-12-25 and read in full; what they got wrong is fixed in code or prompts (ADR-0062). One fault is not proven fixed: gpt-oss-20b writes `@angular/core/rxjs-signals` for `@angular/core`. The new prompts ask for the import line among the facts, and need importing first.
-- **Only one subject was read that closely.** Another may bring other faults.
+- **Lessons written from memory are the weak spot.** Six lessons on Angular signals and one on PostgreSQL indexes were read in full on 2026-12-25. The last two came from memory, as Gemini was busy, and had wrong facts: a `.value` on signals, and an index on `(a, b)` that "can't be used" for `b`. The three tries are proven with a fake model only. If Gemini is still busy after them, the app writes from memory and says so; waiting for the pages instead is not built.
+- **An invented import path.** gpt-oss-20b writes `@angular/core/rxjs-signals` for `@angular/core`. Proofreading corrected it in one of two tries.
 - **Addresses are still the model's guess**, 9 of 12 wrong in one roadmap. The page above usually exists; when it doesn't either, the lesson is written from memory and says so.
 - **Roadmaps made before that** keep their old links, and their lessons are written from those pages. Making the roadmap again is the only fix.
 - The live site for ADR-0062, which isn't merged.

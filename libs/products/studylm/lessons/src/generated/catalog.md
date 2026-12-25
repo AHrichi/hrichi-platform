@@ -35,7 +35,6 @@ Code read in steps, highlighting lines and pinning notes, without running it.
 - **Avoid it for:** showing how values change as code runs: use code-trace.
 - Real, idiomatic code that would compile, without comments: the notes say what a line does.
 - Count lines from 1, blank ones too. A step highlights the line it talks about.
-- Import only from a path the facts show or you are certain of; otherwise leave the import out.
 - One idea per step; 3 to 10 steps.
 
 ### `code-trace`: Code trace

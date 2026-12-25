@@ -77,6 +77,7 @@ Task: write exactly one block of the given kind, from its brief.
 - Before you return a check, test every wrong option against the question as worded. If one would also work, replace it: "not the intended way" is not a wrong answer.
 - Visual steps: each step is one discrete change. The narration says what happens and why in at most ${LIMITS.narrationWords} words. "focus" lists the ids to highlight.
 - Facts: when the input lists "facts", they were just read in the official documentation. Every name, signature, default, rule and line of code must agree with them, even where you remember otherwise. Don't use an option, method or behaviour of the subject that they don't show: make the brief's point with what they do show. Never mention the facts or the documentation in the text.
+- Code: import only from a path the facts show or you are certain of; otherwise leave the import out.
 - "pauseFor" is null unless the input names a check block in the same section.
 - The example shows the format only; write new content for the brief.
 - The block's "id" must be the id given in the input.`;

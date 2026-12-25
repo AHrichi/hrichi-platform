@@ -714,9 +714,11 @@ return [{ json: { usable: parsed !== null, parsed: parsed && reply, provider: at
 });
 
 /**
- * The call that opens the official pages, when there are any. It gets more
- * time than the others and one try: a failure goes on to the ladder, which
- * writes from what the models know.
+ * The call that opens the official pages, when there are any. It gets three
+ * tries, as "high demand" errors come within seconds and pass as fast; after
+ * them the ladder writes from what the models know, which is often wrong.
+ * Real reads take 4 to 13 seconds, and all tries with the whole ladder after
+ * them still end before the app stops waiting (290 seconds).
  */
 const READING = {
   call: 'AI With Pages (Gemini)',
@@ -736,8 +738,8 @@ const readingNodes = () => [
     provider: 'gemini',
     model: MODELS.pages,
     source: 'reading',
-    timeout: 75000,
-    retry: {},
+    timeout: 25000,
+    retry: { retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 },
     at: [980, 500],
   }),
   replyCheck({
