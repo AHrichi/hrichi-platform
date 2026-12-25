@@ -40,7 +40,7 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 **A second look**
 
 - **A plan is shortened, or asked for once more, before it is refused.** One note to the AI of 271 characters, where 240 fit, used to cost the whole lesson.
-- **Questions and code walkthroughs are proofread before the learner sees them**, one call each, through `block-repair` with the facts. In five real lessons, small models marked a working option wrong, marked a false statement right, invented an import path and miscounted lines. The proofreading corrected the first two and the lines. It corrects the import path only sometimes, so the prompts also ask for the import line among the facts, and for no import the AI isn't sure of.
+- **Questions and code walkthroughs are proofread before the learner sees them**, one call each, through `block-repair` with the facts. In five real lessons, small models marked a working option wrong, marked a false statement right, invented an import path and miscounted lines. The proofreading corrected the first two and the lines. It corrects the import path only sometimes, although the prompts also ask for the import line among the facts, and for no import the AI isn't sure of. So the app cuts an Angular path that doesn't exist back to its package, from the list of real entry points (`real-imports.ts`).
 - It is one try. If the models are busy, or the reply doesn't fit or numbers the options (a small model got the numbers wrong), the block stays as it was written.
 - **Code the app runs is run once before it is kept.** A trace that imports a library fits the format and then shows an error. It goes back once for plain JavaScript, and is left out if that fails too.
 

@@ -327,6 +327,35 @@ describe('LessonGenerator', () => {
     for (const { input } of looks) expect(input).toMatchObject({ facts });
   });
 
+  it('shows a real import path, even when proofreading left the wrong one', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as Block;
+    const importing = (path: string) => ({
+      ...quiz,
+      code: {
+        language: 'typescript',
+        code: `import { signal } from '${path}';`,
+      },
+    });
+    const { ask, calls } = fakeWorkflow({
+      [quiz.id]: () => importing('@angular/core/rxjs-signals'),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    expect(draft.blocks[quiz.id]).toEqual({
+      state: 'ready',
+      repaired: false,
+      block: importing('@angular/core'),
+    });
+    expect(
+      calls.some(
+        ({ task, input }) =>
+          task === 'block-repair' &&
+          (input as { block: Block }).block.id === quiz.id,
+      ),
+    ).toBe(true);
+  });
+
   it('keeps a question as written when its proofreading fails', async () => {
     const { ask } = fakeWorkflow();
     const busy = {

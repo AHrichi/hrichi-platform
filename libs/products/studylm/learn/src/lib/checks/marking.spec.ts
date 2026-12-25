@@ -152,6 +152,12 @@ describe('fuzzyMatch & typo tolerance', () => {
     expect(same('binary search;', 'binary search')).toBe(true);
   });
 
+  it('takes a compound word with, without or with a spaced hyphen', () => {
+    for (const typed of ['readonly', 'read only', 'Read-only']) {
+      expect(fuzzyMatch(typed, 'read-only').matches).toBe(true);
+    }
+  });
+
   it('takes a typed hyphen or quote for a typographic one', () => {
     const typed = fuzzyMatch("it's read-only", 'it\u2019s read\u2011only');
     expect(typed).toEqual({ matches: true, isTypo: false });

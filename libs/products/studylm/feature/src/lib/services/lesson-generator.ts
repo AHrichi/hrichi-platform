@@ -20,6 +20,7 @@ import {
   type ValidationResult,
 } from '@ah/products/studylm/lessons';
 import { isTrusted, proofreadingOf, runFault } from './block-review';
+import { withRealImports } from './real-imports';
 
 /** Sends one request to the workflow. Rejects on a network or HTTP failure. */
 export type AskWorkflow = (
@@ -307,7 +308,7 @@ export class LessonGenerator {
       if (signal.aborted) throw error;
       return { state: 'skipped', reason: messageOf(error) };
     }
-    const first = validateBlock(withId(reply.data, planned.id), planned.kind);
+    const first = validateBlock(asBlock(reply.data, planned.id), planned.kind);
     const fault = first.ok ? await runFault(first.value) : null;
     if (first.ok && !fault) {
       const block = await this.proofread(first.value, facts, signal);
@@ -332,8 +333,9 @@ export class LessonGenerator {
         },
         signal,
       );
-      const second = checkOrShorten(withId(repaired.data, planned.id), (data) =>
-        validateBlock(data, planned.kind),
+      const second = checkOrShorten(
+        asBlock(repaired.data, planned.id),
+        (data) => validateBlock(data, planned.kind),
       );
       const left = second.ok
         ? await runFault(second.value)
@@ -372,7 +374,7 @@ export class LessonGenerator {
     if (!request.ok) return block;
     try {
       const reply = await this.ask(request.value as GenerateRequest, signal);
-      const checked = checkOrShorten(withId(reply.data, block.id), (data) =>
+      const checked = checkOrShorten(asBlock(reply.data, block.id), (data) =>
         validateBlock(data, block.kind),
       );
       return reply.success && checked.ok && isTrusted(checked.value)
@@ -516,10 +518,13 @@ export function formatId(raw: string): string {
   return `s-${slug}`.slice(0, 32).replace(/-+$/, '') || 's-section';
 }
 
-/** The AI sometimes drifts from the planned id; the plan's id wins. */
-function withId(data: unknown, id: string): unknown {
+/**
+ * What the AI sent, as the planned block: it sometimes drifts from the id,
+ * and invents import paths.
+ */
+function asBlock(data: unknown, id: string): unknown {
   return data && typeof data === 'object' && !Array.isArray(data)
-    ? { ...(data as object), id }
+    ? { ...(withRealImports(data) as object), id }
     : data;
 }
 
