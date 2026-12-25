@@ -30,6 +30,7 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 - The workflow gives the section's official pages to Gemini's URL context, which is free, and asks for JSON to a schema in the same call. If that fails, the older ladder answers without pages.
 - Flash-Lite reads them, not Flash: the free tier allows Flash 20 requests a day, about ten sections, and the learner's other automations share them.
 - The app says "Written from" only for a page the reply lists as read. Other official links are "Read more". Material written without a page says it comes from the AI's memory and may be wrong: in the first run on the real models, a set on Angular signals written that way marked an invented API right and the real one wrong. The same section written from the pages had it right.
+- **A lesson's plan brings back facts for its screens.** Letting each of a lesson's dozen screens open the pages would spend the free tier on reading. So the one call that reads them returns up to 14 short facts beside the plan, copied from the pages, and every screen is written from those, on Groq. The facts are kept with the lesson's draft, for a screen written again later. The outline's format doesn't change, so saved lessons and older apps are not affected. A lesson says which pages it was written from, or that the AI wrote it from memory; lessons written before this say the latter.
 - Google Search grounding was left out: it isn't free on current Gemini models.
 
 **Studying**

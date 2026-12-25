@@ -8,6 +8,7 @@ import {
   type BlockKind,
 } from '../spec/blocks';
 import {
+  LessonFactsSchema,
   LessonOutlineSchema,
   type Lesson,
   SelfExplainFeedbackSchema,
@@ -21,6 +22,7 @@ import {
   feedbackSystemPrompt,
   kindPrompt,
   outlineSystemPrompt,
+  pagesPrompt,
   repairSystemPrompt,
   TASK_INSTRUCTIONS,
 } from '../prompts/system';
@@ -35,7 +37,13 @@ export interface LessonKit {
   specVersion: number;
   limits: typeof LIMITS;
   tasks: readonly string[];
-  outline: { system: string; instruction: string; schema: JsonSchema };
+  outline: {
+    system: string;
+    instruction: string;
+    schema: JsonSchema;
+    /** For the call that opens the pages: more prompt, and one more field. */
+    pages: { prompt: string; facts: JsonSchema };
+  };
   block: {
     system: string;
     instruction: string;
@@ -93,6 +101,10 @@ export function buildLessonKit(): LessonKit {
       system: outlineSystemPrompt(),
       instruction: TASK_INSTRUCTIONS['lesson-outline'],
       schema: strictJsonSchema(LessonOutlineSchema),
+      pages: {
+        prompt: pagesPrompt(),
+        facts: strictJsonSchema(LessonFactsSchema),
+      },
     },
     block: {
       system: blockSystemPrompt(),

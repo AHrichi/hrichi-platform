@@ -86,11 +86,10 @@ async function generate(
   generator: LessonGenerator,
   signal = new AbortController().signal,
 ) {
-  const { outline, provider } = await generator.outline(topic, signal);
+  const plan = await generator.outline(topic, signal);
   const draft = await generator.write(
-    outline,
+    plan,
     topic.tier,
-    provider,
     signal,
     () => undefined,
   );
@@ -109,6 +108,38 @@ describe('LessonGenerator', () => {
     expect(lesson.sections.flatMap((s) => s.blocks.map((b) => b.id))).toEqual(
       golden.sections.flatMap((s) => s.blocks.map((b) => b.id)),
     );
+  });
+
+  it('hands every block what the plan read in the official pages', async () => {
+    const { ask, calls } = fakeWorkflow();
+    const page = 'https://example.com/docs';
+    const facts = ['The midpoint is lo + (hi - lo) / 2.', 'x'.repeat(500), ' '];
+    const reading = async (request: GenerateRequest) => ({
+      ...(await ask(request)),
+      ...(request.task === 'lesson-outline' && { facts, readPages: [page] }),
+    });
+    const draft = await generate(new LessonGenerator(reading));
+    const sent = calls
+      .filter((c) => c.task === 'lesson-block')
+      .map((c) => (c.input as { facts?: string[] }).facts);
+    expect(sent.length).toBeGreaterThan(1);
+    for (const given of sent) {
+      expect(given).toEqual([facts[0], `${'x'.repeat(359)}…`]);
+    }
+    expect(draft.readPages).toEqual([page]);
+  });
+
+  it('names no page when the blocks were given nothing from it', async () => {
+    const { ask, calls } = fakeWorkflow();
+    // Version 2 of the workflow before it returned facts.
+    const draft = await generate(
+      new LessonGenerator(async (request) => ({
+        ...(await ask(request)),
+        readPages: ['https://example.com/docs'],
+      })),
+    );
+    expect(draft.readPages).toEqual([]);
+    expect(calls.some((c) => 'facts' in c.input)).toBe(false);
   });
 
   it('repairs a block that fails its checks, once', async () => {

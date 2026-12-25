@@ -212,6 +212,7 @@ const GOLDEN = JSON.parse(
  * prediction breaks the format's checks, so the repair path runs.
  */
 const DOC = 'https://example.com/binary-search';
+const FACT = 'The midpoint is lo + (hi - lo) / 2.';
 
 async function n8nWorking(
   page: Page,
@@ -236,7 +237,11 @@ async function n8nWorking(
     const request = JSON.parse(body) as {
       action: string;
       task?: string;
-      input?: { blockId?: string; block?: { id: string } };
+      input?: {
+        blockId?: string;
+        block?: { id: string };
+        pages?: string[];
+      };
     };
     let json: unknown = {
       ok: true,
@@ -268,7 +273,9 @@ async function n8nWorking(
         ],
       };
     } else if (request.task === 'lesson-outline') {
-      json = reply({
+      // The plan reads the pages it is given, for the blocks to use.
+      const read = request.input?.pages ?? [];
+      const outline = reply({
         title: GOLDEN.title,
         minutes: GOLDEN.minutes,
         objectives: GOLDEN.objectives,
@@ -284,6 +291,7 @@ async function n8nWorking(
           })),
         })),
       });
+      json = { ...outline, readPages: read, facts: read.length ? [FACT] : [] };
     } else if (request.task === 'lesson-block') {
       const id = request.input?.blockId ?? '';
       const block = blocks.get(id);
@@ -410,6 +418,8 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
       timeout: 20_000,
     },
   );
+  // This workflow can't read pages, so the lesson says it is from memory.
+  await expect(page.getByText(/from memory, not from the docs/)).toBeVisible();
   // The broken prediction was repaired, not skipped.
   await goOnTo(page, page.locator('sl-predict'));
   await expect(page.getByText(/left out/)).toHaveCount(0);
@@ -517,6 +527,10 @@ test('one press writes the whole roadmap, and today says what to study', async (
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain(DOC);
   expect(n8nCalls.find((c) => c.includes('lesson-outline'))).toContain(DOC);
+  // What the plan read there reaches every screen's writer.
+  const written = n8nCalls.filter((c) => c.includes('"lesson-block"'));
+  expect(written.length).toBeGreaterThan(1);
+  for (const call of written) expect(call).toContain(FACT);
 
   // The lesson comes first; then the new cards.
   const today = page.locator('studylm-today-panel');
@@ -591,6 +605,15 @@ test('one press writes the whole roadmap, and today says what to study', async (
     page.getByRole('button', { name: 'Resynthesize Roadmap' }),
   ).toBeEnabled();
   await expect(bulk.locator('section')).toHaveCount(0);
+
+  // The lesson says which page it was written from.
+  await today.getByRole('button', { name: /Next lesson/ }).click();
+  const lesson = page.locator('ah-studylm-lesson-screen');
+  await expect(lesson.getByText('Written from:')).toBeVisible();
+  await expect(
+    lesson.getByRole('link', { name: 'Binary search guide' }),
+  ).toHaveAttribute('href', DOC);
+  await axe('ah-studylm-lesson-screen');
 });
 
 test('a screen the learner doesn’t get is explained more simply', async ({

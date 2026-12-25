@@ -117,7 +117,7 @@ export class LessonGenerationService {
     });
 
     try {
-      const { outline, provider } = await this.generator.outline(
+      const plan = await this.generator.outline(
         {
           subject: subject.title,
           sectionTitle: section.title,
@@ -131,9 +131,8 @@ export class LessonGenerationService {
         controller.signal,
       );
       const draft = await this.generator.write(
-        outline,
+        plan,
         section.difficultyTier,
-        provider,
         controller.signal,
         (current) =>
           this.setJob(id, {
@@ -221,8 +220,7 @@ export class LessonGenerationService {
     });
     try {
       draft.blocks[blockId] = await this.generator.block(
-        record.draft.outline,
-        record.draft.tier,
+        record.draft,
         section,
         planned,
         new AbortController().signal,

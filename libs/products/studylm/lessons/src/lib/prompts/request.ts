@@ -61,6 +61,13 @@ export const TASK_INPUT_SCHEMAS = {
       v.maxLength(8),
       v.description('Briefs of the blocks around this one, for continuity.'),
     ),
+    facts: v.optional(
+      v.pipe(
+        v.array(text(LIMITS.factChars, 'A fact.')),
+        v.maxLength(LIMITS.facts),
+        v.description('What the official pages say, from the outline call.'),
+      ),
+    ),
   }),
   'block-repair': v.strictObject({
     kind: v.picklist(BLOCK_KINDS),
@@ -122,6 +129,10 @@ export interface GenerateResponse {
   provider: string;
   specVersion: number;
   data: unknown;
+  /** The official pages the AI really opened, for an outline. */
+  readPages?: string[];
+  /** What those pages say, for the blocks; empty when none was opened. */
+  facts?: string[];
   message: string | null;
 }
 

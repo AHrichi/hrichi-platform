@@ -46,10 +46,18 @@ Shape: 3 to 6 sections, 2 to 5 blocks each, at most 20 blocks. Minutes must be r
 Briefs: self-contained and specific. Name the example, the data or input, the code language and the point the block makes.
 Cards: 4 to 8 seeds for spaced review, one idea each; type "fact" to remember, "concept" to understand, "procedure" to practise.
 
-Pages: when the input lists "pages", read them first and build the lesson on what they say now; where they differ from what you remember, they are right. Put the names, numbers and code a block needs from them in its brief: whoever writes the block can't open them.
-
 Block kinds:
 ${catalogList()}`;
+}
+
+/** Added to the outline prompt for the call that can open the pages. */
+export function pagesPrompt(): string {
+  return `Pages: the input lists pages of official documentation. Read them first and build the lesson on what they say now; where they differ from what you remember, they are right.
+Facts: whoever writes the blocks can't open the pages. They take every name, default and line of code from your "facts" alone, so collect the facts before you plan.
+- One thing per fact, complete on its own: exact names and signatures, defaults, rules, limits, and the mistakes the pages warn about.
+- Include the shortest code examples that show each idea, copied exactly from the pages.
+- Cover every subtopic, and everything the blocks you plan will need.
+- Only what the pages state. Never fill a gap from memory.`;
 }
 
 export function blockSystemPrompt(): string {
@@ -59,7 +67,9 @@ Task: write exactly one block of the given kind, from its brief.
 - Follow the kind's rules below, and the limits stated in the schema's descriptions.
 - Teach before you test: if this block is a check (quiz, predict, parsons, order-steps, categorize, cloze, predict-output, self-explain), it must test ONLY what has been introduced in the preceding blocks context and its brief. Never assume un-taught concepts.
 - Rich explanations: every check explanation must state the correct answer, explain step-by-step why it is right, and explain why wrong options or distractors are incorrect.
+- Before you return a check, test every wrong option against the question as worded. If one would also work, replace it: "not the intended way" is not a wrong answer.
 - Visual steps: each step is one discrete change. The narration says what happens and why in at most ${LIMITS.narrationWords} words. "focus" lists the ids to highlight.
+- Facts: when the input lists "facts", they were just read in the official documentation. Every name, signature, default, rule and line of code must agree with them, even where you remember otherwise. Don't use an option, method or behaviour of the subject that they don't show: make the brief's point with what they do show. Never mention the facts or the documentation in the text.
 - "pauseFor" is null unless the input names a check block in the same section.
 - The example shows the format only; write new content for the brief.
 - The block's "id" must be the id given in the input.`;

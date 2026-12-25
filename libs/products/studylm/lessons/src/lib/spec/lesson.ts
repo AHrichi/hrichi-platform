@@ -117,6 +117,21 @@ export const LessonOutlineSchema = v.strictObject({
   cards: Cards,
 });
 
+/**
+ * What the outline call also returns when it read the official pages. The
+ * models that write the blocks can't open a page, so they get these. Not
+ * part of the outline: it travels beside it, and saved outlines don't change.
+ */
+export const LessonFactsSchema = list(
+  text(
+    LIMITS.factChars,
+    'One thing the pages state: an exact name, signature, default, rule or warning, or a short code example copied exactly.',
+  ),
+  6,
+  LIMITS.facts,
+  'What the blocks need from the pages.',
+);
+
 export const SelfExplainFeedbackSchema = v.strictObject({
   verdict: v.picklist(['correct', 'partial', 'incorrect']),
   strengths: v.pipe(

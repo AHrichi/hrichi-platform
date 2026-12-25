@@ -338,6 +338,8 @@ export class StudyLmApiService {
       provider: reply.provider ?? 'n8n',
       specVersion: reply.specVersion ?? 0,
       data: reply.data ?? null,
+      readPages: Array.isArray(reply.readPages) ? reply.readPages : [],
+      facts: Array.isArray(reply.facts) ? reply.facts : [],
       message: reply.message ?? null,
     };
   }

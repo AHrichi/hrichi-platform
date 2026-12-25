@@ -7,6 +7,7 @@ import {
   type GenerateTask,
   type Lesson,
   type LessonOutline,
+  LIMITS,
   type SelfExplainFeedback,
   SPEC_VERSION,
   type TaskInput,
@@ -47,6 +48,20 @@ export interface LessonTopic {
 
 type PlannedBlock = LessonOutline['sections'][number]['blocks'][number];
 
+/** A lesson's plan, and what the official pages say for its blocks. */
+export interface LessonPlan {
+  outline: LessonOutline;
+  provider: string;
+  /**
+   * What the pages say, for every block: the models that write the blocks
+   * can't open them. Missing on lessons written before ADR-0062, and empty
+   * when no page could be read: then the AI writes from memory.
+   */
+  facts?: string[];
+  /** The pages the facts are from. */
+  readPages?: string[];
+}
+
 /** Where a planned block stands while the lesson is written. */
 export type BlockStatus =
   | { state: 'pending' }
@@ -55,12 +70,10 @@ export type BlockStatus =
   | { state: 'skipped'; reason: string };
 
 /** A lesson as it is being written, and once it is done. */
-export interface LessonDraft {
-  outline: LessonOutline;
+export interface LessonDraft extends LessonPlan {
   /** The roadmap section's tier; the outline doesn't carry one. */
   tier: Lesson['tier'];
   blocks: Record<string, BlockStatus>;
-  provider: string;
 }
 
 /** One worker per lane, so blocks written side by side use different models. */
@@ -102,10 +115,7 @@ export class LessonGenerator {
     private readonly pause: Pause = pauseFor,
   ) {}
 
-  async outline(
-    topic: LessonTopic,
-    signal: AbortSignal,
-  ): Promise<{ outline: LessonOutline; provider: string }> {
+  async outline(topic: LessonTopic, signal: AbortSignal): Promise<LessonPlan> {
     const reply = await this.call(
       'lesson-outline',
       {
@@ -125,21 +135,30 @@ export class LessonGenerator {
         `The AI's lesson plan didn't pass the checks: ${firstIssue(checked) || 'unknown problem'}`,
       );
     }
-    return { outline: checked.value, provider: reply.provider };
+    const facts = (reply.facts ?? [])
+      .filter((fact) => typeof fact === 'string' && fact.trim() !== '')
+      .slice(0, LIMITS.facts)
+      .map((fact) => clip(fact.trim(), LIMITS.factChars));
+    return {
+      outline: checked.value,
+      provider: reply.provider,
+      facts,
+      // Without facts the blocks know nothing of the pages, so none is named.
+      readPages: facts.length ? (reply.readPages ?? []) : [],
+    };
   }
 
   /** Writes every planned block, reporting each change through `update`. */
   async write(
-    outline: LessonOutline,
+    plan: LessonPlan,
     tier: Lesson['tier'],
-    provider: string,
     signal: AbortSignal,
     update: (draft: LessonDraft) => void,
   ): Promise<LessonDraft> {
+    const { outline } = plan;
     const draft: LessonDraft = {
-      outline,
+      ...plan,
       tier,
-      provider,
       blocks: Object.fromEntries(
         outline.sections.flatMap((s) =>
           s.blocks.map((b) => [b.id, { state: 'pending' } as BlockStatus]),
@@ -157,8 +176,7 @@ export class LessonGenerator {
         draft.blocks[next.planned.id] = { state: 'writing' };
         publish();
         draft.blocks[next.planned.id] = await this.block(
-          outline,
-          tier,
+          draft,
           next.section,
           next.planned,
           signal,
@@ -175,8 +193,7 @@ export class LessonGenerator {
 
   /** One block: written, checked, and repaired once if it needs it. */
   async block(
-    outline: LessonOutline,
-    tier: Lesson['tier'],
+    { outline, tier, facts }: Pick<LessonDraft, 'outline' | 'tier' | 'facts'>,
     section: LessonOutline['sections'][number],
     planned: PlannedBlock,
     signal: AbortSignal,
@@ -225,6 +242,7 @@ export class LessonGenerator {
           brief: planned.brief,
           checks,
           context,
+          ...(facts?.length ? { facts } : {}),
         },
         signal,
         lane,

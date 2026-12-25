@@ -34,6 +34,7 @@ const CARD_RULES = `Flashcards, for recall weeks later:
 const QUIZ_RULES = `Quiz questions, to find what is misunderstood:
 - Ask the learner to use the idea: predict an output, choose for a situation, find the bug. Not to recite a definition.
 - Four answers of about the same length and style. Exactly one is right. Each wrong one is a mistake real developers make. No "all of the above".
+- Test every wrong answer against the question as worded. If one would also work, replace it: "not the intended way" is not a wrong answer.
 - Put the right answer at a different position each time.
 - Work a code question through step by step before you decide its answer.`;
 

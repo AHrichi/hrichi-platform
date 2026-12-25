@@ -359,7 +359,7 @@ describe('The n8n workflow', () => {
       success: true,
       action: 'ping',
       version: 2,
-      features: ['section-practice', 'pages'],
+      features: ['section-practice', 'pages', 'lesson-facts'],
     });
     expect(model).not.toHaveBeenCalled();
   });
@@ -706,7 +706,57 @@ describe('Lesson plans', () => {
     expect(readsPages(requests[0])).toBe(true);
     // Told in so many words to open it, after the data that lists it.
     expect(userText(requests[0]).split('open every one')[1]).toContain(DOCS);
-    expect(requests.slice(1).some(readsPages)).toBe(false);
-    expect(userText(requests[1])).not.toContain('open every one');
+    // The models that can't open a page aren't told of one.
+    for (const request of requests.slice(1)) {
+      expect(readsPages(request)).toBe(false);
+      expect(JSON.stringify(request)).not.toContain(DOCS);
+    }
+  });
+
+  it('returns what the pages say beside the plan, only when one was opened', async () => {
+    const outline = {
+      title: 'Closures',
+      minutes: 15,
+      objectives: ['Say what a closure keeps'],
+      sections: [],
+      cards: [],
+    };
+    const facts = ['A closure keeps the variables, not their values.'];
+    const plan = (opened: string[]) =>
+      run(
+        {
+          action: 'generate_lesson_part',
+          task: 'lesson-outline',
+          specVersion: kit.specVersion,
+          input: { subject: 'JavaScript', pages: [DOCS] },
+        },
+        () => ({
+          candidates: [
+            {
+              content: {
+                parts: [{ text: JSON.stringify({ facts, ...outline }) }],
+              },
+              urlContextMetadata: {
+                urlMetadata: opened.map((retrievedUrl) => ({
+                  retrievedUrl,
+                  urlRetrievalStatus: 'URL_RETRIEVAL_STATUS_SUCCESS',
+                })),
+              },
+            },
+          ],
+        }),
+      );
+    // The plan itself has no new field: saved ones, and older apps, are strict.
+    expect((await plan([DOCS])).response).toMatchObject({
+      code: 'OK',
+      facts,
+      readPages: [DOCS],
+    });
+    expect((await plan([DOCS])).response['data']).toEqual(outline);
+    expect((await plan([])).response).toMatchObject({
+      data: outline,
+      facts: [],
+      readPages: [],
+    });
   });
 });

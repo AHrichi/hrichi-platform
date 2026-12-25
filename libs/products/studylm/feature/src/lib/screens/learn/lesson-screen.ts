@@ -38,6 +38,7 @@ import {
 import { StudyLmStore } from '../../store/studylm.store';
 import { StudyLmScreens } from '../../shell/studylm-screens';
 import { PreferencesStore } from '@ah/shared/state';
+import { injectStudyFlowWords } from '../../i18n/study-flow-words';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
 
 /** One lesson, opened where the learner left it, or followed as it's written. */
@@ -130,6 +131,21 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
     }
 
     @if (lesson(); as current) {
+      @if (origin(); as from) {
+        <p class="origin">
+          @if (from.length) {
+            {{ flow().writtenFrom }}
+            @for (page of from; track page.url) {
+              <a [href]="page.url" target="_blank" rel="noopener noreferrer"
+                ><bdi>{{ page.title }}</bdi>
+                <span aria-hidden="true">↗</span></a
+              >
+            }
+          } @else {
+            {{ flow().fromMemory }}
+          }
+        </p>
+      }
       <sl-lesson-view
         [lesson]="current"
         [progress]="data.value()?.progress ?? null"
@@ -199,6 +215,7 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
       gap: var(--space-4);
     }
     .lesson-top-nav,
+    .origin,
     .progress,
     .skipped {
       inline-size: 100%;
@@ -213,6 +230,23 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
       color: var(--color-accent-default);
       font-weight: var(--font-weight-semibold);
       text-decoration: none;
+    }
+    .origin {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--space-3);
+      margin-block: 0;
+      color: var(--color-text-default);
+      font-size: var(--font-size-200);
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-1);
+        min-block-size: 1.5rem;
+        color: var(--color-accent-default);
+      }
     }
     .after {
       display: grid;
@@ -351,6 +385,8 @@ export class LessonScreen {
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
   );
 
+  protected readonly flow = injectStudyFlowWords().flow;
+
   protected readonly icons: Record<string, string> = {
     pending: '○',
     writing: '…',
@@ -472,6 +508,20 @@ export class LessonScreen {
       ? (this.job()?.draft ?? null)
       : (this.data.value()?.draft ?? null),
   );
+
+  /**
+   * The official pages an AI-written lesson comes from; empty when it was
+   * written from memory, null for a built-in lesson.
+   */
+  protected readonly origin = computed(() => {
+    const draft = this.draft();
+    if (!draft) return null;
+    const docs = this.store.allSections().flatMap((s) => s.officialDocs);
+    return (draft.readPages ?? []).map((url) => ({
+      url,
+      title: docs.find((doc) => doc.url === url)?.title ?? url,
+    }));
+  });
 
   protected readonly planned = computed(() => {
     const draft = this.draft();
