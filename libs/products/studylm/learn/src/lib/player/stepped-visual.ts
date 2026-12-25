@@ -268,7 +268,8 @@ interface Played {
       font-weight: var(--font-weight-medium);
     }
     .held {
-      color: var(--color-warning-default);
+      /* The stage is dark in both themes; the warning colour isn't made for it. */
+      color: var(--color-data-2);
       font-size: var(--font-size-200);
     }
     .stage {
