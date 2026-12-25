@@ -45,7 +45,7 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. No PR yet: the owner decides. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
+**Working branch:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
 1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-job-tracking-56f52f`, `feat/studytrack-claude-connector`, `claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -599,7 +599,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Reading the CV and the letter in the app** is ready on `feat/studytrack-view-papers` (§0). Next: a PR, if the owner says so; then check it on the live site with a made-up tracker.
+0. **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
 
    **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are live and checked (§2). Left:
    - the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Then: add an application from a chat, and see it in Jobs.
