@@ -1,6 +1,6 @@
 <section class="result" aria-labelledby="studylm-quiz-result">
   <div role="status">
-    <h3 id="studylm-quiz-result">{{ copy().title }}</h3>
+    <h2 id="studylm-quiz-result">{{ copy().title }}</h2>
     <p class="score">{{ score() }}</p>
     @if (unanswered(); as n) {
       <p class="muted">{{ words.fill(copy().unanswered, { n }) }}</p>
@@ -26,7 +26,7 @@
   </div>
 
   @if (missed().length) {
-    <h4>{{ copy().missedLabel }}</h4>
+    <h3>{{ copy().missedLabel }}</h3>
     @for (group of missed(); track group.section?.id ?? 'other') {
       <div class="group">
         @if (group.section; as section) {
@@ -63,7 +63,8 @@
                 {{ q.options[q.userSelectedIndex ?? 0] }}
               </p>
               <p>
-                <span class="muted">{{ copy().rightAnswer }}</span>
+                <span class="muted">{{ copy().rightAnswer }}</span
+                >&ngsp;
                 <strong>{{ q.options[q.correctIndex] }}</strong>
               </p>
             </li>

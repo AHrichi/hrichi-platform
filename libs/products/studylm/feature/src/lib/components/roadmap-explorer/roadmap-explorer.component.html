@@ -56,7 +56,7 @@
     <div class="header-actions">
       <button
         type="button"
-        ahButton="primary"
+        [ahButton]="store.activeRoadmap() ? 'ghost' : 'primary'"
         size="md"
         [disabled]="store.isGeneratingRoadmap()"
         (click)="onGenerateRoadmap()"

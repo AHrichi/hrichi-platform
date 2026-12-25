@@ -108,24 +108,26 @@
         >
           <span>{{ copy().flashcards.openLesson }}</span>
         </button>
-        <button
-          type="button"
-          ahButton="ghost"
-          size="sm"
-          (click)="goToQuiz(sec)"
-          title="Take diagnostic quiz for this section"
-        >
-          <span>{{ copy().flashcards.takeQuiz }}</span>
-        </button>
-        <button
-          type="button"
-          ahButton="ghost"
-          size="sm"
-          (click)="goToRoadmap(sec)"
-          title="View this card on the Roadmap"
-        >
-          <span>{{ copy().flashcards.roadmap }}</span>
-        </button>
+        @if (!store.cardSession()) {
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="goToQuiz(sec)"
+            title="Take diagnostic quiz for this section"
+          >
+            <span>{{ copy().flashcards.takeQuiz }}</span>
+          </button>
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="goToRoadmap(sec)"
+            title="View this card on the Roadmap"
+          >
+            <span>{{ copy().flashcards.roadmap }}</span>
+          </button>
+        }
       </div>
     </div>
   }
@@ -429,7 +431,7 @@
     </div>
   } @else if (store.cardSession(); as session) {
     <section class="session-done" role="status">
-      <h3>{{ flow().session.doneTitle }}</h3>
+      <h2>{{ flow().session.doneTitle }}</h2>
       <p>{{ words.fill(flow().session.doneText, { n: session.total }) }}</p>
       @if (session.forgotten.length; as n) {
         <p>{{ words.fill(flow().session.forgotten, { n }) }}</p>

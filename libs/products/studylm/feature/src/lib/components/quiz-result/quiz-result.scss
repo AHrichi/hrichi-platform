@@ -7,10 +7,18 @@
   background: var(--color-bg-surface);
 }
 
+h2,
 h3,
-h4,
 p {
   margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-400);
+}
+
+h3 {
+  font-size: var(--font-size-300);
 }
 
 .score {
