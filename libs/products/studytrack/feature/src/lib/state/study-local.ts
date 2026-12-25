@@ -4,10 +4,10 @@ import {
   applyParts,
   blankState,
   changedParts,
+  DATA_VERSION,
   newerParts,
   normalizeState,
   partId,
-  PLAN_VERSION,
   STUDY_SYNC,
   type StudyPart,
   studyParts,
@@ -17,13 +17,19 @@ import type { StoredRecord, SyncRecord } from '@ah/shared/sync';
 
 /** The tracker, in the single-page tracker's shape (backups restore). */
 export const STATE_KEY = 'studytrack.v1';
+/**
+ * The texts kept with applications (ADR-0063), apart from the tracker: an
+ * earlier version never writes here, so it can't lose them, and a tick on a
+ * to-do doesn't write them all again.
+ */
+export const TEXTS_KEY = 'studytrack.job-texts';
 /** Changes not yet sent to the sync server, by record. */
 export const OUTBOX_KEY = 'studytrack.outbox';
 /** When each record last changed, so a device joining a space sends true times. */
 export const STAMPS_KEY = 'studytrack.stamps';
-/** What a version from before ADR-0059 can't hold, for the day one saves. */
+/** What an earlier version can't hold, for the day one saves. */
 export const KEEP_KEY = 'studytrack.keep';
-/** Set when such a version saved here, until the next start. */
+/** Set when an earlier version saved here, until the next start. */
 export const MISSED_KEY = 'studytrack.missed';
 /** A record never edited here: any real edit elsewhere is newer. */
 export const NEVER = '1970-01-01T00:00:00.000Z';
@@ -59,21 +65,22 @@ function write(key: string, value: unknown): boolean {
 }
 
 /**
- * Whether the tracker stored here was last saved by a version from before
- * this plan: it leaves the plan's number out. A quote inside the learner's
- * own words is escaped, so this text is only ever the field.
+ * Whether the tracker stored here was last saved by an earlier version: it
+ * leaves out the number of what a tracker holds now. A quote inside the
+ * learner's own words is escaped, so this text is only ever the field.
  */
 function savedByOlder(): boolean {
   const raw = text(STATE_KEY);
-  return raw !== null && !raw.includes(`"plan":${PLAN_VERSION}`);
+  return raw !== null && !raw.includes(`"ver":${DATA_VERSION}`);
 }
 
 /**
  * Where the tracker lives on this device: localStorage, which holds it in
- * one small JSON document. Each save writes the tracker, the time each
- * changed record was edited, and (while sync is on) the outbox, in one
- * synchronous step, so no edit is lost between them (ADR-0034). It answers
- * the sync engine as its `SyncLocalStore`.
+ * one small JSON document, and the texts of applications in another. Each
+ * save writes the tracker, the time each changed record was edited, and
+ * (while sync is on) the outbox, in one synchronous step, so no edit is
+ * lost between them (ADR-0034). It answers the sync engine as its
+ * `SyncLocalStore`.
  *
  * An older version may still be open in another tab. It drops what it
  * doesn't know each time it saves, so each save here also keeps those
@@ -82,7 +89,10 @@ function savedByOlder(): boolean {
 @Injectable({ providedIn: 'root' })
 export class StudyLocal {
   load(): TrackState {
-    const state = normalizeState(read<unknown>(STATE_KEY, blankState()));
+    const state = normalizeState({
+      ...read<object>(STATE_KEY, blankState()),
+      jt: read<unknown>(TEXTS_KEY, {}),
+    });
     if (!savedByOlder()) return state;
     const stamps = read<Stamps>(STAMPS_KEY, {});
     const kept = read<unknown>(KEEP_KEY, []);
@@ -114,7 +124,11 @@ export class StudyLocal {
   /** Writes the tracker and its stamps; false when the browser refused. */
   private put(state: TrackState, stamps: Stamps): boolean {
     if (savedByOlder()) write(MISSED_KEY, 1);
-    if (!write(STATE_KEY, state)) return false;
+    const { jt, ...rest } = state;
+    if (JSON.stringify(jt) !== (text(TEXTS_KEY) ?? '{}')) {
+      if (!write(TEXTS_KEY, jt)) return false;
+    }
+    if (!write(STATE_KEY, rest)) return false;
     write(STAMPS_KEY, stamps);
     write(
       KEEP_KEY,

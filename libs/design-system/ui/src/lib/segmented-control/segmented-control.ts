@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -31,6 +32,11 @@ export class SegmentedControl<T extends string> {
   readonly value = model.required<T>();
   /** Accessible name of the group, e.g. "View this site as". */
   readonly label = input.required<string>();
+  /**
+   * Take a second row when there is no room, instead of scrolling sideways:
+   * for options that carry a count, where a hidden one would be missed.
+   */
+  readonly wrap = input(false, { transform: booleanAttribute });
 
   private readonly segments =
     viewChildren<ElementRef<HTMLButtonElement>>('segment');

@@ -18,6 +18,10 @@ import {
   JOB_HOURS,
   type JobOdds,
   jobOdds,
+  type JobStage,
+  jobStage,
+  jobTasks,
+  jobTextKey,
   parseDay,
   PLAN_START,
   plural,
@@ -30,14 +34,19 @@ import {
   weeklyApplications,
   weekOf,
 } from '@ah/products/studytrack/domain';
-import { RouterLink } from '@angular/router';
-import { AhButton } from '@ah/ui';
+import { Router, RouterLink } from '@angular/router';
+import { AhButton, AhSegmentedControl } from '@ah/ui';
+import { TEXTS } from '../jobs/job-copy';
+import { JobTaskList, tasksSummary } from '../jobs/job-tasks';
 import { StudyActions } from '../state/study-actions';
+import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
+import { DEVICES_CARD } from '../sync/devices-card';
 import { FoldAll, FoldCard } from '../ui/fold-card';
 import { F } from '../ui/format';
 
 export const JOBS_CARDS = [
+  ['jobs:follow-up', false],
   ['jobs:applications', false],
   ['jobs:next', false],
   ['jobs:add-an-application', false],
@@ -45,6 +54,21 @@ export const JOBS_CARDS = [
   ['jobs:odds', false],
   ['jobs:hired', false],
 ] as const;
+
+type Shown = JobStage | 'all';
+
+/** The groups of the list, and what each says while it's empty. */
+const STAGES: readonly {
+  readonly value: Shown;
+  readonly label: string;
+  readonly none: string;
+}[] = [
+  { value: 'all', label: 'All', none: '' },
+  { value: 'send', label: 'To send', none: 'None is waiting to be sent.' },
+  { value: 'waiting', label: 'Sent', none: 'None is waiting for an answer.' },
+  { value: 'replies', label: 'Replies', none: 'No open reply yet.' },
+  { value: 'closed', label: 'Closed', none: 'None was rejected or given up.' },
+];
 
 /** What to do next, for what the numbers say. */
 const STEPS: Readonly<
@@ -85,10 +109,20 @@ const STEPS: Readonly<
   },
 };
 
-/** Applications sent, how they're going, and the odds of an offer. */
+/**
+ * Applications: what each asks for next, where they stand, and the odds of
+ * an offer. Each has a page of its own (ADR-0063).
+ */
 @Component({
   selector: 'st-jobs',
-  imports: [AhButton, FoldAll, FoldCard, RouterLink],
+  imports: [
+    AhButton,
+    AhSegmentedControl,
+    FoldAll,
+    FoldCard,
+    JobTaskList,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './jobs.html',
   styles: `
@@ -110,6 +144,48 @@ const STEPS: Readonly<
       color: var(--color-text-default);
       font: inherit;
       font-size: var(--font-size-200);
+    }
+
+    .stages {
+      margin-block-end: var(--space-2);
+    }
+
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2) var(--space-3);
+        align-items: center;
+        padding-block: var(--space-3);
+        border-block-start: var(--border-width-hairline) solid
+          var(--color-border-default);
+
+        &:first-child {
+          border-block-start: 0;
+        }
+      }
+
+      .st-grow {
+        flex-basis: 12rem;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .name {
+      color: inherit;
+      font-weight: var(--font-weight-bold);
+      text-underline-offset: 0.15em;
+    }
+
+    .saved {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      margin-block-start: var(--space-1);
     }
 
     .lead {
@@ -150,6 +226,8 @@ const STEPS: Readonly<
 export class JobsScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
+  private readonly router = inject(Router);
+  private readonly prefs = inject(StudyPrefs);
   protected readonly f = F;
   protected readonly cards = JOBS_CARDS;
   protected readonly statuses = APPLICATION_STATUSES;
@@ -204,37 +282,86 @@ export class JobsScreen {
       [o.referrals, 'via referral'],
     ] as const;
   });
-  protected readonly rows = computed(() =>
-    [...this.store.state().apps]
+  protected readonly tasks = computed(() =>
+    jobTasks(this.store.state(), this.store.today()),
+  );
+
+  // The list
+  protected readonly stage = signal<Shown>('all');
+  protected readonly total = computed(() => this.store.state().apps.length);
+  protected readonly stages = computed(() => {
+    const { apps } = this.store.state();
+    const count = (stage: Shown) =>
+      stage === 'all'
+        ? apps.length
+        : apps.filter((a) => jobStage(a.st) === stage).length;
+    return STAGES.map(({ value, label }) => ({
+      value,
+      label: `${label} ${count(value)}`,
+    }));
+  });
+  protected readonly none = computed(
+    () => STAGES.find((s) => s.value === this.stage())?.none ?? '',
+  );
+  protected readonly rows = computed(() => {
+    const { apps, jobs, jt } = this.store.state();
+    const stage = this.stage();
+    return apps
+      .filter((a) => stage === 'all' || jobStage(a.st) === stage)
       .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
       .map((a) => ({
         ...a,
-        day: formatDay(parseDay(a.d)),
-        channel: CHANNELS[a.ch],
-      })),
-  );
+        about: [
+          a.role,
+          `${a.st === 'ready' ? 'ready' : 'sent'} ${formatDay(parseDay(a.d))}`,
+          CHANNELS[a.ch],
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        /** What is kept with it, so what's missing shows too. */
+        saved: [
+          ...(jobs[a.id]?.cv ? ['CV'] : []),
+          ...TEXTS.filter((t) => jt[jobTextKey(a.id, t.kind)]).map(
+            (t) => t.short,
+          ),
+        ],
+      }));
+  });
+
+  /** The card may be folded: a link to it opens it. */
+  protected openDevices(): void {
+    this.prefs.setFolded(DEVICES_CARD, false);
+  }
 
   protected readonly day = signal<string | null>(null);
   protected readonly company = signal('');
   protected readonly role = signal('');
+  protected readonly link = signal('');
   protected readonly channel = signal<Channel>('board');
   protected readonly status = signal<ApplicationStatus>('applied');
   protected readonly dayValue = computed(
     () => this.day() ?? this.store.model().todayIso,
   );
 
-  protected add(): void {
+  /** Adds it; with `open`, goes on to its page. */
+  protected add(open: boolean): void {
+    if (!this.company().trim()) {
+      this.store.say('Enter the company first');
+      return;
+    }
     const added = this.actions.addApplication({
       day: this.dayValue(),
       company: this.company(),
       role: this.role(),
       channel: this.channel(),
       status: this.status(),
+      link: this.link(),
     });
-    if (added) {
-      this.company.set('');
-      this.role.set('');
-    }
+    if (!added) return;
+    this.company.set('');
+    this.role.set('');
+    this.link.set('');
+    if (open) void this.router.navigate(['/jobs', added]);
   }
 
   protected setChannel(event: Event): void {
@@ -259,7 +386,8 @@ export class JobsScreen {
   }
 
   protected readonly summaries = computed(() => ({
-    list: `${plural(this.odds().applications, 'application')} logged`,
+    tasks: tasksSummary(this.tasks().now.length),
+    list: `${plural(this.total(), 'application')} logged`,
     odds: `${F.pct(this.odds().chanceWithReferrals)} with referrals`,
   }));
 }

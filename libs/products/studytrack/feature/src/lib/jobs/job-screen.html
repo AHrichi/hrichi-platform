@@ -1,0 +1,217 @@
+@if (view(); as v) {
+  <section class="st-view" aria-labelledby="job-title">
+    <p class="back">
+      <a class="st-link" routerLink="/jobs">All applications</a>
+    </p>
+    <div class="head">
+      <div class="st-grow">
+        <h2 class="st-title" id="job-title">{{ v.app.co }}</h2>
+        <p class="st-sub">{{ v.sub }}</p>
+      </div>
+      <label class="st-field stage">
+        Where it stands
+        <select (change)="changeStatus($event)">
+          @for (s of statuses; track s.id) {
+            <option [value]="s.id" [selected]="s.id === v.app.st">
+              {{ s.label }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="st-stack">
+      @if (next(); as n) {
+        <div class="st-card next" [class]="'st-' + n.tone">
+          <div class="now">
+            <div class="st-grow">
+              <h3 class="st-h">Next step</h3>
+              <p>{{ n.text }}</p>
+            </div>
+            @if (n.action; as action) {
+              <button ahButton type="button" (click)="note(action.kind)">
+                {{ action.label }}
+              </button>
+            }
+          </div>
+          <div class="st-row day">
+            <label class="st-field">
+              {{ n.dayLabel }}
+              <input
+                type="date"
+                [value]="n.day"
+                (change)="actions.setNextStep(id(), value($event))"
+              />
+            </label>
+            @if (n.moved) {
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                (click)="actions.setNextStep(id(), '')"
+              >
+                Clear the date
+              </button>
+            }
+          </div>
+          @if (message(); as words) {
+            <details class="message">
+              <summary>A message to start from</summary>
+              <ah-segmented-control
+                label="Language of the message"
+                [options]="languages"
+                [(value)]="language"
+              />
+              <p class="words" [attr.lang]="language()">{{ words }}</p>
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="copyMessage(words)"
+              >
+                Copy the message
+              </button>
+            </details>
+          }
+        </div>
+      }
+
+      <div class="st-grid">
+        <div class="st-stack">
+          @for (t of v.texts; track t.kind) {
+            <st-fold-card
+              [heading]="t.heading"
+              [key]="'job:' + t.kind"
+              [summary]="t.summary"
+            >
+              <st-job-text
+                [id]="id()"
+                [kind]="t.kind"
+                [label]="t.heading"
+                [hint]="t.hint"
+              />
+            </st-fold-card>
+          }
+        </div>
+
+        <div class="st-stack">
+          <st-fold-card heading="CV" key="job:cv" [summary]="v.track.cv ?? ''">
+            <st-job-cv [id]="id()" />
+          </st-fold-card>
+
+          <st-fold-card heading="Details" key="job:details">
+            <div class="st-form">
+              <label class="st-field">
+                Company
+                <input
+                  type="text"
+                  maxlength="140"
+                  [value]="v.app.co"
+                  (change)="rename($event)"
+                />
+              </label>
+              <label class="st-field">
+                Role
+                <input
+                  type="text"
+                  maxlength="140"
+                  [value]="v.app.role"
+                  (change)="
+                    actions.changeApplication(id(), { role: value($event) })
+                  "
+                />
+              </label>
+              <label class="st-field st-wide">
+                Link to the ad
+                <input
+                  type="url"
+                  inputmode="url"
+                  maxlength="2000"
+                  placeholder="https://"
+                  [value]="v.track.u ?? ''"
+                  (change)="actions.setJobLink(id(), value($event))"
+                />
+              </label>
+              @if (v.track.u; as link) {
+                <p class="st-wide st-small open">
+                  <a
+                    class="st-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [href]="link"
+                    >Open the ad<span class="ah-visually-hidden">
+                      in a new tab</span
+                    ></a
+                  >
+                </p>
+              }
+              <label class="st-field st-wide">
+                Who to write to
+                <input
+                  type="text"
+                  maxlength="200"
+                  placeholder="A name, an email address"
+                  [value]="v.track.who ?? ''"
+                  (change)="actions.setJobContact(id(), value($event))"
+                />
+              </label>
+              <label class="st-field">
+                Channel
+                <select (change)="setChannel($event)">
+                  @for (c of channels; track c[0]) {
+                    <option [value]="c[0]" [selected]="c[0] === v.app.ch">
+                      {{ c[1] }}
+                    </option>
+                  }
+                </select>
+              </label>
+            </div>
+          </st-fold-card>
+
+          <st-fold-card heading="History" key="job:history">
+            <ol class="history">
+              @for (m of v.history; track m.key) {
+                <li>
+                  <span class="what">{{ m.what }}</span>
+                  <input
+                    type="date"
+                    required
+                    [attr.aria-label]="'Day: ' + m.what"
+                    [value]="m.day"
+                    (change)="
+                      actions.setJobMoment(id(), m.index, value($event))
+                    "
+                  />
+                  @if (m.index !== null) {
+                    <button
+                      class="st-x"
+                      type="button"
+                      [attr.aria-label]="'Delete from the history: ' + m.what"
+                      (click)="actions.deleteJobMoment(id(), m.index)"
+                    >
+                      ×
+                    </button>
+                  }
+                </li>
+              }
+            </ol>
+          </st-fold-card>
+
+          <div>
+            <button ahButton="ghost" size="sm" type="button" (click)="remove()">
+              Delete this application
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="st-view" aria-labelledby="job-title">
+    <h2 class="st-title" id="job-title">This application isn't here</h2>
+    <p class="st-sub">
+      It was deleted, or it hasn't reached this device yet.
+      <a class="st-link" routerLink="/jobs">See all applications</a>
+    </p>
+  </section>
+}

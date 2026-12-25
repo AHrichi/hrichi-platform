@@ -38,6 +38,7 @@ interface DeviceSql {
   created_at: string;
   last_seen_at: string;
   revoked_at: string | null;
+  connector_zone: string | null;
 }
 interface RecordSql {
   kind: string;
@@ -51,6 +52,9 @@ interface RecordSql {
 
 /** D1 binds at most 100 values a statement. */
 const KEYS_PER_QUERY = 40;
+/** The condition for these records; their kinds and keys bind from ?2. */
+const among = (records: readonly unknown[]): string =>
+  `(kind, key) IN (VALUES ${records.map((_, n) => `(?${2 + n * 2}, ?${3 + n * 2})`).join(', ')})`;
 
 const space = (row: SpaceSql): SpaceRow => ({
   id: row.id,
@@ -66,10 +70,23 @@ const device = (row: DeviceSql): DeviceRow => ({
   createdAt: row.created_at,
   lastSeenAt: row.last_seen_at,
   revokedAt: row.revoked_at,
+  connectorZone: row.connector_zone,
 });
 
+const record = (row: RecordSql): StoredRecord => ({
+  kind: row.kind,
+  key: row.key,
+  seq: row.seq,
+  updatedAt: row.updated_at,
+  by: row.writer,
+  ...(row.deleted
+    ? { deleted: true }
+    : { data: JSON.parse(row.data ?? 'null') as unknown }),
+});
+const RECORD = 'kind, key, seq, updated_at, writer, deleted, data';
+
 /**
- * Sync spaces in Cloudflare D1 (`migrations/0001_init.sql`). Times are
+ * Sync spaces in Cloudflare D1 (`migrations/`). Times are
  * stored as `toISOString()` text, so comparing them as text compares the
  * instants; the service writes them that way.
  */
@@ -181,10 +198,9 @@ export class D1SyncRepository implements SyncRepository {
     const found = new Map<string, StoredVersion>();
     for (let i = 0; i < records.length; i += KEYS_PER_QUERY) {
       const chunk = records.slice(i, i + KEYS_PER_QUERY);
-      const pairs = chunk.map((_, n) => `(?${2 + n * 2}, ?${3 + n * 2})`);
       const { results = [] } = await this.db
         .prepare(
-          `SELECT kind, key, updated_at, writer, bytes FROM records WHERE space_id = ?1 AND (kind, key) IN (VALUES ${pairs.join(', ')})`,
+          `SELECT kind, key, updated_at, writer, bytes FROM records WHERE space_id = ?1 AND ${among(chunk)}`,
         )
         .bind(spaceId, ...chunk.flatMap((r) => [r.kind, r.key]))
         .all<{
@@ -245,20 +261,44 @@ export class D1SyncRepository implements SyncRepository {
   ): Promise<StoredRecord[]> {
     const { results = [] } = await this.db
       .prepare(
-        'SELECT kind, key, seq, updated_at, writer, deleted, data FROM records WHERE space_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3',
+        `SELECT ${RECORD} FROM records WHERE space_id = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3`,
       )
       .bind(spaceId, afterSeq, limit)
       .all<RecordSql>();
-    return results.map((row) => ({
-      kind: row.kind,
-      key: row.key,
-      seq: row.seq,
-      updatedAt: row.updated_at,
-      by: row.writer,
-      ...(row.deleted
-        ? { deleted: true }
-        : { data: JSON.parse(row.data ?? 'null') as unknown }),
-    }));
+    return results.map(record);
+  }
+
+  async ofKinds(
+    spaceId: string,
+    kinds: readonly string[],
+  ): Promise<StoredRecord[]> {
+    if (kinds.length === 0) return [];
+    const marks = kinds.map((_, n) => `?${n + 2}`).join(', ');
+    const { results = [] } = await this.db
+      .prepare(
+        `SELECT ${RECORD} FROM records WHERE space_id = ?1 AND kind IN (${marks}) ORDER BY seq`,
+      )
+      .bind(spaceId, ...kinds)
+      .all<RecordSql>();
+    return results.map(record);
+  }
+
+  async find(
+    spaceId: string,
+    records: readonly { kind: string; key: string }[],
+  ): Promise<StoredRecord[]> {
+    const found: StoredRecord[] = [];
+    for (let i = 0; i < records.length; i += KEYS_PER_QUERY) {
+      const chunk = records.slice(i, i + KEYS_PER_QUERY);
+      const { results = [] } = await this.db
+        .prepare(
+          `SELECT ${RECORD} FROM records WHERE space_id = ?1 AND ${among(chunk)}`,
+        )
+        .bind(spaceId, ...chunk.flatMap((r) => [r.kind, r.key]))
+        .all<RecordSql>();
+      found.push(...results.map(record));
+    }
+    return found;
   }
 
   async usage(spaceId: string): Promise<{ records: number; bytes: number }> {
@@ -309,7 +349,7 @@ export class D1SyncRepository implements SyncRepository {
   private insertDevice(row: DeviceRow): D1PreparedStatement {
     return this.db
       .prepare(
-        'INSERT INTO devices (id, space_id, name, created_at, last_seen_at, revoked_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)',
+        'INSERT INTO devices (id, space_id, name, created_at, last_seen_at, revoked_at, connector_zone) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
       )
       .bind(
         row.id,
@@ -318,6 +358,7 @@ export class D1SyncRepository implements SyncRepository {
         row.createdAt,
         row.lastSeenAt,
         row.revokedAt,
+        row.connectorZone,
       );
   }
 }

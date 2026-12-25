@@ -15,6 +15,7 @@ import {
   parseDay,
   plural,
   searching,
+  sentApplications,
   skillMaterials,
   START,
   studyRank,
@@ -229,7 +230,7 @@ export class WeekScreen {
     const skills = [...used].sort((a, b) => studyRank(a) - studyRank(b));
     const materials = allMaterials(state, this.files.ids());
     const seen = new Set<string>();
-    const applications = state.apps.filter((a) => {
+    const applications = sentApplications(state).filter((a) => {
       const d = parseDay(a.d);
       return d >= start && d < start + 7;
     }).length;

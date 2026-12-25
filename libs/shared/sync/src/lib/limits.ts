@@ -21,6 +21,8 @@ export const SYNC_LIMITS = {
   /** How long a device's token lasts, and when a sync renews it. */
   tokenDays: 180,
   renewWithinDays: 30,
+  /** How long an assistant's key lasts (ADR-0064); nothing renews it. */
+  connectorDays: 180,
   /** A space nobody has synced for this long is deleted. */
   idleSpaceDays: 365,
   /** Devices one space may have. */

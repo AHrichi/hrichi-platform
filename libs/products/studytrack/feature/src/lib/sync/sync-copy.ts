@@ -13,6 +13,8 @@ export const SYNC_COPY = {
     linux: 'Linux computer',
     other: 'This device',
   } satisfies Record<DeviceKind, string>,
+  alsoClaude:
+    'Once it is on, you can also let Claude add and update your job applications.',
   turnOn: 'Turn on device sync',
   haveCode: 'I have a code',
   code: 'Code from your other device',
@@ -58,16 +60,4 @@ export const SYNC_COPY = {
     unavailable: 'Device sync isn’t available right now.',
     busy: 'Too many tries: wait a minute and try again.',
   },
-} as const;
-
-/** One line on where sync stands, for the header. */
-export const SYNC_LINE = {
-  off: 'Saved on this device',
-  syncing: 'Syncing…',
-  synced: 'Synced across your devices',
-  offline: 'Offline: saved on this device',
-  waiting: 'Saved here; sync will retry',
-  unavailable: 'Saved on this device; sync unavailable',
-  attention: 'Sync needs attention',
-  removed: 'Removed from sync; saved here',
 } as const;

@@ -127,6 +127,17 @@
         }
       </st-fold-card>
 
+      @if (jobs(); as j) {
+        <st-fold-card
+          class="o1"
+          heading="Follow up"
+          key="today:jobs"
+          [summary]="j.summary"
+        >
+          <st-job-tasks [most]="3" />
+        </st-fold-card>
+      }
+
       <st-fold-card
         class="o3"
         heading="Log a study session"

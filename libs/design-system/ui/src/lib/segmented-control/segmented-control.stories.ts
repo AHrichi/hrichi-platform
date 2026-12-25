@@ -1,4 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+  componentWrapperDecorator,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular-vite';
 import { SegmentedControl } from './segmented-control';
 
 /** A radio group with one tab stop; the arrow keys move and select. */
@@ -18,6 +22,26 @@ const meta: Meta<SegmentedControl<string>> = {
 export default meta;
 
 export const Audience: StoryObj<SegmentedControl<string>> = {};
+/** With `wrap`, every option stays in view: a second row, no scrolling. */
+export const Wrapping: StoryObj<SegmentedControl<string>> = {
+  args: {
+    label: 'Applications to show',
+    value: 'all',
+    wrap: true,
+    options: [
+      { value: 'all', label: 'All 8' },
+      { value: 'ready', label: 'To send 1' },
+      { value: 'sent', label: 'Sent 3' },
+      { value: 'replied', label: 'Replies 2' },
+      { value: 'closed', label: 'Closed 2' },
+    ],
+  },
+  decorators: [
+    componentWrapperDecorator(
+      (story) => `<div style="inline-size: 20rem">${story}</div>`,
+    ),
+  ],
+};
 export const SimulationSpeed: StoryObj<SegmentedControl<string>> = {
   args: {
     label: 'Simulation speed',

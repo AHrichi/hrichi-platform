@@ -14,6 +14,11 @@ export interface SyncKindSpec {
 export interface SyncAppSpec {
   readonly app: string;
   readonly kinds: Readonly<Record<string, SyncKindSpec>>;
+  /**
+   * The kinds an assistant such as Claude may read and change once a device
+   * gives it a key (ADR-0064). Left out: the app gives no keys.
+   */
+  readonly connector?: readonly string[];
 }
 
 /** What's wrong with a spec, if anything (check it in a spec). */
@@ -33,5 +38,10 @@ export function syncSpecProblems(spec: SyncAppSpec): string[] {
     }
   }
   if (Object.keys(spec.kinds).length === 0) problems.push('no kinds');
+  for (const kind of spec.connector ?? []) {
+    if (!Object.hasOwn(spec.kinds, kind)) {
+      problems.push(`the connector's kind "${kind}" isn't synced`);
+    }
+  }
   return problems;
 }

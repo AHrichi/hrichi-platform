@@ -6,19 +6,19 @@ The owner switches between agents mid-project. Any agent must be able to stop at
 
 ## 1. Where the state lives
 
-| What                                                        | Where                                                                   |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Platform architecture and rules                             | `docs/architecture.md`, `docs/adr/` (one ADR per significant decision)  |
-| **System Design course: current status, branch, next task** | `docs/system-design/AI_HANDOFF.md` (read it first)                      |
-| System Design course: design, contracts, phases             | `docs/system-design/technical-design.md`                                |
-| System Design course: writing lessons                       | `docs/system-design/lesson-authoring.md`                                |
-| Learning Engine                                             | `docs/learning-engine/AI_HANDOFF.md`, `technical-design.md`             |
-| **Greenhouse Labor Planner: status, branch, next task**     | `docs/greenhouse/AI_HANDOFF.md`, ADR-0026                               |
-| **SerraCalc (greenhouse engineering): status, next task**   | `docs/serracalc/AI_HANDOFF.md`, ADR-0027                                |
-| **BARQ (laser tag player app): status, plan, next task**    | `docs/laser-tag/AI_HANDOFF.md`, ADR-0033                                |
-| **Gabes Adventure (park ops app): review, next task**       | `docs/gabes-adventure/AI_HANDOFF.md`                                    |
-| **Study Track (study plan tracker): status, next task**     | `docs/studytrack/AI_HANDOFF.md`, ADR-0034, ADR-0038, ADR-0059, ADR-0060 |
-| **StudyLM (lessons, cards, quizzes): status, next task**    | `docs/studylm/AI_HANDOFF.md`, ADR-0061, ADR-0062                        |
+| What                                                        | Where                                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Platform architecture and rules                             | `docs/architecture.md`, `docs/adr/` (one ADR per significant decision)                      |
+| **System Design course: current status, branch, next task** | `docs/system-design/AI_HANDOFF.md` (read it first)                                          |
+| System Design course: design, contracts, phases             | `docs/system-design/technical-design.md`                                                    |
+| System Design course: writing lessons                       | `docs/system-design/lesson-authoring.md`                                                    |
+| Learning Engine                                             | `docs/learning-engine/AI_HANDOFF.md`, `technical-design.md`                                 |
+| **Greenhouse Labor Planner: status, branch, next task**     | `docs/greenhouse/AI_HANDOFF.md`, ADR-0026                                                   |
+| **SerraCalc (greenhouse engineering): status, next task**   | `docs/serracalc/AI_HANDOFF.md`, ADR-0027                                                    |
+| **BARQ (laser tag player app): status, plan, next task**    | `docs/laser-tag/AI_HANDOFF.md`, ADR-0033                                                    |
+| **Gabes Adventure (park ops app): review, next task**       | `docs/gabes-adventure/AI_HANDOFF.md`                                                        |
+| **Study Track (study plan tracker): status, next task**     | `docs/studytrack/AI_HANDOFF.md`, ADR-0034, ADR-0038, ADR-0059, ADR-0060, ADR-0063, ADR-0064 |
+| **StudyLM (lessons, cards, quizzes): status, next task**    | `docs/studylm/AI_HANDOFF.md`, ADR-0061, ADR-0062                                            |
 
 The repo and these docs are the only memory. Don't rely on anything an earlier agent "knew".
 

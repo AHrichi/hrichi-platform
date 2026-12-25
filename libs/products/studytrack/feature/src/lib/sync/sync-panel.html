@@ -1,5 +1,6 @@
 @if (!sync.on()) {
   <p class="lead">{{ t.lead }}</p>
+  <p class="hint">{{ t.alsoClaude }}</p>
   @if (sync.status() === 'removed') {
     <p class="note" role="status">{{ t.removed }}</p>
   }
@@ -97,6 +98,8 @@
     </div>
   }
 
+  <st-claude-connect [connected]="hasKey()" (made)="loadDevices()" />
+
   @if (devices(); as devices) {
     <h4 class="devices-title">{{ t.devices }}</h4>
     <ul class="devices">
@@ -107,8 +110,11 @@
             @if (device.current) {
               <span class="badge">{{ t.thisDevice }}</span>
             }
+            @if (device.keyUntil) {
+              <span class="badge">{{ claude.badge }}</span>
+            }
           </span>
-          <small class="hint">{{ t.lastSeen(when(device.lastSeenAt)) }}</small>
+          <small class="hint">{{ about(device) }}</small>
           @if (!device.current) {
             <button
               ahButton="ghost"
@@ -116,7 +122,8 @@
               type="button"
               (click)="remove(device)"
             >
-              {{ t.remove }}
+              {{ t.remove
+              }}<span class="ah-visually-hidden"> {{ device.name }}</span>
             </button>
           }
         </li>

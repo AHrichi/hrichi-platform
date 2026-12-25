@@ -14,6 +14,11 @@ export interface DeviceRow {
   readonly createdAt: string;
   readonly lastSeenAt: string;
   readonly revokedAt: string | null;
+  /**
+   * Null for a device. For an assistant's key (ADR-0064), which is listed
+   * and removed like one: its owner's time zone.
+   */
+  readonly connectorZone: string | null;
 }
 
 export interface PairingRow {
@@ -74,6 +79,13 @@ export interface SyncRepository {
     spaceId: string,
     afterSeq: number,
     limit: number,
+  ): Promise<StoredRecord[]>;
+  /** Every record of these kinds, deletions too, in order. */
+  ofKinds(spaceId: string, kinds: readonly string[]): Promise<StoredRecord[]>;
+  /** These records, deletions too; one that was never written is left out. */
+  find(
+    spaceId: string,
+    records: readonly { kind: string; key: string }[],
   ): Promise<StoredRecord[]>;
   usage(spaceId: string): Promise<{ records: number; bytes: number }>;
   /** The space, its devices, codes and records. */

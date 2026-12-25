@@ -1,72 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { STUDY_SYNC } from '@ah/products/studytrack/domain';
-import { InMemorySyncRepository, SyncService } from '@ah/shared/sync-server';
-
-// Device sync (ADR-0034): two browser contexts are two devices; the sync
-// server is the real SyncService, in memory in this process, answering the
-// pages' requests. The pages read its address from site-config.json.
-const SYNC = 'http://localhost:8789';
-
-function syncServer() {
-  return new SyncService({
-    repository: new InMemorySyncRepository(),
-    secret: 'e2e-sync-secret-that-is-long-enough-123',
-    specs: [STUDY_SYNC],
-  });
-}
-
-async function serveSync(page: Page, service: SyncService): Promise<void> {
-  await page.route('**/site-config.json', (route) =>
-    route.fulfill({ json: { syncUrl: SYNC } }),
-  );
-  await page.route(`${SYNC}/**`, async (route) => {
-    const request = route.request();
-    const headers = {
-      'access-control-allow-origin': request.headers()['origin'] ?? '*',
-      'access-control-allow-headers': 'content-type, authorization',
-      'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-    };
-    if (request.method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers });
-      return;
-    }
-    const path = new URL(request.url()).pathname;
-    const token =
-      request.headers()['authorization']?.replace(/^Bearer /, '') ?? null;
-    const body = request.postData() ? request.postDataJSON() : undefined;
-    const device = /^\/v1\/devices\/(.+)$/.exec(path)?.[1];
-    const outcome =
-      path === '/v1/spaces'
-        ? await service.createSpace(body)
-        : path === '/v1/pairings'
-          ? await service.startPairing(token)
-          : path === '/v1/pairings/claim'
-            ? await service.claim(body)
-            : path === '/v1/devices'
-              ? await service.devices(token)
-              : device
-                ? await service.revoke(token, device)
-                : path === '/v1/spaces/current'
-                  ? await service.deleteSpace(token)
-                  : await service.sync(token, body);
-    await route.fulfill({
-      status: outcome.status,
-      headers,
-      json: outcome.body,
-    });
-  });
-}
-
-/** A device: its own browser context on this server. */
-async function device(browser: Browser, service: SyncService) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
-  const page = await context.newPage();
-  await serveSync(page, service);
-  // Removing a device and deleting the cloud copy ask first.
-  page.on('dialog', (dialog) => void dialog.accept());
-  return { context, page, panel: page.locator('st-sync-panel') };
-}
+import { expect, type Page, test } from '@playwright/test';
+import { device, syncServer } from './support/sync';
 
 async function logSession(page: Page, hours: string, note: string) {
   await page.goto('/today');
@@ -146,6 +80,37 @@ test.describe('Study Track, device sync', () => {
     ).toBeVisible();
     await a.page.goto('/learn?skill=14#skill');
     await expect(finish(a.page)).toBeChecked();
+
+    // B keeps an application with its letter and its CV; A gets all but the
+    // file, and knows its name (ADR-0063).
+    await b.page.goto('/jobs');
+    const form = b.page.locator('form', { hasText: 'Company' });
+    await form.getByLabel('Company').fill('Northwind');
+    await form.getByLabel('Status').selectOption('Ready to send');
+    await form.getByRole('button', { name: /^Add and save/ }).click();
+    await b.page
+      .getByRole('textbox', { name: 'Cover letter' })
+      .fill('Dear Northwind');
+    await b.page.locator('input[type=file]').setInputFiles({
+      name: 'my-cv.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7 made up'),
+    });
+    await expect(b.page.getByRole('link', { name: 'Download' })).toBeVisible();
+    await syncNow(b);
+    await syncNow(a);
+    await a.page.goto('/jobs');
+    await expect(a.page.locator('.tasks')).toContainText('not sent yet');
+    await a.page
+      .getByRole('list', { name: 'Applications', exact: true })
+      .getByRole('link', { name: 'Northwind' })
+      .click();
+    await expect(
+      a.page.getByRole('textbox', { name: 'Cover letter' }),
+    ).toHaveValue('Dear Northwind');
+    await expect(a.page.locator('st-job-cv')).toContainText(
+      'my-cv.pdf The file is on the device where you added it.',
+    );
 
     // B moves its dates to today; A follows (ADR-0058).
     await b.page
@@ -300,14 +265,14 @@ test.describe('Study Track, on one device', () => {
         if (/Content Security Policy/i.test(m.text())) csp.push(m.text());
       });
       await logSession(page, '2', 'Something logged');
-      // An application, so the Jobs table is drawn and checked too.
+      // An application, so the list of Jobs is drawn and checked too.
       await page.goto('/jobs');
       const add = page.locator('form', { hasText: 'Company' });
       await add.getByLabel('Company').fill('Northwind Analytics');
       await add.getByLabel('Role').fill('Python backend engineer');
-      await add.getByRole('button', { name: 'Add' }).click();
+      await add.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(
-        page.getByRole('region', { name: 'Applications, a table' }),
+        page.getByRole('list', { name: 'Applications', exact: true }),
       ).toBeVisible();
       for (const view of [
         'today',

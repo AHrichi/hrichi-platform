@@ -27,8 +27,10 @@ import {
   formatDay,
   formatDayYear,
   isoDay,
+  jobTasks,
   lateness,
   planStanding,
+  searching,
   START,
   weekHours,
   weekOf,
@@ -49,7 +51,7 @@ import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { StudyUpdates } from '../state/study-updates';
 import { provideStudySync } from '../sync/study-sync';
-import { SYNC_LINE } from '../sync/sync-copy';
+import { SYNC_LINE } from '../sync/sync-line';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
 import { RecalculateDialog } from './recalculate-dialog';
@@ -130,10 +132,16 @@ export class StudyShell {
   private readonly reviewing = computed(() =>
     /^\/review(\/|$)/.test(this.url().split(/[?#]/)[0]),
   );
-  /** Cards due today, on the Review tab. */
-  protected readonly due = computed(() => {
+  /** What waits today, on its tab: cards to review, applications to act on. */
+  protected readonly due = computed((): Readonly<Record<string, number>> => {
+    const state = this.store.state();
     const today = this.store.model().todayIso;
-    return this.store.state().cards.filter((c) => c.due <= today).length;
+    return {
+      review: state.cards.filter((c) => c.due <= today).length,
+      jobs: searching(state)
+        ? jobTasks(state, this.store.today()).now.length
+        : 0,
+    };
   });
   protected readonly looks = LOOKS;
   protected readonly f = F;

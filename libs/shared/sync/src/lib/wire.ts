@@ -41,6 +41,17 @@ export const SyncRequestSchema = v.strictObject({
 });
 export type SyncRequest = v.InferOutput<typeof SyncRequestSchema>;
 
+/**
+ * `POST /v1/connectors`: a key for an assistant, such as Claude (ADR-0064).
+ * The time zone tells the server which day it is for the owner.
+ */
+export const ConnectorRequestSchema = v.strictObject({
+  v: v.literal(1),
+  name: DeviceNameSchema,
+  timeZone: v.optional(v.pipe(v.string(), v.maxLength(64))),
+});
+export type ConnectorRequest = v.InferOutput<typeof ConnectorRequestSchema>;
+
 /** A device, as the list of linked devices shows it. */
 export interface SyncDevice {
   readonly id: string;
@@ -49,6 +60,8 @@ export interface SyncDevice {
   readonly lastSeenAt: string;
   /** The device asking. */
   readonly current: boolean;
+  /** Set for an assistant's key, which isn't a device: when it stops working. */
+  readonly keyUntil?: string;
 }
 
 /** Why a pushed record wasn't kept. */
@@ -91,6 +104,17 @@ export interface SyncJoined {
   readonly spaceId: string;
   readonly deviceId: string;
   readonly token: string;
+}
+
+/** An assistant's key. The server keeps no copy: it is shown once. */
+export interface SyncConnector {
+  readonly v: 1;
+  readonly ok: true;
+  readonly deviceId: string;
+  /** Where the assistant connects. */
+  readonly address: string;
+  readonly key: string;
+  readonly expiresAt: string;
 }
 
 export interface SyncPairing {

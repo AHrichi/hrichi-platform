@@ -18,76 +18,78 @@
     </div>
 
     <div class="st-grid">
-      <st-fold-card
-        heading="Applications"
-        key="jobs:applications"
-        [summary]="summaries().list"
-      >
-        @if (rows().length) {
-          <div
-            class="st-scroll"
-            tabindex="0"
-            role="region"
-            aria-label="Applications, a table"
-          >
-            <table class="st-table">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Company, role and channel</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">
-                    <span class="ah-visually-hidden">Delete</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (a of rows(); track a.id) {
-                  <tr>
-                    <td class="st-num">{{ a.day }}</td>
-                    <td>
-                      <b>{{ a.co }}</b>
-                      <div class="st-small st-muted">
-                        @if (a.role) {
-                          {{ a.role }} ·
+      <div class="st-stack">
+        <st-fold-card
+          heading="What to do next"
+          key="jobs:follow-up"
+          [summary]="summaries().tasks"
+        >
+          @if (tasks().now.length || tasks().later.length) {
+            @if (!tasks().now.length) {
+              <p class="st-empty">Nothing to do about them today.</p>
+            }
+            <st-job-tasks [ahead]="4" />
+          } @else {
+            <p class="st-empty">
+              Nothing to follow up. Add an application, sent or only ready, and
+              this list says when to send it, write to them or answer.
+            </p>
+          }
+        </st-fold-card>
+
+        <st-fold-card
+          heading="Applications"
+          key="jobs:applications"
+          [summary]="summaries().list"
+        >
+          @if (total()) {
+            <ah-segmented-control
+              class="stages"
+              label="Applications to show"
+              wrap
+              [options]="stages()"
+              [(value)]="stage"
+            />
+            <ul class="list" aria-label="Applications">
+              @for (a of rows(); track a.id) {
+                <li>
+                  <div class="st-grow">
+                    <a class="name" [routerLink]="['/jobs', a.id]">{{
+                      a.co
+                    }}</a>
+                    <div class="st-small st-muted">{{ a.about }}</div>
+                    @if (a.saved.length) {
+                      <div class="saved">
+                        <span class="ah-visually-hidden">Saved:</span>
+                        @for (s of a.saved; track s) {
+                          <span class="st-tag">{{ s }}</span>
                         }
-                        {{ a.channel }}
                       </div>
-                    </td>
-                    <td>
-                      <select
-                        [attr.aria-label]="'Status at ' + a.co"
-                        (change)="changeStatus(a.id, $event)"
-                      >
-                        @for (s of statuses; track s.id) {
-                          <option [value]="s.id" [selected]="s.id === a.st">
-                            {{ s.label }}
-                          </option>
-                        }
-                      </select>
-                    </td>
-                    <td>
-                      <button
-                        class="st-x"
-                        type="button"
-                        [attr.aria-label]="'Delete the application to ' + a.co"
-                        (click)="actions.deleteApplication(a.id)"
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <p class="st-empty">
-            No applications logged yet. Add each one as you send it, so the
-            interview rate becomes yours.
-          </p>
-        }
-      </st-fold-card>
+                    }
+                  </div>
+                  <select
+                    [attr.aria-label]="'Status at ' + a.co"
+                    (change)="changeStatus(a.id, $event)"
+                  >
+                    @for (s of statuses; track s.id) {
+                      <option [value]="s.id" [selected]="s.id === a.st">
+                        {{ s.label }}
+                      </option>
+                    }
+                  </select>
+                </li>
+              } @empty {
+                <li class="st-empty">{{ none() }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="st-empty">
+              No applications logged yet. Add each one when its CV is ready or
+              when you send it, so the interview rate becomes yours.
+            </p>
+          }
+        </st-fold-card>
+      </div>
 
       <div class="st-stack">
         @if (searching()) {
@@ -105,9 +107,9 @@
           heading="Add an application"
           key="jobs:add-an-application"
         >
-          <form class="st-form" (submit)="$event.preventDefault(); add()">
+          <form class="st-form" (submit)="$event.preventDefault(); add(false)">
             <label class="st-field">
-              Date
+              {{ status() === 'ready' ? 'Ready on' : 'Sent on' }}
               <input
                 type="date"
                 [value]="dayValue()"
@@ -133,6 +135,17 @@
                 (input)="role.set(value($event))"
               />
             </label>
+            <label class="st-field st-wide">
+              Link to the ad
+              <input
+                type="text"
+                inputmode="url"
+                maxlength="2000"
+                placeholder="https://"
+                [value]="link()"
+                (input)="link.set(value($event))"
+              />
+            </label>
             <label class="st-field">
               Channel
               <select (change)="setChannel($event)">
@@ -153,8 +166,24 @@
                 }
               </select>
             </label>
-            <button ahButton type="submit">Add</button>
+            <div class="st-row st-wide">
+              <button ahButton type="submit">Add</button>
+              <button ahButton="secondary" type="button" (click)="add(true)">
+                Add and save the letter, CV…
+              </button>
+            </div>
           </form>
+          <p class="note st-small st-muted">
+            Claude can add them for you, with the ad and the letter you wrote
+            together.
+            <a
+              class="st-link"
+              routerLink="/plan"
+              fragment="devices"
+              (click)="openDevices()"
+              >Connect Claude</a
+            >
+          </p>
         </st-fold-card>
 
         <st-fold-card

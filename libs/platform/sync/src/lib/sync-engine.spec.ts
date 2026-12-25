@@ -4,7 +4,13 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { recordId, type StoredRecord, type SyncRecord } from '@ah/shared/sync';
+import {
+  jsonBytes,
+  recordId,
+  type StoredRecord,
+  SYNC_LIMITS,
+  type SyncRecord,
+} from '@ah/shared/sync';
 import { InMemorySyncRepository, SyncService } from '@ah/shared/sync-server';
 import { webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +30,11 @@ if (!globalThis.crypto?.subtle) {
   });
 }
 
-const SPEC = { app: 'demo', kinds: { item: { maxBytes: 1000 } } };
+const SPEC = {
+  app: 'demo',
+  kinds: { item: { maxBytes: 1000 }, page: { maxBytes: 80_000 } },
+  connector: ['item'],
+};
 
 /** An app's data and outbox, in memory: records by kind and key. */
 class MemoryLocal implements SyncLocalStore {
@@ -32,9 +42,14 @@ class MemoryLocal implements SyncLocalStore {
   readonly box = new Map<string, SyncRecord>();
   deviceId = '';
 
-  edit(key: string, data: object, at = new Date().toISOString()): void {
+  edit(
+    key: string,
+    data: object,
+    at = new Date().toISOString(),
+    kind = 'item',
+  ): void {
     const record = {
-      kind: 'item',
+      kind,
       key,
       updatedAt: at,
       by: this.deviceId,
@@ -140,11 +155,13 @@ function serverTransport(service: SyncService) {
               ? await service.claim(options.body)
               : method === 'GET' && path === '/v1/devices'
                 ? await service.devices(token)
-                : method === 'DELETE' && device
-                  ? await service.revoke(token, device)
-                  : method === 'DELETE' && path === '/v1/spaces/current'
-                    ? await service.deleteSpace(token)
-                    : await service.sync(token, options.body);
+                : method === 'POST' && path === '/v1/connectors'
+                  ? await service.createConnector(token, options.body, 'at')
+                  : method === 'DELETE' && device
+                    ? await service.revoke(token, device)
+                    : method === 'DELETE' && path === '/v1/spaces/current'
+                      ? await service.deleteSpace(token)
+                      : await service.sync(token, options.body);
       const hook = before;
       before = null;
       hook?.();
@@ -276,6 +293,25 @@ describe('SyncEngine', () => {
     expect(phone.local.box.size).toBe(0);
     await laptop.engine.syncNow();
     expect(Object.keys(laptop.local.data())).toHaveLength(122);
+  });
+
+  it('never sends more at once than a request may weigh', async () => {
+    const { phone, laptop, transport } = await linked();
+    const words = 'é'.repeat(35_000);
+    for (let i = 0; i < 30; i++) {
+      phone.local.edit(`p${i}`, { words }, '2026-11-26T11:00:00.000Z', 'page');
+    }
+    const call = vi.spyOn(transport, 'call');
+    await phone.engine.syncNow();
+    const sizes = call.mock.calls.map(([, , options]) =>
+      jsonBytes(options?.body),
+    );
+    // About 2 MB: in one request the server would refuse it, every time.
+    expect(sizes.length).toBeGreaterThan(2);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(SYNC_LIMITS.bodyBytes);
+    expect(phone.local.box.size).toBe(0);
+    await laptop.engine.syncNow();
+    expect(Object.keys(laptop.local.data())).toHaveLength(32);
   });
 
   it('holds back what a fast clock wrote, and says so', async () => {
@@ -470,6 +506,38 @@ describe('SyncEngine', () => {
       phone.engine.deleteCloudCopy(),
     ]);
     expect(phone.engine.status()).toBe('off');
+  });
+
+  it('gives an assistant a key, and brings in what it writes', async () => {
+    const { service, phone } = await linked();
+    const made = await phone.engine.createConnector('Claude');
+    if (!made.ok) throw new Error('no key');
+    const claude = await service.openConnector(made.key);
+    if ('status' in claude) throw new Error('refused');
+    expect(claude.timeZone).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    await claude.write([
+      { kind: 'item', key: 'east', data: { title: 'From Claude' } },
+    ]);
+    await phone.engine.syncNow();
+    expect(phone.local.data()['east']).toEqual({ title: 'From Claude' });
+
+    // The key is in the reply only, and stops with its place in the list.
+    expect(JSON.stringify(localStorage)).not.toContain(made.key);
+    await phone.engine.removeDevice(made.deviceId);
+    expect(await service.openConnector(made.key)).toMatchObject({
+      status: 401,
+    });
+    expect(phone.engine.on()).toBe(true);
+  });
+
+  it('gives no key when it is off', async () => {
+    const { device: make } = setup();
+    expect(await make('other').engine.createConnector('Claude')).toMatchObject({
+      ok: false,
+      code: 'UNAUTHORIZED',
+    });
   });
 
   it('refuses a wrong code and stays off', async () => {

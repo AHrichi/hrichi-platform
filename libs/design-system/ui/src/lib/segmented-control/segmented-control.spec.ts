@@ -13,6 +13,7 @@ type Fruit = 'apple' | 'pear' | 'plum';
   template: `<ah-segmented-control
     label="Fruit"
     [options]="options"
+    [wrap]="wrap()"
     [(value)]="value"
   />`,
 })
@@ -23,6 +24,7 @@ class Host {
     { value: 'plum', label: 'Plum' },
   ];
   readonly value = signal<Fruit>('apple');
+  readonly wrap = signal(false);
 }
 
 async function setup() {
@@ -59,6 +61,17 @@ describe('SegmentedControl', () => {
 
     expect(host.value()).toBe('plum');
     expect(radios[2].getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('scrolls sideways unless it is asked to wrap', async () => {
+    const { fixture, host } = await setup();
+    const track = fixture.nativeElement.querySelector('.track');
+    expect(track.classList).not.toContain('track--wrap');
+
+    host.wrap.set(true);
+    await fixture.whenStable();
+
+    expect(track.classList).toContain('track--wrap');
   });
 
   it('moves selection and focus with arrow keys, wrapping around', async () => {

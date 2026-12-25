@@ -10,6 +10,7 @@ export * from './lib/targets';
 export * from './lib/model';
 export * from './lib/replan';
 export * from './lib/jobs';
+export * from './lib/follow-up';
 export * from './lib/materials';
 export * from './lib/sync';
 export * from './lib/library';

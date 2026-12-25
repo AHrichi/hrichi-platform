@@ -7,12 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import {
+  applyParts,
+  changedParts,
   isoDay,
   localToday,
   trackModel,
   type TrackState,
 } from '@ah/products/studytrack/domain';
-import { STATE_KEY, StudyLocal } from './study-local';
+import { STATE_KEY, StudyLocal, TEXTS_KEY } from './study-local';
 
 /** How many days of projected ends to keep. */
 const HISTORY_DAYS = 200;
@@ -53,9 +55,10 @@ export class StudyStore {
         this.today.set(localToday());
       }
     };
-    // Another tab saved: show it here too.
+    // Another tab saved: show it here too. A letter that came by sync
+    // changes only the texts, and the tracker's own key says nothing.
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STATE_KEY) this.reload();
+      if (event.key === STATE_KEY || event.key === TEXTS_KEY) this.reload();
     };
     const tick = view.setInterval(refresh, 60_000);
     this.document.addEventListener('visibilitychange', refresh);
@@ -79,8 +82,20 @@ export class StudyStore {
     const before = this.state();
     const draft = structuredClone(before);
     change(draft);
+    this.keepUndoCurrent(before, draft);
     this.save(before, draft);
     if (toast) this.say(toast, undoable ? before : null);
+  }
+
+  /**
+   * A change made while a toast still offers Undo is put into what Undo
+   * brings back: it takes back its own change, never a letter saved since.
+   */
+  private keepUndoCurrent(before: TrackState, after: TrackState): void {
+    const toast = this.toast();
+    if (!toast?.undo) return;
+    const since = changedParts(before, after);
+    this.toast.set({ ...toast, undo: applyParts(toast.undo, since) });
   }
 
   /** Puts back the tracker as it was before the toast's change. */

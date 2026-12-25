@@ -4,6 +4,7 @@ import {
   blankState,
   FLUENT_CORE,
   isoDay,
+  jobTextKey,
   partId,
   START,
   STUDY_SYNC,
@@ -246,6 +247,45 @@ describe('StudyStore and StudyActions', () => {
     expect(store.state().cards).toEqual([]);
     store.undo();
     expect(store.state().cards.map((c) => c.id)).toEqual([id]);
+  });
+
+  it('shows a letter that another tab pulled, and never saves its older copy over it', async () => {
+    const store = TestBed.inject(StudyStore);
+    const actions = TestBed.inject(StudyActions);
+    const id = actions.addApplication({
+      day: '2026-12-08',
+      company: 'Acme',
+      role: '',
+      channel: 'site',
+      status: 'ready',
+    }) as string;
+    actions.setJobText(id, 'letter', 'First draft');
+
+    // Another tab syncs, and only the letter comes. As in a browser, this
+    // tab hears of the keys whose value changed, and of no other.
+    const before = { ...localStorage };
+    await new StudyLocal().apply([
+      {
+        kind: 'job-text',
+        key: jobTextKey(id, 'letter'),
+        data: { t: 'Second draft' },
+        updatedAt: '2099-01-01T00:00:00.000Z',
+        by: OTHER,
+        seq: 1,
+      },
+    ]);
+    for (const key of Object.keys(localStorage)) {
+      if (localStorage.getItem(key) !== before[key]) {
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+      }
+    }
+    expect(store.state().jt[jobTextKey(id, 'letter')]).toBe('Second draft');
+
+    actions.setJobText(id, 'notes', 'Written here');
+    expect(new StudyLocal().load().jt).toEqual({
+      [jobTextKey(id, 'letter')]: 'Second draft',
+      [jobTextKey(id, 'notes')]: 'Written here',
+    });
   });
 
   it('keeps one study day at least', () => {

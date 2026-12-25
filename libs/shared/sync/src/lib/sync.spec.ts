@@ -8,7 +8,12 @@ import {
   normalizePairingCode,
 } from './pairing';
 import { compareRevisions, incomingWins } from './record';
-import { signSyncToken, verifySyncToken } from './token';
+import {
+  signConnectorKey,
+  signSyncToken,
+  verifyConnectorKey,
+  verifySyncToken,
+} from './token';
 import { SyncRequestSchema } from './wire';
 
 const SECRET = 'x'.repeat(40);
@@ -54,6 +59,26 @@ describe('a device’s token', () => {
         expiresAt: NOW,
       }),
     ).rejects.toThrow(/32/);
+  });
+
+  it('is no assistant’s key, and a key is no token', async () => {
+    const claims = {
+      spaceId: SPACE,
+      deviceId: DEVICE,
+      expiresAt: new Date('2027-01-01T00:00:00.000Z'),
+    };
+    const token = await signSyncToken(SECRET, claims);
+    const key = await signConnectorKey(SECRET, claims);
+    expect(await verifyConnectorKey(SECRET, key, NOW)).toEqual(claims);
+    expect(await verifyConnectorKey(SECRET, token, NOW)).toBeNull();
+    expect(await verifySyncToken(SECRET, key, NOW)).toBeNull();
+    // Nor with the other's version put in front of it.
+    expect(
+      await verifySyncToken(SECRET, key.replace('c1.', 's1.'), NOW),
+    ).toBeNull();
+    expect(
+      await verifyConnectorKey(SECRET, token.replace('s1.', 'c1.'), NOW),
+    ).toBeNull();
   });
 });
 
@@ -143,5 +168,15 @@ describe('an app’s spec', () => {
         kinds: { Item: { maxBytes: 0 } },
       }),
     ).toHaveLength(3);
+  });
+
+  it('gives an assistant only kinds it syncs', () => {
+    const kinds = { item: { maxBytes: 1000 } };
+    expect(
+      syncSpecProblems({ app: 'demo', kinds, connector: ['item'] }),
+    ).toEqual([]);
+    expect(
+      syncSpecProblems({ app: 'demo', kinds, connector: ['item', 'diary'] }),
+    ).toHaveLength(1);
   });
 });

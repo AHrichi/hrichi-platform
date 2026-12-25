@@ -8,14 +8,17 @@ import {
 } from '@angular/core';
 import {
   incomingWins,
+  jsonBytes,
   recordId,
   type StoredRecord,
   SYNC_LIMITS,
+  type SyncConnector,
   type SyncDevices,
   type SyncDone,
   type SyncFailure,
   type SyncJoined,
   type SyncPairing,
+  type SyncRecord,
   type SyncResult,
   type SyncUsage,
 } from '@ah/shared/sync';
@@ -37,12 +40,30 @@ import {
 
 /** Rounds one sync may take before it waits for the next trigger. */
 const MAX_ROUNDS = 20;
+/** What one push may weigh: the request's limit, less the rest of its body. */
+const PUSH_BYTES = SYNC_LIMITS.bodyBytes - 1_024;
 /** After a change, wait this long for more before syncing. */
 const CHANGE_DELAY_MS = 1500;
 /** While the page is in view, sync this often anyway. */
 const EVERY_MS = 5 * 60_000;
 const FIRST_RETRY_MS = 30_000;
 const MAX_RETRY_MS = 15 * 60_000;
+
+/**
+ * The first records of the outbox that fit in one request, by count and by
+ * weight. One that is over the weight alone goes by itself: the server says
+ * what's wrong with it.
+ */
+function firstBatch(outbox: readonly SyncRecord[]): SyncRecord[] {
+  const batch: SyncRecord[] = [];
+  let bytes = 0;
+  for (const record of outbox.slice(0, SYNC_LIMITS.pushRecords)) {
+    bytes += jsonBytes(record) + 1;
+    if (batch.length && bytes > PUSH_BYTES) break;
+    batch.push(record);
+  }
+  return batch;
+}
 
 /**
  * An app's opt-in cloud sync (ADR-0032), on one device. The app keeps its
@@ -156,6 +177,21 @@ export class SyncEngine {
     return this.authed<SyncDevices>('GET', '/v1/devices');
   }
 
+  /**
+   * A key for an assistant, such as Claude, where the app's spec allows one
+   * (ADR-0064). It is in this reply only: nothing keeps it. It is listed
+   * with the devices, and removed like one.
+   */
+  async createConnector(name: string): Promise<SyncReply<SyncConnector>> {
+    const reply = await this.authed<SyncConnector>('POST', '/v1/connectors', {
+      v: 1,
+      name,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    if (!reply.ok) this.handleAuth(reply);
+    return reply;
+  }
+
   /** Unlinks a device; this one too, which turns sync off here. */
   async removeDevice(id: string): Promise<SyncReply<SyncDone>> {
     const reply = await this.authed<SyncDone>('DELETE', `/v1/devices/${id}`);
@@ -223,7 +259,7 @@ export class SyncEngine {
       if (!state) return;
       this.status.set('syncing');
       const outbox = await this.setup.local.outbox();
-      const push = outbox.slice(0, SYNC_LIMITS.pushRecords);
+      const push = firstBatch(outbox);
       const reply = await this.transport.call<SyncResult>('POST', '/v1/sync', {
         token: state.token,
         body: { v: 1, cursor: state.cursor, push },
@@ -361,6 +397,7 @@ export class SyncEngine {
   private authed<T>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
+    body?: unknown,
   ): Promise<SyncReply<T>> {
     const state = this.state();
     if (!state) {
@@ -371,7 +408,7 @@ export class SyncEngine {
         message: 'Sync is off',
       });
     }
-    return this.transport.call<T>(method, path, { token: state.token });
+    return this.transport.call<T>(method, path, { token: state.token, body });
   }
 
   private save(state: SyncState | null): void {

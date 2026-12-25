@@ -26,6 +26,7 @@ import {
   STAMPS_KEY,
   STATE_KEY,
   StudyLocal,
+  TEXTS_KEY,
 } from './study-local';
 import { StudyStore } from './study-store';
 
@@ -52,15 +53,38 @@ function full(): TrackState {
   state.hab = { 4: { noai: true, french: true } };
   state.set = { ...state.set, wh: 18, same: true };
   state.re = replanAt(state, START + 24, 18);
+  const app = { d: '2027-01-01', role: '', ch: 'site', iv: false } as const;
+  state.apps = [
+    { ...app, id: 'sent', co: 'Acme', st: 'applied' },
+    { ...app, id: 'made', co: 'Globex', st: 'ready' },
+  ];
+  state.jobs = { made: { nx: '2027-01-09', cv: 'cv.pdf' } };
+  state.jt = { 'made:letter': 'Dear team' };
+  return state;
+}
+
+/** The tracker as it's stored: the texts have a place of their own. */
+function kept({ jt, ...state }: TrackState): Omit<TrackState, 'jt'> {
+  expect(stored(TEXTS_KEY)).toEqual(jt);
   return state;
 }
 
 const stored = <T>(key: string): T =>
   JSON.parse(localStorage.getItem(key) ?? 'null') as T;
 
-/** What that version does with a tracker it reads: it drops the rest. */
+/** What the version just before ADR-0063 does: it reads them all as sent. */
+function beforeFollowUp(value: TrackState) {
+  const { jobs, ver, ...state } = structuredClone(value);
+  void [jobs, ver];
+  for (const app of state.apps) {
+    if (app.st === 'ready' || app.st === 'replied') app.st = 'applied';
+  }
+  return state;
+}
+
+/** What a version from before ADR-0059 does: it drops much more. */
 function asOlder(value: TrackState): Record<string, unknown> {
-  const { can, park, plan, ...state } = structuredClone(value);
+  const { can, park, plan, ...state } = beforeFollowUp(value);
   void [can, park, plan];
   delete state.set.same;
   if (state.re) delete state.re.v;
@@ -132,7 +156,7 @@ describe('an older version saving the tracker', () => {
     expect(local().mend()).toBe(false);
     olderSaves();
     expect(local().mend()).toBe(true);
-    expect(stored<TrackState>(STATE_KEY)).toEqual(state);
+    expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
     expect(localStorage.getItem(MISSED_KEY)).toBeNull();
     expect(local().mend()).toBe(false);
   });
@@ -144,9 +168,21 @@ describe('an older version saving the tracker', () => {
     const after = structuredClone(before);
     after.can['36-1'] = '2027-01-06';
     local().save(before, after);
-    expect(stored<TrackState>(STATE_KEY)).toEqual(after);
+    expect(stored<TrackState>(STATE_KEY)).toEqual(kept(after));
     expect(local().mend()).toBe(true);
     expect(local().mend()).toBe(false);
+  });
+
+  it('loses no follow-up when it is the one just before (ADR-0063)', () => {
+    const state = full();
+    local().save(blankState(), state, at);
+    localStorage.setItem(
+      STATE_KEY,
+      JSON.stringify(beforeFollowUp(stored<TrackState>(STATE_KEY))),
+    );
+    expect(local().load()).toEqual(state);
+    expect(local().mend()).toBe(true);
+    expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
   });
 
   it('is not suspected of a new or an empty tracker', () => {

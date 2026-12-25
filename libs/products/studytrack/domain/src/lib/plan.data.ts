@@ -431,13 +431,26 @@ export const NEVER_DROP: readonly number[] = [36, 14, 3, 37, 38, 7];
 /** Skills to drop first when it does. */
 export const DROP_FIRST: readonly number[] = [17, 19, 39];
 
+/**
+ * Where an application stands. `ready` (the CV is made, nothing is sent yet)
+ * and `replied` came with ADR-0063: an earlier version reads both as
+ * `applied`.
+ */
 export type ApplicationStatus =
-  'applied' | 'interview' | 'offer' | 'rejected' | 'noreply';
+  | 'ready'
+  | 'applied'
+  | 'replied'
+  | 'interview'
+  | 'offer'
+  | 'rejected'
+  | 'noreply';
 export const APPLICATION_STATUSES: readonly {
   readonly id: ApplicationStatus;
   readonly label: string;
 }[] = [
-  { id: 'applied', label: 'Applied' },
+  { id: 'ready', label: 'Ready to send' },
+  { id: 'applied', label: 'Sent' },
+  { id: 'replied', label: 'Got a reply' },
   { id: 'interview', label: 'Interview' },
   { id: 'offer', label: 'Offer' },
   { id: 'rejected', label: 'Rejected' },

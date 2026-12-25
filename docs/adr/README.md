@@ -68,6 +68,8 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0060](0060-study-track-websites-inside.md)       | Study Track: websites and StudyLM open inside the app, timed; what a site that refuses gets instead                                          |
 | [0061](0061-studylm-guided-lessons.md)            | StudyLM lessons one screen at a time: another try before the answer, misses come back, recall at the end                                     |
 | [0062](0062-studylm-write-all-and-review.md)      | StudyLM writes a whole roadmap (lessons, cards, quizzes) from the official pages; FSRS reviews, quiz results and a Today list                |
+| [0063](0063-study-track-follow-up.md)             | Study Track: the next step of every job application, and a page that keeps its letter, answers, ad, notes and CV                             |
+| [0064](0064-study-track-claude-connector.md)      | Study Track: Claude reads, adds and updates job applications over MCP, with a key that opens nothing else and can’t delete                   |
 
 ## Proposed (written when the area is built)
 

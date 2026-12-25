@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type {
   D1Database,
@@ -14,12 +14,10 @@ import type {
 export function sqliteD1(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec(
-    readFileSync(
-      new URL('../migrations/0001_init.sql', import.meta.url),
-      'utf8',
-    ),
-  );
+  const migrations = new URL('../migrations/', import.meta.url);
+  for (const file of readdirSync(migrations).sort()) {
+    db.exec(readFileSync(new URL(file, migrations), 'utf8'));
+  }
 
   const values = (params: unknown[]): SQLInputValue[] =>
     params.map((value) => {

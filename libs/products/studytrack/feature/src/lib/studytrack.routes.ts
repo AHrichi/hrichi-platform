@@ -33,6 +33,14 @@ export const STUDYTRACK_ROUTES: Route[] = [
         title: 'Progress · Study Track',
       },
       { path: 'jobs', component: JobsScreen, title: 'Jobs · Study Track' },
+      // One application: what it asks for next, and what was sent (ADR-0063).
+      // It loads when opened, like the reader below.
+      {
+        path: 'jobs/:id',
+        loadComponent: () =>
+          import('./jobs/job-screen').then((m) => m.JobScreen),
+        title: 'Application · Study Track',
+      },
       // Cards to recall, on a spaced schedule (ADR-0038).
       {
         path: 'review',

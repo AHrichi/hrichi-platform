@@ -6,6 +6,12 @@
  * browsers, Node and Workers all have.
  */
 export const SYNC_TOKEN_VERSION = 's1';
+/**
+ * An assistant's key (ADR-0064) is the same with another version, which the
+ * signature covers: neither passes for the other.
+ */
+export const CONNECTOR_KEY_VERSION = 'c1';
+type TokenVersion = typeof SYNC_TOKEN_VERSION | typeof CONNECTOR_KEY_VERSION;
 export const MIN_SYNC_SECRET_LENGTH = 32;
 
 export interface SyncTokenClaims {
@@ -53,7 +59,23 @@ function hmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-export async function signSyncToken(
+export function signSyncToken(
+  secret: string,
+  claims: SyncTokenClaims,
+): Promise<string> {
+  return sign(SYNC_TOKEN_VERSION, secret, claims);
+}
+
+/** The key an assistant sends: it opens the connector and nothing else. */
+export function signConnectorKey(
+  secret: string,
+  claims: SyncTokenClaims,
+): Promise<string> {
+  return sign(CONNECTOR_KEY_VERSION, secret, claims);
+}
+
+async function sign(
+  version: TokenVersion,
   secret: string,
   claims: SyncTokenClaims,
 ): Promise<string> {
@@ -61,7 +83,7 @@ export async function signSyncToken(
     throw new Error('The space and device ids must be UUIDs');
   }
   const expiry = Math.floor(claims.expiresAt.getTime() / 1000);
-  const payload = `${SYNC_TOKEN_VERSION}.${claims.spaceId}.${claims.deviceId}.${expiry}`;
+  const payload = `${version}.${claims.spaceId}.${claims.deviceId}.${expiry}`;
   const signature = await crypto.subtle.sign(
     'HMAC',
     await hmacKey(secret),
@@ -71,14 +93,32 @@ export async function signSyncToken(
 }
 
 /** The token's claims when its signature holds and it hasn't expired. */
-export async function verifySyncToken(
+export function verifySyncToken(
+  secret: string,
+  token: string,
+  now: Date,
+): Promise<SyncTokenClaims | null> {
+  return verify(SYNC_TOKEN_VERSION, secret, token, now);
+}
+
+/** The same for an assistant's key. */
+export function verifyConnectorKey(
+  secret: string,
+  key: string,
+  now: Date,
+): Promise<SyncTokenClaims | null> {
+  return verify(CONNECTOR_KEY_VERSION, secret, key, now);
+}
+
+async function verify(
+  version: TokenVersion,
   secret: string,
   token: string,
   now: Date,
 ): Promise<SyncTokenClaims | null> {
   const parts = token.split('.');
-  if (parts.length !== 5 || parts[0] !== SYNC_TOKEN_VERSION) return null;
-  const [version, spaceId, deviceId, expiryText, signatureText] = parts;
+  if (parts.length !== 5 || parts[0] !== version) return null;
+  const [, spaceId, deviceId, expiryText, signatureText] = parts;
   if (!UUID.test(spaceId) || !UUID.test(deviceId)) return null;
   if (!/^\d{1,12}$/.test(expiryText)) return null;
   const signature = fromBase64Url(signatureText);
