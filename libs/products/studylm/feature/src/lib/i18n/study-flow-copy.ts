@@ -6,6 +6,8 @@ import type { SiteLanguage } from '@ah/shared/state';
  * language needs plural forms. `{name}` is filled in by `fill`.
  */
 export interface StudyFlowCopy {
+  /** Asked before a roadmap is replaced. */
+  rewriteRoadmap: string;
   bulk: {
     title: string;
     intro: string;
@@ -105,6 +107,8 @@ export function fill(
 
 export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
   en: {
+    rewriteRoadmap:
+      'Write a new roadmap? It replaces this one. Sections with the same title keep their lesson, cards and quiz. Cards of removed sections stay in your deck.',
     bulk: {
       title: 'Write the whole roadmap',
       intro:
@@ -192,6 +196,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'Read more:',
   },
   fr: {
+    rewriteRoadmap:
+      'Écrire un nouveau parcours ? Il remplace celui-ci. Les sections de même titre gardent leur leçon, leurs cartes et leur quiz. Les cartes des sections retirées restent dans votre paquet.',
     bulk: {
       title: 'Écrire toute la feuille de route',
       intro:
@@ -281,6 +287,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'En savoir plus :',
   },
   ar: {
+    rewriteRoadmap:
+      'هل تريد كتابة خارطة جديدة؟ ستحل محل هذه. الأقسام التي تحمل العنوان نفسه تحتفظ بدرسها وبطاقاتها واختبارها. وتبقى بطاقات الأقسام المحذوفة في مجموعتك.',
     bulk: {
       title: 'كتابة الخارطة كاملة',
       intro:
@@ -367,6 +375,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'اقرأ المزيد:',
   },
   it: {
+    rewriteRoadmap:
+      'Scrivere una nuova roadmap? Sostituisce questa. Le sezioni con lo stesso titolo conservano lezione, schede e quiz. Le schede delle sezioni rimosse restano nel tuo mazzo.',
     bulk: {
       title: 'Scrivi tutta la roadmap',
       intro:
@@ -454,6 +464,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     readMore: 'Per saperne di più:',
   },
   de: {
+    rewriteRoadmap:
+      'Einen neuen Lehrplan schreiben? Er ersetzt diesen. Abschnitte mit gleichem Titel behalten Lektion, Karten und Quiz. Karten entfernter Abschnitte bleiben in deinem Stapel.',
     bulk: {
       title: 'Den ganzen Lehrplan schreiben',
       intro:

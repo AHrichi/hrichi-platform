@@ -5,6 +5,7 @@ import {
   type,
   withMethods,
 } from '@ngrx/signals';
+import { carryOver } from './carry-over';
 import type { StudyLmState } from './studylm.state';
 import {
   StudyLmApiService,
@@ -81,31 +82,6 @@ export const N8N_SETTING = 'n8n';
 
 function failureMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
-}
-
-/**
- * A regenerated roadmap keeps the learner's approvals: a section with the
- * same code as an approved one starts approved.
- */
-export function keepApprovals(
-  next: CurriculumRoadmap,
-  previous: CurriculumRoadmap | null | undefined,
-): CurriculumRoadmap {
-  const approved = new Set(
-    (previous?.branches ?? []).flatMap((b) =>
-      b.sections.filter((sec) => sec.approved).map((sec) => sec.code),
-    ),
-  );
-  if (approved.size === 0) return next;
-  return {
-    ...next,
-    branches: next.branches.map((b) => ({
-      ...b,
-      sections: b.sections.map((sec) =>
-        approved.has(sec.code) ? { ...sec, approved: true } : sec,
-      ),
-    })),
-  };
 }
 
 export function withStudyLmMethods() {
@@ -479,7 +455,7 @@ export function withStudyLmMethods() {
                 ...curr,
                 title: newRoadmap.canonicalSubject || curr.title,
                 domain: newRoadmap.domain || curr.domain,
-                roadmap: keepApprovals(newRoadmap, curr.roadmap),
+                roadmap: carryOver(newRoadmap, curr.roadmap),
               }));
 
               patchState(state, {

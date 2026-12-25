@@ -20,7 +20,6 @@ import {
   StudyLmStorageService,
 } from '../services/studylm-storage.service';
 import { StudyLmSyncService } from '../services/studylm-sync.service';
-import { keepApprovals } from './studylm.methods';
 import { StudyLmStore } from './studylm.store';
 
 function section(id: string, approved = false): RoadmapSection {
@@ -290,19 +289,6 @@ describe('StudyLmStore, with another copy open', () => {
     expect(store.activeSubjectId()).toBe('b');
     await elsewhere('b', null);
     expect(ids(store.subjects())).toEqual(['b']);
-  });
-});
-
-describe('keepApprovals', () => {
-  it('keeps approvals for sections with the same code', () => {
-    const next = keepApprovals(
-      roadmap(section('s1'), section('s2')),
-      roadmap(section('s1', true)),
-    );
-    expect(next.branches[0].sections.map((s) => s.approved)).toEqual([
-      true,
-      false,
-    ]);
   });
 });
 

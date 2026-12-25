@@ -19,10 +19,12 @@ import {
 } from '@ah/ui';
 import { StudyLmStore } from '../../store/studylm.store';
 import { StudyLmScreens } from '../../shell/studylm-screens';
+import { BulkGenerationService } from '../../services/bulk-generation.service';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
 import { BulkPanel } from '../bulk-panel/bulk-panel';
 import { TodayPanel } from '../today-panel/today-panel';
 import { PreferencesStore } from '@ah/shared/state';
+import { injectStudyFlowWords } from '../../i18n/study-flow-words';
 import { STUDYLM_COPY } from '../../i18n/studylm-copy';
 import type { RoadmapSection } from '@ah/products/studylm/domain';
 import {
@@ -61,6 +63,9 @@ export class RoadmapExplorerComponent {
   readonly copy = computed(
     () => STUDYLM_COPY[this.preferences?.language() ?? 'en'] ?? STUDYLM_COPY.en,
   );
+  private readonly words = injectStudyFlowWords();
+  /** While it writes, the sections it writes for must stay. */
+  readonly bulk = inject(BulkGenerationService);
   private readonly screens = inject(StudyLmScreens);
   private readonly lessons = inject(LessonGenerationService);
   private readonly route = inject(ActivatedRoute);
@@ -176,6 +181,13 @@ export class RoadmapExplorerComponent {
 
   isSectionGeneratingQuiz(sectionId: string): boolean {
     return this.store.generatingQuizSectionIds().includes(sectionId);
+  }
+
+  /** The header's button: asks first when there is a roadmap to replace. */
+  onRewriteRoadmap(): void {
+    const { rewriteRoadmap } = this.words.flow();
+    if (this.store.activeRoadmap() && !confirm(rewriteRoadmap)) return;
+    this.onGenerateRoadmap();
   }
 
   onGenerateRoadmap(): void {
