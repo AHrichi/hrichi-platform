@@ -64,6 +64,13 @@ export function withStudyLmComputeds() {
 
       /** The AI answered its last ping: AI buttons are enabled. */
       const aiReady = computed(() => state.n8nConfig().isConnected);
+      /**
+       * The first moment after opening, before the site's config says where
+       * the AI is. A request sent now would fail as "not available".
+       */
+      const aiStarting = computed(
+        () => state.n8nConfig().isChecking && !state.n8nConfig().activeEndpoint,
+      );
       /** Why AI buttons are off, for the learner; null while ready or checking. */
       const aiStatus = computed<string | null>(() => {
         const cfg = state.n8nConfig();
@@ -441,6 +448,7 @@ export function withStudyLmComputeds() {
         subjectStatsList,
         overallStats,
         aiReady,
+        aiStarting,
         aiStatus,
       };
     }),

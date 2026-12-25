@@ -74,19 +74,26 @@ function subject(id: string, flashcards: StudyFlashcard[] = []): StudySubject {
 }
 
 /** A store whose AI answers when the test says so. */
-async function setup(saved: StudySubject[]) {
+async function setup(
+  saved: StudySubject[],
+  /** The site's config arrives once this settles. */
+  configured: Promise<unknown> = Promise.resolve(),
+) {
   let answer: (result: SectionPractice) => void = () => undefined;
   let fail: (error: Error) => void = () => undefined;
   const api = {
-    getDefaultConfig: async () => ({
-      mode: 'local' as const,
-      localUrl: 'http://127.0.0.1:5678/webhook/x',
-      tunnelUrl: '',
-      customUrl: '',
-      activeEndpoint: 'http://127.0.0.1:5678/webhook/x',
-      isConnected: false,
-      isChecking: false,
-    }),
+    getDefaultConfig: async () => {
+      await configured;
+      return {
+        mode: 'local' as const,
+        localUrl: 'http://127.0.0.1:5678/webhook/x',
+        tunnelUrl: '',
+        customUrl: '',
+        activeEndpoint: 'http://127.0.0.1:5678/webhook/x',
+        isConnected: false,
+        isChecking: false,
+      };
+    },
     testConnection: async () => ({ ok: false, latencyMs: 1, error: 'down' }),
     generateSectionPractice: () =>
       new Promise<SectionPractice>((resolve, reject) => {
@@ -132,6 +139,18 @@ async function setup(saved: StudySubject[]) {
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('StudyLmStore', () => {
+  it('knows when it is too early to ask the AI anything', async () => {
+    let arrive: () => void = () => undefined;
+    const { store } = await setup(
+      [subject('a')],
+      new Promise<void>((resolve) => (arrive = resolve)),
+    );
+    expect(store.aiStarting()).toBe(true);
+    arrive();
+    await settle();
+    expect(store.aiStarting()).toBe(false);
+  });
+
   it('puts a reply into the subject that asked, not the one now open', async () => {
     const { store, answer } = await setup([subject('a'), subject('b')]);
     store.setActiveSubject('a');

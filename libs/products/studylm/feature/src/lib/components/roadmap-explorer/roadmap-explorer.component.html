@@ -58,7 +58,11 @@
         type="button"
         [ahButton]="store.activeRoadmap() ? 'ghost' : 'primary'"
         size="md"
-        [disabled]="store.isGeneratingRoadmap() || bulk.isGenerating()"
+        [disabled]="
+          store.aiStarting() ||
+          store.isGeneratingRoadmap() ||
+          bulk.isGenerating()
+        "
         (click)="onRewriteRoadmap()"
       >
         <span>{{
