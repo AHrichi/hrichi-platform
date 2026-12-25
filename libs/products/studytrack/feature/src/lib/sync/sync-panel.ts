@@ -13,25 +13,26 @@ import {
   viewChild,
 } from '@angular/core';
 import { deviceKind, SyncEngine } from '@ah/platform/sync';
+import { formatDayYear, parseDay } from '@ah/products/studytrack/domain';
 import type { SyncDevice } from '@ah/shared/sync';
 import { AhButton } from '@ah/ui';
 import { StudyPrefs } from '../state/study-prefs';
+import { ClaudeConnect } from './claude-connect';
+import { CLAUDE_COPY } from './claude-copy';
+import { DEVICES_CARD } from './devices-card';
 import { SYNC_COPY } from './sync-copy';
-
-/** The Plan card that holds this panel, so a link can open it. */
-export const DEVICES_CARD = 'plan:your-devices';
 
 /**
  * Opt-in device sync, on the Plan screen (ADR-0034, after SerraCalc's
  * panel, ADR-0032). Off: what it does and where the data goes, then "Turn
  * on" or "I have a code". On: where it stands, Sync now, a code to link
- * another device (with a countdown and a link to copy), the linked
- * devices, and the ways out. A link from another device (`#link=CODE`)
+ * another device (with a countdown and a link to copy), a key for Claude
+ * (ADR-0064), the linked devices, and the ways out. A link from another device (`#link=CODE`)
  * opens the code form, filled in, and waits for the learner to confirm.
  */
 @Component({
   selector: 'st-sync-panel',
-  imports: [AhButton],
+  imports: [AhButton, ClaudeConnect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sync-panel.html',
   styleUrl: './sync-panel.scss',
@@ -39,6 +40,7 @@ export const DEVICES_CARD = 'plan:your-devices';
 export class SyncPanel {
   protected readonly sync = inject(SyncEngine);
   protected readonly t = SYNC_COPY;
+  protected readonly claude = CLAUDE_COPY;
   private readonly document = inject(DOCUMENT);
   private readonly prefs = inject(StudyPrefs);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -54,6 +56,9 @@ export class SyncPanel {
   } | null>(null);
   protected readonly copied = signal(false);
   protected readonly devices = signal<readonly SyncDevice[] | null>(null);
+  protected readonly hasKey = computed(
+    () => this.devices()?.some((d) => d.keyUntil) ?? false,
+  );
   private readonly now = signal(Date.now());
   private readonly codeInput =
     viewChild<ElementRef<HTMLInputElement>>('codeInput');
@@ -185,7 +190,8 @@ export class SyncPanel {
   }
 
   protected async remove(device: SyncDevice): Promise<void> {
-    if (!confirm(this.t.removeConfirm(device.name))) return;
+    const copy = device.keyUntil ? this.claude : this.t;
+    if (!confirm(copy.removeConfirm(device.name))) return;
     const reply = await this.sync.removeDevice(device.id);
     if (!reply.ok) this.error.set(this.errorText(reply.code));
     await this.loadDevices();
@@ -207,6 +213,18 @@ export class SyncPanel {
   /** A code read out one character at a time. */
   protected spelled(code: string): string {
     return code.replace('-', '').split('').join(' ');
+  }
+
+  /** When a device last synced, or how an assistant's key stands. */
+  protected about(device: SyncDevice): string {
+    if (!device.keyUntil) return this.t.lastSeen(this.when(device.lastSeenAt));
+    if (Date.parse(device.keyUntil) <= Date.now()) return this.claude.expired;
+    const used =
+      device.lastSeenAt === device.createdAt
+        ? this.claude.unused
+        : this.claude.used(this.when(device.lastSeenAt));
+    const until = formatDayYear(parseDay(device.keyUntil.slice(0, 10)));
+    return `${used}, ${this.claude.until(until)}`;
   }
 
   protected when(iso: string): string {
@@ -239,7 +257,7 @@ export class SyncPanel {
     }
   }
 
-  private async loadDevices(): Promise<void> {
+  protected async loadDevices(): Promise<void> {
     const reply = await this.sync.devices();
     if (reply.ok) this.devices.set(reply.devices);
   }

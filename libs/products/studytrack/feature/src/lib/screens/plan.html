@@ -288,7 +288,12 @@
       key="plan:your-devices"
       summary="Device sync"
     >
-      <st-sync-panel />
+      <!-- Not on the first screen, so not in the first download. -->
+      @defer (on idle) {
+        <st-sync-panel />
+      } @placeholder {
+        <p class="st-small st-muted">Loading…</p>
+      }
     </st-fold-card>
   </div>
 </section>

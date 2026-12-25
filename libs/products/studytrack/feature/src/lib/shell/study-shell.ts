@@ -51,7 +51,7 @@ import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { StudyUpdates } from '../state/study-updates';
 import { provideStudySync } from '../sync/study-sync';
-import { SYNC_LINE } from '../sync/sync-copy';
+import { SYNC_LINE } from '../sync/sync-line';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
 import { RecalculateDialog } from './recalculate-dialog';

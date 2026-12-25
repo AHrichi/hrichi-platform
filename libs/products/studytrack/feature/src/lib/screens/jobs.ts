@@ -39,7 +39,9 @@ import { AhButton, AhSegmentedControl } from '@ah/ui';
 import { TEXTS } from '../jobs/job-copy';
 import { JobTaskList, tasksSummary } from '../jobs/job-tasks';
 import { StudyActions } from '../state/study-actions';
+import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
+import { DEVICES_CARD } from '../sync/devices-card';
 import { FoldAll, FoldCard } from '../ui/fold-card';
 import { F } from '../ui/format';
 
@@ -225,6 +227,7 @@ export class JobsScreen {
   protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
   private readonly router = inject(Router);
+  private readonly prefs = inject(StudyPrefs);
   protected readonly f = F;
   protected readonly cards = JOBS_CARDS;
   protected readonly statuses = APPLICATION_STATUSES;
@@ -324,6 +327,11 @@ export class JobsScreen {
         ],
       }));
   });
+
+  /** The card may be folded: a link to it opens it. */
+  protected openDevices(): void {
+    this.prefs.setFolded(DEVICES_CARD, false);
+  }
 
   protected readonly day = signal<string | null>(null);
   protected readonly company = signal('');

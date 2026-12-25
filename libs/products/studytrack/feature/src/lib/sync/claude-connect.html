@@ -1,0 +1,106 @@
+<h4 class="title">{{ t.title }}</h4>
+@if (connector(); as made) {
+  <p class="note" role="status">{{ t.ready }}</p>
+  <ol class="steps">
+    <li>
+      <a
+        class="st-link"
+        href="https://claude.ai/customize/connectors"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ t.open }}</a
+      >{{ t.openAfter }}
+    </li>
+    <li>
+      <div class="value">
+        <label class="st-field">
+          <span>{{ t.addressStep }}</span>
+          <input
+            type="text"
+            dir="ltr"
+            readonly
+            [value]="made.address"
+            (focus)="select($event)"
+          />
+        </label>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="copy(t.address, made.address)"
+        >
+          {{ t.copy
+          }}<span class="ah-visually-hidden"> {{ t.the.address }}</span>
+        </button>
+      </div>
+    </li>
+    <li>
+      <div class="value">
+        <label class="st-field">
+          <span>{{ t.keyStep }}</span>
+          <input
+            type="text"
+            dir="ltr"
+            readonly
+            autocomplete="off"
+            aria-describedby="st-claude-no-choice"
+            [value]="made.key"
+            (focus)="select($event)"
+          />
+        </label>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="copy(t.key, made.key)"
+        >
+          {{ t.copy }}<span class="ah-visually-hidden"> {{ t.the.key }}</span>
+        </button>
+      </div>
+      <p class="hint" id="st-claude-no-choice">{{ t.noKeyChoice }}</p>
+    </li>
+    <li>{{ t.tryStep }}</li>
+  </ol>
+  <details>
+    <summary>{{ t.claudeCode }}</summary>
+    <div class="value">
+      <label class="st-field">
+        <span>{{ t.commandStep }}</span>
+        <input
+          type="text"
+          dir="ltr"
+          readonly
+          autocomplete="off"
+          [value]="command()"
+          (focus)="select($event)"
+        />
+      </label>
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        (click)="copy(t.command, command())"
+      >
+        {{ t.copy }}<span class="ah-visually-hidden"> {{ t.the.command }}</span>
+      </button>
+    </div>
+  </details>
+  <p class="hint">{{ t.careful(until()) }}</p>
+  <button ahButton type="button" (click)="connector.set(null)">
+    {{ t.done }}
+  </button>
+} @else {
+  <p class="lead">{{ t.lead }}</p>
+  <p class="hint">{{ t.privacy }}</p>
+  <button
+    ahButton="secondary"
+    type="button"
+    [disabled]="busy()"
+    (click)="connect()"
+  >
+    {{ connected() ? t.another : t.connect }}
+  </button>
+}
+@if (error(); as error) {
+  <p class="error" role="alert">{{ error }}</p>
+}

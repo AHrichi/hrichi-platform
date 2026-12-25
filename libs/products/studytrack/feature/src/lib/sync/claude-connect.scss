@@ -1,0 +1,81 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: start;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.title,
+.lead,
+.hint,
+.note,
+.error {
+  margin: 0;
+  font-size: var(--font-size-200);
+}
+
+.title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.note {
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--color-accent-default);
+  background: var(--color-accent-subtle);
+}
+
+.error {
+  color: var(--color-danger-default);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: 100%;
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-size: var(--font-size-200);
+}
+
+.steps .hint {
+  margin-block-start: var(--space-2);
+}
+
+// Something to copy: the field scrolls, so a long key stays on one line.
+.value {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+  max-inline-size: 34rem;
+
+  label {
+    flex: 1 1 auto;
+  }
+
+  label span {
+    color: var(--color-text-default);
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+details {
+  inline-size: 100%;
+  font-size: var(--font-size-200);
+}
+
+summary {
+  display: list-item;
+  inline-size: fit-content;
+  padding-block: var(--space-2);
+  cursor: pointer;
+}
