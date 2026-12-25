@@ -252,3 +252,4 @@ A sentence with key terms blanked out for the learner to recall.
 - **Use it for:** terminology, key facts at the end of a section.
 - **Avoid it for:** blanks with many possible answers.
 - Blank only the key terms; list accepted variants.
+- Every accepted answer must be right in that exact place: in "count.{{m}}(3)", "set" is and "update" is not.

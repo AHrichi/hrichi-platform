@@ -62,6 +62,7 @@ Task: plan a roadmap that takes a software engineer from the basics of a subject
 - 5 to 8 chapters in learning order, 2 to 5 sections each. A section never needs something taught after it.
 - A section is one idea a learner can finish in a sitting of 15 to 25 minutes, with 3 to 6 subtopics.
 - What people use every day comes before internals. Teach the subject as it is today, and leave out what has been replaced.
+- officialDocs: link the site the project documents itself on today. After a move, old addresses still open, but show old versions: angular.dev, not angular.io; react.dev, not reactjs.org.
 - Follow the learner's focus when the input has one.`,
     instruction: 'Plan the roadmap for this subject.',
     schema: RoadmapDraftSchema,

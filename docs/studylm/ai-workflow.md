@@ -95,14 +95,14 @@ The workflow puts the input in the user message as data, fenced in `<data>` tags
 
 Groq's free tier gives each model its own budget of 8K tokens a minute, and a lesson outline alone asks for about 5K. So every request climbs a ladder of five models until one answers with JSON that fits:
 
-| Attempt | Model                                                       | How it gets the schema                                        |
-| ------- | ----------------------------------------------------------- | ------------------------------------------------------------- |
-| 1–2     | Groq `openai/gpt-oss-120b`, `openai/gpt-oss-20b`            | Strict structured output (`json_schema`), except for outlines |
-| 3       | Groq `qwen/qwen3.8-27b`                                     | In the prompt, with `json_object` mode                        |
-| 4       | Google `gemini-flash-latest` (the Google Gemini credential) | In the prompt, with a JSON response type                      |
-| 5       | Google `gemini-3.5-flash-lite`                              | In the prompt, with a JSON response type                      |
+| Attempt | Model                                                         | How it gets the schema                                        |
+| ------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| 1–2     | Groq `openai/gpt-oss-120b`, `openai/gpt-oss-20b`              | Strict structured output (`json_schema`), except for outlines |
+| 3       | Groq `qwen/qwen3.8-27b`                                       | In the prompt, with `json_object` mode                        |
+| 4       | Google `gemini-3.5-flash-lite` (the Google Gemini credential) | In the prompt, with a JSON response type                      |
+| 5       | Google `gemini-flash-latest`                                  | In the prompt, with a JSON response type                      |
 
-- **Order.** Groq attempts go 120b, 20b, Qwen. Blocks are written two at a time, one per lane, and lane 1 starts on 20b, so two blocks in flight draw on two budgets. Gemini, on Google's quota, comes last: Flash, then Flash-Lite for when Flash is in high demand. Each Gemini call is retried once after 3 s.
+- **Order.** Groq attempts go 120b, 20b, Qwen. Blocks are written two at a time, one per lane, and lane 1 starts on 20b, so two blocks in flight draw on two budgets. Gemini, on Google's quota, comes last: Flash-Lite, then Flash. Flash allows 20 free requests a day, so it had usually run out, and in high demand it once held a request for 34 s before refusing it. Each Gemini call is retried once after 3 s.
 - **Budget.** gpt-oss runs with `reasoning_effort: "low"`, and every call caps its tokens (outline 4,500, block and repair 3,000, feedback 1,500, older actions 6,000), so a call fits the per-minute budget.
 - **Checks.** After each attempt, **Check Attempt n** parses the reply and tests it against the task's schema. It first drops keys the schema doesn't have and nulls missing fields that may be null. When Groq refuses a reply for not fitting the schema, the check salvages what it generated from the error. Qwen loops under strict mode, and gpt-oss drops fields from whole outlines under it, so those get the schema in the prompt.
 - **Exhausted.** If all five fail, the reply is `AI_FAILOVER_EXHAUSTED`. The app never receives canned content dressed up as AI output.

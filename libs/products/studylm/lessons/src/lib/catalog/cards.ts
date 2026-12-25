@@ -336,6 +336,9 @@ export const CATALOG: Record<BlockKind, KindCard> = {
     purpose: 'A sentence with key terms blanked out for the learner to recall.',
     useWhen: ['terminology, key facts at the end of a section'],
     avoidWhen: ['blanks with many possible answers'],
-    rules: ['Blank only the key terms; list accepted variants.'],
+    rules: [
+      'Blank only the key terms; list accepted variants.',
+      'Every accepted answer must be right in that exact place: in "count.{{m}}(3)", "set" is and "update" is not.',
+    ],
   },
 };

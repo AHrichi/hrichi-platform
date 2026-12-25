@@ -56,12 +56,14 @@ const ATTEMPTS = [
   { node: 'AI Attempt 1 (Groq)', provider: 'groq' },
   { node: 'AI Attempt 2 (Groq)', provider: 'groq' },
   { node: 'AI Attempt 3 (Groq)', provider: 'groq' },
-  { node: 'AI Attempt 4 (Gemini)', provider: 'gemini', model: MODELS.gemini },
+  // Flash-Lite first: Flash's 20 free requests a day are soon gone, and when
+  // it is in demand it can hold a request for half a minute before refusing.
   {
-    node: 'AI Attempt 5 (Gemini Lite)',
+    node: 'AI Attempt 4 (Gemini Lite)',
     provider: 'gemini',
     model: MODELS.geminiLite,
   },
+  { node: 'AI Attempt 5 (Gemini)', provider: 'gemini', model: MODELS.gemini },
 ];
 
 // The functions below run inside n8n's Code nodes; they are serialised
@@ -113,8 +115,8 @@ function ladder(spec, models) {
   });
   return [
     ...spec.order.map(groq),
-    gemini(models.gemini),
     gemini(models.geminiLite),
+    gemini(models.gemini),
   ];
 }
 
@@ -843,7 +845,7 @@ const body = $input.item.json.body || $input.item.json || {};
 const action = String(body.action || (body.sources ? 'synthesize_sources' : 'ping'));
 
 if (action === 'ping') {
-  const providers = [MODELS.big, MODELS.small, MODELS.qwen].map((m) => 'Groq LPU (' + m + ')').concat([MODELS.gemini, MODELS.geminiLite].map((m) => 'Google Gemini (' + m + ')'));
+  const providers = [MODELS.big, MODELS.small, MODELS.qwen].map((m) => 'Groq LPU (' + m + ')').concat([MODELS.geminiLite, MODELS.gemini].map((m) => 'Google Gemini (' + m + ')'));
   return [{
     json: {
       action: 'ping',

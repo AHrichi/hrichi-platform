@@ -266,7 +266,7 @@ describe('The n8n workflow', () => {
     expect(requests.map(modelOf)).toEqual([BIG, SMALL, QWEN, 'gemini']);
     expect(response).toMatchObject({
       code: 'OK',
-      provider: 'Google Gemini (gemini-flash-latest)',
+      provider: 'Google Gemini (gemini-3.5-flash-lite)',
       data: example,
     });
     const [qwen, gemini] = requests.slice(2);
@@ -279,7 +279,7 @@ describe('The n8n workflow', () => {
     );
   });
 
-  it('falls back to Gemini Flash-Lite when Flash is busy too', async () => {
+  it('falls back to Gemini Flash when Flash-Lite is busy too', async () => {
     let geminiCalls = 0;
     const { response } = await run(blockRequest, (request) => {
       if (modelOf(request) !== 'gemini' || geminiCalls++ === 0) {
@@ -289,7 +289,7 @@ describe('The n8n workflow', () => {
     });
     expect(response).toMatchObject({
       code: 'OK',
-      provider: 'Google Gemini (gemini-3.5-flash-lite)',
+      provider: 'Google Gemini (gemini-flash-latest)',
     });
   });
 

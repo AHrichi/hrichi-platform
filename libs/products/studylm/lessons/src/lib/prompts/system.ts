@@ -44,6 +44,7 @@ How people learn best, which the outline must follow:
 
 Shape: 3 to 6 sections, 2 to 5 blocks each, at most 20 blocks. Minutes must be realistic for a focused learner.
 Briefs: self-contained and specific. Name the example, the data or input, the code language and the point the block makes.
+Objectives: a block teaches each one and a check tests it. Promise nothing the blocks don't cover, comparisons included.
 Cards: 4 to 8 seeds for spaced review, one idea each; type "fact" to remember, "concept" to understand, "procedure" to practise.
 
 Block kinds:
