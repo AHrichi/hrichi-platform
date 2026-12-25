@@ -9,6 +9,7 @@ import {
   parseDay,
   plural,
   searching,
+  sentApplications,
   shortName,
   weeklyApplications,
   weeklyBlocks,
@@ -193,7 +194,7 @@ export class WeeklyLoop {
     const state = this.store.state();
     const week = weekOf(this.store.today());
     const from = weekStart(week);
-    const sent = state.apps.filter((a) => {
+    const sent = sentApplications(state).filter((a) => {
       const day = parseDay(a.d);
       return day >= from && day < from + 7;
     }).length;

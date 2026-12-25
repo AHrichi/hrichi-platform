@@ -69,6 +69,55 @@ export interface Application {
   iv: boolean;
 }
 
+/** What can happen to an application, besides sending it (its `d`). */
+export const JOB_EVENTS = [
+  'ready',
+  'wrote',
+  'replied',
+  'interview',
+  'offer',
+  'rejected',
+  'noreply',
+] as const;
+export type JobEventKind = (typeof JOB_EVENTS)[number];
+
+export interface JobEvent {
+  /** The day, `YYYY-MM-DD`. */
+  d: string;
+  k: JobEventKind;
+}
+
+/**
+ * What following an application up takes (ADR-0063). Kept beside
+ * `Application`, not in it: an earlier version saves an application without
+ * the fields it doesn't know. Whatever is empty is left out.
+ */
+export interface JobTrack {
+  /** The ad's address. */
+  u?: string;
+  /** Who to write to: a name, an address, a phone number. */
+  who?: string;
+  /** The day of the next step, when the learner set one. */
+  nx?: string;
+  /** The name of the CV's file. The file stays on its device. */
+  cv?: string;
+  /** What happened, in the order it was noted. */
+  ev?: JobEvent[];
+}
+
+/** The texts kept with an application, each a record of its own. */
+export const JOB_TEXTS = ['ad', 'letter', 'answers', 'notes'] as const;
+export type JobText = (typeof JOB_TEXTS)[number];
+/** The most one of them may hold: about four pages. */
+export const JOB_TEXT_MAX = 12_000;
+/** The most events kept for one application. */
+export const JOB_EVENTS_MAX = 40;
+
+/** A text's key in `TrackState.jt`: `application:letter`. */
+export function jobTextKey(id: string, kind: JobText): string {
+  return `${id}:${kind}`;
+}
+
 export interface MyMaterial {
   id: string;
   s: number;
@@ -132,6 +181,10 @@ export interface TrackState {
   /** Weekly habits by week number. */
   hab: Record<string, Partial<Record<Habit, boolean>>>;
   apps: Application[];
+  /** Following each application up, by its id (ADR-0063). */
+  jobs: Record<string, JobTrack>;
+  /** The ad, the letter, the answers and the notes, by `jobTextKey`. */
+  jt: Record<string, string>;
   /** The projected end each day it changed: a day, or `none`. */
   hist: Record<string, string>;
   /** Material status by id. */
@@ -160,9 +213,20 @@ export interface TrackState {
    * drops what it doesn't know: seeing it gone is how that is noticed.
    */
   plan: typeof PLAN_VERSION;
+  /**
+   * The same for what a tracker can hold (DATA_VERSION). Apart from `plan`,
+   * which also says which plan the learner's own dates were counted for.
+   */
+  ver: typeof DATA_VERSION;
   /** When anything last changed here (ms). */
   updated: number;
 }
+
+/**
+ * Raised when the tracker holds something the version before it would drop:
+ * 3 brought the follow-up of applications (ADR-0063).
+ */
+export const DATA_VERSION = 3;
 
 export function defaultSettings(): Settings {
   return { wh: 25, days: [1, 1, 1, 1, 1, 0, 0], ov: {}, mode: 'auto', refm: 1 };
@@ -182,6 +246,8 @@ export function blankState(): TrackState {
     park: {},
     hab: {},
     apps: [],
+    jobs: {},
+    jt: {},
     hist: {},
     res: {},
     myres: [],
@@ -190,6 +256,7 @@ export function blankState(): TrackState {
     cards: [],
     re: null,
     plan: PLAN_VERSION,
+    ver: DATA_VERSION,
     updated: 0,
   };
 }
@@ -239,11 +306,12 @@ const inRange = (value: unknown, min: number, max: number): value is number =>
 function mapOf<T>(
   value: unknown,
   pick: (entry: unknown, key: string) => T | undefined,
+  longestKey = 40,
 ): Record<string, T> {
   const out: Record<string, T> = {};
   if (!isObject(value)) return out;
   for (const [key, entry] of Object.entries(value)) {
-    if (key.length > 40) continue;
+    if (key.length > longestKey) continue;
     const picked = pick(entry, key);
     if (picked !== undefined) out[key] = picked;
   }
@@ -324,6 +392,44 @@ export function normalizeApplication(value: unknown): Application | null {
     st: status,
     iv: value['iv'] === true || status === 'interview' || status === 'offer',
   };
+}
+
+/** An application's follow-up; null when nothing in it is worth keeping. */
+export function normalizeJobTrack(value: unknown): JobTrack | null {
+  if (!isObject(value)) return null;
+  const track: JobTrack = {};
+  if (isSafeUrl(value['u'])) track.u = value['u'].slice(0, 2000);
+  const who = text(value['who'], 200).trim();
+  if (who) track.who = who;
+  if (isIsoDay(value['nx'])) track.nx = value['nx'];
+  const cv = text(value['cv'], 200).trim();
+  if (cv) track.cv = cv;
+  const events = Array.isArray(value['ev']) ? value['ev'] : [];
+  const ev = events
+    .filter(
+      (e): e is JobEvent =>
+        isObject(e) &&
+        isIsoDay(e['d']) &&
+        JOB_EVENTS.includes(e['k'] as JobEventKind),
+    )
+    .map(({ d, k }) => ({ d, k }))
+    .slice(-JOB_EVENTS_MAX);
+  if (ev.length) track.ev = ev;
+  return Object.keys(track).length ? track : null;
+}
+
+/** Texts by `jobTextKey`, without the blank ones. */
+export function normalizeJobTexts(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isObject(value)) return out;
+  for (const [key, entry] of Object.entries(value)) {
+    const at = key.lastIndexOf(':');
+    if (!isId(key.slice(0, at)) || at < 0) continue;
+    if (!JOB_TEXTS.includes(key.slice(at + 1) as JobText)) continue;
+    const words = text(entry, JOB_TEXT_MAX);
+    if (words.trim()) out[key] = words;
+  }
+  return out;
 }
 
 export function normalizeMyMaterial(value: unknown): MyMaterial | null {
@@ -424,6 +530,13 @@ export function normalizeState(value: unknown): TrackState {
     return Object.keys(ticked).length ? ticked : undefined;
   });
   state.apps = listOf(value['apps'], normalizeApplication);
+  // One whose application isn't here stays: on a sync, it can come first.
+  state.jobs = mapOf(
+    value['jobs'],
+    (entry) => normalizeJobTrack(entry) ?? undefined,
+    64,
+  );
+  state.jt = normalizeJobTexts(value['jt']);
   state.hist = mapOf(value['hist'], (entry, key) =>
     isIsoDay(key) && (entry === 'none' || isIsoDay(entry)) ? entry : undefined,
   );

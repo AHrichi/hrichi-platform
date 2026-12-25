@@ -7,6 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import {
+  applyParts,
+  changedParts,
   isoDay,
   localToday,
   trackModel,
@@ -79,8 +81,20 @@ export class StudyStore {
     const before = this.state();
     const draft = structuredClone(before);
     change(draft);
+    this.keepUndoCurrent(before, draft);
     this.save(before, draft);
     if (toast) this.say(toast, undoable ? before : null);
+  }
+
+  /**
+   * A change made while a toast still offers Undo is put into what Undo
+   * brings back: it takes back its own change, never a letter saved since.
+   */
+  private keepUndoCurrent(before: TrackState, after: TrackState): void {
+    const toast = this.toast();
+    if (!toast?.undo) return;
+    const since = changedParts(before, after);
+    this.toast.set({ ...toast, undo: applyParts(toast.undo, since) });
   }
 
   /** Puts back the tracker as it was before the toast's change. */

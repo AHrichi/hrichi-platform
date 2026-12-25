@@ -1,10 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import {
   ANSWER_MAX,
+  APPLICATION_STATUSES,
   type Application,
   type ApplicationStatus,
   blankState,
   type Card,
+  changeMoment,
   type Channel,
   chapterCard,
   chaptersRead,
@@ -14,13 +16,19 @@ import {
   formatDayYear,
   type Grade,
   type Habit,
+  isIsoDay,
   isMaterialId,
+  JOB_TEXT_MAX,
+  type JobText,
+  jobTextKey,
+  jobLink,
   MAX_CARDS,
   newCard,
   isPage,
   isSafeUrl,
   type MaterialStatus,
   type MaterialType,
+  moveJob,
   newId,
   plural,
   parseBackup,
@@ -28,12 +36,14 @@ import {
   QUESTION_MAX,
   RECALL_MAX,
   rateCard,
+  removeJob,
   replanAt,
   revisitCard,
   revisitId,
   chapterCardId,
   guideOf,
   oneDecimal,
+  setJobTrack,
   skill as skillOf,
   type Settings,
   titleNews,
@@ -43,6 +53,7 @@ import {
   withHours,
   withJob,
   withParked,
+  wroteToThem,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from './study-store';
 
@@ -509,15 +520,23 @@ export class StudyActions {
 
   // Jobs
 
+  /** Adds an application; its id, or null without a company's name. */
   addApplication(entry: {
     day: string;
     company: string;
     role: string;
     channel: Channel;
     status: ApplicationStatus;
-  }): boolean {
+    /** The ad's address, as typed. */
+    link?: string;
+  }): string | null {
     const co = entry.company.trim().slice(0, 140);
-    if (!co) return false;
+    if (!co) return null;
+    const link = jobLink(entry.link ?? '');
+    if (entry.link?.trim() && !link) {
+      this.store.say('That link is not one the app can open');
+      return null;
+    }
     const app: Application = {
       id: newId(),
       d: entry.day || this.today(),
@@ -529,17 +548,120 @@ export class StudyActions {
     };
     this.store.commit((s) => {
       s.apps.push(app);
+      if (link) setJobTrack(s, app.id, (track) => (track.u = link));
     }, 'Application added');
-    return true;
+    return app.id;
   }
 
   setApplicationStatus(id: string, status: ApplicationStatus): void {
+    const app = this.store.state().apps.find((a) => a.id === id);
+    if (!app || app.st === status) return;
+    const { label } = APPLICATION_STATUSES.find(
+      (s) => s.id === status,
+    ) as (typeof APPLICATION_STATUSES)[number];
+    this.store.commit(
+      (s) => moveJob(s, id, status, this.today()),
+      `${app.co}: ${label.toLowerCase()}`,
+      true,
+    );
+  }
+
+  /** The company, the role, the channel, or the day it was sent. */
+  changeApplication(
+    id: string,
+    change: Partial<Pick<Application, 'co' | 'role' | 'ch' | 'd'>>,
+  ): void {
+    const co = change.co?.trim().slice(0, 140);
+    if (co === '') {
+      this.store.say('An application needs a company');
+      return;
+    }
     this.store.commit((s) => {
       const app = s.apps.find((a) => a.id === id);
       if (!app) return;
-      app.st = status;
-      if (status === 'interview' || status === 'offer') app.iv = true;
+      if (co) app.co = co;
+      if (change.role !== undefined) {
+        app.role = change.role.trim().slice(0, 140);
+      }
+      if (change.ch) app.ch = change.ch;
+      if (isIsoDay(change.d)) app.d = change.d;
     });
+  }
+
+  /** The learner wrote to them: a follow-up, an answer or a thank-you. */
+  wroteTo(id: string): void {
+    const app = this.store.state().apps.find((a) => a.id === id);
+    if (!app) return;
+    this.store.commit(
+      (s) => wroteToThem(s, id, this.today()),
+      `Noted: you wrote to ${app.co} today`,
+      true,
+    );
+  }
+
+  /** The day of the next step; empty for the app's own. */
+  setNextStep(id: string, day: string): void {
+    this.store.commit((s) =>
+      setJobTrack(s, id, (track) => {
+        if (isIsoDay(day)) track.nx = day;
+        else delete track.nx;
+      }),
+    );
+  }
+
+  /** False when the address isn't one a page may open. */
+  setJobLink(id: string, typed: string): boolean {
+    const link = jobLink(typed);
+    if (typed.trim() && !link) {
+      this.store.say('That link is not one the app can open');
+      return false;
+    }
+    this.store.commit((s) =>
+      setJobTrack(s, id, (track) => {
+        if (link) track.u = link;
+        else delete track.u;
+      }),
+    );
+    return true;
+  }
+
+  setJobContact(id: string, who: string): void {
+    this.store.commit((s) => setJobTrack(s, id, (track) => (track.who = who)));
+  }
+
+  /** The name of the CV's file, once it's kept on this device. */
+  setJobCv(id: string, name: string | null): void {
+    this.store.commit((s) =>
+      setJobTrack(s, id, (track) => {
+        if (name) track.cv = name;
+        else delete track.cv;
+      }),
+    );
+  }
+
+  /** The ad, the letter, the answers or the notes; blank takes it away. */
+  setJobText(id: string, kind: JobText, words: string): void {
+    const key = jobTextKey(id, kind);
+    const kept = words.trim() ? words.slice(0, JOB_TEXT_MAX) : '';
+    if ((this.store.state().jt[key] ?? '') === kept) return;
+    this.store.commit((s) => {
+      if (kept) s.jt[key] = kept;
+      else delete s.jt[key];
+    });
+  }
+
+  /** Puts a moment of the history on another day. */
+  setJobMoment(id: string, index: number | null, day: string): void {
+    if (!isIsoDay(day)) return;
+    this.store.commit((s) => changeMoment(s, id, index, day));
+  }
+
+  deleteJobMoment(id: string, index: number): void {
+    this.store.commit(
+      (s) => changeMoment(s, id, index, null),
+      'Taken out of the history',
+      true,
+    );
   }
 
   /**
@@ -574,13 +696,7 @@ export class StudyActions {
   }
 
   deleteApplication(id: string): void {
-    this.store.commit(
-      (s) => {
-        s.apps = s.apps.filter((a) => a.id !== id);
-      },
-      'Application deleted',
-      true,
-    );
+    this.store.commit((s) => removeJob(s, id), 'Application deleted', true);
   }
 
   // Backup

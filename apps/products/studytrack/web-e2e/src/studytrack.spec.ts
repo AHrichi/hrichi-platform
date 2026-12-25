@@ -147,6 +147,37 @@ test.describe('Study Track, device sync', () => {
     await a.page.goto('/learn?skill=14#skill');
     await expect(finish(a.page)).toBeChecked();
 
+    // B keeps an application with its letter and its CV; A gets all but the
+    // file, and knows its name (ADR-0063).
+    await b.page.goto('/jobs');
+    const form = b.page.locator('form', { hasText: 'Company' });
+    await form.getByLabel('Company').fill('Northwind');
+    await form.getByLabel('Status').selectOption('Ready to send');
+    await form.getByRole('button', { name: /^Add and save/ }).click();
+    await b.page
+      .getByRole('textbox', { name: 'Cover letter' })
+      .fill('Dear Northwind');
+    await b.page.locator('input[type=file]').setInputFiles({
+      name: 'my-cv.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7 made up'),
+    });
+    await expect(b.page.getByRole('link', { name: 'Download' })).toBeVisible();
+    await syncNow(b);
+    await syncNow(a);
+    await a.page.goto('/jobs');
+    await expect(a.page.locator('.tasks')).toContainText('not sent yet');
+    await a.page
+      .getByRole('list', { name: 'Applications', exact: true })
+      .getByRole('link', { name: 'Northwind' })
+      .click();
+    await expect(
+      a.page.getByRole('textbox', { name: 'Cover letter' }),
+    ).toHaveValue('Dear Northwind');
+    await expect(a.page.locator('st-job-cv')).toContainText(
+      'my-cv.pdf The file is on the device where you added it.',
+    );
+
     // B moves its dates to today; A follows (ADR-0058).
     await b.page
       .getByRole('button', { name: 'Recalculate my dates' })
@@ -300,14 +331,14 @@ test.describe('Study Track, on one device', () => {
         if (/Content Security Policy/i.test(m.text())) csp.push(m.text());
       });
       await logSession(page, '2', 'Something logged');
-      // An application, so the Jobs table is drawn and checked too.
+      // An application, so the list of Jobs is drawn and checked too.
       await page.goto('/jobs');
       const add = page.locator('form', { hasText: 'Company' });
       await add.getByLabel('Company').fill('Northwind Analytics');
       await add.getByLabel('Role').fill('Python backend engineer');
-      await add.getByRole('button', { name: 'Add' }).click();
+      await add.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(
-        page.getByRole('region', { name: 'Applications, a table' }),
+        page.getByRole('list', { name: 'Applications', exact: true }),
       ).toBeVisible();
       for (const view of [
         'today',

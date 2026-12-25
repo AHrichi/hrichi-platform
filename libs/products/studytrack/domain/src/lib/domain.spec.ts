@@ -40,6 +40,8 @@ import {
 import { PHASES, SKILLS, STUDY_ORDER } from './plan.data';
 import {
   blankState,
+  JOB_EVENTS_MAX,
+  JOB_TEXT_MAX,
   newId,
   normalizeState,
   parseBackup,
@@ -455,6 +457,20 @@ function fullState(): TrackState {
     st: 'applied',
     iv: false,
   });
+  // The largest follow-up and text there may be, in three-byte characters.
+  state.jobs['a1'] = {
+    u: `https://example.com/${'a'.repeat(1980)}`,
+    who: '字'.repeat(200),
+    nx: '2026-12-20',
+    cv: '字'.repeat(200),
+    ev: Array.from({ length: JOB_EVENTS_MAX }, () => ({
+      d: '2026-12-09',
+      k: 'interview' as const,
+    })),
+  };
+  state.jt['a1:letter'] = '字'.repeat(JOB_TEXT_MAX);
+  // The most a character can weigh once it's JSON.
+  state.jt['a1:notes'] = `x${'\u0001'.repeat(JOB_TEXT_MAX - 1)}`;
   state.res['fluent'] = 'doing';
   state.myres.push({
     id: 'm1',

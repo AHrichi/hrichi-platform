@@ -1,7 +1,7 @@
 import { PLAN_START, weekOf, weekStart } from './dates';
 import { searching } from './hours';
 import type { TrackModel } from './model';
-import type { TrackState } from './state';
+import type { Application, TrackState } from './state';
 
 /**
  * Applications a week, from which week: a few while the CV is new, then
@@ -20,6 +20,13 @@ export function weeklyApplications(week: number): number {
   let count = 0;
   for (const [from, next] of APPLICATIONS) if (from <= week) count = next;
   return count;
+}
+
+/** The applications that went out: one that is only ready doesn't count. */
+export function sentApplications(
+  state: Pick<TrackState, 'apps'>,
+): Application[] {
+  return state.apps.filter((a) => a.st !== 'ready');
 }
 
 /** Applications the plan expects by the end of a day, for as long as it takes. */
@@ -97,7 +104,7 @@ function nextStep(
  * there are 20 applications, the missing ones count at the usual rate.
  */
 export function jobOdds(state: TrackState, model: TrackModel): JobOdds {
-  const apps = state.apps;
+  const apps = sentApplications(state);
   const { gates, end } = model.targets;
   const until = Math.max(model.today, model.today < gates[2] ? gates[2] : end);
   const n = apps.length;

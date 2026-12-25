@@ -140,9 +140,9 @@
         } @else {
           {{ view.label }}
         }
-        @if (view.path === 'review' && due()) {
+        @if (due()[view.path]; as count) {
           <span class="due st-num"
-            >{{ due() }}<span class="ah-visually-hidden"> due</span></span
+            >{{ count }}<span class="ah-visually-hidden"> due</span></span
           >
         }
       </a>

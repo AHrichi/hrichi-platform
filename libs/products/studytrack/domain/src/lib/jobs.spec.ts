@@ -53,6 +53,12 @@ describe('the applications the plan expects', () => {
 });
 
 describe('job odds', () => {
+  it('leave out an application that is ready but not sent', () => {
+    const sent = oddsOf(withApplications(20, 2));
+    const more = oddsOf(withApplications(21, 2, { st: 'ready' }));
+    expect(more).toEqual(sent);
+  });
+
   it('count missing applications at the usual rate until there are 20', () => {
     const none = oddsOf(blankState());
     expect(none.rate).toBeCloseTo(COLD_RATE);

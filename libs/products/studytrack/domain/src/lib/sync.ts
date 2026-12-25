@@ -6,6 +6,8 @@ import {
   type Habit,
   HABITS,
   normalizeApplication,
+  normalizeJobTexts,
+  normalizeJobTrack,
   normalizeLog,
   normalizeMyMaterial,
   normalizeReplan,
@@ -44,6 +46,10 @@ export const STUDY_SYNC = {
     'gate-check': { maxBytes: 256 },
     /** By id: one job application. */
     application: { maxBytes: 1_024 },
+    /** By application: its link, contact, next step and dates (ADR-0063). */
+    'job-track': { maxBytes: 12_288 },
+    /** By `application:letter`, `:ad`…: one of its texts (ADR-0063). */
+    'job-text': { maxBytes: 73_728 },
     /** By material id: in progress or done. */
     material: { maxBytes: 256 },
     /** By id: a material the learner added. */
@@ -139,6 +145,8 @@ export function studyParts(state: TrackState): StudyPart[] {
   for (const app of state.apps) {
     parts.push({ kind: 'application', key: app.id, data: app });
   }
+  each('job-track', state.jobs, (track) => track);
+  each('job-text', state.jt, (t) => ({ t }));
   each('material', state.res, (status) => ({ status }));
   for (const mine of state.myres) {
     parts.push({ kind: 'my-material', key: mine.id, data: mine });
@@ -158,16 +166,22 @@ const LAST_SKILL_BEFORE = 35;
 const HABITS_BEFORE: readonly string[] = HABITS.slice(0, 3);
 
 /**
- * The records an app from before ADR-0059 can't hold: it reads the tracker
- * without them, and loses them when it saves it. The device keeps them
- * aside, for the day a tab left open in that version does.
+ * The records an earlier version can't hold, whichever it is (ADR-0059,
+ * ADR-0063): it reads the tracker without them, and loses them when it
+ * saves it. The device keeps them aside, for the day a tab left open in
+ * that version does. The texts aren't among them: they have a place of
+ * their own on the device, where an earlier version doesn't write.
  */
 export function newerParts(state: TrackState): StudyPart[] {
   return studyParts(state).filter(({ kind, key, data }) => {
     switch (kind) {
       case 'can-do':
       case 'parked':
+      case 'job-track':
         return true;
+      // It would read both as sent.
+      case 'application':
+        return ['ready', 'replied'].includes(String(field(data, 'st')));
       case 'settings':
         return field(data, 'same') === true;
       case 'replan':
@@ -367,6 +381,12 @@ export function applyParts(
             ? null
             : normalizeApplication({ ...(data as Loose), id: key }),
         );
+        break;
+      case 'job-track':
+        setOrDelete(next.jobs, key, normalizeJobTrack(data) ?? undefined);
+        break;
+      case 'job-text':
+        setOrDelete(next.jt, key, normalizeJobTexts({ [key]: raw('t') })[key]);
         break;
       case 'card':
         next.cards = upsert(

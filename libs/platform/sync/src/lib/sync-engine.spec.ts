@@ -4,7 +4,13 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { recordId, type StoredRecord, type SyncRecord } from '@ah/shared/sync';
+import {
+  jsonBytes,
+  recordId,
+  type StoredRecord,
+  SYNC_LIMITS,
+  type SyncRecord,
+} from '@ah/shared/sync';
 import { InMemorySyncRepository, SyncService } from '@ah/shared/sync-server';
 import { webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +30,10 @@ if (!globalThis.crypto?.subtle) {
   });
 }
 
-const SPEC = { app: 'demo', kinds: { item: { maxBytes: 1000 } } };
+const SPEC = {
+  app: 'demo',
+  kinds: { item: { maxBytes: 1000 }, page: { maxBytes: 80_000 } },
+};
 
 /** An app's data and outbox, in memory: records by kind and key. */
 class MemoryLocal implements SyncLocalStore {
@@ -32,9 +41,14 @@ class MemoryLocal implements SyncLocalStore {
   readonly box = new Map<string, SyncRecord>();
   deviceId = '';
 
-  edit(key: string, data: object, at = new Date().toISOString()): void {
+  edit(
+    key: string,
+    data: object,
+    at = new Date().toISOString(),
+    kind = 'item',
+  ): void {
     const record = {
-      kind: 'item',
+      kind,
       key,
       updatedAt: at,
       by: this.deviceId,
@@ -276,6 +290,25 @@ describe('SyncEngine', () => {
     expect(phone.local.box.size).toBe(0);
     await laptop.engine.syncNow();
     expect(Object.keys(laptop.local.data())).toHaveLength(122);
+  });
+
+  it('never sends more at once than a request may weigh', async () => {
+    const { phone, laptop, transport } = await linked();
+    const words = 'é'.repeat(35_000);
+    for (let i = 0; i < 30; i++) {
+      phone.local.edit(`p${i}`, { words }, '2026-11-26T11:00:00.000Z', 'page');
+    }
+    const call = vi.spyOn(transport, 'call');
+    await phone.engine.syncNow();
+    const sizes = call.mock.calls.map(([, , options]) =>
+      jsonBytes(options?.body),
+    );
+    // About 2 MB: in one request the server would refuse it, every time.
+    expect(sizes.length).toBeGreaterThan(2);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(SYNC_LIMITS.bodyBytes);
+    expect(phone.local.box.size).toBe(0);
+    await laptop.engine.syncNow();
+    expect(Object.keys(laptop.local.data())).toHaveLength(32);
   });
 
   it('holds back what a fast clock wrote, and says so', async () => {

@@ -4,7 +4,12 @@ import { gateChecks, trackModel } from './model';
 import { PHASES, PLAN_VERSION } from './plan.data';
 import { replanAt } from './replan';
 import { milestonesOf } from './roadmap';
-import { normalizeState, parseBackup, type TrackState } from './state';
+import {
+  DATA_VERSION,
+  normalizeState,
+  parseBackup,
+  type TrackState,
+} from './state';
 import {
   applyParts,
   changedParts,
@@ -192,12 +197,15 @@ const restored = (): TrackState =>
 
 describe('a backup from before the plan changed', () => {
   it('loses nothing: every field comes back as it was', () => {
-    const { can, park, plan, ...rest } = restored();
+    const { can, park, plan, jobs, jt, ver, ...rest } = restored();
     expect(rest).toEqual(BEFORE);
-    expect({ can, park, plan }).toEqual({
+    expect({ can, park, plan, jobs, jt, ver }).toEqual({
       can: {},
       park: {},
       plan: PLAN_VERSION,
+      jobs: {},
+      jt: {},
+      ver: DATA_VERSION,
     });
     // Saved by this version and read again, still the same.
     expect(normalizeState(JSON.parse(JSON.stringify(restored())))).toEqual(

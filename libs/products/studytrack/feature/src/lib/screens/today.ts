@@ -12,11 +12,13 @@ import {
   dayHours,
   dueCards,
   formatWeekday,
+  jobTasks,
   nextDue,
   parseDay,
   phaseOf,
   PLAN_START,
   plural,
+  searching,
   skill,
   skillMaterials,
   skillProof,
@@ -28,6 +30,7 @@ import {
 } from '@ah/products/studytrack/domain';
 import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
+import { JobTaskList, tasksSummary } from '../jobs/job-tasks';
 import { StudyFiles } from '../library/study-files';
 import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
@@ -43,6 +46,7 @@ export const TODAY_CARDS = [
   ['today:todays-plan', false],
   ['today:every-week', false],
   ['today:review', false],
+  ['today:jobs', false],
   ['today:study-from', false],
   ['today:log-a-study-session', false],
   ['today:to-do-today', false],
@@ -60,6 +64,7 @@ export const TODAY_CARDS = [
     AhButton,
     Check,
     FinishLine,
+    JobTaskList,
     RouterLink,
     FoldAll,
     FoldCard,
@@ -257,6 +262,14 @@ export class TodayScreen {
     return this.skills().map((n) => skillMaterials(state, n, all, seen, 3));
   });
 
+  /** Applications to act on today, while the search is on. */
+  protected readonly jobs = computed(() => {
+    const state = this.store.state();
+    const count = searching(state)
+      ? jobTasks(state, this.store.today()).now.length
+      : 0;
+    return count ? { summary: tasksSummary(count) } : null;
+  });
   /** What finishes today's skills, and the title that comes next. */
   protected readonly finishing = computed(() => {
     const state = this.store.state();

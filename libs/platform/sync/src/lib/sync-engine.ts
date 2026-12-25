@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import {
   incomingWins,
+  jsonBytes,
   recordId,
   type StoredRecord,
   SYNC_LIMITS,
@@ -16,6 +17,7 @@ import {
   type SyncFailure,
   type SyncJoined,
   type SyncPairing,
+  type SyncRecord,
   type SyncResult,
   type SyncUsage,
 } from '@ah/shared/sync';
@@ -37,12 +39,30 @@ import {
 
 /** Rounds one sync may take before it waits for the next trigger. */
 const MAX_ROUNDS = 20;
+/** What one push may weigh: the request's limit, less the rest of its body. */
+const PUSH_BYTES = SYNC_LIMITS.bodyBytes - 1_024;
 /** After a change, wait this long for more before syncing. */
 const CHANGE_DELAY_MS = 1500;
 /** While the page is in view, sync this often anyway. */
 const EVERY_MS = 5 * 60_000;
 const FIRST_RETRY_MS = 30_000;
 const MAX_RETRY_MS = 15 * 60_000;
+
+/**
+ * The first records of the outbox that fit in one request, by count and by
+ * weight. One that is over the weight alone goes by itself: the server says
+ * what's wrong with it.
+ */
+function firstBatch(outbox: readonly SyncRecord[]): SyncRecord[] {
+  const batch: SyncRecord[] = [];
+  let bytes = 0;
+  for (const record of outbox.slice(0, SYNC_LIMITS.pushRecords)) {
+    bytes += jsonBytes(record) + 1;
+    if (batch.length && bytes > PUSH_BYTES) break;
+    batch.push(record);
+  }
+  return batch;
+}
 
 /**
  * An app's opt-in cloud sync (ADR-0032), on one device. The app keeps its
@@ -223,7 +243,7 @@ export class SyncEngine {
       if (!state) return;
       this.status.set('syncing');
       const outbox = await this.setup.local.outbox();
-      const push = outbox.slice(0, SYNC_LIMITS.pushRecords);
+      const push = firstBatch(outbox);
       const reply = await this.transport.call<SyncResult>('POST', '/v1/sync', {
         token: state.token,
         body: { v: 1, cursor: state.cursor, push },
