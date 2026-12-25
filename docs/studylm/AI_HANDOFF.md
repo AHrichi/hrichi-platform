@@ -7,7 +7,8 @@ Last updated 2026-12-25.
 ## 0. Where the work is
 
 - **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154) (squash commit `a0428688`). Live: a built-in lesson opened and started on a phone-sized screen on 2026-12-25.
-- **Branch `feat/studylm-bulk-practice`:** bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)). No pull request yet: opening one is the owner's call, and so is merging.
+- **Branch `feat/studylm-bulk-practice`:** bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)). A pull request was opened on 2026-12-25 (`gh pr list --head feat/studylm-bulk-practice`); merging is the owner's call.
+- **The owner's n8n runs this branch's workflow** since 2026-12-25, put in with their yes. The live site still has the older app, which works with it.
 
 ## 1. Where things are
 
@@ -24,17 +25,18 @@ Last updated 2026-12-25.
 
 ## 2. Good to know
 
-- **The owner's n8n workflow has to be re-imported by hand** to get version 2. Until then the app falls back to the older actions, which don't read the official pages. `ping` answers `version: 2` once it is in.
+- **A changed workflow does nothing until it is imported into the owner's n8n**, which needs their yes. `ping` answers `version: 2` for this one.
 - **Never test against the owner's daily n8n** (port 5678). Use a throwaway container. To point the built app at one, start Chromium with `--host-resolver-rules=MAP 127.0.0.1:5678 127.0.0.1:<port>`.
 - **Inside the portfolio, `@ah/ui` comes from the shell's build.** After changing it, rebuild `shell` too, or StudyLM's browser tests see the old one.
 - **Calls to n8n carry `ngsw-bypass`.** Without it the service worker answers them with a 504.
-- **The free quotas are small:** about 8K tokens a minute and 200K a day per Groq model. That is why the bulk run waits, and why cards and questions share a request.
+- **The free quotas are small:** about 8K tokens a minute and 200K a day per Groq model, and 20 requests a day for Gemini Flash (measured 2026-12-25), shared with the owner's other n8n workflows. That is why the bulk run waits, why cards and questions share a request, and why Flash-Lite reads the pages.
+- **Without the pages, the models make up APIs.** A set on Angular signals written from memory marked an invented option right and `asReadonly()` wrong. Read a few real replies after changing a prompt or a model: the stubbed tests can't show this.
 
 ## 3. Not done
 
-- A real reply from Groq or Gemini through version 2. Every check so far used fake models.
+- **Real replies** were read for three sections' cards and quizzes and two lesson outlines, on 2026-12-25. Not yet: a whole bulk run on the real models, and Flash-Lite's own daily limit.
+- **A lesson's screens are written without the pages.** Only its outline reads them, and each screen is written from the outline's brief. The player doesn't say so.
 - The live site for ADR-0062, which isn't merged.
-
 - **A lost press, not explained:** the browser test "writes a lesson for a roadmap section" failed once on 2026-12-25. "Write a Lesson" was pressed and nothing started. About 100 repeats, some on a slowed processor, did not bring it back. If it returns, run it with `--trace retain-on-failure`.
 - StudyLM's own site has no language setting, so it is always in English. The languages show inside the portfolio.
 
