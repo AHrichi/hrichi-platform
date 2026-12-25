@@ -457,10 +457,11 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 **Verified in the fifteenth session (2026-12-25), following applications up (ADR-0063), on the branch:**
 
-- **Unit tests:** domain 210, feature 139, `platform-sync` 24, `design-system-ui` 196. The tests and lint of the other users of the sync engine pass too (StudyLM, SerraCalc, `sync-edge`: 16 projects in all).
+- **Unit tests:** domain 210, feature 140, `platform-sync` 24, `design-system-ui` 196. The tests and lint of the other users of the sync engine pass too (StudyLM, SerraCalc, `sync-edge`: 16 projects in all).
 - **Lint, stylelint, `check:zoneless`, `format:check`,** and the production build.
 - **End to end, 38 of 38,** under the real CSP. New: a letter, an ad and a CV are still there after a reload and after sending; a silent company, the message, and Today; the list and the page axe-clean with nothing cut off on a phone, a tablet and a laptop; an application, its letter and the CV's name on a second device, without the file.
-- **By eye, with made-up applications in every status:** 390, 768 and 1280 px, light and dark.
+- **By eye, with made-up applications** in every status but "Offer": 390 px (dark, and the filter in light), 768 px light, 1280 px dark.
+- **Two open tabs:** when sync brings in only a letter, the other tab shows it and doesn't save its older copy over it. Found by reading the code, then a test that failed before the fix: a `storage` event comes only for a key whose value changed, so the store listens to `TEXTS_KEY` too.
 
 **Not verified yet, from that session:**
 

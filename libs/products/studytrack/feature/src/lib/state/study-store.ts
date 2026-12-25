@@ -14,7 +14,7 @@ import {
   trackModel,
   type TrackState,
 } from '@ah/products/studytrack/domain';
-import { STATE_KEY, StudyLocal } from './study-local';
+import { STATE_KEY, StudyLocal, TEXTS_KEY } from './study-local';
 
 /** How many days of projected ends to keep. */
 const HISTORY_DAYS = 200;
@@ -55,9 +55,10 @@ export class StudyStore {
         this.today.set(localToday());
       }
     };
-    // Another tab saved: show it here too.
+    // Another tab saved: show it here too. A letter that came by sync
+    // changes only the texts, and the tracker's own key says nothing.
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STATE_KEY) this.reload();
+      if (event.key === STATE_KEY || event.key === TEXTS_KEY) this.reload();
     };
     const tick = view.setInterval(refresh, 60_000);
     this.document.addEventListener('visibilitychange', refresh);

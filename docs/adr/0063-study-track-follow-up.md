@@ -52,7 +52,7 @@ Three limits shape the answer. A sync space holds records of a set size. An earl
 ### Storing it
 
 - **Two new record kinds:** `job-track` (the link, who to write to, the day, the CV's name, the history) and `job-text` (one record for each text). The application's own record keeps its shape, so an earlier version still reads it.
-- **On the device, the texts have a key of their own** (`studytrack.job-texts`). An earlier version never writes there, so it can't lose them, and a tick on a to-do doesn't write every letter again.
+- **On the device, the texts have a key of their own** (`studytrack.job-texts`). An earlier version never writes there, so it can't lose them, and a tick on a to-do doesn't write every letter again. Another open tab has to listen to both keys: a letter that comes by sync changes only this one.
 - **`DATA_VERSION` (3) says which version saved last.** ADR-0059 used `PLAN_VERSION` for that, but the plan's number also decides whether recalculated dates still hold (ADR-0058): raising it would have thrown them away. From now on, `PLAN_VERSION` changes with the plan and `DATA_VERSION` with what a tracker holds.
 - **A push is cut by weight too.** The sync engine sent up to 50 records at a time. Fifty long letters are more than the server takes in one request, and it would have refused the same batch for ever. Each batch now also stays under the server's limit. SerraCalc and StudyLM use the same engine.
 - **Undo leaves later writing alone:** taking a status back doesn't take back a letter written since.
