@@ -23,7 +23,23 @@ class TestHostComponent {
   readonly selectedValue = signal<string | null>('js');
 }
 
+@Component({
+  imports: [Select],
+  template: `<ah-select [options]="[]" placeholder="Filter by section" />`,
+})
+class UnlabelledHostComponent {}
+
 describe('Select', () => {
+  it('goes by its placeholder when it has no label', async () => {
+    const fixture = TestBed.createComponent(UnlabelledHostComponent);
+    fixture.detectChanges();
+
+    const trigger = fixture.nativeElement.querySelector('.ah-select-trigger');
+    expect(trigger.getAttribute('aria-label')).toBe('Filter by section');
+    // Pointing at itself names nothing: a combobox isn't named by its content.
+    expect(trigger.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
   it('renders correctly with initial selected option', async () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     fixture.detectChanges();
