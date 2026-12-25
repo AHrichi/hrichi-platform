@@ -3,7 +3,7 @@
 @let i = item();
 <form class="sheet" (submit)="save($event)" novalidate>
   <p class="was">{{ i18n.when(i, store.today()) }}</p>
-  <div class="fields">
+  <div class="fields ah-field-row">
     <div class="field">
       <label for="move-day">{{ m.day }}</label>
       <input

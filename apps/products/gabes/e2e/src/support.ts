@@ -2,8 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 /** Where each demo app is served (see playwright.config.mts). */
-export const SITE = 'http://localhost:4341';
-export const OPS = 'http://localhost:4342';
+const port = Number(process.env['GABES_E2E_PORT'] ?? 4341);
+export const SITE = `http://localhost:${port}`;
+export const OPS = `http://localhost:${port + 1}`;
 
 /**
  * Fails the test on any page error, console error or Content-Security-Policy
@@ -55,3 +56,25 @@ export function dayFromNow(days: number): string {
 
 /** An 8-digit Tunisian mobile number. */
 export const PHONE = '22123456';
+
+/**
+ * The website as published with an open day three days on, its banner on:
+ * the demo reads what the owner "published" from here (`demo-site-api.ts`).
+ */
+export async function publishOpenDay(page: Page): Promise<void> {
+  await page.addInitScript(({ key, site }) => localStorage.setItem(key, site), {
+    key: 'gabes-site.demo-published',
+    site: JSON.stringify({
+      version: 1,
+      content: {
+        openDay: {
+          enabled: true,
+          day: dayFromNow(3),
+          from: '10:00',
+          to: '18:00',
+          banner: true,
+        },
+      },
+    }),
+  });
+}

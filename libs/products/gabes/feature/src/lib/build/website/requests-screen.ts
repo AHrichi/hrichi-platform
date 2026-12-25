@@ -303,8 +303,11 @@ export class RequestsScreen {
       .subscribe((q) => {
         const view = VIEWS.find((v) => v === q.get('view'));
         if (view) this.show(view);
-        // The one looked for may be answered already.
-        if (q.get('find')) this.filter.set('all');
+        // The one looked for may be answered already, or filtered out.
+        if (q.get('find')) {
+          this.filter.set('all');
+          this.resetTickets();
+        }
       });
     void this.load();
     // A notification while the page is open: the new booking shows by itself,

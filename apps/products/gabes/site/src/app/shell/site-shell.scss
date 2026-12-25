@@ -35,8 +35,15 @@ main {
   font-size: 0.95rem;
 }
 
+.od-line {
+  padding: 0;
+}
+
+// The whole line is the link: easy to tap.
 .od-line a {
-  display: inline-flex;
+  display: flex;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;

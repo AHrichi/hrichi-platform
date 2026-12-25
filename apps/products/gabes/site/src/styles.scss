@@ -5,6 +5,8 @@
  * theme recolours every button and link at once.
  */
 
+@use '../../../../../libs/design-system/ui/src/styles/field-row';
+
 :root {
   --accent: var(--color-sunset-800);
   --on-accent: var(--color-neutral-0);
@@ -399,6 +401,7 @@ html[dir='rtl'][data-font] :is(h1, h2, h3) {
 .field {
   display: grid;
   gap: 0.35rem;
+  align-content: start;
 }
 
 .field > span {
@@ -406,7 +409,7 @@ html[dir='rtl'][data-font] :is(h1, h2, h3) {
   font-size: 0.95rem;
 }
 
-.field small {
+.field small:not(.error-text) {
   color: color-mix(in oklab, var(--ink) 65%, transparent);
 }
 

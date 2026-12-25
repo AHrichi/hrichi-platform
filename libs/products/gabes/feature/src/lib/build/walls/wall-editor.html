@@ -323,7 +323,7 @@
                     <strong>{{ routeTitle(r) }}</strong>
                     <span class="muted">{{ w.onRoute(routeCount(r.id)) }}</span>
                   </div>
-                  <div class="grid">
+                  <div class="grid ah-field-row">
                     <div class="field">
                       <label [for]="'rn-' + r.id">{{ w.routeName }}</label>
                       <input
@@ -670,7 +670,7 @@
               </div>
             }
             @if (tower(); as t) {
-              <div class="grid">
+              <div class="grid ah-field-row">
                 <div class="field">
                   <label for="wall-tower">{{ w.tower }}</label>
                   <select

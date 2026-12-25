@@ -152,6 +152,7 @@ a.card {
   gap: var(--space-3) var(--space-4);
   align-items: start;
   margin-block: var(--space-3);
+  --field-row-end: 0;
 }
 
 .fields .wide {

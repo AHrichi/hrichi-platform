@@ -14,6 +14,8 @@ import { uniqueId } from '../ids';
  */
 @Component({
   selector: 'gs-number-stepper',
+  // Lines up with the fields beside it (`.ah-field-row`).
+  host: { class: 'ah-field-host' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="field">
@@ -79,8 +81,9 @@ export class GsNumberStepper {
     error: uniqueId('gs-stepper-error'),
   };
 
+  /** Empty while there is no answer yet; none at all (0 children) is one. */
   protected readonly shown = computed(() =>
-    this.value() > 0 ? String(this.value()) : '',
+    this.value() > 0 || this.min() === 0 ? String(this.value()) : '',
   );
 
   protected readonly described = computed(

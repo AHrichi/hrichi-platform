@@ -24,7 +24,7 @@
 @if (draft(); as d) {
   <form class="inner-form" (submit)="save($event)" novalidate>
     <h3>{{ d.id ? t.change : t.addTitle }}</h3>
-    <div class="fields">
+    <div class="fields ah-field-row">
       <div class="field">
         <label for="guest-name">{{ t.name }}</label>
         <input

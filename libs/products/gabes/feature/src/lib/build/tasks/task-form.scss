@@ -52,8 +52,12 @@
   font-size: var(--font-size-200);
 }
 
+// Level with the number's box: labels are the first line of a field, boxes
+// the second (`ah-field-row`), and on a phone the number is the second field.
 .need .remove {
-  margin-block-start: 1.6rem;
+  grid-row: 2 / span 5;
+  grid-column: -2;
+  margin-block-start: var(--space-1);
 }
 
 @media (max-width: 40rem) {
@@ -63,6 +67,10 @@
 
   .need .field {
     grid-column: 1 / -1;
+  }
+
+  .need .remove {
+    grid-row: 8 / span 5;
   }
 }
 

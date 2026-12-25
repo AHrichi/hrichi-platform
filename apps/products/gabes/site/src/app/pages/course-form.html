@@ -78,7 +78,7 @@
             [options]="askers()"
             [(value)]="who"
           />
-          <div class="row">
+          <div class="row ah-field-row">
             @if (who() === 'group') {
               <label class="field">
                 <span>{{ t().organisation }}</span>
@@ -115,7 +115,7 @@
           [title]="t().contact"
           [problem]="!!wrong('missing-name', 'bad-phone', 'no-consent')"
         >
-          <div class="row">
+          <div class="row ah-field-row">
             <label class="field">
               <span>{{ t().name }}</span>
               <input

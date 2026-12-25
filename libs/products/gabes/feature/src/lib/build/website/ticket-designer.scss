@@ -152,6 +152,8 @@
 .color {
   display: grid;
   gap: var(--space-1);
+  // The one with no contrast to say isn't stretched to match the others.
+  align-content: start;
 }
 
 .pick {

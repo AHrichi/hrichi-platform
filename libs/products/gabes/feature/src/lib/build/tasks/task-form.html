@@ -25,7 +25,7 @@
     }
   </div>
 
-  <div class="fields">
+  <div class="fields ah-field-row">
     <div class="field">
       <label for="task-day">{{ f.day }}</label>
       <input
@@ -82,7 +82,7 @@
 
   <fieldset class="group">
     <legend>{{ f.where }}</legend>
-    <div class="fields">
+    <div class="fields ah-field-row">
       <div class="field">
         <label for="task-element">{{ f.element }}</label>
         <select
@@ -182,7 +182,7 @@
     <legend>{{ f.needs }}</legend>
     <p id="task-needs-hint" class="hint">{{ f.needsHint }}</p>
     @for (n of d.needs ?? []; track $index; let i = $index) {
-      <div class="need">
+      <div class="need ah-field-row">
         <div class="field">
           <label [for]="'task-need-' + i">{{ f.item }}</label>
           <select
