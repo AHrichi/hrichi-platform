@@ -567,6 +567,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 5. Commands and gotchas
 
+- **A new story in `@ah/ui` needs two screenshots,** light and dark, or CI's Storybook check fails with "A snapshot doesn't exist". They only count when made in CI's Linux image: `pnpm nx run design-system-e2e:update-baselines` (Docker), or the `*-actual.png` files in the failed run's `storybook-reports`. Look at them before committing.
 - The e2e forces reduced motion for axe: a view fading in measures as low contrast.
 - In this cloud sandbox, Playwright's Chromium build differed from the installed one, so the runs used a symlinked browser folder (`PLAYWRIGHT_BROWSERS_PATH`). CI installs its own.
 - **Port and ADR clash with Gabes Adventure: decided.** The unmerged branch `claude/gabes-adventure-arch-review-3e5668` also used port **4316** (`product-gabes-ops`) and **ADR-0034** (`0034-gabes-adventure.md`). **The owner decided on 2026-12-08 that Study Track keeps both.** Gabes Adventure moves to the next free ones: ADR-0035 and port 4317 (free on every branch on 2026-12-08). That change belongs on the Gabes branch, not here. Both apps on one port also shared `localStorage` locally, which is how the language bug above showed.
