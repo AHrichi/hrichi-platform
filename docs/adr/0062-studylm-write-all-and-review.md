@@ -43,5 +43,6 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 - The workflow must be re-imported into n8n ([how](../studylm/ai-workflow.md#re-importing)). Until then the app notices the older one (no `features` in its `ping`) and uses the two older actions.
 - In the portfolio's demo, one click writes at most three pieces: visitors share one free quota.
 - Regenerating a section's cards keeps those that were rated, bookmarked or written by hand.
+- A rewritten roadmap keeps a section's id when its title is unchanged, and gives any other section an id never used before. Ids were positions, so an old lesson and its cards could open under a new topic. A renamed section counts as new: its old cards stay in the deck, without a section.
 - The Learning Engine link still sends ratings to the engine. Its schedule and StudyLM's own are separate.
 - FSRS adds one package to StudyLM's bundle.
