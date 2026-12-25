@@ -22,6 +22,12 @@
   }
 }
 
+.track--wrap {
+  flex-wrap: wrap;
+  // A pill's round ends would cut into a second row.
+  border-radius: var(--radius-lg);
+}
+
 .segment {
   // Big enough to tap: 32 px with a mouse, 44 px (like the buttons) on a
   // touch screen (WCAG 2.5.8).

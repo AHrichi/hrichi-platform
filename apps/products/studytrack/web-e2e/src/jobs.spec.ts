@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Following applications up (ADR-0063), on the production build.
-const CV = join(import.meta.dirname, 'fixtures/three-pages.pdf');
+const CV = join(__dirname, 'fixtures/three-pages.pdf');
+
+test.use({ serviceWorkers: 'block' });
 
 /** Adds an application and opens its page. */
 async function addAndOpen(
@@ -33,7 +35,7 @@ test('keeps the letter, the ad and the CV of an application, until it is sent an
     .fill('Dear Northwind,\n\nI build web apps.');
   // Leaving at once still saves the last words typed.
   await page
-    .getByRole('textbox', { name: 'The ad' })
+    .getByRole('textbox', { name: 'The ad', exact: true })
     .fill('We are looking for a developer');
   await page.locator('input[type=file]').setInputFiles(CV);
   await expect(page.locator('st-job-cv')).toContainText('three-pages.pdf');
@@ -46,9 +48,9 @@ test('keeps the letter, the ad and the CV of an application, until it is sent an
   await expect(page.getByRole('textbox', { name: 'Cover letter' })).toHaveValue(
     'Dear Northwind,\n\nI build web apps.',
   );
-  await expect(page.getByRole('textbox', { name: 'The ad' })).toHaveValue(
-    'We are looking for a developer',
-  );
+  await expect(
+    page.getByRole('textbox', { name: 'The ad', exact: true }),
+  ).toHaveValue('We are looking for a developer');
   const started = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download' }).click();
   const download = await started;

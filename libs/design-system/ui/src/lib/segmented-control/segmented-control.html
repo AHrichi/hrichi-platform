@@ -1,4 +1,10 @@
-<div class="track" ahScrollHint role="radiogroup" [attr.aria-label]="label()">
+<div
+  class="track"
+  [class.track--wrap]="wrap()"
+  ahScrollHint
+  role="radiogroup"
+  [attr.aria-label]="label()"
+>
   @for (option of options(); track option.value; let i = $index) {
     <button
       #segment

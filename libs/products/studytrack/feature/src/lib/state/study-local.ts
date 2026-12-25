@@ -76,10 +76,11 @@ function savedByOlder(): boolean {
 
 /**
  * Where the tracker lives on this device: localStorage, which holds it in
- * one small JSON document, and the texts of applications in another. Each save writes the tracker, the time each
- * changed record was edited, and (while sync is on) the outbox, in one
- * synchronous step, so no edit is lost between them (ADR-0034). It answers
- * the sync engine as its `SyncLocalStore`.
+ * one small JSON document, and the texts of applications in another. Each
+ * save writes the tracker, the time each changed record was edited, and
+ * (while sync is on) the outbox, in one synchronous step, so no edit is
+ * lost between them (ADR-0034). It answers the sync engine as its
+ * `SyncLocalStore`.
  *
  * An older version may still be open in another tab. It drops what it
  * doesn't know each time it saves, so each save here also keeps those
