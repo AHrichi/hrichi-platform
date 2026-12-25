@@ -54,14 +54,15 @@ ${catalogList()}`;
 /** Added to any prompt for the call that can open the pages. */
 export function readingPrompt(): string {
   return `Check the pages first. An address can be wrong, and some sites answer a wrong one with their home page. For each page, copy its own heading into "pages" and set "onTopic": does its main text explain this section?
-Only a page that is on topic is a source. What you remember about the subject is not something a page said: never present it as such.`;
+Only a page that is on topic is a source. What you remember about the subject is not something a page said: never present it as such.
+Keep a rule together with its exceptions. When a page says "usually", "unless", "except", "optional" or "only when", say so too: without that the rule is false. When it says that something fails, say how, as it does: a compile error, a runtime error, or silently.`;
 }
 
 /** Added to the outline prompt for the call that can open the pages. */
 export function pagesPrompt(): string {
   return `Pages: the input lists pages of official documentation. Read them first and build the lesson on what they say now; where they differ from what you remember, they are right.
 Facts: whoever writes the blocks can't open the pages. They take every name, default and line of code from your "facts" alone, so collect the facts before you plan.
-- One thing per fact, complete on its own: exact names and signatures, defaults, rules, limits, and the mistakes the pages warn about.
+- One thing per fact, complete on its own, with its exceptions in the same fact: exact names and signatures, defaults, rules, limits, and the mistakes the pages warn about.
 - Include the shortest code examples that show each idea, copied exactly from the pages, and the import line they need if the pages show it.
 - Cover every subtopic, and everything the blocks you plan will need.
 - Only what the on-topic pages state. Never fill a gap from memory; when no page is on topic, "facts" is [].`;
@@ -76,7 +77,7 @@ Task: write exactly one block of the given kind, from its brief.
 - Rich explanations: every check explanation must state the correct answer, explain step-by-step why it is right, and explain why wrong options or distractors are incorrect.
 - Before you return a check, test every wrong option against the question as worded. If one would also work, replace it: "not the intended way" is not a wrong answer.
 - Visual steps: each step is one discrete change. The narration says what happens and why in at most ${LIMITS.narrationWords} words. "focus" lists the ids to highlight.
-- Facts: when the input lists "facts", they were just read in the official documentation. Every name, signature, default, rule and line of code must agree with them, even where you remember otherwise. Don't use an option, method or behaviour of the subject that they don't show: make the brief's point with what they do show. Never mention the facts or the documentation in the text.
+- Facts: when the input lists "facts", they were just read in the official documentation. Every name, signature, default, rule and line of code must agree with them, even where you remember otherwise. Claim no more than they do: something is "required", "always" or "never" so, or fails with a certain kind of error, only if they say it. Don't use an option, method or behaviour of the subject that they don't show: make the brief's point with what they do show. Never mention the facts or the documentation in the text.
 - Code: import only from a path the facts show or you are certain of; otherwise leave the import out.
 - "pauseFor" is null unless the input names a check block in the same section.
 - The example shows the format only; write new content for the brief.
