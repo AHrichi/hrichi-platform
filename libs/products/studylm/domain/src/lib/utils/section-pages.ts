@@ -17,8 +17,9 @@ function parse(url: string): URL | null {
 function parentOf({ title, url }: Doc): Doc[] {
   const page = parse(url);
   const parts = page?.pathname.split('/').filter(Boolean) ?? [];
-  // One level up from there is a menu or the home page, not an article.
-  if (!page || parts.length < 3) return [];
+  // One level up from there is a menu or the home page, not an article; and
+  // above a file (`/docs/current/indexes.html`) is a table of contents.
+  if (!page || parts.length < 3 || parts.at(-1)?.includes('.')) return [];
   return [{ title, url: `${page.origin}/${parts.slice(0, -1).join('/')}` }];
 }
 

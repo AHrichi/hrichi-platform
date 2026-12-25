@@ -33,6 +33,8 @@ describe('pagesFor', () => {
       `${DOCS}/guide/signals`,
     ]);
     expect(urls(section('a', 'Home', [DOCS]))).toEqual([DOCS]);
+    const file = `${DOCS}/docs/current/indexes.html`;
+    expect(urls(section('a', 'Indexes', [file]))).toEqual([file]);
   });
 
   it('adds pages of other sections on the same words, on the same site', () => {
