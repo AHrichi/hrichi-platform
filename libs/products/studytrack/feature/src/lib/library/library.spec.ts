@@ -478,6 +478,87 @@ describe('the study session', () => {
     expect(again.away()).toBeNull();
   });
 
+  it('times a site shown in the app like a book, and calls it in progress after a minute', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    const store = TestBed.inject(StudyStore);
+    expect(session.start(material('react-learn'), 'site')).toBe(true);
+    // The site is in the app, so leaving the app stops the timer.
+    expect(session.outside()).toBe(false);
+    expect(session.note()).toBe('Studied Learn React');
+    vi.advanceTimersByTime(59_000);
+    expect(store.state().res['react-learn']).toBeUndefined();
+    vi.advanceTimersByTime(2_000);
+    expect(store.state().res['react-learn']).toBe('doing');
+
+    // Set back to "To start" by hand, it stays there.
+    delete store.state().res['react-learn'];
+    vi.advanceTimersByTime(5_000);
+    expect(store.state().res['react-learn']).toBeUndefined();
+
+    // It comes back after a reload, in the view it was in.
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(StudySession).current()).toMatchObject({
+      id: 'react-learn',
+      kind: 'site',
+    });
+  });
+
+  it('lets a look at a site give way to the next material, but not a minute of study', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2027-01-10T09:00:00'));
+    const session = TestBed.inject(StudySession);
+    const store = TestBed.inject(StudyStore);
+    session.start(material('react-learn'), 'site');
+    vi.advanceTimersByTime(20_000);
+    expect(session.start(material('java-mooc'), 'site')).toBe(true);
+    expect(session.isOn('java-mooc')).toBe(true);
+    expect(session.elapsed()).toBe(0);
+    // Only looked at, so not started.
+    expect(store.state().res['react-learn']).toBeUndefined();
+
+    vi.advanceTimersByTime(61_000);
+    expect(session.start(material('react-learn'), 'site')).toBe(false);
+    expect(session.isOn('java-mooc')).toBe(true);
+    session.discard();
+
+    // With a note typed, or locked, it is meant.
+    session.start(material('react-learn'), 'site');
+    session.setNote('The first page');
+    expect(session.start(material('java-mooc'), 'site')).toBe(false);
+    session.setNote('');
+    session.lock();
+    expect(session.start(material('java-mooc'), 'site')).toBe(false);
+  });
+
+  it('follows the material to the view it is studied in', () => {
+    const session = TestBed.inject(StudySession);
+    const react = material('react-learn');
+    session.start(react, 'site');
+    // Opened in its own tab instead: it times on there.
+    session.start(react, 'open');
+    expect(session.current()).toMatchObject({ kind: 'open', outside: true });
+    // And back in the app: what the learner chose about leaving stays.
+    session.start(react, 'site');
+    expect(session.current()).toMatchObject({ kind: 'site', outside: true });
+  });
+
+  it('leaves a break alone when its material is opened again', () => {
+    const session = TestBed.inject(StudySession);
+    const react = material('react-learn');
+    session.start(react, 'site');
+    session.takeBreak();
+    expect(session.start(react, 'site')).toBe(true);
+    expect(session.onBreak()).toBe(true);
+    expect(session.running()).toBe(false);
+    // Paused without a break, opening it resumes, as for a book.
+    session.resume();
+    session.pause();
+    session.start(react, 'site');
+    expect(session.running()).toBe(true);
+  });
+
   it('locks focus: always asks about time away, and asks before leaving', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(new Date('2027-01-10T09:00:00'));

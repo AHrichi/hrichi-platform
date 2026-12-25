@@ -1,7 +1,17 @@
 import { computed, signal } from '@angular/core';
 
-/** How long a step shows at 1× before autoplay moves on. */
+/** The least time a step shows at 1× before autoplay moves on. */
 export const STEP_MS = 2400;
+/** The scene before the first step has nothing to read, so play starts soon. */
+export const SCENE_MS = 600;
+/** About 210 words a minute, a relaxed pace for reading beside a picture. */
+const WORD_MS = 285;
+
+/** How long a step needs so its narration can be read and the change seen. */
+export function readingMs(narration: string): number {
+  const words = narration.split(/\s+/).filter(Boolean).length;
+  return Math.max(STEP_MS, 1000 + words * WORD_MS);
+}
 
 export const SPEEDS = [0.5, 1, 2] as const;
 
@@ -37,6 +47,8 @@ export class StepTimeline {
   readonly speed = signal<number>(1);
   /** Steps that hold until their check is answered. */
   readonly holds = signal<ReadonlySet<number>>(new Set());
+  /** How long each step shows at 1×; every step gets STEP_MS when empty. */
+  readonly dwell = signal<readonly number[]>([]);
 
   /** The furthest step reachable now: the first hold, or the last step. */
   readonly limit = computed(() => {
@@ -120,26 +132,41 @@ export class StepTimeline {
 
   private schedule(): void {
     this.cancel?.();
-    const anchor = this.anchor;
-    if (!anchor) return;
-    const per = STEP_MS / this.speed();
-    const elapsed = this.clock.now() - anchor.time;
-    const next = (Math.floor(elapsed / per) + 1) * per - elapsed;
-    this.cancel = this.clock.schedule(() => this.tick(), next);
+    const due = this.due();
+    if (!due) return;
+    this.cancel = this.clock.schedule(() => this.tick(), due.left);
   }
 
   private tick(): void {
-    const anchor = this.anchor;
-    if (!anchor) return;
-    const per = STEP_MS / this.speed();
-    const due =
-      anchor.index + Math.floor((this.clock.now() - anchor.time) / per);
-    const reached = Math.min(due, this.limit());
-    if (reached > this.index()) this.index.set(reached);
+    const due = this.due();
+    if (!due) return;
+    if (due.index > this.index()) this.index.set(due.index);
     if (this.index() >= this.limit()) {
       this.pause();
       return;
     }
     this.schedule();
+  }
+
+  /** The step playback has reached by now, and the time left on it. */
+  private due(): { index: number; left: number } | null {
+    if (!this.anchor) return null;
+    let { index } = this.anchor;
+    let elapsed = this.clock.now() - this.anchor.time;
+    while (index < this.limit() && elapsed >= this.msAt(index)) {
+      elapsed -= this.msAt(index);
+      index++;
+    }
+    return { index, left: this.msAt(index) - elapsed };
+  }
+
+  private msAt(index: number): number {
+    const dwell = this.dwell();
+    const ms = !dwell.length
+      ? STEP_MS
+      : index < 0
+        ? SCENE_MS
+        : (dwell[index] ?? STEP_MS);
+    return ms / this.speed();
   }
 }

@@ -7,9 +7,9 @@
       "scope": "api",
       "layer": "app",
       "runtime": "node",
-      "x": -0.171,
-      "y": 0.882,
-      "z": 0.21
+      "x": -0.168,
+      "y": 0.884,
+      "z": 0.203
     },
     {
       "id": "api-ai",
@@ -17,9 +17,9 @@
       "scope": "api",
       "layer": "util",
       "runtime": "node",
-      "x": -0.427,
-      "y": 0.852,
-      "z": 0.192
+      "x": -0.424,
+      "y": 0.855,
+      "z": 0.18
     },
     {
       "id": "api-dispatch",
@@ -27,8 +27,8 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": -0.603,
-      "y": 0.67,
+      "x": -0.6,
+      "y": 0.673,
       "z": 0.311
     },
     {
@@ -37,9 +37,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": 0.062,
-      "y": 0.966,
-      "z": -0.15
+      "x": 0.069,
+      "y": 0.963,
+      "z": -0.172
     },
     {
       "id": "api-learning",
@@ -47,9 +47,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": -0.184,
-      "y": 0.871,
-      "z": 0.436
+      "x": -0.186,
+      "y": 0.875,
+      "z": 0.428
     },
     {
       "id": "api-studylm",
@@ -57,9 +57,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": 0.056,
-      "y": 0.955,
-      "z": 0.202
+      "x": 0.05,
+      "y": 0.961,
+      "z": 0.173
     },
     {
       "id": "assistant-edge",
@@ -67,9 +67,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.903,
-      "y": -0.202,
-      "z": -0.201
+      "x": -0.905,
+      "y": -0.206,
+      "z": -0.189
     },
     {
       "id": "design-system",
@@ -77,9 +77,9 @@
       "scope": "design-system",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.194,
-      "y": 0.658,
-      "z": -0.176
+      "x": 0.178,
+      "y": 0.665,
+      "z": -0.201
     },
     {
       "id": "design-system-e2e",
@@ -87,9 +87,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": 0.407,
-      "y": 0.856,
-      "z": -0.232
+      "x": 0.433,
+      "y": 0.845,
+      "z": -0.214
     },
     {
       "id": "design-system-tokens",
@@ -97,9 +97,9 @@
       "scope": "design-system",
       "layer": "tokens",
       "runtime": "agnostic",
-      "x": -0.059,
-      "y": 0.61,
-      "z": -0.609
+      "x": -0.074,
+      "y": 0.606,
+      "z": -0.616
     },
     {
       "id": "design-system-ui",
@@ -107,9 +107,9 @@
       "scope": "design-system",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.14,
-      "y": -0.006,
-      "z": -0.071
+      "x": 0.158,
+      "y": 0.028,
+      "z": -0.055
     },
     {
       "id": "lab-ngrx",
@@ -117,9 +117,9 @@
       "scope": "lab-ngrx",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.914,
-      "y": -0.13,
-      "z": 0.098
+      "x": 0.911,
+      "y": -0.183,
+      "z": 0.054
     },
     {
       "id": "lab-ngrx-feature",
@@ -127,9 +127,9 @@
       "scope": "lab-ngrx",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.799,
-      "y": 0.298,
-      "z": 0.109
+      "x": 0.813,
+      "y": 0.269,
+      "z": 0.121
     },
     {
       "id": "lab-rxjs",
@@ -137,9 +137,9 @@
       "scope": "lab-rxjs",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.901,
-      "y": -0.195,
-      "z": -0.155
+      "x": 0.884,
+      "y": -0.144,
+      "z": -0.241
     },
     {
       "id": "lab-rxjs-feature",
@@ -147,9 +147,9 @@
       "scope": "lab-rxjs",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.777,
-      "y": 0.271,
-      "z": -0.194
+      "x": 0.693,
+      "y": 0.327,
+      "z": -0.345
     },
     {
       "id": "lab-sky",
@@ -157,9 +157,9 @@
       "scope": "lab-sky",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.684,
-      "y": -0.446,
-      "z": -0.384
+      "x": 0.499,
+      "y": -0.554,
+      "z": -0.472
     },
     {
       "id": "lab-sky-domain",
@@ -167,9 +167,9 @@
       "scope": "lab-sky",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.603,
-      "y": 0.515,
-      "z": -0.525
+      "x": 0.569,
+      "y": 0.518,
+      "z": -0.547
     },
     {
       "id": "lab-sky-feature",
@@ -177,9 +177,9 @@
       "scope": "lab-sky",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.111,
-      "y": 0.276,
-      "z": -0.611
+      "x": 0.052,
+      "y": 0.246,
+      "z": -0.628
     },
     {
       "id": "lasertag-edge",
@@ -187,9 +187,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.852,
-      "y": 0.406,
-      "z": -0.25
+      "x": -0.859,
+      "y": 0.389,
+      "z": -0.252
     },
     {
       "id": "learning-client",
@@ -197,9 +197,9 @@
       "scope": "learning-client",
       "layer": "client",
       "runtime": "browser",
-      "x": 0.649,
-      "y": 0.088,
-      "z": 0.263
+      "x": 0.663,
+      "y": 0.061,
+      "z": 0.278
     },
     {
       "id": "learning-contracts",
@@ -207,7 +207,7 @@
       "scope": "learning",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": 0.116,
+      "x": 0.128,
       "y": 0.587,
       "z": 0.665
     },
@@ -217,9 +217,9 @@
       "scope": "learning",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.237,
-      "y": 0.436,
-      "z": 0.836
+      "x": -0.226,
+      "y": 0.452,
+      "z": 0.83
     },
     {
       "id": "learning-domain",
@@ -227,9 +227,9 @@
       "scope": "learning",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.304,
-      "y": 0.667,
-      "z": 0.559
+      "x": -0.293,
+      "y": 0.676,
+      "z": 0.558
     },
     {
       "id": "learning-edge",
@@ -237,9 +237,9 @@
       "scope": "learning",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.654,
-      "y": 0.514,
-      "z": 0.535
+      "x": -0.648,
+      "y": 0.518,
+      "z": 0.537
     },
     {
       "id": "learning-feature",
@@ -247,9 +247,9 @@
       "scope": "learning",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.026,
-      "y": 0.15,
-      "z": 0.69
+      "x": 0.038,
+      "y": 0.166,
+      "z": 0.687
     },
     {
       "id": "learning-ui",
@@ -257,9 +257,9 @@
       "scope": "learning",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.092,
-      "y": 0.687,
-      "z": 0.392
+      "x": 0.098,
+      "y": 0.698,
+      "z": 0.383
     },
     {
       "id": "orbit-api",
@@ -267,9 +267,9 @@
       "scope": "orbit",
       "layer": "app",
       "runtime": "jvm",
-      "x": 0.113,
-      "y": 0.478,
-      "z": -0.866
+      "x": 0.076,
+      "y": 0.461,
+      "z": -0.878
     },
     {
       "id": "platform-app-mode",
@@ -277,9 +277,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.219,
-      "y": -0.482,
-      "z": 0.184
+      "x": 0.231,
+      "y": -0.475,
+      "z": 0.194
     },
     {
       "id": "platform-assistant",
@@ -287,9 +287,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.696,
-      "y": -0.251,
-      "z": 0.294
+      "x": -0.694,
+      "y": -0.225,
+      "z": 0.316
     },
     {
       "id": "platform-federation",
@@ -297,9 +297,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.517,
-      "y": -0.572,
-      "z": 0.164
+      "x": 0.496,
+      "y": -0.588,
+      "z": 0.13
     },
     {
       "id": "platform-inspector",
@@ -307,9 +307,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.382,
-      "y": -0.799,
-      "z": 0.399
+      "x": 0.376,
+      "y": -0.833,
+      "z": 0.334
     },
     {
       "id": "platform-maps",
@@ -317,9 +317,9 @@
       "scope": "platform",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.746,
-      "y": 0.155,
-      "z": -0.46
+      "x": 0.84,
+      "y": 0.247,
+      "z": -0.186
     },
     {
       "id": "platform-storage",
@@ -327,9 +327,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.383,
-      "y": -0.397,
-      "z": 0.374
+      "x": 0.393,
+      "y": -0.338,
+      "z": 0.425
     },
     {
       "id": "platform-sync",
@@ -337,9 +337,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.482,
-      "y": -0.329,
-      "z": 0.744
+      "x": -0.48,
+      "y": -0.321,
+      "z": 0.748
     },
     {
       "id": "platform-tour",
@@ -347,9 +347,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.511,
-      "y": -0.066,
-      "z": 0.553
+      "x": -0.491,
+      "y": -0.045,
+      "z": 0.574
     },
     {
       "id": "platform-web-push",
@@ -357,9 +357,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.349,
-      "y": 0.361,
-      "z": 0.557
+      "x": -0.333,
+      "y": 0.385,
+      "z": 0.551
     },
     {
       "id": "portfolio-feature-apps",
@@ -367,9 +367,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.717,
-      "y": -0.088,
-      "z": -0.503
+      "x": 0.728,
+      "y": 0.013,
+      "z": -0.47
     },
     {
       "id": "portfolio-feature-cv",
@@ -377,9 +377,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.35,
-      "y": -0.204,
-      "z": -0.708
+      "x": 0.356,
+      "y": -0.186,
+      "z": -0.71
     },
     {
       "id": "portfolio-feature-experience",
@@ -387,9 +387,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.514,
-      "y": -0.331,
-      "z": -0.62
+      "x": 0.537,
+      "y": -0.293,
+      "z": -0.622
     },
     {
       "id": "portfolio-feature-home",
@@ -397,9 +397,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.305,
-      "y": 0.4,
-      "z": -0.514
+      "x": 0.279,
+      "y": 0.392,
+      "z": -0.537
     },
     {
       "id": "portfolio-feature-services",
@@ -407,9 +407,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.515,
-      "y": 0.198,
-      "z": -0.397
+      "x": 0.487,
+      "y": 0.169,
+      "z": -0.449
     },
     {
       "id": "portfolio-feature-work",
@@ -417,9 +417,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.547,
-      "y": -0.12,
-      "z": -0.631
+      "x": 0.598,
+      "y": -0.101,
+      "z": -0.611
     },
     {
       "id": "portfolio-util-seo",
@@ -427,9 +427,9 @@
       "scope": "portfolio",
       "layer": "util",
       "runtime": "browser",
-      "x": 0.524,
-      "y": 0.124,
-      "z": -0.773
+      "x": 0.521,
+      "y": 0.128,
+      "z": -0.784
     },
     {
       "id": "product-alarm-engine",
@@ -437,9 +437,9 @@
       "scope": "product-alarm-engine",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.13,
-      "y": -0.4,
-      "z": 0.867
+      "x": 0.121,
+      "y": -0.449,
+      "z": 0.842
     },
     {
       "id": "product-alarm-engine-domain",
@@ -447,9 +447,9 @@
       "scope": "product-alarm-engine",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.084,
-      "y": -0.034,
-      "z": 0.972
+      "x": -0.054,
+      "y": -0.062,
+      "z": 0.974
     },
     {
       "id": "product-alarm-engine-feature",
@@ -457,9 +457,9 @@
       "scope": "product-alarm-engine",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.242,
-      "y": -0.288,
-      "z": 0.662
+      "x": 0.254,
+      "y": -0.302,
+      "z": 0.663
     },
     {
       "id": "product-autosphere-domain",
@@ -467,9 +467,9 @@
       "scope": "product-autosphere",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.277,
-      "y": -0.188,
-      "z": -0.885
+      "x": -0.28,
+      "y": -0.204,
+      "z": -0.882
     },
     {
       "id": "product-autosphere-feature",
@@ -477,9 +477,9 @@
       "scope": "product-autosphere",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.031,
-      "y": -0.563,
-      "z": -0.514
+      "x": 0.035,
+      "y": -0.551,
+      "z": -0.52
     },
     {
       "id": "product-basecamp",
@@ -487,9 +487,9 @@
       "scope": "product-basecamp",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.772,
-      "y": -0.481,
-      "z": 0.057
+      "x": 0.762,
+      "y": -0.491,
+      "z": 0.087
     },
     {
       "id": "product-basecamp-domain",
@@ -497,8 +497,8 @@
       "scope": "product-basecamp",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.788,
-      "y": 0.554,
+      "x": 0.76,
+      "y": 0.583,
       "z": -0.139
     },
     {
@@ -508,8 +508,8 @@
       "layer": "feature",
       "runtime": "browser",
       "x": 0.762,
-      "y": 0.027,
-      "z": -0.073
+      "y": 0.033,
+      "z": -0.018
     },
     {
       "id": "product-dispatch",
@@ -517,9 +517,9 @@
       "scope": "product-dispatch",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.093,
-      "y": -0.64,
-      "z": 0.601
+      "x": 0.097,
+      "y": -0.652,
+      "z": 0.585
     },
     {
       "id": "product-dispatch-domain",
@@ -527,9 +527,9 @@
       "scope": "product-dispatch",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.599,
-      "y": 0.24,
-      "z": 0.714
+      "x": -0.592,
+      "y": 0.25,
+      "z": 0.716
     },
     {
       "id": "product-dispatch-feature",
@@ -537,9 +537,9 @@
       "scope": "product-dispatch",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.194,
-      "y": -0.189,
-      "z": 0.743
+      "x": -0.185,
+      "y": -0.174,
+      "z": 0.744
     },
     {
       "id": "product-gabes-data-access",
@@ -547,9 +547,9 @@
       "scope": "product-gabes",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.715,
-      "y": 0.107,
-      "z": -0.631
+      "x": -0.723,
+      "y": 0.079,
+      "z": -0.624
     },
     {
       "id": "product-gabes-domain",
@@ -557,9 +557,9 @@
       "scope": "product-gabes",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.816,
-      "y": 0.195,
-      "z": -0.41
+      "x": -0.821,
+      "y": 0.181,
+      "z": -0.405
     },
     {
       "id": "product-gabes-e2e",
@@ -567,9 +567,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.532,
-      "y": -0.055,
-      "z": -0.791
+      "x": -0.539,
+      "y": -0.086,
+      "z": -0.783
     },
     {
       "id": "product-gabes-feature",
@@ -577,9 +577,9 @@
       "scope": "product-gabes",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.621,
-      "y": 0.181,
-      "z": -0.1
+      "x": -0.62,
+      "y": 0.183,
+      "z": -0.096
     },
     {
       "id": "product-gabes-ops",
@@ -587,9 +587,9 @@
       "scope": "product-gabes",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.576,
-      "y": -0.327,
-      "z": -0.5
+      "x": -0.572,
+      "y": -0.343,
+      "z": -0.491
     },
     {
       "id": "product-gabes-site",
@@ -597,9 +597,9 @@
       "scope": "product-gabes",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.407,
-      "y": 0.288,
-      "z": -0.703
+      "x": -0.416,
+      "y": 0.275,
+      "z": -0.7
     },
     {
       "id": "product-gabes-site-ui",
@@ -607,9 +607,9 @@
       "scope": "product-gabes",
       "layer": "ui",
       "runtime": "browser",
-      "x": -0.548,
-      "y": 0.556,
-      "z": -0.428
+      "x": -0.56,
+      "y": 0.546,
+      "z": -0.43
     },
     {
       "id": "product-gabes-supabase",
@@ -617,9 +617,9 @@
       "scope": "product-gabes",
       "layer": "schema",
       "runtime": "node",
-      "x": -0.656,
-      "y": 0.397,
-      "z": -0.642
+      "x": -0.668,
+      "y": 0.368,
+      "z": -0.647
     },
     {
       "id": "product-greenhouse",
@@ -627,8 +627,8 @@
       "scope": "product-greenhouse",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.724,
-      "y": -0.297,
+      "x": 0.718,
+      "y": -0.294,
       "z": 0.356
     },
     {
@@ -637,9 +637,9 @@
       "scope": "product-greenhouse",
       "layer": "data-access",
       "runtime": "browser",
-      "x": 0.652,
-      "y": 0.171,
-      "z": 0.713
+      "x": 0.631,
+      "y": 0.17,
+      "z": 0.732
     },
     {
       "id": "product-greenhouse-domain",
@@ -647,9 +647,9 @@
       "scope": "product-greenhouse",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.367,
-      "y": 0.192,
-      "z": 0.875
+      "x": 0.343,
+      "y": 0.208,
+      "z": 0.881
     },
     {
       "id": "product-greenhouse-feature-dashboard",
@@ -657,9 +657,9 @@
       "scope": "product-greenhouse",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.569,
-      "y": -0.03,
-      "z": 0.55
+      "x": 0.555,
+      "y": -0.024,
+      "z": 0.567
     },
     {
       "id": "product-greenhouse-feature-field",
@@ -667,9 +667,9 @@
       "scope": "product-greenhouse",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.499,
-      "y": -0.134,
-      "z": 0.71
+      "x": 0.475,
+      "y": -0.123,
+      "z": 0.732
     },
     {
       "id": "product-greenhouse-field",
@@ -677,9 +677,9 @@
       "scope": "product-greenhouse",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.771,
-      "y": -0.079,
-      "z": 0.476
+      "x": 0.751,
+      "y": -0.097,
+      "z": 0.513
     },
     {
       "id": "product-greenhouse-supabase",
@@ -687,9 +687,9 @@
       "scope": "product-greenhouse",
       "layer": "schema",
       "runtime": "node",
-      "x": 0.061,
-      "y": 0.31,
-      "z": 0.936
+      "x": 0.014,
+      "y": 0.285,
+      "z": 0.946
     },
     {
       "id": "product-greenhouse-ui",
@@ -697,9 +697,9 @@
       "scope": "product-greenhouse",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.705,
-      "y": 0.334,
-      "z": 0.445
+      "x": 0.69,
+      "y": 0.329,
+      "z": 0.465
     },
     {
       "id": "product-lasertag",
@@ -707,9 +707,9 @@
       "scope": "product-lasertag",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.532,
-      "y": -0.521,
-      "z": -0.231
+      "x": -0.53,
+      "y": -0.529,
+      "z": -0.218
     },
     {
       "id": "product-lasertag-data-access",
@@ -717,9 +717,9 @@
       "scope": "product-lasertag",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.892,
-      "y": 0.251,
-      "z": 0.327
+      "x": -0.888,
+      "y": 0.256,
+      "z": 0.333
     },
     {
       "id": "product-lasertag-domain",
@@ -727,9 +727,9 @@
       "scope": "product-lasertag",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.969,
-      "y": 0.182,
-      "z": -0.004
+      "x": -0.97,
+      "y": 0.179,
+      "z": 0.005
     },
     {
       "id": "product-lasertag-e2e",
@@ -737,9 +737,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.818,
-      "y": -0.143,
-      "z": -0.455
+      "x": -0.819,
+      "y": -0.168,
+      "z": -0.446
     },
     {
       "id": "product-lasertag-feature",
@@ -747,9 +747,9 @@
       "scope": "product-lasertag",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.705,
-      "y": -0.007,
-      "z": 0.115
+      "x": -0.703,
+      "y": -0.001,
+      "z": 0.119
     },
     {
       "id": "product-lasertag-server",
@@ -758,8 +758,8 @@
       "layer": "data-access",
       "runtime": "agnostic",
       "x": -0.847,
-      "y": 0.464,
-      "z": 0.076
+      "y": 0.465,
+      "z": 0.074
     },
     {
       "id": "product-learning",
@@ -767,9 +767,9 @@
       "scope": "learning",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.341,
-      "y": -0.53,
-      "z": 0.567
+      "x": 0.348,
+      "y": -0.554,
+      "z": 0.538
     },
     {
       "id": "product-lighting",
@@ -777,9 +777,9 @@
       "scope": "product-lighting",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.544,
-      "y": -0.758,
-      "z": -0.117
+      "x": 0.568,
+      "y": -0.734,
+      "z": -0.14
     },
     {
       "id": "product-lighting-domain",
@@ -787,9 +787,9 @@
       "scope": "product-lighting",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.225,
-      "y": -0.528,
-      "z": -0.797
+      "x": 0.331,
+      "y": -0.503,
+      "z": -0.772
     },
     {
       "id": "product-lighting-feature",
@@ -797,9 +797,9 @@
       "scope": "product-lighting",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.498,
-      "y": -0.529,
-      "z": -0.352
+      "x": 0.696,
+      "y": -0.393,
+      "z": -0.204
     },
     {
       "id": "product-serracalc",
@@ -807,9 +807,9 @@
       "scope": "product-serracalc",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.118,
-      "y": -0.802,
-      "z": 0.326
+      "x": 0.114,
+      "y": -0.799,
+      "z": 0.325
     },
     {
       "id": "product-serracalc-domain",
@@ -817,9 +817,9 @@
       "scope": "product-serracalc",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.636,
-      "y": -0.557,
-      "z": 0.212
+      "x": -0.635,
+      "y": -0.556,
+      "z": 0.22
     },
     {
       "id": "product-serracalc-feature",
@@ -827,9 +827,9 @@
       "scope": "product-serracalc",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.212,
-      "y": -0.499,
-      "z": 0.511
+      "x": -0.204,
+      "y": -0.479,
+      "z": 0.532
     },
     {
       "id": "product-strategy",
@@ -837,9 +837,9 @@
       "scope": "product-strategy",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.115,
-      "y": -0.868,
-      "z": -0.223
+      "x": 0.113,
+      "y": -0.862,
+      "z": -0.25
     },
     {
       "id": "product-studylm",
@@ -847,9 +847,9 @@
       "scope": "product-studylm",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.55,
-      "y": -0.382,
-      "z": 0.494
+      "x": 0.564,
+      "y": -0.429,
+      "z": 0.449
     },
     {
       "id": "product-studylm-domain",
@@ -857,9 +857,9 @@
       "scope": "product-studylm",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.324,
-      "y": 0.809,
-      "z": 0.318
+      "x": 0.322,
+      "y": 0.825,
+      "z": 0.298
     },
     {
       "id": "product-studylm-feature",
@@ -867,9 +867,9 @@
       "scope": "product-studylm",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.399,
-      "y": 0.18,
-      "z": 0.443
+      "x": 0.411,
+      "y": 0.196,
+      "z": 0.418
     },
     {
       "id": "product-studylm-learn",
@@ -877,9 +877,9 @@
       "scope": "product-studylm",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.563,
-      "y": 0.666,
-      "z": 0.275
+      "x": 0.48,
+      "y": 0.671,
+      "z": 0.151
     },
     {
       "id": "product-studylm-lessons",
@@ -887,9 +887,9 @@
       "scope": "product-studylm",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.407,
-      "y": 0.612,
-      "z": 0.598
+      "x": 0.42,
+      "y": 0.639,
+      "z": 0.553
     },
     {
       "id": "product-studylm-tracer",
@@ -897,9 +897,9 @@
       "scope": "product-studylm",
       "layer": "engine",
       "runtime": "agnostic",
-      "x": 0.584,
-      "y": 0.78,
-      "z": 0.009
+      "x": 0.721,
+      "y": 0.646,
+      "z": 0.203
     },
     {
       "id": "product-studytrack",
@@ -907,9 +907,9 @@
       "scope": "product-studytrack",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.218,
-      "y": -0.843,
-      "z": 0.226
+      "x": -0.221,
+      "y": -0.838,
+      "z": 0.236
     },
     {
       "id": "product-studytrack-domain",
@@ -917,9 +917,9 @@
       "scope": "product-studytrack",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.858,
-      "y": -0.425,
-      "z": 0.184
+      "x": -0.855,
+      "y": -0.422,
+      "z": 0.199
     },
     {
       "id": "product-studytrack-e2e",
@@ -927,9 +927,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.563,
-      "y": -0.789,
-      "z": 0.1
+      "x": -0.566,
+      "y": -0.786,
+      "z": 0.098
     },
     {
       "id": "product-studytrack-feature",
@@ -937,9 +937,9 @@
       "scope": "product-studytrack",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.435,
-      "y": -0.512,
-      "z": 0.348
+      "x": -0.433,
+      "y": -0.494,
+      "z": 0.368
     },
     {
       "id": "product-system-design",
@@ -947,9 +947,9 @@
       "scope": "product-system-design",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.339,
-      "y": -0.779,
-      "z": -0.254
+      "x": 0.341,
+      "y": -0.777,
+      "z": -0.263
     },
     {
       "id": "product-system-design-data-access",
@@ -957,9 +957,9 @@
       "scope": "product-system-design",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.095,
-      "y": -0.515,
-      "z": -0.803
+      "x": -0.052,
+      "y": -0.523,
+      "z": -0.805
     },
     {
       "id": "product-system-design-domain",
@@ -967,9 +967,9 @@
       "scope": "product-system-design",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.013,
-      "y": -0.229,
-      "z": -0.913
+      "x": 0,
+      "y": -0.239,
+      "z": -0.91
     },
     {
       "id": "product-system-design-feature",
@@ -977,9 +977,9 @@
       "scope": "product-system-design",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.3,
-      "y": -0.423,
-      "z": -0.459
+      "x": 0.317,
+      "y": -0.413,
+      "z": -0.443
     },
     {
       "id": "product-system-design-ui",
@@ -987,8 +987,8 @@
       "scope": "product-system-design",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.164,
-      "y": 0.099,
+      "x": 0.178,
+      "y": 0.106,
       "z": -0.818
     },
     {
@@ -997,9 +997,9 @@
       "scope": "product-whatsapp",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.177,
-      "y": -0.878,
-      "z": 0.027
+      "x": 0.151,
+      "y": -0.879,
+      "z": 0.002
     },
     {
       "id": "product-whatsapp-domain",
@@ -1007,9 +1007,9 @@
       "scope": "product-whatsapp",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.402,
-      "y": -0.847,
-      "z": -0.243
+      "x": -0.394,
+      "y": -0.853,
+      "z": -0.229
     },
     {
       "id": "product-whatsapp-feature",
@@ -1017,9 +1017,9 @@
       "scope": "product-whatsapp",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.168,
-      "y": -0.702,
-      "z": 0.051
+      "x": -0.166,
+      "y": -0.691,
+      "z": 0.073
     },
     {
       "id": "shared-ai-schema",
@@ -1027,9 +1027,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.082,
-      "y": 0.735,
-      "z": 0.614
+      "x": -0.061,
+      "y": 0.753,
+      "z": 0.593
     },
     {
       "id": "shared-api-client",
@@ -1037,9 +1037,9 @@
       "scope": "shared",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": -0.149,
-      "y": 0.233,
-      "z": -0.927
+      "x": -0.18,
+      "y": 0.2,
+      "z": -0.932
     },
     {
       "id": "shared-assistant",
@@ -1047,9 +1047,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.929,
+      "x": -0.928,
       "y": -0.142,
-      "z": 0.008
+      "z": 0.021
     },
     {
       "id": "shared-assistant-engine",
@@ -1057,9 +1057,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.778,
-      "y": -0.512,
-      "z": -0.116
+      "x": -0.78,
+      "y": -0.509,
+      "z": -0.096
     },
     {
       "id": "shared-content",
@@ -1067,9 +1067,9 @@
       "scope": "shared",
       "layer": "content",
       "runtime": "agnostic",
-      "x": 0.638,
-      "y": -0.191,
-      "z": -0.295
+      "x": 0.621,
+      "y": -0.214,
+      "z": -0.336
     },
     {
       "id": "shared-contracts",
@@ -1077,9 +1077,9 @@
       "scope": "shared",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": 0.312,
-      "y": 0.74,
-      "z": -0.506
+      "x": 0.298,
+      "y": 0.734,
+      "z": -0.524
     },
     {
       "id": "shared-site-config",
@@ -1088,8 +1088,8 @@
       "layer": "data-access",
       "runtime": "browser",
       "x": -0.239,
-      "y": -0.115,
-      "z": 0.37
+      "y": -0.116,
+      "z": 0.354
     },
     {
       "id": "shared-state",
@@ -1098,8 +1098,8 @@
       "layer": "data-access",
       "runtime": "browser",
       "x": 0.266,
-      "y": -0.301,
-      "z": -0.016
+      "y": -0.291,
+      "z": -0.015
     },
     {
       "id": "shared-steps",
@@ -1107,9 +1107,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.422,
-      "y": -0.371,
-      "z": -0.791
+      "x": -0.395,
+      "y": -0.405,
+      "z": -0.788
     },
     {
       "id": "shared-sync",
@@ -1117,9 +1117,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.654,
-      "y": -0.488,
-      "z": 0.543
+      "x": -0.649,
+      "y": -0.486,
+      "z": 0.553
     },
     {
       "id": "shared-sync-server",
@@ -1127,9 +1127,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.399,
-      "y": -0.698,
-      "z": 0.505
+      "x": -0.405,
+      "y": -0.702,
+      "z": 0.492
     },
     {
       "id": "shell",
@@ -1137,9 +1137,9 @@
       "scope": "portfolio",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.496,
-      "y": -0.439,
-      "z": -0.082
+      "x": 0.484,
+      "y": -0.443,
+      "z": -0.107
     },
     {
       "id": "shell-e2e",
@@ -1147,9 +1147,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": 0.345,
-      "y": -0.715,
-      "z": 0.143
+      "x": 0.315,
+      "y": -0.73,
+      "z": 0.11
     },
     {
       "id": "strategy-domain",
@@ -1158,8 +1158,8 @@
       "layer": "domain",
       "runtime": "browser",
       "x": -0.456,
-      "y": -0.637,
-      "z": -0.581
+      "y": -0.644,
+      "z": -0.574
     },
     {
       "id": "strategy-feature",
@@ -1167,9 +1167,9 @@
       "scope": "product-strategy",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.123,
-      "y": -0.715,
-      "z": -0.361
+      "x": -0.124,
+      "y": -0.704,
+      "z": -0.363
     },
     {
       "id": "sync-edge",
@@ -1177,9 +1177,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.794,
-      "y": -0.235,
-      "z": 0.503
+      "x": -0.789,
+      "y": -0.238,
+      "z": 0.513
     },
     {
       "id": "three-angular",
@@ -1187,9 +1187,9 @@
       "scope": "platform",
       "layer": "ui",
       "runtime": "browser",
-      "x": -0.037,
-      "y": 0.789,
-      "z": -0.466
+      "x": -0.059,
+      "y": 0.778,
+      "z": -0.484
     },
     {
       "id": "three-constellation",
@@ -1197,9 +1197,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.21,
-      "y": 0.88,
-      "z": -0.248
+      "x": -0.213,
+      "y": 0.877,
+      "z": -0.259
     },
     {
       "id": "three-engine",
@@ -1207,9 +1207,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.538,
-      "y": 0.724,
-      "z": -0.258
+      "x": -0.551,
+      "y": 0.716,
+      "z": -0.257
     },
     {
       "id": "three-scene-constellation",
@@ -1217,9 +1217,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.298,
-      "y": 0.766,
-      "z": -0.481
+      "x": -0.318,
+      "y": 0.757,
+      "z": -0.482
     },
     {
       "id": "three-scene-sky",
@@ -1227,9 +1227,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.308,
-      "y": 0.555,
-      "z": -0.688
+      "x": -0.339,
+      "y": 0.543,
+      "z": -0.687
     }
   ],
   "edges": [
@@ -2516,6 +2516,11 @@
     [
       86,
       109,
+      "static"
+    ],
+    [
+      87,
+      10,
       "static"
     ],
     [

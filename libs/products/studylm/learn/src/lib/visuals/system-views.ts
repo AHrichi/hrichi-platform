@@ -9,6 +9,7 @@ import {
   type ConceptMapState,
   type EventLoopState,
   type GitState,
+  gitStateAt,
   layeredLayout,
   type PipelineState,
   type StateMachineState,
@@ -342,6 +343,23 @@ const COL = 56;
 const LANE = 48;
 
 /** Commits left to right, one lane per branch, with the refs at their tips. */
+/** The branch and tag labels, stacked where several share a commit. */
+function gitLabels(s: GitState) {
+  const stacked = new Map<string, number>();
+  const label = (name: string, commit: string, tag: boolean) => {
+    const stack = stacked.get(commit) ?? 0;
+    stacked.set(commit, stack + 1);
+    const head = !tag && name === s.head;
+    const text = `${head ? 'HEAD → ' : ''}${tag ? '🏷 ' : ''}${name}`;
+    // A letter takes up to 8px, and the label is centred on its commit.
+    return { name, commit, head, stack, text, half: text.length * 4 };
+  };
+  return [
+    ...Object.entries(s.branches).map(([name, at]) => label(name, at, false)),
+    ...Object.entries(s.tags).map(([name, at]) => label(name, at, true)),
+  ];
+}
+
 @Component({
   selector: 'sl-git-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -375,7 +393,7 @@ const LANE = 48;
           "
         >
           <text [class.muted]="!r.head" [attr.font-weight]="r.head ? 700 : 400">
-            {{ r.head ? 'HEAD → ' : '' }}{{ r.tag ? '🏷 ' : '' }}{{ r.name }}
+            {{ r.text }}
           </text>
         </g>
       }
@@ -387,23 +405,47 @@ export class GitView {
   readonly block = input.required<BlockOf<'git-graph'>>();
   readonly state = input.required<GitState>();
 
+  /**
+   * Where the first commit goes: far enough in for the labels of every step,
+   * so none is cut off and the picture doesn't move between steps.
+   */
+  private readonly origin = computed(() => {
+    const block = this.block();
+    let x = 40;
+    let y = 50;
+    for (let n = -1; n < block.steps.length; n++) {
+      const s = gitStateAt(block, n);
+      for (const label of gitLabels(s)) {
+        const at = s.commits.findIndex((c) => c.id === label.commit);
+        const lane = s.lanes.indexOf(s.commits[at]?.branch ?? '');
+        x = Math.max(x, label.half - Math.max(0, at) * COL);
+        y = Math.max(y, 40 + label.stack * 16 - Math.max(0, lane) * LANE);
+      }
+    }
+    return { x, y };
+  });
   private readonly pos = computed(() => {
     const s = this.state();
+    const { x, y } = this.origin();
     return new Map(
       s.commits.map((c, i) => [
         c.id,
         {
-          x: 40 + i * COL,
-          y: 50 + Math.max(0, s.lanes.indexOf(c.branch)) * LANE,
+          x: x + i * COL,
+          y: y + Math.max(0, s.lanes.indexOf(c.branch)) * LANE,
         },
       ]),
     );
   });
-  protected readonly width = computed(
-    () => this.state().commits.length * COL + 80,
+  protected readonly width = computed(() =>
+    Math.max(
+      this.origin().x + this.state().commits.length * COL + 40,
+      ...this.refs().map((r) => r.x + r.half),
+    ),
   );
   protected readonly viewBox = computed(
-    () => `0 0 ${this.width()} ${this.state().lanes.length * LANE + 70}`,
+    () =>
+      `0 0 ${this.width()} ${this.origin().y + this.state().lanes.length * LANE + 20}`,
   );
   protected readonly commits = computed(() =>
     this.state().commits.map((c) => ({
@@ -427,24 +469,12 @@ export class GitView {
       }),
     ),
   );
-  protected readonly refs = computed(() => {
-    const s = this.state();
-    const stacked = new Map<string, number>();
-    const place = (name: string, commit: string, tag: boolean) => {
-      const at = this.pos().get(commit) ?? { x: 0, y: 0 };
-      const stack = stacked.get(commit) ?? 0;
-      stacked.set(commit, stack + 1);
-      return { name, tag, head: !tag && name === s.head, stack, ...at };
-    };
-    return [
-      ...Object.entries(s.branches).map(([name, commit]) =>
-        place(name, commit, false),
-      ),
-      ...Object.entries(s.tags).map(([name, commit]) =>
-        place(name, commit, true),
-      ),
-    ];
-  });
+  protected readonly refs = computed(() =>
+    gitLabels(this.state()).map((label) => ({
+      ...label,
+      ...(this.pos().get(label.commit) ?? { x: 0, y: 0 }),
+    })),
+  );
 }
 
 // --- concept map ------------------------------------------------------------------------------

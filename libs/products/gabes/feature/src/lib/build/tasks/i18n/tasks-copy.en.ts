@@ -1,4 +1,5 @@
 import type {
+  TaskConflictKind,
   TaskProblem,
   TaskStatus,
   TaskStep,
@@ -49,6 +50,66 @@ export const TASKS_EN = {
     note: 'What you need',
     save: 'Tell the owner',
   },
+  checks: {
+    label: 'To look at',
+    count: (n: string) => `Clashes: ${n}`,
+    otherDays: 'Clashes on other days:',
+    dayCount: (day: string, n: string) => `${day} (${n})`,
+    inPlan: (n: string) => `Clashes in the plan: ${n}`,
+    kinds: {
+      person: 'Same person twice',
+      place: 'Same place twice',
+      tool: 'Not enough tools',
+      order: 'Wrong order',
+      weather: 'Past a weather limit',
+      material: 'Not enough material',
+      permit: 'Open a permit first',
+      palm: 'Palm not signed off',
+      closed: 'Closed element',
+    } satisfies Record<TaskConflictKind, string>,
+    person: (names: string, title: string, when: string) =>
+      `${names}: also on “${title}”, ${when}`,
+    place: (where: string, title: string, when: string) =>
+      `${where}: also “${title}”, ${when}`,
+    tool: (item: string, needed: string, have: string) =>
+      `${item}: ${needed} needed at once, the park has ${have}`,
+    order: (title: string, when: string) =>
+      `“${title}” comes first, but is planned for ${when}`,
+    weather: (work: string, reasons: string, from: string, to: string) =>
+      `${work}: ${reasons}, from ${from} to ${to}`,
+    material: (item: string, needed: string, have: string) =>
+      `${item}: ${needed} needed, ${have} left after the tasks before it`,
+    permit: (kind: string) =>
+      `${kind}: no open permit covers this time and place`,
+    palm: (codes: string) => `${codes}: no load before the sign-off`,
+    closed: (code: string, why: string) => `${code}: ${why}`,
+    why: {
+      fault: 'a fault was found at its last check',
+      upkeep: 'its upkeep is overdue',
+    } satisfies Record<'fault' | 'upkeep', string>,
+    links: {
+      permit: 'See the permits',
+      weather: 'See the forecast',
+      material: 'See the stock',
+      tool: 'See the stock',
+      palm: 'See the palms',
+      closed: 'See the elements',
+    },
+    agree: 'That’s fine',
+    agreed: 'The owner is fine with this',
+    again: 'Check it again',
+    agreedNow: (what: string) => `Marked as fine: ${what}`,
+    undo: 'Undo',
+    beforeSaving: 'Before you save',
+    none: 'No clash with the other tasks.',
+    found: (n: string) => `To look at: ${n}`,
+    move: (time: string) => `Start at ${time} instead`,
+    busy: (title: string, when: string) => `Busy: “${title}”, ${when}`,
+    noForecast:
+      'No forecast reaches this day yet, so the weather isn’t checked.',
+    noLimits: (work: string) =>
+      `The weather isn’t checked for: ${work}. No limit is set.`,
+  },
   form: {
     newTitle: 'New task',
     editTitle: 'Change the task',
@@ -70,6 +131,17 @@ export const TASKS_EN = {
     peopleHint: 'Nobody ticked: whoever is free.',
     guide: 'Guide to follow',
     noGuide: 'No guide',
+    work: 'Kind of work',
+    workHint: 'For the weather limits and the permits.',
+    fromGuide: (work: string) => `From the guide: ${work}`,
+    needs: 'Tools and materials',
+    needsHint: 'So that two tasks never count on the same ones.',
+    item: 'Item',
+    quantity: 'How many',
+    addNeed: 'Add a tool or material',
+    removeNeed: (item: string) => `Take off: ${item}`,
+    has: (n: string) => `The park has ${n}.`,
+    uncounted: 'Never counted in the stock, so not checked.',
     after: 'Finish these first',
     afterHint: 'The task waits until they are done.',
     noOthers: 'No other open task to wait for.',
@@ -87,6 +159,7 @@ export const TASKS_EN = {
       minutes: 'Between 5 minutes and 12 hours.',
       'after-self': 'A task can’t wait for itself.',
       'after-loop': 'These tasks would wait for each other forever.',
+      needs: 'Choose each item and type how many.',
     } satisfies Record<TaskProblem, string>,
   },
   refused: 'Only the owner can plan tasks. You can start one and mark it done.',

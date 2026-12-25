@@ -1,13 +1,15 @@
+import angular from '@analogjs/vite-plugin-angular';
 import { defineConfig } from 'vitest/config';
 
-// The player's timing and the checks' marking; the components need e2e.
 export default defineConfig({
   root: import.meta.dirname,
   resolve: { tsconfigPaths: true },
+  plugins: [angular({ tsconfig: `${import.meta.dirname}/tsconfig.spec.json` })],
   test: {
     name: 'product-studylm-learn',
     globals: true,
-    environment: 'node',
+    environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
+    setupFiles: ['src/test-setup.ts'],
   },
 });

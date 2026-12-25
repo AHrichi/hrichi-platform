@@ -1,5 +1,6 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import Dexie, { type Table } from 'dexie';
+import { Subject } from 'rxjs';
 import { APP_MODE } from '@ah/platform/app-mode';
 import { databaseName } from '@ah/platform/storage';
 import {
@@ -31,9 +32,14 @@ export interface LessonProgress {
   lessonId: string;
   /** The step each stepped block was left on. */
   steps: Record<string, number>;
-  /** Each check's answer, and whether it was right. */
-  checks: Record<string, { answer?: unknown; correct: boolean }>;
+  /** Each check's answer, whether it was right, and if it was ever missed. */
+  checks: Record<
+    string,
+    { answer?: unknown; correct: boolean; missed?: boolean }
+  >;
   completedAt: string | null;
+  /** The screen of the lesson they are on. */
+  place?: string | null;
   updatedAt: string;
 }
 
@@ -77,6 +83,12 @@ export interface StudyLmSyncMetaRecord {
   key: string;
   updatedAt: string;
   by: string;
+}
+
+/** A record another open copy of StudyLM saved, or deleted. */
+export interface StudyLmSavedElsewhere {
+  readonly kind: 'subject' | 'lesson';
+  readonly id: string;
 }
 
 export interface StudyLmWriteOptions {
@@ -146,16 +158,42 @@ export class StudyLmStorageService {
   /** Increments on local mutations in standalone mode to trigger debounced sync. */
   readonly localChangeRevision = signal(0);
 
+  /**
+   * What another copy of StudyLM open on this device saved: one in another
+   * tab, or inside Study Track (ADR-0060). They share the database but not
+   * what each holds in memory, so whoever saves tells the others.
+   */
+  readonly savedElsewhere = new Subject<StudyLmSavedElsewhere>();
+  private copies: BroadcastChannel | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.copies?.close());
+  }
+
   /** The portfolio's demo keeps its own database (see databaseName). */
   private open(): Promise<StudyLmDatabase | null> {
     this.database ??=
       typeof indexedDB === 'undefined'
         ? Promise.resolve(null)
         : databaseName(this.mode, 'studylm', 'StudyLmDatabase').then(
-            (name) => new StudyLmDatabase(name),
+            (name) => {
+              this.joinCopies(name);
+              return new StudyLmDatabase(name);
+            },
             () => null,
           );
     return this.database;
+  }
+
+  private joinCopies(database: string): void {
+    if (typeof BroadcastChannel !== 'function') return;
+    this.copies = new BroadcastChannel(`${database}:saved`);
+    this.copies.onmessage = (event: MessageEvent<StudyLmSavedElsewhere>) =>
+      this.savedElsewhere.next(event.data);
+  }
+
+  private tellCopies(kind: StudyLmSavedElsewhere['kind'], id: string): void {
+    this.copies?.postMessage({ kind, id } satisfies StudyLmSavedElsewhere);
   }
 
   private get tracksSync(): boolean {
@@ -239,6 +277,7 @@ export class StudyLmStorageService {
     if (db) {
       try {
         await db.subjects.put(subject);
+        this.tellCopies('subject', subject.id);
       } catch {
         // Fallback to in-memory silently
       }
@@ -264,6 +303,7 @@ export class StudyLmStorageService {
     if (db) {
       try {
         await db.subjects.delete(id);
+        this.tellCopies('subject', id);
       } catch {
         // Fallback silently
       }
@@ -401,6 +441,7 @@ export class StudyLmStorageService {
     if (db) {
       try {
         await db.lessons.put(record);
+        this.tellCopies('lesson', record.id);
       } catch {
         // Kept in memory for this visit
       }

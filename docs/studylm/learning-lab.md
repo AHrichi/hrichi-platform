@@ -33,7 +33,8 @@ This document is the design. [ADR-0021](../adr/0021-studylm-learning-lab.md) rec
    - Each topic follows the same pattern: a pre-quiz, the lesson, a drill the same day, spaced reviews, then sessions that mix it with earlier topics.
    - The plan adds a weekly cumulative mock exam, keeps a 15–20 % buffer, and re-plans when the learner falls behind.
 2. **Learn:**
-   - One lesson per roadmap section, in short segments: narration, a stepped visual and a check.
+   - One lesson per roadmap section, one small screen at a time: an idea with its visual, or a question ([ADR-0061](../adr/0061-studylm-guided-lessons.md)).
+   - A wrong answer gets another try before the answer shows. What was missed or skipped comes back at the end, then the lesson's cards are recalled from memory.
    - The player has play and pause, step back and forward, a scrub bar and speed control, all with keyboard controls too.
    - With reduced motion, steps change instantly.
 3. **Practice:**

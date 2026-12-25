@@ -72,6 +72,24 @@ describe('StudyUpdates', () => {
     expect(window.location.assign).toHaveBeenCalledWith('/week');
   });
 
+  it('waits while a website is open in the app, and still offers the reload', async () => {
+    const { updates, worker, events, window } = setup();
+    let open = true;
+    updates.start(() => open);
+    worker.versionUpdates.next(ready);
+    events.next(new NavigationStart(1, '/today'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(window.location.assign).not.toHaveBeenCalled();
+    expect(updates.visible()).toBe(true);
+
+    open = false;
+    events.next(new NavigationStart(2, '/week'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(window.location.assign).toHaveBeenCalledWith('/week');
+  });
+
   it('can be put off, and says when the cached copy is broken', () => {
     const { updates, worker } = setup();
     updates.start();

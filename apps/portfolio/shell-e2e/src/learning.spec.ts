@@ -105,6 +105,11 @@ test.describe('Learning Engine', () => {
   }) => {
     await n8nDown(page);
     await page.goto('/apps/studylm/learn/bfs');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Contents' }).click();
+    await page
+      .getByRole('button', { name: 'Whole lesson on one page' })
+      .click();
     const standaloneLink = page.getByRole('link', {
       name: /Add to my daily reviews/,
     });

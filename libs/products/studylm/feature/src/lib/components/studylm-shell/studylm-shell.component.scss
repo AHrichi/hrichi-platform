@@ -622,12 +622,6 @@
   }
 }
 
-.metrics-strip.is-hidden-in-lesson {
-  @media (max-width: 640px) {
-    display: none;
-  }
-}
-
 .screen-short {
   display: none;
 }
@@ -706,4 +700,31 @@
       }
     }
   }
+}
+
+/*
+ * A lesson gets the whole screen: the app's bar, numbers and tabs are for
+ * choosing what to do, and the lesson has its own way back.
+ */
+.studylm-layout.is-in-lesson {
+  .studylm-navbar,
+  .metrics-strip,
+  .metrics-row,
+  .screens {
+    display: none;
+  }
+
+  &.is-standalone {
+    padding-block-end: 0;
+  }
+}
+
+.lesson-app-name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

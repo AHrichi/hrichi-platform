@@ -1,0 +1,126 @@
+@let block = this.block();
+@switch (block.kind) {
+  @case ('prose') {
+    <sl-markdown [source]="$any(block).markdown" />
+  }
+  @case ('callout') {
+    @let tone = tones[$any(block).tone];
+    <aside class="callout" [attr.data-tone]="$any(block).tone">
+      <p class="callout-title">
+        <span aria-hidden="true">{{ tone.icon }}</span>
+        {{ $any(block).title ?? tone.label }}
+      </p>
+      <p>{{ $any(block).text }}</p>
+    </aside>
+  }
+  @case ('compare') {
+    <div
+      class="table-wrap"
+      tabindex="0"
+      [attr.aria-label]="$any(block).title ?? 'Comparison'"
+    >
+      <table>
+        @if ($any(block).title) {
+          <caption>
+            {{
+              $any(block).title
+            }}
+          </caption>
+        }
+        <thead>
+          <tr>
+            <td></td>
+            @for (column of $any(block).columns; track $index) {
+              <th scope="col">{{ column }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of $any(block).rows; track $index) {
+            <tr>
+              <th scope="row">{{ row.label }}</th>
+              @for (cell of row.cells; track $index) {
+                <td>{{ cell }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @case ('quiz') {
+    <sl-quiz
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('predict') {
+    <sl-predict
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+      (reveal)="reveal.emit()"
+    />
+  }
+  @case ('self-explain') {
+    <sl-self-explain
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('order-steps') {
+    <sl-order-steps
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('categorize') {
+    <sl-categorize
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('parsons') {
+    <sl-parsons
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('predict-output') {
+    <sl-predict-output
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('cloze') {
+    <sl-cloze
+      [block]="$any(block)"
+      [saved]="record()"
+      (answered)="answered.emit($event)"
+    />
+  }
+  @case ('chart') {
+    @if ($any(block).title) {
+      <p class="visual-title">{{ $any(block).title }}</p>
+    }
+    <sl-chart-view [block]="$any(block)" />
+  }
+  @default {
+    @if ($any(block).title) {
+      <p class="visual-title">{{ $any(block).title }}</p>
+    }
+    <sl-stepped-visual
+      [block]="$any(block)"
+      [answered]="done()"
+      [start]="start()"
+      [seek]="seek()"
+      (indexChange)="step.emit($event)"
+    />
+  }
+}

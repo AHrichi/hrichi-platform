@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-24 (thirteenth session).
+Last updated 2026-12-24 (fourteenth session).
 
 **On `main`:**
 
@@ -17,9 +17,11 @@ Last updated 2026-12-24 (thirteenth session).
 
 All deployed through CI's `affected -t deploy` to `product-studytrack.ahmed-hrichi.workers.dev`.
 
-Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button has not been tried on the live site.
+Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-dates.md)) is on `main` too, from [PR #148](https://github.com/AHrichi/hrichi-platform/pull/148) (squash commit `8be7f96e`, 2026-12-23). Its button works on the live site (tried 2026-12-24, with a made-up tracker).
 
-**Finished on `feat/studytrack-job-first`, PR #149** (the owner decides when it merges): the job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
+The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
+
+Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -41,9 +43,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch: `feat/studytrack-job-first`**, four commits on `main` at `8be7f96e`, pushed. It is finished, and its pull request is #149: merge it only when the owner says so (§6). Once it is merged, start a new branch from `main`.
+**Working branch:** none. Everything is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
 
-1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -74,9 +76,10 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
   - **Add PDF / Read** on books, articles and your own materials. The PDF stays in this device's IndexedDB and is never synced. `/read/:id` shows it with pdf.js, and the page you're on syncs;
   - the reader has the book's contents, a search across it, the PDF's own links, fit width or page, zoom keys, full screen and swipe;
   - **Watch** on YouTube materials: `/watch/:id` plays them in the nocookie player, and a single video picks up where you stopped;
-  - **Study** on every other material with a link: `/study/:id` opens the link in a new tab and starts the timer. Material titles open the material in the app;
-  - **one study session** (`StudySession`): opening a book, playing a video or opening a link times it, across every view and a reload. A bar above the other views shows it; **Log** records a session on the material's skill, with the pages read;
-  - **Study in StudyLM** on each skill and in the three views. It opens StudyLM's New Subject filled in with detailed notes (the plan, the skill's milestones and gate, the materials in order, where you are), and StudyLM's own AI makes the roadmap, flashcards and quizzes.
+  - **Websites (ADR-0060):** `/site/:id` shows a material's site inside the app, under a slim bar with Explain, a new tab, the timer and a menu. It keeps its place while it is timed;
+  - **Study** for the sites that refuse to be shown in another app: `/study/:id` says so, opens the link in a new tab and starts the timer. Material titles open the material in the view that fits it (`MaterialViews`);
+  - **one study session** (`StudySession`): opening a book or a site, playing a video or opening a link times it, across every view and a reload. A bar above the other views shows it; **Log** records a session on the material's skill, with the pages read;
+  - **Study in StudyLM** on each skill and in the library's views. It opens StudyLM inside the app (`/studylm/:skill`), at its New Subject filled in with detailed notes (the plan, the skill's milestones and gate, the materials in order, where you are), and StudyLM's own AI makes the roadmap, flashcards and quizzes. It works on while you read: StudyLM stays loaded, one for each skill and three at most.
 - **Plan:**
   - phases with skills, estimates, Mark done, Park, milestones and gate checks, then the weekly and the parked skills;
   - settings: hours (the plan's own weeks, or the same every week), study days, end-date mode, referrals;
@@ -90,28 +93,29 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 2. Status
 
-| Slice                                            | State                                          |
-| ------------------------------------------------ | ---------------------------------------------- |
-| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**                  |
-| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**                  |
-| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**                  |
-| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**                  |
-| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**                  |
-| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**                  |
-| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**                  |
-| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**                            |
-| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**                            |
-| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**                  |
-| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**                  |
-| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**                  |
-| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**                  |
-| System design: skill #35, course, study order    | **Merged (PR #66)**                            |
-| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**                           |
-| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**                           |
-| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**                          |
-| Recalculate the dates (ADR-0058)                 | Merged (#148)                                  |
-| Job-first plan, titles, Roadmap (ADR-0059)       | **On `feat/studytrack-job-first`, not merged** |
-| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)**                 |
+| Slice                                            | State                          |
+| ------------------------------------------------ | ------------------------------ |
+| Domain: data, model, state, sync records         | **Merged (PR #62), deployed**  |
+| Feature: store, outbox, six screens, sync panel  | **Merged (PR #62), deployed**  |
+| App: PWA on :4316, icons, service worker, deploy | **Merged (PR #62), deployed**  |
+| `sync-edge`: `STUDY_SYNC` in `SPECS`, origins    | **Merged (PR #62), deployed**  |
+| QA pass on all six views, desktop and phone      | **Merged (PR #62), deployed**  |
+| `lighthouse` target (`lighthouserc.json`)        | **Merged (PR #62), deployed**  |
+| Portfolio catalog card (five languages)          | **Merged (PR #62), deployed**  |
+| Library: PDFs, reader, Watch, timer (ADR-0036)   | **Merged (PR #62)**            |
+| StudyLM: reads the hand-off, fills New Subject   | **Merged (PR #62)**            |
+| Library 2: session, Study view, reader, focus    | **Merged (PR #63), deployed**  |
+| StudyLM: 2,000-character focus, shown in lines   | **Merged (PR #63), deployed**  |
+| Premium reader: pages, marks, search, aloud      | **Merged (PR #64), deployed**  |
+| Immersive reader: tap bars, sheets, slider       | **Merged (PR #65), deployed**  |
+| System design: skill #35, course, study order    | **Merged (PR #66)**            |
+| Recall before Log, FSRS cards, Review (ADR-0038) | **Merged (PR #103)**           |
+| Focus modes, away check, focus lock (ADR-0038)   | **Merged (PR #103)**           |
+| Review cap fix, `dates.ts` and review tests      | **Live (in PR #136)**          |
+| Recalculate the dates (ADR-0058)                 | **Live (PR #148)**             |
+| Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
+| Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
+| Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
 
 **Verified (2026-12-08):**
 
@@ -184,7 +188,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
   - pdf.js is `pdfjs-dist` 6.5 (Apache-2.0), copied into `pdfjs/` and fetched only when a book opens;
   - the service worker caches `pdfjs/**` lazily;
   - pdf.js 6 has no eval path, and wasm is off, so the CSP gains nothing for it;
-  - only `--youtube` adds `https://www.youtube-nocookie.com` to `frame-src`. Study Track's `deploy` and `serve-static` pass it. Its longest `_headers` line is 910 characters.
+  - only `--youtube` adds `https://www.youtube-nocookie.com` to `frame-src`. Study Track's `deploy` and `serve-static` passed it until ADR-0060; they pass `--sites` now. Its longest `_headers` line is 910 characters.
 
 **Verified in the fourth session (2026-12-08), library 2:**
 
@@ -325,7 +329,6 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 - **Study methods (ADR-0038):**
   - update every device before writing cards: an older version ignores `card` records and may not fetch them again after it updates (as with #35);
-  - the deployed `sync-edge` accepting `card` records and 8 KB logs (only the in-process `SyncService` was tried);
   - the chime and the buzz on a real phone, and a block ending while the phone is locked (a background tab ticks late; the block still ends at its length, but the chime waits for the tab);
   - full screen on a phone, and `beforeunload` there (mobile browsers often skip it);
   - the away check on a real phone: switching apps fires `visibilitychange`, but a phone that kills the tab only asks on the next open;
@@ -358,10 +361,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - The hand-off against the deployed StudyLM. Only the local static build has been tried.
 - The reader and Watch views under Lighthouse.
 
-- Sync against the deployed `sync-edge`; only the in-process `SyncService` has been tried.
 - The PWA installed on a real phone, and offline after install.
-- A new version reaching an installed copy after a deploy (the notice).
-- The portfolio card and the graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
+- The graph link on the deployed site, and the catalog's axe check in Arabic (the e2e runs in English; Arabic was checked by eye).
 
 **Verified in the thirteenth session (2026-12-24), the job-first plan (ADR-0059):**
 
@@ -390,11 +391,65 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Every link of the materials opened that day: 116 of 122 answer with the page they name. The other six refuse scripts: five O'Reilly pages (paid, shown only when already in use) and one SAP Community post (a parked skill).
 - The screens by eye, 375 to 1600 px, light and dark, and right to left for the map and the materials.
 
+**After PR #149 went live (2026-12-24, CI run 51593688597), checked on the live site in clean browsers, with made-up trackers and sync spaces:**
+
+- **The server:** the deployed `sync-edge` keeps `can-do` and `parked`, a `card`, a log of nearly 8 KB and a milestone, and a second device reads each back unchanged. Just before the deploy it refused the two new kinds as `invalid`, so the check can tell.
+- **Two devices** (1280 px, and a phone's 390 px) linked with a code: a "can do" tick and a parked skill cross over, "Recalculate my dates" works and the other device follows, and the cloud copy is deleted from the app.
+- **The Roadmap** at both sizes: 19 stops, nothing touching, no sideways scroll, no error in the console.
+- **A device that had the earlier version installed,** with a record on every number: it opens straight in the new version (`navigationRequestStrategy` is `freshness`) and loses nothing. It still says that a new version is ready; one Reload clears that.
+- **A tab left open in the earlier version** (its real files, from that device's cache): when it saves, it drops the new ticks; the new version puts them back, and keeps the sessions logged in the old tab. Its notice and its Reload button work.
+- **A device still on the earlier version, with sync on:** it can't show the new ticks, and fetches them once it updates.
+- The portfolio card in the five languages, the route map in the live Storybook, and all 19 sites open without a page error.
+
+**Found there, then fixed in the shared engine (`libs/platform/sync`, so for SerraCalc too):** leaving sync while a sync was in flight. After "Delete the cloud copy" or "Turn off on this device", the reply still on its way saved the old link again, and the device said "Synced", then "This device was removed from device sync". If sync was turned on again before that reply came, the old link replaced the new one, and the device fell out of the new space too. The engine now drops a reply that isn't about the link the device has (`SyncEngine.linkedAs`). Thirteen tests cover it, and each part of the fix fails one when removed. In a browser, with the reply to `/v1/sync` held back, the old code got it wrong in both apps and the new code gets it right.
+
+**Found there, not fixed: two open tabs keep setting off each other's sync** (also in the shared engine, since ADR-0032). Each sync saves the link with a new `lastSyncAt`; the other tab hears that as a `storage` event, and `SyncEngine.reload` starts a sync for it, which does the same back. It goes on until one tab happens to find the other still syncing. Measured on the live pages with a server in memory: two idle tabs, both visible, synced 115 times in 3 seconds in Study Track and 417 in SerraCalc; one tab, none. With the live server's limit of 60 a minute and a delay of 100 ms, they reached the limit in 7 to 8 seconds, and a tab said "Sync will try again shortly." The limit is per address, so other devices at home would wait too.
+
+**Not verified yet, from that session:** a real phone, and the owner's own tracker.
+
+**Verified in the fourteenth session (2026-12-24), websites inside the app (ADR-0060), on the branch:**
+
+- **The sites themselves:** `pnpm check:study-sites` asked all 108 links that aren't videos, in a real browser, on a page with Study Track's address. 45 show and 63 refuse, as the lists say. One of the 63 is the System Design course, whose site needs this branch's deploy. One of the 45 is Angular's live tutorial, whose editor doesn't run in a frame.
+- **In the built app, under its real policy,** all 44 outside sites on the list opened at 1280 and at 390 px, with their text there and no sideways scroll. The BBC's page is readable in 3 s but tells the browser it has loaded only after more than 30 s. The view waited for that and kept saying it was opening; it now goes by the page that replaces the frame's blank one.
+- **With react.dev,** also by hand: the site has the focus when it arrives, so Page Down scrolls it at once; a link in it moves only the site, Back and Forward step through its pages, and after Today and back it is at the same scroll position. Seen at 390, 768 and 1280 px, light, dark and right to left.
+- **StudyLM** (its local build) opens in the app at New Subject, filled in, and its `confirm()` and saved data work there. On a phone its dialog squeezed Cancel to three lines; the buttons now wrap.
+- **StudyLM's AI works on while you read.** Going back to the book used to close the page the AI works in, and what it was writing was lost. Checked with the real StudyLM and stood-in n8n answers: a roadmap asked for, back to the course, the answer six seconds later, and the roadmap was there on return. With four skills one after the other, each page loaded once and what was typed in the others stayed.
+- **Copies of StudyLM stay in step.** Each saves a whole subject from what it holds in memory, so one kept open could put its older version back over newer progress (two tabs already could). Whoever saves now tells the others. With both apps built and two skills open, a subject made in the second copy was in the first one's list on return, and gone once it was deleted there. Answers inside a lesson aren't passed on: that would reload an open lesson at every answer given elsewhere, so the same lesson open in two copies still keeps the last one saved.
+- **Right after the deploy:** a browser that already has StudyLM's service worker, from the version nobody could frame, shows it inside at the first try. Checked with a real service worker, which refused before the change.
+- **Hosting:** the files written for all 20 production deploys were compared with `main`'s. Three differ, by one line each: Study Track (`frame-src`), StudyLM and the portfolio (`frame-ancestors`).
+- **A new version waits** while a site or StudyLM is loaded. It would have loaded itself at the next change of view, and sent the site back to its first page.
+- **StudyLM's notifications:** in a frame the browser reports them as blocked, and the hint pointed to the lock icon, which is Study Track's there. It now says to turn them on in StudyLM's own tab (`@ah/platform/web-push`, so the Learning and Gabes apps would say it too).
+- Lint and unit tests pass on the 16 projects `nx affected -t lint test` picks for this branch: Study Track, StudyLM, the portfolio, the two edge Workers, and web-push with the Learning and Gabes apps that use it. New: `sites.spec.ts`, `site-view.spec.ts`, and the site session in `library.spec.ts`. Also fixed, an older bug: opening a book again during a break started its timer while the break went on.
+- E2e 33 of 33. New: `sites.spec.ts`, with stand-ins that answer for the sites' real addresses: a course timed across the app and logged; a phone, and Explain with what was copied; a site that refuses; no connection; a page whose trackers never load; StudyLM. axe found two controls that showed the time without having it in their name; both are fixed in the markup.
+- The first load is 223 kB compressed, against 218 kB on the live site that day. It gained the lists of sites and the small services that choose a view and keep it loaded. The site view, StudyLM's view and Explain load when they are opened.
+- Lighthouse, devtools throttling, 3 runs a view, all assertions pass:
+
+  | View      | Perf  | A11y | Best pr. | SEO | LCP       | TBT    | CLS |
+  | --------- | ----- | ---- | -------- | --- | --------- | ------ | --- |
+  | /today    | 78–79 | 100  | 100      | 100 | 3.9–4.1 s | 0 ms   | 0   |
+  | /week     | 79–80 | 100  | 100      | 100 | 3.9–4.0 s | 0 ms   | 0   |
+  | /learn    | 76–77 | 100  | 100      | 100 | 4.3–4.4 s | 0–3 ms | 0   |
+  | /plan     | 77    | 100  | 100      | 100 | 4.2 s     | 0 ms   | 0   |
+  | /progress | 78–79 | 100  | 100      | 100 | 4.0–4.1 s | 0 ms   | 0   |
+  | /jobs     | 80–81 | 100  | 100      | 100 | 3.7–3.9 s | 0 ms   | 0   |
+  | /roadmap  | 77–78 | 100  | 100      | 100 | 4.2–4.3 s | 0 ms   | 0   |
+
+  The limits are 75 and 4.5 s. The scores are a little under the thirteenth session's because the computer was slower, not because of this branch: Learn, measured in turns with the build from before it, gave 76, 76, 77 and 77 for both. Learn is the view closest to the limits. CI passed for PR #152; it doesn't print its scores.
+
+**Verified on the live site, after the deploy (2026-12-24):**
+
+- **Headers:** of the 20 deployed apps, only Study Track may show other websites, and only StudyLM and the portfolio let it show them. The other 18 refuse to be framed.
+- **`pnpm check:study-sites`:** 46 of the 108 links show and 62 refuse, as the lists say. The System Design course is now one of the 46.
+- **In a new browser:** Learn React opens at 1280 and 390 px, is timed, and is at the same place after another view. StudyLM opens at New Subject, filled in, and the System Design course at its first lesson. Data saved in the tab of each was there inside Study Track too.
+- **In a browser that had the previous version of the three apps stored:** its first page was already the new version, and a made-up tick was still there. Learn React, StudyLM and the System Design course opened inside at the first try, the last two with the data saved before the deploy.
+- **StudyLM's AI is off on the live site,** in its own tab too: its deploy has no n8n address (`n8nUrl` is null). An address typed in StudyLM's settings (the n8n button) turns it on, on that device: typed inside Study Track, it was still there after a reload and in StudyLM's own tab. When that address is on the same computer, the browser has to let Study Track, not StudyLM, reach the local network. Checked with a stand-in server, not with n8n.
+
 **Not verified yet, from that session:**
 
-- the deployed `sync-edge` with the two new kinds of record (only the in-process `SyncService` was tried);
-- a real phone, and the owner's own tracker: the backup in the tests is made up, written by the earlier version's code;
-- the new version reaching a device where an old tab is still open. Only the tests' stand-in for it was tried.
+- a real phone, Safari and Firefox;
+- signing in to a site inside the app. The view advises a new tab for it;
+- StudyLM's own AI from inside Study Track: only with stood-in answers, never with n8n;
+- Chrome's split view, which the Study view mentions for the sites that refuse. The menu entry comes from [Chrome's help](https://support.google.com/chrome/answer/16971124), not from a test.
 
 ## 3. Code map
 
@@ -418,6 +473,11 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | `…/feature/src/lib/screens/`                                        | The views; `testing/open-screen.ts` opens one through the real routes in a test         |
 | `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`        |
 | `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
+| `…/domain/src/lib/sites.ts`                                         | `siteFit`: which sites show inside the app, which refuse; `siteAddress` (ADR-0060)      |
+| `…/feature/src/lib/library/site-*.ts`, `open-site.ts`               | The site view and its frame; `OpenSite` keeps the site loaded while it is timed         |
+| `…/feature/src/lib/library/study-lm*.ts`, `open-study-lm.ts`        | StudyLM's view and links; `OpenStudyLm` keeps it loaded, one for each skill             |
+| `…/feature/src/lib/library/material-views.ts`                       | Which view a material opens in                                                          |
+| `tools/scripts/check-study-sites.mjs`                               | `pnpm check:study-sites`: asks every site again, and fails when `sites.ts` is behind    |
 | `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                 |
 | `…/domain/src/lib/reader.ts`                                        | Highlights, bookmarks, `findPattern`, `marksMarkdown`, page labels                      |
 | `…/domain/src/lib/review.ts`                                        | Cards, the FSRS-5 schedule, the due queue, stats, revisit cards (ADR-0038)              |
@@ -427,6 +487,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | `…/feature/src/lib/library/tutor*.ts`                               | Explain: the passage, which AI answers, the panel, the fold in Study and Watch          |
 | `…/feature/src/lib/screens/review.ts`                               | The Review view                                                                         |
 | `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
+| `…/studylm/feature/src/lib/services/studylm-storage.service.ts`     | StudyLM's database; `savedElsewhere`: what another open copy of it saved                |
 | `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
 | `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
 
@@ -445,7 +506,10 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Cards hold only the learner's words, never text from a PDF (ADR-0036 and ADR-0038). At most 1,500, since a sync space holds 5,000 records.
 - Revisit cards have fixed ids (`rv<n>`, `fp<n>`): two devices make one. Undoing their cause removes them only while unreviewed.
 - The Watch view trusts player messages only from `https://www.youtube-nocookie.com` and from its own frame.
-- Nothing from a material is put into a page as HTML. YouTube links pass through `youtubeEmbed`, which rebuilds the player address from checked ids. That is the only reason `WatchScreen` may call `bypassSecurityTrustResourceUrl`.
+- Nothing from a material is put into a page as HTML. YouTube links pass through `youtubeEmbed`, which rebuilds the player address from checked ids. A website passes through `siteAddress` (https only, no name or password). Those are the only reasons `WatchScreen` and `SiteFrame` may call `bypassSecurityTrustResourceUrl`, and nothing else may.
+- No route shows an address taken from a link (`?url=…`): anyone could then put their page under this app's bar. A site is shown by its material's id.
+- The site view and StudyLM's view live in the shell, not in their routes. A frame that leaves the page, or moves within it, is loaded again: the learner loses their place, and StudyLM's AI what it was writing. So in `OpenStudyLm` each visit keeps its place in the list, and a new one takes the place of the one it closes: `@for` closes a gap by moving elements. A test on identity doesn't see a move; watch `removedNodes`. For the same reason `StudyUpdates` doesn't bring a new version at the next view while one is loaded.
+- The app never claims to know where a framed site is: no address, no padlock, no "it refused". It can't tell.
 
 ## 5. Commands and gotchas
 
@@ -455,7 +519,9 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - The e2e's `webServer` reuses anything already on :4316. Stop a preview server first, or the tests run against an old build.
 - The service worker caches the app in the browser pane: after a rebuild, unregister it (or use a fresh context) before judging a change.
 - The plan's own dates are fixed in `dates.ts` (`START`, `TARGET_END`) and `plan.data.ts` (each phase's `gate`), but the learner can move them (ADR-0058). Screens read `model.targets`, never those constants. The tests that depend on dates use explicit days, not the real date.
-- Keys 1 to 8 open the views, except on Review, where they grade the card.
+- Keys 1 to 8 open the views, except on Review, where they grade the card. A site that has the focus gets the keys instead.
+- **Framing in tests:** a refused frame fires `load` like any other, and ends on `chrome-error://`; only a browser can tell, from outside. In jsdom, stub the frame's `contentDocument` as `null` before its `load`, or the view takes it for the blank page every frame starts with. When a test answers for a site, match its address from the start (`^https://react.dev/`): StudyLM's address carries the notes, and they name the sites.
+- After adding a material, put its site in one of `sites.ts`'s lists (a test insists) and run `pnpm check:study-sites`.
 - The tracker carries `plan: 2` (`PLAN_VERSION`). A stored tracker without it was last saved by a version from before ADR-0059: the next start repairs it. Raise the number, and extend `newerParts`, when a later version adds something an earlier one would drop.
 - The reader isn't view-encapsulated (`ViewEncapsulation.None`, styles scoped under `st-read`): pdf.js builds the text layer's spans itself, so they carry no component attribute.
 - pdf.js is loaded from `pdfjs/pdf.min.mjs` by URL, not bundled; only its types are imported. After upgrading `pdfjs-dist`, check `getDocument`'s options; v6 dropped `isEvalSupported`, for one.
@@ -463,33 +529,42 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 ## 6. Next step
 
-1. **Merge PR #149 when the owner says so.** Nothing else is left on it. When it merges, CI deploys `sync-edge`, then the app. Then:
-   - on each device, close every tab, open the app, and press Reload if it says a new version is ready, before anything is logged on a new skill (#36 to #42);
-   - tick one "can do" item on one device and find it on the other: only the in-process server was tried;
+1. **Websites inside the app (ADR-0060)** are live and checked (§2). Left:
+   - try a site and its Explain on a real phone;
+   - StudyLM's AI on the live site, if the owner wants it: give its deploy an n8n address, or type one in StudyLM's settings, then ask for a roadmap from inside Study Track;
+   - run `pnpm check:study-sites` now and then: sites change their minds.
+
+   Next, if the owner wants it: a small timer window that stays on top, for the 63 materials whose sites need their own tab.
+
+2. **The job-first plan on the owner's devices.** It is live and checked with made-up trackers (§2). Left:
+   - on each device, open the app and press Reload if it says a new version is ready;
+   - tick one "can do" item on one device and find it on the other;
    - open the Roadmap on a real phone.
 
-2. **Explain with the owner's Ollama** answers on the live site and in the owner's own Chrome (checked 2026-12-23). Still to do: update every device before writing review cards, if that wasn't done after PR #103.
-3. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
-4. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
+   **Then stop two open tabs from setting off each other's sync** (§2, "Found there, not fixed"), if the owner wants it: `reload` should start a sync only when the link itself is new, not when only its cursor, token or time changed. Test it first in `sync-engine.spec.ts`, with two tabs on one `stateKey` and a count of the syncs.
+
+3. **Explain with the owner's Ollama** answers on the live site and in the owner's own Chrome (checked 2026-12-23). Still to do: update every device before writing review cards, if that wasn't done after PR #103.
+4. **On a real phone:** a Pomodoro block with the screen off, the chime, the away dialog after switching apps, the lock in full screen next to Android's screen pinning.
+5. **Next study-method ideas (ADR-0038's list), if the owner wants them:**
    - reminders when reviews are due (Web Push through the Worker, free);
    - cards from highlights: they quote the book, so ADR-0036 needs the owner's call first;
    - practice sessions (Parsons problems, worked examples, write it from a blank file) and a "built vs read" share on Progress;
    - Review's list of all cards filtered by skill, once there are many.
-5. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
-6. **Try the reader with a real book**, on the laptop and the phone:
+6. **Try the immersive reader (PR #65, deployed)** on a phone next to ReadEra.
+7. **Try the reader with a real book**, on the laptop and the phone:
    - highlight in each colour, write a note, export it;
    - read aloud for a page or two;
    - pinch to zoom on the phone;
    - search a long book, and time it.
-7. **Still open from library 2,** on the deployed app:
+8. **Still open from library 2,** on the deployed app:
    - a YouTube video picks up where you stopped (look at `WatchScreen.listen` if not);
    - the detailed notes give a better StudyLM roadmap.
-8. **Next ideas for the reader, if the owner wants them:**
+9. **Next ideas for the reader, if the owner wants them:**
    - ink (drawing) on a page;
    - a reading-time estimate per chapter;
    - syncing highlights and notes. They quote the book, so today they stay on the device (ADR-0036); syncing them would need the owner's decision.
-9. **Read the market again** around March 2027, before Gate 1: [the review](market-review.md) says how. Change the plan only if the order of the first three phases would change.
-10. **The owner's calls** (unchanged):
+10. **Read the market again** around March 2027, before Gate 1: [the review](market-review.md) says how. Change the plan only if the order of the first three phases would change.
+11. **The owner's calls** (unchanged):
 
 - PDFs across devices: a private R2 bucket per sync space (ADR-0036 kept them per device, at $0);
 - another version of the sync server as an exercise, speaking the ADR-0032 protocol (FastAPI is parked now; Spring Boot would fit #14);

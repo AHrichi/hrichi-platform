@@ -84,16 +84,13 @@ const ENDED = 0;
           </div>
           <div class="tools">
             <st-status-select [material]="m" />
-            @if (studyLm(); as url) {
+            @if (inStudyLm()) {
               <a
                 ahButton="secondary"
                 size="sm"
-                [href]="url"
-                target="_blank"
-                rel="noopener"
-                >Study in StudyLM<span class="ah-visually-hidden">
-                  (opens in a new tab)</span
-                ></a
+                [routerLink]="['/studylm', skill()]"
+                [queryParams]="{ m: m.id }"
+                >Study in StudyLM</a
               >
             }
           </div>
@@ -260,10 +257,7 @@ export class WatchScreen {
     const embed = this.embed();
     return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
   });
-  protected readonly studyLm = computed(() => {
-    const m = this.material();
-    return m ? this.links.forSkill(this.skill(), { current: m }) : '';
-  });
+  protected readonly inStudyLm = computed(() => this.links.has(this.skill()));
 
   /** Where the video is, in seconds, as the player last said. */
   protected readonly at = signal(0);

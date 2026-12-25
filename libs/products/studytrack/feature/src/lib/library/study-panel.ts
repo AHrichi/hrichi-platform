@@ -21,14 +21,13 @@ import {
 
 /** The view a session's material is studied in. */
 export function sessionLink(s: Pick<StudySessionState, 'id' | 'kind'>): string {
-  const view =
-    s.kind === 'read' ? 'read' : s.kind === 'watch' ? 'watch' : 'study';
-  return `/${view}/${s.id}`;
+  return `/${s.kind === 'open' ? 'study' : s.kind}/${s.id}`;
 }
 
 const VERB: Record<StudyKind, string> = {
   read: 'Reading',
   watch: 'Watching',
+  site: 'Studying',
   open: 'Studying',
 };
 
@@ -219,24 +218,26 @@ let focusLines = 0;
             Resume
           </button>
         }
-        <button
-          ahButton
-          size="sm"
-          type="button"
-          [disabled]="!session.canLog()"
-          (click)="session.wrapUp()"
-        >
-          {{ session.canLog() ? 'Log ' + session.hours() + ' h' : 'Log' }}
-        </button>
-        <button
-          class="st-x"
-          type="button"
-          aria-label="Stop timing, without logging"
-          title="Stop timing, without logging"
-          (click)="session.discard()"
-        >
-          ×
-        </button>
+        <span class="end">
+          <button
+            ahButton
+            size="sm"
+            type="button"
+            [disabled]="!session.canLog()"
+            (click)="session.wrapUp()"
+          >
+            {{ session.canLog() ? 'Log ' + session.hours() + ' h' : 'Log' }}
+          </button>
+          <button
+            class="st-x"
+            type="button"
+            aria-label="Stop timing, without logging"
+            title="Stop timing, without logging"
+            (click)="session.discard()"
+          >
+            ×
+          </button>
+        </span>
       </div>
       <st-focus-line />
       <div class="lockline">
@@ -336,6 +337,13 @@ let focusLines = 0;
     .row {
       display: flex;
       flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+    }
+
+    /* Beside a site or a book the row wraps: both ways to end it, together. */
+    .end {
+      display: inline-flex;
       gap: var(--space-2);
       align-items: center;
     }
@@ -538,12 +546,13 @@ export class SessionBar {
 
   /**
    * The session, except on a material's own view: there the study panel
-   * shows it, or offers to switch to that material.
+   * shows it, or offers to switch to that material. StudyLM's view has it
+   * in its bar.
    */
   protected readonly shown = computed(() => {
     const s = this.session.current();
     const here = this.url().split(/[?#]/)[0];
-    return s && !/^\/(read|watch|study)\//.test(here) ? s : null;
+    return s && !/^\/(read|watch|site|study|studylm)\//.test(here) ? s : null;
   });
 }
 

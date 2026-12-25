@@ -19,6 +19,10 @@ export const LOOKS: readonly { id: StudyLook; name: string }[] = [
 
 const DEVICE_KEY = 'studytrack.device';
 const FOLD_KEY = 'studytrack.fold';
+const SITES_KEY = 'studytrack.sites';
+
+/** Where the learner wants a website: in the app, or in its own tab. */
+export type SiteChoice = 'inside' | 'tab';
 
 /** Sections folded unless the learner opens them. */
 const FOLDED_FIRST: Readonly<Record<string, boolean>> = {
@@ -79,6 +83,20 @@ export class StudyPrefs {
     ),
   );
 
+  /**
+   * What the learner said about a website, by host (ADR-0060): it shows in
+   * the app, or it belongs in its own tab. Browsers differ, so it's kept
+   * per device.
+   */
+  private readonly sites = signal<Readonly<Record<string, SiteChoice>>>(
+    Object.fromEntries(
+      Object.entries(read(SITES_KEY)).filter(
+        (entry): entry is [string, SiteChoice] =>
+          entry[1] === 'inside' || entry[1] === 'tab',
+      ),
+    ),
+  );
+
   constructor() {
     const root = this.document.documentElement;
     effect(() => {
@@ -97,6 +115,21 @@ export class StudyPrefs {
   folded(key: string, byDefault = false): boolean {
     const chosen = this.folds()[key];
     return chosen ?? FOLDED_FIRST[key] ?? byDefault;
+  }
+
+  /** The learner's choice for a website; undefined when they made none. */
+  site(host: string): SiteChoice | undefined {
+    return Object.hasOwn(this.sites(), host) ? this.sites()[host] : undefined;
+  }
+
+  /** Remembers the choice for a website, or forgets it. */
+  setSite(host: string, choice: SiteChoice | null): void {
+    if (!host) return;
+    const rest = Object.entries(this.sites()).filter(([h]) => h !== host);
+    this.sites.set(
+      Object.fromEntries(choice ? [...rest, [host, choice]] : rest),
+    );
+    write(SITES_KEY, this.sites());
   }
 
   setFolded(keys: string | readonly string[], folded: boolean): void {

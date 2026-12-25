@@ -110,13 +110,11 @@
             <button type="button" (click)="openPanel('study')">
               <st-reader-icon name="timer" /> Study session
             </button>
-            @if (studyLm(); as url) {
-              <a [href]="url" target="_blank" rel="noopener"
-                ><st-reader-icon name="next" /> Study in StudyLM<span
-                  class="ah-visually-hidden"
-                >
-                  (opens in a new tab)</span
-                ></a
+            @if (inStudyLm()) {
+              <a
+                [routerLink]="['/studylm', skill()]"
+                [queryParams]="{ m: m.id, p: page() }"
+                ><st-reader-icon name="next" /> Study in StudyLM</a
               >
             }
             @if (canFullscreen) {
@@ -641,16 +639,13 @@
           }
           @case ('study') {
             <st-study-panel [material]="m" kind="read" [page]="page()" />
-            @if (studyLm(); as url) {
+            @if (inStudyLm()) {
               <a
                 ahButton="secondary"
                 size="sm"
-                [href]="url"
-                target="_blank"
-                rel="noopener"
-                >Study in StudyLM<span class="ah-visually-hidden">
-                  (opens in a new tab)</span
-                ></a
+                [routerLink]="['/studylm', skill()]"
+                [queryParams]="{ m: m.id, p: page() }"
+                >Study in StudyLM</a
               >
             }
           }

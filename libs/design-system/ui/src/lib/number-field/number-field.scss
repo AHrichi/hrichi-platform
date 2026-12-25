@@ -42,6 +42,12 @@
   background: var(--color-bg-surface);
   transition: border-color var(--motion-duration-fast) ease;
 
+  // The box's own end, not the unit's: a unit reads left to right, so in
+  // Arabic its end is the side of the number and it touched the border.
+  &:has(.unit) {
+    padding-inline-end: var(--space-3);
+  }
+
   &:focus-within {
     border-color: var(--color-accent-default);
     outline: var(--focus-ring-width) solid var(--color-focus-ring);
@@ -67,7 +73,6 @@
 }
 
 .unit {
-  padding-inline-end: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-200);
 }

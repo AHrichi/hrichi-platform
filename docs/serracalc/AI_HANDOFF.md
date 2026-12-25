@@ -22,7 +22,7 @@ Last updated 2026-11-26: **Everything through PR #48 is on `main` and deployed (
    pnpm exec stylelint "libs/products/serracalc/**/*.scss" "apps/products/serracalc/**/*.scss"
    ```
 
-   That's 3 projects and 210 tests (128 domain, 82 feature). The tour engine is `platform-tour` (18 tests); the number controls, the coachmark and the chat pieces are in `design-system-ui` (97 tests): `pnpm nx run-many -t lint test -p design-system-ui`. The assistant: `pnpm nx run-many -t lint test build -p shared-assistant shared-assistant-engine platform-assistant assistant-edge` (10, 19, 19 and 8 tests; the live test is skipped unless `ASSISTANT_LIVE_LADDER` is set). Cloud sync: `pnpm nx run-many -t lint test build -p shared-sync shared-sync-server platform-sync sync-edge` (8, 18, 10 and 15 tests).
+   That's 3 projects and 210 tests (128 domain, 82 feature). The tour engine is `platform-tour` (18 tests); the number controls, the coachmark and the chat pieces are in `design-system-ui` (97 tests): `pnpm nx run-many -t lint test -p design-system-ui`. The assistant: `pnpm nx run-many -t lint test build -p shared-assistant shared-assistant-engine platform-assistant assistant-edge` (10, 19, 19 and 8 tests; the live test is skipped unless `ASSISTANT_LIVE_LADDER` is set). Cloud sync: `pnpm nx run-many -t lint test build -p shared-sync shared-sync-server platform-sync sync-edge` (8, 18, 23 and 15 tests).
 
 4. **See it:** `pnpm nx run product-serracalc:build:development`, then `node tools/scripts/serve-static.mjs dist/apps/products/serracalc/web/browser 4314` and open `http://localhost:4314`. Inside the portfolio it is `/apps/serracalc`.
 
@@ -295,7 +295,7 @@ The approved plan (tour, assistant, cloud sync) is done and live. Left for the o
 - Cloud sync on two phones: Projects → Cloud sync → Turn on, then Link another device, and the code on the other phone.
 - The assistant's Apply on a phone (the desktop app's browser pane can't: its database never opens).
 
-**If sync misbehaves,** `pnpm exec wrangler tail sync-edge --format pretty` shows each request's route, status and time (never the records); `/health` says whether the secret is set.
+**If sync misbehaves,** `pnpm exec wrangler tail sync-edge --format pretty` shows each request's route, status and time (never the records); `/health` says whether the secret is set. Two things found on 2026-12-24 while checking Study Track, which shares the engine: leaving sync during a sync said "Synced", then "removed" (fixed), and two open tabs keep setting off each other's sync (not fixed: [Study Track's hand-off](../studytrack/AI_HANDOFF.md), §2 and §6).
 
 **Optional, the owner:** a Gemini key adds two more rungs before Workers AI when Groq is busy. Use a Google project with billing off:
 

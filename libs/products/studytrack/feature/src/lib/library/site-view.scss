@@ -1,0 +1,106 @@
+@use './full-screen' as full;
+
+@include full.icon-buttons;
+@include full.titles;
+@include full.menu;
+@include full.sheet;
+@include full.explain-sheet;
+@include full.sheet-head;
+@include full.site-bar;
+
+// Fills the screen, like the reader: a slim bar, then the site. Out of sight
+// it keeps its size, so the site keeps its place (ADR-0060).
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sticky);
+  display: block;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+}
+
+:host(.away) {
+  visibility: hidden;
+}
+
+.site {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-block-end: var(--border-width-hairline) solid
+    var(--color-border-default);
+  background: var(--color-bg-raised);
+  font-size: var(--font-size-200);
+
+  &:empty {
+    padding: 0;
+    border: 0;
+  }
+
+  p {
+    flex: 1 1 16rem;
+    max-inline-size: 70ch;
+    margin: 0;
+  }
+}
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+st-site-frame,
+.state {
+  grid-area: 1 / 1;
+}
+
+.sheet {
+  gap: var(--space-4);
+
+  &:focus {
+    outline: none;
+  }
+
+  // Beside the site, which gives it room, so both can be read at once.
+  @media (width > 700px) {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 2;
+    border-inline-start: var(--border-width-hairline) solid
+      var(--color-border-default);
+    box-shadow: none;
+  }
+
+  @media (700px < width <= 1000px) {
+    inline-size: 50vw;
+  }
+}
+
+.about {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.state {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: var(--space-5) var(--space-4);
+
+  p {
+    max-inline-size: 60ch;
+    margin: 0;
+  }
+}

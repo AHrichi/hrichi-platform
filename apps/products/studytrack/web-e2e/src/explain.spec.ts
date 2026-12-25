@@ -270,9 +270,14 @@ test.describe('Study Track, Explain', () => {
     await expect(fold).toHaveAttribute('aria-expanded', 'false');
     expect(sent).toEqual([]);
     await fold.click();
-    await panel(page)
-      .getByRole('textbox', { name: 'Passage to explain' })
-      .fill('A generator yields one value at a time.');
+    // This browser doesn't share what was copied: the box is there for it.
+    await ask(page, 'Paste what you copied').click();
+    const box = panel(page).getByRole('textbox', {
+      name: 'Passage to explain',
+    });
+    await expect(box).toBeFocused();
+    await expect(page.getByText(/paste it in the box/)).toBeVisible();
+    await box.fill('A generator yields one value at a time.');
     await ask(page, 'Use this passage').click();
     await ask(page, 'Quiz me').click();
     await expect(panel(page).locator('.answer')).toHaveCount(1);

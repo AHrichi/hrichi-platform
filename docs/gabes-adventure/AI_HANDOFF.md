@@ -2,7 +2,14 @@
 
 ## 0. Where things stand (2026-12-23)
 
-**Branch `feat/gabes-courses`** (PR #143, live 2026-12-23, squash `aba5f0f9`, [ADR-0056](../adr/0056-gabes-courses.md)): the owner asked for courses (safety, first aid, working at heights and whatever comes next), managed in the team app and requested from the website. Settled with the owner: planned dates **and** asking without one; people **and** groups on one form; prices per course (empty = on request); a certificate of attendance only. PR #143, open. The `notices` function and both migrations went to hosted on 2026-12-23 at the owner's yes; **the merge still needs its own.**
+**Branch `feat/gabes-conflicts`** (PR #147, from main `691caf82`, [ADR-0057](../adr/0057-gabes-conflict-checks.md), **phase 4 of the owner's plan**): the app says what clashes in the plan before anyone is on site. No migration, no new event kind: `WorkTask` gains three optional fields (`work`, `needs`, `agreed`) and the rest is worked out. **To merge at the owner's yes.**
+
+- **Domain `build/task-checks.ts`:** `taskChecks` (every conflict, by task), `conflictsOf` (one task being written), `planConflicts`, `clashDays`, `busyPeople`, `freeStart`, `weatherGap`, `canAgree`, `GUIDE_WORK` (only what a guide's own "before you start" asks). Clashes: person, place, tool, order, weather. To sort out first: material, permit, palm, closed element.
+- **Team app `build/tasks/`:** `PlanChecks` (the service), `ga-task-conflicts` (the lines), in the form (busy names, "Before you save", "Start at HH:MM instead"), on cards, on Today and before a guide's steps. It never blocks saving or starting.
+- **Design system:** `ah-check-item` keeps its real checkbox inside the row (`position: relative`): in a dialog that scrolls, the focus landed off screen. `ah-number-field`: a unit no longer touches the border in Arabic. `fix.spec.ts` waits for what it checks instead of 120 ms.
+- **e2e:** `tasks.spec.ts`, on a phone and a desktop.
+
+**Branch `feat/gabes-courses`** (PR #143, live 2026-12-23, squash `aba5f0f9`, [ADR-0056](../adr/0056-gabes-courses.md)): the owner asked for courses (safety, first aid, working at heights and whatever comes next), managed in the team app and requested from the website. Settled with the owner: planned dates **and** asking without one; people **and** groups on one form; prices per course (empty = on request); a certificate of attendance only. The `notices` function and both migrations went to hosted on 2026-12-23, before the merge.
 
 - **Nothing about a real course is in the repo.** A kind of course is a row the owner writes (`/courses/course/new`); the demo's are named "Démo · …" and say so. No price, length, instructor or approval was invented.
 - **Database:** `20270101120000_course_permission.sql` (`courses.manage`), `20270101120100_courses.sql` (4 tables, `request_course` behind the form guard, `add_course_request`, `plan_course_request`, `give_course_certificates`, `order_courses`; `public_site`, `request_status`, `park_calendar` and `move_planned` now wrap the ones in `private`). PGlite `courses.spec.ts`. The `notices` function words the new `courses` topic.
@@ -50,7 +57,7 @@
 - **Cause:** a `.field` that is a grid stretched when its neighbour had a note under it; a label on two lines pushed its own box down; number boxes, steppers and plain inputs were 44, 45, 46 and 48 px high.
 - **Design system:** `styles/_field-row.scss`, class `ah-field-row` on the grid that holds the fields (story "Forms/Fields side by side"): labels, boxes and notes each on one line, through `subgrid`. `--field-row-gap`, `--field-row-end`; a component with a `.field` inside joins with `ah-field-host` on its host (`gs-number-stepper` does). `ah-number-field` and `ah-stepper` are 44 px high, like `ah-select`.
 - **Both apps:** every grid of fields has the class; plain inputs of the team app are 44 px high. The website's error messages were grey (`.field small` won over `.error-text`): red again. A count that may be 0 shows 0.
-- **The check:** `uneven()` in `e2e/src/pages.spec.ts` runs on every page of both apps, with all that folds open, then with each form sent empty. More forms are opened (`tap`, `?new=`), and the open day's sign-up (`publishOpenDay`).
+- **The check:** `uneven()` in `e2e/src/pages.spec.ts` runs on every page of both apps, with all that folds open, then with each form sent empty. More forms are opened (`tap`, `?new=`), and the open day's sign-up (`publishOpenDay`). The task form's tools row (#147) has the class too, with its remove button on the line of the boxes, and is added in the test (`also`).
 - **Traps:** `product-gabes-site` reads style files of the design system that Nx can't see: they are `implicitDependencies` now, or the cache keeps an old build. The e2e reuses a server already running, whatever code it serves: `GABES_E2E_PORT=4351` when another copy is testing.
   **Branch `feat/gabes-site-films-and-filters`** (2026-12-23, from main `88e5662f`, PR open): the owner's screen recording and five asks. No migration, no new event kind.
   **Branch `feat/gabes-tasks`** (2026-12-23, ADR-0054, **phase 3 of the owner's plan**): tasks, approved by the owner on 2026-12-23 with their new kind of record. Migration `20261230120000_build_tasks.sql` pushed to hosted 2026-12-23, before the merge (it only widens what is allowed; without it the server refuses the new events and the phone marks them refused).
@@ -486,6 +493,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Look-alikes, folding       | Done: 11 look-alike cards, limits, sketches; foldable sections; pages in step; plan drag of attached items; live 2026-12-17 (PR #93)                       |
 | Guides hub (ADR-0040)      | Done: search in three languages, step runner for 68 guides, place kept on the phone; live 2026-12-19 (PR #106)                                             |
 | Tasks (ADR-0054)           | PR #137, live 2026-12-23: plan who does what with which guide; anyone starts, gets stuck, marks done; migration on hosted                                  |
+| Conflict checks (ADR-0057) | PR #147: what clashes in the plan, in the form, on cards, on Today, before a guide; no migration                                                           |
 | App areas (ADR-0039)       | Branch `feat/gabes-app-structure`: Today, Site, Guides, Tools, Team; one map; park screens off; old addresses redirect (PR open)                           |
 | Team and access            | Done: `/team`, roles and permissions with switches, no migration; merged 2026-12-19 (PR #104)                                                              |
 | Paintball, park in 3D      | Done: field designer in 3D (wall kit, joins, checks, materials); whole park in 3D; merged 2026-12-17 (PR #95)                                              |
@@ -642,6 +650,15 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
+**Conflict checks (PR #147, ADR-0057):**
+
+1. Merge at the owner's yes; there is no migration. Then look at `/today/tasks` on the live app, signed in as the owner (reading only).
+2. Next is phase 5, the park's features back one at a time: ask the owner which one first ([`pages-map.md`](pages-map.md), "Switched off in this version").
+
+- **Verified (2026-12-23):** domain 680 tests, feature 395, design system 171; lint (no errors), stylelint, format, zoneless, types. The whole Gabes e2e suite: 722 passed, 10 skipped, none failed (9.6 min, `--workers=3`); after the last two wording and padding fixes, `tasks.spec.ts` (6) and every Arabic team page on a phone (79) again. Looked at on a phone, a tablet and a desktop, Arabic and French, light and dark: the form, the cards, Today. axe-clean.
+- **Not verified:** the live app with the team's real plan; the weather check on a real forecast that is past a limit; a real phone; the French and Arabic by fluent readers.
+- **Left for later:** a notification when a conflict appears (needs a job on the server); the visitors' calendar (it doesn't know who on the team a booking takes).
+
 **Courses (PR #143, live 2026-12-23, ADR-0056):**
 
 1. Done 2026-12-23: `notices` deployed, then `20270101120000` and `20270101120100` pushed. Checked with reads only: the four tables have RLS and are empty, a visitor reaches none of them nor the team's calls, `request_course` refuses a form with no puzzle, `public_site()` still gives the films and prices with `courses` null, both of the team's phones hear about courses. `courses.manage` went to the owner and the supervisor.
@@ -654,7 +671,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** a course added and asked for on the live project (after the merge); a real notification; a certificate on real paper; a real phone; the French and Arabic by fluent readers.
 - **Left for later:** checking a certificate's number online; a link to courses from the home page.
 
-**Desktop frame and UI check (PR #142, live 2026-12-23, `d573eb67`):** checked on the live team app, signed in as the owner, Arabic, 1440 × 900: the frame goes from under the header (72 px) to the window's bottom, menu open and folded; the film names in Requests and the lines of the Action log keep their order. Found there: when the menu is longer than the window, Windows' wide scrollbar showed beside it (15 px of the folded menu's 72; headless pictures hide it): thin and in the app's colours on branch `fix/gabes-menu-scrollbar`, to merge at the owner's yes. PR #138 (`fix/gabes-field-alignment`, another session) also changes `pages.spec.ts` and this file: whichever lands second merges main and keeps both.
+**Desktop frame and UI check (PR #142, live 2026-12-23, `d573eb67`):** checked on the live team app, signed in as the owner, Arabic, 1440 × 900: the frame goes from under the header (72 px) to the window's bottom, menu open and folded; the film names in Requests and the lines of the Action log keep their order. Found there: when the menu is longer than the window, Windows' wide scrollbar showed beside it (15 px of the folded menu's 72; headless pictures hide it): thin and in the app's colours since PR #145 (live 2026-12-23, `691caf82`; on the live app the bar takes 10 px). PR #138 (`fix/gabes-field-alignment`, another session) also changes `pages.spec.ts` and this file: whichever lands second merges main and keeps both.
 
 - **Verified (2026-12-23):** feature 361 tests, lint (no errors), stylelint, format, zoneless. The whole Gabes e2e suite with `checkFrame` on every team page: 627 passed, 10 skipped, none failed (9.4 min with `--workers=4`; it took 27 with one). Then the two Arabic fixes, with the pages they touch run again. On the demo build, 44 pages measured at two sizes: the frame reaches the window's bottom, no gap under the header after a scroll, no sideways scroll; looked at on desktop (1165 to 1920 px), tablet and phone, light and dark, in three languages. A scan of the 44 pages in Arabic: no date pulled apart, no line turned round.
 - **Not verified:** the camp and element pages' names beside dates with real data (the demo has none there).

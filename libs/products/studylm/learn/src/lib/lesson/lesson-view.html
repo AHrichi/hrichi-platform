@@ -1,267 +1,251 @@
 @let l = lesson();
-<header class="intro">
-  <div class="meta-row">
-    <div class="meta-tags">
-      <span class="tier-badge">{{ l.tier }}</span>
-      <span class="time-badge">⏱ {{ l.minutes }} min</span>
-    </div>
-    @if (score().total) {
-      <div class="header-check-score">
-        <span
-          >✓ {{ score().answered }}/{{ score().total }} checks completed</span
-        >
-      </div>
-    }
-  </div>
+@let s = stop();
+@let a = action();
 
-  <h2>{{ l.title }}</h2>
+<!-- Projected once, shown in either view. -->
+<ng-template #after><ng-content select="[lessonAfter]" /></ng-template>
 
-  @if (score().total) {
-    <div
-      class="lesson-progress-card"
-      role="region"
-      aria-label="Checks progress"
+<div class="top">
+  <h2 class="title" [class.is-large]="s.kind === 'start' || wholePage()">
+    {{ l.title }}
+  </h2>
+  @if (s.kind !== 'start' || wholePage()) {
+    <button
+      type="button"
+      class="link"
+      [attr.aria-expanded]="contentsOpen()"
+      aria-controls="lesson-contents"
+      (click)="contentsOpen.set(!contentsOpen())"
     >
-      <div class="progress-info-row">
-        <span class="progress-stats-label">
-          <strong>Interactive Learning Checks:</strong>
-          {{ score().answered }} of {{ score().total }} done
-          @if (score().right > 0) {
-            <span class="mastered-count">({{ score().right }} mastered)</span>
-          }
-        </span>
-        <span class="progress-percent-val">{{ progressPercent() }}%</span>
-      </div>
-      <div class="progress-track" aria-hidden="true">
-        <div
-          class="progress-bar-fill"
-          [style.width.%]="progressPercent()"
-        ></div>
-      </div>
-    </div>
+      Contents
+    </button>
   }
+</div>
 
-  <div class="objectives-card">
-    <p class="label">🎯 By the end of this lesson, you will be able to:</p>
-    <ul class="objectives">
-      @for (objective of l.objectives; track $index) {
-        <li>{{ objective }}</li>
-      }
-    </ul>
-  </div>
-
-  <nav class="outline" aria-label="Sections">
-    @for (section of l.sections; track section.id; let i = $index) {
-      @let stats = sectionCheckStats(section);
-      <button
-        type="button"
-        class="section-pill"
-        (click)="scrollTo('section-' + section.id)"
-      >
-        <span class="pill-num">{{ i + 1 }}</span>
-        <span class="pill-title">{{ section.title }}</span>
-        @if (stats.total > 0) {
-          <span
-            class="pill-checks"
-            [class.all-done]="stats.answered === stats.total"
+@if (contentsOpen()) {
+  <nav id="lesson-contents" class="contents" aria-label="Lesson contents">
+    <ol>
+      @for (part of parts(); track part.id) {
+        <li>
+          <button
+            type="button"
+            [attr.aria-current]="part.current && !wholePage() ? 'step' : null"
+            (click)="goToPart(part)"
           >
-            {{ stats.answered }}/{{ stats.total }}
-          </span>
-        }
+            <span>{{ part.title }}</span>
+            @if (part.behind === part.total) {
+              <span class="tick" aria-label="done">✓</span>
+            }
+          </button>
+        </li>
+      }
+    </ol>
+    @if (wholePage()) {
+      <button type="button" class="link" (click)="showOneAtATime()">
+        One screen at a time
+      </button>
+    } @else {
+      <button type="button" class="link" (click)="showWholePage()">
+        Whole lesson on one page
       </button>
     }
   </nav>
-</header>
-
-@for (section of l.sections; track section.id; let i = $index) {
-  @let stats = sectionCheckStats(section);
-  @let badge = intentBadge(section.intent);
-  <section
-    class="section"
-    [id]="'section-' + section.id"
-    [attr.aria-labelledby]="'title-' + section.id"
-  >
-    <div class="section-header">
-      <div class="section-meta-line">
-        <span class="intent-badge">
-          <span aria-hidden="true">{{ badge.icon }}</span>
-          {{ badge.label }}
-        </span>
-        @if (stats.total > 0) {
-          <span class="section-check-tag">
-            {{ stats.answered }}/{{ stats.total }} checks done
-          </span>
-        }
-      </div>
-      <h3 [id]="'title-' + section.id">{{ i + 1 }}. {{ section.title }}</h3>
-    </div>
-
-    @for (block of section.blocks; track block.id) {
-      <div class="block" [id]="'block-' + block.id">
-        @switch (block.kind) {
-          @case ('prose') {
-            <sl-markdown [source]="$any(block).markdown" />
-          }
-          @case ('callout') {
-            @let tone = tones[$any(block).tone];
-            <aside class="callout" [attr.data-tone]="$any(block).tone">
-              <p class="callout-title">
-                <span aria-hidden="true">{{ tone.icon }}</span>
-                {{ $any(block).title ?? tone.label }}
-              </p>
-              <p>{{ $any(block).text }}</p>
-            </aside>
-          }
-          @case ('compare') {
-            <div
-              class="table-wrap"
-              tabindex="0"
-              [attr.aria-label]="$any(block).title ?? 'Comparison'"
-            >
-              <table>
-                @if ($any(block).title) {
-                  <caption>
-                    {{
-                      $any(block).title
-                    }}
-                  </caption>
-                }
-                <thead>
-                  <tr>
-                    <td></td>
-                    @for (column of $any(block).columns; track $index) {
-                      <th scope="col">{{ column }}</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of $any(block).rows; track $index) {
-                    <tr>
-                      <th scope="row">{{ row.label }}</th>
-                      @for (cell of row.cells; track $index) {
-                        <td>{{ cell }}</td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-          @case ('quiz') {
-            <sl-quiz
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('predict') {
-            <sl-predict
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-              (reveal)="reveal(block)"
-            />
-          }
-          @case ('self-explain') {
-            <sl-self-explain
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('order-steps') {
-            <sl-order-steps
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('categorize') {
-            <sl-categorize
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('parsons') {
-            <sl-parsons
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('predict-output') {
-            <sl-predict-output
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('cloze') {
-            <sl-cloze
-              [block]="$any(block)"
-              [saved]="record(block.id)"
-              (answered)="onAnswered(block.id, $event)"
-            />
-          }
-          @case ('chart') {
-            @if ($any(block).title) {
-              <p class="visual-title">{{ $any(block).title }}</p>
-            }
-            <sl-chart-view [block]="$any(block)" />
-          }
-          @default {
-            @if ($any(block).title) {
-              <p class="visual-title">{{ $any(block).title }}</p>
-            }
-            <sl-stepped-visual
-              [block]="$any(block)"
-              [answered]="answered()"
-              [start]="startSteps()[block.id] ?? -1"
-              [seek]="seeks()[block.id] ?? null"
-              (indexChange)="onStep(block.id, $event)"
-            />
-          }
-        }
-      </div>
-    }
-  </section>
 }
 
-<footer class="summary" aria-labelledby="summary-title">
-  <div class="summary-header">
-    <span class="summary-icon" aria-hidden="true">🎉</span>
-    <div>
-      <h3 id="summary-title">Lesson Wrap-up</h3>
-      <p class="summary-subtitle">
-        Review your performance and reinforce your retention.
-      </p>
-    </div>
-  </div>
-
-  @if (score().total) {
-    <div class="summary-score-box">
-      <p>
-        You answered
-        <strong>{{ score().answered }} of {{ score().total }}</strong> checks
-        (<strong>{{ score().right }}</strong> correct on your latest attempt).
-      </p>
+@if (wholePage()) {
+  @for (section of l.sections; track section.id) {
+    <section
+      class="page-section"
+      [attr.aria-labelledby]="'title-' + section.id"
+    >
+      <h3 [id]="'title-' + section.id">{{ section.title }}</h3>
+      @for (block of section.blocks; track block.id) {
+        <sl-lesson-block
+          [id]="'block-' + block.id"
+          [block]="block"
+          [record]="record(null, block.id)"
+          [done]="answered()"
+          [start]="steps()[block.id] ?? -1"
+          [seek]="seeks()[block.id] ?? null"
+          (answered)="onAnswered(null, block.id, $event)"
+          (reveal)="reveal(block)"
+          (step)="onStep(block.id, $event)"
+        />
+      }
+    </section>
+  }
+  <ng-container *ngTemplateOutlet="after" />
+} @else {
+  @if (s.kind !== 'start') {
+    <div
+      class="parts"
+      role="progressbar"
+      aria-label="Lesson progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+      [attr.aria-valuetext]="where()"
+    >
+      @for (part of parts(); track part.id) {
+        <span class="part" [style.flex-grow]="part.total">
+          <span
+            class="fill"
+            [style.inline-size.%]="(part.behind / part.total) * 100"
+          ></span>
+        </span>
+      }
     </div>
   }
+  <!-- The main button keeps focus as screens change, so say what changed. -->
+  <p class="visually-hidden" role="status">{{ where() }}</p>
 
-  @if (completedAt()) {
-    <div class="done-banner" role="status">
-      <span class="done-icon" aria-hidden="true">✓</span>
-      <div>
-        <p class="done-title">Lesson Completed!</p>
-        <p class="done-sub">
-          Your progress has been recorded on your study roadmap.
+  <article class="stop" [attr.data-kind]="s.kind">
+    @if (heading(); as h) {
+      @if (h.title) {
+        <header class="stop-head">
+          @if (h.eyebrow) {
+            <p class="eyebrow">{{ h.eyebrow }}</p>
+          }
+          <h3>{{ h.title }}</h3>
+        </header>
+      }
+    }
+
+    @switch (s.kind) {
+      @case ('start') {
+        <p class="lead">
+          About {{ l.minutes }} minutes, in {{ screens() }} short screens.
+          {{
+            completedAt()
+              ? 'You’ve finished this lesson. Going through it again from memory is the best way to keep it.'
+              : ''
+          }}
         </p>
-      </div>
-    </div>
-  } @else {
-    <button type="button" class="primary" (click)="complete()">
-      Mark this lesson complete ✓
+        @if (l.objectives.length) {
+          <div class="goals">
+            <p class="label">After this lesson you’ll be able to:</p>
+            <ul>
+              @for (objective of l.objectives; track $index) {
+                <li>{{ objective }}</li>
+              }
+            </ul>
+          </div>
+        }
+      }
+      @case ('recall') {
+        <p class="lead">
+          Pulling an idea out of your memory is what fixes it there.
+        </p>
+        <sl-recall-cards [cards]="l.cards" (finished)="recalled.set(true)" />
+      }
+      @case ('finish') {
+        @let r = results();
+        @if (r.total) {
+          <p class="lead">
+            You have {{ r.right }} of {{ r.total }} questions right.
+          </p>
+        }
+        @if (r.shaky.length) {
+          <div class="shaky">
+            <p class="label">Worth another look</p>
+            <ul>
+              @for (item of r.shaky; track item.id) {
+                <li>
+                  <span>{{ item.label }}</span>
+                  <button
+                    type="button"
+                    class="ghost"
+                    (click)="goToCheck(item.id)"
+                  >
+                    Try it again
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (keyIdeas().length) {
+          <div class="ideas">
+            <p class="label">The ideas to keep</p>
+            <ul>
+              @for (idea of keyIdeas(); track idea.id) {
+                <li>{{ idea.text }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @if (l.objectives.length) {
+          <div class="goals">
+            <p class="label">Can you do these now?</p>
+            <ul>
+              @for (objective of l.objectives; track $index) {
+                <li>{{ objective }}</li>
+              }
+            </ul>
+          </div>
+        }
+        <ng-container *ngTemplateOutlet="after" />
+      }
+      @default {
+        @if (s.kind === 'again') {
+          <p class="lead">
+            You missed or skipped this one. A second go, a little later, is when
+            it sticks.
+          </p>
+        }
+        @for (item of shown(); track item.key) {
+          @let block = item.block;
+          <sl-lesson-block
+            [id]="'block-' + block.id"
+            [block]="block"
+            [record]="record(s, block.id)"
+            [done]="answered()"
+            [start]="steps()[block.id] ?? -1"
+            [seek]="seeks()[block.id] ?? null"
+            (answered)="onAnswered(s, block.id, $event)"
+            (reveal)="reveal(block)"
+            (step)="onStep(block.id, $event)"
+          />
+        }
+        @if (canExplain() && s.kind === 'learn') {
+          <button type="button" class="link" (click)="askToExplain()">
+            I don’t get this. Explain it more simply
+          </button>
+        }
+      }
+    }
+  </article>
+
+  <div class="bar">
+    <button
+      type="button"
+      class="ghost"
+      [disabled]="index() === 0"
+      (click)="back()"
+    >
+      Back
     </button>
-  }
-</footer>
+    @if (s.kind === 'finish') {
+      <button type="button" class="ghost" (click)="practiseAgain()">
+        Go through it again
+      </button>
+    } @else {
+      <span class="onward">
+        @if (canSkipAhead()) {
+          <button type="button" class="link" (click)="next()">
+            Skip steps
+          </button>
+        }
+        <button
+          type="button"
+          [class.primary]="!a.quiet"
+          [class.ghost]="a.quiet"
+          [disabled]="a.disabled"
+          (click)="a.run()"
+        >
+          {{ a.label }}
+        </button>
+      </span>
+    }
+  </div>
+}

@@ -35,7 +35,8 @@ export function lessonCardItems(
   lesson: Pick<Lesson, 'id' | 'title' | 'cards'>,
   deepLink = pageLink(),
 ): HostCaptureItem[] {
-  return lesson.cards.map((card) => ({
+  // Lessons saved by early versions can lack cards.
+  return (lesson.cards ?? []).map((card) => ({
     text: `${card.front}\n${card.back}`,
     source: {
       app: 'studylm',

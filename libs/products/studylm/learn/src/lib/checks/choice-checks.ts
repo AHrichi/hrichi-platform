@@ -32,10 +32,11 @@ import { AI_ANSWER_EVALUATOR } from './feedback';
       @for (option of b.options; track $index) {
         @let isPicked = chosen().includes($index);
         @let isRight = b.correct.includes($index);
-        @let evaluated = result() !== null || showingSolution();
+        @let evaluated = result() !== null;
+        @let revealed = result() === true || showingSolution();
         <label
           class="option"
-          [class.option-correct]="evaluated && isRight"
+          [class.option-correct]="revealed && isRight"
           [class.option-wrong]="evaluated && isPicked && !isRight"
         >
           <div class="option-label-content">
@@ -47,16 +48,10 @@ import { AI_ANSWER_EVALUATOR } from './feedback';
             />
             <span class="option-text">{{ option }}</span>
           </div>
-          @if (evaluated) {
-            @if (isRight) {
-              <span class="badge badge-correct" aria-label="Correct answer"
-                >✓ Correct</span
-              >
-            } @else if (isPicked) {
-              <span class="badge badge-wrong" aria-label="Your choice"
-                >✗ Your choice</span
-              >
-            }
+          @if (revealed && isRight) {
+            <span class="badge badge-correct">✓ Correct</span>
+          } @else if (evaluated && isPicked && !isRight) {
+            <span class="badge badge-wrong">✗ Your choice</span>
           }
         </label>
       }
@@ -156,10 +151,11 @@ export class QuizCheck {
         @for (option of b.options; track $index) {
           @let isPicked = choice() === $index;
           @let isRight = b.answer === $index;
-          @let evaluated = result() !== null || showingSolution();
+          @let evaluated = result() !== null;
+          @let revealed = result() === true || showingSolution();
           <label
             class="option"
-            [class.option-correct]="evaluated && isRight"
+            [class.option-correct]="revealed && isRight"
             [class.option-wrong]="evaluated && isPicked && !isRight"
           >
             <div class="option-label-content">
@@ -171,16 +167,10 @@ export class QuizCheck {
               />
               <span class="option-text">{{ option }}</span>
             </div>
-            @if (evaluated) {
-              @if (isRight) {
-                <span class="badge badge-correct" aria-label="Correct answer"
-                  >✓ Correct</span
-                >
-              } @else if (isPicked) {
-                <span class="badge badge-wrong" aria-label="Your choice"
-                  >✗ Your choice</span
-                >
-              }
+            @if (revealed && isRight) {
+              <span class="badge badge-correct">✓ Correct</span>
+            } @else if (evaluated && isPicked && !isRight) {
+              <span class="badge badge-wrong">✗ Your choice</span>
             }
           </label>
         }
@@ -212,6 +202,7 @@ export class QuizCheck {
         [explanation]="b.explanation"
         [isTypo]="isTypo()"
         [aiFeedback]="aiFeedback()"
+        [answers]="b.expected ? [b.expected] : []"
         [askingAi]="askingAi()"
         [canAskAi]="
           result() === false && !b.options && !askingAi() && !!askAiEvaluator

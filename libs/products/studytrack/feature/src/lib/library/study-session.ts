@@ -24,8 +24,13 @@ import {
   isFocusMode,
 } from './focus';
 
-/** How a material is studied in the app. */
-export type StudyKind = 'read' | 'watch' | 'open';
+/**
+ * How a material is studied: its PDF read, its video watched, its site
+ * shown in the app (ADR-0060), or its link opened in another tab.
+ */
+export type StudyKind = 'read' | 'watch' | 'site' | 'open';
+
+const KINDS: readonly string[] = ['read', 'watch', 'site', 'open'];
 
 /** One study session: a material being timed. Kept on this device only. */
 export interface StudySessionState {
@@ -55,7 +60,7 @@ export interface StudySessionState {
   /**
    * The learner studies outside the app too (a paper book, another tab):
    * leaving Study Track doesn't stop the timer. On by default for a link
-   * studied in another tab, off for a book or a video in the app.
+   * studied in another tab, off for what is studied in the app.
    */
   readonly outside: boolean;
   /** When the learner left the app with the timer running; null while here. */
@@ -123,7 +128,7 @@ function restore(raw: string | null, now: number): StudySessionState | null {
       !isMaterialId(v.id) ||
       !Number.isInteger(v.skill) ||
       typeof v.title !== 'string' ||
-      !['read', 'watch', 'open'].includes(v.kind as string)
+      !KINDS.includes(v.kind as string)
     ) {
       return null;
     }
@@ -241,6 +246,12 @@ export class StudySession {
 
   /** Log asked: the recall step is open (ADR-0038). */
   readonly wrapping = signal(false);
+  /**
+   * The site session past its first minute, told once: its material is in
+   * progress from then on. Restored past it, it was told before.
+   */
+  private begun = this.canLog() ? (this.current()?.id ?? null) : null;
+
   /** Time away waiting for an answer: counted or not (ADR-0038). */
   readonly away = computed(() => this.current()?.away ?? null);
   readonly locked = computed(() => this.current()?.locked === true);
@@ -259,6 +270,7 @@ export class StudySession {
         this.update({ seen: Date.now() });
       }
       this.focusTick();
+      this.beginSite();
     }, 1000);
     const document = inject(DOCUMENT);
     const onVisibility = () =>
@@ -372,16 +384,27 @@ export class StudySession {
   }
 
   /**
-   * Starts timing `material`, or resumes it. Returns false, and changes
-   * nothing, while another material is being timed: the learner chooses.
+   * Starts timing `material`, or resumes it, in the view it is opened in.
+   * Returns false, and changes nothing, while another material is being
+   * timed: the learner chooses. A site only looked at gives way.
    */
   start(material: Material, kind: StudyKind, page?: number): boolean {
     const s = this.current();
     const now = Date.now();
     this.now.set(now);
-    if (s && s.id !== material.id) return false;
-    if (s) {
-      if (s.since === null) this.update({ since: now, seen: now });
+    if (s && s.id !== material.id && !this.onlyLooked(s)) return false;
+    if (s && s.id === material.id) {
+      if (s.kind !== kind) {
+        this.update({
+          kind,
+          // In another tab it times on; back in the app, the choice stays.
+          outside: kind === 'open' ? !s.locked : s.outside,
+        });
+      }
+      // A break, or the question about time away, ends when it's answered.
+      if (s.since === null && s.breakEnd === null && !s.away) {
+        this.update({ since: now, seen: now });
+      }
       return true;
     }
     this.write({
@@ -408,11 +431,31 @@ export class StudySession {
       away: null,
       locked: false,
     });
-    // Opening something for the first time puts it in progress.
-    if (!this.store.state().res[material.id]) {
-      this.actions.setMaterial(material.id, 'doing');
-    }
+    this.begun = null;
+    // Opening something for the first time puts it in progress; a site,
+    // which is easily opened for a look, after its first minute.
+    if (kind !== 'site') this.begin(material.id);
     return true;
+  }
+
+  /**
+   * A site opened for under a minute, with nothing typed and no lock: a
+   * look at it, which couldn't be logged anyway.
+   */
+  private onlyLooked(s: StudySessionState): boolean {
+    return s.kind === 'site' && !s.locked && !s.note.trim() && !this.canLog();
+  }
+
+  /** Each second: a site studied for a minute is in progress, said once. */
+  private beginSite(): void {
+    const s = this.current();
+    if (s?.kind !== 'site' || this.begun === s.id || !this.canLog()) return;
+    this.begun = s.id;
+    this.begin(s.id);
+  }
+
+  private begin(id: string): void {
+    if (!this.store.state().res[id]) this.actions.setMaterial(id, 'doing');
   }
 
   pause(): void {

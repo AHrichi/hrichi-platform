@@ -11,6 +11,7 @@ import {
 import {
   type GeneratedLessonRecord,
   StudyLmDatabase,
+  type StudyLmSavedElsewhere,
   StudyLmStorageService,
 } from './studylm-storage.service';
 
@@ -90,6 +91,34 @@ describe('StudyLmStorageService', () => {
 
     expect(await storage('embedded-demo').getAllSubjects()).toEqual([SUBJECT]);
     expect(await names()).toEqual(['StudyLmDatabase']);
+  });
+
+  it('tells the other copies open on this device what it saved, not itself', async () => {
+    const tab = storage('standalone');
+    const inside = storage('standalone');
+    const demo = storage('embedded-demo');
+    const heard: StudyLmSavedElsewhere[] = [];
+    const unwanted: StudyLmSavedElsewhere[] = [];
+    inside.savedElsewhere.subscribe((saved) => heard.push(saved));
+    tab.savedElsewhere.subscribe((saved) => unwanted.push(saved));
+    demo.savedElsewhere.subscribe((saved) => unwanted.push(saved));
+    // The demo has a database of its own, so it has nothing to hear.
+    await demo.getAllSubjects();
+    await inside.getAllSubjects();
+
+    await tab.saveSubject(SUBJECT);
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    // Told once it is there to read.
+    expect(await inside.getSubject(SUBJECT.id)).toEqual(SUBJECT);
+    await tab.saveGeneratedLesson(GENERATED_LESSON);
+    await tab.deleteSubject(SUBJECT.id);
+    await vi.waitFor(() => expect(heard).toHaveLength(3));
+    expect(heard).toEqual([
+      { kind: 'subject', id: SUBJECT.id },
+      { kind: 'lesson', id: GENERATED_LESSON.id },
+      { kind: 'subject', id: SUBJECT.id },
+    ]);
+    expect(unwanted).toEqual([]);
   });
 
   it('keeps lesson progress across visits', async () => {

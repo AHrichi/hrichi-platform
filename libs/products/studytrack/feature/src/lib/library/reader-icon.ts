@@ -26,10 +26,13 @@ export type ReaderIconName =
   | 'jump-back'
   | 'timer'
   | 'close'
-  | 'fullscreen';
+  | 'fullscreen'
+  | 'external'
+  | 'restart';
 
 /**
- * The reader's line icons, drawn in the text colour. Always decorative: the
+ * The line icons of the reader and of the views that fill the screen like
+ * it, drawn in the text colour. Always decorative: the
  * button around one carries its name.
  */
 @Component({
@@ -116,6 +119,14 @@ export type ReaderIconName =
         }
         @case ('fullscreen') {
           <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+        }
+        @case ('external') {
+          <path d="M14 4h6v6M20 4l-9 9" />
+          <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+        }
+        @case ('restart') {
+          <path d="M4 4v5h5" />
+          <path d="M4.6 9A8 8 0 1 1 4 13" />
         }
       }
     </svg>

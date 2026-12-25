@@ -58,6 +58,8 @@ const MAX_RETRY_MS = 15 * 60_000;
  *   replaces the edit.
  * - **Failures** wait and retry, longer each time, as long as the server
  *   asks; a device removed elsewhere stops syncing and keeps its data.
+ * - **Leaving** can happen while a sync is on its way: its reply then says
+ *   nothing about this device any more, and is dropped.
  */
 @Injectable()
 export class SyncEngine {
@@ -215,17 +217,18 @@ export class SyncEngine {
   }
 
   private async rounds(): Promise<void> {
-    this.status.set('syncing');
     let problem: SyncProblem | null = null;
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const state = this.state();
       if (!state) return;
+      this.status.set('syncing');
       const outbox = await this.setup.local.outbox();
       const push = outbox.slice(0, SYNC_LIMITS.pushRecords);
       const reply = await this.transport.call<SyncResult>('POST', '/v1/sync', {
         token: state.token,
         body: { v: 1, cursor: state.cursor, push },
       });
+      if (!this.linkedAs(state)) return this.syncSoon(0);
       if (!reply.ok) {
         this.failed(reply);
         return;
@@ -247,6 +250,7 @@ export class SyncEngine {
       await this.setup.local.acknowledge(sent);
 
       await this.receive(reply.pull, state.deviceId);
+      if (!this.linkedAs(state)) return this.syncSoon(0);
       this.save({
         ...state,
         token: reply.token ?? state.token,
@@ -314,8 +318,19 @@ export class SyncEngine {
   /** A token that no longer works: this device is out of the space. */
   private handleAuth(reply: { code: string }): boolean {
     if (reply.code !== 'REVOKED' && reply.code !== 'UNAUTHORIZED') return false;
-    void this.end('removed');
+    // Not if it left by itself: its token stopped working for that.
+    if (this.on()) void this.end('removed');
     return true;
+  }
+
+  /**
+   * Whether this device still has the link `state` stands for. While it
+   * waits it can leave its space, and join another: a reply is only about
+   * the link it was asked with, so that sync ends there, and one for the new
+   * link follows.
+   */
+  private linkedAs(state: SyncState): boolean {
+    return this.state()?.deviceId === state.deviceId;
   }
 
   private async begin(joined: SyncJoined): Promise<void> {
@@ -328,6 +343,8 @@ export class SyncEngine {
     });
     await this.setup.local.queueAll(joined.deviceId);
     this.channel?.postMessage('state');
+    // Not joining a sync already running: it may have missed what was queued.
+    await this.running;
     await this.syncNow();
   }
 

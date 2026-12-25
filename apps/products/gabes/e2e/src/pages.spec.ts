@@ -441,6 +441,8 @@ interface Visit {
   readonly make?: 'tap' | 'form';
   /** Tapped once the page is open: what opens a form in it. */
   readonly tap?: string;
+  /** Tapped in that form after its first glance: what adds a row to it. */
+  readonly also?: string;
   /** Then follow the first link like each of these, in turn. */
   readonly pick?: readonly RegExp[];
 }
@@ -554,7 +556,11 @@ const TEAM: readonly Visit[] = [
   { path: '/today' },
   { path: '/visitors' },
   { path: '/today/tasks' },
-  { path: '/today/tasks', tap: 'main button.ah-button--primary' },
+  {
+    path: '/today/tasks',
+    tap: 'main button.ah-button--primary',
+    also: '#task-add-need',
+  },
   { path: '/today/diary' },
   { path: '/tour' },
   { path: '/site' },
@@ -684,6 +690,7 @@ for (const lang of ['fr', 'ar'] as const) {
         await open(page, OPS, visit);
         await checkFirst(page, info);
         await checkFrame(page, info);
+        if (visit.also) await page.locator(visit.also).first().click();
         await check(page, info, `team-${lang}/${slugOf(visit)}`);
         await checkFields(page);
       });

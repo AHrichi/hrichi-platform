@@ -154,7 +154,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env production --app shell --federation --not-found index.csr.html --sitemap --site-config",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env production --app shell --federation --not-found index.csr.html --sitemap --site-config --framed-by https://product-studytrack.ahmed-hrichi.workers.dev",
           "node tools/scripts/cv-pdf.mjs dist/apps/portfolio/shell/browser",
           "wrangler deploy --config apps/portfolio/shell/wrangler.jsonc"
         ],

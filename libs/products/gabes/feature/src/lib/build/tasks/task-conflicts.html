@@ -1,0 +1,46 @@
+@let t = i18n.t().checks;
+<ul [attr.aria-label]="t.label">
+  @for (c of conflicts(); track c.key) {
+    @let way = stay() ? null : i18n.conflictLink(c);
+    <li [attr.data-level]="c.agreed ? 'agreed' : c.level">
+      <ga-icon [name]="icon[c.kind]" />
+      <div class="text">
+        <strong>{{ t.kinds[c.kind] }}</strong>
+        <span>{{ i18n.conflict(task(), c) }}</span>
+        @if (c.agreed) {
+          <span class="fine">✓ {{ t.agreed }}</span>
+        }
+        @if (way || (decides() && canAgree(c))) {
+          <div class="ways">
+            @if (way) {
+              <a [routerLink]="way.path" [queryParams]="way.query">{{
+                way.text
+              }}</a>
+            }
+            @if (decides() && canAgree(c)) {
+              @if (c.agreed) {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="again.emit(c)"
+                >
+                  {{ t.again }}
+                </button>
+              } @else {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="agreed.emit(c)"
+                >
+                  {{ t.agree }}
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    </li>
+  }
+</ul>

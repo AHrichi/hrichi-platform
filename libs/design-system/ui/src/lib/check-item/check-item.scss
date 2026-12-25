@@ -3,6 +3,9 @@
 }
 
 .ah-check-item {
+  // Holds the real checkbox: without it, the box stays behind when the row
+  // scrolls inside a dialog, and the focus lands on something off screen.
+  position: relative;
   display: flex;
   gap: var(--space-3);
   align-items: center;

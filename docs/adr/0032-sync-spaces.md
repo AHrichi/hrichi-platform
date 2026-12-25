@@ -67,7 +67,8 @@ Two devices editing different results of one project both keep theirs. Saving a 
   - shortly after a change, when back online, when the page is in view again, and every five minutes;
   - one tab at a time (Web Locks), the others told (BroadcastChannel);
   - failures retry, longer each time;
-  - a removed device stops and keeps its data.
+  - a removed device stops and keeps its data;
+  - a device that leaves drops the reply of a sync still on its way (2026-12-24).
 - **SerraCalc:**
   - The database goes to version 3 with an outbox, written in the same transaction as the change it stands for.
   - A Cloud sync panel on Projects, in five languages.
@@ -100,7 +101,7 @@ A space holds at most 5,000 records and 20 MB, and a record at most 128 KB.
 - The service: linking, conflicts, refusals, quotas, rounds, removal, renewal and the sweep.
 - The repository contract, on memory and on SQLite.
 - The Worker through its handler.
-- The engine: two devices against the real service in memory, an edit made while a pull is on its way, a fast clock, a removed device.
+- The engine: two devices against the real service in memory, an edit made while a pull is on its way, a fast clock, a removed device, and leaving or joining again while a sync is on its way.
 - SerraCalc's records and the outbox over fake IndexedDB.
 - The e2e: two browser contexts as two devices against the real service.
 - In the browser against `wrangler dev` with local D1: turn on, link a code to a second device, which pulled all 11 records, then a rename made there arrived back.

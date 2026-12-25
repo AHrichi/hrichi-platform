@@ -136,6 +136,7 @@
       @for (s of i18n.staff(); track s.id) {
         <ah-check-item
           [label]="s.fullName"
+          [hint]="busyHint(s.id)"
           [checked]="d.people.includes(s.id)"
           (changed)="toggle('people', s.id, $event)"
         />
@@ -161,6 +162,82 @@
       }
     </select>
   </div>
+
+  <div class="group-plain">
+    <span class="label">{{ f.work }}</span>
+    <ah-filter-chips
+      [label]="f.work"
+      [chips]="workChips()"
+      [value]="d.work ?? []"
+      (valueChange)="setWork($event)"
+    />
+    <p class="hint">
+      {{
+        guideWork().length ? f.fromGuide(i18n.works(guideWork())) : f.workHint
+      }}
+    </p>
+  </div>
+
+  <fieldset class="group" aria-describedby="task-needs-hint">
+    <legend>{{ f.needs }}</legend>
+    <p id="task-needs-hint" class="hint">{{ f.needsHint }}</p>
+    @for (n of d.needs ?? []; track $index; let i = $index) {
+      <div class="need ah-field-row">
+        <div class="field">
+          <label [for]="'task-need-' + i">{{ f.item }}</label>
+          <select
+            [id]="'task-need-' + i"
+            [attr.aria-invalid]="has('needs') && !n.itemId ? 'true' : null"
+            [attr.aria-describedby]="'task-need-stock-' + i"
+            (change)="setNeed(i, { itemId: value($event) })"
+          >
+            <option value="" [selected]="!n.itemId">{{ f.noneChosen }}</option>
+            @for (c of categories(); track c.name) {
+              <optgroup [label]="c.name">
+                @for (it of c.items; track it.id) {
+                  <option [value]="it.id" [selected]="it.id === n.itemId">
+                    {{ it.name }}
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+          <p [id]="'task-need-stock-' + i" class="hint">
+            {{ stockOf(n.itemId) }}
+          </p>
+        </div>
+        <ah-number-field
+          [label]="f.quantity"
+          [unit]="unitOf(n.itemId)"
+          [value]="n.quantity > 0 ? n.quantity : null"
+          [required]="true"
+          (valueChange)="setNeed(i, { quantity: $event ?? 0 })"
+        />
+        <button
+          ahButton="ghost"
+          type="button"
+          class="remove"
+          [attr.aria-label]="f.removeNeed(i18n.itemName(n.itemId))"
+          (click)="removeNeed(i)"
+        >
+          <ga-icon name="close" />
+        </button>
+      </div>
+    }
+    @if (has('needs')) {
+      <p class="field-problem">{{ f.problems.needs }}</p>
+    }
+    <button
+      id="task-add-need"
+      ahButton="secondary"
+      size="sm"
+      type="button"
+      (click)="addNeed()"
+    >
+      <ga-icon name="add" />
+      {{ f.addNeed }}
+    </button>
+  </fieldset>
 
   <fieldset
     class="group"
@@ -203,6 +280,37 @@
       (input)="patch({ note: value($event) })"
     ></textarea>
   </div>
+
+  @let k = t.checks;
+  <section class="checks" aria-labelledby="task-checks-title">
+    <h3 id="task-checks-title">{{ k.beforeSaving }}</h3>
+    <p class="verdict" role="status">
+      {{ toLookAt() ? k.found(i18n.build.n(toLookAt(), 0)) : '✓ ' + k.none }}
+    </p>
+    @if (conflicts().length > 0) {
+      <ga-task-conflicts
+        [task]="d"
+        [conflicts]="conflicts()"
+        [decides]="true"
+        [stay]="true"
+        (agreed)="agree($event)"
+        (again)="checkAgain($event)"
+      />
+    }
+    @if (free(); as time) {
+      <button
+        ahButton="secondary"
+        type="button"
+        class="move"
+        (click)="patch({ start: time })"
+      >
+        {{ k.move(time) }}
+      </button>
+    }
+    @if (gap(); as text) {
+      <p class="hint">{{ text }}</p>
+    }
+  </section>
 
   @if (task()) {
     <div class="delete">

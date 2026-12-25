@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { APP_MODE } from '@ah/platform/app-mode';
 import {
   STUDYLM_PAIRING,
@@ -17,6 +18,7 @@ import {
   type StudyLmSyncResponse,
 } from '@ah/products/studylm/domain';
 import { SiteConfigService } from '@ah/shared/site-config';
+import { filter } from 'rxjs';
 import {
   StudyLmStorageService,
   type StudyLmSyncSession,
@@ -140,6 +142,17 @@ export class StudyLmSyncService {
         untracked(() => this.scheduleDebouncedSync());
       }
     });
+
+    // A lesson another copy on this device wrote shows up like a pulled one.
+    this.storage.savedElsewhere
+      .pipe(
+        filter(({ kind }) => kind === 'lesson'),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ id }) => {
+        this.lastPulledLessonIds.set(new Set([id]));
+        this.lessonsPulledRevision.update((n) => n + 1);
+      });
 
     this.destroyRef.onDestroy(() => {
       if (this.debounceTimer) {
