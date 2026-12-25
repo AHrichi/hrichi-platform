@@ -62,7 +62,7 @@ export function pagesPrompt(): string {
   return `Pages: the input lists pages of official documentation. Read them first and build the lesson on what they say now; where they differ from what you remember, they are right.
 Facts: whoever writes the blocks can't open the pages. They take every name, default and line of code from your "facts" alone, so collect the facts before you plan.
 - One thing per fact, complete on its own: exact names and signatures, defaults, rules, limits, and the mistakes the pages warn about.
-- Include the shortest code examples that show each idea, copied exactly from the pages.
+- Include the shortest code examples that show each idea, copied exactly from the pages, and the import line they need if the pages show it.
 - Cover every subtopic, and everything the blocks you plan will need.
 - Only what the on-topic pages state. Never fill a gap from memory; when no page is on topic, "facts" is [].`;
 }

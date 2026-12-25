@@ -18,6 +18,7 @@ import {
   validateLesson,
   validateOutline,
 } from '@ah/products/studylm/lessons';
+import { isTrusted, proofreadingOf, runFault } from './block-review';
 
 /** Sends one request to the workflow. Rejects on a network or HTTP failure. */
 export type AskWorkflow = (
@@ -147,8 +148,8 @@ export const pauseFor: Pause = (ms, signal) =>
 
 /**
  * Writes a lesson in stages (ADR-0021): an outline, then each block against
- * its own small schema, then at most one repair per block. Every reply goes
- * through the validators; a block that still fails is skipped and says why,
+ * its own small schema, then at most one repair per block, and a second look
+ * at every question and code walkthrough. Every reply goes through the validators; a block that still fails is skipped and says why,
  * never filled in.
  */
 export class LessonGenerator {
@@ -294,8 +295,11 @@ export class LessonGenerator {
       return { state: 'skipped', reason: messageOf(error) };
     }
     const first = validateBlock(withId(reply.data, planned.id), planned.kind);
-    if (first.ok)
-      return { state: 'ready', block: first.value, repaired: false };
+    const fault = first.ok ? await runFault(first.value) : null;
+    if (first.ok && !fault) {
+      const block = await this.proofread(first.value, facts, signal);
+      return { state: 'ready', block, repaired: false };
+    }
 
     try {
       const repaired = await this.call(
@@ -303,34 +307,66 @@ export class LessonGenerator {
         {
           kind: planned.kind,
           block: (reply.data ?? {}) as Record<string, unknown>,
-          issues: issuesOf(first)
-            .slice(0, 20)
-            .map((issue) => ({
-              path: clip(issue.path, 200),
-              message: clip(issue.message, 300),
-            })),
+          issues: fault
+            ? [{ path: '/code', message: clip(fault, 300) }]
+            : issuesOf(first)
+                .slice(0, 20)
+                .map((issue) => ({
+                  path: clip(issue.path, 200),
+                  message: clip(issue.message, 300),
+                })),
+          ...(facts?.length ? { facts } : {}),
         },
         signal,
       );
-      const second = validateBlock(
+      const second = checkOrShorten(
         withId(repaired.data, planned.id),
         planned.kind,
       );
-      if (second.ok)
-        return { state: 'ready', block: second.value, repaired: true };
-      const shorter = validateBlock(
-        shortenToFit(withId(repaired.data, planned.id), issuesOf(second)),
-        planned.kind,
-      );
-      if (shorter.ok)
-        return { state: 'ready', block: shorter.value, repaired: true };
+      const left = second.ok
+        ? await runFault(second.value)
+        : firstIssue(second);
+      if (second.ok && !left) {
+        const block = await this.proofread(second.value, facts, signal);
+        return { state: 'ready', block, repaired: true };
+      }
       return {
         state: 'skipped',
-        reason: `It still failed the checks after a repair: ${firstIssue(second)}`,
+        reason: `It still failed the checks after a repair: ${left}`,
       };
     } catch (error) {
       if (signal.aborted) throw error;
       return { state: 'skipped', reason: messageOf(error) };
+    }
+  }
+
+  /**
+   * A question or walkthrough after a second look. One try: when the models
+   * are busy or the reply doesn't fit, the block stays as it was.
+   */
+  private async proofread(
+    block: Block,
+    facts: readonly string[] | undefined,
+    signal: AbortSignal,
+  ): Promise<Block> {
+    const issues = proofreadingOf(block);
+    if (!issues) return block;
+    const request = buildGenerateRequest('block-repair', {
+      kind: block.kind,
+      block: { ...block },
+      issues: [...issues],
+      ...(facts?.length ? { facts: [...facts] } : {}),
+    });
+    if (!request.ok) return block;
+    try {
+      const reply = await this.ask(request.value as GenerateRequest, signal);
+      const checked = checkOrShorten(withId(reply.data, block.id), block.kind);
+      return reply.success && checked.ok && isTrusted(checked.value)
+        ? checked.value
+        : block;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return block;
     }
   }
 
@@ -472,6 +508,14 @@ function withId(data: unknown, id: string): unknown {
 }
 
 /** A result's issues; written so it narrows without strict null checks too. */
+/** A block's checks, once more with long texts shortened if that is all. */
+function checkOrShorten(data: unknown, kind: PlannedBlock['kind']) {
+  const checked = validateBlock(data, kind);
+  if (checked.ok) return checked;
+  const shorter = validateBlock(shortenToFit(data, issuesOf(checked)), kind);
+  return shorter.ok ? shorter : checked;
+}
+
 function issuesOf(result: object): Issue[] {
   return 'issues' in result ? (result.issues as Issue[]) : [];
 }

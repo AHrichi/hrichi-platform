@@ -39,7 +39,7 @@ An action it doesn't know is answered with `BAD_INPUT`.
 
 ## Reading the official pages
 
-A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 Flash-Lite with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. `readPages` lists the ones it really opened, and only those are shown as a source. If this call fails, or its reply can't be used, the ladder below answers without pages, and the app marks each card and question written that way as from memory. The models that can't open a page are not told of any.
+A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 Flash-Lite with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. The app picks them with `pagesFor` (`domain`): the section's own, the page above, then pages of other sections on the same words. `readPages` lists the ones it really opened, and only those are shown as a source. If this call fails, or its reply can't be used, the ladder below answers without pages, and the app marks each card and question written that way as from memory. The models that can't open a page are not told of any.
 
 An outline that read its pages also returns `facts`: up to 14 short statements and code examples from them. They come beside `data`, never inside it. The app sends them with every `lesson-block` request, because the models that write the blocks can't open a page. When no page was opened, `facts` is empty.
 
@@ -66,8 +66,10 @@ The app builds it with `buildGenerateRequest(task, input)` from `@ah/products/st
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------- |
 | `lesson-outline`        | subject, section title and summary, subtopics, tier, minutes, official pages (optional)                                            | `LessonOutline`        | `validateOutline`           |
 | `lesson-block`          | lesson and section titles, intent, tier, kind, block id, brief, ids of the section's checks, neighbouring briefs, facts (optional) | one block of that kind | `validateBlock(data, kind)` |
-| `block-repair`          | kind, the block, the issues (`path`, `message`)                                                                                    | the corrected block    | `validateBlock(data, kind)` |
+| `block-repair`          | kind, the block, the issues (`path`, `message`), facts (optional)                                                                  | the corrected block    | `validateBlock(data, kind)` |
 | `self-explain-feedback` | prompt, rubric, model answer, the learner's answer                                                                                 | `SelfExplainFeedback`  | `validateFeedback`          |
+
+`block-repair` has two uses: a block that failed the checks, and the second look at every question and code walkthrough (`block-review.ts` in `feature`). So a lesson makes about three to five more calls than it has blocks.
 
 The request carries no prompts and no schemas. The workflow embeds the generated kit (`libs/products/studylm/lessons/src/generated/lesson-kit.json`): a system prompt per task, and per block kind its card, its strict JSON Schema and a real example from the golden lessons. So the open webhook can't be used as a free model proxy, and the app and the workflow can't drift apart.
 

@@ -1,4 +1,5 @@
 import {
+  type Block,
   type GenerateRequest,
   type GenerateResponse,
   type Lesson,
@@ -193,6 +194,125 @@ describe('LessonGenerator', () => {
     const kept = (status.block as { explanation: string }).explanation;
     expect(kept.length).toBeLessThanOrEqual(400);
     expect(kept.endsWith('is left.')).toBe(true);
+  });
+
+  it('runs a trace before showing it, and has one that fails rewritten', async () => {
+    const trace = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'code-trace') as Block;
+    const runs = {
+      ...trace,
+      language: 'javascript',
+      mode: 'execute',
+      code: 'let n = 1;\nn = n + 1;',
+      call: null,
+      frames: [],
+    };
+    // What a real model wrote: it fits the format, and can't run in the app.
+    const imports = {
+      ...runs,
+      code: "import { signal } from '@angular/core';\nconst count = signal(0);",
+    };
+    const { ask, calls } = fakeWorkflow({
+      [trace.id]: (task) => (task === 'lesson-block' ? imports : runs),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    expect(draft.blocks[trace.id]).toMatchObject({
+      state: 'ready',
+      repaired: true,
+      block: { code: runs.code },
+    });
+    const repair = calls.find(
+      (c) =>
+        c.task === 'block-repair' &&
+        (c.input as { kind: string }).kind === 'code-trace',
+    )?.input as { issues: { path: string; message: string }[] };
+    expect(repair.issues).toHaveLength(1);
+    expect(repair.issues[0].path).toBe('/code');
+    expect(repair.issues[0].message).toContain('no imports');
+    // The whole advice arrives: nothing cut off its end.
+    expect(repair.issues[0].message.endsWith('code itself.')).toBe(true);
+
+    const stubborn = fakeWorkflow({ [trace.id]: () => imports });
+    const without = await generate(new LessonGenerator(stubborn.ask));
+    expect(without.blocks[trace.id].state).toBe('skipped');
+  });
+
+  it('has every question proofread against the facts, and keeps the correction', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as Block & { correct: number[] };
+    const wrongKey = [quiz.correct[0] === 0 ? 1 : 0];
+    const { ask, calls } = fakeWorkflow({
+      [quiz.id]: (task) =>
+        task === 'lesson-block' ? { ...quiz, correct: wrongKey } : quiz,
+    });
+    const facts = ['The midpoint is lo + (hi - lo) / 2.'];
+    const draft = await generate(
+      new LessonGenerator(async (request) => ({
+        ...(await ask(request)),
+        ...(request.task === 'lesson-outline' && { facts }),
+      })),
+    );
+    expect(draft.blocks[quiz.id]).toMatchObject({
+      state: 'ready',
+      repaired: false,
+      block: { correct: quiz.correct },
+    });
+    const looks = calls.filter((c) => c.task === 'block-repair');
+    const asked = golden.sections
+      .flatMap((s) => s.blocks)
+
+      .filter((b) =>
+        ['quiz', 'predict', 'cloze', 'code-walkthrough'].includes(b.kind),
+      );
+    // One look each, and none at the rest.
+    expect(
+      looks.map((c) => (c.input as { block: Block }).block.id).sort(),
+    ).toEqual(asked.map((b) => b.id).sort());
+    for (const { input } of looks) expect(input).toMatchObject({ facts });
+  });
+
+  it('keeps a question as written when its proofreading fails', async () => {
+    const { ask } = fakeWorkflow();
+    const busy = {
+      ...ok(null),
+      success: false,
+      code: 'AI_FAILOVER_EXHAUSTED' as const,
+    };
+    for (const answer of [
+      async () => busy,
+      async () => ok({ kind: 'quiz' }),
+      // It was told not to number the options, and small models get them wrong.
+      async ({ input }: GenerateRequest) => {
+        const { block } = input as { block: Record<string, unknown> };
+        return ok(
+          'explanation' in block
+            ? { ...block, explanation: 'Option 4 is true.' }
+            : block,
+        );
+      },
+      async () => {
+        throw new Error('offline');
+      },
+    ]) {
+      const waits: number[] = [];
+      const draft = await generate(
+        new LessonGenerator(
+          (request) =>
+            request.task === 'block-repair' ? answer(request) : ask(request),
+          async (ms) => void waits.push(ms),
+        ),
+      );
+      for (const block of golden.sections.flatMap((s) => s.blocks)) {
+        expect(draft.blocks[block.id]).toMatchObject({
+          state: 'ready',
+          block,
+        });
+      }
+      // A second look isn't worth making the learner wait for.
+      expect(waits).toEqual([]);
+    }
   });
 
   it('adds questions on the objectives to a plan with too little practice', () => {

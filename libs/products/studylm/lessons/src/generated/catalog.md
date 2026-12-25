@@ -35,6 +35,7 @@ Code read in steps, highlighting lines and pinning notes, without running it.
 - **Avoid it for:** showing how values change as code runs: use code-trace.
 - Real, idiomatic code that would compile, without comments: the notes say what a line does.
 - Count lines from 1, blank ones too. A step highlights the line it talks about.
+- Import only from a path the facts show or you are certain of; otherwise leave the import out.
 - One idea per step; 3 to 10 steps.
 
 ### `code-trace`: Code trace
@@ -44,6 +45,7 @@ A program run line by line, with variables, the call stack and output after each
 - **Use it for:** loops, recursion, closures, references: anything where the state matters.
 - **Avoid it for:** long programs: keep the code short and the input small.
 - For JavaScript use mode "execute" with a short "call": the app runs it and records every frame, so it is always right.
+- Executed code runs alone: no imports, libraries or network. To show how a library behaves, write a small stand-in for it in plain JavaScript.
 - For other languages use "scripted" and write each frame's state exactly as the program would have it.
 - Small inputs: the run should take 5 to 30 frames.
 
@@ -199,8 +201,8 @@ A multiple-choice question; several options may be right.
 
 - **Use it for:** checking understanding after a section.
 - **Avoid it for:** testing recall of wording.
-- Distractors come from real misconceptions.
-- The explanation says why the right answers are right and the others wrong.
+- Distractors come from real misconceptions, and each one fails: an option that would also work belongs in "correct".
+- The explanation says why the right answers are right and the others wrong, naming options by their words, never by number or letter.
 
 ### `self-explain`: Explain it
 
@@ -254,3 +256,4 @@ A sentence with key terms blanked out for the learner to recall.
 - **Avoid it for:** blanks with many possible answers.
 - Blank only the key terms; list accepted variants.
 - Every accepted answer must be right in that exact place: in "count.{{m}}(3)", "set" is and "update" is not.
+- Of two words that could swap places, blank only one.

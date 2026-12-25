@@ -424,8 +424,11 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
   // The broken prediction was repaired, not skipped.
   await goOnTo(page, page.locator('sl-predict'));
   await expect(page.getByText(/left out/)).toHaveCount(0);
-  const tasks = n8nCalls.map((c) => (JSON.parse(c) as { task?: string }).task);
-  expect(tasks).toContain('block-repair');
+  // Its wrong answer went back once; questions also get a second look.
+  const repairs = n8nCalls.filter(
+    (c) => c.includes('"block-repair"') && c.includes('"answer":9'),
+  );
+  expect(repairs).toHaveLength(1);
 
   // It's saved: the roadmap offers to open it, and Lessons lists it.
   await page.getByRole('link', { name: 'All lessons' }).click();

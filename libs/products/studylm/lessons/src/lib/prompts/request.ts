@@ -27,6 +27,14 @@ export const GENERATE_TASKS = [
 ] as const;
 export type GenerateTask = (typeof GENERATE_TASKS)[number];
 
+const Facts = v.optional(
+  v.pipe(
+    v.array(text(LIMITS.factChars, 'A fact.')),
+    v.maxLength(LIMITS.facts),
+    v.description('What the official pages say, from the outline call.'),
+  ),
+);
+
 export const TASK_INPUT_SCHEMAS = {
   'lesson-outline': v.strictObject({
     subject: text(120, 'The subject.'),
@@ -61,13 +69,7 @@ export const TASK_INPUT_SCHEMAS = {
       v.maxLength(8),
       v.description('Briefs of the blocks around this one, for continuity.'),
     ),
-    facts: v.optional(
-      v.pipe(
-        v.array(text(LIMITS.factChars, 'A fact.')),
-        v.maxLength(LIMITS.facts),
-        v.description('What the official pages say, from the outline call.'),
-      ),
-    ),
+    facts: Facts,
   }),
   'block-repair': v.strictObject({
     kind: v.picklist(BLOCK_KINDS),
@@ -87,6 +89,7 @@ export const TASK_INPUT_SCHEMAS = {
       20,
       'The issues to fix.',
     ),
+    facts: Facts,
   }),
   'self-explain-feedback': v.strictObject({
     prompt: text(LIMITS.questionChars, 'The question asked.'),
