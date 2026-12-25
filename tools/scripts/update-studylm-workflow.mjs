@@ -23,7 +23,9 @@ const KIT = JSON.parse(
  *
  * Work that has pages of official documentation to build on goes to `pages`
  * first: Gemini opens them itself (free, and never from this server) and
- * still answers in the schema. The ladder takes over when that fails.
+ * still answers in the schema. It is Flash-Lite because the free tier allows
+ * Flash only 20 requests a day, about ten sections. The ladder takes over
+ * when that fails.
  */
 const MODELS = {
   big: 'openai/gpt-oss-120b',
@@ -31,7 +33,7 @@ const MODELS = {
   qwen: 'qwen/qwen3.8-27b',
   gemini: 'gemini-flash-latest',
   geminiLite: 'gemini-3.5-flash-lite',
-  pages: 'gemini-3.8-flash',
+  pages: 'gemini-3.5-flash-lite',
 };
 /** The app asks for this in a ping, to know what this workflow can do. */
 const WORKFLOW_VERSION = 2;
@@ -130,13 +132,19 @@ function pagesToRead(docs, max) {
   return pages.slice(0, max);
 }
 
-/** The call that reads the pages named in `spec.user` before it answers. */
-function withPages(spec, models) {
+/**
+ * The call that reads `pages` before it answers. They are named again at the
+ * end: listed only in the data, Gemini at times answers without opening them.
+ */
+function withPages(spec, models, pages) {
+  const open = `Before you write, open every one of these pages with the URL context tool, and take the facts from them:\n${pages.join('\n')}`;
   return {
     label: `Google Gemini (${models.pages})`,
     body: {
       systemInstruction: { parts: [{ text: spec.system }] },
-      contents: [{ role: 'user', parts: [{ text: spec.user }] }],
+      contents: [
+        { role: 'user', parts: [{ text: `${spec.user}\n\n${open}` }] },
+      ],
       tools: [{ urlContext: {} }],
       generationConfig: {
         maxOutputTokens: 16000,
@@ -403,7 +411,7 @@ function lessonPart(body, kit, models) {
     task: body.task,
     specVersion: kit.specVersion,
     schema,
-    reading: pages.length > 0 ? withPages(spec, models) : null,
+    reading: pages.length > 0 ? withPages(spec, models, pages) : null,
     attempts: ladder(spec, models),
   };
 }
@@ -552,7 +560,7 @@ function studyPart(action, body, kit, models) {
     action,
     schema,
     atLeast: plan.atLeast || null,
-    reading: pages.length > 0 ? withPages(spec, models) : null,
+    reading: pages.length > 0 ? withPages(spec, models, pages) : null,
     attempts: ladder(spec, models),
   };
 }

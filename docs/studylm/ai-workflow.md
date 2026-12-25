@@ -39,7 +39,7 @@ An action it doesn't know is answered with `BAD_INPUT`.
 
 ## Reading the official pages
 
-A practice request, and a lesson outline with `pages`, first goes to Gemini 3.8 Flash with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. `readPages` lists the ones it really opened, and only those are shown as a source. If this call fails, or its reply can't be used, the ladder below answers without pages.
+A practice request, and a lesson outline with `pages`, first goes to Gemini 3.5 Flash-Lite with [URL context](https://ai.google.dev/gemini-api/docs/url-context) and the task's schema. It opens up to three public `https` pages. `readPages` lists the ones it really opened, and only those are shown as a source. If this call fails, or its reply can't be used, the ladder below answers without pages, and the app marks each card and question written that way as from memory.
 
 ## Who may call it
 
@@ -132,5 +132,15 @@ The other actions climb the same ladder, each with its own schema and a fixed sy
 4. Wait about a minute: right after a start, n8n can still answer with the older version. Then open **n8n Engine** in StudyLM and test the connection.
 
 To check from a terminal, `ping` should answer with `"version": 2`.
+
+The same without the editor, and without restarting n8n (tried on n8n 2.43.7; the new version answers after about 15 seconds):
+
+```bash
+docker cp tools/scripts/studylm_workflow.json n8n:/tmp/studylm.json
+docker exec n8n n8n import:workflow --input=/tmp/studylm.json
+docker exec n8n n8n publish:workflow --id=DeA78ziIV0C4jZZ9
+```
+
+n8n says a restart is needed. For this workflow, which only has a webhook, it isn't.
 
 Testing in a real n8n instance needs a separate throwaway container (for example on port 5679), never the n8n instance you run day to day.

@@ -481,7 +481,7 @@ describe('Cards and quizzes for a section', () => {
     });
     expect(userText(requests[0])).toContain(DOCS);
     expect(response).toMatchObject({
-      provider: 'Google Gemini (gemini-3.8-flash)',
+      provider: 'Google Gemini (gemini-3.5-flash-lite)',
       readPages: [DOCS],
     });
     expect(path).not.toContain('AI Attempt 1 (Groq)');
@@ -704,7 +704,9 @@ describe('Lesson plans', () => {
       },
     );
     expect(readsPages(requests[0])).toBe(true);
-    expect(userText(requests[0])).toContain(DOCS);
+    // Told in so many words to open it, after the data that lists it.
+    expect(userText(requests[0]).split('open every one')[1]).toContain(DOCS);
     expect(requests.slice(1).some(readsPages)).toBe(false);
+    expect(userText(requests[1])).not.toContain('open every one');
   });
 });

@@ -28,7 +28,8 @@ The owner asked for flashcards and quizzes in bulk, for the app to be better at 
 **Sources**
 
 - The workflow gives the section's official pages to Gemini's URL context, which is free, and asks for JSON to a schema in the same call. If that fails, the older ladder answers without pages.
-- The app says "Written from" only for a page the reply lists as read. Other official links are "Read more".
+- Flash-Lite reads them, not Flash: the free tier allows Flash 20 requests a day, about ten sections, and the learner's other automations share them.
+- The app says "Written from" only for a page the reply lists as read. Other official links are "Read more". Material written without a page says it comes from the AI's memory and may be wrong: in the first run on the real models, a set on Angular signals written that way marked an invented API right and the real one wrong. The same section written from the pages had it right.
 - Google Search grounding was left out: it isn't free on current Gemini models.
 
 **Studying**
