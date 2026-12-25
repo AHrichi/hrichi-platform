@@ -7,6 +7,7 @@ import {
 import { type SyncOutcome, SyncService } from '@ah/shared/sync-server';
 import { SERRA_SYNC } from '@ah/products/serracalc/domain';
 import { STUDY_SYNC } from '@ah/products/studytrack/domain';
+import { serveMcp } from './connector/mcp';
 import { type D1Database, D1SyncRepository } from './d1-repository';
 
 /** Cloudflare's rate limit binding. */
@@ -74,6 +75,9 @@ async function allows(
  * rate limits per IP, stricter for starting a space and using a code;
  * replies never cached; logs carry the route, status and time, never the
  * records. Every route is a call to `SyncService`.
+ *
+ * `/mcp` is where an assistant such as Claude connects (ADR-0064), with a
+ * key of its own: it comes from a server, so it has no page's origin.
  */
 export async function handleRequest(
   request: Request,
@@ -131,7 +135,14 @@ export async function handleRequest(
   if (url.pathname === '/health' && request.method === 'GET') {
     return json(200, { ok: true, ready }, cors);
   }
-  if (!allowed) return failure(403, 'FORBIDDEN_ORIGIN', 'Origin not allowed');
+  // An assistant looks here for a way to sign in. There's none: it has a key.
+  if (url.pathname.startsWith('/.well-known/')) {
+    return failure(404, 'NOT_FOUND', 'Not found');
+  }
+  const assistant = url.pathname === '/mcp';
+  if (assistant ? !fromAssistant(origin) : !allowed) {
+    return failure(403, 'FORBIDDEN_ORIGIN', 'Origin not allowed');
+  }
   if (!ready && !deps.service) {
     return failure(503, 'UNAVAILABLE', 'Sync isn’t set up on this server yet');
   }
@@ -139,9 +150,11 @@ export async function handleRequest(
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const joining =
     request.method === 'POST' &&
-    (url.pathname === '/v1/spaces' || url.pathname === '/v1/pairings/claim');
+    ['/v1/spaces', '/v1/pairings/claim', '/v1/connectors'].includes(
+      url.pathname,
+    );
   if (
-    !(await allows(env.PER_IP, ip, 60, started)) ||
+    !(await allows(env.PER_IP, assistant ? `mcp:${ip}` : ip, 60, started)) ||
     (joining && !(await allows(env.JOIN, `join:${ip}`, 6, started)))
   ) {
     return failure(429, 'RATE_LIMITED', 'Too many requests', 60);
@@ -174,6 +187,18 @@ export async function handleRequest(
   };
 
   try {
+    if (assistant) {
+      const access = await service.openConnector(token);
+      if ('status' in access) {
+        const refused = send(access.status, access.body);
+        refused.headers.set('www-authenticate', 'Bearer');
+        return refused;
+      }
+      const { response, tool } = await serveMcp(request, access);
+      log(response.status, tool);
+      return response;
+    }
+
     let outcome: SyncOutcome<unknown> | null = null;
     const { pathname } = url;
     const deviceRoute = pathname.match(/^\/v1\/devices\/([0-9a-f-]{36})$/);
@@ -183,6 +208,12 @@ export async function handleRequest(
       outcome = await service.startPairing(token);
     } else if (request.method === 'POST' && pathname === '/v1/pairings/claim') {
       outcome = await service.claim(await body());
+    } else if (request.method === 'POST' && pathname === '/v1/connectors') {
+      outcome = await service.createConnector(
+        token,
+        await body(),
+        `${url.origin}/mcp`,
+      );
     } else if (request.method === 'GET' && pathname === '/v1/devices') {
       outcome = await service.devices(token);
     } else if (request.method === 'DELETE' && deviceRoute) {
@@ -214,6 +245,14 @@ export async function handleRequest(
       cors,
     );
   }
+}
+
+/**
+ * Whether a request to `/mcp` may come from where it says. An assistant's
+ * server names no origin; a page that does has to be Claude's own.
+ */
+function fromAssistant(origin: string | null): boolean {
+  return !origin || /^https:\/\/([a-z0-9-]+\.)*claude\.(ai|com)$/.test(origin);
 }
 
 class BadBody extends Error {

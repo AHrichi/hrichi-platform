@@ -69,6 +69,9 @@ export const STUDY_SYNC = {
     /** By skill: parked by the learner, or brought back (ADR-0059). */
     parked: { maxBytes: 128 },
   },
+  // What Claude may read and change (ADR-0064): the applications, and
+  // nothing about the studies.
+  connector: ['application', 'job-track', 'job-text'],
 } as const satisfies SyncAppSpec;
 
 export type StudyKind = keyof typeof STUDY_SYNC.kinds;
