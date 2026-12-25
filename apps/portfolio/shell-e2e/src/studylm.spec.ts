@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { workspaceRoot } from '@nx/devkit';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { development, expect, test } from './support/test';
 
 // The shell's service worker would fetch for the page, out of page.route's
@@ -22,6 +22,26 @@ async function n8nDown(page: Page): Promise<string[]> {
   await page.route('http://127.0.0.1:5678/**', answer);
   if (development.n8nUrl) await page.route(`${development.n8nUrl}/**`, answer);
   return calls;
+}
+
+/** The lesson's main button: Start, Next step, Continue, Skip for now. */
+const mainButton = (page: Page) =>
+  page.locator('sl-lesson-view .bar button').last();
+
+/** Goes through a lesson, one press at a time, until `target` is on screen. */
+async function goOnTo(page: Page, target: Locator): Promise<void> {
+  await expect(mainButton(page)).toBeVisible({ timeout: 20_000 });
+  for (let i = 0; i < 90 && !(await target.isVisible()); i++) {
+    await mainButton(page).click();
+    // Let the next screen draw, or its question would be pressed past.
+    await page.evaluate(
+      () =>
+        new Promise((drawn) =>
+          requestAnimationFrame(() => requestAnimationFrame(drawn)),
+        ),
+    );
+  }
+  await expect(target).toBeVisible();
 }
 
 let n8nCalls: string[] = [];
@@ -67,13 +87,17 @@ test('plays binary search by keyboard and remembers the answers', async ({
     'Binary search: halving your way to the answer · StudyLM',
   );
 
-  // Predict first.
+  // One screen at a time: what it's for, the idea, then a prediction.
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByText('I am thinking of a number')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
   const predict = page.locator('sl-predict');
   await predict.getByRole('radio', { name: '3', exact: true }).check();
   await predict.getByRole('button', { name: 'Lock in my prediction' }).click();
   await expect(predict.getByRole('status')).toContainText('Right');
 
   // Then step through the search with the arrow keys.
+  await page.getByRole('button', { name: 'Continue' }).click();
   const visual = page.getByRole('group', { name: 'Searching for 9, stepped' });
   await visual.focus();
   await page.keyboard.press('ArrowRight');
@@ -86,14 +110,51 @@ test('plays binary search by keyboard and remembers the answers', async ({
     .analyze();
   expect(axe.violations).toEqual([]);
 
-  // A reload opens the lesson as it was left.
+  // A reload opens the lesson on the screen it was left on.
   await page.reload();
-  await expect(page.locator('sl-predict').getByRole('status')).toContainText(
-    'Right',
-  );
   await expect(
     page.getByRole('group', { name: 'Searching for 9, stepped' }),
   ).toContainText('found it');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('sl-predict').getByRole('status')).toContainText(
+    'Right',
+  );
+});
+
+test('a missed question gets another try, then comes back at the end', async ({
+  page,
+}) => {
+  await page.goto('/apps/studylm/learn/binary-search');
+  const predict = page.locator('sl-predict');
+  await goOnTo(page, predict);
+  await predict.getByRole('radio', { name: '7', exact: true }).check();
+  await predict.getByRole('button', { name: 'Lock in my prediction' }).click();
+  await expect(predict).toContainText('Not quite');
+  // The answer waits until it's asked for.
+  await expect(predict.locator('.option-correct')).toHaveCount(0);
+  await predict.getByRole('button', { name: 'Show me the answer' }).click();
+  await expect(predict.locator('.option-correct')).toHaveText(/3/);
+
+  // It comes back after the lesson, unanswered.
+  await goOnTo(page, page.getByText('Another go'));
+  await expect(predict.locator('sl-check-feedback')).toHaveCount(0);
+  await predict.getByRole('radio', { name: '3', exact: true }).check();
+  await predict.getByRole('button', { name: 'Lock in my prediction' }).click();
+  await expect(predict.getByRole('status')).toContainText('Right');
+
+  // Then the lesson's cards, from memory, and what to do next.
+  await goOnTo(page, page.getByText('Say it from memory'));
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'I knew it' }).click();
+  await goOnTo(page, page.getByRole('heading', { name: 'Lesson finished' }));
+  await expect(
+    page.getByText('You have 1 of 4 questions right.'),
+  ).toBeVisible();
+  await page.getByRole('link', { name: /^Next lesson:/ }).click();
+  await expect(page).toHaveURL(/\/learn\/http-request$/);
+  await expect(
+    page.getByRole('button', { name: 'Start', exact: true }),
+  ).toBeVisible();
 });
 
 test('a prediction’s reveal opens the visual at the step that answers it', async ({
@@ -101,13 +162,12 @@ test('a prediction’s reveal opens the visual at the step that answers it', asy
 }) => {
   await page.goto('/apps/studylm/learn/http-request');
   const predict = page.locator('sl-predict');
+  await goOnTo(page, predict);
   await predict.getByRole('radio', { name: 'Only the CDN' }).check();
   await predict.getByRole('button', { name: 'Lock in my prediction' }).click();
   await expect(predict.getByRole('status')).toContainText('Not quite');
   await predict.getByRole('button', { name: 'See it in the visual' }).click();
-  await expect(
-    page.locator('#block-cache-flow sl-step-controls'),
-  ).toContainText(/Step \d+ of/);
+  await expect(page.locator('#block-cache-flow')).toContainText(/Step \d+ of/);
 });
 
 test('StudyLM keeps the portfolio’s data in its demo database', async ({
@@ -217,6 +277,20 @@ async function n8nWorking(page: Page, calls: string[]): Promise<void> {
       json = reply(id === 'predict-steps' ? { ...block, answer: 9 } : block);
     } else if (request.task === 'block-repair') {
       json = reply(blocks.get(request.input?.block?.id ?? ''));
+    } else if (request.action === 'elaborate_concept') {
+      json = {
+        success: true,
+        provider: 'stub',
+        elaboration: {
+          id: 'simpler',
+          mode: 'deep_dive',
+          conceptTitle: 'Guess the number',
+          summary: 'It is like opening a dictionary in the middle.',
+          bulletPoints: ['Each look throws away half the pages.'],
+          provider: 'stub',
+          timestamp: '2026-12-24T10:00:00.000Z',
+        },
+      };
     } else if (request.action === 'generate_section_flashcards') {
       json = {
         success: true,
@@ -287,13 +361,13 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
     },
   );
   // The broken prediction was repaired, not skipped.
-  await expect(page.locator('sl-predict')).toBeVisible();
+  await goOnTo(page, page.locator('sl-predict'));
   await expect(page.getByText(/left out/)).toHaveCount(0);
   const tasks = n8nCalls.map((c) => (JSON.parse(c) as { task?: string }).task);
   expect(tasks).toContain('block-repair');
 
   // It's saved: the roadmap offers to open it, and Lessons lists it.
-  await page.getByRole('link', { name: 'Lessons', exact: true }).click();
+  await page.getByRole('link', { name: 'All lessons' }).click();
   await expect(
     page.getByRole('heading', { level: 3, name: 'Algorithms' }),
   ).toBeVisible();
@@ -361,6 +435,29 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
   ).toBeGreaterThanOrEqual(2);
 });
 
+test('a screen the learner doesn’t get is explained more simply', async ({
+  page,
+}) => {
+  await n8nWorking(page, n8nCalls);
+  await page.goto('/apps/studylm/learn/binary-search');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: /Explain it more simply/ }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('like opening a dictionary');
+  // The AI is given the words on this screen, not a guess at the topic.
+  const asked = n8nCalls.find((c) => c.includes('elaborate_concept')) ?? '';
+  expect(asked).toContain('I am thinking of a number');
+  const axe = await new AxeBuilder({ page })
+    .include('ah-elaboration-modal')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Closing it leaves the learner where they were.
+  await dialog.getByRole('button', { name: 'Got it, thanks!' }).click();
+  await expect(page.getByText('I am thinking of a number')).toBeVisible();
+});
+
 test('every built-in lesson plays every visual to its end', async ({
   page,
 }) => {
@@ -376,6 +473,11 @@ test('every built-in lesson plays every visual to its end', async ({
     'git-branching',
   ]) {
     await page.goto(`/apps/studylm/learn/${lesson}`);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Contents' }).click();
+    await page
+      .getByRole('button', { name: 'Whole lesson on one page' })
+      .click();
     const visuals = page.locator('sl-stepped-visual');
     await expect(visuals.first()).toBeVisible();
     for (let i = 0; i < (await visuals.count()); i++) {
@@ -387,6 +489,41 @@ test('every built-in lesson plays every visual to its end', async ({
     ).toBeVisible();
   }
   expect(errors).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  // Every press must land: a question wider than the phone once pushed the
+  // button off the screen, and the learner was stuck.
+  for (const lesson of [
+    'binary-search',
+    'http-request',
+    'event-loop',
+    'recursion',
+    'bfs',
+    'lookups',
+    'git-branching',
+  ]) {
+    test(`${lesson} can be finished with the main button alone`, async ({
+      page,
+    }) => {
+      await page.goto(`/apps/studylm/learn/${lesson}`);
+      await goOnTo(
+        page,
+        page.getByRole('heading', { name: 'Lesson finished' }),
+      );
+      const { page: wide, screen } = await page.evaluate(() => ({
+        page: document.documentElement.scrollWidth,
+        screen: document.documentElement.clientWidth,
+      }));
+      expect(wide).toBeLessThanOrEqual(screen);
+    });
+  }
 });
 
 const apiOrigin = development.apiUrl ?? 'http://localhost:3000';
@@ -549,12 +686,10 @@ test('standalone StudyLM pairs a device and pulls remote lessons without n8n', a
   await expect(page.getByText('Raft Leader Election')).toBeVisible();
 
   await page.goto('http://localhost:4307/learn/gen-synced-raft');
-  await expect(page.getByRole('button', { name: /Sync: Synced/ })).toBeVisible({
-    timeout: 10_000,
-  });
   await expect(
     page.getByRole('heading', { level: 2, name: 'Raft Leader Election' }),
   ).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(
     page.getByText('Raft divides time into monotonically increasing terms.'),
   ).toBeVisible();

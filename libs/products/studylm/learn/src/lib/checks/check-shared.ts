@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
-  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -11,9 +11,19 @@ import {
 export interface CheckRecord {
   answer: unknown;
   correct: boolean;
+  /**
+   * Missed at the first try, or shown the answer, and not put right since:
+   * the question comes back at the end of the lesson. Absent in progress
+   * saved before this was kept.
+   */
+  missed?: boolean;
 }
 
-/** Right or not, the explanation, solution reveal, and another go. */
+/**
+ * Right or not, and what to do next. After a wrong answer the explanation
+ * waits: seeing it straight away would turn "try again" into copying, and
+ * working it out is what makes it stick.
+ */
 @Component({
   selector: 'sl-check-feedback',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +47,11 @@ export interface CheckRecord {
               Not quite yet.
             }
           </p>
+          @if (!revealed() && !askingAi()) {
+            <p class="nudge">
+              Have another go. Looking back at the step before is fine.
+            </p>
+          }
           @if (correct() && isTypo()) {
             <span class="badge-typo" aria-label="Typo tolerated"
               >Typo Tolerated</span
@@ -45,7 +60,7 @@ export interface CheckRecord {
         </div>
       </div>
 
-      @if (aiFeedback(); as aiText) {
+      @if (safeAiFeedback(); as aiText) {
         <div class="ai-feedback-box" role="note">
           <div class="ai-feedback-header">
             <span class="ai-sparkle" aria-hidden="true">✨</span>
@@ -55,7 +70,7 @@ export interface CheckRecord {
         </div>
       }
 
-      @if (explanation(); as text) {
+      @if (revealed() && explanation(); as text) {
         <div class="explanation-box">
           <p class="explanation-title">Why:</p>
           <p class="explanation-text">{{ text }}</p>
@@ -65,8 +80,7 @@ export interface CheckRecord {
       @if (showingSolution()) {
         <div class="solution-panel" role="region" aria-label="Solution details">
           <div class="solution-panel-header">
-            <span class="badge-solution" aria-hidden="true">💡</span>
-            <span class="solution-badge-label">Solution & Key Takeaway</span>
+            <span class="solution-badge-label">The answer</span>
           </div>
           @if (solution(); as sol) {
             <p class="solution-text">{{ sol }}</p>
@@ -75,42 +89,39 @@ export interface CheckRecord {
         </div>
       }
 
-      <ng-content />
-
       <div class="feedback-actions">
         @if (!correct()) {
           <button
             type="button"
             class="action-btn retry-btn"
             (click)="retry.emit()"
-            aria-label="Try this check again"
           >
-            ↺ Try again
+            <span aria-hidden="true">↺</span>
+            Try again
           </button>
           @if (canAskAi() && !askingAi()) {
-            <button
-              type="button"
-              class="action-btn ai-btn"
-              (click)="askAi.emit()"
-              aria-label="Check with AI for typing issues"
-            >
-              🤖 Check with AI for typos
+            <button type="button" class="action-btn" (click)="askAi.emit()">
+              <span aria-hidden="true">🤖</span>
+              Check with AI for typos
             </button>
           }
-          <button
-            type="button"
-            class="action-btn solution-btn"
-            [class.active]="showingSolution()"
-            (click)="toggleSolution()"
-            [attr.aria-expanded]="showingSolution()"
-          >
-            {{ showingSolution() ? '▲ Hide Solution' : '💡 Show Solution' }}
-          </button>
+          @if (!showingSolution()) {
+            <button type="button" class="action-btn" (click)="showSolution()">
+              Show me the answer
+            </button>
+          }
         }
       </div>
+
+      <ng-content />
     </div>
   `,
   styles: `
+    /* Scrolled to when it appears: clear of the lesson's button bar. */
+    :host {
+      display: block;
+      scroll-margin-block: var(--space-4) 7rem;
+    }
     .feedback {
       display: grid;
       gap: var(--space-3);
@@ -144,6 +155,10 @@ export interface CheckRecord {
     }
     .verdict {
       font-weight: var(--font-weight-bold);
+      font-size: var(--font-size-200);
+    }
+    .nudge {
+      color: var(--color-text-muted);
       font-size: var(--font-size-200);
     }
     .badge-typo {
@@ -237,7 +252,8 @@ export interface CheckRecord {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-block-size: 2.5rem;
+      gap: var(--space-2);
+      min-block-size: 2.75rem;
       padding: 0 var(--space-3);
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-md);
@@ -249,28 +265,11 @@ export interface CheckRecord {
       cursor: pointer;
       transition: all var(--motion-duration-fast, 150ms) ease;
     }
-    .action-btn:hover {
-      background: var(--color-bg-raised, rgba(0, 0, 0, 0.04));
-      border-color: var(--color-text-default);
-    }
-    .ai-btn {
-      border-color: #8b5cf6;
-      color: #6d28d9;
-      background: rgba(139, 92, 246, 0.08);
-    }
-    .ai-btn:hover {
-      background: #8b5cf6;
-      color: #ffffff;
-    }
-    .solution-btn {
-      border-color: var(--color-accent-default, #6366f1);
-      color: var(--color-accent-default, #6366f1);
-      background: var(--color-accent-subtle, rgba(99, 102, 241, 0.05));
-    }
-    .solution-btn:hover,
-    .solution-btn.active {
-      background: var(--color-accent-default, #6366f1);
-      color: var(--color-accent-on, #ffffff);
+    /* The thing to do after a miss, so it leads. */
+    .retry-btn {
+      border-color: transparent;
+      background: var(--color-accent-solid);
+      color: var(--color-accent-on-solid);
     }
     @keyframes fadeIn {
       from {
@@ -280,6 +279,18 @@ export interface CheckRecord {
       to {
         opacity: 1;
         transform: translateY(0);
+      }
+    }
+    /* Only with a mouse: on a phone these appear under the finger that just
+       tapped, and would light up as if chosen. */
+    @media (hover: hover) {
+      .action-btn:hover {
+        background: var(--color-bg-raised, rgba(0, 0, 0, 0.04));
+        border-color: var(--color-text-default);
+      }
+      .retry-btn:hover {
+        border-color: transparent;
+        background: var(--color-accent-solid-hover);
       }
     }
   `,
@@ -296,24 +307,43 @@ export class CheckFeedback {
   readonly retry = output<void>();
   readonly askAi = output<void>();
 
-  protected readonly showingSolution = signal(false);
+  /** Answers the AI's words mustn't give away before the learner asks. */
+  readonly answers = input<readonly string[]>([]);
 
-  protected toggleSolution(): void {
-    const next = !this.showingSolution();
-    this.showingSolution.set(next);
-    this.solutionToggled.emit(next);
+  protected readonly showingSolution = signal(false);
+  protected readonly revealed = computed(
+    () => this.correct() || this.showingSolution(),
+  );
+  protected readonly safeAiFeedback = computed(() => {
+    const text = this.aiFeedback();
+    if (!text || this.revealed()) return text;
+    const said = text.toLowerCase();
+    return this.answers().some((answer) => {
+      const known = answer.trim().toLowerCase();
+      return known !== '' && said.includes(known);
+    })
+      ? null
+      : text;
+  });
+
+  protected showSolution(): void {
+    this.showingSolution.set(true);
+    this.solutionToggled.emit(true);
   }
 }
 
 /** The look every check shares, so a lesson reads as one cohesive piece. */
 export const CHECK_STYLES = `
+  /* Never wider than the screen, whatever a long word or option asks for. */
   :host {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     padding: var(--space-4);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-lg);
     background: var(--color-bg-surface);
+    overflow-wrap: break-word;
     transition: border-color var(--motion-duration-fast, 150ms) ease;
   }
   .kind {
@@ -341,6 +371,8 @@ export const CHECK_STYLES = `
   }
   fieldset {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -427,6 +459,8 @@ export const CHECK_STYLES = `
   input[type='text'],
   textarea,
   select {
+    min-inline-size: 0;
+    max-inline-size: 100%;
     min-block-size: 2.75rem;
     padding: var(--space-2);
     border: 1px solid var(--color-border-strong);
@@ -473,6 +507,7 @@ export const CHECK_STYLES = `
   }
   .list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -497,7 +532,11 @@ export const CHECK_STYLES = `
     background: var(--color-danger-subtle, rgba(239, 68, 68, 0.06)) !important;
   }
   .row .text {
-    flex: 1;
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+  }
+  .row:has(select) {
+    flex-wrap: wrap;
   }
   .icon {
     display: inline-flex;

@@ -11,7 +11,12 @@ import type { ArrayState } from '@ah/products/studylm/lessons';
   selector: 'sl-array-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="cells" dir="ltr">
+    <ol
+      class="cells"
+      dir="ltr"
+      [class.one-row]="oneRow()"
+      [style.--pointers]="pointerCount()"
+    >
       @for (cell of cells(); track $index) {
         <li
           class="cell"
@@ -41,8 +46,11 @@ import type { ArrayState } from '@ah/products/studylm/lessons';
     .cells {
       display: flex;
       flex-wrap: wrap;
+      align-items: flex-start;
       justify-content: center;
       gap: var(--space-1);
+      /* Room for every pointer under one cell, so the picture never jumps. */
+      min-block-size: calc(4.25rem + var(--pointers, 0) * 1.5rem);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -53,7 +61,20 @@ import type { ArrayState } from '@ah/products/studylm/lessons';
       gap: 2px;
       min-inline-size: 2.75rem;
     }
+    /* A short array stays one row on a phone: its order is the point. */
+    .one-row {
+      flex-wrap: nowrap;
+
+      .cell {
+        flex: 0 1 2.75rem;
+        min-inline-size: 0;
+      }
+      .value {
+        inline-size: 100%;
+      }
+    }
     .value {
+      box-sizing: border-box;
       display: grid;
       place-items: center;
       inline-size: 2.75rem;
@@ -118,6 +139,16 @@ import type { ArrayState } from '@ah/products/studylm/lessons';
 })
 export class ArrayView {
   readonly state = input.required<ArrayState>();
+
+  /** Whether the cells, narrowed, still fit their values side by side. */
+  protected readonly oneRow = computed(() => {
+    const values = this.state().values.map((value) => String(value).length);
+    const narrowest = Math.max(1, ...values) * 10 + 8;
+    return values.length * (narrowest + 4) <= 320;
+  });
+  protected readonly pointerCount = computed(
+    () => Object.keys(this.state().pointers).length,
+  );
 
   protected readonly cells = computed(() => {
     const s = this.state();

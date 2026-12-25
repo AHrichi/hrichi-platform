@@ -57,8 +57,13 @@ export interface SyncedGeneratedLessonRecord<
 export interface SyncedLessonProgressRecord {
   lessonId: string;
   steps: Record<string, number>;
-  checks: Record<string, { answer?: unknown; correct: boolean }>;
+  checks: Record<
+    string,
+    { answer?: unknown; correct: boolean; missed?: boolean }
+  >;
   completedAt: string | null;
+  /** The screen the learner is on; absent before the guided player. */
+  place?: string | null;
   updatedAt: string;
 }
 
@@ -230,6 +235,7 @@ const SyncedProgressSchema = v.looseObject({
     {},
   ),
   completedAt: v.optional(v.nullable(IsoTimestampSchema), null),
+  place: v.optional(v.nullable(v.string())),
   updatedAt: IsoTimestampSchema,
 });
 
@@ -442,6 +448,7 @@ export function normalizeStudyLmRecord<K extends StudyLmSyncKind>(
           rec['completedAt'] === null || rec['completedAt'] === undefined
             ? null
             : normalizeStudyLmTimestamp(rec['completedAt'], updatedAt),
+        ...(typeof rec['place'] === 'string' ? { place: rec['place'] } : {}),
         updatedAt,
       };
       return normalized as StudyLmSyncRecordOfKind[K];

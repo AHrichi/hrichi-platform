@@ -15,6 +15,7 @@ import { APP_MODE } from '@ah/platform/app-mode';
 import { isAppEnabled } from '@ah/shared/content';
 import { map } from 'rxjs';
 import {
+  type ExplainRequest,
   LessonView,
   type LessonProgressState,
 } from '@ah/products/studylm/learn';
@@ -25,7 +26,10 @@ import {
 } from '@ah/products/studylm/lessons';
 import type { RoadmapSection } from '@ah/products/studylm/domain';
 import { LessonGenerationService } from '../../services/lesson-generation.service';
-import { StudyLmStorageService } from '../../services/studylm-storage.service';
+import {
+  type GeneratedLessonRecord,
+  StudyLmStorageService,
+} from '../../services/studylm-storage.service';
 import { StudyLmSyncService } from '../../services/studylm-sync.service';
 import {
   lessonCardItems,
@@ -44,41 +48,6 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
   template: `
     <nav class="lesson-top-nav" aria-label="Lesson navigation">
       <a class="back" routerLink="..">{{ copy().learn.allLessonsBack }}</a>
-
-      @if (relatedSection(); as sec) {
-        <div class="section-hub-nav">
-          <span class="hub-label"
-            >{{ copy().learn.sectionPrefix }} {{ sec.code }}:
-            <strong>{{ sec.title }}</strong></span
-          >
-          <div class="hub-btn-group">
-            <button
-              type="button"
-              class="hub-nav-btn"
-              (click)="goToRoadmap(sec.id)"
-              title="Locate and open this section on the Roadmap"
-            >
-              🗺️ {{ copy().learn.jumpRoadmap }}
-            </button>
-            <button
-              type="button"
-              class="hub-nav-btn"
-              (click)="goToFlashcards(sec.id)"
-              title="Practice flashcards for this section"
-            >
-              🃏 {{ copy().screens.flashcards }} ({{ sectionCardsCount() }})
-            </button>
-            <button
-              type="button"
-              class="hub-nav-btn"
-              (click)="goToQuiz(sec.id)"
-              title="Take diagnostic quiz for this section"
-            >
-              🎯 {{ copy().screens.quiz }} ({{ sectionQuizCount() }})
-            </button>
-          </div>
-        </div>
-      }
     </nav>
 
     @if (job(); as j) {
@@ -102,14 +71,20 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
                   '…'
             }}
           </p>
-          <ol class="blocks">
-            @for (b of planned(); track b.id) {
-              <li [class]="b.state">
-                <span aria-hidden="true">{{ icons[b.state] }}</span>
-                {{ b.label }}
-              </li>
-            }
-          </ol>
+          @if (planned().length) {
+            <p>{{ copy().learn.startReadingNow }}</p>
+            <details>
+              <summary>{{ copy().learn.seeParts }}</summary>
+              <ol class="blocks">
+                @for (b of planned(); track b.id) {
+                  <li [class]="b.state">
+                    <span aria-hidden="true">{{ icons[b.state] }}</span>
+                    {{ b.label }}
+                  </li>
+                }
+              </ol>
+            </details>
+          }
           <button type="button" class="ghost" (click)="cancel()">
             {{ copy().learn.cancel }}
           </button>
@@ -158,64 +133,64 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
       <sl-lesson-view
         [lesson]="current"
         [progress]="data.value()?.progress ?? null"
+        [writing]="busy()"
+        [canExplain]="store.aiReady()"
         (progressChange)="save($event)"
-      />
+        (explain)="explain($event)"
+      >
+        <div lessonAfter class="after">
+          @if (data.value()?.next; as next) {
+            <a class="next-lesson" [routerLink]="['..', next.id]">
+              <span>{{ copy().learn.nextLesson }}</span>
+              <strong>{{ next.title }}</strong>
+            </a>
+          }
+          @if (learningOn && reviewItems().length) {
+            <ah-learn-this
+              [items]="reviewItems()"
+              [label]="copy().learn.addToReviews"
+              [demoLabel]="copy().reviews.tryInDemo"
+              [standaloneHint]="copy().reviews.standaloneHint"
+              [sentLabel]="copy().reviews.sentToReviews"
+              variant="primary"
+              size="md"
+            />
+          }
+          @if (relatedSection(); as sec) {
+            <div class="next-steps-buttons">
+              <button
+                type="button"
+                class="next-step-btn"
+                (click)="goToFlashcards(sec.id)"
+              >
+                {{ copy().learn.practiceFlashcardsBtn }} ({{
+                  sectionCardsCount()
+                }})
+              </button>
+              <button
+                type="button"
+                class="next-step-btn"
+                (click)="goToQuiz(sec.id)"
+              >
+                {{ copy().learn.takeDiagnosticQuizBtn }} ({{
+                  sectionQuizCount()
+                }})
+              </button>
+              <button
+                type="button"
+                class="next-step-btn"
+                (click)="goToRoadmap(sec.id)"
+              >
+                {{ copy().learn.backToRoadmapCardBtn }}
+              </button>
+            </div>
+          }
+        </div>
+      </sl-lesson-view>
     } @else if (data.isLoading()) {
       <p role="status">{{ copy().learn.loadingLesson }}</p>
     } @else if (!job()) {
       <p role="alert">{{ copy().learn.noLessonAtAddress }}</p>
-    }
-
-    @if (learningOn && reviewItems().length) {
-      <div class="add-to-reviews">
-        <ah-learn-this
-          [items]="reviewItems()"
-          [label]="copy().learn.addToReviews"
-          [demoLabel]="copy().reviews.tryInDemo"
-          [standaloneHint]="copy().reviews.standaloneHint"
-          [sentLabel]="copy().reviews.sentToReviews"
-          variant="primary"
-          size="md"
-        />
-      </div>
-    }
-
-    <!-- Next steps for reinforcing this lesson -->
-    @if (relatedSection(); as sec) {
-      <aside class="lesson-next-steps" aria-label="Practice next steps">
-        <div class="next-steps-header">
-          <span class="next-steps-tag">{{ copy().learn.practiceTag }}</span>
-          <h4>
-            {{ copy().learn.continueMastering }} {{ sec.code }}: {{ sec.title }}
-          </h4>
-          <p>
-            {{ copy().learn.nextStepsDesc }}
-          </p>
-        </div>
-        <div class="next-steps-buttons">
-          <button
-            type="button"
-            class="next-step-btn primary"
-            (click)="goToFlashcards(sec.id)"
-          >
-            {{ copy().learn.practiceFlashcardsBtn }} ({{ sectionCardsCount() }})
-          </button>
-          <button
-            type="button"
-            class="next-step-btn secondary"
-            (click)="goToQuiz(sec.id)"
-          >
-            {{ copy().learn.takeDiagnosticQuizBtn }} ({{ sectionQuizCount() }})
-          </button>
-          <button
-            type="button"
-            class="next-step-btn ghost"
-            (click)="goToRoadmap(sec.id)"
-          >
-            {{ copy().learn.backToRoadmapCardBtn }}
-          </button>
-        </div>
-      </aside>
     }
   `,
   styles: `
@@ -223,142 +198,71 @@ import { STUDYLM_COPY } from '../../i18n/studylm-copy';
       display: grid;
       gap: var(--space-4);
     }
-    .add-to-reviews {
-      display: flex;
-      justify-content: center;
-    }
-    .lesson-top-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-      padding-bottom: var(--space-3);
-      border-bottom: 1px solid var(--color-border-default);
+    .lesson-top-nav,
+    .progress,
+    .skipped {
+      inline-size: 100%;
+      max-inline-size: 46rem;
+      margin-inline: auto;
+      box-sizing: border-box;
     }
     .back {
-      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
       color: var(--color-accent-default);
       font-weight: var(--font-weight-semibold);
       text-decoration: none;
     }
-    .section-hub-nav {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      flex-wrap: wrap;
-    }
-    .hub-label {
-      font-size: var(--font-size-200);
-      color: var(--color-text-muted);
-      strong {
-        color: var(--color-text-default);
-      }
-    }
-    .hub-btn-group {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      flex-wrap: wrap;
-    }
-    .hub-nav-btn {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      font-size: var(--font-size-100);
-      font-weight: var(--font-weight-medium);
-      color: var(--color-text-default);
-      background: var(--color-bg-raised);
-      border: 1px solid var(--color-border-default);
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      transition: all var(--motion-duration-fast) ease;
-
-      &:hover {
-        border-color: var(--color-accent-default);
-        color: var(--color-accent-default);
-      }
-    }
-    .lesson-next-steps {
+    .after {
       display: grid;
-      gap: var(--space-3);
-      padding: var(--space-4);
-      margin-top: var(--space-4);
-      border: 1px solid var(--color-border-default);
-      border-radius: var(--radius-lg);
-      background: color-mix(
-        in srgb,
-        var(--color-accent-subtle) 15%,
-        var(--color-bg-surface)
-      );
+      gap: var(--space-4);
+      justify-items: start;
     }
-    .next-steps-tag {
-      font-size: var(--font-size-100);
-      font-weight: var(--font-weight-bold);
-      color: var(--color-accent-default);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .next-steps-header {
+    .next-lesson {
       display: grid;
       gap: var(--space-1);
-      h4 {
-        margin: 0;
-        font-size: var(--font-size-300);
-        color: var(--color-text-default);
-      }
-      p {
-        margin: 0;
+      inline-size: 100%;
+      box-sizing: border-box;
+      padding: var(--space-4);
+      border: 1px solid var(--color-accent-default);
+      border-radius: var(--radius-lg);
+      color: var(--color-text-default);
+      text-decoration: none;
+
+      span {
+        color: var(--color-accent-default);
         font-size: var(--font-size-200);
-        color: var(--color-text-muted);
+      }
+
+      &:hover {
+        background: var(--color-accent-subtle);
       }
     }
     .next-steps-buttons {
       display: flex;
-      align-items: center;
-      gap: var(--space-3);
       flex-wrap: wrap;
+      gap: var(--space-2);
     }
     .next-step-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      padding: 8px 16px;
-      font-size: var(--font-size-200);
-      font-weight: var(--font-weight-medium);
+      min-block-size: 2.75rem;
+      padding-inline: var(--space-3);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-text-default);
+      font: inherit;
+      font-size: var(--font-size-200);
       cursor: pointer;
-      border: 1px solid transparent;
-      transition: all var(--motion-duration-fast) ease;
 
-      &.primary {
-        background: var(--color-accent-default);
-        color: var(--color-text-on-accent, #ffffff);
-        &:hover {
-          filter: brightness(1.1);
-        }
-      }
-      &.secondary {
+      &:hover {
         background: var(--color-bg-raised);
-        border-color: var(--color-border-default);
-        color: var(--color-text-default);
-        &:hover {
-          border-color: var(--color-accent-default);
-        }
-      }
-      &.ghost {
-        background: transparent;
-        color: var(--color-text-muted);
-        &:hover {
-          color: var(--color-text-default);
-        }
       }
     }
     .progress,
     .skipped {
       display: grid;
       gap: var(--space-2);
-      max-inline-size: 52rem;
       padding: var(--space-4);
       border: 1px solid var(--color-border-default);
       border-radius: var(--radius-lg);
@@ -463,11 +367,18 @@ export class LessonScreen {
         generated ? [] : loadBuiltInLessons(),
         this.storage.getLessonProgress(id),
       ]);
+      const at = builtIn.findIndex((l) => l.id === id);
+      const next = record
+        ? await this.nextGenerated(record)
+        : at >= 0
+          ? builtIn[at + 1]
+          : undefined;
       return {
-        lesson: record?.lesson ?? builtIn.find((l) => l.id === id) ?? null,
+        lesson: record?.lesson ?? builtIn[at] ?? null,
         draft: record?.draft ?? null,
         progress,
         record,
+        next: next ? { id: next.id, title: next.title } : null,
       };
     },
   });
@@ -490,6 +401,41 @@ export class LessonScreen {
     return this.store.quizQuestions().filter((q) => q.sectionId === sec.id)
       .length;
   });
+
+  /** The lesson of the next roadmap section that has one. */
+  private async nextGenerated(
+    record: GeneratedLessonRecord,
+  ): Promise<{ id: string; title: string } | undefined> {
+    const lessons = await this.storage.listGeneratedLessons();
+    const bySection = new Map(
+      lessons
+        .filter((l) => l.subjectId === record.subjectId)
+        .map((l) => [l.sectionId, l]),
+    );
+    const subject = this.store
+      .subjects()
+      .find((s) => s.id === record.subjectId);
+    const sections =
+      subject?.roadmap?.branches.flatMap((branch) => branch.sections) ?? [];
+    const at = sections.findIndex((s) => s.id === record.sectionId);
+    if (at < 0) return undefined;
+    const next = sections.slice(at + 1).find((s) => bySection.has(s.id));
+    const found = next && bySection.get(next.id);
+    return found && { id: found.id, title: found.lesson.title };
+  }
+
+  /** Asks the AI to say a screen again in simpler words. */
+  protected explain(screen: ExplainRequest): void {
+    void this.store.requestDeepDive({
+      subject: this.store.activeSubject()?.title ?? this.lesson()?.title ?? '',
+      conceptTitle: screen.title,
+      difficultyTier: 'beginner',
+      sectionCode: this.relatedSection()?.code,
+      promptOrQuestion:
+        'I read the text below and did not understand it. Explain the same idea again for a beginner: short sentences, everyday words, one real-life comparison, then one tiny example. Say what each technical word means.',
+      answerOrExplanation: screen.text,
+    });
+  }
 
   protected goToRoadmap(sectionId: string): void {
     this.store.setSelectedSection(sectionId);

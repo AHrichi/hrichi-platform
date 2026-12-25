@@ -1,4 +1,8 @@
-<div class="studylm-layout" [class.is-standalone]="standalone">
+<div
+  class="studylm-layout"
+  [class.is-standalone]="standalone"
+  [class.is-in-lesson]="inLesson()"
+>
   <!-- Top Navigation & Control Bar -->
   <header class="studylm-navbar">
     <!-- Brand Lockup -->
@@ -144,11 +148,7 @@
   </header>
 
   <!-- Phones: the same four numbers in one compact strip. -->
-  <dl
-    class="metrics-strip"
-    [class.is-hidden-in-lesson]="inLesson()"
-    aria-label="Curriculum overview"
-  >
+  <dl class="metrics-strip" aria-label="Curriculum overview">
     <div>
       <dt>{{ copy().metrics.roadmap }}</dt>
       <dd>{{ store.totalSectionsCount() }}</dd>
@@ -237,9 +237,22 @@
   </nav>
 
   <!-- The portfolio already has a <main>; an embedded app must not add one. -->
-  <div class="studylm-main-content">
+  @if (standalone) {
+    <main class="studylm-main-content">
+      <ng-container [ngTemplateOutlet]="screen" />
+    </main>
+  } @else {
+    <div class="studylm-main-content">
+      <ng-container [ngTemplateOutlet]="screen" />
+    </div>
+  }
+  <ng-template #screen>
+    @if (inLesson()) {
+      <!-- The bar with the heading is out of the way during a lesson. -->
+      <h1 class="lesson-app-name">StudyLM</h1>
+    }
     <router-outlet />
-  </div>
+  </ng-template>
 
   <!-- Modals -->
   @if (store.showSettingsModal()) {
