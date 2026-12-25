@@ -138,6 +138,28 @@ export class InMemorySyncRepository implements SyncRepository {
       .map((record) => structuredClone(record));
   }
 
+  async ofKinds(
+    spaceId: string,
+    kinds: readonly string[],
+  ): Promise<StoredRecord[]> {
+    return [...(this.spaces.get(spaceId)?.records.values() ?? [])]
+      .map((one) => one.record)
+      .filter((record) => kinds.includes(record.kind))
+      .sort((a, b) => a.seq - b.seq)
+      .map((record) => structuredClone(record));
+  }
+
+  async find(
+    spaceId: string,
+    records: readonly { kind: string; key: string }[],
+  ): Promise<StoredRecord[]> {
+    const held = this.spaces.get(spaceId)?.records;
+    return records
+      .map((wanted) => held?.get(recordId(wanted))?.record)
+      .filter((record) => record !== undefined)
+      .map((record) => structuredClone(record));
+  }
+
   async usage(spaceId: string): Promise<{ records: number; bytes: number }> {
     const held = [...(this.spaces.get(spaceId)?.records.values() ?? [])];
     return {

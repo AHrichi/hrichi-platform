@@ -30,6 +30,7 @@ function device(id: string, spaceId: string, name = 'Phone'): DeviceRow {
     createdAt: T0,
     lastSeenAt: T0,
     revokedAt: null,
+    connectorZone: null,
   };
 }
 
@@ -105,6 +106,65 @@ export function runSyncRepositoryContract(
       expect((await repo.device(laptop))?.revokedAt).toBe(
         '2026-11-26T12:00:00.000Z',
       );
+    });
+
+    it('keeps an assistant’s key among the devices, with its time zone', async () => {
+      const repo = await twoSpaces();
+      const claude: DeviceRow = {
+        ...device(laptop, spaceA, 'Claude'),
+        connectorZone: 'Africa/Tunis',
+      };
+      await repo.addDevice(claude);
+      expect(await repo.device(laptop)).toEqual(claude);
+      expect(await repo.devices(spaceA)).toContainEqual(claude);
+      expect((await repo.device(phone))?.connectorZone).toBeNull();
+    });
+
+    it('reads records by kind and by key, in one space only', async () => {
+      const repo = await twoSpaces();
+      const note = (key: string, data: unknown): WriteRecord => ({
+        ...rec(key, T0, data),
+        kind: 'note',
+      });
+      await repo.write(spaceA, [
+        rec('a', T0),
+        note('a', { t: 'one' }),
+        note('b', { t: 'two' }),
+        { ...rec('c', T0), kind: 'tag' },
+      ]);
+      await repo.write(spaceB, [note('z', { t: 'theirs' })]);
+      await repo.write(spaceA, [
+        {
+          kind: 'note',
+          key: 'a',
+          updatedAt: '2026-11-26T10:30:00.000Z',
+          by: phone,
+          deleted: true,
+          bytes: 0,
+        },
+      ]);
+
+      const names = (records: readonly SyncRecord[]) =>
+        records.map((r) => `${r.kind}:${r.key}${r.deleted ? ' gone' : ''}`);
+      expect(names(await repo.ofKinds(spaceA, ['note', 'tag']))).toEqual([
+        'note:b',
+        'tag:c',
+        'note:a gone',
+      ]);
+      expect(await repo.ofKinds(spaceA, [])).toEqual([]);
+      const found = await repo.find(spaceA, [
+        { kind: 'note', key: 'b' },
+        { kind: 'note', key: 'a' },
+        { kind: 'item', key: 'b' },
+        { kind: 'note', key: 'z' },
+      ]);
+      expect(names(found).sort()).toEqual(['note:a gone', 'note:b']);
+      expect(found.find((r) => r.key === 'b')).toMatchObject({
+        data: { t: 'two' },
+        updatedAt: T0,
+        by: phone,
+      });
+      expect(await repo.find(spaceA, [])).toEqual([]);
     });
 
     it('uses a code once, and not after it expires', async () => {
