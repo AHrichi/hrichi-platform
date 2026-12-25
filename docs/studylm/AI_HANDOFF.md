@@ -6,7 +6,7 @@ Last updated 2026-12-25.
 
 ## 0. Where the work is
 
-- **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154) (squash commit `a0428688`). Not checked on the live site yet.
+- **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154) (squash commit `a0428688`). Live: a built-in lesson opened and started on a phone-sized screen on 2026-12-25.
 - **Branch `feat/studylm-bulk-practice`:** bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)). No pull request yet: opening one is the owner's call, and so is merging.
 
 ## 1. Where things are
@@ -33,7 +33,10 @@ Last updated 2026-12-25.
 ## 3. Not done
 
 - A real reply from Groq or Gemini through version 2. Every check so far used fake models.
-- The live site, for both ADR-0061 and ADR-0062.
+- The live site for ADR-0062, which isn't merged.
+
+- **A lost press, not explained:** the browser test "writes a lesson for a roadmap section" failed once on 2026-12-25. "Write a Lesson" was pressed and nothing started. About 100 repeats, some on a slowed processor, did not bring it back. If it returns, run it with `--trace retain-on-failure`.
+- StudyLM's own site has no language setting, so it is always in English. The languages show inside the portfolio.
 
 ## 4. Check it's green
 
