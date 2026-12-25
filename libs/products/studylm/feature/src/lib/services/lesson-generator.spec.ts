@@ -6,6 +6,7 @@ import {
   loadBuiltInLessons,
   SPEC_VERSION,
   validateLesson,
+  validateOutline,
 } from '@ah/products/studylm/lessons';
 import {
   assembleLesson,
@@ -14,6 +15,7 @@ import {
   LessonGenerationError,
   LessonGenerator,
   lessonIdFor,
+  withPractice,
 } from './lesson-generator';
 
 let golden: Lesson;
@@ -174,6 +176,52 @@ describe('LessonGenerator', () => {
         .some((b) => b.id === 'predict-steps'),
     ).toBe(false);
     expect(validateLesson(lesson)).toMatchObject({ ok: true });
+  });
+
+  it('keeps a question whose explanation is still too long after its repair', async () => {
+    const quiz = golden.sections
+      .flatMap((s) => s.blocks)
+      .find((b) => b.kind === 'quiz') as { id: string; explanation: string };
+    const explanation = 'It halves what is left. '.repeat(22).trim();
+    const { ask } = fakeWorkflow({
+      [quiz.id]: () => ({ ...quiz, explanation }),
+    });
+    const draft = await generate(new LessonGenerator(ask));
+    const status = draft.blocks[quiz.id];
+    expect(status).toMatchObject({ state: 'ready', repaired: true });
+    if (status.state !== 'ready') return;
+    const kept = (status.block as { explanation: string }).explanation;
+    expect(kept.length).toBeLessThanOrEqual(400);
+    expect(kept.endsWith('is left.')).toBe(true);
+  });
+
+  it('adds questions on the objectives to a plan with too little practice', () => {
+    const plan = outlineOf(golden);
+    expect(withPractice(plan)).toBe(plan);
+    const reading = {
+      ...plan,
+      sections: [
+        {
+          id: 'check-yourself',
+          title: 'Reading',
+          intent: 'explain' as const,
+          blocks: [{ id: 'p', kind: 'prose' as const, brief: 'Read.' }],
+        },
+      ],
+    };
+    const { sections } = withPractice(reading);
+    expect(sections[0]).toBe(reading.sections[0]);
+    expect(sections[1]).toMatchObject({
+      id: 'check-yourself-2',
+      intent: 'recap',
+    });
+    expect(sections[1].blocks.map((b) => b.kind)).toEqual(
+      plan.objectives.slice(0, 3).map(() => 'quiz'),
+    );
+    expect(sections[1].blocks[0].brief).toContain(plan.objectives[0]);
+    expect(validateOutline({ ...reading, sections })).toMatchObject({
+      ok: true,
+    });
   });
 
   it('tells the learner to re-import the workflow when the versions differ', async () => {

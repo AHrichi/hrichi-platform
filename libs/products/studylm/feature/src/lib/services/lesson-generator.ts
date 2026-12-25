@@ -5,10 +5,12 @@ import {
   type GenerateRequest,
   type GenerateResponse,
   type GenerateTask,
+  type Issue,
   type Lesson,
   type LessonOutline,
   LIMITS,
   type SelfExplainFeedback,
+  shortenToFit,
   SPEC_VERSION,
   type TaskInput,
   validateBlock,
@@ -76,6 +78,46 @@ export interface LessonDraft extends LessonPlan {
   blocks: Record<string, BlockStatus>;
 }
 
+/** Fewer checks than this and the learner only reads. */
+const MIN_CHECKS = 2;
+
+/**
+ * The plan, with practice in it: when the AI planned too few checks, a last
+ * section asks a question on each objective.
+ */
+export function withPractice(outline: LessonOutline): LessonOutline {
+  const { sections, objectives } = outline;
+  const checks = sections
+    .flatMap((section) => section.blocks)
+    .filter((b) => (CHECK_KINDS as readonly string[]).includes(b.kind)).length;
+  if (checks >= MIN_CHECKS || sections.length >= LIMITS.sections) {
+    return outline;
+  }
+  const taken = new Set(
+    sections.flatMap((s) => [s.id, ...s.blocks.map((b) => b.id)]),
+  );
+  const free = (id: string): string => (taken.has(id) ? free(`${id}-2`) : id);
+  return {
+    ...outline,
+    sections: [
+      ...sections,
+      {
+        id: free('check-yourself'),
+        title: 'Check yourself',
+        intent: 'recap',
+        blocks: objectives.slice(0, 3).map((objective, i) => ({
+          id: free(`check-${i + 1}`),
+          kind: 'quiz',
+          brief: clip(
+            `Have the learner use what the lesson taught for this goal, on a short example: ${objective}`,
+            240,
+          ),
+        })),
+      },
+    ],
+  };
+}
+
 /** One worker per lane, so blocks written side by side use different models. */
 const MAX_CONCURRENT = 2;
 /**
@@ -140,7 +182,7 @@ export class LessonGenerator {
       .slice(0, LIMITS.facts)
       .map((fact) => clip(fact.trim(), LIMITS.factChars));
     return {
-      outline: checked.value,
+      outline: withPractice(checked.value),
       provider: reply.provider,
       facts,
       // Without facts the blocks know nothing of the pages, so none is named.
@@ -276,6 +318,12 @@ export class LessonGenerator {
       );
       if (second.ok)
         return { state: 'ready', block: second.value, repaired: true };
+      const shorter = validateBlock(
+        shortenToFit(withId(repaired.data, planned.id), issuesOf(second)),
+        planned.kind,
+      );
+      if (shorter.ok)
+        return { state: 'ready', block: shorter.value, repaired: true };
       return {
         state: 'skipped',
         reason: `It still failed the checks after a repair: ${firstIssue(second)}`,
@@ -424,10 +472,8 @@ function withId(data: unknown, id: string): unknown {
 }
 
 /** A result's issues; written so it narrows without strict null checks too. */
-function issuesOf(result: object): { path: string; message: string }[] {
-  return 'issues' in result
-    ? (result.issues as { path: string; message: string }[])
-    : [];
+function issuesOf(result: object): Issue[] {
+  return 'issues' in result ? (result.issues as Issue[]) : [];
 }
 
 function firstIssue(result: object): string {

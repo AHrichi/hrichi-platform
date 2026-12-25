@@ -5,6 +5,7 @@ export * from './lib/spec/lesson';
 export * from './lib/spec/study';
 export * from './lib/validate/issues';
 export { bucketOf, SEMANTIC_CHECKS } from './lib/validate/semantic';
+export * from './lib/validate/shorten';
 export * from './lib/validate/validate';
 export * from './lib/catalog/cards';
 export type * from './lib/engines/contracts';
