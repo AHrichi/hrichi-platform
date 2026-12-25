@@ -1,5 +1,4 @@
 import type { Route } from '@angular/router';
-import { JobScreen } from './jobs/job-screen';
 import { focusLockGuard } from './library/focus-lock';
 import { siteGuard, SiteScreen } from './library/open-site';
 import { studyLmGuard, StudyLmScreen } from './library/open-study-lm';
@@ -35,9 +34,11 @@ export const STUDYTRACK_ROUTES: Route[] = [
       },
       { path: 'jobs', component: JobsScreen, title: 'Jobs · Study Track' },
       // One application: what it asks for next, and what was sent (ADR-0063).
+      // It loads when opened, like the reader below.
       {
         path: 'jobs/:id',
-        component: JobScreen,
+        loadComponent: () =>
+          import('./jobs/job-screen').then((m) => m.JobScreen),
         title: 'Application · Study Track',
       },
       // Cards to recall, on a spaced schedule (ADR-0038).
