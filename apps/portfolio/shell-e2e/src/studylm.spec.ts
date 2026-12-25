@@ -50,9 +50,10 @@ test.beforeEach(async ({ page }) => {
   n8nCalls = await n8nDown(page);
 });
 
-test.afterEach(() => {
+test.afterEach(async () => {
   // Every StudyLM page pings n8n as it starts; the stub must have answered.
-  expect(n8nCalls.length).toBeGreaterThan(0);
+  // A short test can be over a moment before the ping.
+  await expect.poll(() => n8nCalls.length).toBeGreaterThan(0);
 });
 
 test('each screen has its own address and title', async ({ page }) => {
