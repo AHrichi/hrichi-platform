@@ -6,9 +6,9 @@ Last updated 2026-12-25.
 
 ## 0. Where the work is
 
-- **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154) (squash commit `a0428688`). Live: a built-in lesson opened and started on a phone-sized screen on 2026-12-25.
-- **Branch `feat/studylm-bulk-practice`:** bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)). A pull request was opened on 2026-12-25 (`gh pr list --head feat/studylm-bulk-practice`); merging is the owner's call.
-- **The owner's n8n runs this branch's workflow as of `6d24c0b8`** (2026-12-25), put in with their yes: three tries at reading the pages, then `PAGES_BUSY` for an app that waits. The live site still has the older app, which doesn't ask to wait and gets answers as before. To tell which version runs, see [Re-importing](ai-workflow.md#re-importing); `ping` answers the same for several versions.
+- **On `main`:** lessons one screen at a time ([ADR-0061](../adr/0061-studylm-guided-lessons.md)), from [PR #154](https://github.com/AHrichi/hrichi-platform/pull/154), checked on the live site. Then bulk writing of lessons, cards and quizzes, FSRS reviews, quiz results, Today, and version 2 of the n8n workflow ([ADR-0062](../adr/0062-studylm-write-all-and-review.md)), from [PR #155](https://github.com/AHrichi/hrichi-platform/pull/155), merged on 2026-12-25 (squash commit `5dd8039d`). Its deploy was still running when this was written: not checked on the live site.
+- **Branch `fix/studylm-doc-exceptions`**, [PR #156](https://github.com/AHrichi/hrichi-platform/pull/156): the prompts keep the exceptions the official pages state. The owner asked for it to be merged once its checks are green.
+- **The owner's n8n runs that branch's workflow** (2026-12-25), put in with their yes, which covered that one import. To tell which version runs, see [Re-importing](ai-workflow.md#re-importing); `ping` answers the same for several versions.
 
 ## 1. Where things are
 
@@ -35,12 +35,16 @@ Last updated 2026-12-25.
 ## 3. Not done
 
 - **Real replies** were read for three sections' cards and quizzes and two lesson outlines, on 2026-12-25. Not yet: a whole bulk run on the real models, and Flash-Lite's own daily limit.
-- **A fact can lose its exception.** Nine lessons were read in full on 2026-12-25. The two written last, with the waiting step live, came from the docs; one of them after a real 30-second wait. They still held two half-truths. The page says an index expression needs its own parentheses except when it is a function call, and the lesson taught them as required for `lower(title)`. The page says `.set()` on a computed signal is a compile error, and a quiz said runtime error. The facts had left out both details. A line in `pagesPrompt` asking for exceptions and the kind of error may help. That changes the workflow, so it needs an import and the owner's yes.
+- **Lessons from the docs still have faults.** Eleven were read in full on 2026-12-25. The prompts now ask to keep a page's exceptions and kinds of error. In the Angular lesson written after that, the facts, the text and the quiz all had the compile error right, which the one before got wrong. The PostgreSQL lesson written after it showed what is left:
+  - **It claimed more than the page.** The page says a clause with a parameter can't be what matches a partial index. The lesson said a query with any parameter can't use one.
+  - **It made up what a database prints.** A "what does this print" check showed an `EXPLAIN` plan with a label PostgreSQL doesn't use, and nobody can predict a plan without the table's statistics. The app can run JavaScript only, so output in other languages is the model's word.
+  - **It left out half its topic.** The section was "Partial and Expression Indexes" and its only link was the page on partial indexes. The lesson kept the title and never taught expression indexes, or said so. So the PostgreSQL exception that led to the new prompt was not put to the test.
+- **A repair can lose the point.** A trace on changing dependencies was 49 lines long, 30 are allowed, and the shorter one no longer had a branch, although the text before it promises one. The repair request doesn't carry the block's brief; the app could add it as an issue, with no change to the workflow.
 - **Lessons written from memory are weaker still:** the two read before those had a `.value` on signals, and an index on `(a, b)` that "can't be used" for `b`. The learner now has to ask for one.
 - **Invented import paths** are corrected by the app for Angular's own packages (`real-imports.ts`). For other libraries only proofreading looks at them.
 - **Addresses are still the model's guess**, 9 of 12 wrong in one roadmap. The page above usually exists; when it doesn't either, the lesson is written from memory and says so.
 - **Roadmaps made before that** keep their old links, and their lessons are written from those pages. Making the roadmap again is the only fix.
-- The live site for ADR-0062, which isn't merged.
+- The live site for ADR-0062.
 - **A lost press, not explained:** the browser test "writes a lesson for a roadmap section" failed once on 2026-12-25. "Write a Lesson" was pressed and nothing started. About 100 repeats, some on a slowed processor, did not bring it back. If it returns, run it with `--trace retain-on-failure`.
 - StudyLM's own site has no language setting, so it is always in English. The languages show inside the portfolio.
 
