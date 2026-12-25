@@ -8,17 +8,22 @@ import {
   type BlockKind,
 } from '../spec/blocks';
 import {
+  LessonFactsSchema,
   LessonOutlineSchema,
   type Lesson,
   SelfExplainFeedbackSchema,
 } from '../spec/lesson';
 import { LIMITS, SPEC_VERSION } from '../spec/primitives';
 import { GENERATE_TASKS } from '../prompts/request';
+import { STUDY_TASKS, type StudyTask } from '../prompts/study';
+import { PagesCheckSchema, STUDY_LIMITS } from '../spec/study';
 import {
   blockSystemPrompt,
   feedbackSystemPrompt,
   kindPrompt,
   outlineSystemPrompt,
+  pagesPrompt,
+  readingPrompt,
   repairSystemPrompt,
   TASK_INSTRUCTIONS,
 } from '../prompts/system';
@@ -33,7 +38,15 @@ export interface LessonKit {
   specVersion: number;
   limits: typeof LIMITS;
   tasks: readonly string[];
-  outline: { system: string; instruction: string; schema: JsonSchema };
+  outline: {
+    system: string;
+    instruction: string;
+    schema: JsonSchema;
+    /** For its call that opens the pages: more prompt, and one more field. */
+    pages: { prompt: string; facts: JsonSchema };
+  };
+  /** For any call that opens pages: more prompt, and the first field. */
+  reading: { prompt: string; pages: JsonSchema };
   block: {
     system: string;
     instruction: string;
@@ -44,6 +57,14 @@ export interface LessonKit {
   };
   repair: { system: string; instruction: string };
   feedback: { system: string; instruction: string; schema: JsonSchema };
+  /** Everything that isn't a lesson: cards, quizzes, roadmaps, hints, marking. */
+  study: {
+    limits: { cards: number; questions: number; pages: number };
+    tasks: Record<
+      StudyTask,
+      { name: string; system: string; instruction: string; schema: JsonSchema }
+    >;
+  };
 }
 
 /** The first block of each kind in the golden lessons. */
@@ -83,6 +104,14 @@ export function buildLessonKit(): LessonKit {
       system: outlineSystemPrompt(),
       instruction: TASK_INSTRUCTIONS['lesson-outline'],
       schema: strictJsonSchema(LessonOutlineSchema),
+      pages: {
+        prompt: pagesPrompt(),
+        facts: strictJsonSchema(LessonFactsSchema),
+      },
+    },
+    reading: {
+      prompt: readingPrompt(),
+      pages: strictJsonSchema(PagesCheckSchema),
     },
     block: {
       system: blockSystemPrompt(),
@@ -97,6 +126,19 @@ export function buildLessonKit(): LessonKit {
       system: feedbackSystemPrompt(),
       instruction: TASK_INSTRUCTIONS['self-explain-feedback'],
       schema: strictJsonSchema(SelfExplainFeedbackSchema),
+    },
+    study: {
+      limits: {
+        cards: STUDY_LIMITS.cards,
+        questions: STUDY_LIMITS.questions,
+        pages: STUDY_LIMITS.pages,
+      },
+      tasks: Object.fromEntries(
+        Object.entries(STUDY_TASKS).map(([task, { schema, ...prompt }]) => [
+          task,
+          { ...prompt, schema: strictJsonSchema(schema) },
+        ]),
+      ) as LessonKit['study']['tasks'],
     },
   };
 }

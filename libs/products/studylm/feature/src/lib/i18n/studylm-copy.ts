@@ -46,12 +46,6 @@ export interface StudyLmCopy {
     resynthesizeRoadmap: string;
     generateRoadmap: string;
     approveAllSections: string;
-    generatingLessons: string;
-    bulkGenerateLessons: string;
-    bulkBannerTitle: string;
-    cancel: string;
-    batch: string;
-    of: string;
     aiPausedTitle: string;
     aiPausedHintPrefix: string;
     builtInLessonsLink: string;
@@ -95,21 +89,8 @@ export interface StudyLmCopy {
   learn: {
     heading: string;
     description: string;
-    bulkTitle: string;
-    bulkPill: string;
-    bulkGeneratingSubtitle: string;
-    bulkReadyPrefix: string;
-    bulkReadySuffix: string;
-    bulkAllDonePrefix: string;
-    bulkAllDoneSuffix: string;
     cancel: string;
-    bulkGenerateBtn: string;
-    batch: string;
     of: string;
-    retryAttempts: string;
-    failedToWritePrefix: string;
-    failedToWriteSuffix: string;
-    attempts: string;
     searchPlaceholder: string;
     tierLabel: string;
     allTiers: string;
@@ -198,11 +179,9 @@ export interface StudyLmCopy {
     deepDive: string;
     verifiedCodeTitle: string;
     interactiveSnippet: string;
-    groundedCitation: string;
     flipBackHint: string;
     previous: string;
     next: string;
-    selfAssessment: string;
     again: string;
     hard: string;
     good: string;
@@ -237,7 +216,6 @@ export interface StudyLmCopy {
     correctAssessment: string;
     misconception: string;
     deepDive: string;
-    groundedReference: string;
     previous: string;
     nextQuestion: string;
     resetTest: string;
@@ -471,12 +449,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       resynthesizeRoadmap: 'Resynthesize Roadmap',
       generateRoadmap: 'Generate Roadmap',
       approveAllSections: 'Approve All Sections',
-      generatingLessons: 'Generating Lessons',
-      bulkGenerateLessons: 'Bulk Generate Lessons',
-      bulkBannerTitle: '⚡ Bulk Lesson Generation',
-      cancel: 'Cancel',
-      batch: 'Batch',
-      of: 'of',
       aiPausedTitle: 'AI features are paused',
       aiPausedHintPrefix: 'The',
       builtInLessonsLink: 'built-in lessons',
@@ -524,22 +496,8 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       heading: 'Lessons',
       description:
         'Each lesson teaches one idea in short screens: read a little, watch it happen, then answer a question. What you miss comes back at the end. Write one for any roadmap section from the Roadmap screen; the built-in ones work offline.',
-      bulkTitle: 'Bulk Lesson Generation',
-      bulkPill: 'Batches of 2 • Auto-retry',
-      bulkGeneratingSubtitle:
-        'Generating lessons in concurrent batches with automatic backoff retry...',
-      bulkReadyPrefix: 'section(s) in',
-      bulkReadySuffix: 'ready to generate.',
-      bulkAllDonePrefix: 'All roadmap sections in',
-      bulkAllDoneSuffix: 'have lessons!',
       cancel: 'Cancel',
-      bulkGenerateBtn: 'Bulk Generate',
-      batch: 'Batch',
       of: 'of',
-      retryAttempts: 'retry attempt(s)',
-      failedToWritePrefix: 'Failed to write',
-      failedToWriteSuffix: 'lesson(s):',
-      attempts: 'attempts',
       searchPlaceholder: 'Search lessons by title, topic, or objective...',
       tierLabel: 'Tier',
       allTiers: 'All Tiers',
@@ -627,11 +585,9 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       deepDive: 'Deep Dive & Diagram',
       verifiedCodeTitle: 'Verified Code Example',
       interactiveSnippet: 'Interactive snippet',
-      groundedCitation: 'Grounded Citation:',
       flipBackHint: 'Click or Space to flip back to question 🔄',
       previous: '← Previous',
       next: 'Next →',
-      selfAssessment: 'Self-Assessment:',
       again: 'Again',
       hard: 'Hard',
       good: 'Good',
@@ -667,7 +623,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       correctAssessment: '✓ Correct Assessment',
       misconception: '✕ Specification Misconception',
       deepDive: 'Deep Dive & Diagram',
-      groundedReference: 'Grounded Reference:',
       previous: '← Previous',
       nextQuestion: 'Next Question →',
       resetTest: 'Reset Test',
@@ -920,12 +875,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       resynthesizeRoadmap: 'Resynthétiser le parcours',
       generateRoadmap: 'Générer le parcours',
       approveAllSections: 'Tout approuver',
-      generatingLessons: 'Génération des leçons',
-      bulkGenerateLessons: 'Générer les leçons en lot',
-      bulkBannerTitle: '⚡ Génération groupée de leçons',
-      cancel: 'Annuler',
-      batch: 'Lot',
-      of: 'sur',
       aiPausedTitle: 'Les fonctions IA sont en pause',
       aiPausedHintPrefix: 'Les',
       builtInLessonsLink: 'leçons intégrées',
@@ -973,22 +922,8 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       heading: 'Leçons',
       description:
         'Chaque leçon explique un concept étape par étape avec des visuels interactifs, et vous invite à prédire, expliquer et pratiquer. Générez-en depuis la feuille de route ; les leçons intégrées fonctionnent hors-ligne.',
-      bulkTitle: 'Génération groupée de leçons',
-      bulkPill: 'Lots de 2 • Réessai auto',
-      bulkGeneratingSubtitle:
-        'Génération des leçons par lots parallèles avec réessai automatique...',
-      bulkReadyPrefix: 'section(s) dans',
-      bulkReadySuffix: 'prête(s) à générer.',
-      bulkAllDonePrefix: 'Toutes les sections de',
-      bulkAllDoneSuffix: 'ont des leçons !',
       cancel: 'Annuler',
-      bulkGenerateBtn: 'Générer en lot',
-      batch: 'Lot',
       of: 'sur',
-      retryAttempts: 'tentative(s) de réessai',
-      failedToWritePrefix: 'Échec de génération pour',
-      failedToWriteSuffix: 'leçon(s) :',
-      attempts: 'tentatives',
       searchPlaceholder: 'Rechercher par titre, sujet ou objectif...',
       tierLabel: 'Niveau',
       allTiers: 'Tous les niveaux',
@@ -1077,11 +1012,9 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       deepDive: 'Analyse approfondie & schéma',
       verifiedCodeTitle: 'Exemple de code vérifié',
       interactiveSnippet: 'Extrait interactif',
-      groundedCitation: 'Référence officielle :',
       flipBackHint: 'Cliquez ou appuyez sur Espace pour revenir 🔄',
       previous: '← Précédent',
       next: 'Suivant →',
-      selfAssessment: 'Auto-évaluation :',
       again: 'À revoir',
       hard: 'Difficile',
       good: 'Bien',
@@ -1117,7 +1050,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       correctAssessment: '✓ Évaluation correcte',
       misconception: '✕ Erreur d’interprétation',
       deepDive: 'Analyse approfondie & schéma',
-      groundedReference: 'Référence officielle :',
       previous: '← Précédent',
       nextQuestion: 'Question suivante →',
       resetTest: 'Réinitialiser le test',
@@ -1370,12 +1302,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       resynthesizeRoadmap: 'إعادة توليد الخارطة',
       generateRoadmap: 'توليد خارطة التعلم',
       approveAllSections: 'اعتماد جميع الأقسام',
-      generatingLessons: 'جارٍ توليد الدروس',
-      bulkGenerateLessons: 'توليد الدروس دفعة واحدة',
-      bulkBannerTitle: '⚡ التوليد الجماعي للدروس',
-      cancel: 'إلغاء',
-      batch: 'الدفعة',
-      of: 'من',
       aiPausedTitle: 'ميزات الذكاء الاصطناعي متوقفة مؤقتاً',
       aiPausedHintPrefix: 'إن',
       builtInLessonsLink: 'الدروس المدمجة',
@@ -1423,22 +1349,8 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       heading: 'الدروس',
       description:
         'يشرح كل درس فكرة واحدة عبر رسوم توضيحية تفاعلية خطوة بخطوة، ويطلب منك التوقع والشرح والتطبيق أثناء التعلم. يمكنك إنشاء درس لأي قسم من شاشة خارطة التعلم؛ بينما تعمل الدروس المدمجة دون اتصال.',
-      bulkTitle: 'التوليد الجماعي للدروس',
-      bulkPill: 'دفعات من 2 • إعادة محاولة تلقائية',
-      bulkGeneratingSubtitle:
-        'جارٍ توليد الدروس على دفعات متزامنة مع إعادة المحاولة التلقائية...',
-      bulkReadyPrefix: 'قسم في',
-      bulkReadySuffix: 'جاهز للتوليد.',
-      bulkAllDonePrefix: 'جميع أقسام الخارطة في',
-      bulkAllDoneSuffix: 'لديها دروس جاهزة!',
       cancel: 'إلغاء',
-      bulkGenerateBtn: 'توليد جماعي',
-      batch: 'الدفعة',
       of: 'من',
-      retryAttempts: 'محاولات إعادة',
-      failedToWritePrefix: 'تعذّر كتابة',
-      failedToWriteSuffix: 'درس:',
-      attempts: 'محاولات',
       searchPlaceholder: 'ابحث في الدروس حسب العنوان أو الموضوع أو الهدف...',
       tierLabel: 'المستوى',
       allTiers: 'جميع المستويات',
@@ -1525,11 +1437,9 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       deepDive: 'شرح معمّق ومخطط',
       verifiedCodeTitle: 'مثال برمجي موثق',
       interactiveSnippet: 'مقطع تفاعلي',
-      groundedCitation: 'المرجع الموثق:',
       flipBackHint: 'انقر أو اضغط المسافة للعودة إلى السؤال 🔄',
       previous: '← السابق',
       next: 'التالي →',
-      selfAssessment: 'التقييم الذاتي:',
       again: 'مجدداً',
       hard: 'صعب',
       good: 'جيد',
@@ -1565,7 +1475,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       correctAssessment: '✓ تقييم صحيح',
       misconception: '✕ التباس في فهم المواصفات',
       deepDive: 'شرح معمّق ومخطط',
-      groundedReference: 'المرجع الموثق:',
       previous: '← السابق',
       nextQuestion: 'السؤال التالي →',
       resetTest: 'إعادة ضبط الاختبار',
@@ -1814,12 +1723,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       resynthesizeRoadmap: 'Risintetizza Roadmap',
       generateRoadmap: 'Genera Roadmap',
       approveAllSections: 'Approva tutte le sezioni',
-      generatingLessons: 'Generazione lezioni',
-      bulkGenerateLessons: 'Genera lezioni in blocco',
-      bulkBannerTitle: '⚡ Generazione massiva di lezioni',
-      cancel: 'Annulla',
-      batch: 'Lotto',
-      of: 'di',
       aiPausedTitle: 'Le funzioni IA sono in pausa',
       aiPausedHintPrefix: 'Le',
       builtInLessonsLink: 'lezioni integrate',
@@ -1867,22 +1770,8 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       heading: 'Lezioni',
       description:
         'Ogni lezione spiega un concetto passo dopo passo con schemi visivi e ti chiede di prevedere, spiegare e fare pratica. Scrivi una lezione da qualsiasi sezione della Roadmap; quelle integrate funzionano offline.',
-      bulkTitle: 'Generazione massiva di lezioni',
-      bulkPill: 'Lotti da 2 • Riprova auto',
-      bulkGeneratingSubtitle:
-        'Generazione lezioni in lotti concorrenti con tentativi automatici...',
-      bulkReadyPrefix: 'sezioni in',
-      bulkReadySuffix: 'pronte da generare.',
-      bulkAllDonePrefix: 'Tutte le sezioni della roadmap in',
-      bulkAllDoneSuffix: 'hanno una lezione!',
       cancel: 'Annulla',
-      bulkGenerateBtn: 'Genera in blocco',
-      batch: 'Lotto',
       of: 'di',
-      retryAttempts: 'tentativi di ripristino',
-      failedToWritePrefix: 'Impossibile generare',
-      failedToWriteSuffix: 'lezioni:',
-      attempts: 'tentativi',
       searchPlaceholder: 'Cerca lezioni per titolo, argomento o obiettivo...',
       tierLabel: 'Livello',
       allTiers: 'Tutti i livelli',
@@ -1971,11 +1860,9 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       deepDive: 'Approfondimento e diagramma',
       verifiedCodeTitle: 'Esempio di codice verificato',
       interactiveSnippet: 'Snippet interattivo',
-      groundedCitation: 'Fonte ufficiale:',
       flipBackHint: 'Clicca o premi Spazio per tornare alla domanda 🔄',
       previous: '← Precedente',
       next: 'Successiva →',
-      selfAssessment: 'Autovalutazione:',
       again: 'Ancora',
       hard: 'Difficile',
       good: 'Bene',
@@ -2011,7 +1898,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       correctAssessment: '✓ Valutazione corretta',
       misconception: '✕ Misconcezione della specifica',
       deepDive: 'Approfondimento e diagramma',
-      groundedReference: 'Riferimento ufficiale:',
       previous: '← Precedente',
       nextQuestion: 'Domanda successiva →',
       resetTest: 'Ripristina test',
@@ -2265,12 +2151,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       resynthesizeRoadmap: 'Lehrplan neu generieren',
       generateRoadmap: 'Lehrplan generieren',
       approveAllSections: 'Alle Abschnitte freigeben',
-      generatingLessons: 'Lektionen werden erstellt',
-      bulkGenerateLessons: 'Lektionen gesammelt erstellen',
-      bulkBannerTitle: '⚡ Stapel-Erstellung von Lektionen',
-      cancel: 'Abbrechen',
-      batch: 'Stapel',
-      of: 'von',
       aiPausedTitle: 'KI-Funktionen sind pausiert',
       aiPausedHintPrefix: 'Die',
       builtInLessonsLink: 'integrierten Lektionen',
@@ -2318,22 +2198,8 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       heading: 'Lektionen',
       description:
         'Jede Lektion erklärt ein Konzept Schritt für Schritt mit interaktiven Grafiken und lädt zum Vorhersagen, Erklären und Üben ein. Erstellen Sie Lektionen über den Lehrplan; integrierte Lektionen funktionieren offline.',
-      bulkTitle: 'Stapel-Erstellung von Lektionen',
-      bulkPill: '2er-Stapel • Auto-Retry',
-      bulkGeneratingSubtitle:
-        'Lektionen werden in parallelen Stapeln mit automatischer Wiederholung generiert...',
-      bulkReadyPrefix: 'Abschnitt(e) in',
-      bulkReadySuffix: 'bereit zur Generierung.',
-      bulkAllDonePrefix: 'Alle Lehrplan-Abschnitte in',
-      bulkAllDoneSuffix: 'haben bereits Lektionen!',
       cancel: 'Abbrechen',
-      bulkGenerateBtn: 'Alle generieren',
-      batch: 'Stapel',
       of: 'von',
-      retryAttempts: 'Wiederholungsversuch(e)',
-      failedToWritePrefix: 'Fehler beim Erstellen von',
-      failedToWriteSuffix: 'Lektion(en):',
-      attempts: 'Versuche',
       searchPlaceholder: 'Lektionen nach Titel, Thema oder Ziel durchsuchen...',
       tierLabel: 'Stufe',
       allTiers: 'Alle Stufen',
@@ -2422,11 +2288,9 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       deepDive: 'Deep Dive & Diagramm',
       verifiedCodeTitle: 'Verifiziertes Codebeispiel',
       interactiveSnippet: 'Interaktives Snippet',
-      groundedCitation: 'Offizielle Quelle:',
       flipBackHint: 'Klicken oder Leertaste drücken, um zurückzudrehen 🔄',
       previous: '← Zurück',
       next: 'Weiter →',
-      selfAssessment: 'Selbsteinschätzung:',
       again: 'Nochmal',
       hard: 'Schwer',
       good: 'Gut',
@@ -2463,7 +2327,6 @@ export const STUDYLM_COPY: Record<SiteLanguage, StudyLmCopy> = {
       correctAssessment: '✓ Richtige Einschätzung',
       misconception: '✕ Spezifikations-Irrtum',
       deepDive: 'Deep Dive & Diagramm',
-      groundedReference: 'Offizielle Referenz:',
       previous: '← Zurück',
       nextQuestion: 'Nächste Frage →',
       resetTest: 'Test zurücksetzen',

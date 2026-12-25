@@ -1,53 +1,93 @@
 <div class="deck-container">
-  <!-- Controls Bar -->
-  <header class="deck-controls-bar">
-    <div class="tier-and-section-controls">
-      <ah-segmented-control
-        [label]="copy().flashcards.filterByTierLabel"
-        [options]="tierOptions()"
-        [value]="store.activeTier()"
-        (valueChange)="setTier($event)"
+  @if (store.cardSession(); as session) {
+    <header class="session-bar">
+      <ah-progress-bar
+        [value]="recalled()"
+        [max]="session.total"
+        [label]="
+          words.fill(flow().session.progress, {
+            done: recalled(),
+            total: session.total,
+          })
+        "
+        size="sm"
       />
-
-      <!-- Section Filter Dropdown -->
-      @if (store.allSections().length > 0) {
-        <ah-select
-          [options]="sectionOptions()"
-          [value]="store.cardFilter().sectionId"
-          (valueChange)="onSectionSelect($event)"
-          size="sm"
-          [placeholder]="copy().flashcards.filterBySectionPlaceholder"
-        />
-      }
-    </div>
-
-    <div class="deck-actions-right">
-      <div class="search-box">
-        <input
-          type="search"
-          [value]="store.cardFilter().searchQuery"
-          (input)="onSearch($event)"
-          [placeholder]="copy().flashcards.filterCardsPlaceholder"
-          class="search-input"
-        />
-      </div>
-
       <button
         type="button"
         ahButton="ghost"
         size="sm"
-        (click)="openAddCardModal()"
+        (click)="store.endCardSession()"
       >
-        <span>{{ copy().flashcards.addCard }}</span>
+        {{
+          session.queue.length
+            ? flow().session.leave
+            : flow().session.backToDeck
+        }}
       </button>
+    </header>
+  } @else {
+    <!-- Controls Bar -->
+    <header class="deck-controls-bar">
+      <div class="tier-and-section-controls">
+        <ah-segmented-control
+          [label]="copy().flashcards.filterByTierLabel"
+          [options]="tierOptions()"
+          [value]="store.activeTier()"
+          (valueChange)="setTier($event)"
+        />
 
-      @if (store.filteredCards().length > 0) {
-        <button type="button" ahButton="ghost" size="sm" (click)="exportAnki()">
-          <span>{{ copy().flashcards.exportAnki }}</span>
+        <!-- Section Filter Dropdown -->
+        @if (store.allSections().length > 0) {
+          <ah-select
+            [options]="sectionOptions()"
+            [value]="store.cardFilter().sectionId"
+            (valueChange)="onSectionSelect($event)"
+            size="sm"
+            [placeholder]="copy().flashcards.filterBySectionPlaceholder"
+          />
+        }
+      </div>
+
+      <div class="deck-actions-right">
+        <div class="search-box">
+          <input
+            type="search"
+            [value]="store.cardFilter().searchQuery"
+            (input)="onSearch($event)"
+            [placeholder]="copy().flashcards.filterCardsPlaceholder"
+            class="search-input"
+          />
+        </div>
+
+        <button
+          type="button"
+          ahButton="ghost"
+          size="sm"
+          (click)="openAddCardModal()"
+        >
+          <span>{{ copy().flashcards.addCard }}</span>
         </button>
-      }
-    </div>
-  </header>
+
+        @if (store.filteredCards().length > 0) {
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="exportAnki()"
+          >
+            <span>{{ copy().flashcards.exportAnki }}</span>
+          </button>
+        }
+      </div>
+    </header>
+    @if (sessionOffer(); as offer) {
+      <div class="session-offer">
+        <button type="button" ahButton="primary" (click)="startSession()">
+          {{ offer }}
+        </button>
+      </div>
+    }
+  }
 
   <!-- Section Hub Navigation Strip -->
   @if (activeSection(); as sec) {
@@ -68,24 +108,26 @@
         >
           <span>{{ copy().flashcards.openLesson }}</span>
         </button>
-        <button
-          type="button"
-          ahButton="ghost"
-          size="sm"
-          (click)="goToQuiz(sec)"
-          title="Take diagnostic quiz for this section"
-        >
-          <span>{{ copy().flashcards.takeQuiz }}</span>
-        </button>
-        <button
-          type="button"
-          ahButton="ghost"
-          size="sm"
-          (click)="goToRoadmap(sec)"
-          title="View this card on the Roadmap"
-        >
-          <span>{{ copy().flashcards.roadmap }}</span>
-        </button>
+        @if (!store.cardSession()) {
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="goToQuiz(sec)"
+            title="Take diagnostic quiz for this section"
+          >
+            <span>{{ copy().flashcards.takeQuiz }}</span>
+          </button>
+          <button
+            type="button"
+            ahButton="ghost"
+            size="sm"
+            (click)="goToRoadmap(sec)"
+            title="View this card on the Roadmap"
+          >
+            <span>{{ copy().flashcards.roadmap }}</span>
+          </button>
+        }
       </div>
     </div>
   }
@@ -96,11 +138,13 @@
       <!-- Card Position Meta -->
       <div class="card-meta-bar">
         <div class="meta-left">
-          <span class="card-counter">
-            {{ copy().flashcards.cardWord }} {{ store.activeCardIndex() + 1 }}
-            {{ copy().flashcards.of }}
-            {{ store.filteredCards().length }}
-          </span>
+          @if (!store.cardSession()) {
+            <span class="card-counter">
+              {{ copy().flashcards.cardWord }} {{ store.activeCardIndex() + 1 }}
+              {{ copy().flashcards.of }}
+              {{ store.filteredCards().length }}
+            </span>
+          }
           @if (card.sectionCode) {
             <ah-badge variant="neutral" size="sm">
               <span
@@ -198,7 +242,7 @@
             </div>
 
             <div class="prompt-text">
-              <p>
+              <p dir="auto">
                 @for (seg of formatCardSegments(card.front); track $index) {
                   @if (seg.isLink) {
                     <a
@@ -248,7 +292,7 @@
             </div>
 
             <div class="explanation-text">
-              <p>
+              <p dir="auto">
                 @for (seg of formatCardSegments(card.back); track $index) {
                   @if (seg.isLink) {
                     <a
@@ -287,10 +331,13 @@
               </div>
             }
 
+            @if (card.sourceRead === false) {
+              <p class="memory-note">{{ flow().fromMemory }}</p>
+            }
             @if (getCardDocLink(card); as doc) {
               <div class="citation-tag">
                 <span class="citation-label">{{
-                  copy().flashcards.groundedCitation
+                  card.sourceRead ? flow().writtenFrom : flow().readMore
                 }}</span>
                 <a
                   [href]="doc.url"
@@ -308,9 +355,7 @@
               </div>
             } @else if (card.sourceCitation) {
               <div class="citation-tag">
-                <span class="citation-label">{{
-                  copy().flashcards.groundedCitation
-                }}</span>
+                <span class="citation-label">{{ flow().readMore }}</span>
                 <span class="citation-val" [attr.title]="card.sourceCitation">{{
                   card.sourceCitation
                 }}</span>
@@ -328,58 +373,92 @@
 
       <!-- Rating & Spaced Repetition Controls -->
       <footer class="deck-footer-bar">
-        <div class="nav-btn-group">
-          <button
-            type="button"
-            ahButton="ghost"
-            size="sm"
-            (click)="store.prevCard(store.filteredCards().length)"
-          >
-            <span>{{ copy().flashcards.previous }}</span>
-          </button>
-          <button
-            type="button"
-            ahButton="ghost"
-            size="sm"
-            (click)="store.nextCard(store.filteredCards().length)"
-          >
-            <span>{{ copy().flashcards.next }}</span>
-          </button>
-        </div>
+        @if (!store.cardSession()) {
+          <div class="nav-btn-group">
+            <button
+              type="button"
+              ahButton="ghost"
+              size="sm"
+              (click)="store.prevCard(store.filteredCards().length)"
+            >
+              <span>{{ copy().flashcards.previous }}</span>
+            </button>
+            <button
+              type="button"
+              ahButton="ghost"
+              size="sm"
+              (click)="store.nextCard(store.filteredCards().length)"
+            >
+              <span>{{ copy().flashcards.next }}</span>
+            </button>
+          </div>
+        }
 
-        <div class="spaced-repetition-ratings">
-          <span class="rate-label">{{ copy().flashcards.selfAssessment }}</span>
-          <button
-            type="button"
-            class="rate-btn rate-again"
-            (click)="rate('again')"
+        @if (store.isCardFlipped()) {
+          <div
+            class="spaced-repetition-ratings"
+            role="group"
+            [attr.aria-label]="flow().session.howWell"
           >
-            <span class="shortcut">1</span> {{ copy().flashcards.again }}
-          </button>
-          <button
-            type="button"
-            class="rate-btn rate-hard"
-            (click)="rate('hard')"
-          >
-            <span class="shortcut">2</span> {{ copy().flashcards.hard }}
-          </button>
-          <button
-            type="button"
-            class="rate-btn rate-good"
-            (click)="rate('good')"
-          >
-            <span class="shortcut">3</span> {{ copy().flashcards.good }}
-          </button>
-          <button
-            type="button"
-            class="rate-btn rate-easy"
-            (click)="rate('easy')"
-          >
-            <span class="shortcut">4</span> {{ copy().flashcards.easy }}
-          </button>
-        </div>
+            <span class="rate-label" aria-hidden="true">{{
+              flow().session.howWell
+            }}</span>
+            @for (option of ratings(); track option.rating) {
+              <button
+                type="button"
+                class="rate-btn"
+                [class]="'rate-' + option.rating"
+                (click)="rate(option.rating)"
+              >
+                <span class="shortcut" aria-hidden="true">{{
+                  $index + 1
+                }}</span>
+                {{ option.label }}
+                <span class="returns">{{ option.returns }}</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="recall">
+            <span class="rate-label">{{ flow().session.thinkFirst }}</span>
+            <button
+              type="button"
+              ahButton="primary"
+              (click)="store.setCardFlipped(true)"
+            >
+              {{ flow().session.showAnswer }}
+            </button>
+          </div>
+        }
       </footer>
     </div>
+  } @else if (store.cardSession(); as session) {
+    <section class="session-done" role="status">
+      <h2>{{ flow().session.doneTitle }}</h2>
+      <p>{{ words.fill(flow().session.doneText, { n: session.total }) }}</p>
+      @if (session.forgotten.length; as n) {
+        <p>{{ words.fill(flow().session.forgotten, { n }) }}</p>
+      }
+      @if (nextReview(); as next) {
+        <p>{{ next }}</p>
+      }
+      <div class="session-next">
+        @if (store.activeQuizQuestions().length) {
+          <button type="button" ahButton="primary" (click)="takeQuiz()">
+            {{ flow().session.toQuiz }}
+          </button>
+        }
+        @if (canLearnMore()) {
+          <button
+            type="button"
+            ahButton="secondary"
+            (click)="store.startCardSession({ extraNew: 10 })"
+          >
+            {{ flow().session.moreNew }}
+          </button>
+        }
+      </div>
+    </section>
   } @else {
     <!-- Empty State -->
     <div class="empty-deck-wrapper">
@@ -387,9 +466,16 @@
         [title]="copy().flashcards.emptyTitle"
         [description]="copy().flashcards.emptyDescription"
         icon="🃏"
-        [actionLabel]="copy().flashcards.emptyAction"
-        (actionClick)="screens.go('roadmap')"
-      />
+      >
+        <button
+          empty-actions
+          type="button"
+          ahButton="primary"
+          (click)="screens.go('roadmap')"
+        >
+          {{ copy().flashcards.emptyAction }}
+        </button>
+      </ah-empty-state>
     </div>
   }
 </div>

@@ -202,9 +202,13 @@ const isSortedNumbers = (values: readonly (number | string)[]) =>
 
 // --- text -------------------------------------------------------------------
 
+/** Markdown without its code, where `Signal<T>` and `<div>` are fine. */
+const withoutCode = (markdown: string) =>
+  markdown.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/g, ' ');
+
 const prose: Check<'prose'> = (block, at, out) => {
   const path = pointer(at, 'markdown');
-  if (/<\/?[a-z!][^>]*>/i.test(block.markdown)) {
+  if (/<\/?[a-z!][^>]*>/i.test(withoutCode(block.markdown))) {
     out.error(path, 'markup', 'Remove the HTML: use the Markdown subset only.');
   }
   if (/^#{1,6}\s/m.test(block.markdown)) {

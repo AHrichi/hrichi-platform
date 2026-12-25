@@ -128,6 +128,61 @@ describe('replay', () => {
     expect([...kinds].sort()).toEqual(Object.keys(replays).sort());
   });
 
+  it('points a walkthrough at the code, not at the comment or gap above it', () => {
+    const golden = blocks.find(
+      (b): b is BlockOf<'code-walkthrough'> => b.kind === 'code-walkthrough',
+    );
+    const at = (
+      language: 'typescript' | 'python',
+      code: string,
+      from: number,
+    ) =>
+      walkthroughStateAt(
+        {
+          ...(golden as BlockOf<'code-walkthrough'>),
+          language,
+          code,
+          steps: [
+            {
+              id: 'one',
+              title: 'One',
+              narration: 'One.',
+              focus: [],
+              ops: [
+                { op: 'lines', from, to: from, text: null },
+                { op: 'note', from, to: null, text: 'Here' },
+              ],
+              pauseFor: null,
+            },
+          ],
+        },
+        0,
+      );
+    // As the AI wrote it for its first real lesson on signals.
+    const code = [
+      "import { signal } from '@angular/core';",
+      '',
+      '// 1. Create it',
+      'const count = signal(0);',
+      '',
+      '// 2. Update it',
+      'count.update((n) => n + 1);',
+      '// The end',
+    ].join('\n');
+    const line = (from: number) => {
+      const { lines, notes } = at('typescript', code, from);
+      expect(notes).toEqual([{ line: lines?.[0], text: 'Here' }]);
+      return lines;
+    };
+    expect(line(3)).toEqual([4, 4]);
+    expect(line(5)).toEqual([7, 7]);
+    expect(line(7)).toEqual([7, 7]);
+    // Nothing follows: left where it was.
+    expect(line(8)).toEqual([8, 8]);
+    expect(at('python', '# Add\ntotal += 1', 1).lines).toEqual([2, 2]);
+    expect(at('typescript', '#total = 0;\nadd();', 1).lines).toEqual([1, 1]);
+  });
+
   it('keeps a swap, but shows a comparison only in its own step', () => {
     const block: BlockOf<'array'> = {
       ...arrayBlock([2, 1], 'bubble-sort'),

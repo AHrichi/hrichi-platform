@@ -18,6 +18,7 @@ import {
   type SyncedGeneratedLessonRecord,
   type SyncedLessonProgressRecord,
   type SyncedSubjectRecord,
+  repairSubjectIds,
 } from '@ah/products/studylm/domain';
 import type { Lesson } from '@ah/products/studylm/lessons';
 import type { LessonDraft } from './lesson-generator';
@@ -249,7 +250,7 @@ export class StudyLmStorageService {
       return Array.from(this.memorySubjects.values());
     }
     try {
-      return await db.subjects.toArray();
+      return (await db.subjects.toArray()).map(repairSubjectIds);
     } catch {
       return Array.from(this.memorySubjects.values());
     }
@@ -262,7 +263,7 @@ export class StudyLmStorageService {
     }
     try {
       const subject = await db.subjects.get(id);
-      return subject ?? null;
+      return subject ? repairSubjectIds(subject) : null;
     } catch {
       return this.memorySubjects.get(id) ?? null;
     }

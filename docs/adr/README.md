@@ -67,6 +67,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0059](0059-study-track-job-first.md)             | Study Track: a job-first plan in three tracks, finish lines, job titles, a Roadmap drawn as metro lines, and nothing saved ever renumbered   |
 | [0060](0060-study-track-websites-inside.md)       | Study Track: websites and StudyLM open inside the app, timed; what a site that refuses gets instead                                          |
 | [0061](0061-studylm-guided-lessons.md)            | StudyLM lessons one screen at a time: another try before the answer, misses come back, recall at the end                                     |
+| [0062](0062-studylm-write-all-and-review.md)      | StudyLM writes a whole roadmap (lessons, cards, quizzes) from the official pages; FSRS reviews, quiz results and a Today list                |
 
 ## Proposed (written when the area is built)
 

@@ -1,6 +1,11 @@
 import { computed } from '@angular/core';
 import { signalStoreFeature, type, withComputed } from '@ngrx/signals';
 import type { StudyLmState } from './studylm.state';
+import {
+  nextDueAt,
+  planStudySession,
+  ratingIntervals,
+} from '@ah/products/studylm/domain';
 import type {
   CompetencyTier,
   CurriculumRoadmap,
@@ -59,6 +64,13 @@ export function withStudyLmComputeds() {
 
       /** The AI answered its last ping: AI buttons are enabled. */
       const aiReady = computed(() => state.n8nConfig().isConnected);
+      /**
+       * The first moment after opening, before the site's config says where
+       * the AI is. A request sent now would fail as "not available".
+       */
+      const aiStarting = computed(
+        () => state.n8nConfig().isChecking && !state.n8nConfig().activeEndpoint,
+      );
       /** Why AI buttons are off, for the learner; null while ready or checking. */
       const aiStatus = computed<string | null>(() => {
         const cfg = state.n8nConfig();
@@ -165,10 +177,36 @@ export function withStudyLmComputeds() {
       });
 
       const currentCard = computed<StudyFlashcard | null>(() => {
+        const session = state.cardSession();
+        if (session) {
+          const [id] = session.queue;
+          return activeFlashcards().find((c) => c.id === id) ?? null;
+        }
         const list = filteredCards();
         if (list.length === 0) return null;
         const idx = Math.min(activeCardIndex(), list.length - 1);
         return list[Math.max(0, idx)];
+      });
+
+      /** Days until each rating would bring the current card back. */
+      const currentCardIntervals = computed(() => {
+        const card = currentCard();
+        return card ? ratingIntervals(card, new Date(state.now())) : null;
+      });
+
+      /** Today's cards for the open subject, and when the next ones are due. */
+      const cardPlan = computed(() => {
+        const now = new Date(state.now());
+        const { cards, dueCount, newCount } = planStudySession(
+          activeFlashcards(),
+          now,
+        );
+        return {
+          count: cards.length,
+          dueCount,
+          newCount,
+          nextAt: nextDueAt(activeFlashcards(), now),
+        };
       });
 
       const cardTierCounts = computed(() => {
@@ -203,6 +241,8 @@ export function withStudyLmComputeds() {
         const filter = quizFilter();
         const effectiveTier = globalTier !== 'all' ? globalTier : filter.tier;
         const list = activeQuizQuestions();
+        const focus = state.quizFocusIds();
+        if (focus) return list.filter((q) => focus.includes(q.id));
 
         return list.filter((q) => {
           if (effectiveTier !== 'all' && q.tier !== effectiveTier) {
@@ -221,6 +261,14 @@ export function withStudyLmComputeds() {
         const idx = Math.min(activeQuizIndex(), list.length - 1);
         return list[Math.max(0, idx)];
       });
+
+      const isWrong = (q: StudyQuizQuestion) =>
+        q.isAnswered === true && q.isCorrect === false;
+      /** Answered wrong, among the questions on show and in the subject. */
+      const quizMistakes = computed(() => filteredQuiz().filter(isWrong));
+      const allQuizMistakes = computed(() =>
+        activeQuizQuestions().filter(isWrong),
+      );
 
       const quizSummary = computed<QuizSessionSummary>(() => {
         const list = filteredQuiz();
@@ -388,14 +436,19 @@ export function withStudyLmComputeds() {
         sourcesCount,
         filteredCards,
         currentCard,
+        currentCardIntervals,
+        cardPlan,
         cardTierCounts,
         cardMasteryStats,
         filteredQuiz,
         currentQuizQuestion,
         quizSummary,
+        quizMistakes,
+        allQuizMistakes,
         subjectStatsList,
         overallStats,
         aiReady,
+        aiStarting,
         aiStatus,
       };
     }),

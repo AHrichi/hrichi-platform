@@ -106,7 +106,14 @@ const ANTONYM_PAIRS: [string, string][] = [
 
 /** Normalizes text by trimming whitespace, case, surrounding quotes and trailing punctuation. */
 export function normalizeText(s: string): string {
-  let clean = s.trim().replace(/\s+/g, ' ').toLowerCase();
+  let clean = s
+    .trim()
+    .replace(/\s+/g, ' ')
+    // Models write typographic hyphens and quotes no keyboard types.
+    .replace(/[\u2010-\u2015]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .toLowerCase();
   // Strip surrounding quotes or backticks
   if (
     (clean.startsWith('"') && clean.endsWith('"')) ||
@@ -157,7 +164,7 @@ export function extractNumber(s: string): number | null {
   const norm = normalizeText(s);
   // Match digits
   const digitMatch =
-    /^-?\d+(\.\d+)?/.exec(norm) || /\b-?\d+(\.\d+)?\b/.exec(norm);
+    /^-?(\d+(\.\d+)?|\.\d+)/.exec(norm) || /\b-?\d+(\.\d+)?\b/.exec(norm);
   if (digitMatch) {
     const num = parseFloat(digitMatch[0]);
     if (!Number.isNaN(num)) return num;
@@ -209,6 +216,14 @@ export function fuzzyMatch(userInput: string, expected: string): MatchResult {
   const want = normalizeText(expected);
 
   if (got === want) {
+    return { matches: true, isTypo: false };
+  }
+
+  // A method by name: ".update()", "update()" and "update" are one answer.
+  // Without the dot the brackets count: `count` and `count()` differ.
+  const isMethod = (s: string) => /^\.[a-z_$]/.test(s);
+  const nameOf = (s: string) => s.replace(/^\./, '').replace(/\(\)$/, '');
+  if ((isMethod(got) || isMethod(want)) && nameOf(got) === nameOf(want)) {
     return { matches: true, isTypo: false };
   }
 

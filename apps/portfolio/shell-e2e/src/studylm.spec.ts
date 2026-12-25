@@ -50,9 +50,10 @@ test.beforeEach(async ({ page }) => {
   n8nCalls = await n8nDown(page);
 });
 
-test.afterEach(() => {
+test.afterEach(async () => {
   // Every StudyLM page pings n8n as it starts; the stub must have answered.
-  expect(n8nCalls.length).toBeGreaterThan(0);
+  // A short test can be over a moment before the ping.
+  await expect.poll(() => n8nCalls.length).toBeGreaterThan(0);
 });
 
 test('each screen has its own address and title', async ({ page }) => {
@@ -211,7 +212,15 @@ const GOLDEN = JSON.parse(
  * then each lesson stage from the golden lesson. The first try at the
  * prediction breaks the format's checks, so the repair path runs.
  */
-async function n8nWorking(page: Page, calls: string[]): Promise<void> {
+const DOC = 'https://example.com/binary-search';
+const FACT = 'The midpoint is lo + (hi - lo) / 2.';
+
+async function n8nWorking(
+  page: Page,
+  calls: string[],
+  /** What the workflow says it can do; none is an older workflow. */
+  features: readonly string[] = [],
+): Promise<void> {
   const blocks = new Map(
     GOLDEN.sections.flatMap((s) => s.blocks.map((b) => [b.id, b])),
   );
@@ -229,9 +238,18 @@ async function n8nWorking(page: Page, calls: string[]): Promise<void> {
     const request = JSON.parse(body) as {
       action: string;
       task?: string;
-      input?: { blockId?: string; block?: { id: string } };
+      input?: {
+        blockId?: string;
+        block?: { id: string };
+        pages?: string[];
+      };
     };
-    let json: unknown = { ok: true, success: true, providers: ['stub'] };
+    let json: unknown = {
+      ok: true,
+      success: true,
+      providers: ['stub'],
+      features,
+    };
     if (request.action === 'generate_roadmap') {
       json = {
         success: true,
@@ -249,13 +267,16 @@ async function n8nWorking(page: Page, calls: string[]): Promise<void> {
                 summary: 'Finding a value in a sorted array by halving it.',
                 difficultyTier: 'beginner',
                 subtopics: ['lo, hi and mid'],
+                officialDocs: [{ title: 'Binary search guide', url: DOC }],
               },
             ],
           },
         ],
       };
     } else if (request.task === 'lesson-outline') {
-      json = reply({
+      // The plan reads the pages it is given, for the blocks to use.
+      const read = request.input?.pages ?? [];
+      const outline = reply({
         title: GOLDEN.title,
         minutes: GOLDEN.minutes,
         objectives: GOLDEN.objectives,
@@ -271,6 +292,7 @@ async function n8nWorking(page: Page, calls: string[]): Promise<void> {
           })),
         })),
       });
+      json = { ...outline, readPages: read, facts: read.length ? [FACT] : [] };
     } else if (request.task === 'lesson-block') {
       const id = request.input?.blockId ?? '';
       const block = blocks.get(id);
@@ -290,6 +312,43 @@ async function n8nWorking(page: Page, calls: string[]): Promise<void> {
           provider: 'stub',
           timestamp: '2026-12-24T10:00:00.000Z',
         },
+      };
+    } else if (request.action === 'generate_section_practice') {
+      json = {
+        success: true,
+        provider: 'stub',
+        readPages: [DOC],
+        flashcards: [
+          [
+            'What does binary search halve each step?',
+            'The search interval.',
+            DOC,
+          ],
+          ['What must be true of the array?', 'It is sorted.', ''],
+        ].map(([front, back, sourceCitation]) => ({
+          front,
+          back,
+          category: 'Searching',
+          codeSnippet: '',
+          codeLanguage: '',
+          sourceCitation,
+        })),
+        quiz: [
+          {
+            question: 'Which precondition does binary search require?',
+            options: [
+              'A sorted array',
+              'Unique values only',
+              'Power-of-two length',
+              'Linked list nodes',
+            ],
+            correctIndex: 0,
+            explanation: 'Order lets one look discard half the range.',
+            codeSnippet: '',
+            codeLanguage: '',
+            sourceCitation: DOC,
+          },
+        ],
       };
     } else if (request.action === 'generate_section_flashcards') {
       json = {
@@ -360,11 +419,16 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
       timeout: 20_000,
     },
   );
+  // This workflow can't read pages, so the lesson says it is from memory.
+  await expect(page.getByText(/from memory, not from the docs/)).toBeVisible();
   // The broken prediction was repaired, not skipped.
   await goOnTo(page, page.locator('sl-predict'));
   await expect(page.getByText(/left out/)).toHaveCount(0);
-  const tasks = n8nCalls.map((c) => (JSON.parse(c) as { task?: string }).task);
-  expect(tasks).toContain('block-repair');
+  // Its wrong answer went back once; questions also get a second look.
+  const repairs = n8nCalls.filter(
+    (c) => c.includes('"block-repair"') && c.includes('"answer":9'),
+  );
+  expect(repairs).toHaveLength(1);
 
   // It's saved: the roadmap offers to open it, and Lessons lists it.
   await page.getByRole('link', { name: 'All lessons' }).click();
@@ -433,6 +497,247 @@ test('writes a lesson for a roadmap section, repairing a broken block', async ({
   expect(
     n8nCalls.filter((c) => c.includes('generate_section_flashcards')).length,
   ).toBeGreaterThanOrEqual(2);
+});
+
+test('one press writes the whole roadmap, and today says what to study', async ({
+  page,
+}) => {
+  await n8nWorking(page, n8nCalls, ['section-practice', 'pages']);
+  const axe = async (part: string) => {
+    const { violations } = await new AxeBuilder({ page })
+      .include(part)
+      .analyze();
+    expect(violations).toEqual([]);
+  };
+  await page.goto('/apps/studylm/roadmap');
+  await page.getByRole('button', { name: 'Generate Roadmap' }).first().click();
+
+  // Lessons, cards and quizzes, each with how many are missing.
+  const bulk = page.locator('studylm-bulk-panel');
+  for (const kind of ['Lessons (1)', 'Flashcards (1)', 'Quizzes (1)']) {
+    await expect(bulk.getByRole('button', { name: kind })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+  await axe('studylm-bulk-panel');
+  await bulk.getByRole('button', { name: 'Write what is missing' }).click();
+  await expect(bulk.getByRole('status')).toContainText('All written.', {
+    timeout: 20_000,
+  });
+  await axe('studylm-bulk-panel');
+  // One request for cards and quiz, and the lesson plan gets the real pages.
+  const sent = n8nCalls.filter((c) => c.includes('generate_section_'));
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toContain(DOC);
+  expect(n8nCalls.find((c) => c.includes('lesson-outline'))).toContain(DOC);
+  // What the plan read there reaches every screen's writer.
+  const written = n8nCalls.filter((c) => c.includes('"lesson-block"'));
+  expect(written.length).toBeGreaterThan(1);
+  for (const call of written) expect(call).toContain(FACT);
+
+  // The lesson comes first; then the new cards.
+  const today = page.locator('studylm-today-panel');
+  await expect(today.getByRole('button')).toHaveText([
+    /Next lesson: Binary search/,
+    /Learn new cards \(2\)/,
+  ]);
+  await axe('studylm-today-panel');
+  await today.getByRole('button', { name: /Learn new cards/ }).click();
+
+  // Think first: no rating until the answer is showing, by key or button.
+  const deck = page.locator('ah-flashcard-deck');
+  const good = deck.getByRole('button', { name: /Good/ });
+  await expect(deck.getByText('Recalled: 0 of 2')).toBeVisible();
+  await expect(good).toHaveCount(0);
+  await page.keyboard.press('3');
+  await expect(deck.getByText('Recalled: 0 of 2')).toBeVisible();
+  await deck.getByRole('button', { name: 'Show the answer' }).click();
+  await expect(deck.getByText('Written from:')).toBeVisible();
+  await axe('ah-flashcard-deck');
+  // Forgotten: it comes back before the review is over.
+  await deck.getByRole('button', { name: /Again/ }).click();
+  for (const recalled of [1, 2]) {
+    await deck.getByRole('button', { name: 'Show the answer' }).click();
+    // The second card names no page the AI opened, so it says so.
+    await expect(deck.getByText(/from memory, not from the docs/)).toHaveCount(
+      recalled === 1 ? 1 : 0,
+    );
+    if (recalled === 1) await axe('ah-flashcard-deck');
+    await good.click();
+    if (recalled < 2) {
+      await expect(deck.getByText('Recalled: 1 of 2')).toBeVisible();
+    }
+  }
+  await expect(
+    deck.getByRole('heading', { name: 'Review done' }),
+  ).toBeVisible();
+  await expect(deck.getByText('Needed another go: 1.')).toBeVisible();
+  await expect(deck.getByText(/Next review:/)).toBeVisible();
+  await axe('ah-flashcard-deck');
+
+  // The quiz ends with a result, and a way back to what was missed.
+  await deck.getByRole('button', { name: 'Take a quiz' }).click();
+  const quiz = page.locator('ah-quiz-arena');
+  await quiz.getByRole('button', { name: /Linked list nodes/ }).click();
+  await quiz.getByRole('button', { name: /Submit/ }).click();
+  const result = quiz.locator('studylm-quiz-result');
+  await expect(result).toContainText('0 of 1 right');
+  await expect(result).toContainText('A sorted array');
+  await axe('ah-quiz-arena');
+  await result.getByRole('button', { name: 'Retry my mistakes (1)' }).click();
+  await quiz.getByRole('button', { name: /A sorted array/ }).click();
+  await quiz.getByRole('button', { name: /Submit/ }).click();
+  await expect(result).toContainText('1 of 1 right');
+
+  // It is all still there after a reload.
+  await page.goto('/apps/studylm/roadmap');
+  await expect(today.getByRole('button')).toHaveCount(1);
+  await expect(bulk.locator('section')).toHaveCount(0);
+
+  // A new roadmap asks first, and its sections keep what was written.
+  const roadmaps = () =>
+    n8nCalls.filter((c) => c.includes('generate_roadmap')).length;
+  const before = roadmaps();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('button', { name: 'Resynthesize Roadmap' }).click();
+  expect(roadmaps()).toBe(before);
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Resynthesize Roadmap' }).click();
+  await expect.poll(roadmaps).toBe(before + 1);
+  await expect(
+    page.getByRole('button', { name: 'Resynthesize Roadmap' }),
+  ).toBeEnabled();
+  await expect(bulk.locator('section')).toHaveCount(0);
+
+  // The lesson says which page it was written from.
+  await today.getByRole('button', { name: /Next lesson/ }).click();
+  const lesson = page.locator('ah-studylm-lesson-screen');
+  await expect(lesson.getByText('Written from:')).toBeVisible();
+  await expect(
+    lesson.getByRole('link', { name: 'Binary search guide' }),
+  ).toHaveAttribute('href', DOC);
+  await axe('ah-studylm-lesson-screen');
+});
+
+/** A working workflow whose model that opens the official pages is busy. */
+async function pagesBusy(page: Page) {
+  await page.clock.install();
+  await n8nWorking(page, n8nCalls, ['section-practice', 'pages']);
+  let busy = true;
+  const refuse = async (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+    const body = route.request().postData() ?? '';
+    if (!busy || !body.includes('"waitForPages":true')) return route.fallback();
+    n8nCalls.push(body);
+    await route.fulfill({
+      json: {
+        success: false,
+        code: 'PAGES_BUSY',
+        data: null,
+        message: 'Busy.',
+      },
+    });
+  };
+  await page.route('http://127.0.0.1:5678/**', refuse);
+  if (development.n8nUrl) await page.route(`${development.n8nUrl}/**`, refuse);
+  const asked = (what: string) =>
+    n8nCalls.filter((c) => c.includes(what)).length;
+  return {
+    asked,
+    open: () => (busy = false),
+    /** Lets each wait pass; `notice` shows while one goes on. */
+    sitOut: async (what: string, waits: number[], notice: Locator) => {
+      const before = asked(what);
+      for (const [i, seconds] of waits.entries()) {
+        await expect(notice).toBeVisible();
+        await page.clock.fastForward(seconds * 1000);
+        await expect.poll(() => asked(what)).toBe(before + i + 1);
+      }
+    },
+    axe: async (part: string) => {
+      const { violations } = await new AxeBuilder({ page })
+        .include(part)
+        .analyze();
+      expect(violations).toEqual([]);
+    },
+  };
+}
+const TRYING_AGAIN = /Trying them again at \d\d:\d\d/;
+
+test('a lesson waits for the official pages, and is not written from memory unasked', async ({
+  page,
+}) => {
+  const { asked, axe, open, sitOut } = await pagesBusy(page);
+  await page.goto('/apps/studylm/roadmap');
+  await page.getByRole('button', { name: 'Generate Roadmap' }).first().click();
+  await page.getByText('Binary search', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'Write a Lesson' }).click();
+
+  const lesson = page.locator('ah-studylm-lesson-screen');
+  const waiting = lesson.getByText(TRYING_AGAIN);
+  await expect(waiting).toBeVisible();
+  await expect(lesson.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await axe('ah-studylm-lesson-screen');
+  await sitOut('lesson-outline', [30, 60, 120], waiting);
+  await expect(lesson.getByRole('alert')).toContainText('still can’t be read');
+  await expect(
+    lesson.getByRole('button', { name: 'Write it from memory' }),
+  ).toBeVisible();
+  await axe('ah-studylm-lesson-screen');
+  expect(asked('"lesson-block"')).toBe(0);
+
+  // Another go, and this time they open during the first wait.
+  await lesson.getByRole('button', { name: 'Try the pages again' }).click();
+  await expect(waiting).toBeVisible();
+  open();
+  await page.clock.fastForward(30_000);
+  await expect(lesson.getByText('Written from:')).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+test('cards and a bulk run wait for the official pages too, then offer memory', async ({
+  page,
+}) => {
+  const { axe, sitOut } = await pagesBusy(page);
+  await page.goto('/apps/studylm/roadmap');
+  await page.getByRole('button', { name: 'Generate Roadmap' }).first().click();
+  await page.getByText('Binary search', { exact: true }).first().click();
+
+  const section = page.locator('#section-sec-1-1');
+  await section.getByRole('button', { name: 'Generate Flashcards' }).click();
+  const waiting = section.getByRole('status').filter({ hasText: TRYING_AGAIN });
+  await expect(waiting).toContainText('Flashcards:');
+  await axe('#section-sec-1-1');
+  await sitOut('"questions":0', [30, 60, 120], waiting);
+  await expect(section.getByRole('alert')).toContainText('still can’t be read');
+  await axe('#section-sec-1-1');
+  await section
+    .getByRole('button', { name: 'Flashcards: Write it from memory' })
+    .click();
+  await expect(
+    section.getByRole('button', { name: 'Study Cards (2)' }),
+  ).toBeVisible();
+  await expect(section.getByRole('alert')).toHaveCount(0);
+
+  // A bulk run waits for all it has left, then makes the same offer.
+  const bulk = page.locator('studylm-bulk-panel');
+  await bulk.getByRole('button', { name: 'Write what is missing' }).click();
+  await sitOut(
+    'lesson-outline',
+    [20, 45, 60, 120],
+    bulk.getByText(/Going on at/),
+  );
+  await expect(bulk.getByRole('status')).toContainText(
+    'The official pages can’t be read right now',
+  );
+  await axe('studylm-bulk-panel');
+  await bulk
+    .getByRole('button', { name: 'Write the rest from memory' })
+    .click();
+  await expect(bulk.getByRole('status')).toContainText('All written.', {
+    timeout: 20_000,
+  });
 });
 
 test('a screen the learner doesn’t get is explained more simply', async ({

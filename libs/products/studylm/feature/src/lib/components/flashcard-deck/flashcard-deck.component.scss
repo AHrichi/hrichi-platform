@@ -54,7 +54,7 @@
       var(--color-accent-default) 20%,
       transparent
     );
-    color: var(--color-accent-default);
+    color: var(--color-text-default);
     white-space: nowrap;
   }
 
@@ -70,8 +70,8 @@
   .hub-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-2, 0.5rem);
-    flex-shrink: 0;
   }
 }
 
@@ -371,6 +371,13 @@
   opacity: 0.75;
 }
 
+.memory-note {
+  margin: 0;
+  color: var(--color-text-default);
+  font-size: var(--font-size-100, 0.75rem);
+  font-weight: 600;
+}
+
 .citation-tag {
   display: flex;
   align-items: center;
@@ -502,56 +509,43 @@
 }
 
 .rate-btn {
-  padding: 0.35rem 0.65rem;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-100, 0.75rem);
-  font-weight: 600;
-  border: 1px solid transparent;
-  cursor: pointer;
+  --rate-colour: var(--color-accent-default);
+
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  transition: all var(--motion-duration-fast) ease;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--rate-colour);
+  border-radius: var(--radius-md);
+  // The colour is in the edge and the tint; the words stay readable on both.
+  background: color-mix(in srgb, var(--rate-colour) 12%, transparent);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  font-weight: 600;
+  cursor: pointer;
 
   .shortcut {
-    opacity: 0.7;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
+    font-weight: var(--font-weight-regular, 400);
   }
 
-  &.rate-again {
-    background: color-mix(in srgb, var(--color-accent-subtle) 40%, transparent);
-    color: var(--color-accent-default);
-    border-color: color-mix(
-      in srgb,
-      var(--color-accent-default) 40%,
-      transparent
-    );
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--rate-colour) 24%, transparent);
+    }
   }
 
   &.rate-hard {
-    background: color-mix(in srgb, var(--color-data-2) 15%, transparent);
-    color: var(--color-data-2);
-    border-color: color-mix(in srgb, var(--color-data-2) 40%, transparent);
+    --rate-colour: var(--color-data-2);
   }
 
   &.rate-good {
-    background: color-mix(in srgb, var(--color-data-4) 15%, transparent);
-    color: var(--color-data-4);
-    border-color: color-mix(in srgb, var(--color-data-4) 40%, transparent);
+    --rate-colour: var(--color-data-4);
   }
 
   &.rate-easy {
-    background: color-mix(
-      in srgb,
-      var(--color-success-default) 15%,
-      transparent
-    );
-    color: var(--color-success-default);
-    border-color: color-mix(
-      in srgb,
-      var(--color-success-default) 40%,
-      transparent
-    );
+    --rate-colour: var(--color-success-default);
   }
 }
 
@@ -567,4 +561,54 @@
     max-inline-size: 640px;
     margin-inline: auto;
   }
+}
+
+.session-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  ah-progress-bar {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
+
+.session-offer,
+.session-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.session-done {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: var(--font-size-400);
+  }
+}
+
+.recall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex: 1;
+}
+
+.returns {
+  font-weight: var(--font-weight-regular, 400);
 }

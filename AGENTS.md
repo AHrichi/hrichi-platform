@@ -18,6 +18,7 @@ The owner switches between agents mid-project. Any agent must be able to stop at
 | **BARQ (laser tag player app): status, plan, next task**    | `docs/laser-tag/AI_HANDOFF.md`, ADR-0033                                |
 | **Gabes Adventure (park ops app): review, next task**       | `docs/gabes-adventure/AI_HANDOFF.md`                                    |
 | **Study Track (study plan tracker): status, next task**     | `docs/studytrack/AI_HANDOFF.md`, ADR-0034, ADR-0038, ADR-0059, ADR-0060 |
+| **StudyLM (lessons, cards, quizzes): status, next task**    | `docs/studylm/AI_HANDOFF.md`, ADR-0061, ADR-0062                        |
 
 The repo and these docs are the only memory. Don't rely on anything an earlier agent "knew".
 

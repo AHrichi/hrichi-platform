@@ -321,6 +321,36 @@ export interface WalkthroughState {
   notes: { line: number; text: string }[];
 }
 
+const HASH_COMMENTS: readonly string[] = ['python', 'bash', 'yaml'];
+
+/** A line with something on it besides a comment. */
+function hasCode(line: string | undefined, language: string): boolean {
+  const text = (line ?? '').trim();
+  if (text === '') return false;
+  if (HASH_COMMENTS.includes(language)) return !text.startsWith('#');
+  if (language === 'sql') return !text.startsWith('--');
+  if (language === 'html') return !/^<!--.*-->$/.test(text);
+  return !text.startsWith('//') && !/^\/\*.*\*\/$/.test(text);
+}
+
+/**
+ * The lines a step means. Models that write "// 1. Create it" above a line
+ * tend to point at the comment, or at the gap before it; the step is about
+ * the code that follows.
+ */
+function linesOfCode(
+  { code, language }: BlockOf<'code-walkthrough'>,
+  from: number,
+  to: number,
+): [number, number] {
+  const lines = code.split('\n');
+  if (lines.slice(from - 1, to).some((line) => hasCode(line, language))) {
+    return [from, to];
+  }
+  const next = lines.findIndex((line, i) => i >= to && hasCode(line, language));
+  return next === -1 ? [from, to] : [next + 1, next + 1];
+}
+
 export function walkthroughStateAt(
   block: BlockOf<'code-walkthrough'>,
   n: number,
@@ -328,10 +358,11 @@ export function walkthroughStateAt(
   const state: WalkthroughState = { lines: null, notes: [] };
   upTo(block.steps, n, (op, current) => {
     if (op.op === 'lines' && op.from !== null) {
-      state.lines = [op.from, op.to ?? op.from];
+      state.lines = linesOfCode(block, op.from, op.to ?? op.from);
     }
     if (current && op.op === 'note' && op.from !== null && op.text) {
-      state.notes.push({ line: op.from, text: op.text });
+      const [line] = linesOfCode(block, op.from, op.from);
+      state.notes.push({ line, text: op.text });
     }
   });
   return state;

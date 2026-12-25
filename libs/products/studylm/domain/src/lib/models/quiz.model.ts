@@ -8,6 +8,11 @@ export interface StudyQuizQuestion {
   correctIndex: number;
   explanation: string;
   sourceCitation: string;
+  /**
+   * True: the AI opened the cited page while writing this. False: it wrote
+   * from memory, so the learner is told. Missing: not known, or not the AI.
+   */
+  sourceRead?: boolean;
   sectionId?: string;
   sectionCode?: string;
   codeSnippet?: string;
