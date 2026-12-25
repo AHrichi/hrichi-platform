@@ -331,6 +331,9 @@
               </div>
             }
 
+            @if (card.sourceRead === false) {
+              <p class="memory-note">{{ flow().fromMemory }}</p>
+            }
             @if (getCardDocLink(card); as doc) {
               <div class="citation-tag">
                 <span class="citation-label">{{

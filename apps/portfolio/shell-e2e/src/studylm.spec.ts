@@ -310,15 +310,19 @@ async function n8nWorking(
         provider: 'stub',
         readPages: [DOC],
         flashcards: [
-          ['What does binary search halve each step?', 'The search interval.'],
-          ['What must be true of the array?', 'It is sorted.'],
-        ].map(([front, back]) => ({
+          [
+            'What does binary search halve each step?',
+            'The search interval.',
+            DOC,
+          ],
+          ['What must be true of the array?', 'It is sorted.', ''],
+        ].map(([front, back, sourceCitation]) => ({
           front,
           back,
           category: 'Searching',
           codeSnippet: '',
           codeLanguage: '',
-          sourceCitation: DOC,
+          sourceCitation,
         })),
         quiz: [
           {
@@ -537,6 +541,11 @@ test('one press writes the whole roadmap, and today says what to study', async (
   await deck.getByRole('button', { name: /Again/ }).click();
   for (const recalled of [1, 2]) {
     await deck.getByRole('button', { name: 'Show the answer' }).click();
+    // The second card names no page the AI opened, so it says so.
+    await expect(deck.getByText(/from memory, not from the docs/)).toHaveCount(
+      recalled === 1 ? 1 : 0,
+    );
+    if (recalled === 1) await axe('ah-flashcard-deck');
     await good.click();
     if (recalled < 2) {
       await expect(deck.getByText('Recalled: 1 of 2')).toBeVisible();

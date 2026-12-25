@@ -93,6 +93,8 @@ export interface StudyFlowCopy {
   writtenFrom: string;
   /** Official pages about the section; the AI didn't read them. */
   readMore: string;
+  /** On AI-written material when the official pages could not be read. */
+  fromMemory: string;
 }
 
 /** Puts values into a text's `{name}` places. */
@@ -194,6 +196,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     },
     writtenFrom: 'Written from:',
     readMore: 'Read more:',
+    fromMemory:
+      'The AI wrote this from memory, not from the docs. It may be wrong.',
   },
   fr: {
     rewriteRoadmap:
@@ -285,6 +289,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     },
     writtenFrom: 'Écrit à partir de :',
     readMore: 'En savoir plus :',
+    fromMemory:
+      'L’IA a écrit ceci de mémoire, sans lire la documentation. Cela peut être faux.',
   },
   ar: {
     rewriteRoadmap:
@@ -373,6 +379,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     },
     writtenFrom: 'كُتب اعتمادًا على:',
     readMore: 'اقرأ المزيد:',
+    fromMemory:
+      'كتب الذكاء الاصطناعي هذا من ذاكرته دون قراءة الوثائق. قد يكون خاطئًا.',
   },
   it: {
     rewriteRoadmap:
@@ -462,6 +470,8 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     },
     writtenFrom: 'Scritto a partire da:',
     readMore: 'Per saperne di più:',
+    fromMemory:
+      'L’IA ha scritto questo a memoria, senza leggere la documentazione. Potrebbe essere sbagliato.',
   },
   de: {
     rewriteRoadmap:
@@ -553,5 +563,7 @@ export const STUDY_FLOW_COPY: Record<SiteLanguage, StudyFlowCopy> = {
     },
     writtenFrom: 'Geschrieben nach:',
     readMore: 'Mehr dazu:',
+    fromMemory:
+      'Die KI hat das aus dem Gedächtnis geschrieben, ohne die Doku zu lesen. Es kann falsch sein.',
   },
 };

@@ -66,7 +66,7 @@ export function parseSectionPractice(
       // A source is only named when the AI really opened that page.
       ...(readPages.includes(cited)
         ? { sourceCitation: cited, sourceRead: true }
-        : { sourceCitation: '' }),
+        : { sourceCitation: '', sourceRead: false }),
     };
   };
 

@@ -20,7 +20,10 @@ export interface StudyFlashcard {
   front: string;
   back: string;
   sourceCitation: string;
-  /** The AI opened the cited page while writing this. */
+  /**
+   * True: the AI opened the cited page while writing this. False: it wrote
+   * from memory, so the learner is told. Missing: not known, or not the AI.
+   */
   sourceRead?: boolean;
   category: string;
   sectionId?: string;

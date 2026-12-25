@@ -250,6 +250,9 @@
               </button>
             </div>
             <p class="explanation-text" dir="auto">{{ q.explanation }}</p>
+            @if (q.sourceRead === false) {
+              <p class="memory-note">{{ flow().fromMemory }}</p>
+            }
             @if (getQuestionDocLink(q); as doc) {
               <div class="citation-row">
                 <span class="citation-label">{{

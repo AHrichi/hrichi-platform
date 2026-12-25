@@ -51,8 +51,19 @@ describe('Reading a section’s cards and questions', () => {
       quiz: [{ ...question, id: 'qz-1' }],
     });
     expect(flashcards).toMatchObject([
-      { id: 'fc-s2-t1-0', tier: 'expert', sourceCitation: PAGE },
-      { id: 'fc-s2-t1-1', sectionCode: '1.2', sourceCitation: '' },
+      {
+        id: 'fc-s2-t1-0',
+        tier: 'expert',
+        sourceCitation: PAGE,
+        sourceRead: true,
+      },
+      // From memory: the learner is told.
+      {
+        id: 'fc-s2-t1-1',
+        sectionCode: '1.2',
+        sourceCitation: '',
+        sourceRead: false,
+      },
     ]);
     expect(quiz[0].id).toBe('qz-s2-t1-0');
   });
