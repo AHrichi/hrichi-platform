@@ -23,7 +23,7 @@ The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [
 
 Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
 
-**Not on `main` yet:** following job applications up, and keeping the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), on `claude/study-track-job-tracking-56f52f` (§2, fifteenth session); and letting Claude read, add and update them ([ADR-0064](../adr/0064-study-track-claude-connector.md)), on `feat/studytrack-claude-connector`, which starts from the first (§2, sixteenth session).
+Following job applications up, with the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), and letting Claude read, add and update them ([ADR-0064](../adr/0064-study-track-claude-connector.md)), are on `main` from [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157) (squash commit `b337ba90`, 2026-12-25), deployed, and checked on the live site (§2, sixteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -45,9 +45,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-claude-connector` (ADR-0064), in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), which the owner asked on 2026-12-25 to merge once CI passes (auto-merge is on). It holds `claude/study-track-job-tracking-56f52f` (ADR-0063) too: the one pull request brings both. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
+**Working branch:** none. Everything is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
-1. **Branch:** go on with the one above until it is merged; after that, start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-job-tracking-56f52f`, `feat/studytrack-claude-connector`, `claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -120,8 +120,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
-| Job applications followed up and kept (ADR-0063) | **PR #157, auto-merge on**     |
-| Claude adds and updates applications (ADR-0064)  | **PR #157, auto-merge on**     |
+| Job applications followed up and kept (ADR-0063) | **Live (PR #157)**             |
+| Claude adds and updates applications (ADR-0064)  | **Live (PR #157)**             |
 
 **Verified (2026-12-08):**
 
@@ -467,7 +467,6 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 **Not verified yet, from that session:**
 
-- the deployed `sync-edge` with the two new kinds: only a `SyncService` in the test process;
 - a real phone: adding a CV from its files, and opening one there;
 - the owner's own tracker.
 
@@ -479,10 +478,15 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **End to end, under the real CSP:** 38 of 41 in the one full run. The three new ones failed on two buttons' hidden names; once those were fixed, the three passed with the sync tests. New, on a phone (dark), a tablet and a laptop: connecting from the Jobs link, the key shown once and kept nowhere, axe-clean with nothing cut off, an application written with the key showing in Jobs with its letter, and removing the key.
 - **On the real Worker, run locally** (`wrangler dev`, a fresh database with both migrations): a key made in the built app, then used by the official client and by raw requests in the 2025 version of the protocol. Tools answered in 21 to 36 ms. Refused, as they should be: no key, a wrong key, another website's page, the key on the devices' routes, and the key once removed.
 
+**Verified on the live site, after the deploy (2026-12-25),** with a made-up tracker in two new browsers, its cloud copy deleted at the end:
+
+- an application that is ready to send, and its letter, reach a second device;
+- a key made there lists it with its next step, adds another with its letter, notes an interview, and keeps a letter that is already saved. Each tool answered in 214 to 338 ms, and both devices showed what it wrote;
+- refused: no key, another website's page, the key on the devices' routes, and the key once removed.
+
 **Not verified yet, from that session:**
 
-- Claude itself: adding the connector on claude.ai needs the deployed Worker and the owner's account. The steps in the panel come from [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp), not from a try;
-- the deployed Worker, with migration `0002_connectors.sql`;
+- Claude itself: adding the connector on claude.ai needs the owner's account. The steps in the panel come from [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp), not from a try;
 - a real phone.
 
 **Lighthouse with both changes (three runs a view): every view passes.** Learn is still the closest to the limits, so weigh anything new on its first screen.
@@ -585,10 +589,9 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), set to merge once CI passes.
-   - Once it is live, the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Try with a made-up tracker and sync space first: add an application from a chat, see it in Jobs, remove the key.
+0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are live and checked (§2). Left:
+   - the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Then: add an application from a chat, and see it in Jobs.
    - If Claude's screens differ from the steps in the panel, correct `claude-copy.ts`.
-   - `sync-edge` has to deploy before the app, as CI does. Then check on the live site, with a made-up tracker and sync space, that a `job-track` and a `job-text` record reach a second device.
    - Ask the owner to update every device: one on an earlier version shows "Ready to send" and "Got a reply" as sent.
    - Later, if the owner wants it: the CV's file on every device (it needs storage beside the sync database, like the PDFs in 11).
 
