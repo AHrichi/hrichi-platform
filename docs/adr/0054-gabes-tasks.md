@@ -36,7 +36,7 @@ Two phones planning the same task are caught like any other record (`base`). Two
 
 ### Not in this step
 
-Phase 4 checks for conflicts: two tasks for one person at the same time, work on an element that is closed, a palm not verified, weather over the limits. The data for those checks is now in one place.
+Phase 4 checks for conflicts: two tasks for one person at the same time, work on an element that is closed, a palm not verified, weather over the limits. The data for those checks is now in one place. Done in [ADR-0057](0057-gabes-conflict-checks.md).
 
 ## Consequences
 

@@ -1,3 +1,4 @@
+import type { BuildTask, PlanLine } from './models';
 import { localDay } from './site-records';
 
 /**
@@ -29,6 +30,16 @@ export interface WorkTask {
   readonly guideId: string | null;
   /** Tasks to finish first. */
   readonly after: readonly string[];
+  /**
+   * The kinds of work in it, for the weather limits and the permits
+   * (ADR-0057), besides what its guide already says. Absent on tasks
+   * planned before the checks existed.
+   */
+  readonly work?: readonly BuildTask[];
+  /** The tools and materials it needs, by library item. */
+  readonly needs?: readonly PlanLine[];
+  /** Clashes the owner looked at and is fine with (their keys). */
+  readonly agreed?: readonly string[];
   readonly deletedAt?: string | null;
 }
 
@@ -198,7 +209,14 @@ export function nextSteps(status: TaskStatus): readonly TaskStep[] {
 }
 
 export type TaskProblem =
-  'title' | 'day' | 'start' | 'minutes' | 'after-self' | 'after-loop';
+  | 'title'
+  | 'day'
+  | 'start'
+  | 'minutes'
+  | 'after-self'
+  | 'after-loop'
+  /** A tool or material with no number, or a number of nothing. */
+  | 'needs';
 
 export const TITLE_MAX = 120;
 
@@ -228,6 +246,7 @@ export function taskProblems(
   }
   if (t.after.includes(t.id)) out.push('after-self');
   else if (waitsFor(t.id, t.after, others)) out.push('after-loop');
+  if (t.needs?.some((n) => !n.itemId || !(n.quantity > 0))) out.push('needs');
   return out;
 }
 
