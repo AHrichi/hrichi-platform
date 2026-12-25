@@ -19,6 +19,7 @@ import {
   type TaskStep,
   type TaskView,
   tasksOn,
+  type TaskConflict,
   type WorkTask,
 } from '@ah/products/gabes/domain';
 import {
@@ -33,6 +34,8 @@ import {
 import { BuildStore } from '../build-store';
 import { PageLead } from '../help/page-lead';
 import { BuildIcon } from '../shared/build-icon';
+import { PlanChecks } from './plan-checks';
+import { TaskConflicts } from './task-conflicts';
 import { TaskForm } from './task-form';
 import { TasksI18n } from './tasks-i18n';
 
@@ -47,12 +50,16 @@ const TONE: Readonly<Record<TaskStatus, BadgeVariant>> = {
   late: 'warning',
 };
 
+/** How many other days with a clash are named. */
+const DAYS_SHOWN = 6;
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Tasks (ADR-0054): a day's work, who does it, where, and with which
  * guide. Anyone starts a task, follows its guide and marks it done; the
- * owner plans them. The day and "for me" live in the address, so Back and
+ * owner plans them. What clashes says so on the task's card and counts for
+ * its day (ADR-0057). The day and "for me" live in the address, so Back and
  * a shared link land on the same list.
  */
 @Component({
@@ -67,6 +74,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
     NgTemplateOutlet,
     PageLead,
     RouterLink,
+    TaskConflicts,
     TaskForm,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +84,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export class TasksScreen {
   protected readonly i18n = inject(TasksI18n);
   protected readonly store = inject(BuildStore);
+  protected readonly plan = inject(PlanChecks);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly query = toSignal(this.route.queryParamMap, {
@@ -118,6 +127,21 @@ export class TasksScreen {
       : [],
   );
 
+  /** Clashes left in what is shown, by day. */
+  private readonly clashes = computed(() =>
+    this.plan.days(this.shown().map((v) => v.task)),
+  );
+  protected readonly clashesToday = computed(
+    () => this.clashes().find((c) => c.day === this.day())?.count ?? 0,
+  );
+  protected readonly clashesElsewhere = computed(() =>
+    this.clashes()
+      .filter((c) => c.day !== this.day())
+      .slice(0, DAYS_SHOWN),
+  );
+  /** The clash just called fine, to undo. */
+  protected readonly agreed = signal<TaskConflict | null>(null);
+
   /** The form: a task to change, a new one, or closed. */
   protected readonly editing = signal<WorkTask | 'new' | null>(null);
   protected readonly stuckOn = signal<TaskView | null>(null);
@@ -127,8 +151,19 @@ export class TasksScreen {
     void this.i18n.loadStaff();
   }
 
+  protected async agree(task: WorkTask, c: TaskConflict): Promise<void> {
+    await this.plan.agree(task.id, c.key);
+    this.agreed.set(c);
+  }
+
+  protected async undoAgree(c: TaskConflict): Promise<void> {
+    this.agreed.set(null);
+    await this.plan.disagree(c.key);
+  }
+
   protected setDay(day: string): void {
     if (!DAY.test(day)) return;
+    this.agreed.set(null);
     this.go({ day: day === this.today ? null : day });
   }
 

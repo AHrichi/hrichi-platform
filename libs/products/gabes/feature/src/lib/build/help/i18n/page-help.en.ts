@@ -153,8 +153,8 @@ export const PAGE_HELP_EN: PageHelpCopy = {
       line: 'Today’s work: who, where, and the guide to follow.',
       steps: [
         'Pick the day; “For me” shows only your tasks.',
-        'Start a task, follow its guide, then mark it done.',
-        'Stuck? Say what you need: the owner sees it.',
+        'Start a task, follow its guide, mark it done, or say you’re stuck.',
+        'A yellow line is a clash, like one person on two tasks.',
       ],
     },
     diary: {

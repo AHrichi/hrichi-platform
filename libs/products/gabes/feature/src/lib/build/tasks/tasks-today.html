@@ -19,7 +19,12 @@
         <li>
           <a routerLink="/today/tasks" [queryParams]="{ day: v.task.day }">
             <span class="when">{{ when(v) }}</span>
-            <span class="title" dir="auto">{{ v.task.title }}</span>
+            <span class="title">
+              <span dir="auto">{{ v.task.title }}</span>
+              @if (wrong(v); as what) {
+                <span class="wrong"><ga-icon name="alert" />{{ what }}</span>
+              }
+            </span>
             <ah-badge [variant]="tone[v.status]" size="sm">
               {{ s[v.status] }}
             </ah-badge>
@@ -28,8 +33,20 @@
       }
     </ul>
   }
-  <a class="all" routerLink="/today/tasks">
-    <ga-icon name="tasks" />
-    {{ t.all }}
-  </a>
+  <div class="ways">
+    <a class="all" routerLink="/today/tasks">
+      <ga-icon name="tasks" />
+      {{ t.all }}
+    </a>
+    @if (clashes(); as c) {
+      <a
+        class="all wrong"
+        routerLink="/today/tasks"
+        [queryParams]="{ day: c.day }"
+      >
+        <ga-icon name="alert" />
+        {{ i18n.t().checks.inPlan(i18n.build.n(c.count, 0)) }}
+      </a>
+    }
+  </div>
 </section>
