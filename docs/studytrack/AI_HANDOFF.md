@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-24 (fourteenth session).
+Last updated 2026-12-25 (fifteenth session).
 
 **On `main`:**
 
@@ -22,6 +22,8 @@ Recalculating the plan's dates ([ADR-0058](../adr/0058-study-track-recalculate-d
 The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [market review](market-review.md)) is on `main` as well, from [PR #149](https://github.com/AHrichi/hrichi-platform/pull/149) (squash commit `eb4a2290`, 2026-12-24). 42 skills in three tracks (15 in the plan, 3 every week, 24 parked), hours by week, a guide for each skill (what to learn, materials, where to practise, what you should be able to do), a job title for each skill finished, and a Roadmap page drawn with the new `ah-route-map` of `@ah/ui`. The numbers of skills, milestones and gate checks are never reused. What an older version can't read is set aside and put back (`newerParts`, `StudyLocal.mend`), and `sync-edge` deploys before the app.
 
 Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
+
+**Not on `main` yet:** following job applications up, and keeping the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), on `claude/study-track-job-tracking-56f52f` (§2, fifteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -43,9 +45,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** none. Everything is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
+**Working branch:** `claude/study-track-job-tracking-56f52f` (ADR-0063), pushed, without a pull request yet. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
 
-1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** go on with the one above until it is merged; after that, start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -86,7 +88,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
   - backup and restore (the single-page tracker's backups work);
   - **Your devices**, which is device sync.
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
-- **Jobs:** applications against the plan's, what the numbers say to do next, what to apply for now, the odds of an offer by Gate 3, and "I got the job".
+- **Jobs:** what to do next about each application (send it, write to them, answer, prepare, close it), the applications by stage (to send, sent, replies, closed), applications against the plan's, what the numbers say, what to apply for now, the odds of an offer by Gate 3, and "I got the job".
+  - **An application's page (ADR-0063),** `/jobs/:id`: its next step with a day and a message to start from (French or English), the cover letter, what was sent, the ad, notes, the CV, who to write to, and its history. Everything syncs but the CV's file.
 - **Roadmap (ADR-0059):** the plan as metro lines. Choose a stop for its guide, materials and finish line; below, the ladder of job titles, the weekly loop, and what is parked.
 - **Explain (ADR-0053), in the reader and the Study and Watch views:** an AI explains the selected text, the page or the section (in Study and Watch, a pasted passage): Explain, Simplify, Go deeper, Give an example, Quiz me, or your own question. It answers from the owner's own Ollama; Online (the assistant's Worker) only when he chooses it. An answer can be saved as the selected text's note.
 - **Review (ADR-0038):** today's cards one at a time (say whether you know it, see the answer, grade it), how it's going, add a card, and every card to edit or delete.
@@ -116,6 +119,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
+| Job applications followed up and kept (ADR-0063) | **Pushed, no PR yet**          |
 
 **Verified (2026-12-08):**
 
@@ -451,6 +455,20 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - StudyLM's own AI from inside Study Track: only with stood-in answers, never with n8n;
 - Chrome's split view, which the Study view mentions for the sites that refuse. The menu entry comes from [Chrome's help](https://support.google.com/chrome/answer/16971124), not from a test.
 
+**Verified in the fifteenth session (2026-12-25), following applications up (ADR-0063), on the branch:**
+
+- **Unit tests:** domain 210, feature 139, `platform-sync` 24, `design-system-ui` 196. The tests and lint of the other users of the sync engine pass too (StudyLM, SerraCalc, `sync-edge`: 16 projects in all).
+- **Lint, stylelint, `check:zoneless`, `format:check`,** and the production build.
+- **End to end, 38 of 38,** under the real CSP. New: a letter, an ad and a CV are still there after a reload and after sending; a silent company, the message, and Today; the list and the page axe-clean with nothing cut off on a phone, a tablet and a laptop; an application, its letter and the CV's name on a second device, without the file.
+- **By eye, with made-up applications in every status:** 390, 768 and 1280 px, light and dark.
+
+**Not verified yet, from that session:**
+
+- Lighthouse on the seven views (running when this was written);
+- the deployed `sync-edge` with the two new kinds: only a `SyncService` in the test process;
+- a real phone: adding a CV from its files, and opening one there;
+- the owner's own tracker.
+
 ## 3. Code map
 
 | Where                                                               | What                                                                                    |
@@ -462,6 +480,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | `…/domain/src/lib/tracks.ts`, `hours.ts`                            | `trackOf`: plan, weekly or parked; `weekHours`: a week's hours and the search's share   |
 | `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`     |
 | `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                     |
+| `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from          |
+| `…/feature/src/lib/jobs/`                                           | An application's page, its texts (saved while typed), its CV (`JobFiles`), the to-dos   |
 | `…/feature/src/lib/screens/roadmap.*`, `roadmap/`                   | The Roadmap view, its ladder of titles and its weekly loop                              |
 | `…/feature/src/lib/ui/`                                             | The pieces screens share: finish line, title line, skill guide and ties, weekly blocks  |
 | `libs/design-system/ui/src/lib/route-map/`                          | `ah-route-map`: lines, stops and links from data; a list on a phone; its own stories    |
@@ -502,6 +522,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
 - PDFs never leave the device: no sync, no upload. The StudyLM link carries the skill's name, its domain and notes written from the plan (milestones, materials, the page you're on), never anything from a PDF.
+- A CV's file never leaves the device either: only its name syncs. Letters, answers, ads and notes do sync, as `job-text` records. Never put real ones in tests or docs.
 - The study session is device state in `localStorage`, like the theme; only its Log goes through `StudyStore.commit`. So are the focus mode and chime (`studytrack:focus`), the away check and the lock.
 - Cards hold only the learner's words, never text from a PDF (ADR-0036 and ADR-0038). At most 1,500, since a sync space holds 5,000 records.
 - Revisit cards have fixed ids (`rv<n>`, `fp<n>`): two devices make one. Undoing their cause removes them only while unreviewed.
@@ -522,12 +543,19 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - Keys 1 to 8 open the views, except on Review, where they grade the card. A site that has the focus gets the keys instead.
 - **Framing in tests:** a refused frame fires `load` like any other, and ends on `chrome-error://`; only a browser can tell, from outside. In jsdom, stub the frame's `contentDocument` as `null` before its `load`, or the view takes it for the blank page every frame starts with. When a test answers for a site, match its address from the start (`^https://react.dev/`): StudyLM's address carries the notes, and they name the sites.
 - After adding a material, put its site in one of `sites.ts`'s lists (a test insists) and run `pnpm check:study-sites`.
-- The tracker carries `plan: 2` (`PLAN_VERSION`). A stored tracker without it was last saved by a version from before ADR-0059: the next start repairs it. Raise the number, and extend `newerParts`, when a later version adds something an earlier one would drop.
+- The tracker carries `ver: 3` (`DATA_VERSION`). A stored tracker without it was last saved by an earlier version: the next start repairs it. Raise that number, and extend `newerParts`, when a later version adds something an earlier one would drop. Leave `plan: 2` (`PLAN_VERSION`) alone unless the plan itself changes: recalculated dates hold only for the plan's number they were made with.
+- `nx build product-studytrack` alone empties `dist` and doesn't write `site-config.json` or `_headers`: a server already on :4316 then serves the app without its backends or its CSP, and the e2e fails in odd places (Explain says it isn't available). After a change, stop the server and start `serve-static` again.
 - The reader isn't view-encapsulated (`ViewEncapsulation.None`, styles scoped under `st-read`): pdf.js builds the text layer's spans itself, so they carry no component attribute.
 - pdf.js is loaded from `pdfjs/pdf.min.mjs` by URL, not bundled; only its types are imported. After upgrading `pdfjs-dist`, check `getDocument`'s options; v6 dropped `isEvalSupported`, for one.
 - In unit tests, jsdom's `Blob` has no `arrayBuffer()`; `library.spec.ts` adds one for the test only.
 
 ## 6. Next step
+
+0. **Following applications up (ADR-0063)** is on `claude/study-track-job-tracking-56f52f`, done and tested, without a pull request.
+   - Ask the owner for the pull request, and again before merging.
+   - `sync-edge` has to deploy before the app, as CI does. Then check on the live site, with a made-up tracker and sync space, that a `job-track` and a `job-text` record reach a second device.
+   - Ask the owner to update every device: one on an earlier version shows "Ready to send" and "Got a reply" as sent.
+   - Later, if the owner wants it: the CV's file on every device (it needs storage beside the sync database, like the PDFs in 11).
 
 1. **Websites inside the app (ADR-0060)** are live and checked (§2). Left:
    - try a site and its Explain on a real phone;
