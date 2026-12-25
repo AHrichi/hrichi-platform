@@ -567,6 +567,21 @@ test('one press writes the whole roadmap, and today says what to study', async (
   await page.goto('/apps/studylm/roadmap');
   await expect(today.getByRole('button')).toHaveCount(1);
   await expect(bulk.locator('section')).toHaveCount(0);
+
+  // A new roadmap asks first, and its sections keep what was written.
+  const roadmaps = () =>
+    n8nCalls.filter((c) => c.includes('generate_roadmap')).length;
+  const before = roadmaps();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('button', { name: 'Resynthesize Roadmap' }).click();
+  expect(roadmaps()).toBe(before);
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Resynthesize Roadmap' }).click();
+  await expect.poll(roadmaps).toBe(before + 1);
+  await expect(
+    page.getByRole('button', { name: 'Resynthesize Roadmap' }),
+  ).toBeEnabled();
+  await expect(bulk.locator('section')).toHaveCount(0);
 });
 
 test('a screen the learner doesn’t get is explained more simply', async ({
