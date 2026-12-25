@@ -152,6 +152,21 @@ describe('fuzzyMatch & typo tolerance', () => {
     expect(same('binary search;', 'binary search')).toBe(true);
   });
 
+  it('takes a typed hyphen or quote for a typographic one', () => {
+    const typed = fuzzyMatch("it's read-only", 'it\u2019s read\u2011only');
+    expect(typed).toEqual({ matches: true, isTypo: false });
+  });
+
+  it('takes a method by name, with or without its dot and brackets', () => {
+    for (const typed of ['update', '.update', 'update()', '.update()']) {
+      expect(same(typed, '.update()')).toBe(true);
+    }
+    expect(same('set', '.set()')).toBe(true);
+    expect(same('.set()', 'set')).toBe(true);
+    expect(same('set', '.update()')).toBe(false);
+    expect(same('.5', '5')).toBe(false);
+  });
+
   it('extracts numeric values with units or word numbers', () => {
     expect(same('14 steps', '14')).toBe(true);
     expect(same('about 14 moves', '14')).toBe(true);
