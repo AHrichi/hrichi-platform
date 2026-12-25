@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-25 (sixteenth session).
+Last updated 2026-12-25 (seventeenth session).
 
 **On `main`:**
 
@@ -23,7 +23,7 @@ The job-first plan ([ADR-0059](../adr/0059-study-track-job-first.md), from the [
 
 Websites and StudyLM inside the app ([ADR-0060](../adr/0060-study-track-websites-inside.md)) are on `main` from [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152) (squash commit `9040a265`, 2026-12-24), deployed, and checked on the live site (§2, fourteenth session).
 
-**Not on `main` yet:** following job applications up, and keeping the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), on `claude/study-track-job-tracking-56f52f` (§2, fifteenth session); and letting Claude read, add and update them ([ADR-0064](../adr/0064-study-track-claude-connector.md)), on `feat/studytrack-claude-connector`, which starts from the first (§2, sixteenth session).
+Following job applications up, with the letter, the answers, the ad and the CV of each ([ADR-0063](../adr/0063-study-track-follow-up.md)), and letting Claude read, add and update them ([ADR-0064](../adr/0064-study-track-claude-connector.md)), are on `main` from [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157) (squash commit `b337ba90`, 2026-12-25), deployed, and checked on the live site (§2, sixteenth session).
 
 PR #103's study methods ([ADR-0038](../adr/0038-study-track-study-methods.md)):
 
@@ -45,9 +45,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-claude-connector` (ADR-0064), in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), which the owner asked on 2026-12-25 to merge once CI passes (auto-merge is on). It holds `claude/study-track-job-tracking-56f52f` (ADR-0063) too: the one pull request brings both. The rest is on `main`, up to websites and StudyLM inside the app (ADR-0060, [PR #152](https://github.com/AHrichi/hrichi-platform/pull/152)).
+**Working branch:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
-1. **Branch:** go on with the one above until it is merged; after that, start a new one from `main`. The old ones (`claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-job-tracking-56f52f`, `feat/studytrack-claude-connector`, `claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -90,6 +90,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **Progress:** KPIs, the burn chart, gates, and the end date with its history.
 - **Jobs:** what to do next about each application (send it, write to them, answer, prepare, close it), the applications by stage (to send, sent, replies, closed), applications against the plan's, what the numbers say, what to apply for now, the odds of an offer by Gate 3, and "I got the job".
   - **An application's page (ADR-0063),** `/jobs/:id`: its next step with a day and a message to start from (French or English), the cover letter, what was sent, the ad, notes, the CV, who to write to, and its history. Everything syncs but the CV's file.
+  - **Reading the CV and the letter,** in a dialog (`st-job-papers`), from the list and from the application's page. On the working branch, not on `main`.
   - **Connect Claude (ADR-0064),** in Your devices, with a link from Jobs: a key for a custom connector in Claude. Claude lists the applications, adds and updates them and saves their texts. It sees nothing else and deletes nothing.
 - **Roadmap (ADR-0059):** the plan as metro lines. Choose a stop for its guide, materials and finish line; below, the ladder of job titles, the weekly loop, and what is parked.
 - **Explain (ADR-0053), in the reader and the Study and Watch views:** an AI explains the selected text, the page or the section (in Study and Watch, a pasted passage): Explain, Simplify, Go deeper, Give an example, Quiz me, or your own question. It answers from the owner's own Ollama; Online (the assistant's Worker) only when he chooses it. An answer can be saved as the selected text's note.
@@ -120,8 +121,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Job-first plan, titles, Roadmap (ADR-0059)       | **Live (PR #149)**             |
 | Explain: an AI beside what you read (ADR-0053)   | **Live (PR #136, fixes #141)** |
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
-| Job applications followed up and kept (ADR-0063) | **PR #157, auto-merge on**     |
-| Claude adds and updates applications (ADR-0064)  | **PR #157, auto-merge on**     |
+| Job applications followed up and kept (ADR-0063) | **Live (PR #157)**             |
+| Claude adds and updates applications (ADR-0064)  | **Live (PR #157)**             |
 
 **Verified (2026-12-08):**
 
@@ -467,7 +468,6 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 **Not verified yet, from that session:**
 
-- the deployed `sync-edge` with the two new kinds: only a `SyncService` in the test process;
 - a real phone: adding a CV from its files, and opening one there;
 - the owner's own tracker.
 
@@ -479,10 +479,15 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **End to end, under the real CSP:** 38 of 41 in the one full run. The three new ones failed on two buttons' hidden names; once those were fixed, the three passed with the sync tests. New, on a phone (dark), a tablet and a laptop: connecting from the Jobs link, the key shown once and kept nowhere, axe-clean with nothing cut off, an application written with the key showing in Jobs with its letter, and removing the key.
 - **On the real Worker, run locally** (`wrangler dev`, a fresh database with both migrations): a key made in the built app, then used by the official client and by raw requests in the 2025 version of the protocol. Tools answered in 21 to 36 ms. Refused, as they should be: no key, a wrong key, another website's page, the key on the devices' routes, and the key once removed.
 
+**Verified on the live site, after the deploy (2026-12-25),** with a made-up tracker in two new browsers, its cloud copy deleted at the end:
+
+- an application that is ready to send, and its letter, reach a second device;
+- a key made there lists it with its next step, adds another with its letter, notes an interview, and keeps a letter that is already saved. Each tool answered in 214 to 338 ms, and both devices showed what it wrote;
+- refused: no key, another website's page, the key on the devices' routes, and the key once removed.
+
 **Not verified yet, from that session:**
 
-- Claude itself: adding the connector on claude.ai needs the deployed Worker and the owner's account. The steps in the panel come from [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp), not from a try;
-- the deployed Worker, with migration `0002_connectors.sql`;
+- Claude itself: adding the connector on claude.ai needs the owner's account. The steps in the panel come from [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp), not from a try;
 - a real phone.
 
 **Lighthouse with both changes (three runs a view): every view passes.** Learn is still the closest to the limits, so weigh anything new on its first screen.
@@ -499,49 +504,58 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 
 The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO are 100 everywhere, with no layout shift and no blocking time.
 
+**Verified in the seventeenth session (2026-12-25), reading the CV and the letter, on its branch:**
+
+- **Unit tests:** feature 148.
+- **End to end, under the real CSP:** all 45 pass, five of them about the viewer or changed for it. On a phone, a tablet (dark) and a laptop: every page of a PDF drawn with its text, made larger without the dialog growing, the letter beside it, axe-clean, Escape back to the button. A Word document and a broken PDF each say what to do. The reader's own tests pass with its page styles moved.
+- **By eye:** a real two-page CV and letter, on a laptop and at a phone's size.
+- **Lighthouse (three runs a view):** every view passes. Largest paint, median: Jobs 3.46 s, Learn 3.93 s, against a limit of 4.5 s. Accessibility 100.
+
+**Not verified yet, from that session:** a real phone, and the live site.
+
 ## 3. Code map
 
-| Where                                                               | What                                                                                    |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `libs/products/studytrack/domain/src/lib/plan.data.ts`              | Skills with their track, `PLAN_ORDER`, phases and gates, milestones (append only)       |
-| `…/domain/src/lib/materials.data.ts`                                | 122 materials, in the order to use them; paid ones hidden unless in use; the chapters   |
-| `…/domain/src/lib/model.ts`                                         | `trackModel`: fill, pace, gates, end, series; standings                                 |
-| `…/domain/src/lib/targets.ts`, `replan.ts`                          | `targetsOf`: the dates in force; `replanAt`, `hoursToEndBy`, `outlook` (ADR-0058)       |
-| `…/domain/src/lib/tracks.ts`, `hours.ts`                            | `trackOf`: plan, weekly or parked; `weekHours`: a week's hours and the search's share   |
-| `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`     |
-| `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                     |
-| `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from          |
-| `apps/sync-edge/src/connector/`                                     | `/mcp`: the tools Claude uses on the applications, over `ConnectorAccess` (ADR-0064)    |
-| `…/feature/src/lib/sync/`                                           | Your devices: the panel, Connect Claude, their words                                    |
-| `…/feature/src/lib/jobs/`                                           | An application's page, its texts (saved while typed), its CV (`JobFiles`), the to-dos   |
-| `…/feature/src/lib/screens/roadmap.*`, `roadmap/`                   | The Roadmap view, its ladder of titles and its weekly loop                              |
-| `…/feature/src/lib/ui/`                                             | The pieces screens share: finish line, title line, skill guide and ties, weekly blocks  |
-| `libs/design-system/ui/src/lib/route-map/`                          | `ah-route-map`: lines, stops and links from data; a list on a phone; its own stories    |
-| `…/feature/src/lib/shell/recalculate-dialog.ts`                     | The dialog behind "Recalculate my dates"                                                |
-| `…/domain/src/lib/state.ts`                                         | `TrackState`, the single-page tracker's shape; `normalizeState`, `parseBackup`          |
-| `…/domain/src/lib/sync.ts`                                          | `STUDY_SYNC`, `studyParts`, `changedParts`, `applyParts`                                |
-| `libs/products/studytrack/feature/src/lib/state/`                   | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs` |
-| `…/feature/src/lib/shell/`                                          | Header, metro line, tabs, theme menu, toast, `provideStudySync`                         |
-| `…/feature/src/lib/screens/`                                        | The views; `testing/open-screen.ts` opens one through the real routes in a test         |
-| `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`        |
-| `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar  |
-| `…/domain/src/lib/sites.ts`                                         | `siteFit`: which sites show inside the app, which refuse; `siteAddress` (ADR-0060)      |
-| `…/feature/src/lib/library/site-*.ts`, `open-site.ts`               | The site view and its frame; `OpenSite` keeps the site loaded while it is timed         |
-| `…/feature/src/lib/library/study-lm*.ts`, `open-study-lm.ts`        | StudyLM's view and links; `OpenStudyLm` keeps it loaded, one for each skill             |
-| `…/feature/src/lib/library/material-views.ts`                       | Which view a material opens in                                                          |
-| `tools/scripts/check-study-sites.mjs`                               | `pnpm check:study-sites`: asks every site again, and fails when `sites.ts` is behind    |
-| `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                 |
-| `…/domain/src/lib/reader.ts`                                        | Highlights, bookmarks, `findPattern`, `marksMarkdown`, page labels                      |
-| `…/domain/src/lib/review.ts`                                        | Cards, the FSRS-5 schedule, the due queue, stats, revisit cards (ADR-0038)              |
-| `…/feature/src/lib/library/focus.ts`, `focus-lock.ts`               | Focus modes, breaks, the chime; the lock guard, the away and lock dialogs               |
-| `…/feature/src/lib/library/recall-dialog.ts`                        | The recall step between Log and the log                                                 |
-| `…/domain/src/lib/tutor.ts`                                         | Explain's prompt, its buttons, and cutting a passage or a section (ADR-0053)            |
-| `…/feature/src/lib/library/tutor*.ts`                               | Explain: the passage, which AI answers, the panel, the fold in Study and Watch          |
-| `…/feature/src/lib/screens/review.ts`                               | The Review view                                                                         |
-| `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them           |
-| `…/studylm/feature/src/lib/services/studylm-storage.service.ts`     | StudyLM's database; `savedElsewhere`: what another open copy of it saved                |
-| `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                           |
-| `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                 |
+| Where                                                               | What                                                                                                                       |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `libs/products/studytrack/domain/src/lib/plan.data.ts`              | Skills with their track, `PLAN_ORDER`, phases and gates, milestones (append only)                                          |
+| `…/domain/src/lib/materials.data.ts`                                | 122 materials, in the order to use them; paid ones hidden unless in use; the chapters                                      |
+| `…/domain/src/lib/model.ts`                                         | `trackModel`: fill, pace, gates, end, series; standings                                                                    |
+| `…/domain/src/lib/targets.ts`, `replan.ts`                          | `targetsOf`: the dates in force; `replanAt`, `hoursToEndBy`, `outlook` (ADR-0058)                                          |
+| `…/domain/src/lib/tracks.ts`, `hours.ts`                            | `trackOf`: plan, weekly or parked; `weekHours`: a week's hours and the search's share                                      |
+| `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`                                        |
+| `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                                                        |
+| `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from                                             |
+| `apps/sync-edge/src/connector/`                                     | `/mcp`: the tools Claude uses on the applications, over `ConnectorAccess` (ADR-0064)                                       |
+| `…/feature/src/lib/sync/`                                           | Your devices: the panel, Connect Claude, their words                                                                       |
+| `…/feature/src/lib/jobs/`                                           | An application's page, its texts (saved while typed), its CV (`JobFiles`), the to-dos, the viewer (`JobPapers`, `CvPages`) |
+| `…/feature/src/lib/screens/roadmap.*`, `roadmap/`                   | The Roadmap view, its ladder of titles and its weekly loop                                                                 |
+| `…/feature/src/lib/ui/`                                             | The pieces screens share: finish line, title line, skill guide and ties, weekly blocks                                     |
+| `libs/design-system/ui/src/lib/route-map/`                          | `ah-route-map`: lines, stops and links from data; a list on a phone; its own stories                                       |
+| `…/feature/src/lib/shell/recalculate-dialog.ts`                     | The dialog behind "Recalculate my dates"                                                                                   |
+| `…/domain/src/lib/state.ts`                                         | `TrackState`, the single-page tracker's shape; `normalizeState`, `parseBackup`                                             |
+| `…/domain/src/lib/sync.ts`                                          | `STUDY_SYNC`, `studyParts`, `changedParts`, `applyParts`                                                                   |
+| `libs/products/studytrack/feature/src/lib/state/`                   | `StudyLocal` (localStorage, stamps, outbox), `StudyStore`, `StudyActions`, `StudyPrefs`                                    |
+| `…/feature/src/lib/shell/`                                          | Header, metro line, tabs, theme menu, toast, `provideStudySync`                                                            |
+| `…/feature/src/lib/screens/`                                        | The views; `testing/open-screen.ts` opens one through the real routes in a test                                            |
+| `…/domain/src/lib/library.ts`                                       | `youtubeEmbed`, `canAttachPdf`, `STUDYLM_DOMAINS`, `studyLmFocus`, `studyLmLink`                                           |
+| `…/feature/src/lib/library/`                                        | `StudyFiles`, pdf.js loader, reader, Watch and Study views, `StudySession`, panel, bar                                     |
+| `…/domain/src/lib/sites.ts`                                         | `siteFit`: which sites show inside the app, which refuse; `siteAddress` (ADR-0060)                                         |
+| `…/feature/src/lib/library/site-*.ts`, `open-site.ts`               | The site view and its frame; `OpenSite` keeps the site loaded while it is timed                                            |
+| `…/feature/src/lib/library/study-lm*.ts`, `open-study-lm.ts`        | StudyLM's view and links; `OpenStudyLm` keeps it loaded, one for each skill                                                |
+| `…/feature/src/lib/library/material-views.ts`                       | Which view a material opens in                                                                                             |
+| `tools/scripts/check-study-sites.mjs`                               | `pnpm check:study-sites`: asks every site again, and fails when `sites.ts` is behind                                       |
+| `…/feature/src/lib/library/pdf-page.ts`, `reader-*.ts`              | The reader's page, thumbnails, marks (IndexedDB), search and read aloud                                                    |
+| `…/domain/src/lib/reader.ts`                                        | Highlights, bookmarks, `findPattern`, `marksMarkdown`, page labels                                                         |
+| `…/domain/src/lib/review.ts`                                        | Cards, the FSRS-5 schedule, the due queue, stats, revisit cards (ADR-0038)                                                 |
+| `…/feature/src/lib/library/focus.ts`, `focus-lock.ts`               | Focus modes, breaks, the chime; the lock guard, the away and lock dialogs                                                  |
+| `…/feature/src/lib/library/recall-dialog.ts`                        | The recall step between Log and the log                                                                                    |
+| `…/domain/src/lib/tutor.ts`                                         | Explain's prompt, its buttons, and cutting a passage or a section (ADR-0053)                                               |
+| `…/feature/src/lib/library/tutor*.ts`                               | Explain: the passage, which AI answers, the panel, the fold in Study and Watch                                             |
+| `…/feature/src/lib/screens/review.ts`                               | The Review view                                                                                                            |
+| `libs/products/studylm/feature/src/lib/shell/studytrack-handoff.ts` | StudyLM's side: `readHandoff`, `subjectFor`; the shell and the modal use them                                              |
+| `…/studylm/feature/src/lib/services/studylm-storage.service.ts`     | StudyLM's database; `savedElsewhere`: what another open copy of it saved                                                   |
+| `…/feature/src/lib/styles/study.scss`                               | Shared `st-` classes and the phase colours, loaded by the app                                                              |
+| `apps/products/studytrack/web`                                      | The app; `web-e2e` its Playwright suite                                                                                    |
 
 ## 4. Hard rules
 
@@ -585,10 +599,11 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are in [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157), set to merge once CI passes.
-   - Once it is live, the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Try with a made-up tracker and sync space first: add an application from a chat, see it in Jobs, remove the key.
+0. **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
+
+   **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are live and checked (§2). Left:
+   - the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Then: add an application from a chat, and see it in Jobs.
    - If Claude's screens differ from the steps in the panel, correct `claude-copy.ts`.
-   - `sync-edge` has to deploy before the app, as CI does. Then check on the live site, with a made-up tracker and sync space, that a `job-track` and a `job-text` record reach a second device.
    - Ask the owner to update every device: one on an earlier version shows "Ready to send" and "Got a reply" as sent.
    - Later, if the owner wants it: the CV's file on every device (it needs storage beside the sync database, like the PDFs in 11).
 

@@ -34,6 +34,7 @@ import {
   when,
 } from './job-copy';
 import { JobCv } from './job-cv';
+import { JobPapers, type OpenPaper } from './job-papers';
 import { noteTask } from './job-tasks';
 import { JobTextField } from './job-text';
 
@@ -50,6 +51,7 @@ const NO_TRACK: JobTrack = {};
     AhSegmentedControl,
     FoldCard,
     JobCv,
+    JobPapers,
     JobTextField,
     RouterLink,
   ],
@@ -180,6 +182,8 @@ export class JobScreen {
     { value: 'en', label: 'English' },
   ] as const;
   protected readonly language = signal<MessageLanguage>('fr');
+  /** The CV or the letter, open to read. */
+  protected readonly paper = signal<OpenPaper | null>(null);
 
   private readonly app = computed(
     () => this.store.state().apps.find((a) => a.id === this.id()) ?? null,

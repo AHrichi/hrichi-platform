@@ -79,7 +79,37 @@ test('keeps the letter, the ad and the CV of an application, until it is sent an
   await page.getByRole('radio', { name: 'Sent 1' }).click();
   const row = page.getByRole('list', { name: 'Applications' });
   await expect(row).toContainText('Northwind');
-  await expect(row.locator('.st-tag')).toHaveText(['CV', 'Letter', 'Ad']);
+  await expect(row.locator('.st-tag')).toHaveText([
+    /^\s*View CV/,
+    /^\s*View letter/,
+    'Ad',
+  ]);
+});
+
+test('says what to do with a CV it cannot show', async ({ page }) => {
+  await addAndOpen(page, 'Northwind', 'Sent');
+  const dialog = page.getByRole('dialog');
+  const add = page.locator('input[type=file]');
+  await add.setInputFiles({
+    name: 'my-cv.docx',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('PK\u0003\u0004 made up'),
+  });
+  await page.getByRole('button', { name: 'View the CV' }).click();
+  await expect(dialog).toContainText('my-cv.docx is a Word document');
+  await expect(dialog.getByRole('link', { name: 'Download' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  await add.setInputFiles({
+    name: 'broken.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7 and nothing else'),
+  });
+  await expect(page.locator('st-job-cv')).toContainText('broken.pdf');
+  await page.getByRole('button', { name: 'View the CV' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    "This PDF can't be shown here",
+  );
 });
 
 test('says when to write to a company that stays silent, and gives the words', async ({
@@ -115,6 +145,110 @@ test('says when to write to a company that stays silent, and gives the words', a
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('heading', { name: 'Follow up' })).toBeVisible();
 });
+
+for (const [name, width, scheme] of [
+  ['a phone', 375, 'light'],
+  ['a tablet, dark', 820, 'dark'],
+  ['a laptop', 1280, 'light'],
+] as const) {
+  test(`shows the CV and the letter inside the app, on ${name}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height: 800 },
+      colorScheme: scheme,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    const axe = async (what: string) => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        violations.map(
+          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join()}`,
+        ),
+        what,
+      ).toEqual([]);
+    };
+    await addAndOpen(page, 'Northwind', 'Sent');
+    await page
+      .getByRole('textbox', { name: 'Cover letter' })
+      .fill(`Dear Northwind,\n\n${'I build web apps. '.repeat(120)}`);
+    await page.locator('input[type=file]').setInputFiles(CV);
+
+    // From its page: every page of the PDF, as text and as a drawing.
+    const dialog = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'View the CV' }).click();
+    await expect(dialog).toContainText('Full-stack developer at Northwind');
+    await expect(dialog.getByRole('status')).toHaveText('3 pages');
+    const first = dialog.getByRole('group', { name: 'Page 1' });
+    await expect(first.locator('.text-layer span').first()).toBeAttached();
+    const drawn = () =>
+      first.locator('canvas').evaluate((el) => {
+        const canvas = el as HTMLCanvasElement;
+        const at = canvas.getContext('2d');
+        if (!at || !canvas.width) return 0;
+        const { data } = at.getImageData(0, 0, canvas.width, canvas.height);
+        return data.filter((v, i) => i % 4 === 0 && v < 128).length;
+      });
+    await expect.poll(drawn).toBeGreaterThan(50);
+
+    // As wide as the view, then larger, without the dialog growing.
+    const stage = dialog.getByRole('region', { name: 'Pages of the CV' });
+    const view = await stage.boundingBox();
+    const fit = await first.boundingBox();
+    if (!view || !fit) throw new Error('nothing drawn');
+    expect(fit.width).toBeLessThanOrEqual(view.width + 1);
+    expect(fit.width).toBeGreaterThan(Math.min(view.width, 820) * 0.9);
+    await axe('the CV');
+    await dialog.getByRole('button', { name: 'Larger' }).click();
+    await expect
+      .poll(async () => (await first.boundingBox())?.width)
+      .toBeCloseTo(fit.width * 1.5, -1);
+    expect((await stage.boundingBox())?.width).toBeCloseTo(view.width, 0);
+    // The last page is drawn once it's scrolled to.
+    await stage.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(
+      dialog.getByRole('group', { name: 'Page 3' }).locator('canvas'),
+    ).not.toHaveAttribute('width', '0');
+
+    // The letter beside it, all of it in reach.
+    await dialog.getByRole('radio', { name: 'Cover letter' }).click();
+    const letter = dialog.getByRole('region', { name: 'Cover letter' });
+    await expect(letter).toContainText('Dear Northwind,');
+    await letter.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await axe('the letter');
+    const box = await dialog
+      .getByRole('button', { name: 'Done' })
+      .boundingBox();
+    expect(box && box.y + box.height).toBeLessThanOrEqual(800);
+
+    // Escape closes it, and the keyboard is back where it was.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'View the CV' }),
+    ).toBeFocused();
+
+    // And straight from the list.
+    await page.getByRole('link', { name: 'All applications' }).click();
+    await page
+      .getByRole('button', { name: 'View letter for Northwind' })
+      .click();
+    await expect(letter).toContainText('Dear Northwind,');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
 
 for (const [name, width, scheme] of [
   ['a phone', 375, 'light'],

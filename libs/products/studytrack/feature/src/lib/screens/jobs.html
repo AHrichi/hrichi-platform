@@ -58,9 +58,23 @@
                       a.co
                     }}</a>
                     <div class="st-small st-muted">{{ a.about }}</div>
-                    @if (a.saved.length) {
+                    @if (a.papers.length || a.saved.length) {
                       <div class="saved">
-                        <span class="ah-visually-hidden">Saved:</span>
+                        @for (p of a.papers; track p.show) {
+                          <button
+                            class="st-tag st-tag--main"
+                            type="button"
+                            (click)="paper.set({ id: a.id, show: p.show })"
+                          >
+                            {{ p.label
+                            }}<span class="ah-visually-hidden">
+                              for {{ a.co }}</span
+                            >
+                          </button>
+                        }
+                        @if (a.saved.length) {
+                          <span class="ah-visually-hidden">Also saved:</span>
+                        }
                         @for (s of a.saved; track s) {
                           <span class="st-tag">{{ s }}</span>
                         }
@@ -277,4 +291,7 @@
       </div>
     </div>
   </div>
+  @defer (when paper()) {
+    <st-job-papers [(paper)]="paper" />
+  }
 </section>

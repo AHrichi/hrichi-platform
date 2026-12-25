@@ -37,6 +37,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AhButton, AhSegmentedControl } from '@ah/ui';
 import { TEXTS } from '../jobs/job-copy';
+import { JobPapers, type OpenPaper } from '../jobs/job-papers';
 import { JobTaskList, tasksSummary } from '../jobs/job-tasks';
 import { StudyActions } from '../state/study-actions';
 import { StudyPrefs } from '../state/study-prefs';
@@ -120,6 +121,7 @@ const STEPS: Readonly<
     AhSegmentedControl,
     FoldAll,
     FoldCard,
+    JobPapers,
     JobTaskList,
     RouterLink,
   ],
@@ -184,8 +186,26 @@ const STEPS: Readonly<
     .saved {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-1);
+      gap: var(--space-1) var(--space-2);
+      align-items: center;
       margin-block-start: var(--space-1);
+
+      button {
+        min-block-size: 1.75rem;
+        padding-inline: var(--space-3);
+        background: var(--color-bg-canvas);
+        font-family: inherit;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--color-accent-subtle);
+        }
+
+        &:focus-visible {
+          outline: var(--focus-ring-width) solid var(--color-focus-ring);
+          outline-offset: var(--focus-ring-offset);
+        }
+      }
     }
 
     .lead {
@@ -288,6 +308,8 @@ export class JobsScreen {
 
   // The list
   protected readonly stage = signal<Shown>('all');
+  /** The CV or the letter of one of them, open to read. */
+  protected readonly paper = signal<OpenPaper | null>(null);
   protected readonly total = computed(() => this.store.state().apps.length);
   protected readonly stages = computed(() => {
     const { apps } = this.store.state();
@@ -318,13 +340,19 @@ export class JobsScreen {
         ]
           .filter(Boolean)
           .join(' · '),
-        /** What is kept with it, so what's missing shows too. */
-        saved: [
-          ...(jobs[a.id]?.cv ? ['CV'] : []),
-          ...TEXTS.filter((t) => jt[jobTextKey(a.id, t.kind)]).map(
-            (t) => t.short,
-          ),
+        /** What was sent, to read from here. */
+        papers: [
+          ...(jobs[a.id]?.cv
+            ? [{ show: 'cv', label: 'View CV' } as const]
+            : []),
+          ...(jt[jobTextKey(a.id, 'letter')]
+            ? [{ show: 'letter', label: 'View letter' } as const]
+            : []),
         ],
+        /** What else is kept with it, so what's missing shows too. */
+        saved: TEXTS.filter(
+          (t) => t.kind !== 'letter' && jt[jobTextKey(a.id, t.kind)],
+        ).map((t) => t.short),
       }));
   });
 

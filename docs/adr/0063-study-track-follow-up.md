@@ -72,3 +72,13 @@ Not chosen:
 - **A device on an earlier version** shows "Ready to send" and "Got a reply" as sent, and counts them so, until it is updated. The new version puts the status back.
 - `TrackState` has `jobs`, `jt` and `ver`.
 - `ah-segmented-control` has `wrap`: a second row instead of scrolling sideways, for options that carry a count. Off unless asked for.
+
+## Amendment, 2026-12-25: reading the CV and the letter in the app
+
+The owner asked to see the CV and the cover letter without downloading one or scrolling a text box for the other.
+
+- **One viewer for both** (`st-job-papers`), a dialog with a switch between them. It opens from "View CV" and "View letter" on each application in the list, and from View on the application's page.
+- **The CV is drawn by pdf.js,** like a book in the reader (ADR-0036): a phone's browser can't show a PDF inside a page. Its text can be selected, its links work, and it can be made larger. A page's styles moved from the reader to the page (`pdf-page.scss`), so both views share them.
+- **A Word document isn't shown.** It would need a converter that never gives quite the document that was sent. The viewer says so and offers the download.
+- **The file still stays on its device.** Elsewhere the viewer shows the letter, and says where the CV is.
+- **The list loads the viewer when it is first opened,** so it adds nothing to the first screen.
