@@ -56,6 +56,7 @@ import {
   type N8nConnectionConfig,
   inRoadmapOrder,
   NEW_CARDS_PER_DAY,
+  pagesFor,
   planStudySession,
   rateStudyCard,
   replaceSectionCards,
@@ -557,7 +558,14 @@ export function withStudyLmMethods() {
                   subject.title,
                   subject.domain || 'languages-runtimes',
                   branch.title,
-                  section,
+                  {
+                    ...section,
+                    officialDocs: pagesFor(
+                      section,
+                      subject.roadmap?.branches.flatMap((b) => b.sections) ??
+                        [],
+                    ),
+                  },
                   activeEndpoint,
                   { ...round, lane, features, cancel },
                 );

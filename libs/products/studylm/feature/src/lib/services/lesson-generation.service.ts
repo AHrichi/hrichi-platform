@@ -1,5 +1,9 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
-import type { RoadmapSection, StudySubject } from '@ah/products/studylm/domain';
+import {
+  pagesFor,
+  type RoadmapSection,
+  type StudySubject,
+} from '@ah/products/studylm/domain';
 import type {
   AnswerEvaluationRequest,
   AnswerEvaluationResult,
@@ -125,7 +129,10 @@ export class LessonGenerationService {
           subtopics: section.subtopics,
           tier: section.difficultyTier,
           pages: this.readsPages()
-            ? section.officialDocs.map(({ url }) => url).slice(0, 3)
+            ? pagesFor(
+                section,
+                subject.roadmap?.branches.flatMap((b) => b.sections) ?? [],
+              ).map(({ url }) => url)
             : [],
         },
         controller.signal,
