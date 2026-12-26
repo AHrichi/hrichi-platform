@@ -1,0 +1,105 @@
+@let t = i18n.t();
+<p>
+  <a class="ah-back-link" routerLink="/guides/howto">{{ t.back }}</a>
+</p>
+@if (video(); as v) {
+  @let l = lang();
+  <h1>{{ i18n.build.local(v.title) }}</h1>
+  <p class="lead">{{ i18n.build.local(v.lead) }}</p>
+
+  <ah-segmented-control
+    [label]="t.language"
+    [options]="languages"
+    [value]="l"
+    (valueChange)="lang.set($event)"
+  />
+  @if (!spoken[l]) {
+    <p class="muted small">{{ t.captionsOnly }}</p>
+  }
+
+  @let s = state();
+  <div
+    #frame
+    class="frame"
+    tabindex="-1"
+    role="group"
+    [attr.aria-label]="v.title[l]"
+  >
+    @if (s.at === 'ready') {
+      <video
+        #player
+        controls
+        autoplay
+        playsinline
+        [src]="s.url"
+        [poster]="picture(v, l)"
+        [attr.lang]="l"
+        [attr.aria-label]="v.title[l]"
+        (error)="failed()"
+      ></video>
+    } @else {
+      <img [src]="picture(v, l)" alt="" width="640" height="360" />
+      @if (s.at === 'loading') {
+        <div class="over">
+          <ah-progress-bar
+            [value]="s.share * 100"
+            [label]="t.loading"
+            [showValue]="true"
+          />
+          <button ahButton="secondary" type="button" (click)="cancel()">
+            {{ t.cancel }}
+          </button>
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="play"
+          [attr.aria-label]="t.play + ': ' + v.title[l]"
+          (click)="play(v)"
+        >
+          <span class="disc" aria-hidden="true">▶</span>
+        </button>
+      }
+    }
+  </div>
+  <p class="muted small about">{{ i18n.about(v, l) }}</p>
+  @if (s.at === 'offline' || s.at === 'failed') {
+    <div class="problem" role="alert">
+      <p>{{ s.at === 'offline' ? t.offline : t.failed }}</p>
+      <button ahButton="secondary" type="button" (click)="play(v)">
+        {{ t.retry }}
+      </button>
+    </div>
+  }
+
+  <section aria-labelledby="video-words">
+    <ah-fold-section
+      [heading]="t.words"
+      headingId="video-words"
+      [(open)]="reading"
+    >
+      <ol class="said" [attr.lang]="l" [attr.dir]="l === 'ar' ? 'rtl' : 'ltr'">
+        @for (line of said(); track $index) {
+          <li>{{ line }}</li>
+        }
+      </ol>
+    </ah-fold-section>
+  </section>
+
+  <nav class="others" [attr.aria-label]="t.back">
+    @if (previous(); as p) {
+      <a class="other" [routerLink]="['/guides/howto', p.id]" rel="prev">
+        <span class="muted small">{{ t.previous }}</span>
+        <strong>{{ i18n.build.local(p.title) }}</strong>
+      </a>
+    }
+    @if (next(); as n) {
+      <a class="other next" [routerLink]="['/guides/howto', n.id]" rel="next">
+        <span class="muted small">{{ t.next }}</span>
+        <strong>{{ i18n.build.local(n.title) }}</strong>
+      </a>
+    }
+  </nav>
+} @else {
+  <h1>{{ t.notFound }}</h1>
+}

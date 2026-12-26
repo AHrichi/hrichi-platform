@@ -10,6 +10,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { AhButton, AhModal } from '@ah/ui';
 import { filter, map } from 'rxjs';
+import { VIDEOS_OF_PAGE } from '../howto/app-video.model';
+import { APP_VIDEOS } from '../howto/app-videos';
 import { helpKeyAt, PageHelp } from './page-help';
 
 /**
@@ -38,6 +40,23 @@ import { helpKeyAt, PageHelp } from './page-help';
             }
           </ol>
           <button ahButton type="button" (click)="show()">{{ t.show }}</button>
+        }
+        @if (videos().length > 0) {
+          <div class="watch">
+            <h3 id="help-watch">{{ t.watch }}</h3>
+            <ul aria-labelledby="help-watch">
+              @for (v of videos(); track v.id) {
+                <li>
+                  <a
+                    class="ah-text-link"
+                    [routerLink]="['/guides/howto', v.id]"
+                    (click)="open.set(false)"
+                    ><span aria-hidden="true">▶</span> {{ v.title[lang()] }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </div>
         }
         <a ahButton="ghost" routerLink="/tour" (click)="open.set(false)">{{
           t.tours
@@ -70,7 +89,7 @@ import { helpKeyAt, PageHelp } from './page-help';
       counter-reset: step;
     }
 
-    li {
+    ol li {
       display: grid;
       grid-template-columns: 1.75rem minmax(0, 1fr);
       gap: var(--space-3);
@@ -78,7 +97,31 @@ import { helpKeyAt, PageHelp } from './page-help';
       counter-increment: step;
     }
 
-    li::before {
+    .watch {
+      display: grid;
+      gap: var(--space-1);
+    }
+
+    h3 {
+      margin: 0;
+      font-size: var(--font-size-300);
+    }
+
+    ul {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul a {
+      display: inline-flex;
+      gap: var(--space-2);
+      align-items: center;
+      min-block-size: 2.75rem;
+    }
+
+    ol li::before {
       content: counter(step);
       display: grid;
       place-items: center;
@@ -105,6 +148,13 @@ export class PageHelpSheet {
     ),
     { initialValue: this.router.url },
   );
+  protected readonly lang = this.help.lang;
+  /** The page's own videos, to see it done from start to end. */
+  protected readonly videos = computed(() => {
+    const key = helpKeyAt(this.url());
+    const ids = (key && VIDEOS_OF_PAGE[key]) || [];
+    return APP_VIDEOS.filter((v) => ids.includes(v.id));
+  });
   protected readonly text = computed(() => {
     const key = helpKeyAt(this.url());
     return key ? this.help.t().pages[key] : null;

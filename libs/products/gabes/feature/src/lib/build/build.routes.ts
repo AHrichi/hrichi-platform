@@ -172,6 +172,12 @@ export const BUILD_ROUTES: Routes = [
           import('./howto/howto-screen').then((m) => m.HowtoScreen),
       },
       {
+        // One video on the app or the visitors' website.
+        path: 'guides/howto/:id',
+        loadComponent: () =>
+          import('./howto/watch-screen').then((m) => m.WatchScreen),
+      },
+      {
         path: 'guides/knots',
         loadComponent: () =>
           import('./knots/knots-screen').then((m) => m.KnotsScreen),

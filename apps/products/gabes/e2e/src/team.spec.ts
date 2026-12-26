@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { workspaceRoot } from '@nx/devkit';
 import { expect, type Page, test } from '@playwright/test';
 import { encode } from 'uqr';
 import {
@@ -593,6 +595,50 @@ test.describe('movie tickets scanned with the camera (ADR-0045)', () => {
     await expect(verdict).toContainText('Billet valable');
     await page.getByRole('button', { name: 'Arrêter la caméra' }).click();
     await expect(page.locator('video')).toHaveCount(0);
+  });
+});
+
+test.describe('the how-to videos in the app', () => {
+  // The deploy puts the real files in (tools/gabes-demo-videos/host.mjs), and
+  // this browser has no H.264: a short film of the tour stands in for them.
+  const film = resolve(
+    workspaceRoot,
+    'apps/products/gabes/ops/public/videos/tour/en/basics.webm',
+  );
+
+  test('one plays from the help of the page it shows', async ({ page }) => {
+    await page.route('**/videos/howto/fr/05-movie-night.mp4', (route) =>
+      route.fulfill({ path: film, contentType: 'video/webm' }),
+    );
+    await page.goto(`${OPS}/screenings`);
+    await page.locator('[data-tour="shell-help"]').click();
+    await page
+      .locator('ga-page-help')
+      .getByRole('link', { name: 'Préparer une soirée cinéma' })
+      .click();
+    await expect(page).toHaveURL(/\/guides\/howto\/movie-night$/);
+    await page.getByRole('button', { name: /^Lire/ }).click();
+    const video = page.locator('ga-watch-screen video');
+    await expect(video).toBeVisible();
+    // Played from memory: the security policy lets it, and it can be skipped
+    // through although the hosting doesn't serve parts of a file.
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.seekable.length))
+      .toBeGreaterThan(0);
+    await expectNoSideScroll(page);
+    await expectAccessible(page);
+  });
+
+  test('a video that isn’t there can be read instead', async ({ page }) => {
+    // For a file it doesn't have, the hosting sends the app's page.
+    await page.route('**/videos/howto/fr/*.mp4', (route) =>
+      route.fulfill({ body: '<!doctype html>', contentType: 'text/html' }),
+    );
+    await page.goto(`${OPS}/guides/howto/camping`);
+    await page.getByRole('button', { name: /^Lire/ }).click();
+    await expect(page.getByRole('alert')).toContainText('Réessayer');
+    await expect(page.locator('.said li').first()).toBeVisible();
+    await expectAccessible(page);
   });
 });
 

@@ -27,6 +27,7 @@ import type {
 import { PARK_REMOTE } from '../../park/park-remote.token';
 import { ParkSession } from '../../park/park-session';
 import { AREAS, type NavItem, PAGES, pageOf } from '../app-areas';
+import { APP_VIDEOS } from '../howto/app-videos';
 import { BuildStore } from '../build-store';
 import { CalendarStore } from '../calendar/calendar-store';
 import { CAMP_REMOTE } from '../camps/camp-store';
@@ -519,7 +520,22 @@ export class QuickSearch {
         };
       },
     );
-    const all = [...steps, ...items];
+    const videos = searchIn(
+      q,
+      APP_VIDEOS.map((v): Findable => {
+        const title = this.i18n.local(v.title);
+        return {
+          key: `video:${v.id}`,
+          icon: 'howto',
+          title,
+          detail: nav.howto,
+          link: ['/guides/howto', v.id],
+          by: { title, words: this.i18n.local(v.lead) },
+        };
+      }),
+      (x) => x.by,
+    ).map((x) => x.thing);
+    const all = [...steps, ...items, ...videos];
     const named = searchIn(q, all, (x) => x.by);
     const first = new Set(named.map((x) => x.thing));
     return {

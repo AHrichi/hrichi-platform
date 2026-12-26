@@ -28,5 +28,6 @@ export function helpKeyAt(url: string): HelpKey | null {
 @Injectable({ providedIn: 'root' })
 export class PageHelp {
   private readonly app = inject(GabesI18n);
+  readonly lang = this.app.lang;
   readonly t = computed(() => PAGE_HELP[this.app.lang()]);
 }

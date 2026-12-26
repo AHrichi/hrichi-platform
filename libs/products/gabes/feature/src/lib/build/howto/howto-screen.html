@@ -1,76 +1,98 @@
 @let h = i18n.t().howto;
 <h1>{{ h.title }}</h1>
 <ga-lead page="howto" />
-<p class="rule small">
-  {{ h.note }} <a routerLink="/guides/safety">{{ h.toGuides }}</a>
-</p>
 
-<div class="field find">
-  <label for="howto-find">{{ i18n.t().common.findWord }}</label>
-  <input
-    id="howto-find"
-    type="search"
-    autocomplete="off"
-    enterkeyhint="search"
-    [value]="word()"
-    (input)="word.set($any($event.target).value)"
-  />
-</div>
+<ah-tabs
+  [tabs]="tabs()"
+  [selectedId]="tab()"
+  (selectedIdChange)="setTab($event)"
+  [ariaLabel]="h.title"
+/>
 
-<div class="filters">
-  <div class="chips" role="group" [attr.aria-label]="h.topic">
-    <button
-      type="button"
-      class="chip"
-      [attr.aria-pressed]="topic() === null"
-      (click)="topic.set(null)"
-    >
-      {{ h.all }} <span class="count">{{ count(null) }}</span>
-    </button>
-    @for (k of topics; track k) {
-      @if (count(k) > 0) {
+<div
+  class="tabpanel"
+  role="tabpanel"
+  [attr.aria-label]="appVideos.t().tabs[tab()]"
+>
+  @if (tab() === 'app') {
+    <ga-app-video-list />
+  } @else {
+    <p class="rule small">
+      {{ h.note }} <a routerLink="/guides/safety">{{ h.toGuides }}</a>
+    </p>
+
+    <div class="field find">
+      <label for="howto-find">{{ i18n.t().common.findWord }}</label>
+      <input
+        id="howto-find"
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="word()"
+        (input)="word.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filters">
+      <div class="chips" role="group" [attr.aria-label]="h.topic">
         <button
           type="button"
           class="chip"
-          [attr.data-topic]="k"
-          [attr.aria-pressed]="topic() === k"
-          (click)="topic.set(topic() === k ? null : k)"
+          [attr.aria-pressed]="topic() === null"
+          (click)="topic.set(null)"
         >
-          {{ h.topics[k] }} <span class="count">{{ count(k) }}</span>
+          {{ h.all }} <span class="count">{{ count(null) }}</span>
         </button>
-      }
-    }
-  </div>
-  <div class="chips small-chips" role="group" [attr.aria-label]="h.language">
-    <button
-      type="button"
-      class="chip"
-      [attr.aria-pressed]="only() === null"
-      (click)="only.set(null)"
-    >
-      {{ h.anyLanguage }}
-    </button>
-    @for (l of langs; track l) {
-      <button
-        type="button"
-        class="chip"
-        [attr.lang]="l"
-        [attr.aria-pressed]="only() === l"
-        (click)="only.set(only() === l ? null : l)"
+        @for (k of topics; track k) {
+          @if (count(k) > 0) {
+            <button
+              type="button"
+              class="chip"
+              [attr.data-topic]="k"
+              [attr.aria-pressed]="topic() === k"
+              (click)="topic.set(topic() === k ? null : k)"
+            >
+              {{ h.topics[k] }} <span class="count">{{ count(k) }}</span>
+            </button>
+          }
+        }
+      </div>
+      <div
+        class="chips small-chips"
+        role="group"
+        [attr.aria-label]="h.language"
       >
-        {{ langNames[l] }}
-      </button>
-    }
-  </div>
-</div>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="only() === null"
+          (click)="only.set(null)"
+        >
+          {{ h.anyLanguage }}
+        </button>
+        @for (l of langs; track l) {
+          <button
+            type="button"
+            class="chip"
+            [attr.lang]="l"
+            [attr.aria-pressed]="only() === l"
+            (click)="only.set(only() === l ? null : l)"
+          >
+            {{ langNames[l] }}
+          </button>
+        }
+      </div>
+    </div>
 
-<p class="muted" role="status">{{ h.count(videos().length) }}</p>
-@if (videos().length === 0) {
-  <p>{{ h.none }}</p>
-}
-<ul class="videos">
-  @for (v of parts.items(); track v.youtubeId) {
-    <li><ga-video [video]="v" /></li>
+    <p class="muted" role="status">{{ h.count(videos().length) }}</p>
+    @if (videos().length === 0) {
+      <p>{{ h.none }}</p>
+    }
+    <ul class="videos">
+      @for (v of parts.items(); track v.youtubeId) {
+        <li><ga-video [video]="v" /></li>
+      }
+    </ul>
+    <ga-more [rest]="parts.rest()" (more)="parts.more()" />
   }
-</ul>
-<ga-more [rest]="parts.rest()" (more)="parts.more()" />
+</div>

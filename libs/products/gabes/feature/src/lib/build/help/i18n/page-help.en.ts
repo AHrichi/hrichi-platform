@@ -17,6 +17,8 @@ export interface PageHelpCopy {
   readonly label: string;
   readonly title: string;
   readonly show: string;
+  /** Above the links to the videos of the page. */
+  readonly watch: string;
   readonly tours: string;
   readonly close: string;
   readonly pages: Readonly<Record<HelpKey, PageHelpText>>;
@@ -26,6 +28,7 @@ export const PAGE_HELP_EN: PageHelpCopy = {
   label: 'Help',
   title: 'How this page works',
   show: 'Show me on the page',
+  watch: 'Watch it done',
   tours: 'All the tours and videos',
   close: 'Close the help',
   pages: {
@@ -222,11 +225,11 @@ export const PAGE_HELP_EN: PageHelpCopy = {
       ],
     },
     howto: {
-      line: 'Short videos, by tool and by job.',
+      line: 'Short videos: the app, the website and the building work.',
       steps: [
-        'Choose a topic, or type a word.',
-        'Videos in your language come first.',
-        'They need a connection to play.',
+        'Choose a part: the app and the website, or the building work.',
+        'Tap a video to watch it, in your language when there is one.',
+        'No signal? The videos on the app can be read instead.',
       ],
     },
     safety: {

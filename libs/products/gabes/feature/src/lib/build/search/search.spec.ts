@@ -119,6 +119,15 @@ describe('the quick search', () => {
     expect(guides?.list[0]?.link[0]).toMatch(/^\/guides\//);
   });
 
+  it('finds the video that shows how to do it', async () => {
+    const { search } = await open();
+    search.query.set('plan a movie');
+    const links = search
+      .found()
+      .flatMap((part) => part.list.map((x) => x.link.join('/')));
+    expect(links).toContain('/guides/howto/movie-night');
+  });
+
   it('finds who asked for a course, its dates and the course', async () => {
     const { search } = await open();
     // On a date: that date's page, at their request.

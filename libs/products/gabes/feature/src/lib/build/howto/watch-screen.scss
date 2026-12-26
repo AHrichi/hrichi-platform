@@ -1,0 +1,130 @@
+:host {
+  display: block;
+  max-inline-size: 60rem;
+}
+
+.small {
+  font-size: var(--font-size-200);
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  margin-block: var(--space-3) var(--space-2);
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  overflow: hidden;
+
+  &:focus {
+    outline: none;
+  }
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+img,
+video {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: calc(-1 * var(--space-1));
+  }
+
+  &:hover .disc {
+    scale: 1.08;
+  }
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  padding-inline-start: 0.25rem;
+  border-radius: 50%;
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-600);
+  box-shadow: var(--shadow-raised);
+}
+
+.over {
+  display: grid;
+  gap: var(--space-3);
+  place-self: center;
+  justify-items: center;
+  box-sizing: border-box;
+  inline-size: min(20rem, 90%);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-raised);
+
+  ah-progress-bar {
+    inline-size: 100%;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-block-end: var(--space-4);
+
+  p {
+    margin: 0;
+  }
+}
+
+.said {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.other {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+  text-decoration: none;
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+}
+
+.next {
+  grid-column: 2;
+  text-align: end;
+}
