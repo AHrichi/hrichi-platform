@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-26)
 
-**Branch `feat/gabes-own-nudges`** (started from PR #163's branch, [ADR-0067](../adr/0067-gabes-own-nudges.md)): the owner asked for the app to be called "Gabes Adventure" on the phone, and for the team to "create their own nudge list like come to the park or emergency meeting". **One migration and a change to the `notices` function, neither on hosted yet.**
+**Branch `feat/gabes-own-nudges`** (PR #164, merged 2026-12-26, squash `449e713a`, live the same day, [ADR-0067](../adr/0067-gabes-own-nudges.md)): the owner asked for the app to be called "Gabes Adventure" on the phone, and for the team to "create their own nudge list like come to the park or emergency meeting". **One migration and a change to the `notices` function, both on hosted since 2026-12-26.** No branch is waiting.
 
 - **Name:** the manifest, the iPhone title, the icon script and the words that say where to look in the phone's settings. A phone that has the app may keep "Gabes" until it is removed and added again.
 - **Database:** `20270103120000_own_nudges.sql`: `private.nudge_words` (80 characters, twenty a person, `everyone` needs `staff.manage`), `my_nudge_words`, `add_nudge_words`, `remove_nudge_words`, `nudge_with_words`; `private.nudge.words` keeps a copy of what was said; `my_nudges()` made again with `words`. PGlite `own-nudges.spec.ts`. `functions/notices/messages.ts` says the words as written.
@@ -547,7 +547,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
 | Teammates (ADR-0066)       | PR #162, live 2026-12-26: nudges and a map of shared places; function and two migrations on hosted; not tried on real phones yet                           |
-| Own nudges, app's name     | `feat/gabes-own-nudges` (ADR-0067): built and tested 2026-12-26; `notices` and migration `20270103120000` not on hosted yet, not merged                    |
+| Own nudges, app's name     | PR #164 (ADR-0067), live 2026-12-26: own words for a nudge, the app called Gabes Adventure; function and migration `20270103120000` on hosted              |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
 | How-to videos, sticky bar  | Ten each in English, French and Arabic (no voice); Save and Publish in reach; PR #159 merged 2026-12-26 (`b740c70c`), live                                 |
 | How-to videos in the app   | PR #160 merged 2026-12-26 (`e0641346`), live: their own tab and pages, offered by the "?" and the search, files from a release at deploy (ADR-0065)        |
@@ -686,11 +686,11 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Own nudges and the app's name (`feat/gabes-own-nudges`, ADR-0067):** with the owner's yes, in this order:
+**Own nudges and the app's name (PR #164, live 2026-12-26, ADR-0067):**
 
-1. Deploy `notices` (the old one says "hello" for a nudge in own words).
-2. Push `20270103120000_own_nudges.sql`. The app that is live goes on working with it: `nudge_teammate` keeps its name and its answer.
-3. Merge. Then on two phones: write "Emergency meeting" for the whole team, send it, read it on the locked phone.
+1. Done 2026-12-26, with the owner's yes: `notices` deployed, `20270103120000_own_nudges.sql` pushed, then merged and deployed. Checked with reads only: visitors are refused by the function and by every new call, signed-in staff may use them; the app from before went on working with the new database; the live manifest says "Gabes Adventure"; signed in as the owner at phone size, Today leads to Teammates and the page shows the new list, empty. Nothing was written to it.
+2. On two phones: write "Emergency meeting" for the whole team, send it, read it on the locked phone. The team already used the five on 2026-12-26 (five nudges in the owner's list that evening).
+3. A phone that has the app: whether it takes the new name by itself, or needs removing and adding again.
 
 - **Verified (2026-12-26):** domain 696, data access 55, database 232 and feature 433 unit tests; types, lint (no errors), stylelint, format, zoneless. The whole Gabes e2e on the demo build, phone and desktop: 800 passed, 10 skipped, none failed. Looked at the list, the dialog and the form in Arabic (phone), French (tablet, dark) and English (desktop). The migration's dry run on hosted lists only `20270103120000`.
 - **Not verified:** a real phone and a real notification; the French and Arabic by fluent readers; how long an installed app keeps its old name.
