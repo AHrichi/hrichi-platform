@@ -56,6 +56,7 @@ export const BUILD_FR: BuildCopy = {
     measure: 'Mesurer',
     tests: 'Essais',
     tasks: 'Tâches',
+    teammates: 'Collègues',
     diary: 'Journal de chantier',
     weather: 'Météo',
     safety: 'Sécurité',
@@ -170,6 +171,7 @@ export const BUILD_FR: BuildCopy = {
       plan: 'Palmiers, jeux et site, à l’échelle',
       tests: 'Coulages, tension des câbles, contrôles',
       tasks: 'Qui fait quoi aujourd’hui, avec son guide',
+      teammates: 'Qui est où, et un signe quand il le faut',
       diary: 'Une page par jour : équipe, météo, notes',
       howto: 'Vidéos et modes d’emploi',
       knots: 'Nœuds, poulies, matériel et confusions',
@@ -192,7 +194,7 @@ export const BUILD_FR: BuildCopy = {
       camps:
         'Préparer les camps : inscrits, tentes, programme, matériel, appel',
       courses: 'Vos formations, les dates, les demandes et qui est venu',
-      notifications: 'Être prévenu sur ce téléphone dès qu’on réserve',
+      notifications: 'Être prévenu ici quand on réserve ou vous fait signe',
       elements: (count: string) => `${count} sur le parcours`,
       palms: (count: string, closed: string) =>
         `Relevés : ${count}, non vérifiés : ${closed}`,

@@ -1,0 +1,121 @@
+@let m = i18n.t().map;
+<div #frame class="frame" role="group" [attr.aria-label]="m.label">
+  <svg
+    class="map"
+    aria-hidden="true"
+    [attr.viewBox]="box()"
+    (pointerdown)="down($event)"
+    (pointermove)="move($event)"
+    (pointerup)="up($event)"
+    (pointercancel)="up($event)"
+    (wheel)="wheel($event)"
+  >
+    <g class="tiles">
+      @for (t of tiles(); track t.href) {
+        <image
+          [attr.href]="t.href"
+          [attr.x]="t.x"
+          [attr.y]="t.y"
+          [attr.width]="t.w"
+          [attr.height]="t.h"
+          preserveAspectRatio="none"
+        />
+      }
+    </g>
+    <g class="built">
+      @for (s of shapes(); track s.id) {
+        @if (s.spot; as spot) {
+          <circle [attr.cx]="spot.x" [attr.cy]="spot.y" r="4" />
+        } @else {
+          <polyline [attr.points]="s.line" />
+        }
+      }
+    </g>
+    @for (k of markers(); track k.person.id) {
+      <g class="spot" [class.me]="k.person.me" [attr.data-age]="k.person.age">
+        @if (k.sure > 18) {
+          <circle
+            class="sure"
+            [attr.cx]="k.spot.x"
+            [attr.cy]="k.spot.y"
+            [attr.r]="k.sure"
+          />
+        }
+        @if (k.moved) {
+          <line
+            [attr.x1]="k.spot.x"
+            [attr.y1]="k.spot.y"
+            [attr.x2]="k.at.x"
+            [attr.y2]="k.at.y"
+          />
+          <circle [attr.cx]="k.spot.x" [attr.cy]="k.spot.y" r="4" />
+        }
+      </g>
+    }
+  </svg>
+
+  @for (k of markers(); track k.person.id) {
+    <button
+      type="button"
+      class="marker"
+      [class.me]="k.person.me"
+      [class.picked]="k.person.id === picked()"
+      [attr.data-age]="k.person.age"
+      [attr.aria-pressed]="k.person.id === picked()"
+      [style.translate]="k.at.x + 'px ' + k.at.y + 'px'"
+      (click)="pick.emit(k.person.id)"
+    >
+      <!-- What is seen is part of what is read: "tap HT" works by voice. -->
+      <span class="face">{{ k.initials }}</span>
+      <span class="ah-visually-hidden"
+        >{{ k.person.name }}
+        @if (k.person.me) {
+          ({{ i18n.t().you }})
+        }
+      </span>
+      <span
+        [class]="k.person.age === 'live' ? 'ah-visually-hidden' : 'since'"
+        >{{ k.person.since }}</span
+      >
+    </button>
+  }
+
+  <div class="views">
+    <button type="button" (click)="toPark()">{{ m.park }}</button>
+    @if (people().length > 0) {
+      <button type="button" (click)="toEveryone()">{{ m.everyone }}</button>
+    }
+    @if (me()) {
+      <button type="button" (click)="toMe()">{{ m.me }}</button>
+    }
+  </div>
+  <div class="zoom">
+    <button
+      type="button"
+      [attr.aria-label]="m.zoomIn"
+      [title]="m.zoomIn"
+      (click)="zoom(1 / 1.5)"
+    >
+      +
+    </button>
+    <button
+      type="button"
+      [attr.aria-label]="m.zoomOut"
+      [title]="m.zoomOut"
+      (click)="zoom(1.5)"
+    >
+      −
+    </button>
+  </div>
+  @if (loaded() && people().length === 0) {
+    <p class="note">{{ m.nobody }}</p>
+  } @else if (away() > 0) {
+    <p class="note">{{ m.away(i18n.build.n(away(), 0)) }}</p>
+  }
+  <p class="credit">
+    ©
+    <a [href]="source.link" target="_blank" rel="noopener">{{
+      source.credit
+    }}</a>
+  </p>
+</div>

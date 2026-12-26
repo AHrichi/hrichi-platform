@@ -1,0 +1,137 @@
+// Teammates (ADR-0066): the map above the people on a phone, beside them on
+// a wide screen.
+
+:host {
+  display: block;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-400);
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+.sent:not(:empty) {
+  margin-block-end: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-success-subtle);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.map {
+  --team-map-h: clamp(16rem, 42vh, 24rem);
+
+  scroll-margin-block-start: calc(var(--shell-header, 4.5rem) + var(--space-2));
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+@media (min-width: 64rem) {
+  .columns:not(.no-map) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    align-items: start;
+  }
+
+  .map {
+    --team-map-h: clamp(24rem, calc(100vh - 16rem), 48rem);
+
+    position: sticky;
+    inset-block-start: calc(var(--shell-header, 4.5rem) + var(--space-2));
+  }
+}
+
+.share {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+
+  details ul {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-4);
+    list-style: disc;
+  }
+
+  summary {
+    min-block-size: 2.75rem;
+    align-content: center;
+    cursor: pointer;
+  }
+}
+
+.problem {
+  color: var(--color-danger-default);
+}
+
+.people {
+  display: grid;
+  gap: var(--space-2);
+
+  li {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3);
+    border-block-end: 1px solid var(--color-border-default);
+  }
+
+  li.picked {
+    border-radius: var(--radius-md);
+    background: var(--color-accent-subtle);
+  }
+}
+
+.who {
+  min-inline-size: 0;
+}
+
+// `.muted` has a paragraph's margin of its own on the other pages.
+.who p,
+.share p,
+.history p {
+  margin: 0;
+}
+
+.name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.where {
+  font-size: var(--font-size-200);
+}
+
+.do {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.history {
+  display: grid;
+  gap: var(--space-3);
+}

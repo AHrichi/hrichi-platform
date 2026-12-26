@@ -110,6 +110,7 @@ export const TEAM_FR: TeamCopy = {
       'tickets.scan': 'Scanner les billets à l’entrée',
       'camps.manage': 'Organiser les camps',
       'courses.manage': 'Organiser les formations',
+      'team.locate': 'Voir où sont les collègues',
       'staff.manage': 'Gérer l’équipe',
     },
     hints: {
@@ -142,6 +143,8 @@ export const TEAM_FR: TeamCopy = {
         'Régler le camping, préparer les camps, répondre aux inscrits et faire l’appel.',
       'courses.manage':
         'Écrire les formations, prévoir les dates, répondre aux demandes et donner les attestations de présence.',
+      'team.locate':
+        'Sur la carte, la position que chacun choisit de partager, et son dernier passage dans l’app',
       'staff.manage':
         'Comptes, rôles, permissions, tableau de bord et journal d’audit',
     },

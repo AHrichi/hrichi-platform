@@ -71,6 +71,29 @@ interface Kept {
   readonly topics: readonly NoticeTopic[];
   readonly lang: string;
   readonly at: number;
+  /** Every topic there was to choose from then. */
+  readonly knew?: readonly NoticeTopic[];
+}
+
+/** The topics from before a choice also kept what it was made from. */
+const FIRST_TOPICS: readonly NoticeTopic[] = [
+  'requests',
+  'cinema',
+  'open-day',
+  'camps',
+  'courses',
+];
+
+/**
+ * What a phone listens for, of what its person may hear about: what was
+ * chosen on it, and what didn't exist when they chose (nudges, ADR-0066).
+ */
+function stillWanted(
+  kept: Kept,
+  may: readonly NoticeTopic[],
+): readonly NoticeTopic[] {
+  const knew = kept.knew ?? FIRST_TOPICS;
+  return may.filter((t) => kept.topics.includes(t) || !knew.includes(t));
 }
 
 const KEPT = 'gabes-notifications';
@@ -95,7 +118,8 @@ function write(key: string, value: unknown): void {
 }
 
 /**
- * Notifications on this phone when someone asks or books (ADR-0049). The
+ * Notifications on this phone when someone books (ADR-0049) or a teammate
+ * nudges (ADR-0066). The
  * browser holds the subscription, the server knows whose it is and what it
  * wants, and this keeps the two in step.
  */
@@ -128,7 +152,7 @@ export class TeamNotifications {
   );
 
   private readonly later = signal(!!read<boolean>(LATER));
-  /** Worth offering on the Requests page: it can be turned on, and isn't. */
+  /** Worth offering on a page: it can be turned on, and isn't. */
   readonly invite = computed(
     () =>
       this.offered().length > 0 &&
@@ -288,8 +312,7 @@ export class TeamNotifications {
     if (this.push.permission() !== 'granted') return;
     try {
       const address = await this.push.subscribe(await this.remote.key());
-      const may = this.offered();
-      const topics = kept.topics.filter((t) => may.includes(t));
+      const topics = stillWanted(kept, this.offered());
       if (topics.length) await this.save(address, topics, now);
     } catch {
       // No signal, or the browser is busy: tomorrow does.
@@ -312,10 +335,9 @@ export class TeamNotifications {
   /** What was chosen before, or everything this person may hear about. */
   private wanted(): readonly NoticeTopic[] {
     const may = this.offered();
-    const kept = (read<Kept>(KEPT)?.topics ?? []).filter((t) =>
-      may.includes(t),
-    );
-    return kept.length ? kept : may;
+    const kept = read<Kept>(KEPT);
+    const topics = kept ? stillWanted(kept, may) : [];
+    return topics.length ? topics : may;
   }
 
   private async save(
@@ -326,7 +348,12 @@ export class TeamNotifications {
     const lang = this.i18n.lang();
     const label = deviceOf(globalThis.navigator?.userAgent ?? '');
     await this.remote.save(address, { topics, lang, label });
-    write(KEPT, { topics, lang, at: now } satisfies Kept);
+    write(KEPT, {
+      topics,
+      lang,
+      at: now,
+      knew: NOTICE_TOPICS,
+    } satisfies Kept);
     this.topics.set(topics);
     this.endpoint.set(address.endpoint);
     this.devices.set(await this.remote.devices().catch(() => this.devices()));

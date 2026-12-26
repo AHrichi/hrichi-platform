@@ -39,6 +39,7 @@ import { BuildStore } from './build-store';
 import { CalendarStore } from './calendar/calendar-store';
 import { CoursesWaiting } from './courses/courses-waiting';
 import { BuildIcon } from './shared/build-icon';
+import { TeammatesBar } from './teammates/teammates-bar';
 
 export type { NavItem, NavKey } from './app-areas';
 
@@ -80,6 +81,7 @@ function savedUnfolded(): ReadonlySet<AreaKey> {
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    TeammatesBar,
     ThemePicker,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -141,6 +143,10 @@ export class BuildLayout {
   /** The calendar takes all the room a big screen has. */
   protected readonly wide = computed(() =>
     /^\/calendar(?:[?#]|$)/.test(this.url()),
+  );
+  /** The Teammates page says itself what is shared. */
+  protected readonly onTeammates = computed(() =>
+    /^\/today\/teammates(?:[?#]|$)/.test(this.url()),
   );
   /** The Menu lights up while one of its pages is open. */
   protected readonly inMenu = computed(

@@ -1,11 +1,11 @@
 /**
  * What a notice says, in the device's language. Pure, so the tests can
  * read every message without a server. No visitor's name or phone: it
- * shows on a locked screen.
+ * shows on a locked screen. A nudge names the colleague it is from.
  */
 export type Lang = 'ar' | 'fr' | 'en';
 export type NoticeTopic =
-  'requests' | 'cinema' | 'open-day' | 'camps' | 'courses';
+  'requests' | 'cinema' | 'open-day' | 'camps' | 'courses' | 'nudges';
 
 export interface NoticeText {
   readonly title: string;
@@ -88,7 +88,10 @@ const SLOTS: Readonly<Record<Lang, Readonly<Record<string, string>>>> = {
   ar: { morning: 'صباحًا', afternoon: 'بعد الظهر', evening: 'مساءً' },
 };
 
-const TITLES: Readonly<Record<Lang, Readonly<Record<NoticeTopic, string>>>> = {
+/** What is booked; a nudge's title is who it is from. */
+type BookingTopic = Exclude<NoticeTopic, 'nudges'>;
+
+const TITLES: Readonly<Record<Lang, Readonly<Record<BookingTopic, string>>>> = {
   fr: {
     requests: 'Nouvelle demande de réservation',
     cinema: 'Nouvelle réservation cinéma',
@@ -115,20 +118,91 @@ const TITLES: Readonly<Record<Lang, Readonly<Record<NoticeTopic, string>>>> = {
 const TEST: Readonly<Record<Lang, NoticeText>> = {
   fr: {
     title: 'Les avis fonctionnent',
-    body: 'Cet appareil vous préviendra des nouvelles réservations.',
+    body: 'Cet appareil recevra les notifications du parc.',
     url: '/notifications',
   },
   en: {
     title: 'Notices work',
-    body: 'This device will tell you about new bookings.',
+    body: 'This device gets the park’s notifications.',
     url: '/notifications',
   },
   ar: {
     title: 'الإشعارات تعمل',
-    body: 'سيُعلمك هذا الجهاز بالحجوزات الجديدة.',
+    body: 'سيستقبل هذا الجهاز إشعارات الحديقة.',
     url: '/notifications',
   },
 };
+
+/** A nudge between teammates (ADR-0066): five things to say, no typing. */
+interface NudgeWords {
+  readonly nudged: (from: string) => string;
+  readonly answered: (from: string) => string;
+  readonly kinds: Readonly<Record<string, string>>;
+  readonly answers: Readonly<Record<string, string>>;
+}
+
+const NUDGES: Readonly<Record<Lang, NudgeWords>> = {
+  fr: {
+    nudged: (from) => `${from} vous fait signe`,
+    answered: (from) => `${from} a répondu`,
+    kinds: {
+      hello: '👋 Coucou !',
+      call: '📞 Appelez-moi, s’il vous plaît.',
+      come: '🏃 Venez me voir, s’il vous plaît.',
+      where: '📍 Où êtes-vous ? Partagez votre position.',
+      ok: '👍 Tout va bien ?',
+    },
+    answers: {
+      ok: '👍 D’accord',
+      coming: '🏃 J’arrive',
+      later: '⏳ Pas maintenant',
+    },
+  },
+  en: {
+    nudged: (from) => `${from} nudged you`,
+    answered: (from) => `${from} answered`,
+    kinds: {
+      hello: '👋 Hello!',
+      call: '📞 Call me, please.',
+      come: '🏃 Come to me, please.',
+      where: '📍 Where are you? Share your place.',
+      ok: '👍 Everything OK?',
+    },
+    answers: {
+      ok: '👍 OK',
+      coming: '🏃 On my way',
+      later: '⏳ Not now',
+    },
+  },
+  ar: {
+    nudged: (from) => `تنبيه من ${from}`,
+    answered: (from) => `ردّ من ${from}`,
+    kinds: {
+      hello: '👋 مرحبًا!',
+      call: '📞 اتّصل بي من فضلك.',
+      come: '🏃 تعالَ إليّ من فضلك.',
+      where: '📍 أين أنت؟ شارك موقعك.',
+      ok: '👍 هل كلّ شيء بخير؟',
+    },
+    answers: {
+      ok: '👍 حسنًا',
+      coming: '🏃 أنا في الطريق',
+      later: '⏳ ليس الآن',
+    },
+  },
+};
+
+function nudgeText(facts: Facts, lang: Lang): NoticeText {
+  const words = NUDGES[lang];
+  const from = str(facts['from']);
+  const who = str(facts['who']);
+  const answer = words.answers[str(facts['answer'])];
+  return {
+    title: answer ? words.answered(from) : words.nudged(from),
+    body: answer ?? words.kinds[str(facts['kind'])] ?? words.kinds['hello'],
+    url: who ? `/today/teammates?who=${who}` : '/today/teammates',
+  };
+}
 
 function people(lang: Lang, n: unknown): string {
   const count = typeof n === 'number' && n > 0 ? Math.trunc(n) : 0;
@@ -160,6 +234,7 @@ export function noticeText(
   facts: Facts,
   lang: Lang,
 ): NoticeText {
+  if (topic === 'nudges') return nudgeText(facts, lang);
   const title = TITLES[lang][topic];
   const count = people(lang, facts['people']);
   switch (topic) {
@@ -225,6 +300,7 @@ export function noticePayload(
   text: NoticeText,
   tag: string,
   lang: Lang,
+  topic?: NoticeTopic,
 ): string {
   return JSON.stringify({
     notification: {
@@ -235,6 +311,8 @@ export function noticePayload(
       icon: '/icons/icon-192x192-v2.png',
       badge: '/icons/badge-96x96-v2.png',
       tag,
+      // Someone is waiting for an answer: felt in a pocket.
+      ...(topic === 'nudges' ? { vibrate: [200, 100, 200] } : {}),
       data: {
         onActionClick: {
           default: { operation: 'navigateLastFocusedOrOpen', url: text.url },

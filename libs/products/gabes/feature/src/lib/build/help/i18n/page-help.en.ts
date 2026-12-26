@@ -160,6 +160,14 @@ export const PAGE_HELP_EN: PageHelpCopy = {
         'A yellow line is a clash, like one person on two tasks.',
       ],
     },
+    teammates: {
+      line: 'Who is where, and a nudge to anyone on the team.',
+      steps: [
+        'Share your place for as long as you choose; it stops by itself.',
+        'Tap Nudge, then what to say: their phone rings.',
+        'A dashed marker is an older place: it says how old.',
+      ],
+    },
     diary: {
       line: 'One page a day: who worked, the weather, a note.',
       steps: [
@@ -281,7 +289,7 @@ export const PAGE_HELP_EN: PageHelpCopy = {
       ],
     },
     notifications: {
-      line: 'Hear on this phone when someone books.',
+      line: 'Hear on this phone when someone books or a teammate nudges you.',
       steps: [
         'Turn them on once on each phone.',
         'Choose what to hear about, then send a test.',

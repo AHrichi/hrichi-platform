@@ -1,0 +1,73 @@
+@let t = i18n.t();
+<!-- Always there, so a reader hears a nudge when it comes. -->
+<div class="heard ah-visually-hidden" role="status">
+  @if (first(); as n) {
+    {{ t.bar.says(name()) }} {{ t.nudge.kinds[n.kind] }}
+  }
+</div>
+
+@if (first(); as n) {
+  <section class="nudge no-print" [attr.aria-label]="t.bar.label">
+    <p class="says">
+      <span class="picture" aria-hidden="true">{{ pictures[n.kind] }}</span>
+      <span>
+        <a
+          class="ah-text-link"
+          routerLink="/today/teammates"
+          [queryParams]="{ who: n.fromId }"
+          >{{ t.bar.says(name()) }}</a
+        >&ngsp; <strong>{{ t.nudge.kinds[n.kind] }}</strong
+        >&ngsp; <span class="since">{{ i18n.since(n.at, store.now()) }}</span
+        >&ngsp;
+        @if (store.waiting().length > 1) {
+          <span class="since"
+            >·
+            {{ t.bar.more(i18n.build.n(store.waiting().length - 1, 0)) }}</span
+          >
+        }
+      </span>
+    </p>
+    <div class="answers">
+      @if (n.kind === 'where' && !sharing.on()) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="sharing.busy()"
+          (click)="share(n)"
+        >
+          {{ sharing.busy() ? t.share.starting : t.bar.shareToo }}
+        </button>
+      }
+      @for (a of answers; track a) {
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [disabled]="store.busy()"
+          (click)="answer(n, a)"
+        >
+          {{ t.nudge.answers[a] }}
+        </button>
+      }
+    </div>
+    @if (failed()) {
+      <p class="problem" role="alert">{{ t.nudge.problems.failed }}</p>
+    }
+    @if (n.kind === 'where' && sharing.problem(); as p) {
+      <p class="problem" role="alert">{{ t.share.problems[p] }}</p>
+    }
+  </section>
+}
+
+@if (sharing.on() && !onPage()) {
+  <p class="sharing no-print">
+    <span aria-hidden="true">📍</span>
+    <a class="ah-text-link" routerLink="/today/teammates">{{
+      t.bar.sharing(until())
+    }}</a>
+    <button ahButton="ghost" size="sm" type="button" (click)="sharing.stop()">
+      {{ t.bar.stop }}
+    </button>
+  </p>
+}

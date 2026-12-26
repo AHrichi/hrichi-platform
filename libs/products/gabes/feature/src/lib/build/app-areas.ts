@@ -25,6 +25,7 @@ export type PageGroup =
 export type NavKey =
   | 'home'
   | 'tasks'
+  | 'teammates'
   | 'diary'
   | 'plan'
   | 'park-3d'
@@ -127,6 +128,7 @@ function page(
 export const PAGES: readonly NavItem[] = [
   page('today', 'home'),
   page('today', 'tasks'),
+  page('today', 'teammates'),
 
   page('visitors', 'calendar', {
     at: '',
@@ -185,7 +187,8 @@ export const PAGES: readonly NavItem[] = [
   page('guides', 'measure', { at: 'tools', group: 'tools' }),
   page('guides', 'weather', { at: 'tools', group: 'tools' }),
 
-  page('account', 'notifications', { needs: 'bookings.manage' }),
+  // For everyone: a teammate's nudge needs no right (ADR-0066).
+  page('account', 'notifications'),
   page('account', 'team', { needs: 'staff.manage' }),
   page('account', 'log', { needs: 'staff.manage' }),
   page('account', 'resources', { needs: 'staff.manage' }),

@@ -2,7 +2,7 @@ import type { NotificationsCopy } from './notifications-copy.en';
 
 export const NOTIFICATIONS_FR: NotificationsCopy = {
   title: 'Notifications',
-  lead: 'Votre téléphone vous prévient dès que quelqu’un réserve sur le site, même quand l’app est fermée.',
+  lead: 'Votre téléphone vous prévient dès que quelqu’un réserve sur le site ou qu’un collègue vous fait signe, même quand l’app est fermée.',
   thisDevice: 'Cet appareil',
   states: {
     checking: 'Vérification…',
@@ -58,10 +58,14 @@ export const NOTIFICATIONS_FR: NotificationsCopy = {
       name: 'Demandes de formation',
       hint: 'Quelqu’un demande une formation.',
     },
+    nudges: {
+      name: 'Signes des collègues',
+      hint: 'Un collègue vous appelle, ou répond à votre signe.',
+    },
   },
   lastTopic: 'Gardez-en au moins une, ou désactivez les notifications.',
   privacy:
-    'Une notification dit ce qui est réservé, pour combien de personnes et quand. Le nom et le numéro du visiteur restent dans l’app.',
+    'Pour une réservation, la notification dit ce qui est réservé, pour combien de personnes et quand. Le nom et le numéro du visiteur restent dans l’app.',
   otherDevices: 'Vos autres appareils',
   noOthers: 'Aucun. Ouvrez cette page sur un autre appareil pour l’ajouter.',
   since: (day) => `Depuis le ${day}`,
@@ -71,6 +75,7 @@ export const NOTIFICATIONS_FR: NotificationsCopy = {
   removeNamed: (device) => `Retirer ${device}`,
   removed: 'Retiré : cet appareil ne reçoit plus de notifications.',
   inviteTitle: 'Soyez prévenu dès qu’on réserve',
+  inviteNudges: 'Soyez prévenu quand un collègue vous fait signe',
   inviteBody:
     'Recevez une notification sur cet appareil, même quand l’app est fermée.',
   inviteStopped: 'Cet appareil ne reçoit plus de notifications. Réactivez-les.',

@@ -34,6 +34,7 @@ export interface NotificationsCopy {
     readonly 'open-day': { readonly name: string; readonly hint: string };
     readonly camps: { readonly name: string; readonly hint: string };
     readonly courses: { readonly name: string; readonly hint: string };
+    readonly nudges: { readonly name: string; readonly hint: string };
   };
   readonly lastTopic: string;
   readonly privacy: string;
@@ -46,6 +47,7 @@ export interface NotificationsCopy {
   readonly removeNamed: (device: string) => string;
   readonly removed: string;
   readonly inviteTitle: string;
+  readonly inviteNudges: string;
   readonly inviteBody: string;
   readonly inviteStopped: string;
   readonly inviteHow: string;
@@ -59,7 +61,7 @@ export interface NotificationsCopy {
 
 export const NOTIFICATIONS_EN: NotificationsCopy = {
   title: 'Notifications',
-  lead: 'Your phone tells you as soon as someone books on the website, even with the app closed.',
+  lead: 'Your phone tells you as soon as someone books on the website or a teammate nudges you, even with the app closed.',
   thisDevice: 'This device',
   states: {
     checking: 'Checking…',
@@ -115,10 +117,14 @@ export const NOTIFICATIONS_EN: NotificationsCopy = {
       name: 'Course requests',
       hint: 'Someone asks for a course.',
     },
+    nudges: {
+      name: 'Nudges from teammates',
+      hint: 'A colleague calls you, or answers your nudge.',
+    },
   },
   lastTopic: 'Keep at least one, or turn notifications off.',
   privacy:
-    'A notification says what was booked, for how many and when. The visitor’s name and number stay in the app.',
+    'A booking’s notification says what was booked, for how many and when. The visitor’s name and number stay in the app.',
   otherDevices: 'Your other devices',
   noOthers: 'None. Open this page on another device to add it.',
   since: (day) => `Since ${day}`,
@@ -128,6 +134,7 @@ export const NOTIFICATIONS_EN: NotificationsCopy = {
   removeNamed: (device) => `Remove ${device}`,
   removed: 'Removed: that device gets no more notifications.',
   inviteTitle: 'Know as soon as someone books',
+  inviteNudges: 'Hear it when a teammate nudges you',
   inviteBody: 'Get a notification on this device, even with the app closed.',
   inviteStopped:
     'This device stopped getting notifications. Turn them on again.',

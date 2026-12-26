@@ -71,6 +71,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0063](0063-study-track-follow-up.md)             | Study Track: the next step of every job application, and a page that keeps its letter, answers, ad, notes and CV                             |
 | [0064](0064-study-track-claude-connector.md)      | Study Track: Claude reads, adds and updates job applications over MCP, with a key that opens nothing else and can’t delete                   |
 | [0065](0065-gabes-howto-videos-in-the-app.md)     | The how-to videos play inside the Gabes team app; a GitHub release holds the files and the deploy takes them from there                      |
+| [0066](0066-gabes-teammates.md)                   | Gabes Adventure: nudges between teammates, and a map of the places people choose to share (for set hours, last place only)                   |
 
 ## Proposed (written when the area is built)
 

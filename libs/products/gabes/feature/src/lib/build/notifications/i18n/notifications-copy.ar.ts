@@ -2,7 +2,7 @@ import type { NotificationsCopy } from './notifications-copy.en';
 
 export const NOTIFICATIONS_AR: NotificationsCopy = {
   title: 'الإشعارات',
-  lead: 'يُعلمك هاتفك فور أن يحجز أحد على الموقع، حتى والتطبيق مغلق.',
+  lead: 'يُعلمك هاتفك فور أن يحجز أحد على الموقع أو ينبّهك زميل، حتى والتطبيق مغلق.',
   thisDevice: 'هذا الجهاز',
   states: {
     checking: 'جارٍ التحقق…',
@@ -58,10 +58,14 @@ export const NOTIFICATIONS_AR: NotificationsCopy = {
       name: 'طلبات الدورات',
       hint: 'شخص يطلب دورة تدريبية.',
     },
+    nudges: {
+      name: 'تنبيهات الزملاء',
+      hint: 'زميل يناديك، أو يردّ على تنبيهك.',
+    },
   },
   lastTopic: 'أبقِ واحدًا على الأقل، أو عطّل الإشعارات.',
   privacy:
-    'يذكر الإشعار ما حُجز ولكم شخص ومتى. ويبقى اسم الزائر ورقمه داخل التطبيق.',
+    'يذكر إشعار الحجز ما حُجز ولكم شخص ومتى. ويبقى اسم الزائر ورقمه داخل التطبيق.',
   otherDevices: 'أجهزتك الأخرى',
   noOthers: 'لا شيء. افتح هذه الصفحة على جهاز آخر لإضافته.',
   since: (day) => `منذ ${day}`,
@@ -71,6 +75,7 @@ export const NOTIFICATIONS_AR: NotificationsCopy = {
   removeNamed: (device) => `إزالة ${device}`,
   removed: 'أُزيل: لن يتلقى ذلك الجهاز إشعارات بعد الآن.',
   inviteTitle: 'اعرف فور أن يحجز أحد',
+  inviteNudges: 'اعرف فور أن ينبّهك زميل',
   inviteBody: 'تلقَّ إشعارًا على هذا الجهاز، حتى والتطبيق مغلق.',
   inviteStopped: 'توقف هذا الجهاز عن تلقي الإشعارات. فعّلها من جديد.',
   inviteHow: 'كيف أفعّلها',

@@ -199,6 +199,10 @@ export const TOUR_EN = {
       title: 'Tasks',
       body: 'Who does what today, where, and with which guide. Start a task, follow its guide step by step and mark it done; if you are stuck, say why.',
     },
+    'build-teammates': {
+      title: 'Teammates',
+      body: 'See on the map where each person who shares their place is, and nudge anyone with two taps: hello, call me, come to me, where are you. Their phone rings, and they answer with one tap. Your own place is yours to share, for the hours you choose.',
+    },
     'guides-search': {
       title: 'Find a guide',
       body: 'Type a word in Arabic, French or English: every safety guide and knot card comes up, and each one opens step by step: what to wear, the checks before, one step at a time, the checks after. The phone keeps your place.',
@@ -385,7 +389,7 @@ export const TOUR_EN = {
     },
     'build-notifications': {
       title: 'Notifications',
-      body: 'Turn them on once on each phone: it then tells you when someone books or asks to come, even with the app closed. A tap opens the booking. On an iPhone, add the app to the Home Screen first.',
+      body: 'Turn them on once on each phone: it then tells you when someone books or asks to come, or a teammate nudges you, even with the app closed. A tap opens the page. On an iPhone, add the app to the Home Screen first.',
     },
     'signs-open': {
       title: 'The sign designer',

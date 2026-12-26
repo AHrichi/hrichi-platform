@@ -19,3 +19,5 @@ export * from './lib/camps/demo-camps';
 export * from './lib/courses/course-remote';
 export * from './lib/courses/demo-courses';
 export * from './lib/calendar/calendar-remote';
+export * from './lib/teammates/teammate-remote';
+export * from './lib/teammates/demo-teammates';

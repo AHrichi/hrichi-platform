@@ -20,7 +20,8 @@ export type AppPermission =
   | 'bookings.manage'
   | 'tickets.scan'
   | 'camps.manage'
-  | 'courses.manage';
+  | 'courses.manage'
+  | 'team.locate';
 
 export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'checks.record',
@@ -42,6 +43,7 @@ export const ALL_PERMISSIONS: readonly AppPermission[] = [
   'tickets.scan',
   'camps.manage',
   'courses.manage',
+  'team.locate',
 ];
 
 export interface Role {
@@ -220,7 +222,7 @@ export const PERMISSION_GROUPS: readonly {
   },
   { id: 'build', permissions: ['build.manage', 'build.record'] },
   { id: 'website', permissions: ['site.manage', 'bookings.manage'] },
-  { id: 'admin', permissions: ['staff.manage'] },
+  { id: 'admin', permissions: ['staff.manage', 'team.locate'] },
 ];
 
 /** A role's id, as the database's check allows: `^[a-z][a-z0-9-]{1,30}$`. */

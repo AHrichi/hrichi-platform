@@ -19,6 +19,20 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/**
+ * The map's tiles come from here, not from OpenStreetMap: its servers are for
+ * people, and a test shouldn't need them.
+ */
+export async function drawTilesHere(page: Page): Promise<void> {
+  const grey = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGO4CwAA3wDeKXlwtgAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page.route(/^https:\/\/[a-z.]*(?:openstreetmap|opentopomap)\./, (r) =>
+    r.fulfill({ contentType: 'image/png', body: grey }),
+  );
+}
+
 /** Nothing on the page is wider than the screen. */
 export async function expectNoSideScroll(page: Page): Promise<void> {
   const widths = await page.evaluate(() => ({

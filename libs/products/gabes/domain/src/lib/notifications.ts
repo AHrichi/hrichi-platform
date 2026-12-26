@@ -3,7 +3,7 @@ import type { AppPermission } from './access';
 /**
  * What a phone of the team can be told about (feature 17, ADR-0049), and
  * the right that opens the page behind it: the database only tells people
- * who hold it.
+ * who hold it. A nudge from a teammate (ADR-0066) needs none.
  */
 export const NOTICE_TOPICS = [
   'requests',
@@ -11,23 +11,29 @@ export const NOTICE_TOPICS = [
   'open-day',
   'camps',
   'courses',
+  'nudges',
 ] as const;
 
 export type NoticeTopic = (typeof NOTICE_TOPICS)[number];
 
-export const TOPIC_RIGHT: Readonly<Record<NoticeTopic, AppPermission>> = {
-  requests: 'bookings.manage',
-  cinema: 'bookings.manage',
-  'open-day': 'bookings.manage',
-  camps: 'camps.manage',
-  courses: 'courses.manage',
-};
+export const TOPIC_RIGHT: Readonly<Record<NoticeTopic, AppPermission | null>> =
+  {
+    requests: 'bookings.manage',
+    cinema: 'bookings.manage',
+    'open-day': 'bookings.manage',
+    camps: 'camps.manage',
+    courses: 'courses.manage',
+    nudges: null,
+  };
 
 /** The topics someone with these rights can hear about. */
 export function topicsFor(
   can: (permission: AppPermission) => boolean,
 ): readonly NoticeTopic[] {
-  return NOTICE_TOPICS.filter((t) => can(TOPIC_RIGHT[t]));
+  return NOTICE_TOPICS.filter((t) => {
+    const right = TOPIC_RIGHT[t];
+    return right === null || can(right);
+  });
 }
 
 /** A phone, tablet or computer that gets notifications. */

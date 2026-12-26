@@ -57,6 +57,9 @@ const PATHS = {
   // Two people coming in.
   visitors:
     'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20v-1.5a5.5 5.5 0 0 1 11 0V20M16.5 11.5a2.5 2.5 0 1 0 0-5M16 14.2a5 5 0 0 1 5.5 4.8v1',
+  // Someone's place on a map, and a colleague beside it.
+  teammates:
+    'M9 21c-3.5-4-5.5-7-5.5-10a5.5 5.5 0 0 1 11 0c0 3-2 6-5.5 10zM9 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM15.5 19v-1a3 3 0 0 1 6 0v1',
   // A triangle that asks for a look.
   alert: 'M12 4 2.5 20h19zM12 10v5M12 17.5h.01',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 17h.01',

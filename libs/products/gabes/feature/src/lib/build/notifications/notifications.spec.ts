@@ -164,7 +164,7 @@ describe('the Notifications page', () => {
     expect(state(root)).toBe('On for this device');
     expect(server.list[0]).toMatchObject({
       endpoint: HERE,
-      topics: ['requests', 'cinema', 'open-day', 'camps', 'courses'],
+      topics: ['requests', 'cinema', 'open-day', 'camps', 'courses', 'nudges'],
     });
 
     button(root, 'Send a test')?.click();
@@ -225,8 +225,9 @@ describe('the Notifications page', () => {
       'open-day',
       'camps',
       'courses',
+      'nudges',
     ]);
-    for (const n of [2, 3, 4]) {
+    for (const n of [2, 3, 4, 5]) {
       flips()[n].click();
       await settle();
     }
@@ -312,10 +313,24 @@ describe('keeping in step', () => {
     expect(server.langs).toEqual([]);
     await service.keep(Date.now() + 25 * 3_600_000);
     expect(server.langs).toEqual(['en']);
-    expect(server.list[0].topics).toEqual(['cinema']);
+    // What was chosen, and nudges, which didn't exist when it was.
+    expect(server.list[0].topics).toEqual(['cinema', 'nudges']);
     TestBed.inject(PreferencesStore).setLanguage('ar');
     await service.keep(Date.now() + 26 * 3_600_000);
     expect(server.langs).toEqual(['en', 'ar']);
+  });
+
+  it('doesn’t turn nudges back on for who turned them off', async () => {
+    phone.allowed = 'granted';
+    kept(Date.now());
+    await open('/notifications');
+    const service = TestBed.inject(TeamNotifications);
+    await service.keep(Date.now() + 25 * 3_600_000);
+    await service.check();
+    await service.setTopic('nudges', false);
+    expect(server.list[0].topics).toEqual(['cinema']);
+    await service.keep(Date.now() + 60 * 3_600_000);
+    expect(server.list[0].topics).toEqual(['cinema']);
   });
 
   it('signing out stops them: a phone with nobody on it hears nothing', async () => {
