@@ -238,18 +238,24 @@ export class DemoSiteApi implements SiteApi {
   private readonly started = new Date();
 
   async publicSite(): Promise<PublicSite | null> {
-    const screenings = demoScreenings(this.started).map((s) => ({
-      ...s,
-      capacityLeft:
-        s.capacityLeft - this.bookings(s.id).reduce((n, b) => n + b.people, 0),
-    }));
     const base = this.preset() ?? EMPTY_PUBLIC_SITE;
     return {
       ...base,
-      screenings,
+      screenings: this.nights().map((s) => ({
+        ...s,
+        capacityLeft:
+          s.capacityLeft -
+          this.bookings(s.id).reduce((n, b) => n + b.people, 0),
+      })),
       camping: base.camping ?? this.camping(),
       courses: base.courses.length ? base.courses : this.courses(),
     };
+  }
+
+  /** The nights "published" in this browser, else the demo's two. */
+  private nights(): readonly PublicScreening[] {
+    const set = this.preset()?.screenings ?? [];
+    return set.length ? set : demoScreenings(this.started);
   }
 
   /**
@@ -279,11 +285,10 @@ export class DemoSiteApi implements SiteApi {
   }
 
   async bookSeats(b: BookSeats): Promise<Booked> {
-    const show = demoScreenings(this.started).find(
-      (s) => s.id === b.screeningId,
-    );
+    const show = this.nights().find((s) => s.id === b.screeningId);
     if (!show) throw new SiteError('closed');
-    const plan = DEFAULT_SITE_CONTENT.cinema;
+    const plan =
+      show.seating ?? (this.preset()?.content ?? DEFAULT_SITE_CONTENT).cinema;
     const taken = new Set(await this.takenSeats(b.screeningId));
     const left =
       (await this.publicSite())?.screenings.find((s) => s.id === show.id)

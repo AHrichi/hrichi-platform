@@ -1,7 +1,10 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  type ElementRef,
   inject,
   signal,
   viewChild,
@@ -206,6 +209,7 @@ function dinarsOf(millimes: number | null): string {
   providers: [FixLocator],
   templateUrl: './website-screen.html',
   styleUrls: ['../build.scss', './website-screen.scss'],
+  host: { '[style.--savebar-room]': 'savebarRoom()' },
 })
 export class WebsiteScreen {
   protected readonly copy = inject(WebsiteI18n);
@@ -246,6 +250,10 @@ export class WebsiteScreen {
     perRow: MAX_PER_ROW,
     aisle: MAX_AISLE,
   };
+
+  private readonly savebar = viewChild<ElementRef<HTMLElement>>('savebar');
+  /** The Save bar's height now: what sticks in a tab starts under it. */
+  protected readonly savebarRoom = signal<string | null>(null);
 
   protected readonly tab = signal<Tab>('theme');
   protected readonly content = signal<SiteContent>(DEFAULT_SITE_CONTENT);
@@ -368,6 +376,17 @@ export class WebsiteScreen {
 
   constructor() {
     void this.load();
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const bar = this.savebar()?.nativeElement;
+      if (!bar || typeof ResizeObserver === 'undefined') return;
+      // It grows by a line or two while something isn't saved or is missing.
+      const watch = new ResizeObserver(() =>
+        this.savebarRoom.set(`${bar.offsetHeight}px`),
+      );
+      watch.observe(bar);
+      destroy.onDestroy(() => watch.disconnect());
+    });
     // A problem's tab first, and on the Tickets tab its film's ticket.
     this.locator.setResolver((at) => {
       this.setTab(tabOf(at));

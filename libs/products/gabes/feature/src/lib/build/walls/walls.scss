@@ -89,7 +89,7 @@
 
   @media (min-width: 60rem) {
     position: sticky;
-    inset-block-start: var(--space-3);
+    inset-block-start: calc(var(--shell-header, 4.5rem) + var(--space-3));
   }
 }
 

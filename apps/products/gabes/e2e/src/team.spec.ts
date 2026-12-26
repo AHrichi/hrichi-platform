@@ -326,6 +326,62 @@ test.describe('the movie ticket and its payment', () => {
       .toBeGreaterThan(0);
   });
 
+  test('Save and Publish stay in reach under the header, and what sticks stays under them', async ({
+    page,
+  }) => {
+    /** How far below the thing above it something starts: 0 or more. */
+    const gap = (above: string, below: string) =>
+      page.evaluate(
+        ([a, b]) => {
+          const bottom = document.querySelector(a)?.getBoundingClientRect();
+          const top = document.querySelector(b)?.getBoundingClientRect();
+          return bottom && top ? Math.round(top.top - bottom.bottom) : -999;
+        },
+        [above, below],
+      );
+    await page.goto(`${OPS}/website`);
+    await websiteTab(page, 'Contenu', 'Textes');
+    const title = page
+      .locator('[data-group="top"] ga-loc-field')
+      .nth(2)
+      .locator('input, textarea')
+      .first();
+    await title.fill('Une journée dans l’oasis');
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect
+      .poll(() => gap('header', '.savebar'), {
+        message: 'the bar behind the header',
+      })
+      .toBeGreaterThanOrEqual(0);
+    // Clicked where it is: a click that had to scroll first would hide it.
+    const down = await page.evaluate(() => window.scrollY);
+    expect(down).toBeGreaterThan(300);
+    await page
+      .getByRole('button', { name: 'Enregistrer le brouillon' })
+      .click();
+    await expect(page.getByText('Brouillon enregistré.')).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(down);
+
+    // A wide screen keeps a preview beside the settings, under the bar,
+    // however tall the bar gets while something isn't saved.
+    if ((page.viewportSize()?.width ?? 0) < 960) return;
+    await title.fill('Une journée');
+    for (const [tab, preview] of [
+      ['Mise en page et photos', '.sketch-box'],
+      ['Billets', 'aside.preview'],
+    ] as const) {
+      await websiteTab(page, tab === 'Billets' ? 'Cinéma' : 'Apparence', tab);
+      await page.locator(preview).evaluate((e) => {
+        window.scrollTo(0, window.scrollY + e.getBoundingClientRect().top + 80);
+      });
+      await expect
+        .poll(() => gap('.savebar', preview), {
+          message: `${preview} behind the bar`,
+        })
+        .toBeGreaterThanOrEqual(0);
+    }
+  });
+
   test('what stops a publish is shown in its box, glowing (ADR-0047)', async ({
     page,
   }) => {
