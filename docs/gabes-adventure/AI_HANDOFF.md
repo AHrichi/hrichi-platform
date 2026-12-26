@@ -2,7 +2,7 @@
 
 ## 0. Where things stand (2026-12-26)
 
-**Branch `feat/gabes-nudge-team-map`** (PR #162, from main `fe5e8e34`, [ADR-0066](../adr/0066-gabes-teammates.md)): the owner asked to "ping other users with a notification like a poke or nudge" and for a "map and gps too so we know each team member place". One page, **Teammates** (`/today/teammates`), for everyone who works in the app. Two migrations and a change to the `notices` function, **none of them on hosted yet**. No new event kind. **To merge at the owner's yes, in the order of section 6.**
+**Branch `feat/gabes-nudge-team-map`** (PR #162, merged 2026-12-26, squash `a4be89f9`, [ADR-0066](../adr/0066-gabes-teammates.md)): the owner asked to "ping other users with a notification like a poke or nudge" and for a "map and gps too so we know each team member place". One page, **Teammates** (`/today/teammates`), for everyone who works in the app. Two migrations and a change to the `notices` function, **live since 2026-12-26** (function, then migrations, then the merge). No new event kind. The map's note covering its credit on a narrow map: fixed on `fix/gabes-teammates-map-note`, with an e2e test.
 
 - **Rules that are part of the feature, not settings:** a place is shared only by the person, from their phone, for 1, 4 or 8 hours; one row each, the last place, never a path; seen by holders of `team.locate` (owner and supervisor to start with), who are named to whoever shares; every page says it while it is on, with Stop. **The app can't read the GPS when it is closed or the phone is locked:** the map then shows the last place with its age.
 - **Database:** `20270102120000_team_locate_permission.sql`, `20270102120100_teammates.sql` (`private.nudge`, `private.staff_place`, 7 functions, the topic `nudges`, `push_notice.person`; `save_push_device`, `claim_notices` and `i_am_here` replaced). Every device with notifications on gets `nudges` too. PGlite `teammates.spec.ts`. `functions/notices` words the topic, in three languages.
@@ -540,7 +540,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Site films and filters     | PR #139, live 2026-12-23: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site                                          |
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
-| Teammates (ADR-0066)       | Built 2026-12-26 on `feat/gabes-nudge-team-map`: nudges and a map of shared places; the function and two migrations not on hosted yet                      |
+| Teammates (ADR-0066)       | PR #162, live 2026-12-26: nudges and a map of shared places; function and two migrations on hosted; not tried on real phones yet                           |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
 | How-to videos, sticky bar  | Ten each in English, French and Arabic (no voice); Save and Publish in reach; PR #159 merged 2026-12-26 (`b740c70c`), live                                 |
 | How-to videos in the app   | PR #160 merged 2026-12-26 (`e0641346`), live: their own tab and pages, offered by the "?" and the search, files from a release at deploy (ADR-0065)        |
@@ -679,14 +679,15 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**Teammates (`feat/gabes-nudge-team-map`, ADR-0066, 2026-12-26):**
+**Teammates (PR #162, live 2026-12-26, ADR-0066):**
 
-1. At the owner's yes, in this order: deploy the `notices` function (the old one doesn't know the topic `nudges`), push `20270102120000` then `20270102120100`, merge. Until the migrations are there, the page says the team can't be read, and nothing else changes.
+1. Done 2026-12-26: `notices` deployed, `20270102120000` and `20270102120100` pushed, then merged and deployed. Checked with reads only: a visitor is refused by the function and by the new calls, signed-in staff may use them, `team.locate` is with the owner and the supervisor, the three devices with notifications on hear nudges. Signed in as the owner, the live page shows the team, the map and its tiles. Still to do: merge `fix/gabes-teammates-map-note`.
 2. Then on two real phones, signed in: nudge from one, answer on the other; share a place outside, walk 50 m, look at it from the other, lock the phone and see the age grow; Stop.
 3. Tell the team before turning it on: what is shared, for how long, who sees it. The owner should check whether the park has to declare it under Tunisia's law on personal data (2004-63).
 
 - **Verified (2026-12-26):** the database rules on PGlite (222 tests: who may see a place, that it is one row and goes on Stop, at the end and with the person, who gets a nudge's notification, the limits, one answer only); domain 688, data access 52, feature 427; lint (no errors), stylelint, format, zoneless, types. On the demo build with a pretend GPS, on a phone, a tablet and a desktop in French and Arabic: looked at the page, the dialog, the bar and the map, axe clean, and three scenarios in `teammates.spec.ts` (e2e). The whole Gabes e2e suite: 794 passed, 10 skipped, none failed (8.7 min, `--workers=5`), before two last fixes to `place-sharing.ts` that unit tests cover.
-- **Not verified:** a real phone, its GPS and a real notification; the hosted project; the French and Arabic by fluent readers.
+- **Not verified:** a real phone, its GPS and a real notification (nobody was nudged and no place shared on the live app); the French and Arabic by fluent readers.
+- The desktop app's built-in browser can't start service workers (error NG05604 in its console): an ordinary Chromium does, on the live app.
 
 **How-to videos in the app (PR #160, ADR-0065, 2026-12-26):**
 
