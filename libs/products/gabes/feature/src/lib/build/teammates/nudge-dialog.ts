@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   model,
   output,
   signal,
@@ -10,20 +13,23 @@ import {
 import {
   NUDGE_KINDS,
   type NudgeKind,
+  type NudgeWords,
   type Teammate,
 } from '@ah/products/gabes/domain';
-import { AhModal } from '@ah/ui';
+import { AhButton, AhModal } from '@ah/ui';
 import { isolate } from '../../i18n/isolate';
+import { NudgeWordsForm } from './nudge-words-form';
 import { NUDGE_PICTURES, TeammatesI18n } from './teammates-i18n';
 import { type NudgeProblem, TeammatesStore } from './teammates-store';
 
 /**
- * What to say to a teammate (ADR-0066): five things, each sent with one
- * tap, so it works with gloves on and in whatever language they read.
+ * What to say to a teammate (ADR-0066): five things they read in their own
+ * language, then the team's and one's own words (ADR-0067), each sent with
+ * one tap, so it works with gloves on.
  */
 @Component({
   selector: 'ga-nudge-dialog',
-  imports: [AhModal],
+  imports: [AhButton, AhModal, NudgeWordsForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().nudge;
@@ -47,9 +53,38 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
               {{ t.kinds[kind] }}
             </button>
           }
+          @for (w of store.words(); track w.id) {
+            @let own = i18n.own(w.words);
+            <button
+              type="button"
+              [attr.data-words]="w.id"
+              [disabled]="store.busy()"
+              (click)="send(mate, w)"
+            >
+              <span aria-hidden="true">{{ own.picture }}</span
+              >&ngsp;
+              <bdi>{{ own.text }}</bdi>
+            </button>
+          }
         </div>
         @if (problem(); as p) {
           <p class="problem" role="alert">{{ t.problems[p] }}</p>
+        }
+        @if (writing()) {
+          <ga-nudge-words-form
+            prefix="nudge-dialog"
+            [focused]="true"
+            (added)="added($event)"
+          />
+        } @else {
+          <button
+            ahButton="ghost"
+            class="write"
+            type="button"
+            (click)="writing.set(true)"
+          >
+            {{ i18n.t().words.write }}
+          </button>
         }
       }
     </ah-modal>
@@ -69,7 +104,7 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
       margin-block: var(--space-3);
     }
 
-    button {
+    .kinds button {
       display: flex;
       gap: var(--space-3);
       align-items: center;
@@ -99,6 +134,11 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
       }
     }
 
+    .kinds bdi {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+
     .problem {
       color: var(--color-danger-default);
     }
@@ -107,6 +147,8 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
 export class NudgeDialog {
   protected readonly i18n = inject(TeammatesI18n);
   protected readonly store = inject(TeammatesStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly kinds = NUDGE_KINDS;
   protected readonly pictures = NUDGE_PICTURES;
 
@@ -116,17 +158,38 @@ export class NudgeDialog {
   readonly sent = output<string>();
 
   protected readonly problem = signal<NudgeProblem | null>(null);
+  protected readonly writing = signal(false);
   protected readonly name = computed(() => isolate(this.to()?.fullName ?? ''));
 
   protected closed(open: boolean): void {
     if (open) return;
     this.problem.set(null);
+    this.writing.set(false);
     this.to.set(null);
   }
 
-  protected async send(mate: Teammate, kind: NudgeKind): Promise<void> {
+  /** It is in the list: the next tap can send it. */
+  protected added(id: string): void {
+    this.writing.set(false);
+    afterNextRender(
+      () =>
+        [
+          ...this.host.nativeElement.querySelectorAll<HTMLElement>(
+            '[data-words]',
+          ),
+        ]
+          .find((button) => button.dataset['words'] === id)
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected async send(
+    mate: Teammate,
+    say: NudgeKind | NudgeWords,
+  ): Promise<void> {
     this.problem.set(null);
-    const done = await this.store.nudge(mate.id, kind);
+    const done = await this.store.nudge(mate.id, say);
     if (typeof done === 'string') {
       this.problem.set(done);
       return;

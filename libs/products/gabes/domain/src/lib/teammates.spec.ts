@@ -5,10 +5,12 @@ import {
   minutesSince,
   nearestLandmark,
   type Nudge,
+  pictured,
   placeAge,
   spreadOut,
   teamOrder,
   type Teammate,
+  tidyWords,
   waitingFor,
   worthSending,
 } from './teammates';
@@ -20,6 +22,7 @@ const ago = (minutes: number) =>
 const nudge = (id: string, over: Partial<Nudge> = {}): Nudge => ({
   id,
   kind: 'call',
+  words: null,
   fromId: 'a',
   fromName: 'A',
   toId: 'me',
@@ -41,6 +44,26 @@ const mate = (id: string, over: Partial<Teammate> = {}): Teammate => ({
   until: null,
   place: null,
   ...over,
+});
+
+describe('own words (ADR-0067)', () => {
+  it('are kept on one line, with no spare spaces', () => {
+    expect(tidyWords('  Come to\n the   park ')).toBe('Come to the park');
+    expect(tidyWords(' \n ')).toBe('');
+  });
+
+  it.each([
+    ['🌴 Come to the park', '🌴', 'Come to the park'],
+    ['☕️Break', '☕️', 'Break'],
+    ['👷🏽‍♀️ On site', '👷🏽‍♀️', 'On site'],
+    ['Come to the park 🌴', null, 'Come to the park 🌴'],
+    ['🚨 اجتماع طارئ', '🚨', 'اجتماع طارئ'],
+    // Nothing else to read: the emoji is the words.
+    ['🎉', null, '🎉'],
+    ['10 minutes', null, '10 minutes'],
+  ])('%s: its picture is %s', (words, picture, text) => {
+    expect(pictured(words)).toEqual({ picture, text });
+  });
 });
 
 describe('nudges', () => {

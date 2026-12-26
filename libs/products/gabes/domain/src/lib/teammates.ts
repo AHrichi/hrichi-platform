@@ -9,16 +9,55 @@ import type { Localized } from './models';
 
 // ------------------------------------------------------------- nudges --
 
-/** What a nudge can say: chosen, so each reads it in their own language. */
+/** The five everyone has: chosen, so each reads it in their own language. */
 export const NUDGE_KINDS = ['hello', 'call', 'come', 'where', 'ok'] as const;
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
+
+/** A nudge says one of the five, or `own`: words from a list (ADR-0067). */
+export type NudgeSaid = NudgeKind | 'own';
+
+/** Words the team wrote: one's own, or for everyone on it. */
+export interface NudgeWords {
+  readonly id: string;
+  /** As written, in one language. */
+  readonly words: string;
+  /** For the whole team; otherwise only for this person. */
+  readonly everyone: boolean;
+  /** This person may take it off the list. */
+  readonly removable: boolean;
+}
+
+/** As the database keeps them: this long, and this many a person. */
+export const NUDGE_WORDS_MAX = 80;
+export const NUDGE_WORDS_MOST = 20;
+
+/** What will be kept of what was typed: one line, no spare spaces. */
+export function tidyWords(typed: string): string {
+  return typed.replace(/\s+/gu, ' ').trim();
+}
+
+/** The words' own picture: the emoji they start with, if words follow it. */
+const PICTURED =
+  /^(\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*)\s*(\S.*)$/u;
+
+export function pictured(words: string): {
+  readonly picture: string | null;
+  readonly text: string;
+} {
+  const found = PICTURED.exec(words);
+  return found
+    ? { picture: found[1], text: found[2] }
+    : { picture: null, text: words };
+}
 
 export const NUDGE_ANSWERS = ['ok', 'coming', 'later'] as const;
 export type NudgeAnswer = (typeof NUDGE_ANSWERS)[number];
 
 export interface Nudge {
   readonly id: string;
-  readonly kind: NudgeKind;
+  readonly kind: NudgeSaid;
+  /** What it said, when `kind` is `own`. */
+  readonly words: string | null;
   readonly fromId: string;
   readonly fromName: string;
   readonly toId: string;

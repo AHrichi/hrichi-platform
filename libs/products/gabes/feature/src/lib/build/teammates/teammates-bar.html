@@ -2,21 +2,23 @@
 <!-- Always there, so a reader hears a nudge when it comes. -->
 <div class="heard ah-visually-hidden" role="status">
   @if (first(); as n) {
-    {{ t.bar.says(name()) }} {{ t.nudge.kinds[n.kind] }}
+    {{ t.bar.says(name()) }} {{ says().text }}
   }
 </div>
 
 @if (first(); as n) {
   <section class="nudge no-print" [attr.aria-label]="t.bar.label">
     <p class="says">
-      <span class="picture" aria-hidden="true">{{ pictures[n.kind] }}</span>
+      <span class="picture" aria-hidden="true">{{ says().picture }}</span>
       <span>
         <a
           class="ah-text-link"
           routerLink="/today/teammates"
           [queryParams]="{ who: n.fromId }"
           >{{ t.bar.says(name()) }}</a
-        >&ngsp; <strong>{{ t.nudge.kinds[n.kind] }}</strong
+        >&ngsp;
+        <strong
+          ><bdi>{{ says().text }}</bdi></strong
         >&ngsp; <span class="since">{{ i18n.since(n.at, store.now()) }}</span
         >&ngsp;
         @if (store.waiting().length > 1) {

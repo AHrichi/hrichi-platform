@@ -112,6 +112,30 @@ export const TEAMMATES_EN = {
     },
   },
 
+  words: {
+    title: 'Your own nudges',
+    lead: 'Write what you often say. It shows under the five others when you nudge someone, and arrives as you wrote it.',
+    write: 'Write your own',
+    label: 'What it says',
+    hint: 'Start with an emoji to give it a picture.',
+    ideasLabel: 'Ideas',
+    ideas: ['🌴 Come to the park', '🚨 Emergency meeting', '☕ Break time'],
+    everyone: 'For the whole team',
+    everyoneHint: 'Everyone can send it.',
+    save: 'Add to the list',
+    added: 'Added to the list.',
+    team: 'Whole team',
+    remove: 'Delete',
+    removeNamed: (words: string) => `Delete ${words}`,
+    removed: 'Deleted.',
+    problems: {
+      empty: 'Write what it says first.',
+      'too-many': 'You have twenty already. Delete one first.',
+      offline: 'No connection: it wasn’t kept. Try again with signal.',
+      failed: 'That didn’t work. Try again in a moment.',
+    },
+  },
+
   history: {
     title: 'Nudges today',
     toYou: (name: string) => `${name} to you`,

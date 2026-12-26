@@ -145,6 +145,16 @@
       }
     </section>
 
+    <section aria-labelledby="nudge-words">
+      <ah-fold-section
+        [heading]="t.words.title"
+        key="gabes-teammates-words"
+        headingId="nudge-words"
+      >
+        <ga-nudge-words-list />
+      </ah-fold-section>
+    </section>
+
     @if (today().length > 0) {
       <section aria-labelledby="nudges-today">
         <ah-fold-section
@@ -156,9 +166,11 @@
             @for (h of today(); track h.nudge.id) {
               <li>
                 <p>
-                  <span aria-hidden="true">{{ pictures[h.nudge.kind] }}</span>
+                  <span aria-hidden="true">{{ h.said.picture }}</span>
                   {{ h.who }}:
-                  <strong>{{ t.nudge.kinds[h.nudge.kind] }}</strong>
+                  <strong
+                    ><bdi>{{ h.said.text }}</bdi></strong
+                  >
                 </p>
                 <p class="muted">
                   {{ h.when }} ·

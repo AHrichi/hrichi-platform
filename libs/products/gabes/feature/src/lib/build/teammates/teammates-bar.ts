@@ -15,7 +15,7 @@ import {
 import { AhButton } from '@ah/ui';
 import { isolate } from '../../i18n/isolate';
 import { PlaceSharing } from './place-sharing';
-import { NUDGE_PICTURES, TeammatesI18n } from './teammates-i18n';
+import { type Said, TeammatesI18n } from './teammates-i18n';
 import { TeammatesStore } from './teammates-store';
 
 /**
@@ -38,8 +38,11 @@ export class TeammatesBar {
   readonly onPage = input(false);
 
   protected readonly answers = NUDGE_ANSWERS;
-  protected readonly pictures = NUDGE_PICTURES;
   protected readonly first = computed(() => this.store.waiting()[0] ?? null);
+  protected readonly says = computed((): Said => {
+    const first = this.first();
+    return first ? this.i18n.said(first) : { picture: '', text: '' };
+  });
   protected readonly failed = signal(false);
   protected readonly name = computed(() =>
     isolate(this.first()?.fromName ?? ''),

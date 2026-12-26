@@ -56,6 +56,37 @@ test('nudges a teammate, who answers, then answers theirs on another page', asyn
   await expect(bar).toBeHidden();
 });
 
+test('writes a nudge of its own, for the team, and sends it', async ({
+  page,
+}) => {
+  await page.goto(`${OPS}/today/teammates`);
+  const list = page.locator('ga-nudge-words-list');
+  await list.getByLabel('Le message').fill('🚨 Réunion d’urgence');
+  await list.getByRole('switch', { name: 'Pour toute l’équipe' }).click();
+  await list.getByRole('button', { name: 'Ajouter à la liste' }).click();
+  await expect(list.getByRole('listitem').last()).toContainText(
+    'Réunion d’urgence',
+  );
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+
+  // Another, while nudging: it is there to tap at once.
+  await page.getByRole('button', { name: 'Faire signe à Hamza T.' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Écrire le vôtre' }).click();
+  await dialog.getByLabel('Le message').fill('Le déjeuner est prêt');
+  await expectAccessible(page);
+  await dialog.getByLabel('Le message').press('Enter');
+  const lunch = dialog.getByRole('button', { name: 'Le déjeuner est prêt' });
+  await expect(lunch).toBeFocused();
+  await dialog.getByRole('button', { name: 'Réunion d’urgence' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.history')).toContainText('Réunion d’urgence');
+
+  await list.getByRole('button', { name: /Supprimer .*déjeuner/ }).click();
+  await expect(list).not.toContainText('Le déjeuner est prêt');
+});
+
 test('shares a place, sees it on the map, and stops from another page', async ({
   page,
   context,

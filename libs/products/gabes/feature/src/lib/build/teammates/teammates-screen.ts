@@ -35,9 +35,10 @@ import { BuildStore } from '../build-store';
 import { PageLead } from '../help/page-lead';
 import { NotificationInvite } from '../notifications/notification-invite';
 import { NudgeDialog } from './nudge-dialog';
+import { NudgeWordsList } from './nudge-words-list';
 import { PlaceSharing } from './place-sharing';
 import { type MapPerson, TeamMap } from './team-map';
-import { NUDGE_PICTURES, TeammatesI18n } from './teammates-i18n';
+import { TeammatesI18n } from './teammates-i18n';
 import { TeammatesStore } from './teammates-store';
 
 /** How often the page asks where everyone is, while it is in front, ms. */
@@ -59,6 +60,7 @@ const VAGUE_M = 30;
     AhSegmentedControl,
     NotificationInvite,
     NudgeDialog,
+    NudgeWordsList,
     PageLead,
     TeamMap,
   ],
@@ -74,7 +76,6 @@ export class TeammatesScreen {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   private readonly map = viewChild(TeamMap);
 
-  protected readonly pictures = NUDGE_PICTURES;
   /** Named in the address by a notification, or picked on the page. */
   protected readonly picked = linkedSignal<string | null>(
     () => this.query()?.get('who') ?? null,
@@ -176,6 +177,7 @@ export class TeammatesScreen {
     const t = this.i18n.t().history;
     return this.store.nudges().map((n) => ({
       nudge: n,
+      said: this.i18n.said(n),
       who:
         n.toId === me
           ? t.toYou(isolate(n.fromName))
@@ -200,6 +202,7 @@ export class TeammatesScreen {
       globalThis.document?.removeEventListener('visibilitychange', look);
     });
     look();
+    void this.store.readWords();
   }
 
   private where(mate: Teammate, me: boolean): string {

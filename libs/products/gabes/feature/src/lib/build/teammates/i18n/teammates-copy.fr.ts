@@ -105,6 +105,31 @@ export const TEAMMATES_FR: TeammatesCopy = {
     },
   },
 
+  words: {
+    title: 'Vos propres messages',
+    lead: 'Écrivez ce que vous dites souvent. C’est proposé sous les cinq autres quand vous faites signe à quelqu’un, et ça arrive tel que vous l’avez écrit.',
+    write: 'Écrire le vôtre',
+    label: 'Le message',
+    hint: 'Commencez par un emoji pour lui donner une image.',
+    ideasLabel: 'Des idées',
+    ideas: ['🌴 Venez au parc', '🚨 Réunion d’urgence', '☕ C’est la pause'],
+    everyone: 'Pour toute l’équipe',
+    everyoneHint: 'Tout le monde peut l’envoyer.',
+    save: 'Ajouter à la liste',
+    added: 'Ajouté à la liste.',
+    team: 'Toute l’équipe',
+    remove: 'Supprimer',
+    removeNamed: (words) => `Supprimer ${words}`,
+    removed: 'Supprimé.',
+    problems: {
+      empty: 'Écrivez d’abord le message.',
+      'too-many': 'Vous en avez déjà vingt. Supprimez-en un d’abord.',
+      offline:
+        'Pas de connexion : rien n’a été gardé. Réessayez avec du réseau.',
+      failed: 'Ça n’a pas marché. Réessayez dans un instant.',
+    },
+  },
+
   history: {
     title: 'Les signes du jour',
     toYou: (name) => `${name} à vous`,

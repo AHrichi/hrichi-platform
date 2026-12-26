@@ -4,6 +4,8 @@ import type {
   Nudge,
   NudgeAnswer,
   NudgeKind,
+  NudgeSaid,
+  NudgeWords,
   Teammate,
 } from '@ah/products/gabes/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -30,6 +32,14 @@ export interface TeammateRemote {
    * `too-soon` or `too-many`.
    */
   nudge(to: string, kind: NudgeKind): Promise<{ readonly hears: boolean }>;
+  /** The same, with words from the lists. */
+  nudgeWith(to: string, wordsId: string): Promise<{ readonly hears: boolean }>;
+  /** What this person can say beyond the five: the team's, then theirs. */
+  words(): Promise<readonly NudgeWords[]>;
+  /** Its id. Refused with `too-many`; `everyone` needs `staff.manage`. */
+  addWords(words: string, everyone: boolean): Promise<string>;
+  /** False when it was gone already. */
+  removeWords(id: string): Promise<boolean>;
   /** False when it was answered already. */
   answer(nudgeId: string, answer: NudgeAnswer): Promise<boolean>;
   /** Starts sharing this person's place; when it ends. */
@@ -60,7 +70,8 @@ interface TeamRow {
 
 interface NudgeRow {
   id: string;
-  kind: NudgeKind;
+  kind: NudgeSaid;
+  words?: string | null;
   sender: string;
   sender_name: string;
   target: string;
@@ -104,6 +115,7 @@ export class SupabaseTeammates implements TeammateRemote {
     return rows.map((r) => ({
       id: r.id,
       kind: r.kind,
+      words: r.words ?? null,
       fromId: r.sender,
       fromName: r.sender_name,
       toId: r.target,
@@ -123,6 +135,36 @@ export class SupabaseTeammates implements TeammateRemote {
       db.rpc('nudge_teammate', { target: to, kind }),
     )) as { hears: boolean };
     return { hears: made.hears };
+  }
+
+  async nudgeWith(
+    to: string,
+    wordsId: string,
+  ): Promise<{ readonly hears: boolean }> {
+    const db = await this.client();
+    const made = (await callPostgrest(
+      db.rpc('nudge_with_words', { target: to, words: wordsId }),
+    )) as { hears: boolean };
+    return { hears: made.hears };
+  }
+
+  async words(): Promise<readonly NudgeWords[]> {
+    const db = await this.client();
+    return (await callPostgrest(db.rpc('my_nudge_words'))) as NudgeWords[];
+  }
+
+  async addWords(words: string, everyone: boolean): Promise<string> {
+    const db = await this.client();
+    const id = await callPostgrest(
+      db.rpc('add_nudge_words', { words, everyone }),
+    );
+    if (typeof id !== 'string') throw new RemoteError('server', 'no-id');
+    return id;
+  }
+
+  async removeWords(id: string): Promise<boolean> {
+    const db = await this.client();
+    return (await callPostgrest(db.rpc('remove_nudge_words', { id }))) === true;
   }
 
   async answer(nudgeId: string, answer: NudgeAnswer): Promise<boolean> {

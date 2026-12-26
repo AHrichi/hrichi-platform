@@ -17,6 +17,7 @@ import {
   type Nudge,
   type NudgeAnswer,
   type NudgeKind,
+  type NudgeWords,
   type Teammate,
   waitingFor,
 } from '@ah/products/gabes/domain';
@@ -38,6 +39,7 @@ export const TEAMMATE_REMOTE = new InjectionToken<TeammateRemote>(
 );
 
 export type NudgeProblem = 'too-soon' | 'too-many' | 'offline' | 'failed';
+export type WordsProblem = 'empty' | 'too-many' | 'offline' | 'failed';
 
 /** How often an open app asks for nudges, for who has notifications off. */
 export const NUDGES_EVERY_MS = 60_000;
@@ -61,12 +63,15 @@ export class TeammatesStore {
     'loading',
   );
   readonly nudges = signal<readonly Nudge[]>([]);
+  /** What to say beyond the five: the team's, then this person's own. */
+  readonly words = signal<readonly NudgeWords[]>([]);
   readonly busy = signal(false);
   /** The time "8 min ago" is counted from; moves on with each reading. */
   readonly now = signal(new Date());
 
   readonly me = computed(() => this.session.me()?.staffId ?? null);
   readonly canLocate = computed(() => this.session.can('team.locate'));
+  readonly canShareWords = computed(() => this.session.can('staff.manage'));
   /** Nudges asking for an answer, the newest first. */
   readonly waiting = computed(() => {
     const me = this.me();
@@ -79,6 +84,7 @@ export class TeammatesStore {
     this.session.onSignOut(async () => {
       this.team.set([]);
       this.nudges.set([]);
+      this.words.set([]);
       this.state.set('loading');
     });
     // A notification came while the app is open: it may be a nudge.
@@ -130,15 +136,65 @@ export class TeammatesStore {
     this.now.set(new Date());
   }
 
+  async readWords(): Promise<void> {
+    await this.session.start();
+    if (!this.session.ready()) return;
+    try {
+      this.words.set(await this.remote.words());
+    } catch {
+      // No signal: the five are always there, and what was read stays.
+    }
+  }
+
+  /** Adds to the list; its id, or why it wasn't kept. */
+  async addWords(
+    words: string,
+    everyone: boolean,
+  ): Promise<{ readonly id: string } | { readonly problem: WordsProblem }> {
+    if (this.busy()) return { problem: 'failed' };
+    this.busy.set(true);
+    try {
+      const id = await this.remote.addWords(words, everyone);
+      await this.readWords();
+      return { id };
+    } catch (error) {
+      if ((error as Error).message === 'too-many') {
+        return { problem: 'too-many' };
+      }
+      return {
+        problem: remoteErrorKind(error) === 'offline' ? 'offline' : 'failed',
+      };
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** False when it couldn't be taken off; it then stays. */
+  async removeWords(id: string): Promise<boolean> {
+    if (this.busy()) return false;
+    this.busy.set(true);
+    try {
+      await this.remote.removeWords(id);
+      await this.readWords();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   /** Sends it; whether a phone rings, or why it didn't go. */
   async nudge(
     to: string,
-    kind: NudgeKind,
+    say: NudgeKind | NudgeWords,
   ): Promise<{ readonly hears: boolean } | NudgeProblem> {
     if (this.busy()) return 'too-soon';
     this.busy.set(true);
     try {
-      return await this.remote.nudge(to, kind);
+      return typeof say === 'string'
+        ? await this.remote.nudge(to, say)
+        : await this.remote.nudgeWith(to, say.id);
     } catch (error) {
       const said = (error as Error).message;
       if (said === 'too-soon' || said === 'too-many') return said;

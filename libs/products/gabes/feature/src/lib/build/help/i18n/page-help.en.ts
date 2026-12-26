@@ -164,7 +164,7 @@ export const PAGE_HELP_EN: PageHelpCopy = {
       line: 'Who is where, and a nudge to anyone on the team.',
       steps: [
         'Share your place for as long as you choose; it stops by itself.',
-        'Tap Nudge, then what to say: their phone rings.',
+        'Tap Nudge, then what to say, or write your own: their phone rings.',
         'A dashed marker is an older place: it says how old.',
       ],
     },

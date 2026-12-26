@@ -3,7 +3,9 @@ import {
   type Localized,
   type Nudge,
   type NudgeAnswer,
-  type NudgeKind,
+  NUDGE_WORDS_MOST,
+  type NudgeSaid,
+  type NudgeWords,
   SAMPLE_STAFF,
   type Teammate,
 } from '@ah/products/gabes/domain';
@@ -83,6 +85,14 @@ export class DemoTeammates implements TeammateRemote {
   private mine: { until: number; at: Reading | null; when: number } | null =
     null;
   private list: Nudge[];
+  private said: NudgeWords[] = [
+    {
+      id: 'demo-words-0',
+      words: '🌴 Rendez-vous au parc',
+      everyone: true,
+      removable: true,
+    },
+  ];
   private next = 0;
 
   constructor(
@@ -95,6 +105,7 @@ export class DemoTeammates implements TeammateRemote {
       {
         id: 'demo-nudge-0',
         kind: 'come',
+        words: null,
         fromId: ME,
         fromName: this.nameOf(ME),
         toId: 'demo-staff-3',
@@ -154,15 +165,55 @@ export class DemoTeammates implements TeammateRemote {
 
   async nudge(
     to: string,
-    kind: NudgeKind,
+    kind: NudgeSaid,
+    words: string | null = null,
   ): Promise<{ readonly hears: boolean }> {
     const now = this.clock();
     const last = this.list.find((n) => n.fromId === ME && n.toId === to);
     if (last && now - Date.parse(last.at) < 30_000) {
       throw new RemoteError('rejected', 'too-soon');
     }
-    this.list.unshift(this.make(ME, to, kind, new Date(now).toISOString()));
+    this.list.unshift({
+      ...this.make(ME, to, kind, new Date(now).toISOString()),
+      words,
+    });
     return { hears: MATES[to]?.hears ?? false };
+  }
+
+  async nudgeWith(
+    to: string,
+    wordsId: string,
+  ): Promise<{ readonly hears: boolean }> {
+    const found = this.said.find((w) => w.id === wordsId);
+    if (!found) throw new RemoteError('rejected', 'no-such-words');
+    return this.nudge(to, 'own', found.words);
+  }
+
+  async words(): Promise<readonly NudgeWords[]> {
+    return [...this.said].sort(
+      (a, b) => Number(b.everyone) - Number(a.everyone),
+    );
+  }
+
+  async addWords(words: string, everyone: boolean): Promise<string> {
+    const same = this.said.find(
+      (w) => w.words.toLowerCase() === words.toLowerCase(),
+    );
+    if (!same && this.said.length >= NUDGE_WORDS_MOST) {
+      throw new RemoteError('rejected', 'too-many');
+    }
+    const id = same?.id ?? `demo-words-${++this.next}`;
+    const kept = { id, words, everyone, removable: true };
+    this.said = same
+      ? this.said.map((w) => (w.id === id ? kept : w))
+      : [...this.said, kept];
+    return id;
+  }
+
+  async removeWords(id: string): Promise<boolean> {
+    const before = this.said.length;
+    this.said = this.said.filter((w) => w.id !== id);
+    return this.said.length < before;
   }
 
   async answer(nudgeId: string, answer: NudgeAnswer): Promise<boolean> {
@@ -200,10 +251,11 @@ export class DemoTeammates implements TeammateRemote {
     return SAMPLE_STAFF.find((s) => s.id === id)?.fullName ?? '';
   }
 
-  private make(from: string, to: string, kind: NudgeKind, at: string): Nudge {
+  private make(from: string, to: string, kind: NudgeSaid, at: string): Nudge {
     return {
       id: `demo-nudge-${++this.next}`,
       kind,
+      words: null,
       fromId: from,
       fromName: this.nameOf(from),
       toId: to,
