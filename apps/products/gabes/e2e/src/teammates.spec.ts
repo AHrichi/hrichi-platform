@@ -26,6 +26,15 @@ test.afterEach(() => {
 
 const NEAR_THE_PARK = { latitude: 33.8812, longitude: 10.0986, accuracy: 9 };
 
+test('Today opens each of its pages, on a phone too', async ({ page }) => {
+  // A phone's menu lists the areas: Today itself must lead to its pages.
+  for (const path of ['/today/teammates', '/today/tasks']) {
+    await page.goto(`${OPS}/today`);
+    await page.locator(`ga-build-home a[href="${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  }
+});
+
 test('nudges a teammate, who answers, then answers theirs on another page', async ({
   page,
 }) => {

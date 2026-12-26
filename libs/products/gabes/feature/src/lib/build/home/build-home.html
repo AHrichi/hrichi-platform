@@ -28,6 +28,15 @@
 
 <ga-tasks-today />
 
+<!-- The way in on a phone, whose menu lists areas and not pages. -->
+<a class="area teammates" routerLink="/today/teammates">
+  <ga-icon name="teammates" />
+  <span>
+    <strong>{{ t.nav.teammates }}</strong>
+    <span>{{ h.facts.teammates }}</span>
+  </span>
+</a>
+
 @if (session.can('bookings.manage')) {
   <ga-visitors-today />
 }
