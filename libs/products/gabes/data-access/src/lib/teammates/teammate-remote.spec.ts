@@ -85,6 +85,54 @@ describe('the team on the server', () => {
   });
 });
 
+describe('nudges in one’s own words, on the server', () => {
+  it('uses the names the database asks for', async () => {
+    const kept = {
+      id: 'w',
+      words: 'Come to the park',
+      everyone: false,
+      removable: true,
+    };
+    const { remote, asked } = client({
+      my_nudge_words: [kept],
+      add_nudge_words: 'w',
+      remove_nudge_words: true,
+      nudge_with_words: { hears: false },
+    });
+    expect(await remote.words()).toEqual([kept]);
+    expect(await remote.addWords('Come to the park', false)).toBe('w');
+    expect(await remote.nudgeWith('b', 'w')).toEqual({ hears: false });
+    expect(await remote.removeWords('w')).toBe(true);
+    expect(asked).toEqual([
+      ['my_nudge_words', undefined],
+      ['add_nudge_words', { words: 'Come to the park', everyone: false }],
+      ['nudge_with_words', { target: 'b', words: 'w' }],
+      ['remove_nudge_words', { id: 'w' }],
+    ]);
+  });
+
+  it('reads a nudge from before there were any', async () => {
+    const row = {
+      id: 'n',
+      kind: 'come',
+      sender: 'a',
+      sender_name: 'A',
+      target: 'b',
+      target_name: 'B',
+      at: '2027-01-02T10:00:00+01:00',
+      answer: null,
+      answered_at: null,
+    };
+    const { remote } = client({
+      my_nudges: [row, { ...row, kind: 'own', words: 'Lunch' }],
+    });
+    expect((await remote.nudges()).map((n) => n.words)).toEqual([
+      null,
+      'Lunch',
+    ]);
+  });
+});
+
 describe('the demo’s team', () => {
   let now = Date.parse('2027-01-02T10:00:00Z');
   const demo = () => new DemoTeammates(() => now);
@@ -109,6 +157,23 @@ describe('the demo’s team', () => {
     expect(mine).toMatchObject([{ kind: 'hello', answer: null }]);
     expect(await team.answer(mine[0].id, 'ok')).toBe(true);
     expect(await team.answer(mine[0].id, 'later')).toBe(false);
+  });
+
+  it('keeps a list of words, and says them', async () => {
+    const team = demo();
+    const id = await team.addWords('Lunch', false);
+    expect(await team.addWords('LUNCH', true)).toBe(id);
+    expect((await team.words()).map((w) => w.words)).toContain('LUNCH');
+    await team.nudgeWith('demo-staff-3', id);
+    expect((await team.nudges())[0]).toMatchObject({
+      kind: 'own',
+      words: 'LUNCH',
+    });
+    expect(await team.removeWords(id)).toBe(true);
+    expect(await team.removeWords(id)).toBe(false);
+    await expect(team.nudgeWith('demo-staff-2', id)).rejects.toThrow(
+      'no-such-words',
+    );
   });
 
   it('shares my place until the time is up', async () => {

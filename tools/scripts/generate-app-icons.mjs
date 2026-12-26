@@ -36,8 +36,8 @@ const APPS = {
   },
   gabes: {
     dir: 'apps/products/gabes/ops',
-    name: 'Gabes Adventure · Team',
-    shortName: 'Gabes',
+    name: 'Gabes Adventure',
+    shortName: 'Gabes Adventure',
     description:
       'The park team’s app: what may run now, checks, faults and the crew on duty.',
     bg: '#b45309',

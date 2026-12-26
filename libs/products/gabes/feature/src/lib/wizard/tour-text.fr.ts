@@ -202,7 +202,7 @@ export const TOUR_FR: TourText = {
     },
     'build-teammates': {
       title: 'Collègues',
-      body: 'Voyez sur la carte où est chaque personne qui partage sa position, et faites signe à qui vous voulez en deux touches : coucou, appelez-moi, venez me voir, où êtes-vous. Son téléphone sonne et la réponse tient en une touche. Votre position, c’est vous qui la partagez, le temps choisi.',
+      body: 'Voyez sur la carte où est chaque personne qui partage sa position, et faites signe à qui vous voulez en deux touches : coucou, appelez-moi, venez me voir, où êtes-vous, ou vos propres mots. Son téléphone sonne et la réponse tient en une touche. Votre position, c’est vous qui la partagez, le temps choisi.',
     },
     'guides-search': {
       title: 'Trouver un guide',

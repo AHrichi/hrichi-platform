@@ -2,8 +2,10 @@ import { computed, inject, Injectable } from '@angular/core';
 import {
   type Lang,
   minutesSince,
+  type Nudge,
   type NudgeAnswer,
   type NudgeKind,
+  pictured,
 } from '@ah/products/gabes/domain';
 import { BuildI18n } from '../build-i18n';
 import { TEAMMATES_AR } from './i18n/teammates-copy.ar';
@@ -28,10 +30,35 @@ export const NUDGE_PICTURES: Readonly<Record<NudgeKind | NudgeAnswer, string>> =
     later: '⏳',
   };
 
+/** Beside words that don't start with a picture of their own. */
+const OWN_PICTURE = '💬';
+
+/** A nudge as it is shown. */
+export interface Said {
+  readonly picture: string;
+  readonly text: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TeammatesI18n {
   readonly build = inject(BuildI18n);
   readonly t = computed(() => TEAMMATES_COPY[this.build.lang()]);
+
+  /** What a nudge says, and its picture: one of the five, or own words. */
+  said(nudge: Pick<Nudge, 'kind' | 'words'>): Said {
+    return nudge.kind === 'own'
+      ? this.own(nudge.words ?? '')
+      : {
+          picture: NUDGE_PICTURES[nudge.kind],
+          text: this.t().nudge.kinds[nudge.kind],
+        };
+  }
+
+  /** Someone's own words, as they wrote them. */
+  own(words: string): Said {
+    const { picture, text } = pictured(words);
+    return { picture: picture ?? OWN_PICTURE, text };
+  }
 
   /** "Now", "8 min ago", "3 h ago". */
   since(at: string, now: Date): string {

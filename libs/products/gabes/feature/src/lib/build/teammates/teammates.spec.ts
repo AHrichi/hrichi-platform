@@ -15,6 +15,7 @@ import {
   type Nudge,
   type NudgeAnswer,
   type NudgeKind,
+  type NudgeWords,
   type Teammate,
 } from '@ah/products/gabes/domain';
 import { PreferencesStore } from '@ah/shared/state';
@@ -48,6 +49,7 @@ const mate = (id: string, over: Partial<Teammate> = {}): Teammate => ({
 const nudge = (over: Partial<Nudge> = {}): Nudge => ({
   id: 'n1',
   kind: 'come',
+  words: null,
   fromId: 'ines',
   fromName: 'ines X.',
   toId: ME,
@@ -63,6 +65,8 @@ class FakeTeam implements TeammateRemote {
   mates: Teammate[] = [];
   list: Nudge[] = [];
   sent: [string, NudgeKind][] = [];
+  sentWords: [string, string][] = [];
+  mine: NudgeWords[] = [];
   places: Reading[] = [];
   until: string | null = null;
   failing: RemoteError | null = null;
@@ -81,6 +85,26 @@ class FakeTeam implements TeammateRemote {
     this.check();
     this.sent.push([to, kind]);
     return { hears: this.mates.find((m) => m.id === to)?.hears ?? false };
+  }
+  async nudgeWith(to: string, wordsId: string) {
+    this.check();
+    this.sentWords.push([to, wordsId]);
+    return { hears: true };
+  }
+  async words() {
+    this.check();
+    return this.mine;
+  }
+  async addWords(words: string, everyone: boolean) {
+    this.check();
+    const id = `w${this.mine.length + 1}`;
+    this.mine = [...this.mine, { id, words, everyone, removable: true }];
+    return id;
+  }
+  async removeWords(id: string) {
+    this.check();
+    this.mine = this.mine.filter((w) => w.id !== id);
+    return true;
   }
   async answer(id: string, answer: NudgeAnswer) {
     this.check();
@@ -276,6 +300,122 @@ describe('the Teammates page', () => {
     button(root, 'Try again')?.click();
     await settle();
     expect(row(root, 'ines X.')).toBeDefined();
+  });
+});
+
+describe('nudges in one’s own words (ADR-0067)', () => {
+  const mine: NudgeWords[] = [
+    { id: 'all', words: '🚨 Meeting', everyone: true, removable: false },
+    { id: 'own', words: 'Come to the park', everyone: false, removable: true },
+  ];
+  const write = (root: HTMLElement, words: string) => {
+    const box = root.querySelector<HTMLInputElement>('form input');
+    if (!box) throw new Error('No box to write in');
+    box.value = words;
+    box.dispatchEvent(new Event('input'));
+  };
+  const submit = async (form: Element | null) => {
+    form?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+  };
+  const list = (root: HTMLElement) =>
+    root.querySelector('ga-nudge-words-list') as HTMLElement;
+
+  it('sends one with a tap, under the five', async () => {
+    team.mine = mine;
+    const root = await open();
+    button(root, 'Nudge ines X.')?.click();
+    await settle();
+    const choices = [...root.querySelectorAll('dialog .kinds button')];
+    expect(choices).toHaveLength(7);
+    expect(choices.slice(5).map((c) => said(c).trim())).toEqual([
+      '🚨 Meeting',
+      '💬 Come to the park',
+    ]);
+    button(root, '💬 Come to the park')?.click();
+    await settle();
+    expect(team.sentWords).toEqual([['ines', 'own']]);
+    expect(said(root.querySelector('.sent'))).toBe('Sent to ines X.');
+  });
+
+  it('writes one while nudging, ready to send', async () => {
+    const root = await open();
+    button(root, 'Nudge ines X.')?.click();
+    await settle();
+    button(root, 'Write your own')?.click();
+    await settle();
+    const dialog = root.querySelector('dialog') as HTMLElement;
+    write(dialog, '  Lunch   is ready ');
+    await submit(dialog.querySelector('form'));
+    expect(team.mine).toMatchObject([
+      { words: 'Lunch is ready', everyone: false },
+    ]);
+    expect(dialog.querySelector('form')).toBeNull();
+    expect(button(dialog, '💬 Lunch is ready')).toBeDefined();
+    expect(team.sentWords).toEqual([]);
+  });
+
+  it('adds one for the whole team, and deletes it', async () => {
+    const root = await open();
+    const page = list(root);
+    // Something to start from, until there is a first.
+    button(page, '🚨 Emergency meeting')?.click();
+    await settle();
+    page.querySelector<HTMLElement>('[role="switch"]')?.click();
+    await settle();
+    await submit(page.querySelector('form'));
+    expect(team.mine).toMatchObject([
+      { words: '🚨 Emergency meeting', everyone: true },
+    ]);
+    expect(said(page.querySelector('li'))).toContain('Whole team');
+    expect(said(page.querySelector('[role="status"]'))).toContain('Added');
+    expect(page.querySelector('.ideas')).toBeNull();
+    [...page.querySelectorAll<HTMLElement>('li button')][0].click();
+    await settle();
+    expect(team.mine).toEqual([]);
+    expect(said(page.querySelector('[role="status"]'))).toContain('Deleted');
+  });
+
+  it('is for oneself without the right to manage the staff', async () => {
+    team.mine = mine;
+    const root = await open('/today/teammates', ['build.record']);
+    const page = list(root);
+    expect(page.querySelector('[role="switch"]')).toBeNull();
+    // The team's isn't theirs to delete.
+    expect(
+      [...page.querySelectorAll('li')].map(
+        (li) => !!li.querySelector('button'),
+      ),
+    ).toEqual([false, true]);
+  });
+
+  it('says why one wasn’t kept, and keeps what was typed', async () => {
+    const page = list(await open());
+    await submit(page.querySelector('form'));
+    expect(said(page.querySelector('[role="alert"]'))).toContain(
+      'Write what it says first',
+    );
+    write(page, 'Come');
+    for (const [kind, why, says] of [
+      ['rejected', 'too-many', 'twenty already'],
+      ['offline', '', 'No connection'],
+    ] as const) {
+      team.failing = new RemoteError(kind, why);
+      await submit(page.querySelector('form'));
+      expect(said(page.querySelector('[role="alert"]'))).toContain(says);
+    }
+    expect(page.querySelector<HTMLInputElement>('form input')?.value).toBe(
+      'Come',
+    );
+  });
+
+  it('is read as it was written, over any page and in the day’s list', async () => {
+    team.list = [nudge({ kind: 'own', words: '🌴 Venez au parc' })];
+    const root = await open();
+    expect(said(root.querySelector('ga-teammates-bar .nudge'))).toContain(
+      'Venez au parc',
+    );
+    expect(said(root.querySelector('.history'))).toContain('Venez au parc');
   });
 });
 
