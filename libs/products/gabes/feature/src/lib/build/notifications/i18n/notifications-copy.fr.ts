@@ -25,7 +25,7 @@ export const NOTIFICATIONS_FR: NotificationsCopy = {
   saved: 'Enregistré.',
   blockedHow: 'Pour les autoriser',
   blockedSteps: [
-    'Ouvrez les réglages du site : l’icône à côté de l’adresse ou, pour une app installée, les réglages du téléphone pour « Gabes ».',
+    'Ouvrez les réglages du site : l’icône à côté de l’adresse ou, pour une app installée, les réglages du téléphone pour « Gabes Adventure ».',
     'Mettez Notifications sur Autoriser.',
     'Revenez sur cette page.',
   ],

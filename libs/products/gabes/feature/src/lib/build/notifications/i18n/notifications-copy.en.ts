@@ -84,7 +84,7 @@ export const NOTIFICATIONS_EN: NotificationsCopy = {
   saved: 'Saved.',
   blockedHow: 'To allow them',
   blockedSteps: [
-    'Open the site’s settings: the icon next to the address, or on an installed app, the phone’s settings for “Gabes”.',
+    'Open the site’s settings: the icon next to the address, or on an installed app, the phone’s settings for “Gabes Adventure”.',
     'Set Notifications to Allow.',
     'Come back to this page.',
   ],
