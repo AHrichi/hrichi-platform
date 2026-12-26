@@ -1,6 +1,6 @@
 # ADR-0066: Gabès Adventure: nudge a teammate, and the team on a map
 
-- Status: Accepted
+- Status: Accepted; own words added by [ADR-0067](0067-gabes-own-nudges.md)
 - Date: 2026-12-26
 - Builds on: [ADR-0049](0049-gabes-notifications.md) (notifications), [ADR-0037](0037-gabes-build.md) (the plan and its map), [ADR-0039](0039-gabes-app-areas.md), [ADR-0055](0055-gabes-team-log-sign-ins-resources.md) (who is on now)
 
