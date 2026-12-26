@@ -29,7 +29,11 @@ export interface Delivery {
   readonly gone: string[];
 }
 
-export type Send = (target: PushTarget, payload: string) => Promise<PushResult>;
+export type Send = (
+  target: PushTarget,
+  payload: string,
+  topic: NoticeTopic,
+) => Promise<PushResult>;
 
 const AT_ONCE = 8;
 
@@ -53,7 +57,9 @@ export async function deliver(
             noticeText(n.topic, n.facts, d.lang),
             `${n.topic}-${n.id}`,
             d.lang,
+            n.topic,
           ),
+          n.topic,
         );
         if (result.ok) reached.add(d.id);
         else if (result.gone) gone.add(d.id);

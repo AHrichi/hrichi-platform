@@ -1,9 +1,9 @@
 // Notices on the team's phones (ADR-0049). Two callers:
 //
-//   the database  after a visitor asks or books, with `x-notice-token`:
+//   the database  after a visitor books or a teammate nudges, with `x-notice-token`:
 //                 "send what waits". It carries nothing else; what to send
 //                 and to whom is read from the database.
-//   a phone       signed in, from the Notices page: `key` (the public key
+//   a phone       signed in, from the Notifications page: `key` (the public key
 //                 a browser subscribes with) and `test` (one message to
 //                 this very device).
 //
@@ -18,7 +18,6 @@ import { type Lang, noticePayload, testText } from './messages.ts';
 import { generateVapidKeys, sendPush, type VapidKeys } from './web-push.ts';
 
 const APP = 'https://product-gabes-ops.ahmed-hrichi.workers.dev';
-const NEEDS = ['bookings.manage', 'camps.manage', 'courses.manage'];
 
 /** Origins allowed to call from a browser, comma-separated in the env. */
 function allowedOrigin(req: Request): string | null {
@@ -74,8 +73,13 @@ async function sendWaiting(token: string): Promise<boolean> {
   if (!notices.length) return true;
   const keys = await signingKeys();
   const now = new Date();
-  const result = await deliver(notices, (target, payload) =>
-    sendPush(target, payload, keys, { now, urgent: true }),
+  const result = await deliver(notices, (target, payload, topic) =>
+    sendPush(target, payload, keys, {
+      now,
+      urgent: true,
+      // "Come to me" is no use hours later, when the phone is back on.
+      ...(topic === 'nudges' ? { ttlSeconds: 3600 } : {}),
+    }),
   );
   const finished = await admin.rpc('finish_notices', result);
   if (finished.error) console.error(`finish_notices: ${finished.error.code}`);
@@ -110,9 +114,10 @@ Deno.serve(async (req) => {
     },
   );
   const { data: me, error: meError } = await caller.rpc('whoami');
-  const who = me?.[0] as
-    { staff_id: string; permissions: string[] } | undefined;
-  if (meError || !who || !NEEDS.some((p) => who.permissions.includes(p))) {
+  const who = me?.[0] as { staff_id: string } | undefined;
+  // Anyone on the team: everyone hears nudges (ADR-0066). What each may be
+  // told is the database's to say, when it is sent.
+  if (meError || !who) {
     return reply(req, 403, { error: 'not-allowed' });
   }
 
