@@ -316,6 +316,28 @@ describe('sharing my place', () => {
     expect(localStorage.getItem(KEPT)).toBeNull();
   });
 
+  it('forgets a position that comes after Stop', async () => {
+    await open();
+    const sharing = TestBed.inject(PlaceSharing);
+    await sharing.start(1);
+    const [late] = [...gps.watchers.values()];
+    await sharing.stop();
+    late({
+      coords: { latitude: 33.9, longitude: 10.1, accuracy: 6 },
+    } as GeolocationPosition);
+    expect(sharing.here()).toBeNull();
+    expect(team.places).toHaveLength(1);
+  });
+
+  it('leaves the GPS off when it ended before it began', async () => {
+    await open();
+    team.here = async () => null;
+    const sharing = TestBed.inject(PlaceSharing);
+    expect(await sharing.start(1)).toBe(false);
+    expect(sharing.on()).toBe(false);
+    expect(gps.watchers.size).toBe(0);
+  });
+
   it('goes on after a reload, until its time', async () => {
     team.until = new Date(Date.now() + HOUR).toISOString();
     localStorage.setItem(KEPT, JSON.stringify({ who: ME, until: team.until }));

@@ -119,8 +119,9 @@ export class PlaceSharing {
       writeKept({ who, until });
       this.last = null;
       await this.tell(first);
-      this.listen();
-      return true;
+      // Ended already (stopped on another phone): the GPS stays off.
+      if (this.on()) this.listen();
+      return this.on();
     } catch (error) {
       this.problem.set(this.why(error));
       return false;
@@ -184,6 +185,8 @@ export class PlaceSharing {
     const geo = globalThis.navigator?.geolocation;
     if (!geo || this.watch !== null) return;
     const heard = (p: GeolocationPosition) => {
+      // Asked before Stop, answered after: no longer anyone's business.
+      if (!this.on()) return;
       this.problem.set(null);
       this.here.set(reading(p));
       void this.tell(reading(p));

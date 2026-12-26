@@ -2,6 +2,16 @@
 
 ## 0. Where things stand (2026-12-26)
 
+**Branch `feat/gabes-nudge-team-map`** (from main `fe5e8e34`, [ADR-0066](../adr/0066-gabes-teammates.md)): the owner asked to "ping other users with a notification like a poke or nudge" and for a "map and gps too so we know each team member place". One page, **Teammates** (`/today/teammates`), for everyone who works in the app. Two migrations and a change to the `notices` function, **none of them on hosted yet**. No new event kind. **To merge at the owner's yes, in the order of section 6.**
+
+- **Rules that are part of the feature, not settings:** a place is shared only by the person, from their phone, for 1, 4 or 8 hours; one row each, the last place, never a path; seen by holders of `team.locate` (owner and supervisor to start with), who are named to whoever shares; every page says it while it is on, with Stop. **The app can't read the GPS when it is closed or the phone is locked:** the map then shows the last place with its age.
+- **Database:** `20270102120000_team_locate_permission.sql`, `20270102120100_teammates.sql` (`private.nudge`, `private.staff_place`, 7 functions, the topic `nudges`, `push_notice.person`; `save_push_device`, `claim_notices` and `i_am_here` replaced). Every device with notifications on gets `nudges` too. PGlite `teammates.spec.ts`. `functions/notices` words the topic, in three languages.
+- **Domain:** `teammates.ts` (kinds, answers, how old a place is, `worthSending`, `nearestLandmark`, `atThePark`, `spreadOut`, `initials`); `TOPIC_RIGHT` may be null: a topic for everyone.
+- **Data access:** `teammates/` (`TeammateRemote`, Supabase and the demo, whose people walk about and answer after 4 seconds).
+- **Team app `build/teammates/`:** `TeammatesScreen`, `TeamMap`, `NudgeDialog`, `TeammatesBar` (in the frame: a nudge waiting, the place being shared), `TeammatesStore`, `PlaceSharing` (GPS only while the app is in front and sharing is on; goes on after a reload; a Stop with no signal is sent later). `shared/map-layers.ts` holds the map sources the plan used alone.
+- **Notifications** is open to the whole team (it needed `bookings.manage`), and a phone set up before nudges existed starts listening for them (`Kept.knew`).
+- **Someone whose role has no pages in the app** (operator, supervisor today) is listed as such, with no Nudge.
+
 **Branch `feat/gabes-howto-videos`** (PR #160, merged 2026-12-26, squash `e0641346`, live the same day, [ADR-0065](../adr/0065-gabes-howto-videos-in-the-app.md)): the owner wants the thirty how-to videos "on the platform". They play inside the team app now. No migration, no new event kind.
 
 - **The files** are in the release `gabes-howto-videos-2026-12-26`, published 2026-12-26. Don't delete it: every deploy of the team app downloads them from it and stops if it can't.
@@ -530,6 +540,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Site films and filters     | PR #139, live 2026-12-23: menu fold, tab fix, one places-left number, ticket filters, Soon + calendar on the site                                          |
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
+| Teammates (ADR-0066)       | Built 2026-12-26 on `feat/gabes-nudge-team-map`: nudges and a map of shared places; the function and two migrations not on hosted yet                      |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
 | How-to videos, sticky bar  | Ten each in English, French and Arabic (no voice); Save and Publish in reach; PR #159 merged 2026-12-26 (`b740c70c`), live                                 |
 | How-to videos in the app   | PR #160 merged 2026-12-26 (`e0641346`), live: their own tab and pages, offered by the "?" and the search, files from a release at deploy (ADR-0065)        |
@@ -667,6 +678,15 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Teammates (`feat/gabes-nudge-team-map`, ADR-0066, 2026-12-26):**
+
+1. At the owner's yes, in this order: deploy the `notices` function (the old one doesn't know the topic `nudges`), push `20270102120000` then `20270102120100`, merge. Until the migrations are there, the page says the team can't be read, and nothing else changes.
+2. Then on two real phones, signed in: nudge from one, answer on the other; share a place outside, walk 50 m, look at it from the other, lock the phone and see the age grow; Stop.
+3. Tell the team before turning it on: what is shared, for how long, who sees it. The owner should check whether the park has to declare it under Tunisia's law on personal data (2004-63).
+
+- **Verified (2026-12-26):** the database rules on PGlite (222 tests: who may see a place, that it is one row and goes on Stop, at the end and with the person, who gets a nudge's notification, the limits, one answer only); domain 688, data access 52, feature 427; lint (no errors), stylelint, format, zoneless, types. On the demo build with a pretend GPS, on a phone, a tablet and a desktop in French and Arabic: looked at the page, the dialog, the bar and the map, axe clean, and three scenarios in `teammates.spec.ts` (e2e).
+- **Not verified:** a real phone, its GPS and a real notification; the hosted project; the French and Arabic by fluent readers.
 
 **How-to videos in the app (PR #160, ADR-0065, 2026-12-26):**
 
