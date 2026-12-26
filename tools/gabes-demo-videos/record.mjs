@@ -90,6 +90,8 @@ function spoken(file) {
   while (last > 0 && Math.abs(pcm.readInt16LE(last)) < 250) last -= 2;
   return last / 2 / rate;
 }
+/** Without a voice, a line stays as long as it takes to read it calmly. */
+const reading = (text) => Math.max(2.2, 0.8 + text.length / 15);
 function speak(lines) {
   const todo = lines.map((l) => {
     const s = ssml(l.text);
@@ -126,6 +128,15 @@ function speak(lines) {
   return todo;
 }
 
+/** No line starts with a French “:” or “?”: its space doesn't break. */
+const glued = (o) =>
+  Object.fromEntries(
+    Object.entries(o).map(([k, v]) => [
+      k,
+      typeof v === 'string' ? v.replace(/ (?=[:;?!])/g, '\u00a0') : v,
+    ]),
+  );
+
 // ---------------------------------------------------------------- videos
 const browser = await chromium.launch({
   args: ['--force-device-scale-factor=2', '--hide-scrollbars'],
@@ -143,12 +154,13 @@ async function make(e) {
   };
   const clips = {};
   mkdirSync(voice, { recursive: true });
-  for (const l of speak(
-    Object.entries(say).map(([id, text]) => ({ id, text })),
-  )) {
-    copyFileSync(l.out, join(voice, `${l.id}.wav`));
-    clips[l.id] = { seconds: spoken(l.out) };
-  }
+  const all = Object.entries(say).map(([id, text]) => ({ id, text }));
+  if (WORDS.voice) {
+    for (const l of speak(all)) {
+      copyFileSync(l.out, join(voice, `${l.id}.wav`));
+      clips[l.id] = { seconds: spoken(l.out) };
+    }
+  } else for (const l of all) clips[l.id] = { seconds: reading(l.text) };
   const kept = join(dir, 'film.json');
   let film;
   if (args['keep-film'] && existsSync(kept)) {
@@ -215,8 +227,13 @@ async function make(e) {
   const name = `${String(e.n).padStart(2, '0')}-${e.id}`;
   if (args.dry) return { name, seconds: Math.round(film.seconds) };
   const job = {
-    film,
-    words: say,
+    film: {
+      ...film,
+      cards: film.cards.map(glued),
+      audio: WORDS.voice ? film.audio : [],
+    },
+    rtl: args.lang === 'ar',
+    words: glued(say),
     title: words.title,
     quality: +args.quality,
     bitrate: +(args.bitrate ?? 0),

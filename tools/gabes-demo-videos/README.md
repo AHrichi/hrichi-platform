@@ -1,6 +1,6 @@
 # Gabes Adventure how-to videos
 
-Films the demo builds of the two Gabes Adventure apps and writes ten narrated, captioned MP4 files: how to run the visitors' website from the team app, and what visitors see.
+Films the demo builds of the two Gabes Adventure apps and writes ten captioned MP4 files in each language: how to run the visitors' website from the team app, and what visitors see. English and French are read aloud; Arabic is captions only, until this computer has an Arabic voice (see [Languages](#languages)).
 
 | File                  | What it shows                                                                   |
 | --------------------- | ------------------------------------------------------------------------------- |
@@ -26,7 +26,8 @@ Windows only (the voice is Windows' own, offline), with Google Chrome installed 
 node apps/products/gabes/e2e/start-demo.mjs site 4361
 node apps/products/gabes/e2e/start-demo.mjs ops 4362
 
-node tools/gabes-demo-videos/record.mjs                    # all of them, about 8 minutes
+node tools/gabes-demo-videos/record.mjs                    # all ten in English, about 8 minutes
+node tools/gabes-demo-videos/record.mjs --lang fr          # or ar
 node tools/gabes-demo-videos/record.mjs --only 5,camping   # by number or part of the name
 ```
 
@@ -39,22 +40,32 @@ node tools/gabes-demo-videos/record.mjs --only 5,camping   # by number or part o
 | `--quality 24`             | Lower is better and bigger. `--bitrate` instead, where Chrome has no hardware encoder                                |
 | `--site`, `--ops`, `--out` | Other addresses, another folder                                                                                      |
 
+Node warns about `site-paths.ts` (`MODULE_TYPELESS_PACKAGE_JSON`): harmless, the recorder reads the website's own address words from it.
+
 It fails when a click can't be made or a line is never said, and it names the errors a page logged. So `--dry` also says whether the apps still work as the videos show: run it after changing a page.
 
 ## How it works
 
 - `words.<lang>.mjs`: everything said, shown and typed. The caption is the line that is read.
-- `episodes.mjs`: what the hand does during each line. `s.say('publish', () => s.click(…))` reads the line called `publish` while it clicks, and waits for the longer of the two.
+- `episodes.mjs`: what the hand does during each line, the same in every language. `s.say('publish', () => s.click(…))` reads the line called `publish` while it clicks, and waits for the longer of the two.
 - `stage.mjs`: the hand (moves, clicks, typing, marks, zooms) and the film clock. Loading is cut out.
-- `composer/`: a page that draws the frames (window or phone, pointer, captions, cards), encodes them and writes the MP4.
+- `composer/`: a page that draws the frames (window or phone, pointer, captions, cards), encodes them and writes the MP4. In Arabic it is drawn from right to left.
 - `speak.ps1`: the voice.
 
 **Two apps, one story.** The demo apps don't talk to each other. When the team publishes something in one, `episodes.mjs` gives the same thing to the website's demo (`gabes-site.demo-published` in its storage: texts, look, open day, films). References and seats are fixed so that they match in both. Every name, price and booking is made up; the note on each title card says so.
 
 **The day is fixed** (12 April 2027, a Monday with no feast near), so a video made again looks the same.
 
-## Another language
+## Languages
 
-1. Copy `words.en.mjs` to `words.fr.mjs` (or `ar`) and translate it: lines, titles, and `ui`, the apps' own words for what is clicked.
-2. Set `voice` and `voiceLang`. French has Hortense, Julie and Paul in Windows. **Arabic has none until its voice is installed** (Settings, Time & language, Speech). The recorder needs a voice: a caption stays on screen as long as its line is read.
-3. `record.mjs --lang fr --dry`, then without `--dry`.
+One file each, `words.<lang>.mjs`: the lines, the titles, what is typed, and `ui`, the apps' own words for what is clicked. A page or a button renamed in the app is renamed there too, in the lines that name it.
+
+| Language | Voice                                                              |
+| -------- | ------------------------------------------------------------------ |
+| English  | Microsoft Zira                                                     |
+| French   | Microsoft Julie (Hortense and Paul are on Windows too)             |
+| Arabic   | None yet: `voice: null`, each caption stays long enough to be read |
+
+**To give Arabic its voice:** in Windows, Settings, Time & language, Speech, Add voices, Arabic. Put the name it gets in `words.ar.mjs` (`voice: 'Microsoft Naayf'`, for example; `speak.ps1` lists the names when it doesn't find one) and film again with `--lang ar`.
+
+The video about the website's words writes its own language first, then the two others (`ORDER` in `episodes.mjs`): its lines `second`, `third` and `thirdSite` name them.

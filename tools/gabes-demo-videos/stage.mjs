@@ -328,8 +328,13 @@ export class Stage {
   async point(target, { seconds, at } = {}) {
     const loc = await this.see(target);
     const b = await loc.boundingBox();
+    // Wide things are pointed at where their words start.
+    const inset = at?.x ?? Math.min(b.width / 2, 160);
+    const rtl = await loc.evaluate(
+      (el) => getComputedStyle(el).direction === 'rtl',
+    );
     const to = {
-      x: b.x + (at?.x ?? Math.min(b.width / 2, 160)),
+      x: rtl ? b.x + b.width - inset : b.x + inset,
       y: b.y + (at?.y ?? b.height / 2),
     };
     const p = this.on;

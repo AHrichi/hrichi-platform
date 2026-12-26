@@ -73,14 +73,14 @@ export const WORDS = {
         type: 'This is the big title at the top. Click it, and write your own.',
         three:
           'Your website speaks three languages. Choose All three to write them side by side.',
-        french: 'So here is the French.',
+        second: 'So here is the French.',
         missing:
           'If one is missing, the app tells you, and takes you straight to it.',
-        arabic: 'Write it, and the warning goes away.',
+        third: 'Write it, and the warning goes away.',
         draft: 'Not finished? Save a draft. Visitors can’t see a draft.',
         publish: 'Happy with it? Publish. Visitors see it at once.',
         site: 'And here is your new title on the website…',
-        arabicSite: '…and in Arabic too.',
+        thirdSite: '…and in Arabic too.',
       },
       end: 'Next, we change the colours and the layout.',
     },
@@ -164,7 +164,11 @@ export const WORDS = {
     'book-seats': {
       title: 'How a visitor books a film',
       lead: 'Three steps on a phone, and the ticket is there.',
-      typed: { name: 'Famille Gharbi', phone: '20 000 007' },
+      typed: {
+        film: 'Demo film: The Oasis',
+        name: 'Famille Gharbi',
+        phone: '20 000 007',
+      },
       lines: {
         home: 'Your visitor opens the website, and finds tonight’s film.',
         plan: 'They see your chairs, just as they stand in the park.',

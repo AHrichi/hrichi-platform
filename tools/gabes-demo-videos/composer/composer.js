@@ -21,9 +21,17 @@ const PLACE = {
 };
 
 const job = await (await fetch('/job.json')).json();
-const { film, words } = job;
+const { film, words, rtl } = job;
+// In Arabic everything starts at the right: the phone goes to the left.
+if (rtl) PLACE.phone.x = W - PLACE.phone.x - PLACE.phone.w;
+/** A place counted from the side where the reading starts. */
+const from = (x) => (rtl ? W - x : x);
+const START = rtl ? 'right' : 'left';
+/** Inter has no Arabic: Windows' own font writes it, as in the apps. */
+const FONT = 'Film, "Segoe UI", sans-serif';
 const canvas = new OffscreenCanvas(W, H);
 const g = canvas.getContext('2d', { alpha: false });
+if (rtl) g.direction = 'rtl';
 await document.fonts.load('700 40px Film');
 await document.fonts.load('500 40px Film');
 const logo = await createImageBitmap(await (await fetch('/logo.png')).blob());
@@ -97,15 +105,16 @@ function round(x, y, w, h, r) {
   g.roundRect(x, y, w, h, r);
 }
 function pill(text, x, y, { bg, ink, size = 22 }) {
-  g.font = `700 ${size}px Film`;
+  g.font = `700 ${size}px ${FONT}`;
   const w = g.measureText(text).width + size * 1.5;
+  if (rtl) x -= w;
   g.fillStyle = bg;
   round(x, y, w, size * 1.9, size);
   g.fill();
   g.fillStyle = ink;
   g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  g.fillText(text, x + size * 0.75, y + size * 0.97);
+  g.textAlign = START;
+  g.fillText(text, x + (rtl ? w - size * 0.75 : size * 0.75), y + size * 0.97);
   return w;
 }
 
@@ -268,28 +277,28 @@ function drawWords(screen, tag, t, alpha) {
   g.save();
   if (screen === 'desktop') {
     g.globalAlpha = alpha;
-    pill(tag, 160, 984, { bg: AMBER, ink: INK, size: 20 });
+    pill(tag, from(160), 984, { bg: AMBER, ink: INK, size: 20 });
     g.globalAlpha = seen;
     g.textAlign = 'center';
     g.fillStyle = SAND;
-    g.font = '600 36px Film';
+    g.font = `600 36px ${FONT}`;
     const l = balanced(text, 1120);
     l.forEach((s, i) =>
       g.fillText(s, W / 2, 1004 + (i - (l.length - 1) / 2) * 48),
     );
   } else {
     g.globalAlpha = alpha;
-    pill(tag, 150, 150, { bg: AMBER, ink: INK, size: 26 });
-    g.font = '600 26px Film';
-    g.textAlign = 'left';
+    pill(tag, from(150), 150, { bg: AMBER, ink: INK, size: 26 });
+    g.font = `600 26px ${FONT}`;
+    g.textAlign = START;
     g.fillStyle = 'rgba(251,245,234,.72)';
-    g.fillText(job.title, 150, 236);
+    g.fillText(job.title, from(150), 236);
     g.globalAlpha = seen;
     g.fillStyle = SAND;
-    g.font = '650 58px Film';
+    g.font = `650 58px ${FONT}`;
     const l = balanced(text, 960);
     l.forEach((s, i) =>
-      g.fillText(s, 150, 560 + (i - (l.length - 1) / 2) * 78),
+      g.fillText(s, from(150), 560 + (i - (l.length - 1) / 2) * 78),
     );
   }
   g.restore();
@@ -306,8 +315,8 @@ function drawCard(card, t) {
   g.globalAlpha = seen;
   g.drawImage(backdrop, 0, 0);
   g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  const x = 170;
+  g.textAlign = START;
+  const x = from(170);
   const show = (k, fn) => {
     g.save();
     g.globalAlpha = seen * k;
@@ -317,28 +326,31 @@ function drawCard(card, t) {
   };
   show(rise(0), () => {
     const h = 150;
-    g.drawImage(logo, x, 150, (logo.width / logo.height) * h, h);
-    g.font = '600 34px Film';
+    const w = (logo.width / logo.height) * h;
+    g.drawImage(logo, rtl ? x - w : x, 150, w, h);
+    g.font = `600 34px ${FONT}`;
     g.fillStyle = 'rgba(251,245,234,.8)';
-    g.fillText(card.series, x + (logo.width / logo.height) * h + 34, 226);
+    g.fillText(card.series, from(170 + w + 34), 226);
   });
   show(rise(0.12), () => {
-    g.font = '700 34px Film';
+    g.font = `700 34px ${FONT}`;
     g.fillStyle = AMBER;
     g.fillText(card.over, x, 440);
-    g.font = '800 104px Film';
+    g.font = `800 104px ${FONT}`;
     g.fillStyle = SAND;
-    lines(card.title, 1560).forEach((s, i) => g.fillText(s, x, 540 + i * 116));
+    balanced(card.title, 1560).forEach((s, i) =>
+      g.fillText(s, x, 540 + i * 116),
+    );
   });
   show(rise(0.28), () => {
-    g.font = '800 104px Film';
-    const n = lines(card.title, 1560).length;
-    g.font = '500 44px Film';
+    g.font = `800 104px ${FONT}`;
+    const n = balanced(card.title, 1560).length;
+    g.font = `500 44px ${FONT}`;
     g.fillStyle = 'rgba(251,245,234,.88)';
-    lines(card.lead, 1400).forEach((s, i) =>
+    balanced(card.lead, 1400).forEach((s, i) =>
       g.fillText(s, x, 550 + n * 116 + i * 62),
     );
-    g.font = '500 26px Film';
+    g.font = `500 26px ${FONT}`;
     g.fillStyle = 'rgba(251,245,234,.62)';
     g.fillText(card.note, x, 960);
   });

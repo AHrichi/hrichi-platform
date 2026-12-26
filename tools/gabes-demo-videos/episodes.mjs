@@ -1,6 +1,7 @@
 // The videos, in order: what the hand does while each line is read. The
 // words are in words.<lang>.mjs; nothing here depends on the language.
 import { createRequire } from 'node:module';
+import { PATH_WORDS } from '../../libs/products/gabes/domain/src/lib/site/site-paths.ts';
 
 /** A Monday in spring: no feast, so the videos don't age with a season. */
 const MORNING = +new Date('2027-04-12T10:00:00+01:00');
@@ -59,6 +60,15 @@ const film = (over) => ({
   payWithinHours: null,
   ...over,
 });
+
+/** A page of the website, in the words its address has in this language. */
+const path = ({ lang }, page) => PATH_WORDS[page][lang];
+/** The languages, in the order the "words" video writes them: its own first. */
+const ORDER = {
+  en: ['en', 'fr', 'ar'],
+  fr: ['fr', 'en', 'ar'],
+  ar: ['ar', 'fr', 'en'],
+};
 
 const menu = (page) => `[data-tour="build-rail-${page}"]`;
 /** Goes to a page of the team app before the filming starts. */
@@ -191,9 +201,10 @@ export const EPISODES = [
       await s.say('texts', () => s.click(part(s, 1)));
       const title = s.page.locator('[data-group="top"] ga-loc-field').nth(2);
       const box = (lang) => title.locator(`[id$="-${lang}"]`);
+      const [first, second, third] = ORDER[e.lang];
       await s.say('type', async () => {
         await s.see(title, { force: true });
-        await s.type(box(e.lang), text.title[e.lang]);
+        await s.type(box(first), text.title[first]);
       });
       await s.say('three', async () => {
         await s.click(
@@ -201,19 +212,19 @@ export const EPISODES = [
         );
         await s.see(title, { force: true });
       });
-      await s.say('french', () => s.type(box('fr'), text.title.fr));
+      await s.say('second', () => s.type(box(second), text.title[second]));
       await s.say('missing', async () => {
-        const ar = await s.click(box('ar'), { after: 100 });
-        await ar.press('Control+a');
-        await ar.press('Delete');
+        const last = await s.click(box(third), { after: 100 });
+        await last.press('Control+a');
+        await last.press('Delete');
         await s.top();
         await s.click(s.page.getByRole('button', { name: ui.toFix }), {
           after: 700,
         });
-        await s.still(box('ar'));
-        await s.mark(box('ar'));
+        await s.still(box(third));
+        await s.mark(box(third));
       });
-      await s.say('arabic', () => s.type(box('ar'), text.title.ar));
+      await s.say('third', () => s.type(box(third), text.title[third]));
       await s.say('draft', async () => {
         await s.top();
         await s.click(s.page.getByRole('button', { name: ui.saveDraft }));
@@ -225,9 +236,9 @@ export const EPISODES = [
       });
       await s.show('site');
       await s.say('site', () => s.mark('#hero-title', 10));
-      await s.say('arabicSite', async () => {
-        await s.click('header a[hreflang="ar"], header a[href="/ar"]');
-        await s.page.locator('html[dir="rtl"]').waitFor();
+      await s.say('thirdSite', async () => {
+        await s.click(`header a[hreflang="${third}"]`);
+        await s.page.locator(`html[lang^="${third}"]`).waitFor();
         // The page fades in; then a moment to read it.
         await s.hold(3.2);
       });
@@ -338,11 +349,13 @@ export const EPISODES = [
       });
       await s.show('site');
       await s.say('site', () => s.hold(1.5));
-      await s.say('announcement', () =>
-        s.see(s.page.getByRole('heading', { name: text.heading }), {
+      await s.say('announcement', async () => {
+        await s.see(s.page.getByRole('heading', { name: text.heading }), {
           force: true,
-        }),
-      );
+        });
+        // Longer than the line: the announcement is there to be read.
+        await s.hold(3);
+      });
     },
   },
 
@@ -368,8 +381,8 @@ export const EPISODES = [
                 en: 'Open day',
               },
               body: {
-                fr: 'Venez découvrir le parc : une journée pour tous.',
-                ar: 'تعالوا اكتشفوا الحديقة.',
+                fr: 'Venez découvrir le parc : une journée pour tous. Inscrivez-vous, les places sont limitées.',
+                ar: 'تعالوا اكتشفوا المنتزه: يوم للجميع. سجّلوا، فالأماكن محدودة.',
                 en: 'Come and discover the park: a day for everyone. Sign up, places are limited.',
               },
               entry: 'free',
@@ -451,7 +464,7 @@ export const EPISODES = [
       await already(await s.open('team', team(e)), 'visitors');
       await s.open(
         'site',
-        site(e, '/cinema', {
+        site(e, `/${path(e, 'cinema')}`, {
           films: [
             film({
               id: 'film-1',
@@ -522,7 +535,7 @@ export const EPISODES = [
           films: [
             film({
               id: 'demo-screening-1',
-              title: 'Demo film: The Oasis',
+              title: text.film,
               startsAt: '2027-04-12T19:30:00Z',
               capacityLeft: 60,
             }),
@@ -578,14 +591,16 @@ export const EPISODES = [
         await s.see('gs-ticket', { force: true });
       });
       await s.say('open', async () => {
-        await s.click('a[href*="ticket?code="]', { after: 900 });
+        await s.click(`a[href*="${path(e, 'ticket')}?code="]`, { after: 900 });
         await s.see('.cta', { force: true });
         await s.mark('.cta');
       });
       await s.say('lost', async () => {
         await s.cut(() => s.page.evaluate(() => scrollTo(0, 0)));
         await s.click('button[aria-controls="site-menu"]', { after: 700 });
-        await s.click('#site-menu a[href$="/check"]', { after: 700 });
+        await s.click(`#site-menu a[href$="/${path(e, 'check')}"]`, {
+          after: 700,
+        });
         await s.type('input[name="ref"]', 'DEMG7TQ2', { delay: 70 });
         await s.click('form button[type="submit"]', { after: 900 });
       });
@@ -613,7 +628,7 @@ export const EPISODES = [
           live: true,
           script: ticketCamera,
           scriptArg: encode(
-            'https://gabes-adventure.example/en/ticket?code=DEMG7TQ2',
+            `https://gabes-adventure.example/${e.lang}/${path(e, 'ticket')}?code=DEMG7TQ2`,
             { border: 0 },
           ).data,
         }),
@@ -689,7 +704,9 @@ export const EPISODES = [
       e.title();
       await s.show('phone');
       await s.say('who', async () => {
-        await s.click('a.btn[href$="/book"]:visible', { after: 900 });
+        await s.click(`a.btn[href$="/${path(e, 'book')}"]:visible`, {
+          after: 900,
+        });
         await s.click('label.kind:has(input[value="team-building"])');
       });
       await s.say('what', async () => {
@@ -734,7 +751,10 @@ export const EPISODES = [
             JSON.stringify(all.map((r) => ({ ...r, status: 'confirmed' }))),
           );
         });
-        await s.goto('phone', `${e.site}/${e.lang}/check?ref=DEMR3T5W`);
+        await s.goto(
+          'phone',
+          `${e.site}/${e.lang}/${path(e, 'check')}?ref=DEMR3T5W`,
+        );
       });
       await s.show('phone');
       await s.say('track', () => s.mark('.result .status, .status', 10));
@@ -748,7 +768,7 @@ export const EPISODES = [
       await already(await s.open('team', team(e)), 'camps');
       await s.open(
         'phone',
-        site(e, '/activities/camping', {
+        site(e, `/${path(e, 'activities')}/camping`, {
           screen: 'phone',
           codes: ['DEMC4RTN'],
         }),
@@ -839,7 +859,10 @@ export const EPISODES = [
       await already(await s.open('team', team(e)), 'courses');
       await s.open(
         'phone',
-        site(e, '/courses', { screen: 'phone', codes: ['DEMF5RMX'] }),
+        site(e, `/${path(e, 'courses')}`, {
+          screen: 'phone',
+          codes: ['DEMF5RMX'],
+        }),
       );
       e.title();
       await s.show('team');
