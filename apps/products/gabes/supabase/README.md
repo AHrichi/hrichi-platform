@@ -186,6 +186,14 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - `ride_totals(from_day, to_day)` adds them up per activity and park day.
 - `equipment.check_every_rides` is an optional ride limit from the maker's manual; `equipment_wear()` gives, for each item with one and with one activity, the rides there since its last passed check. The app counts the item due for a check at its limit, as well as by days.
 
+## Teammates
+
+[ADR-0066](../../../../docs/adr/0066-gabes-teammates.md). Both tables are in `private`: the API reaches them only through the functions, for signed-in active staff.
+
+- **`private.nudge`**: `nudge_teammate(target, kind)` (one of five kinds; once every 30 s to the same person, 40 an hour), `my_nudges()` (the last day, one's own only), `answer_nudge(nudge, answer)` (once, by who was nudged). Kept a week. Each is told to that person's phones through `push_notice.person` and the topic `nudges`, which every active staff member may turn on; dropped after an hour unsent.
+- **`private.staff_place`**: one row per person who shares, the last place only. `share_my_place(minutes)` (5 to 720), `here_is_my_place(lat, lon, accuracy_m)` (null once it is no longer shared: the phone stops), `stop_sharing_my_place()` deletes it. Rows whose time is up are deleted whenever anyone's app says it is open (`i_am_here`) or reads the team; someone deactivated loses theirs at once.
+- **`teammates()`** lists the active team. Places and when someone was last on go only to holders of `team.locate` (owner and supervisor to start with), and to oneself.
+
 ## Weather forecast
 
 - `weather_forecast` is one row: MET Norway's Locationforecast for the park, a week ahead, cut down to what planning needs (temperature, mean wind, gusts where given, direction, rain, sky). Active staff read it; nobody writes it through the API.

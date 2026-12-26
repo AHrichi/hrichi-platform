@@ -21,7 +21,7 @@ ul {
   list-style: none;
 }
 
-.message:not(:empty) {
+.sent:not(:empty) {
   margin-block-end: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -108,6 +108,13 @@ ul {
 
 .who {
   min-inline-size: 0;
+}
+
+// `.muted` has a paragraph's margin of its own on the other pages.
+.who p,
+.share p,
+.history p {
+  margin: 0;
 }
 
 .name {

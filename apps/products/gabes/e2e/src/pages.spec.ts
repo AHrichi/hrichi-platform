@@ -2,7 +2,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
-import { OPS, publishOpenDay, SITE, watchErrors } from './support';
+import {
+  drawTilesHere,
+  OPS,
+  publishOpenDay,
+  SITE,
+  watchErrors,
+} from './support';
 
 /**
  * Every page of both apps, on a phone, a tablet and a desktop, in the
@@ -467,7 +473,7 @@ async function open(page: Page, base: string, visit: Visit) {
   if (visit.tap) {
     await page.locator(visit.tap).first().click();
     await expect(
-      page.locator('main form, dialog[open] form').first(),
+      page.locator('main form, dialog[open] :is(form, .kinds)').first(),
     ).toBeVisible();
   }
   for (const pick of visit.pick ?? []) {
@@ -561,6 +567,8 @@ const TEAM: readonly Visit[] = [
     tap: 'main button.ah-button--primary',
     also: '#task-add-need',
   },
+  { path: '/today/teammates' },
+  { path: '/today/teammates', tap: 'main .people .ah-button--secondary' },
   { path: '/today/diary' },
   { path: '/tour' },
   { path: '/site' },
@@ -678,6 +686,7 @@ const titleOf = (v: Visit) =>
 for (const lang of ['fr', 'ar'] as const) {
   test.describe(`the team app, page by page (${lang})`, () => {
     test.beforeEach(async ({ page }) => {
+      await drawTilesHere(page);
       await page.addInitScript((l) => {
         localStorage.setItem('preferred_language', l);
         // The tour's invitation answered: each page as it is used after.

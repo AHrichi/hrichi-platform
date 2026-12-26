@@ -21,7 +21,7 @@ export const TEAMMATES_AR: TeammatesCopy = {
     start: 'مشاركة موقعي',
     starting: 'جارٍ تحديد موقعك…',
     stop: 'إيقاف المشاركة',
-    seenBy: (names) => `يراه: ${names}.`,
+    seenBy: (names) => `يراه: ${names}`,
     seenByNobody: 'لا أحد غيرك يملك حقّ رؤيته بعد.',
     rules: 'كيف يعمل',
     rulesList: [
@@ -92,7 +92,7 @@ export const TEAMMATES_AR: TeammatesCopy = {
       coming: 'أنا في الطريق',
       later: 'ليس الآن',
     },
-    sent: (name) => `أُرسل إلى ${name}.`,
+    sent: (name) => `أُرسل إلى ${name}`,
     sentQuiet: (name) =>
       `أُرسل إلى ${name}، ويظهر داخل التطبيق: لا إشعارات على ذلك الهاتف.`,
     answered: 'أُرسل الردّ.',

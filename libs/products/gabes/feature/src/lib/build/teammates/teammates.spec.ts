@@ -209,7 +209,7 @@ describe('the Teammates page', () => {
     expect(said(row(root, 'rim X.'))).toContain('50 min ago');
     expect(said(row(root, 'Yassine B.'))).toContain('Yassine B. (you)');
     expect(button(root, 'Nudge Yassine B.')).toBeUndefined();
-    expect(said(root.querySelector('.share'))).toContain('Seen by ines X..');
+    expect(said(root.querySelector('.share'))).toContain('Seen by ines X.');
     expect(root.querySelector('ga-team-map')).not.toBeNull();
   });
 
@@ -220,7 +220,7 @@ describe('the Teammates page', () => {
     button(root, '🏃 Come to me')?.click();
     await settle();
     expect(team.sent).toEqual([['ines', 'come']]);
-    expect(said(root.querySelector('.message'))).toBe('Sent to ines X..');
+    expect(said(root.querySelector('.sent'))).toBe('Sent to ines X.');
     expect(root.querySelector('dialog .kinds')).toBeNull();
     button(root, 'Nudge rim X.')?.click();
     await settle();

@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test';
+import {
+  drawTilesHere,
+  expectAccessible,
+  expectNoSideScroll,
+  OPS,
+  watchErrors,
+} from './support';
+
+/**
+ * Teammates (ADR-0066) on the demo build: made-up people walk about, and
+ * answer a nudge after a few seconds. The phone's place is a pretend one.
+ */
+
+let errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors = watchErrors(page);
+  await drawTilesHere(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('preferred_language', 'fr'),
+  );
+});
+test.afterEach(() => {
+  expect(errors, 'errors in the browser').toEqual([]);
+});
+
+const NEAR_THE_PARK = { latitude: 33.8812, longitude: 10.0986, accuracy: 9 };
+
+test('nudges a teammate, who answers, then answers theirs on another page', async ({
+  page,
+}) => {
+  await page.goto(`${OPS}/today/teammates`);
+  await page.getByRole('button', { name: 'Faire signe à Hamza T.' }).click();
+  await page.getByRole('dialog').getByText('Coucou !').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('Envoyé à')).toBeVisible();
+
+  // Hamza answers, and says hello back: that one waits for an answer.
+  const bar = page.getByRole('region', { name: 'De vos collègues' });
+  await expect(bar).toContainText('Coucou !', { timeout: 20_000 });
+  await page.locator('a[href="/today"]:visible').first().click();
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(bar).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+  await bar.getByRole('button', { name: 'J’arrive' }).click();
+  await expect(bar).toBeHidden();
+});
+
+test('shares a place, sees it on the map, and stops from another page', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(NEAR_THE_PARK);
+  await page.goto(`${OPS}/today/teammates`);
+  await page.getByText('1 heure', { exact: true }).click();
+  await page.getByRole('button', { name: 'Partager ma position' }).click();
+  const me = page.getByRole('button', { name: /Yassine B\. \(vous\)/ });
+  await expect(me).toBeVisible();
+  // The others are now so many metres from here.
+  await expect(page.locator('.people')).toContainText('m de vous');
+  await expectAccessible(page);
+
+  await page.locator('a[href="/today"]:visible').first().click();
+  const line = page.locator('.sharing');
+  await expect(line).toContainText('Vous partagez votre position');
+  await line.getByRole('button', { name: 'Arrêter' }).click();
+  await expect(line).toBeHidden();
+});
+
+test('says what to do when the phone refuses its place', async ({ page }) => {
+  await page.goto(`${OPS}/today/teammates`);
+  await page.getByRole('button', { name: 'Partager ma position' }).click();
+  await expect(page.locator('.share [role="alert"]')).toContainText(
+    'La position est bloquée',
+  );
+  await expectAccessible(page);
+});

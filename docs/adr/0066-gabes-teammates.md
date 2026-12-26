@@ -21,12 +21,12 @@ One page, **Teammates** (`/today/teammates`), for everyone who works in the app.
 3. If their notifications are off, the sender is told so, and the nudge waits in the app.
 4. One nudge to the same person every 30 seconds, 40 an hour in all. A nudge is dropped after an hour if it couldn't be sent, and forgotten after a week.
 
-Everyone may nudge everyone. Anyone may turn nudges off on their phone, like any topic.
+Everyone may nudge everyone whose role has pages in the app; for the others, the list says they can't open it yet. Anyone may turn nudges off on their phone, like any topic.
 
 ### Places
 
 1. **Off until the person turns it on**, on their own phone, for 1, 4 or 8 hours. It stops by itself. Nobody can turn it on for someone else; "Where are you?" only asks.
-2. **Only the last place is kept**, one row a person, overwritten, and deleted when the time is up, on Stop, and on signing out. No history, so no question of who may read it. The table is in the private schema: not in the API, the audit log or the backups.
+2. **Only the last place is kept**, one row a person, overwritten, and deleted on Stop, on signing out, and once the time is up (by the next phone that has the app open). No history, so no question of who may read it. The table is in the private schema: not in the API, the audit log or the backups.
 3. **Who sees it is a right**, `team.locate`: the owner and the supervisors at first, and any role the owner gives it to. The page names them to whoever is about to share.
 4. **While it is on, every page of the app says so**, with Stop beside it.
 5. The map is the plan's: the same free tiles, the park's elements under the people, and "near the tower T2" in words, so the list says it without the map.

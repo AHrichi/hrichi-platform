@@ -62,20 +62,21 @@
       [class.picked]="k.person.id === picked()"
       [attr.data-age]="k.person.age"
       [attr.aria-pressed]="k.person.id === picked()"
-      [attr.aria-label]="
-        (k.person.me
-          ? k.person.name + ' (' + i18n.t().you + ')'
-          : k.person.name) +
-        ', ' +
-        k.person.since
-      "
       [style.translate]="k.at.x + 'px ' + k.at.y + 'px'"
       (click)="pick.emit(k.person.id)"
     >
-      <span class="face" aria-hidden="true">{{ k.initials }}</span>
-      @if (k.person.age !== 'live') {
-        <span class="since" aria-hidden="true">{{ k.person.since }}</span>
-      }
+      <!-- What is seen is part of what is read: "tap HT" works by voice. -->
+      <span class="face">{{ k.initials }}</span>
+      <span class="ah-visually-hidden"
+        >{{ k.person.name }}
+        @if (k.person.me) {
+          ({{ i18n.t().you }})
+        }
+      </span>
+      <span
+        [class]="k.person.age === 'live' ? 'ah-visually-hidden' : 'since'"
+        >{{ k.person.since }}</span
+      >
     </button>
   }
 

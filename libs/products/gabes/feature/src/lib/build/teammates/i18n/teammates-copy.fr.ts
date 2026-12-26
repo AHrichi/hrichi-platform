@@ -20,7 +20,7 @@ export const TEAMMATES_FR: TeammatesCopy = {
     start: 'Partager ma position',
     starting: 'Localisation…',
     stop: 'Arrêter le partage',
-    seenBy: (names) => `Visible par ${names}.`,
+    seenBy: (names) => `Visible par ${names}`,
     seenByNobody: 'Personne d’autre n’a encore le droit de la voir.',
     rules: 'Comment ça marche',
     rulesList: [
@@ -93,7 +93,7 @@ export const TEAMMATES_FR: TeammatesCopy = {
       coming: 'J’arrive',
       later: 'Pas maintenant',
     },
-    sent: (name) => `Envoyé à ${name}.`,
+    sent: (name) => `Envoyé à ${name}`,
     sentQuiet: (name) =>
       `Envoyé à ${name}, à lire dans l’app : ses notifications sont coupées.`,
     answered: 'Réponse envoyée.',

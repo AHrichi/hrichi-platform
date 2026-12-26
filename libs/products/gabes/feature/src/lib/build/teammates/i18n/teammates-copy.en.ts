@@ -28,7 +28,7 @@ export const TEAMMATES_EN = {
     start: 'Share my place',
     starting: 'Finding you…',
     stop: 'Stop sharing',
-    seenBy: (names: string) => `Seen by ${names}.`,
+    seenBy: (names: string) => `Seen by ${names}`,
     seenByNobody: 'Nobody else has the right to see it yet.',
     rules: 'How it works',
     rulesList: [
@@ -100,7 +100,7 @@ export const TEAMMATES_EN = {
       coming: 'On my way',
       later: 'Not now',
     } satisfies Record<NudgeAnswer, string>,
-    sent: (name: string) => `Sent to ${name}.`,
+    sent: (name: string) => `Sent to ${name}`,
     sentQuiet: (name: string) =>
       `Sent to ${name}, who will see it in the app: their notifications are off.`,
     answered: 'Answer sent.',
