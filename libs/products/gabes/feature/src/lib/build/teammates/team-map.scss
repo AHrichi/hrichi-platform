@@ -178,9 +178,20 @@
   }
 }
 
+.foot {
+  position: absolute;
+  inset-block-end: var(--space-1);
+  inset-inline: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1);
+  // The map under it can still be dragged.
+  pointer-events: none;
+}
+
 .note,
 .credit {
-  position: absolute;
   margin: 0;
   border-radius: var(--radius-sm);
   background: var(--color-bg-raised);
@@ -188,18 +199,16 @@
 }
 
 .note {
-  inset-block-end: var(--space-2);
-  inset-inline-start: var(--space-2);
-  max-inline-size: 60%;
   padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-200);
 }
 
+// On the note's line when both fit, under it when they don't.
 .credit {
-  inset-block-end: var(--space-1);
-  inset-inline-end: var(--space-1);
+  margin-inline-start: auto;
   padding: 0 var(--space-1);
   font-size: var(--font-size-100);
+  pointer-events: auto;
 
   a {
     color: inherit;

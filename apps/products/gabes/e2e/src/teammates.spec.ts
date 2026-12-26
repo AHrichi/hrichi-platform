@@ -77,3 +77,30 @@ test('says what to do when the phone refuses its place', async ({ page }) => {
   );
   await expectAccessible(page);
 });
+
+test('keeps what the map says clear of its credit', async ({
+  page,
+  context,
+}) => {
+  // Beside the menu, this width leaves the map at its narrowest.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 36.8, longitude: 10.18 });
+  await page.goto(`${OPS}/today/teammates`);
+  await page.getByRole('button', { name: 'Partager ma position' }).click();
+  const note = page.locator('ga-team-map .note');
+  await expect(note).toContainText('hors du parc');
+  // The longest it says, when nobody shares: in the demo someone always does.
+  await note.evaluate((p) => {
+    p.textContent = 'Personne ne partage sa position en ce moment.';
+  });
+  const said = await note.boundingBox();
+  const credit = await page.locator('ga-team-map .credit').boundingBox();
+  if (!said || !credit) throw new Error('The note or the credit is not there');
+  const apart =
+    said.x + said.width <= credit.x ||
+    credit.x + credit.width <= said.x ||
+    said.y + said.height <= credit.y ||
+    credit.y + credit.height <= said.y;
+  expect(apart, 'the note is clear of the credit').toBe(true);
+});
