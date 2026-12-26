@@ -160,6 +160,7 @@
       "options": {
         "commands": [
           "node tools/scripts/prepare-hosting.mjs dist/apps/products/gabes/ops/browser --env production --app product-gabes-ops --site-config --youtube --media-blob --media https://jhnvdtigogfztcxkbldj.supabase.co --connect https://jhnvdtigogfztcxkbldj.supabase.co --img https://jhnvdtigogfztcxkbldj.supabase.co",
+          "node tools/gabes-demo-videos/host.mjs dist/apps/products/gabes/ops/browser",
           "wrangler deploy --config apps/products/gabes/ops/wrangler.jsonc"
         ],
         "parallel": false
@@ -167,7 +168,9 @@
       "inputs": [
         "production",
         "^production",
-        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs"
+        "{workspaceRoot}/tools/scripts/prepare-hosting.mjs",
+        "{workspaceRoot}/tools/gabes-demo-videos/host.mjs",
+        "{workspaceRoot}/tools/gabes-demo-videos/published.json"
       ]
     }
   }
