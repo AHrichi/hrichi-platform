@@ -1,6 +1,13 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-23)
+## 0. Where things stand (2026-12-26)
+
+**Branch `claude/gabes-adventure-demo-videos-5ae46c`** (2026-12-26, from main `6247c289`, no PR yet): the owner asked for a series of demo videos on how to use the app, "specially the parts related to the visitors site". Ten narrated, captioned MP4s in English, filmed from the demo builds. No migration, no new event kind; nothing the live apps run has changed.
+
+- **The tool:** [`tools/gabes-demo-videos/`](../../tools/gabes-demo-videos/README.md): `record.mjs` films, `episodes.mjs` is what the hand does, `words.en.mjs` is everything said and typed (another language is another file). The voice is Windows' own, Chrome encodes: nothing is sent or paid. `--dry` tries every click in seconds, so it also says when a page has changed under a video.
+- **The videos** go to `dist/gabes-demo-videos/en/`, which git ignores: make them again with the README's three commands. Not the same thing as `tools/scripts/gabes-tour-videos.mjs`, the short silent clips inside the app's tour.
+- **Demo website only:** `demo-site-api.ts` also takes the films from `localStorage['gabes-site.demo-published']`, and their chairs from its content, as it already did for the texts and the open day.
+- **Seen while filming, not changed:** on Public website, the bar with Save draft and Publish is meant to stay in reach (`.savebar`, sticky at 0), but it slides under the app's header, which is sticky too (4.5rem). `inset-block-start: var(--shell-header, 4.5rem)` would keep it in sight.
 
 **Branch `feat/gabes-conflicts`** (PR #147, from main `691caf82`, [ADR-0057](../adr/0057-gabes-conflict-checks.md), **phase 4 of the owner's plan**): the app says what clashes in the plan before anyone is on site. No migration, no new event kind: `WorkTask` gains three optional fields (`work`, `needs`, `agreed`) and the rest is worked out. **To merge at the owner's yes.**
 
@@ -516,6 +523,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
+| How-to videos              | Branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26: ten in English, made by `tools/gabes-demo-videos`; no PR yet                               |
 | Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                                     |
 
 **Verified (2026-11-30):**
@@ -614,6 +622,7 @@ pnpm nx test product-gabes-supabase                           # schema and RLS o
 python docs/gabes-adventure/zipline_check.py                  # the review's zipline numbers
 pnpm nx run product-gabes-ops:esbuild:demo-park              # the park-focus demo, for recording
 node tools/scripts/gabes-tour-videos.mjs                      # the tour's demo videos (--langs, --chapters)
+node tools/gabes-demo-videos/record.mjs                       # the how-to videos (its README first)
 ```
 
 The schema README has the rest: accounts, backups, the integration spec.
@@ -649,6 +658,15 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**How-to videos (branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26):**
+
+1. The owner watches the ten videos (English, 48 to 64 seconds each) and says what to change: words are in `words.en.mjs`, clicks in `episodes.mjs`.
+2. French and Arabic versions, if the owner wants them: one words file each. Windows has French voices; it has no Arabic voice until one is installed.
+3. Open a PR for the tool and the demo website's change at the owner's yes. Decide where the videos live (they are 64 MB, not in git).
+
+- **Verified (2026-12-26):** all ten films made and opened by two decoders (Windows' own and Chrome): 1920 × 1080, 30 a second, H.264 and AAC; frames looked at every 4 or 5 seconds; sound under every caption, even and never clipped. `product-gabes-site` lint and production build; Gabes e2e on the demo builds: site, camping, courses, hosting (66 passed, 8 skipped) and every page of the website in three languages (111 passed).
+- **Not verified:** nobody has listened to the voice yet (its levels are measured, how it sounds isn't; "Gabès" is spelt out for it in `sayAs`). The team app's own e2e was not run: its code didn't change.
 
 **Conflict checks (PR #147, ADR-0057):**
 
