@@ -1,0 +1,207 @@
+// The team on the map (ADR-0066). Markers and buttons lie over the drawing,
+// in screen pixels, so they keep their size whatever the zoom.
+
+:host {
+  display: block;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  block-size: var(--team-map-h, 24rem);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  // A map has east on the right in every language.
+  direction: ltr;
+}
+
+.map {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.built {
+  opacity: 0.75;
+
+  polyline {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2px;
+  }
+
+  circle {
+    fill: var(--color-text-muted);
+  }
+}
+
+.spot {
+  color: var(--color-success-default);
+
+  &.me {
+    color: var(--color-accent-solid);
+  }
+
+  &[data-age='recent'],
+  &[data-age='old'] {
+    color: var(--color-text-muted);
+  }
+
+  circle {
+    fill: currentcolor;
+  }
+
+  line {
+    stroke: currentcolor;
+    stroke-width: 2px;
+  }
+
+  .sure {
+    fill-opacity: 0.12;
+    stroke: currentcolor;
+    stroke-opacity: 0.5;
+  }
+}
+
+.marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-block-start: -1.375rem;
+  margin-inline-start: -1.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 0;
+    border-radius: 50%;
+  }
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 3px solid var(--color-success-default);
+  border-radius: 50%;
+  background: var(--color-bg-raised);
+  box-shadow: 0 0 0 2px var(--color-bg-raised);
+  color: var(--color-text-default);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+.marker.me .face {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+}
+
+// Not only by colour: an older place has a dashed ring and says its age.
+.marker[data-age='recent'] .face,
+.marker[data-age='old'] .face {
+  border-color: var(--color-text-muted);
+  border-style: dashed;
+}
+
+.marker.picked .face {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.since {
+  position: absolute;
+  inset-block-start: 100%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+  font-size: var(--font-size-100);
+  white-space: nowrap;
+}
+
+.views,
+.zoom {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+
+  button {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-default);
+    font: inherit;
+    font-size: var(--font-size-200);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus-ring);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.views {
+  inset-inline-start: var(--space-2);
+}
+
+.zoom {
+  flex-direction: column;
+  inset-inline-end: var(--space-2);
+
+  button {
+    padding: 0;
+    font-size: var(--font-size-400);
+  }
+}
+
+.note,
+.credit {
+  position: absolute;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+}
+
+.note {
+  inset-block-end: var(--space-2);
+  inset-inline-start: var(--space-2);
+  max-inline-size: 60%;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-200);
+}
+
+.credit {
+  inset-block-end: var(--space-1);
+  inset-inline-end: var(--space-1);
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-100);
+
+  a {
+    color: inherit;
+  }
+}

@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AhButton } from '@ah/ui';
@@ -12,7 +13,7 @@ import { NOTIFICATIONS_COPY } from './notifications-i18n';
 import { TeamNotifications } from './team-notifications';
 
 /**
- * On the pages where bookings are answered: turn notifications on, in one
+ * On the pages where bookings or nudges come in: turn notifications on, in one
  * tap, until they are on or the person says not now. It comes back only if
  * the phone drops them by itself.
  */
@@ -26,7 +27,9 @@ import { TeamNotifications } from './team-notifications';
       <section class="invite" [attr.aria-label]="c.title">
         <ga-icon name="notifications" />
         <div class="words">
-          <p class="title">{{ c.inviteTitle }}</p>
+          <p class="title">
+            {{ about() === 'nudges' ? c.inviteNudges : c.inviteTitle }}
+          </p>
           <p>
             {{ n.state() === 'stopped' ? c.inviteStopped : c.inviteBody }}
           </p>
@@ -93,6 +96,8 @@ import { TeamNotifications } from './team-notifications';
 })
 export class NotificationInvite {
   protected readonly n = inject(TeamNotifications);
+  /** What the page they are offered on would be told about. */
+  readonly about = input<'bookings' | 'nudges'>('bookings');
   private readonly i18n = inject(BuildI18n);
   protected readonly t = computed(() => NOTIFICATIONS_COPY[this.i18n.lang()]);
 

@@ -1,0 +1,229 @@
+import {
+  GABES_AT,
+  type Localized,
+  type Nudge,
+  type NudgeAnswer,
+  type NudgeKind,
+  SAMPLE_STAFF,
+  type Teammate,
+} from '@ah/products/gabes/domain';
+import { RemoteError } from '../remote-error';
+import type { Reading, TeammateRemote } from './teammate-remote';
+
+const ME = 'demo-staff-1';
+
+const OWNER: Localized = { ar: 'المالك', fr: 'Propriétaire', en: 'Owner' };
+const SUPERVISOR: Localized = {
+  ar: 'المشرف',
+  fr: 'Superviseur',
+  en: 'Supervisor',
+};
+const CREW: Localized = {
+  ar: 'عامل البناء',
+  fr: 'Équipe de construction',
+  en: 'Building crew',
+};
+
+/** A made-up person: where they walk, in metres from the middle. */
+interface DemoMate {
+  readonly role: Localized;
+  readonly hears: boolean;
+  readonly sees?: boolean;
+  /** Minutes since the app last had them. */
+  readonly seen: number | null;
+  readonly place?: {
+    readonly x: number;
+    readonly y: number;
+    readonly accuracyM: number;
+    /** Minutes old; 0 is now, and on the move. */
+    readonly old: number;
+  };
+}
+
+const MATES: Readonly<Record<string, DemoMate>> = {
+  'demo-staff-1': { role: OWNER, hears: true, sees: true, seen: 0 },
+  'demo-staff-2': {
+    role: SUPERVISOR,
+    hears: true,
+    sees: true,
+    seen: 1,
+    place: { x: -70, y: 40, accuracyM: 6, old: 0 },
+  },
+  'demo-staff-3': {
+    role: CREW,
+    hears: true,
+    seen: 2,
+    place: { x: 55, y: 62, accuracyM: 9, old: 0 },
+  },
+  'demo-staff-4': {
+    role: CREW,
+    hears: true,
+    seen: 8,
+    place: { x: 95, y: -48, accuracyM: 14, old: 8 },
+  },
+  'demo-staff-5': {
+    role: CREW,
+    hears: true,
+    seen: 47,
+    place: { x: -25, y: -85, accuracyM: 22, old: 47 },
+  },
+  'demo-staff-6': { role: CREW, hears: false, seen: 190 },
+};
+
+const MINUTE = 60_000;
+const M_PER_DEG = 111_320;
+
+/**
+ * The demo's team: people who walk about a made-up park, and who answer a
+ * nudge a few seconds later. Whoever tries the demo shares their place with
+ * nobody: it stays in this tab.
+ */
+export class DemoTeammates implements TeammateRemote {
+  readonly demo = true;
+  private mine: { until: number; at: Reading | null; when: number } | null =
+    null;
+  private list: Nudge[];
+  private next = 0;
+
+  constructor(
+    private readonly clock: () => number = () => Date.now(),
+    /** How long someone takes to answer, ms. */
+    private readonly thinkMs = 4000,
+  ) {
+    const at = new Date(this.clock() - 34 * MINUTE).toISOString();
+    this.list = [
+      {
+        id: 'demo-nudge-0',
+        kind: 'come',
+        fromId: ME,
+        fromName: this.nameOf(ME),
+        toId: 'demo-staff-3',
+        toName: this.nameOf('demo-staff-3'),
+        at,
+        answer: 'coming',
+        answeredAt: at,
+      },
+    ];
+  }
+
+  async team(): Promise<readonly Teammate[]> {
+    const now = this.clock();
+    return SAMPLE_STAFF.map((s): Teammate => {
+      const mate = MATES[s.id] as DemoMate;
+      const ago = (minutes: number) =>
+        new Date(now - minutes * MINUTE).toISOString();
+      const mine = s.id === ME ? this.sharing() : null;
+      return {
+        id: s.id,
+        fullName: s.fullName,
+        role: mate.role,
+        opens: true,
+        hears: mate.hears,
+        sees: mate.sees ?? false,
+        seenAt: mate.seen === null ? null : ago(mate.seen),
+        until: mine
+          ? new Date(mine.until).toISOString()
+          : mate.place
+            ? new Date(now + 180 * MINUTE).toISOString()
+            : null,
+        place: mine?.at
+          ? { ...mine.at, at: new Date(mine.when).toISOString() }
+          : mate.place
+            ? { ...this.walk(mate.place, now), at: ago(mate.place.old) }
+            : null,
+      };
+    });
+  }
+
+  async nudges(): Promise<readonly Nudge[]> {
+    const now = this.clock();
+    const back: Nudge[] = [];
+    this.list = this.list.map((n) => {
+      const due = Date.parse(n.at) + this.thinkMs;
+      if (n.fromId !== ME || n.answer || due > now) return n;
+      if (!MATES[n.toId]?.hears) return n;
+      const at = new Date(due).toISOString();
+      // Hello is answered with a hello: what being nudged looks like.
+      if (n.kind === 'hello') back.push(this.make(n.toId, ME, 'hello', at));
+      const answer: NudgeAnswer = n.kind === 'come' ? 'coming' : 'ok';
+      return { ...n, answer, answeredAt: at };
+    });
+    this.list.unshift(...back);
+    return this.list;
+  }
+
+  async nudge(
+    to: string,
+    kind: NudgeKind,
+  ): Promise<{ readonly hears: boolean }> {
+    const now = this.clock();
+    const last = this.list.find((n) => n.fromId === ME && n.toId === to);
+    if (last && now - Date.parse(last.at) < 30_000) {
+      throw new RemoteError('rejected', 'too-soon');
+    }
+    this.list.unshift(this.make(ME, to, kind, new Date(now).toISOString()));
+    return { hears: MATES[to]?.hears ?? false };
+  }
+
+  async answer(nudgeId: string, answer: NudgeAnswer): Promise<boolean> {
+    const open = this.list.some((n) => n.id === nudgeId && !n.answer);
+    const answeredAt = new Date(this.clock()).toISOString();
+    this.list = this.list.map((n) =>
+      n.id === nudgeId && !n.answer ? { ...n, answer, answeredAt } : n,
+    );
+    return open;
+  }
+
+  async share(minutes: number): Promise<string> {
+    const until = this.clock() + minutes * MINUTE;
+    this.mine = { until, at: this.mine?.at ?? null, when: this.clock() };
+    return new Date(until).toISOString();
+  }
+
+  async here(at: Reading): Promise<string | null> {
+    const mine = this.sharing();
+    if (!mine) return null;
+    this.mine = { ...mine, at, when: this.clock() };
+    return new Date(mine.until).toISOString();
+  }
+
+  async stopSharing(): Promise<void> {
+    this.mine = null;
+  }
+
+  private sharing() {
+    if (this.mine && this.mine.until <= this.clock()) this.mine = null;
+    return this.mine;
+  }
+
+  private nameOf(id: string): string {
+    return SAMPLE_STAFF.find((s) => s.id === id)?.fullName ?? '';
+  }
+
+  private make(from: string, to: string, kind: NudgeKind, at: string): Nudge {
+    return {
+      id: `demo-nudge-${++this.next}`,
+      kind,
+      fromId: from,
+      fromName: this.nameOf(from),
+      toId: to,
+      toName: this.nameOf(to),
+      at,
+      answer: null,
+      answeredAt: null,
+    };
+  }
+
+  /** Who is on the app now walks round a small circle, 4 minutes a turn. */
+  private walk(p: NonNullable<DemoMate['place']>, now: number): Reading {
+    const turn = p.old ? 0 : (now / (4 * MINUTE)) * 2 * Math.PI;
+    const x = p.x + 14 * Math.cos(turn);
+    const y = p.y + 14 * Math.sin(turn);
+    const cos = Math.cos((GABES_AT.lat * Math.PI) / 180);
+    return {
+      lat: GABES_AT.lat + y / M_PER_DEG,
+      lon: GABES_AT.lon + x / (M_PER_DEG * cos),
+      accuracyM: p.accuracyM,
+    };
+  }
+}

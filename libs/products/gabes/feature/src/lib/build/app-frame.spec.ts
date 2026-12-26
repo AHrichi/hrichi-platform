@@ -200,7 +200,8 @@ describe('the app’s frame (ADR-0039)', () => {
 
   it('leaves the team out for the crew, and keeps its page from them', async () => {
     const { harness, root, router } = await open('/today', ['build.record']);
-    expect(texts(root, '.rail .account-pages a')).toEqual([]);
+    // Notifications are everyone's: a teammate may nudge anyone (ADR-0066).
+    expect(texts(root, '.rail .account-pages a')).toEqual(['Notifications']);
     // Nothing of the visitors' is theirs: the area isn't there either.
     expect(texts(root, 'nav.bottom > a .label')).toEqual([
       'Today',

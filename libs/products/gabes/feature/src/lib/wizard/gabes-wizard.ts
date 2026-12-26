@@ -224,6 +224,11 @@ export const CHAPTERS: readonly WizardChapter[] = [
         targets: build('tasks'),
         route: { path: 'today/tasks' },
       },
+      {
+        id: 'build-teammates',
+        targets: build('teammates'),
+        route: { path: 'today/teammates' },
+      },
     ],
   },
   {

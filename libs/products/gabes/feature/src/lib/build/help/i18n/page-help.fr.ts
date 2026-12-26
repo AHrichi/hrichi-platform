@@ -136,6 +136,14 @@ export const PAGE_HELP_FR: PageHelpCopy = {
         'Une ligne jaune est un conflit : une personne sur deux tâches.',
       ],
     },
+    teammates: {
+      line: 'Qui est où, et un signe à qui vous voulez dans l’équipe.',
+      steps: [
+        'Partagez votre position le temps choisi ; ça s’arrête tout seul.',
+        'Touchez « Faire signe », puis le message : son téléphone sonne.',
+        'Un repère en pointillés est une position ancienne : son âge est écrit.',
+      ],
+    },
     diary: {
       line: 'Une page par jour : équipe, météo, notes.',
       steps: [
@@ -257,7 +265,7 @@ export const PAGE_HELP_FR: PageHelpCopy = {
       ],
     },
     notifications: {
-      line: 'Soyez prévenu sur ce téléphone dès qu’on réserve.',
+      line: 'Soyez prévenu ici quand on réserve ou qu’un collègue vous fait signe.',
       steps: [
         'Activez-les une fois sur chaque téléphone.',
         'Choisissez les sujets, puis envoyez un essai.',

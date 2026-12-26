@@ -1,0 +1,126 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { DemoTeammates } from './demo-teammates';
+import { SupabaseTeammates } from './teammate-remote';
+
+/** A client that answers each call to the database, and keeps what was asked. */
+function client(answers: Record<string, unknown>) {
+  const asked: [string, unknown][] = [];
+  const rpc = async (name: string, args?: unknown) => {
+    asked.push([name, args]);
+    const answer = answers[name];
+    return answer instanceof Error
+      ? { data: null, error: { message: answer.message, code: 'P0001' } }
+      : { data: answer ?? null, error: null };
+  };
+  return {
+    asked,
+    remote: new SupabaseTeammates(
+      async () => ({ rpc }) as unknown as SupabaseClient,
+    ),
+  };
+}
+
+const ROW = {
+  id: 'a',
+  full_name: 'Ines K.',
+  role_id: 'operator',
+  role_name: { ar: '', fr: '', en: 'Operator' },
+  opens: true,
+  hears: true,
+  sees: false,
+  seen_at: '2027-01-02T10:00:00+01:00',
+  lat: 33.88,
+  lon: 10.1,
+  accuracy_m: 7,
+  placed_at: '2027-01-02T10:01:00+01:00',
+  since: '2027-01-02T09:00:00+01:00',
+  until: '2027-01-02T17:00:00+01:00',
+};
+
+describe('the team on the server', () => {
+  it('reads each person, with a place only when there is one', async () => {
+    const { remote } = client({
+      teammates: [
+        ROW,
+        { ...ROW, id: 'b', lat: null, lon: null, placed_at: null, until: null },
+      ],
+    });
+    const [a, b] = await remote.team();
+    expect(a).toMatchObject({
+      fullName: 'Ines K.',
+      seenAt: '2027-01-02T09:00:00.000Z',
+      until: '2027-01-02T16:00:00.000Z',
+      place: {
+        lat: 33.88,
+        lon: 10.1,
+        accuracyM: 7,
+        at: '2027-01-02T09:01:00.000Z',
+      },
+    });
+    expect(b).toMatchObject({ place: null, until: null });
+  });
+
+  it('sends a place under the names the database asks for', async () => {
+    const { remote, asked } = client({
+      share_my_place: '2027-01-02T17:00:00+01:00',
+      here_is_my_place: null,
+    });
+    expect(await remote.share(480)).toBe('2027-01-02T16:00:00.000Z');
+    // Null: no longer shared, so this phone stops.
+    expect(
+      await remote.here({ lat: 33.88, lon: 10.1, accuracyM: 7.123 }),
+    ).toBeNull();
+    await remote.stopSharing();
+    expect(asked).toEqual([
+      ['share_my_place', { minutes: 480 }],
+      ['here_is_my_place', { lat: 33.88, lon: 10.1, accuracy_m: 7.1 }],
+      ['stop_sharing_my_place', undefined],
+    ]);
+  });
+
+  it('says why a nudge was refused', async () => {
+    const { remote, asked } = client({ nudge_teammate: new Error('too-soon') });
+    await expect(remote.nudge('b', 'come')).rejects.toThrow('too-soon');
+    expect(asked).toEqual([['nudge_teammate', { target: 'b', kind: 'come' }]]);
+  });
+});
+
+describe('the demo’s team', () => {
+  let now = Date.parse('2027-01-02T10:00:00Z');
+  const demo = () => new DemoTeammates(() => now);
+
+  it('answers a nudge after a moment, and not twice in a row', async () => {
+    const team = demo();
+    await team.nudge('demo-staff-3', 'come');
+    expect((await team.nudges())[0]).toMatchObject({ answer: null });
+    await expect(team.nudge('demo-staff-3', 'call')).rejects.toThrow(
+      'too-soon',
+    );
+    now += 5_000;
+    expect((await team.nudges())[0]).toMatchObject({ answer: 'coming' });
+  });
+
+  it('says hello back once: a nudge to answer', async () => {
+    const team = demo();
+    await team.nudge('demo-staff-2', 'hello');
+    now += 5_000;
+    await team.nudges();
+    const mine = (await team.nudges()).filter((n) => n.toId === 'demo-staff-1');
+    expect(mine).toMatchObject([{ kind: 'hello', answer: null }]);
+    expect(await team.answer(mine[0].id, 'ok')).toBe(true);
+    expect(await team.answer(mine[0].id, 'later')).toBe(false);
+  });
+
+  it('shares my place until the time is up', async () => {
+    const team = demo();
+    const at = { lat: 33.88, lon: 10.1, accuracyM: 5 };
+    expect(await team.here(at)).toBeNull();
+    await team.share(60);
+    expect(await team.here(at)).not.toBeNull();
+    const me = async () => (await team.team())[0];
+    expect((await me()).place).toMatchObject(at);
+    now += 61 * 60_000;
+    expect(await team.here(at)).toBeNull();
+    expect((await me()).until).toBeNull();
+  });
+});

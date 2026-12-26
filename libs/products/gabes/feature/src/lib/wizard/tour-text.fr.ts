@@ -200,6 +200,10 @@ export const TOUR_FR: TourText = {
       title: 'Tâches',
       body: 'Qui fait quoi aujourd’hui, où, et avec quel guide. Commencez une tâche, suivez son guide pas à pas et marquez-la faite ; si vous êtes bloqué, dites pourquoi.',
     },
+    'build-teammates': {
+      title: 'Collègues',
+      body: 'Voyez sur la carte où est chaque personne qui partage sa position, et faites signe à qui vous voulez en deux touches : coucou, appelez-moi, venez me voir, où êtes-vous. Son téléphone sonne et la réponse tient en une touche. Votre position, c’est vous qui la partagez, le temps choisi.',
+    },
     'guides-search': {
       title: 'Trouver un guide',
       body: 'Tapez un mot en arabe, en français ou en anglais : chaque guide de sécurité et chaque fiche de nœud s’affiche, et chacun s’ouvre étape par étape : quoi porter, les vérifications avant, une étape à la fois, les vérifications après. Le téléphone garde votre place.',
@@ -386,7 +390,7 @@ export const TOUR_FR: TourText = {
     },
     'build-notifications': {
       title: 'Notifications',
-      body: 'Activez-les une fois sur chaque téléphone : il vous prévient quand quelqu’un réserve ou demande à venir, même quand l’app est fermée. Un toucher ouvre la réservation. Sur un iPhone, ajoutez d’abord l’app à l’écran d’accueil.',
+      body: 'Activez-les une fois sur chaque téléphone : il vous prévient quand quelqu’un réserve ou demande à venir, ou qu’un collègue vous fait signe, même quand l’app est fermée. Un toucher ouvre la page. Sur un iPhone, ajoutez d’abord l’app à l’écran d’accueil.',
     },
     'signs-open': {
       title: 'Le créateur de panneaux',

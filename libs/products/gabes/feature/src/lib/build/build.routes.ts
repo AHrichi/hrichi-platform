@@ -107,6 +107,13 @@ export const BUILD_ROUTES: Routes = [
           import('./tasks/tasks-screen').then((m) => m.TasksScreen),
       },
       {
+        // Who is where, and a nudge to them (ADR-0066). For everyone who
+        // works here; who sees the places is the database's to say.
+        path: 'today/teammates',
+        loadComponent: () =>
+          import('./teammates/teammates-screen').then((m) => m.TeammatesScreen),
+      },
+      {
         path: 'today/diary',
         loadComponent: () =>
           import('./diary/diary-screen').then((m) => m.DiaryScreen),
@@ -346,9 +353,9 @@ export const BUILD_ROUTES: Routes = [
           import('./courses/session-screen').then((m) => m.SessionScreen),
       },
       {
-        // Told on this phone when someone books (feature 17, ADR-0049).
+        // Told on this phone when someone books (feature 17, ADR-0049) or
+        // when a teammate nudges (ADR-0066): so for the whole team.
         path: 'notifications',
-        canActivate: [allowedTo('bookings.manage')],
         loadComponent: () =>
           import('./notifications/notifications-screen').then(
             (m) => m.NotificationsScreen,

@@ -113,6 +113,13 @@ import {
 } from '../shared/edit-history';
 import { UndoBar } from '../shared/undo-bar';
 import { type GpsFailure, takeGpsFix } from '../shared/gps-fix';
+import {
+  keepLayer,
+  LAYER_TILES,
+  MAP_LAYERS,
+  type MapLayer,
+  readLayer,
+} from '../shared/map-layers';
 import { type Sighting, SightingTool } from '../shared/sighting';
 import { PageLead } from '../help/page-lead';
 
@@ -134,44 +141,7 @@ type Drop =
   | { readonly type: 'palm'; readonly id: string }
   | { readonly type: 'new-palm' };
 
-const MAP_KEY = 'gabes.build.map';
 const TURN_KEY = 'gabes.build.plan-turn';
-
-/**
- * The maps that can go under the plan: free, keyless and allowed to be
- * kept for use offline. A satellite view isn't here: the free ones need a
- * paid account or an API key and forbid keeping tiles.
- */
-export type MapLayer = 'osm' | 'hot' | 'topo' | 'none';
-export const MAP_LAYERS: readonly MapLayer[] = ['osm', 'hot', 'topo', 'none'];
-const LAYER_TILES: Record<
-  Exclude<MapLayer, 'none'>,
-  {
-    readonly url: string;
-    readonly maxZoom: number;
-    readonly credit: string;
-    readonly link: string;
-  }
-> = {
-  osm: {
-    url: 'https://tile.openstreetmap.org',
-    maxZoom: 19,
-    credit: 'OpenStreetMap',
-    link: 'https://www.openstreetmap.org/copyright',
-  },
-  hot: {
-    url: 'https://a.tile.openstreetmap.fr/hot',
-    maxZoom: 19,
-    credit: 'OpenStreetMap, HOT, OSM France',
-    link: 'https://www.openstreetmap.org/copyright',
-  },
-  topo: {
-    url: 'https://a.tile.opentopomap.org',
-    maxZoom: 17,
-    credit: 'OpenStreetMap, SRTM, OpenTopoMap (CC-BY-SA)',
-    link: 'https://opentopomap.org/about',
-  },
-};
 
 /** A chip being dragged from the tray. */
 interface Ghost {
@@ -2243,11 +2213,7 @@ export class PlanScreen {
   protected pickLayer(l: MapLayer): void {
     this.layer.set(l);
     this.layerMenu.set(false);
-    try {
-      globalThis.localStorage?.setItem(MAP_KEY, l);
-    } catch {
-      // Not remembered: fine.
-    }
+    keepLayer(l);
   }
 
   protected toCable(lengthM: number): void {
@@ -2273,17 +2239,6 @@ export class PlanScreen {
     await this.put('palm.saved', { ...palm, at });
     this.message.set(this.i18n.t().plan.sightPlaced(palm.code));
     this.sightTarget.set('');
-  }
-}
-
-function readLayer(): MapLayer {
-  try {
-    const v = globalThis.localStorage?.getItem(MAP_KEY);
-    // '0' and '1' were the old on/off switch.
-    if (v === '0') return 'none';
-    return MAP_LAYERS.includes(v as MapLayer) ? (v as MapLayer) : 'osm';
-  } catch {
-    return 'osm';
   }
 }
 

@@ -1,0 +1,180 @@
+@let t = i18n.t();
+<header class="intro">
+  <h1>{{ t.title }}</h1>
+  <ga-lead page="teammates" />
+</header>
+
+<ga-notification-invite about="nudges" />
+
+<p class="message" role="status">{{ message() }}</p>
+
+<div class="columns" [class.no-map]="!mapShown()">
+  @if (mapShown()) {
+    <section id="team-map" class="map" [attr.aria-label]="t.map.label">
+      <ga-team-map
+        [people]="people()"
+        [loaded]="store.state() !== 'loading'"
+        [picked]="picked()"
+        (pick)="picked.set($event)"
+      />
+    </section>
+  }
+
+  <div class="side">
+    <section
+      class="share"
+      data-tour="teammates-share"
+      aria-labelledby="share-title"
+    >
+      <h2 id="share-title">{{ t.share.title }}</h2>
+      @if (sharing.until(); as until) {
+        <p role="status">
+          {{ t.share.on(time(until)) }}
+          @if (!sharing.here()) {
+            {{ t.share.waiting }}
+          }
+        </p>
+        <button ahButton="secondary" type="button" (click)="stop()">
+          {{ t.share.stop }}
+        </button>
+      } @else if (elsewhere(); as until) {
+        <p>{{ t.share.elsewhere(time(until)) }}</p>
+        <button ahButton="secondary" type="button" (click)="stop()">
+          {{ t.share.stop }}
+        </button>
+      } @else {
+        <p>{{ t.share.off }}</p>
+        <ah-segmented-control
+          [options]="hourOptions()"
+          [value]="hours()"
+          [label]="t.share.howLong"
+          (valueChange)="hours.set($event)"
+        />
+        <button
+          ahButton
+          type="button"
+          [disabled]="sharing.busy()"
+          (click)="share()"
+        >
+          {{ sharing.busy() ? t.share.starting : t.share.start }}
+        </button>
+      }
+      @if (sharing.problem(); as p) {
+        <p class="problem" role="alert">{{ t.share.problems[p] }}</p>
+      }
+      @if (store.state() === 'ready') {
+        <p class="muted">
+          {{ seenBy() ? t.share.seenBy(seenBy()) : t.share.seenByNobody }}
+        </p>
+      }
+      <details>
+        <summary>{{ t.share.rules }}</summary>
+        <ul>
+          @for (rule of t.share.rulesList; track rule) {
+            <li>{{ rule }}</li>
+          }
+        </ul>
+      </details>
+    </section>
+
+    <section class="people" aria-labelledby="people-title">
+      <h2 id="people-title">{{ t.list.title }}</h2>
+      @switch (store.state()) {
+        @case ('loading') {
+          <p class="muted">{{ t.loading }}</p>
+        }
+        @case ('ready') {
+          @if (!store.canLocate()) {
+            <p class="muted">{{ t.list.noRight }}</p>
+          }
+          <ul>
+            @for (r of rows(); track r.mate.id) {
+              <li [class.picked]="r.mate.id === picked()">
+                <div class="who">
+                  <p class="name">
+                    <bdi>{{ r.mate.fullName }}</bdi
+                    >&ngsp;
+                    @if (r.me) {
+                      <span class="muted">({{ t.you }})</span>
+                    }
+                  </p>
+                  <p class="muted">{{ i18n.build.local(r.mate.role) }}</p>
+                  @if (r.where) {
+                    <p class="where" [class.muted]="!r.placed || r.old">
+                      {{ r.where }}
+                    </p>
+                  }
+                </div>
+                <div class="do">
+                  @if (r.placed) {
+                    <button
+                      ahButton="ghost"
+                      size="sm"
+                      type="button"
+                      [attr.aria-label]="t.list.showNamed(r.mate.fullName)"
+                      [title]="t.list.show"
+                      (click)="show(r.mate.id)"
+                    >
+                      <span aria-hidden="true">📍</span>
+                    </button>
+                  }
+                  @if (!r.me && r.mate.opens) {
+                    <button
+                      ahButton="secondary"
+                      size="sm"
+                      type="button"
+                      [attr.aria-label]="t.list.nudgeNamed(r.mate.fullName)"
+                      (click)="message.set(''); nudging.set(r.mate)"
+                    >
+                      {{ t.list.nudge }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+        @default {
+          <p role="alert">
+            {{ store.state() === 'offline' ? t.offline : t.failed }}
+          </p>
+          <button ahButton="secondary" type="button" (click)="retry()">
+            {{ t.again }}
+          </button>
+        }
+      }
+    </section>
+
+    @if (today().length > 0) {
+      <section aria-labelledby="nudges-today">
+        <ah-fold-section
+          [heading]="t.history.title"
+          key="gabes-teammates-nudges"
+          headingId="nudges-today"
+        >
+          <ul class="history">
+            @for (h of today(); track h.nudge.id) {
+              <li>
+                <p>
+                  <span aria-hidden="true">{{ pictures[h.nudge.kind] }}</span>
+                  {{ h.who }}:
+                  <strong>{{ t.nudge.kinds[h.nudge.kind] }}</strong>
+                </p>
+                <p class="muted">
+                  {{ h.when }} ·
+                  {{
+                    h.nudge.answer
+                      ? t.nudge.answers[h.nudge.answer]
+                      : t.history.noAnswer
+                  }}
+                </p>
+              </li>
+            }
+          </ul>
+        </ah-fold-section>
+      </section>
+    }
+  </div>
+</div>
+
+<ga-nudge-dialog [(to)]="nudging" (sent)="message.set($event)" />

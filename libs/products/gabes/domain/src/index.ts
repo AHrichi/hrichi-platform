@@ -28,6 +28,7 @@ export * from './lib/sample-register';
 export * from './lib/screenings';
 export * from './lib/search';
 export * from './lib/status';
+export * from './lib/teammates';
 export * from './lib/weather';
 export * from './lib/zipline';
 export * from './lib/build/models';
