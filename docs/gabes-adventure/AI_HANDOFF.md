@@ -2,12 +2,13 @@
 
 ## 0. Where things stand (2026-12-26)
 
-**Branch `claude/gabes-adventure-demo-videos-5ae46c`** (2026-12-26, from main `6247c289`, no PR yet): the owner asked for a series of demo videos on how to use the app, "specially the parts related to the visitors site". Ten narrated, captioned MP4s in English, filmed from the demo builds. No migration, no new event kind; nothing the live apps run has changed.
+**Branch `claude/gabes-adventure-demo-videos-5ae46c`** (2026-12-26, from main `6247c289`, no PR yet): the owner asked for a series of demo videos on how to use the app, "specially the parts related to the visitors site", then for "the other lang version" and for the bug found while filming to be fixed. Thirty captioned MP4s, ten each in English, French and Arabic, filmed from the demo builds; and a fix in the team app. No migration, no new event kind.
 
-- **The tool:** [`tools/gabes-demo-videos/`](../../tools/gabes-demo-videos/README.md): `record.mjs` films, `episodes.mjs` is what the hand does, `words.en.mjs` is everything said and typed (another language is another file). The voice is Windows' own, Chrome encodes: nothing is sent or paid. `--dry` tries every click in seconds, so it also says when a page has changed under a video.
-- **The videos** go to `dist/gabes-demo-videos/en/`, which git ignores: make them again with the README's three commands. Not the same thing as `tools/scripts/gabes-tour-videos.mjs`, the short silent clips inside the app's tour.
+- **The tool:** [`tools/gabes-demo-videos/`](../../tools/gabes-demo-videos/README.md): `record.mjs` films, `episodes.mjs` is what the hand does, `words.en.mjs`, `words.fr.mjs` and `words.ar.mjs` are everything said and typed. The voice is Windows' own, Chrome encodes: nothing is sent or paid. `--dry` tries every click in seconds, so it also says when a page has changed under a video.
+- **Arabic has no voice yet:** this computer has none, and installing one is the owner's to do (the README says how). Its videos are drawn from right to left, with captions that stay long enough to be read and a silent sound track.
+- **The videos** go to `dist/gabes-demo-videos/<lang>/`, which git ignores: make them again with the README's commands. Not the same thing as `tools/scripts/gabes-tour-videos.mjs`, the short silent clips inside the app's tour.
 - **Demo website only:** `demo-site-api.ts` also takes the films from `localStorage['gabes-site.demo-published']`, and their chairs from its content, as it already did for the texts and the open day.
-- **Seen while filming, not changed:** on Public website, the bar with Save draft and Publish is meant to stay in reach (`.savebar`, sticky at 0), but it slides under the app's header, which is sticky too (4.5rem). `inset-block-start: var(--shell-header, 4.5rem)` would keep it in sight.
+- **The fix (team app):** on Public website, the bar with Save draft and Publish (`.savebar`) stuck at 0 and slid under the app's header, which sticks too. It now sticks at `--shell-header`, and what sticks or scrolls under it (the page builder's preview, the ticket's, a part of the guide, a field to fix) starts below both: the page measures the bar and gives its height as `--savebar-room`. On a phone the bar is shorter and Undo is an arrow, its word kept for screen readers. The same mistake is fixed on the action log's days, the walls and the sign editor. **Anything new that sticks starts at `var(--shell-header, 4.5rem)`, never at 0.**
 
 **Branch `feat/gabes-conflicts`** (PR #147, from main `691caf82`, [ADR-0057](../adr/0057-gabes-conflict-checks.md), **phase 4 of the owner's plan**): the app says what clashes in the plan before anyone is on site. No migration, no new event kind: `WorkTask` gains three optional fields (`work`, `needs`, `agreed`) and the rest is worked out. **To merge at the owner's yes.**
 
@@ -523,7 +524,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
-| How-to videos              | Branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26: ten in English, made by `tools/gabes-demo-videos`; no PR yet                               |
+| How-to videos, sticky bar  | Branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26: ten each in English, French and Arabic (no voice); Save and Publish in reach; no PR yet    |
 | Hosted project             | Created 2026-11-30: `gabes-adventure`, ref `jhnvdtigogfztcxkbldj`, Paris; migrations and function live                                                     |
 
 **Verified (2026-11-30):**
@@ -622,7 +623,7 @@ pnpm nx test product-gabes-supabase                           # schema and RLS o
 python docs/gabes-adventure/zipline_check.py                  # the review's zipline numbers
 pnpm nx run product-gabes-ops:esbuild:demo-park              # the park-focus demo, for recording
 node tools/scripts/gabes-tour-videos.mjs                      # the tour's demo videos (--langs, --chapters)
-node tools/gabes-demo-videos/record.mjs                       # the how-to videos (its README first)
+node tools/gabes-demo-videos/record.mjs --lang fr             # the how-to videos: en, fr or ar (its README first)
 ```
 
 The schema README has the rest: accounts, backups, the integration spec.
@@ -659,14 +660,15 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 ## 6. Next step
 
-**How-to videos (branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26):**
+**How-to videos and the sticky bar (branch `claude/gabes-adventure-demo-videos-5ae46c`, 2026-12-26):**
 
-1. The owner watches the ten videos (English, 48 to 64 seconds each) and says what to change: words are in `words.en.mjs`, clicks in `episodes.mjs`.
-2. French and Arabic versions, if the owner wants them: one words file each. Windows has French voices; it has no Arabic voice until one is installed.
-3. Open a PR for the tool and the demo website's change at the owner's yes. Decide where the videos live (they are 64 MB, not in git).
+1. Open a PR at the owner's yes: the fix in the team app, the tool, and the demo website's change. No migration. The fix reaches the live app only once it is merged.
+2. The owner watches the videos (three languages, ten each, 48 to 68 seconds) and says what to change: words are in `words.<lang>.mjs`, clicks in `episodes.mjs`. Someone fluent should read the French and the Arabic.
+3. An Arabic voice, if the owner installs one in Windows: put its name in `words.ar.mjs` and film again with `--lang ar`.
+4. Decide where the videos live (about 190 MB, not in git).
 
-- **Verified (2026-12-26):** all ten films made and opened by two decoders (Windows' own and Chrome): 1920 × 1080, 30 a second, H.264 and AAC; frames looked at every 4 or 5 seconds; sound under every caption, even and never clipped. `product-gabes-site` lint and production build; Gabes e2e on the demo builds: site, camping, courses, hosting (66 passed, 8 skipped) and every page of the website in three languages (111 passed).
-- **Not verified:** nobody has listened to the voice yet (its levels are measured, how it sounds isn't; "Gabès" is spelt out for it in `sayAs`). The team app's own e2e was not run: its code didn't change.
+- **Verified (2026-12-26):** all the films opened in Chrome: 1920 × 1080, H.264 and AAC, English and French sound even and never clipped, Arabic silent; frames looked at every 4 or 5 seconds. The bar measured under the header at 390, 1280 and 1600 px in the three languages, with a new test in `team.spec.ts` that fails on the old behaviour. On the demo builds: every page of the team app in French and Arabic on phone, tablet and desktop (518 passed, 1 skipped), and the team, calendar, tasks, camping and courses tests (97 passed, 1 skipped). `product-gabes-feature` 395 tests, lint, stylelint, zoneless check, `product-gabes-ops` production build. The first day's run on the website: site, camping, courses, hosting (66 passed, 8 skipped) and its pages in three languages (111 passed).
+- **Not verified:** nobody has listened to the voices (levels are measured, how they sound isn't) or proof-read the French and Arabic. The bar was not tried on a real phone, nor on the live app.
 
 **Conflict checks (PR #147, ADR-0057):**
 
