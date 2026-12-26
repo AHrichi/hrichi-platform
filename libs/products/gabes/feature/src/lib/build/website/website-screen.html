@@ -28,6 +28,7 @@
 
 <!-- What is online, what is saved, and the two buttons, always in reach. -->
 <div
+  #savebar
   class="savebar"
   data-tour="website-savebar"
   role="region"
@@ -60,10 +61,11 @@
       <button
         ahButton="ghost"
         type="button"
+        class="undo"
         (click)="undo()"
         [disabled]="busy()"
       >
-        {{ t.undo }}
+        <span class="undo-word">{{ t.undo }}</span>
       </button>
     }
     <button

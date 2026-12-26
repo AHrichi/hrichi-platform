@@ -1,5 +1,10 @@
 // The Website page (ADR-0041): edit, save, publish.
 
+:host {
+  // The Save bar's height, until the page has measured it.
+  --savebar-room: 4.5rem;
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -12,10 +17,11 @@
   max-inline-size: 48rem;
 }
 
-// Always in reach: what is online, and Save / Publish.
+// Always in reach, right under the app's header: what is online, and Save /
+// Publish.
 .savebar {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--shell-header, 4.5rem);
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -36,6 +42,8 @@
 }
 
 .where {
+  // Its text folds before the buttons go under it.
+  flex: 1 1 12rem;
   display: grid;
   gap: var(--space-1);
   min-inline-size: 0;
@@ -149,6 +157,43 @@ h2.small {
 }
 
 // "What to fix": the way to the first problem, next to a Publish it blocks.
+// On a phone the bar takes one row or two, not a third of the screen: what
+// isn't saved yet, or else what is online, and Undo as its sign alone.
+@media (max-width: 40rem) {
+  .savebar {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .where {
+    flex-basis: 100%;
+  }
+
+  .where:has(.dirty) p:not(.dirty) {
+    display: none;
+  }
+
+  .undo::before {
+    // The second part is what is read aloud: nothing, the word is there.
+    content: '↶' / '';
+    font-size: var(--font-size-500);
+    line-height: 1;
+  }
+
+  .undo-word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .undo {
+    min-inline-size: 2.75rem;
+    padding-inline: var(--space-2);
+  }
+}
+
 .fix-first {
   color: var(--color-warning-default);
   gap: var(--space-2);

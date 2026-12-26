@@ -112,8 +112,14 @@ h2 {
   }
 
   .sketch-box {
+    --top: calc(
+      var(--shell-header, 4.5rem) + var(--savebar-room, 0rem) + var(--space-2)
+    );
+
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: var(--top);
+    max-block-size: calc(100dvh - var(--top) - var(--space-4));
+    overflow-y: auto;
   }
 }
 
@@ -588,6 +594,10 @@ button.sname:hover {
 // ------------------------------------------------------- the inspector --
 
 .inspector {
+  // Scrolled to when a section is picked: under the header and the Save bar.
+  scroll-margin-block-start: calc(
+    var(--shell-header, 4.5rem) + var(--savebar-room, 0rem) + var(--space-2)
+  );
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);

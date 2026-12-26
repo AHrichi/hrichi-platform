@@ -19,8 +19,14 @@
 
   // The preview stays in sight while the controls scroll.
   .preview {
+    --top: calc(
+      var(--shell-header, 4.5rem) + var(--savebar-room, 0rem) + var(--space-2)
+    );
+
     position: sticky;
-    inset-block-start: var(--space-3);
+    inset-block-start: var(--top);
+    max-block-size: calc(100dvh - var(--top) - var(--space-4));
+    overflow-y: auto;
     order: 2;
   }
 }
