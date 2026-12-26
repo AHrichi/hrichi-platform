@@ -133,7 +133,7 @@ const TEST: Readonly<Record<Lang, NoticeText>> = {
   },
 };
 
-/** A nudge between teammates (ADR-0066): five things to say, no typing. */
+/** A nudge between teammates (ADR-0066): five things to say, in three languages. */
 interface NudgeWords {
   readonly nudged: (from: string) => string;
   readonly answered: (from: string) => string;
@@ -192,6 +192,13 @@ const NUDGES: Readonly<Record<Lang, NudgeWords>> = {
   },
 };
 
+/** In their own words (ADR-0067), as written, with a picture before them. */
+function ownWords(words: string): string {
+  return !words || /^\p{Extended_Pictographic}/u.test(words)
+    ? words
+    : `💬 ${words}`;
+}
+
 function nudgeText(facts: Facts, lang: Lang): NoticeText {
   const words = NUDGES[lang];
   const from = str(facts['from']);
@@ -199,7 +206,10 @@ function nudgeText(facts: Facts, lang: Lang): NoticeText {
   const answer = words.answers[str(facts['answer'])];
   return {
     title: answer ? words.answered(from) : words.nudged(from),
-    body: answer ?? words.kinds[str(facts['kind'])] ?? words.kinds['hello'],
+    body:
+      answer ??
+      words.kinds[str(facts['kind'])] ??
+      (ownWords(str(facts['words'])) || words.kinds['hello']),
     url: who ? `/today/teammates?who=${who}` : '/today/teammates',
   };
 }
