@@ -114,11 +114,11 @@ A check that comes from a checklist carries its `answers`, item words included, 
 
 ## Notifications
 
-- `push_device` holds each device a person turned on: what it wants to hear about and its browser's push address, which must be Google's, Mozilla's, Apple's or Microsoft's. People see and delete their own; nobody reads the sending keys. `save_push_device()` needs `bookings.manage`.
+- `push_device` holds each device a person turned on: what it wants to hear about and its browser's push address, which must be Google's, Mozilla's, Apple's or Microsoft's. People see and delete their own; nobody reads the sending keys. `save_push_device()` takes any active member of the team who may hear at least one of the topics (ADR-0066).
 - A trigger on a new booking request, online movie booking or open-day sign-up writes `private.push_notice` and calls the `notices` function with `pg_net`, after the booking is committed. An error there never touches the booking.
 - `notices` claims what waits (`claim_notices`), sends one encrypted message per device whose person may still see it, and reports back (`finish_notices`). `verify_jwt` is off because the database has no JWT: it sends the token kept in `private.push_setup`; a phone's calls (`key`, `test`) are checked with `whoami()`.
 - The signing keys are made on first use and kept in `private.push_setup`. There is no secret to set.
-- **To deploy:** push the migration, then `supabase functions deploy notices`.
+- **To deploy a new topic:** `supabase functions deploy notices` first (the old one can't word it), then the migration.
 
 ## Incidents
 
@@ -193,6 +193,7 @@ On the local stack, `node apps/products/gabes/supabase/scripts/local-owner.mjs` 
 - **`private.nudge`**: `nudge_teammate(target, kind)` (one of five kinds; once every 30 s to the same person, 40 an hour), `my_nudges()` (the last day, one's own only), `answer_nudge(nudge, answer)` (once, by who was nudged). Kept a week. Each is told to that person's phones through `push_notice.person` and the topic `nudges`, which every active staff member may turn on; dropped after an hour unsent.
 - **`private.staff_place`**: one row per person who shares, the last place only. `share_my_place(minutes)` (5 to 720), `here_is_my_place(lat, lon, accuracy_m)` (null once it is no longer shared: the phone stops), `stop_sharing_my_place()` deletes it. Rows whose time is up are deleted whenever anyone's app says it is open (`i_am_here`) or reads the team; someone deactivated loses theirs at once.
 - **`teammates()`** lists the active team. Places and when someone was last on go only to holders of `team.locate` (owner and supervisor to start with), and to oneself.
+- **On hosted since 2026-12-26**, the `notices` function first.
 
 ## Weather forecast
 

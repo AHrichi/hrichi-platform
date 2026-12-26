@@ -173,6 +173,11 @@
   cursor: pointer;
 }
 
+.teammates {
+  align-items: center;
+  margin-block-end: var(--space-4);
+}
+
 .guide-card {
   display: flex;
   gap: var(--space-3);

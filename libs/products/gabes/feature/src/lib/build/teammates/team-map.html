@@ -107,15 +107,17 @@
       −
     </button>
   </div>
-  @if (loaded() && people().length === 0) {
-    <p class="note">{{ m.nobody }}</p>
-  } @else if (away() > 0) {
-    <p class="note">{{ m.away(i18n.build.n(away(), 0)) }}</p>
-  }
-  <p class="credit">
-    ©
-    <a [href]="source.link" target="_blank" rel="noopener">{{
-      source.credit
-    }}</a>
-  </p>
+  <div class="foot">
+    @if (loaded() && people().length === 0) {
+      <p class="note">{{ m.nobody }}</p>
+    } @else if (away() > 0) {
+      <p class="note">{{ m.away(i18n.build.n(away(), 0)) }}</p>
+    }
+    <p class="credit">
+      ©
+      <a [href]="source.link" target="_blank" rel="noopener">{{
+        source.credit
+      }}</a>
+    </p>
+  </div>
 </div>
