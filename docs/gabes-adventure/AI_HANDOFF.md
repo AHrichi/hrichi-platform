@@ -697,7 +697,7 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 
 **Teammates (PR #162, live 2026-12-26, ADR-0066):**
 
-1. Done 2026-12-26: `notices` deployed, `20270102120000` and `20270102120100` pushed, then merged and deployed. Checked with reads only: a visitor is refused by the function and by the new calls, signed-in staff may use them, `team.locate` is with the owner and the supervisor, the three devices with notifications on hear nudges. Signed in as the owner, the live page shows the team, the map and its tiles. Still to do: merge `fix/gabes-teammates-map-note` (PR #163). Until then, on a phone: Search, "Teammates".
+1. Done 2026-12-26: `notices` deployed, `20270102120000` and `20270102120100` pushed, then merged and deployed. Checked with reads only: a visitor is refused by the function and by the new calls, signed-in staff may use them, `team.locate` is with the owner and the supervisor, the three devices with notifications on hear nudges. Signed in as the owner, the live page shows the team, the map and its tiles. The phone's way to it and the map's note (PR #163) merged 2026-12-26 (`7f3dd042`).
 2. Then on two real phones, signed in: nudge from one, answer on the other; share a place outside, walk 50 m, look at it from the other, lock the phone and see the age grow; Stop.
 3. Tell the team before turning it on: what is shared, for how long, who sees it. The owner should check whether the park has to declare it under Tunisia's law on personal data (2004-63).
 
