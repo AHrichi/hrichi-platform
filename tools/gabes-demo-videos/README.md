@@ -15,7 +15,7 @@ Films the demo builds of the two Gabes Adventure apps and writes ten captioned M
 | `09-camping`          | The camping site, a camp and its plan, a booking, tents, roll call              |
 | `10-courses`          | Courses, dates, a request, giving a date, attendance and certificates           |
 
-The videos go to `dist/gabes-demo-videos/<lang>/`, which git ignores: they are made again from here, not kept.
+The videos go to `dist/gabes-demo-videos/<lang>/`, which git ignores. Staff watch them in the team app, on Guides, How-to videos: see [Put them in the app](#put-them-in-the-app).
 
 ## Make them
 
@@ -43,6 +43,28 @@ node tools/gabes-demo-videos/record.mjs --only 5,camping   # by number or part o
 Node warns about `site-paths.ts` (`MODULE_TYPELESS_PACKAGE_JSON`): harmless, the recorder reads the website's own address words from it.
 
 It fails when a click can't be made or a line is never said, and it names the errors a page logged. So `--dry` also says whether the apps still work as the videos show: run it after changing a page.
+
+## Put them in the app
+
+The files are too big for git (189 MB). A GitHub release holds them, and the team app's deploy takes them from there ([ADR-0065](../../docs/adr/0065-gabes-howto-videos-in-the-app.md)).
+
+```bash
+node tools/gabes-demo-videos/publish.mjs             # the app's side: pictures, titles, sizes, words
+node tools/gabes-demo-videos/publish.mjs --upload    # and a draft release with the thirty files
+gh release edit gabes-howto-videos-<date> --draft=false
+```
+
+1. Film all ten in the three languages: it wants the thirty files.
+2. Run it with `--upload` and commit what it wrote (`published.json`, `app-videos.ts`, `app-video-words.ts`, the pictures). Look at the pictures: `VIDEOS` in `publish.mjs` says at which second each is taken.
+3. Open the pull request. **Publish the release before the merge:** the deploy can't read a draft, and stops.
+
+`host.mjs` is the deploy's part. To watch them in the demo, give it the files of this computer:
+
+```bash
+node tools/gabes-demo-videos/host.mjs dist/e2e/gabes-ops --from dist/gabes-demo-videos
+```
+
+A new video also needs its id in `app-video.model.ts`, with the pages whose "?" offers it.
 
 ## How it works
 

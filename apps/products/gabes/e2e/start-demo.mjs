@@ -70,11 +70,12 @@ const isDemo = (folder) =>
     );
 
 // As the deploy prepares it: the site's not-found page with a 404 status,
-// and YouTube trailers allowed by the CSP.
+// and YouTube trailers allowed by the CSP; the team app plays its how-to
+// videos from memory (blob:).
 const hosting =
   app === 'site'
     ? ['--not-found', '404/index.html', '--youtube']
-    : ['--headers-only'];
+    : ['--headers-only', '--media-blob'];
 // Copied right after its build; checked, since a production build of the
 // same app can land in between.
 for (let attempt = 1; ; attempt++) {

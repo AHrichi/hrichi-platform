@@ -1,0 +1,125 @@
+{
+  "release": "gabes-howto-videos-2026-12-26",
+  "files": {
+    "en/01-find-your-way.mp4": {
+      "bytes": 5479341,
+      "sha256": "3b1920b87f1fafa3790484605d0a896ca24a89744691b96f9111324558e5e2d4"
+    },
+    "en/02-change-the-words.mp4": {
+      "bytes": 6322732,
+      "sha256": "12279a2a9b2464dd6e242b417f3aa9f4ab8c96425c1c2f9f24b9963898925d7b"
+    },
+    "en/03-change-the-look.mp4": {
+      "bytes": 7245972,
+      "sha256": "09e0411741de68e6e16c215c54e7b1210ea090bfa2116d32013351502c72959e"
+    },
+    "en/04-open-day.mp4": {
+      "bytes": 6860484,
+      "sha256": "a973dcaf7d140bef465cdf62c86a17a77b732d4bf12ffcbb30eb43bc8da914bd"
+    },
+    "en/05-movie-night.mp4": {
+      "bytes": 4854866,
+      "sha256": "4b1f30f58de09bbf0900a1e76d3fb09d650f50ad9a03976ba34c6800747aa94e"
+    },
+    "en/06-book-seats.mp4": {
+      "bytes": 5237642,
+      "sha256": "0b6665de45796f724b475db9699f2bc7187ee499b57197dd77054c5ce336c877"
+    },
+    "en/07-film-evening.mp4": {
+      "bytes": 6682860,
+      "sha256": "952e9d20420fb875b2b20a19c6e042e497f36c3b8d1384e4d7eba97ccd45cbc8"
+    },
+    "en/08-visit-requests.mp4": {
+      "bytes": 5932522,
+      "sha256": "8c05e6d58e6b2f830a9a6ada5127ef05cba113965487acdc600ef05cedb09328"
+    },
+    "en/09-camping.mp4": {
+      "bytes": 8676519,
+      "sha256": "e6c72865df500d9743a58125e76d84b014738c346ec170ac27a0b34f231e7c40"
+    },
+    "en/10-courses.mp4": {
+      "bytes": 6898483,
+      "sha256": "3503ea6b7259cc84db1e11261be94ff36fdab1e0241c77ee3189a55ce1b75e2b"
+    },
+    "fr/01-find-your-way.mp4": {
+      "bytes": 6060683,
+      "sha256": "49cd6a8297cede9ffbfd6ac23c05d2d9512dd96af34a69262dd58d34f459e7bd"
+    },
+    "fr/02-change-the-words.mp4": {
+      "bytes": 6619688,
+      "sha256": "ce5e4776b8fca68016974cb8cb36bb1fe9ea5778e99f9690ee3a289ea89f86d7"
+    },
+    "fr/03-change-the-look.mp4": {
+      "bytes": 7215121,
+      "sha256": "37a989a76694e1f6d60fa3adf323f6e8669791cf696bc7bdc81d0b151f51d968"
+    },
+    "fr/04-open-day.mp4": {
+      "bytes": 7506773,
+      "sha256": "f25322440d5ad8b085ac8bc48b55086c5b949153ad40d14aa1b5efc1d6fc1ad7"
+    },
+    "fr/05-movie-night.mp4": {
+      "bytes": 5398942,
+      "sha256": "306bf3c721a0f9b627059a81375cf2f0bb3ea04a44b4022258e87f299219d4f8"
+    },
+    "fr/06-book-seats.mp4": {
+      "bytes": 5707830,
+      "sha256": "0edfc6edc5df7d532fa98e604545d049231c3aa37f16c1fea4731df61185f354"
+    },
+    "fr/07-film-evening.mp4": {
+      "bytes": 7381270,
+      "sha256": "9151557a974f555cd695666bda15b775ef2537f7cee0e5de379cc9022ed842e0"
+    },
+    "fr/08-visit-requests.mp4": {
+      "bytes": 6293295,
+      "sha256": "ed3cb35fad68215df514bdba527759c9a0671a8a0b578fe49f230ceb6755655f"
+    },
+    "fr/09-camping.mp4": {
+      "bytes": 9626135,
+      "sha256": "5b038d70be47bff62377f2a14968bcd99dbf1303b4111673ca7b3b5bfa275ffe"
+    },
+    "fr/10-courses.mp4": {
+      "bytes": 7487296,
+      "sha256": "56dd18111c1a82f1699ee2124f2ffab475408e859cb1188f89ba3503f38f307b"
+    },
+    "ar/01-find-your-way.mp4": {
+      "bytes": 4573793,
+      "sha256": "503714b9549cb5177bbd4e47045a5ef5e2049281b42fdd538f4c574aeb078ab9"
+    },
+    "ar/02-change-the-words.mp4": {
+      "bytes": 5468556,
+      "sha256": "81babd3a440dd74914538a89316a84810c1ba98ca7ace0fe2109054f4aadb771"
+    },
+    "ar/03-change-the-look.mp4": {
+      "bytes": 5798448,
+      "sha256": "45da06891736c3883cb96af9389b1460a616b4c765c455443e0ac44825b31b99"
+    },
+    "ar/04-open-day.mp4": {
+      "bytes": 6111249,
+      "sha256": "c56fda8df393d8512ffa68f1b098c98267b03d84986fd8f84fe2b3c0d74d6f79"
+    },
+    "ar/05-movie-night.mp4": {
+      "bytes": 4092628,
+      "sha256": "8aca34f9648effb6f9959f5bd404751a3f01adefa557294a30b5ff2f739cc158"
+    },
+    "ar/06-book-seats.mp4": {
+      "bytes": 4884856,
+      "sha256": "3f4caf5e1f8897ce6f0acf48ccd5a100f67befba0b671d09e5c333e746b94adb"
+    },
+    "ar/07-film-evening.mp4": {
+      "bytes": 5993961,
+      "sha256": "f10a433da40d4f4b963179e37f7386515e114c7036205e61607aef2c7243cfa2"
+    },
+    "ar/08-visit-requests.mp4": {
+      "bytes": 4959507,
+      "sha256": "62d0e013c5064d68441b96544a11fb2e45dde73546a3b91e21bd8c5761bd5d88"
+    },
+    "ar/09-camping.mp4": {
+      "bytes": 7368814,
+      "sha256": "328452a1de0b478ca4704c2badef0a722441fe2f1641407501a6aaebacff1b6a"
+    },
+    "ar/10-courses.mp4": {
+      "bytes": 6031699,
+      "sha256": "50b89ff0d354ac58dd032fa283b33047ca748615ce0411e7cfe166e5b862fad0"
+    }
+  }
+}

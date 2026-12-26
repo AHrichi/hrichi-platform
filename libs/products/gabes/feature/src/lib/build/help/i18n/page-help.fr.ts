@@ -4,6 +4,7 @@ export const PAGE_HELP_FR: PageHelpCopy = {
   label: 'Aide',
   title: 'Comment marche cette page',
   show: 'Me montrer sur la page',
+  watch: 'Le voir en vidéo',
   tours: 'Toutes les visites et vidéos',
   close: 'Fermer l’aide',
   pages: {
@@ -200,11 +201,11 @@ export const PAGE_HELP_FR: PageHelpCopy = {
       ],
     },
     howto: {
-      line: 'De courtes vidéos, par outil et par travail.',
+      line: 'De courtes vidéos : l’appli, le site et le chantier.',
       steps: [
-        'Choisissez un thème, ou tapez un mot.',
-        'Les vidéos dans votre langue passent en premier.',
-        'Il faut du réseau pour les lire.',
+        'Choisissez une partie : l’appli et le site, ou le chantier.',
+        'Touchez une vidéo pour la voir, dans votre langue si elle existe.',
+        'Pas de réseau ? Le texte des vidéos sur l’appli se lit aussi.',
       ],
     },
     safety: {

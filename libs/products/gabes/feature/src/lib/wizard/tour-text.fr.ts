@@ -258,7 +258,7 @@ export const TOUR_FR: TourText = {
     },
     'build-howto': {
       title: 'Vidéos pratiques',
-      body: 'De courtes vidéos sur l’usage des outils et la sécurité en hauteur, par thème. Les vidéos dans votre langue d’abord.',
+      body: 'De courtes vidéos pour utiliser l’appli et gérer le site. Le second onglet parle du chantier : les outils et la sécurité en hauteur.',
     },
     'build-knots': {
       title: 'Nœuds, poulies et matériel',

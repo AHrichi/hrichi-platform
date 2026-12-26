@@ -257,7 +257,7 @@ export const TOUR_EN = {
     },
     'build-howto': {
       title: 'How-to videos',
-      body: 'Short videos on using the tools and staying safe at height, by topic. Videos in your language come first.',
+      body: 'Short videos on using the app and running the website. The second tab has the building work: tools and staying safe at height.',
     },
     'build-knots': {
       title: 'Knots, pulleys and gear',

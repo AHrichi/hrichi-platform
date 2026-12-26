@@ -587,6 +587,8 @@ const TEAM: readonly Visit[] = [
   { path: '/guides' },
   { path: '/guides/build' },
   { path: '/guides/howto' },
+  { path: '/guides/howto?tab=build' },
+  { path: '/guides/howto/movie-night' },
   { path: '/guides/safety' },
   { path: '/guides/safety', pick: [/^\/guides\/safety\/[^/?]+$/] },
   {
@@ -763,7 +765,7 @@ for (const lang of ['fr', 'ar'] as const) {
     await expect(box).toBeHidden();
 
     await page.locator('[data-tour="shell-help"]').click();
-    await expect(page.locator('ga-page-help li')).toHaveCount(3);
+    await expect(page.locator('ga-page-help ol li')).toHaveCount(3);
     await check(page, info, `team-${lang}/help`);
   });
 }
