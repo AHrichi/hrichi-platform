@@ -9,6 +9,7 @@ import {
   verifyBadge,
 } from '@ah/products/lasertag/domain';
 import { PreferencesStore } from '@ah/shared/state';
+import type { Subject } from 'rxjs';
 import { BarqSession } from '../state/barq-session';
 import { BOOTSTRAP, setupBarq } from '../testing/fake-backend';
 import { qrPath } from '../ui/qr-code';
@@ -121,6 +122,21 @@ describe('the badge', () => {
     expect(
       parts && (await verifyBadge(parts, stored.badgeKey, new Date())),
     ).toBe(true);
+  });
+});
+
+describe('the frame', () => {
+  it('lets go of the router when the lobby replaces it', async () => {
+    setupBarq();
+    const events = TestBed.inject(Router).events as Subject<unknown>;
+    const harness = await RouterTestingHarness.create('/');
+    await settle(harness, 4);
+    const listening = events.observers.length;
+    for (let i = 0; i < 3; i++) {
+      await harness.navigateByUrl('/lobby');
+      await harness.navigateByUrl('/');
+    }
+    expect(events.observers.length).toBe(listening);
   });
 });
 

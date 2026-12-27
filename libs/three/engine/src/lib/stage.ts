@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { QualityTier } from '../quality';
 import { disposeObject } from './dispose';
 import { FrameLoop } from './frame-loop';
+import { keepRoot } from './keep-root';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -52,6 +53,7 @@ const slowFrameS = 1 / 30;
  */
 export function createStage({ canvas, tier, fov = 40 }: StageOptions): Stage {
   const window = canvas.ownerDocument.defaultView as Window;
+  keepRoot(canvas);
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,

@@ -7,6 +7,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import {
   NavigationEnd,
@@ -82,7 +83,8 @@ export class BarqShell {
     });
     // Learn early whether the service is on, so the banner can say so.
     void this.session.api();
-    this.router.events.subscribe((event) => {
+    // The lobby replaces this frame: without this, each old one stayed.
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       const more = this.more()?.nativeElement;
       if (more) more.open = false;
