@@ -22,8 +22,11 @@ import { NudgeWordsForm } from './nudge-words-form';
 import { NUDGE_PICTURES, TeammatesI18n } from './teammates-i18n';
 import { type NudgeProblem, TeammatesStore } from './teammates-store';
 
+/** One person, or everyone at once (ADR-0068). */
+export type NudgeTarget = Teammate | 'team';
+
 /**
- * What to say to a teammate (ADR-0066): five things they read in their own
+ * What to say to a teammate, or to the whole team (ADR-0066): five things they read in their own
  * language, then the team's and one's own words (ADR-0067), each sent with
  * one tap, so it works with gloves on.
  */
@@ -37,17 +40,25 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
       size="sm"
       [open]="to() !== null"
       (openChange)="closed($event)"
-      [title]="t.title(name())"
+      [title]="to() === 'team' ? t.all : t.title(name())"
       [closeLabel]="t.close"
     >
-      @if (to(); as mate) {
-        <p class="lead">{{ mate.hears ? t.lead : t.quiet }}</p>
+      @if (to(); as target) {
+        @if (target === 'team') {
+          <p class="lead">{{ t.leadAll }}</p>
+          <p>{{ t.toAll(everyone()) }}</p>
+          @if (quiet()) {
+            <p class="lead">{{ quiet() }}</p>
+          }
+        } @else {
+          <p class="lead">{{ target.hears ? t.lead : t.quiet }}</p>
+        }
         <div class="kinds">
           @for (kind of kinds; track kind) {
             <button
               type="button"
               [disabled]="store.busy()"
-              (click)="send(mate, kind)"
+              (click)="send(target, kind)"
             >
               <span aria-hidden="true">{{ pictures[kind] }}</span>
               {{ t.kinds[kind] }}
@@ -59,7 +70,7 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
               type="button"
               [attr.data-words]="w.id"
               [disabled]="store.busy()"
-              (click)="send(mate, w)"
+              (click)="send(target, w)"
             >
               <span aria-hidden="true">{{ own.picture }}</span
               >&ngsp;
@@ -68,7 +79,13 @@ import { type NudgeProblem, TeammatesStore } from './teammates-store';
           }
         </div>
         @if (problem(); as p) {
-          <p class="problem" role="alert">{{ t.problems[p] }}</p>
+          <p class="problem" role="alert">
+            {{
+              p === 'too-soon' && target === 'team'
+                ? t.tooSoonAll
+                : t.problems[p]
+            }}
+          </p>
         }
         @if (writing()) {
           <ga-nudge-words-form
@@ -153,13 +170,29 @@ export class NudgeDialog {
   protected readonly pictures = NUDGE_PICTURES;
 
   /** Who to nudge; null when it is closed. */
-  readonly to = model<Teammate | null>(null);
+  readonly to = model<NudgeTarget | null>(null);
   /** It went: what to tell the person who sent it. */
   readonly sent = output<string>();
 
   protected readonly problem = signal<NudgeProblem | null>(null);
   protected readonly writing = signal(false);
-  protected readonly name = computed(() => isolate(this.to()?.fullName ?? ''));
+  protected readonly name = computed(() => {
+    const to = this.to();
+    return isolate(to && to !== 'team' ? to.fullName : '');
+  });
+  protected readonly everyone = computed(() =>
+    this.i18n.names(this.store.reachable().map((t) => t.fullName)),
+  );
+  /** Who won't hear a nudge to everyone, or nothing. */
+  protected readonly quiet = computed(() => {
+    const names = this.i18n.names(
+      this.store
+        .reachable()
+        .filter((t) => !t.hears)
+        .map((t) => t.fullName),
+    );
+    return names && this.i18n.t().nudge.quietAll(names);
+  });
 
   protected closed(open: boolean): void {
     if (open) return;
@@ -185,18 +218,25 @@ export class NudgeDialog {
   }
 
   protected async send(
-    mate: Teammate,
+    to: NudgeTarget,
     say: NudgeKind | NudgeWords,
   ): Promise<void> {
     this.problem.set(null);
-    const done = await this.store.nudge(mate.id, say);
+    const done =
+      to === 'team'
+        ? await this.store.nudgeTeam(say)
+        : await this.store.nudge(to.id, say);
     if (typeof done === 'string') {
       this.problem.set(done);
       return;
     }
     const t = this.i18n.t().nudge;
-    const name = isolate(mate.fullName);
-    this.sent.emit(done.hears ? t.sent(name) : t.sentQuiet(name));
+    if (to === 'team') {
+      this.sent.emit([t.sentAll, this.quiet()].filter(Boolean).join(' '));
+    } else {
+      const name = isolate(to.fullName);
+      this.sent.emit(done?.hears ? t.sent(name) : t.sentQuiet(name));
+    }
     this.closed(false);
   }
 }

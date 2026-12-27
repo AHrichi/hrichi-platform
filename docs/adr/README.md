@@ -73,6 +73,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0065](0065-gabes-howto-videos-in-the-app.md)     | The how-to videos play inside the Gabes team app; a GitHub release holds the files and the deploy takes them from there                      |
 | [0066](0066-gabes-teammates.md)                   | Gabes Adventure: nudges between teammates, and a map of the places people choose to share (for set hours, last place only)                   |
 | [0067](0067-gabes-own-nudges.md)                  | Gabes Adventure: nudges in the team's own words, from a list of one's own and one for the whole team                                         |
+| [0068](0068-gabes-nudge-the-whole-team.md)        | Gabes Adventure: one nudge to the whole team, answered by each, shown as one line to who sent it                                             |
 
 ## Proposed (written when the area is built)
 

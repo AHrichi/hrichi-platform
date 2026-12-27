@@ -136,6 +136,8 @@ const TEST: Readonly<Record<Lang, NoticeText>> = {
 /** A nudge between teammates (ADR-0066): five things to say, in three languages. */
 interface NudgeWords {
   readonly nudged: (from: string) => string;
+  /** The same nudge to everyone at once (ADR-0068). */
+  readonly nudgedAll: (from: string) => string;
   readonly answered: (from: string) => string;
   readonly kinds: Readonly<Record<string, string>>;
   readonly answers: Readonly<Record<string, string>>;
@@ -144,6 +146,7 @@ interface NudgeWords {
 const NUDGES: Readonly<Record<Lang, NudgeWords>> = {
   fr: {
     nudged: (from) => `${from} vous fait signe`,
+    nudgedAll: (from) => `${from} à toute l’équipe`,
     answered: (from) => `${from} a répondu`,
     kinds: {
       hello: '👋 Coucou !',
@@ -160,6 +163,7 @@ const NUDGES: Readonly<Record<Lang, NudgeWords>> = {
   },
   en: {
     nudged: (from) => `${from} nudged you`,
+    nudgedAll: (from) => `${from} to the whole team`,
     answered: (from) => `${from} answered`,
     kinds: {
       hello: '👋 Hello!',
@@ -176,6 +180,7 @@ const NUDGES: Readonly<Record<Lang, NudgeWords>> = {
   },
   ar: {
     nudged: (from) => `تنبيه من ${from}`,
+    nudgedAll: (from) => `من ${from} إلى الفريق كلّه`,
     answered: (from) => `ردّ من ${from}`,
     kinds: {
       hello: '👋 مرحبًا!',
@@ -205,7 +210,11 @@ function nudgeText(facts: Facts, lang: Lang): NoticeText {
   const who = str(facts['who']);
   const answer = words.answers[str(facts['answer'])];
   return {
-    title: answer ? words.answered(from) : words.nudged(from),
+    title: answer
+      ? words.answered(from)
+      : facts['everyone'] === true
+        ? words.nudgedAll(from)
+        : words.nudged(from),
     body:
       answer ??
       words.kinds[str(facts['kind'])] ??

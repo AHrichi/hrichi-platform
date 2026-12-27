@@ -21,6 +21,20 @@ ul {
   list-style: none;
 }
 
+// The button beside the title; under it when there is no room.
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+
+  // As the line under the title has: neither adds to the other.
+  button {
+    margin-block-end: var(--space-4);
+  }
+}
+
 .sent:not(:empty) {
   margin-block-end: var(--space-3);
   padding: var(--space-2) var(--space-3);

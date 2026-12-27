@@ -85,8 +85,12 @@ export const TEAMMATES_EN = {
 
   nudge: {
     title: (name: string) => `Nudge ${name}`,
+    all: 'Nudge the whole team',
     close: 'Close',
     lead: 'Tap what to say: it goes at once.',
+    leadAll: 'Tap what to say: it goes to everyone at once.',
+    toAll: (names: string) => `To ${names}`,
+    quietAll: (names: string) => `Only in the app, notifications off: ${names}`,
     quiet: 'Their notifications are off: they’ll see it in the app.',
     kinds: {
       hello: 'Hello!',
@@ -103,7 +107,9 @@ export const TEAMMATES_EN = {
     sent: (name: string) => `Sent to ${name}`,
     sentQuiet: (name: string) =>
       `Sent to ${name}, who will see it in the app: their notifications are off.`,
+    sentAll: 'Sent to the whole team. Their answers show under “Nudges today”.',
     answered: 'Answer sent.',
+    tooSoonAll: 'You just nudged the whole team. Give them a minute.',
     problems: {
       'too-soon': 'You just nudged them. Give them half a minute.',
       'too-many': 'That’s a lot of nudges. Wait a little.',
@@ -140,12 +146,17 @@ export const TEAMMATES_EN = {
     title: 'Nudges today',
     toYou: (name: string) => `${name} to you`,
     fromYou: (name: string) => `You to ${name}`,
+    toAll: (name: string) => `${name} to the whole team`,
+    youToAll: 'You to the whole team',
+    answered: (n: string, of: string) => `${n} of ${of} answered`,
+    who: (answer: string, names: string) => `${answer}: ${names}`,
     noAnswer: 'No answer yet',
   },
 
   bar: {
     label: 'From your teammates',
     says: (name: string) => `${name}:`,
+    saysAll: (name: string) => `${name} to the whole team:`,
     more: (n: string) => `${n} more`,
     shareToo: 'Share my place for 1 hour',
     sharing: (time: string) => `You share your place until ${time}`,

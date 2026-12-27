@@ -47,6 +47,11 @@ export class TeammatesBar {
   protected readonly name = computed(() =>
     isolate(this.first()?.fromName ?? ''),
   );
+  /** Who it is from, and whether it was to everyone. */
+  protected readonly from = computed(() => {
+    const t = this.i18n.t().bar;
+    return this.first()?.round ? t.saysAll(this.name()) : t.says(this.name());
+  });
   protected readonly until = computed(() => {
     const at = this.sharing.until();
     return at ? this.i18n.build.app.time(at) : '';

@@ -87,6 +87,39 @@ test('writes a nudge of its own, for the team, and sends it', async ({
   await expect(list).not.toContainText('Le déjeuner est prêt');
 });
 
+test('nudges the whole team at once, and sees who answered', async ({
+  page,
+}) => {
+  await page.goto(`${OPS}/today/teammates`);
+  const all = page.getByRole('button', {
+    name: 'Faire signe à toute l’équipe',
+  });
+  // On a phone too, it is there without scrolling.
+  await expect(all).toBeInViewport();
+  await all.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Hamza T.');
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+  await dialog.getByRole('button', { name: 'Rendez-vous au parc' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Envoyé à toute l’équipe')).toBeVisible();
+
+  // One line for it, whose answers come in.
+  const line = page.locator('.history li').filter({ hasText: 'Vous à toute' });
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText('Réponses : 0 sur 5');
+  await expect(line).toContainText('Réponses : 3 sur 5', { timeout: 20_000 });
+  await expect(line).toContainText('J’arrive :');
+  await expect(line).toContainText('Pas encore de réponse :');
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+
+  await all.click();
+  await dialog.getByRole('button', { name: 'Coucou !' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Attendez une minute');
+});
+
 test('shares a place, sees it on the map, and stops from another page', async ({
   page,
   context,

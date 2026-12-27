@@ -201,7 +201,7 @@ export const TOUR_EN = {
     },
     'build-teammates': {
       title: 'Teammates',
-      body: 'See on the map where each person who shares their place is, and nudge anyone with two taps: hello, call me, come to me, where are you, or words of your own. Their phone rings, and they answer with one tap. Your own place is yours to share, for the hours you choose.',
+      body: 'See on the map where each person who shares their place is, and nudge anyone with two taps: hello, call me, come to me, where are you, or words of your own. Their phone rings, and they answer with one tap. The button at the top nudges the whole team at once. Your own place is yours to share, for the hours you choose.',
     },
     'guides-search': {
       title: 'Find a guide',

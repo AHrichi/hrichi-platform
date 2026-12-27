@@ -77,8 +77,14 @@ export const TEAMMATES_FR: TeammatesCopy = {
 
   nudge: {
     title: (name) => `Faire signe à ${name}`,
+    all: 'Faire signe à toute l’équipe',
     close: 'Fermer',
     lead: 'Touchez ce que vous voulez dire : ça part aussitôt.',
+    leadAll:
+      'Touchez ce que vous voulez dire : ça part aussitôt à tout le monde.',
+    toAll: (names) => `À ${names}`,
+    quietAll: (names) =>
+      `Seulement dans l’app, notifications coupées : ${names}`,
     quiet:
       'Ses notifications sont coupées : le message sera visible dans l’app.',
     kinds: {
@@ -96,7 +102,11 @@ export const TEAMMATES_FR: TeammatesCopy = {
     sent: (name) => `Envoyé à ${name}`,
     sentQuiet: (name) =>
       `Envoyé à ${name}, à lire dans l’app : ses notifications sont coupées.`,
+    sentAll:
+      'Envoyé à toute l’équipe. Les réponses s’affichent dans « Les signes du jour ».',
     answered: 'Réponse envoyée.',
+    tooSoonAll:
+      'Vous venez de faire signe à toute l’équipe. Attendez une minute.',
     problems: {
       'too-soon': 'Vous venez de lui faire signe. Laissez-lui une demi-minute.',
       'too-many': 'Ça fait beaucoup. Attendez un peu.',
@@ -134,12 +144,17 @@ export const TEAMMATES_FR: TeammatesCopy = {
     title: 'Les signes du jour',
     toYou: (name) => `${name} à vous`,
     fromYou: (name) => `Vous à ${name}`,
+    toAll: (name) => `${name} à toute l’équipe`,
+    youToAll: 'Vous à toute l’équipe',
+    answered: (n, of) => `Réponses : ${n} sur ${of}`,
+    who: (answer, names) => `${answer} : ${names}`,
     noAnswer: 'Pas encore de réponse',
   },
 
   bar: {
     label: 'De vos collègues',
     says: (name) => `${name} :`,
+    saysAll: (name) => `${name} à toute l’équipe :`,
     more: (n) => `${n} de plus`,
     shareToo: 'Partager ma position 1 heure',
     sharing: (time) => `Vous partagez votre position jusqu’à ${time}`,

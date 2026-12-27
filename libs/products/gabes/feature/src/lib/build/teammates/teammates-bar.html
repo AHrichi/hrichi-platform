@@ -2,7 +2,7 @@
 <!-- Always there, so a reader hears a nudge when it comes. -->
 <div class="heard ah-visually-hidden" role="status">
   @if (first(); as n) {
-    {{ t.bar.says(name()) }} {{ says().text }}
+    {{ from() }} {{ says().text }}
   }
 </div>
 
@@ -15,7 +15,7 @@
           class="ah-text-link"
           routerLink="/today/teammates"
           [queryParams]="{ who: n.fromId }"
-          >{{ t.bar.says(name()) }}</a
+          >{{ from() }}</a
         >&ngsp;
         <strong
           ><bdi>{{ says().text }}</bdi></strong

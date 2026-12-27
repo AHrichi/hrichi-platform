@@ -1,10 +1,12 @@
 import {
   atThePark,
+  byAnswer,
   initials,
   type Landmark,
   minutesSince,
   nearestLandmark,
   type Nudge,
+  nudgeRounds,
   pictured,
   placeAge,
   spreadOut,
@@ -30,6 +32,7 @@ const nudge = (id: string, over: Partial<Nudge> = {}): Nudge => ({
   at: ago(1),
   answer: null,
   answeredAt: null,
+  round: null,
   ...over,
 });
 
@@ -78,6 +81,36 @@ describe('nudges', () => {
     expect(waitingFor(all, 'me', NOW).map((n) => n.id)).toEqual([
       'last',
       'first',
+    ]);
+  });
+});
+
+describe('a nudge to the whole team (ADR-0068)', () => {
+  const team = [
+    nudge('call', { fromId: 'me', toId: 'a' }),
+    nudge('m1', { round: 'm', toId: 'a' }),
+    nudge('m2', { round: 'm', toId: 'b', answer: 'later' }),
+    nudge('hello', { toId: 'me' }),
+    nudge('m3', { round: 'm', toId: 'c', answer: 'coming' }),
+    nudge('m4', { round: 'm', toId: 'd', answer: 'coming' }),
+  ];
+  const ids = (nudges: readonly Nudge[]) => nudges.map((n) => n.id);
+
+  it('is one thing said, where its first one is', () => {
+    expect(nudgeRounds(team).map(ids)).toEqual([
+      ['call'],
+      ['m1', 'm2', 'm3', 'm4'],
+      ['hello'],
+    ]);
+    expect(nudgeRounds([])).toEqual([]);
+  });
+
+  it('says who is coming first, and who is silent last', () => {
+    const [, round] = nudgeRounds(team);
+    expect(byAnswer(round).map((g) => [g.answer, ids(g.nudges)])).toEqual([
+      ['coming', ['m3', 'm4']],
+      ['later', ['m2']],
+      [null, ['m1']],
     ]);
   });
 });
