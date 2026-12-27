@@ -135,16 +135,7 @@ export class LiveReferee {
   tick(at: number): GearOrder[] {
     if (!this.started || this.over) return [];
     // A shot at the very last moment still counts.
-    if (at > this.endMs) {
-      return this.end(
-        this.endMs,
-        winnerAtEnd(
-          this.options.mode,
-          this.players.map((p) => p.team),
-          this.events,
-        ),
-      );
-    }
+    if (at > this.endMs) return this.stop(this.endMs);
     const orders: GearOrder[] = [];
     for (const p of this.players) {
       if (p.backAt === null || at < p.backAt) continue;
@@ -155,6 +146,19 @@ export class LiveReferee {
       orders.push(this.setOrder(p));
     }
     return orders;
+  }
+
+  /** Ends the match now, with whoever leads. */
+  stop(at: number): GearOrder[] {
+    if (!this.started || this.over) return [];
+    return this.end(
+      Math.min(at, this.endMs),
+      winnerAtEnd(
+        this.options.mode,
+        this.players.map((p) => p.team),
+        this.events,
+      ),
+    );
   }
 
   private end(at: number, winner: string): GearOrder[] {

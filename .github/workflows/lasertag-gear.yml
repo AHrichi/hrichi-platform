@@ -39,6 +39,8 @@ jobs:
       - name: Protocol tests
         run: pio test -e native
       - name: Blaster, vest and gateway
+        # Both answers in one run.
+        if: ${{ !cancelled() }}
         run: pio run -e blaster -e vest -e gateway
 
   shell:

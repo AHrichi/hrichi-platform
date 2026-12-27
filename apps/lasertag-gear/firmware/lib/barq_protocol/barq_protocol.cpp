@@ -116,32 +116,32 @@ static uint8_t sumOf(const char *body, size_t length) {
 }
 
 // Puts `$` before and `*HH` after a body already written at line + 1.
-static void finish(char (&line)[LINE_MAX]) {
+static void finish(char (&line)[LINE_BYTES]) {
   line[0] = '$';
   const size_t length = strlen(line + 1);
-  snprintf(line + 1 + length, LINE_MAX - 1 - length, "*%02X",
+  snprintf(line + 1 + length, LINE_BYTES - 1 - length, "*%02X",
            sumOf(line + 1, length));
 }
 
-void gatewayLine(char (&line)[LINE_MAX]) {
-  snprintf(line + 1, LINE_MAX - 1, "GWY,%d", BARQ_LINE_VERSION);
+void gatewayLine(char (&line)[LINE_BYTES]) {
+  snprintf(line + 1, LINE_BYTES - 1, "GWY,%d", BARQ_LINE_VERSION);
   finish(line);
 }
 
-bool reportLine(const Packet &p, char (&line)[LINE_MAX]) {
+bool reportLine(const Packet &p, char (&line)[LINE_BYTES]) {
   const char kind = p.kind == Kind::Blaster ? 'B' : 'V';
   switch (p.type) {
     case Type::Hello:
-      snprintf(line + 1, LINE_MAX - 1, "HEL,%c,%u", kind, p.unit);
+      snprintf(line + 1, LINE_BYTES - 1, "HEL,%c,%u", kind, p.unit);
       break;
     case Type::Beat:
-      snprintf(line + 1, LINE_MAX - 1, "BEA,%c,%u,%u", kind, p.unit, p.a);
+      snprintf(line + 1, LINE_BYTES - 1, "BEA,%c,%u,%u", kind, p.unit, p.a);
       break;
     case Type::Shot:
-      snprintf(line + 1, LINE_MAX - 1, "SHT,%u,%u,%u", p.unit, p.a, p.b);
+      snprintf(line + 1, LINE_BYTES - 1, "SHT,%u,%u,%u", p.unit, p.a, p.b);
       break;
     case Type::Hit:
-      snprintf(line + 1, LINE_MAX - 1, "HIT,%u,%u,%u,%u,%u", p.unit, p.a, p.b,
+      snprintf(line + 1, LINE_BYTES - 1, "HIT,%u,%u,%u,%u,%u", p.unit, p.a, p.b,
                p.c, p.d);
       break;
     default:

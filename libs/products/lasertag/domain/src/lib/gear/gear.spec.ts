@@ -361,6 +361,15 @@ describe('the live referee', () => {
     expect(count('h')).toBe(0);
   });
 
+  it('can be stopped early: whoever leads wins', () => {
+    const { referee, hit } = duel();
+    hit(1, 1000);
+    hit(2, 2000);
+    expect(referee.stop(5000)[0]).toEqual({ type: 'match', on: false });
+    expect(summarize(referee.log()).winner).toBe('red');
+    expect(referee.stop(6000)).toEqual([]);
+  });
+
   it('tells a unit that restarts what it is, and locks all at the end', () => {
     const { referee, hit } = duel();
     hit(1, 1000);

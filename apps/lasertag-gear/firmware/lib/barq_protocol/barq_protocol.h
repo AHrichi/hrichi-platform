@@ -52,10 +52,10 @@ bool readPacket(const uint8_t *bytes, size_t length, Packet &packet);
 
 // ---- The lines over USB: `$TYPE,field,field*HH` ----
 
-constexpr size_t LINE_MAX = 64;
+constexpr size_t LINE_BYTES = 64;
 // Writes the line for a report the gateway passes on. False: nothing to say.
-bool reportLine(const Packet &packet, char (&line)[LINE_MAX]);
-void gatewayLine(char (&line)[LINE_MAX]);
+bool reportLine(const Packet &packet, char (&line)[LINE_BYTES]);
+void gatewayLine(char (&line)[LINE_BYTES]);
 // Reads an order from the app into a packet for the radio.
 bool readOrder(const char *line, Packet &packet);
 bool checksumOk(const char *line);

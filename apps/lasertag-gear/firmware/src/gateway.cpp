@@ -19,7 +19,7 @@ static uint8_t againUnit = 0;
 static Packet orders[BARQ_MAX_UNIT + 1];
 static bool known[BARQ_MAX_UNIT + 1];
 
-static char line[LINE_MAX];
+static char line[LINE_BYTES];
 static size_t lineLength = 0;
 
 static void sendMatch(uint8_t times) {
@@ -53,7 +53,7 @@ static void readApp() {
       line[lineLength] = 0;
       if (lineLength > 0) order(line);
       lineLength = 0;
-    } else if (lineLength < LINE_MAX - 1) {
+    } else if (lineLength < LINE_BYTES - 1) {
       line[lineLength++] = c;
     } else {
       lineLength = 0;  // Too long to be ours.
@@ -65,7 +65,7 @@ void setup() { device.begin(Kind::Gateway); }
 
 void loop() {
   readApp();
-  char text[LINE_MAX];
+  char text[LINE_BYTES];
   Packet packet{};
   while (device.receive(packet)) {
     if (packet.kind != Kind::Gateway && reportLine(packet, text)) {

@@ -63,7 +63,7 @@ static void packets_come_back_or_are_refused() {
 }
 
 static void reports_match_the_app() {
-  char line[LINE_MAX];
+  char line[LINE_BYTES];
   gatewayLine(line);
   TEST_ASSERT_EQUAL_STRING(BARQ_REPORT_EXAMPLES[0].line, line);
   const Packet packets[] = {
