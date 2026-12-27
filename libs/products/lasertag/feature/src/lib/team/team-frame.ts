@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  type ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -12,9 +14,10 @@ import {
   RouterLink,
   RouterOutlet,
 } from '@angular/router';
-import { AhModal } from '@ah/ui';
+import { AhButton, AhModal } from '@ah/ui';
 import { filter, map } from 'rxjs';
 import { VenueDesk } from '../state/venue-desk';
+import { TourStarter } from '../tours/tour-starter';
 import { TeamGate } from './team-gate';
 import { TeamI18n } from './team-i18n';
 import { AREAS, pageAt, pageOf } from './team-map';
@@ -26,7 +29,7 @@ import { AREAS, pageAt, pageOf } from './team-map';
  */
 @Component({
   selector: 'lt-team-frame',
-  imports: [AhModal, RouterLink, RouterOutlet, TeamGate],
+  imports: [AhButton, AhModal, RouterLink, RouterOutlet, TeamGate],
   providers: [VenueDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-frame.html',
@@ -38,6 +41,8 @@ export class TeamFrame {
   protected readonly team = inject(TeamI18n);
   protected readonly desk = inject(VenueDesk);
   private readonly router = inject(Router);
+  private readonly tour = inject(TourStarter);
+  private readonly help = viewChild<ElementRef<HTMLElement>>('help');
 
   protected readonly areas = AREAS;
   protected readonly helpOpen = signal(false);
@@ -67,6 +72,16 @@ export class TeamFrame {
   protected readonly allowed = computed(
     () => this.page().open || this.desk.state() === 'ready',
   );
+
+  /** The tour, from this page on. */
+  protected showMe(): void {
+    this.helpOpen.set(false);
+    void this.tour.start(
+      'team',
+      this.help()?.nativeElement ?? null,
+      this.page().path,
+    );
+  }
 
   constructor() {
     void this.desk.load();

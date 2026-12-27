@@ -96,7 +96,7 @@ describe('the demo mode', () => {
         harness.detectChanges();
         return text(harness).includes(words);
       });
-    await shows('A session is open: 4 of 12 players.');
+    await shows('A session is open: 4 of 10 players.');
     await harness.navigateByUrl('/staff/counter');
     await shows('V-04');
     expect(session.player()?.handle).toBe(DEMO_MANAGER);

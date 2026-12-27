@@ -41,6 +41,7 @@ export const FR: BarqCopy = {
     starting: 'La salle se prépare…',
     failed: 'La démo n’a pas démarré. Réessayez.',
     banner: 'Démo : cette salle et ces personnes sont inventées.',
+    tour: 'Suivre la visite guidée',
     toPlayer: 'Voir le côté joueur',
     toManager: 'Voir le côté responsable',
     leave: 'Quitter la démo',

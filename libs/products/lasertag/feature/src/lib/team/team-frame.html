@@ -25,6 +25,7 @@
       <button
         type="button"
         class="help"
+        #help
         [attr.aria-label]="t.help.open"
         [attr.title]="t.help.open"
         (click)="helpOpen.set(true)"
@@ -54,5 +55,8 @@
         <li>{{ step }}</li>
       }
     </ol>
+    <button ahButton="secondary" type="button" (click)="showMe()">
+      {{ t.help.show }}
+    </button>
   </div>
 </ah-modal>

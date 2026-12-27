@@ -27,6 +27,8 @@ import { DemoMode } from '../demo/demo-mode';
 import { BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
 import { BarqSession, type DemoRole } from '../state/barq-session';
 import { InboxCount } from '../state/inbox-count';
+import { TourLayer } from '../tours/tour-layer';
+import { TourStarter } from '../tours/tour-starter';
 import { BoltMark } from '../ui/bolt-mark';
 
 /** BARQ's frame: the brand, the places to go, the language, the page. */
@@ -38,6 +40,7 @@ import { BoltMark } from '../ui/bolt-mark';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    TourLayer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './barq-shell.html',
@@ -49,6 +52,7 @@ export class BarqShell {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
   protected readonly demo = inject(DemoMode);
+  protected readonly tour = inject(TourStarter);
   private readonly router = inject(Router);
   protected readonly inbox = inject(InboxCount);
   private readonly more = viewChild<ElementRef<HTMLDetailsElement>>('more');
@@ -107,6 +111,11 @@ export class BarqShell {
     if (await this.demo.start(as)) {
       await this.router.navigateByUrl(as === 'manager' ? '/staff' : '/');
     }
+  }
+
+  /** Walks through this side of the demo, one page after the other. */
+  protected showAround(as: DemoRole, opener: HTMLElement): void {
+    void this.tour.start(as === 'manager' ? 'team' : 'player', opener);
   }
 
   protected leaveDemo(): void {

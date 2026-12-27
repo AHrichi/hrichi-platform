@@ -43,6 +43,16 @@
   stroke-linecap: round;
 }
 
+.wire .edge {
+  stroke: var(--color-border-strong);
+  stroke-width: 7;
+}
+
+.to {
+  fill: var(--color-text-default);
+  font-size: 14px;
+}
+
 .wire circle {
   fill: var(--wire);
   stroke: var(--color-border-strong);
@@ -56,6 +66,14 @@
 
 .wire.chosen line {
   stroke-width: 9;
+}
+
+.wire.chosen .edge {
+  stroke-width: 11;
+}
+
+.wire.chosen .to {
+  font-weight: 700;
 }
 
 .side {

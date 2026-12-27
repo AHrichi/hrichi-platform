@@ -1,6 +1,6 @@
 @let t = i18n.t();
 <div class="screen">
-  <h1>{{ t.progress.title }}</h1>
+  <h1 data-tour="player-progress">{{ t.progress.title }}</h1>
 
   @if (!session.player()) {
     <ah-alert variant="info">{{ t.claim.signInFirst }}</ah-alert>

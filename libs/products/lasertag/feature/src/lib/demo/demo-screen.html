@@ -28,6 +28,19 @@
         </div>
       </li>
     }
+    <!-- The Workshop speaks English only for now, and so does its door. -->
+    <li class="card" lang="en" dir="ltr">
+      <h2 id="side-workshop">{{ workshop.title }}</h2>
+      <p>{{ workshop.lead }}</p>
+      <div class="actions">
+        <a
+          ahButton="secondary"
+          routerLink="/staff/workshop"
+          aria-describedby="side-workshop"
+          >{{ workshop.open }}</a
+        >
+      </div>
+    </li>
   </ul>
 
   <p class="hint" role="status">

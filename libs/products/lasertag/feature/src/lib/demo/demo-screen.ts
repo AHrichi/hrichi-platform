@@ -4,7 +4,7 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../i18n/barq-i18n';
 import { BarqSession, type DemoRole } from '../state/barq-session';
@@ -17,7 +17,7 @@ import { DemoMode } from './demo-mode';
  */
 @Component({
   selector: 'lt-demo-screen',
-  imports: [AhAlert, AhButton],
+  imports: [AhAlert, AhButton, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './demo-screen.html',
   styleUrls: ['../screens/screen.scss', './demo-screen.scss'],
@@ -28,6 +28,11 @@ export class DemoScreen {
   private readonly session = inject(BarqSession);
   private readonly router = inject(Router);
 
+  protected readonly workshop = {
+    title: 'How the gear works',
+    lead: 'Follow a shot, see every wire, shape the blaster’s shell in 3D.',
+    open: 'Open the Workshop',
+  };
   protected readonly current = computed(() => this.session.demo()?.as ?? null);
   protected readonly sides = computed(() => {
     const t = this.i18n.t().demo;

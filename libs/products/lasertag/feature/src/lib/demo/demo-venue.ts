@@ -8,6 +8,7 @@ import {
   type Lang,
   localDay,
   type ModeId,
+  PLACEHOLDER_MAP_SIZE,
   seasonOf,
   type SignedIn,
   simulate,
@@ -313,9 +314,24 @@ export async function buildDemoVenue(
     consentVersion: CONSENT_VERSION,
   });
 
+  // The manager's own work: the arena measured, one line ticked, a second
+  // person in the team, and two kits that need someone.
+  await service.addStaff(boss, VENUE, {
+    handle: 'malek_z',
+    role: 'game-master',
+  });
+  await service.setCheck(boss, VENUE, { check: 'insurance', done: true });
+  const vests = FIRST_GEAR.filter((g) => g.kind === 'vest');
+  await service.setGearStatus(boss, vests[10].id, { status: 'charging' });
+  await service.setGearStatus(boss, vests[11].id, { status: 'repair' });
+
   // The venue is open now, with four people already wearing gear.
   clock = today.getTime() - 20 * MIN;
   const maps = (await service.venue(boss, VENUE)).maps;
+  await service.measureMap(boss, VENUE, {
+    mapId: maps[0].id,
+    ...PLACEHOLDER_MAP_SIZE,
+  });
   const open = await service.openSession(boss, VENUE, { mapId: maps[0].id });
   for (const [n, who] of [
     'sami_3',

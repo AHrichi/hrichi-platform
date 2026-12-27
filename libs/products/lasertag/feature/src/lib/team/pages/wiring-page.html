@@ -11,11 +11,12 @@
 @if (wires().length === 0) {
   <p>{{ t.wiring.gateway }}</p>
 } @else {
-  <div class="layout" data-tour="wiring-board">
+  <div class="layout">
     <!-- The same facts are in the list beside it. -->
     <svg
       class="board card"
-      [attr.viewBox]="'0 0 320 ' + height()"
+      data-tour="wiring-board"
+      [attr.viewBox]="'0 0 400 ' + height()"
       aria-hidden="true"
     >
       <rect
@@ -28,9 +29,10 @@
       />
       <text
         class="pcb-name"
-        x="64"
+        x="38"
         [attr.y]="height() / 2"
         text-anchor="middle"
+        [attr.transform]="'rotate(-90 38 ' + height() / 2 + ')'"
       >
         ESP32-S3
       </text>
@@ -46,8 +48,15 @@
             class="hit"
             x="84"
             [attr.y]="wire.y - 20"
-            width="236"
+            width="316"
             height="40"
+          />
+          <line
+            class="edge"
+            x1="118"
+            x2="196"
+            [attr.y1]="wire.y"
+            [attr.y2]="wire.y"
           />
           <line x1="118" x2="196" [attr.y1]="wire.y" [attr.y2]="wire.y" />
           <circle cx="112" [attr.cy]="wire.y" r="6" />
@@ -55,6 +64,7 @@
             {{ wire.pin }}
           </text>
           <circle class="end" cx="202" [attr.cy]="wire.y" r="9" />
+          <text class="to" x="218" [attr.y]="wire.y + 5">{{ wire.name }}</text>
         </g>
       }
     </svg>

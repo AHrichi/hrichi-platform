@@ -44,6 +44,7 @@ export const EN = {
     starting: 'Building the venue…',
     failed: 'The demo didn’t start. Try again.',
     banner: 'Demo: this venue and its people are made up.',
+    tour: 'Show me around',
     toPlayer: 'See the player’s side',
     toManager: 'See the manager’s side',
     leave: 'Leave the demo',
