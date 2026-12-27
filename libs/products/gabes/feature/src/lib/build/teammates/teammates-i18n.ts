@@ -7,6 +7,7 @@ import {
   type NudgeKind,
   pictured,
 } from '@ah/products/gabes/domain';
+import { isolate } from '../../i18n/isolate';
 import { BuildI18n } from '../build-i18n';
 import { TEAMMATES_AR } from './i18n/teammates-copy.ar';
 import { type TeammatesCopy, TEAMMATES_EN } from './i18n/teammates-copy.en';
@@ -58,6 +59,11 @@ export class TeammatesI18n {
   own(words: string): Said {
     const { picture, text } = pictured(words);
     return { picture: picture ?? OWN_PICTURE, text };
+  }
+
+  /** "Ines K., Rim B. and Ali M.", each in its own direction. */
+  names(names: readonly string[]): string {
+    return names.length ? this.build.app.list(names.map(isolate)) : '';
   }
 
   /** "Now", "8 min ago", "3 h ago". */

@@ -1,8 +1,21 @@
 @let t = i18n.t();
-<header class="intro">
-  <h1>{{ t.title }}</h1>
-  <ga-lead page="teammates" />
-</header>
+<div class="top">
+  <header class="intro">
+    <h1>{{ t.title }}</h1>
+    <ga-lead page="teammates" />
+  </header>
+  @if (store.state() === 'loading' || store.reachable().length > 0) {
+    <button
+      ahButton="secondary"
+      type="button"
+      [disabled]="store.reachable().length === 0"
+      (click)="message.set(''); nudging.set('team')"
+    >
+      <span aria-hidden="true">📣</span>
+      {{ t.nudge.all }}
+    </button>
+  }
+</div>
 
 <ga-notification-invite about="nudges" />
 
@@ -163,7 +176,7 @@
           headingId="nudges-today"
         >
           <ul class="history">
-            @for (h of today(); track h.nudge.id) {
+            @for (h of today(); track h.id) {
               <li>
                 <p>
                   <span aria-hidden="true">{{ h.said.picture }}</span>
@@ -172,14 +185,9 @@
                     ><bdi>{{ h.said.text }}</bdi></strong
                   >
                 </p>
-                <p class="muted">
-                  {{ h.when }} ·
-                  {{
-                    h.nudge.answer
-                      ? t.nudge.answers[h.nudge.answer]
-                      : t.history.noAnswer
-                  }}
-                </p>
+                @for (line of h.lines; track $index) {
+                  <p class="muted">{{ line }}</p>
+                }
               </li>
             }
           </ul>

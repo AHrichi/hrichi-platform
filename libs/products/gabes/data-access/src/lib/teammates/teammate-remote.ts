@@ -34,6 +34,11 @@ export interface TeammateRemote {
   nudge(to: string, kind: NudgeKind): Promise<{ readonly hears: boolean }>;
   /** The same, with words from the lists. */
   nudgeWith(to: string, wordsId: string): Promise<{ readonly hears: boolean }>;
+  /**
+   * The same to everyone else who can open the app (ADR-0068), once a
+   * minute. Refused with `too-soon`, `too-many` or `no-such-teammate`.
+   */
+  nudgeTeam(say: NudgeKind | Pick<NudgeWords, 'id'>): Promise<void>;
   /** What this person can say beyond the five: the team's, then theirs. */
   words(): Promise<readonly NudgeWords[]>;
   /** Its id. Refused with `too-many`; `everyone` needs `staff.manage`. */
@@ -79,6 +84,7 @@ interface NudgeRow {
   at: string;
   answer: NudgeAnswer | null;
   answered_at: string | null;
+  round?: string | null;
 }
 
 export class SupabaseTeammates implements TeammateRemote {
@@ -123,6 +129,7 @@ export class SupabaseTeammates implements TeammateRemote {
       at: iso(r.at),
       answer: r.answer,
       answeredAt: isoOrNull(r.answered_at),
+      round: r.round ?? null,
     }));
   }
 
@@ -146,6 +153,18 @@ export class SupabaseTeammates implements TeammateRemote {
       db.rpc('nudge_with_words', { target: to, words: wordsId }),
     )) as { hears: boolean };
     return { hears: made.hears };
+  }
+
+  async nudgeTeam(say: NudgeKind | Pick<NudgeWords, 'id'>): Promise<void> {
+    const db = await this.client();
+    await callPostgrest(
+      db.rpc(
+        'nudge_team',
+        typeof say === 'string'
+          ? { kind: say, words: null }
+          : { kind: null, words: say.id },
+      ),
+    );
   }
 
   async words(): Promise<readonly NudgeWords[]> {

@@ -77,8 +77,12 @@ export const TEAMMATES_AR: TeammatesCopy = {
 
   nudge: {
     title: (name) => `تنبيه ${name}`,
+    all: 'تنبيه الفريق كلّه',
     close: 'إغلاق',
     lead: 'انقر على ما تريد قوله: يُرسَل فورًا.',
+    leadAll: 'انقر على ما تريد قوله: يُرسَل إلى الجميع فورًا.',
+    toAll: (names) => `إلى: ${names}`,
+    quietAll: (names) => `داخل التطبيق فقط، بلا إشعارات: ${names}`,
     quiet: 'لا إشعارات على ذلك الهاتف: تظهر الرسالة داخل التطبيق.',
     kinds: {
       hello: 'مرحبًا!',
@@ -95,7 +99,9 @@ export const TEAMMATES_AR: TeammatesCopy = {
     sent: (name) => `أُرسل إلى ${name}`,
     sentQuiet: (name) =>
       `أُرسل إلى ${name}، ويظهر داخل التطبيق: لا إشعارات على ذلك الهاتف.`,
+    sentAll: 'أُرسل إلى الفريق كلّه. تظهر الردود في «تنبيهات اليوم».',
     answered: 'أُرسل الردّ.',
+    tooSoonAll: 'نبّهتَ الفريق كلّه للتوّ. انتظر دقيقة.',
     problems: {
       'too-soon': 'أرسلتَ تنبيهًا للتوّ. انتظر نصف دقيقة.',
       'too-many': 'هذه تنبيهات كثيرة. انتظر قليلًا.',
@@ -132,12 +138,17 @@ export const TEAMMATES_AR: TeammatesCopy = {
     title: 'تنبيهات اليوم',
     toYou: (name) => `من ${name} إليك`,
     fromYou: (name) => `منك إلى ${name}`,
+    toAll: (name) => `من ${name} إلى الفريق كلّه`,
+    youToAll: 'منك إلى الفريق كلّه',
+    answered: (n, of) => `الردود: ${n} من ${of}`,
+    who: (answer, names) => `${answer}: ${names}`,
     noAnswer: 'لا ردّ بعد',
   },
 
   bar: {
     label: 'من زملائك',
     says: (name) => `${name}:`,
+    saysAll: (name) => `من ${name} إلى الفريق كلّه:`,
     more: (n) => `${n} أخرى`,
     shareToo: 'مشاركة موقعي لساعة',
     sharing: (time) => `تشارك موقعك حتى ${time}`,

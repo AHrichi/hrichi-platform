@@ -3,6 +3,7 @@ import {
   type Localized,
   type Nudge,
   type NudgeAnswer,
+  type NudgeKind,
   NUDGE_WORDS_MOST,
   type NudgeSaid,
   type NudgeWords,
@@ -73,6 +74,8 @@ const MATES: Readonly<Record<string, DemoMate>> = {
 };
 
 const MINUTE = 60_000;
+/** Off the app for longer than this, someone doesn't answer the team. */
+const AWAY_MIN = 30;
 const M_PER_DEG = 111_320;
 
 /**
@@ -113,6 +116,7 @@ export class DemoTeammates implements TeammateRemote {
         at,
         answer: 'coming',
         answeredAt: at,
+        round: null,
       },
     ];
   }
@@ -152,11 +156,16 @@ export class DemoTeammates implements TeammateRemote {
     this.list = this.list.map((n) => {
       const due = Date.parse(n.at) + this.thinkMs;
       if (n.fromId !== ME || n.answer || due > now) return n;
-      if (!MATES[n.toId]?.hears) return n;
+      const mate = MATES[n.toId];
+      if (!mate?.hears) return n;
+      // Not everyone looks at once: the team's answers come from who is on.
+      if (n.round && (mate.seen ?? Infinity) > AWAY_MIN) return n;
       const at = new Date(due).toISOString();
       // Hello is answered with a hello: what being nudged looks like.
-      if (n.kind === 'hello') back.push(this.make(n.toId, ME, 'hello', at));
-      const answer: NudgeAnswer = n.kind === 'come' ? 'coming' : 'ok';
+      if (n.kind === 'hello' && !n.round)
+        back.push(this.make(n.toId, ME, 'hello', at));
+      const comes = n.round ? !mate.sees : n.kind === 'come';
+      const answer: NudgeAnswer = comes ? 'coming' : 'ok';
       return { ...n, answer, answeredAt: at };
     });
     this.list.unshift(...back);
@@ -187,6 +196,27 @@ export class DemoTeammates implements TeammateRemote {
     const found = this.said.find((w) => w.id === wordsId);
     if (!found) throw new RemoteError('rejected', 'no-such-words');
     return this.nudge(to, 'own', found.words);
+  }
+
+  async nudgeTeam(say: NudgeKind | Pick<NudgeWords, 'id'>): Promise<void> {
+    const now = this.clock();
+    const own =
+      typeof say === 'string' ? null : this.said.find((w) => w.id === say.id);
+    if (own === undefined) throw new RemoteError('rejected', 'no-such-words');
+    const last = this.list.find((n) => n.fromId === ME && n.round);
+    if (last && now - Date.parse(last.at) < MINUTE) {
+      throw new RemoteError('rejected', 'too-soon');
+    }
+    const kind = typeof say === 'string' ? say : 'own';
+    const round = `demo-round-${++this.next}`;
+    const at = new Date(now).toISOString();
+    this.list.unshift(
+      ...SAMPLE_STAFF.filter((s) => s.id !== ME).map((s) => ({
+        ...this.make(ME, s.id, kind, at),
+        words: own?.words ?? null,
+        round,
+      })),
+    );
   }
 
   async words(): Promise<readonly NudgeWords[]> {
@@ -263,6 +293,7 @@ export class DemoTeammates implements TeammateRemote {
       at,
       answer: null,
       answeredAt: null,
+      round: null,
     };
   }
 

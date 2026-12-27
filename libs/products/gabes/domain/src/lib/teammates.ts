@@ -65,6 +65,8 @@ export interface Nudge {
   readonly at: string;
   readonly answer: NudgeAnswer | null;
   readonly answeredAt: string | null;
+  /** Shared by the nudges sent to the whole team at once (ADR-0068). */
+  readonly round: string | null;
 }
 
 /** After this, an unanswered nudge is only in the list, not over the page. */
@@ -84,6 +86,30 @@ export function waitingFor(
         now.getTime() - Date.parse(n.at) < NUDGE_FRESH_MS,
     )
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+/** Each time someone nudged: one nudge, or one a person for the team. */
+export function nudgeRounds(nudges: readonly Nudge[]): (readonly Nudge[])[] {
+  const rounds = new Map<string, Nudge[]>();
+  for (const n of nudges) {
+    const key = n.round ?? n.id;
+    const round = rounds.get(key);
+    if (round) round.push(n);
+    else rounds.set(key, [n]);
+  }
+  return [...rounds.values()];
+}
+
+/** Who answered what, those on their way first and the silent ones last. */
+export function byAnswer(
+  round: readonly Nudge[],
+): { readonly answer: NudgeAnswer | null; readonly nudges: Nudge[] }[] {
+  return (['coming', 'ok', 'later', null] as const)
+    .map((answer) => ({
+      answer,
+      nudges: round.filter((n) => n.answer === answer),
+    }))
+    .filter((group) => group.nudges.length > 0);
 }
 
 // ------------------------------------------------------------- places --

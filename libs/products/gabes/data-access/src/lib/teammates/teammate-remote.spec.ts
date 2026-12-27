@@ -111,6 +111,18 @@ describe('nudges in one’s own words, on the server', () => {
     ]);
   });
 
+  it('says one thing to the whole team: a kind, or words', async () => {
+    const { remote, asked } = client({ nudge_team: { told: 5 } });
+    await remote.nudgeTeam('come');
+    await remote.nudgeTeam({ id: 'w' });
+    expect(asked).toEqual([
+      ['nudge_team', { kind: 'come', words: null }],
+      ['nudge_team', { kind: null, words: 'w' }],
+    ]);
+    const { remote: refused } = client({ nudge_team: new Error('too-soon') });
+    await expect(refused.nudgeTeam('come')).rejects.toThrow('too-soon');
+  });
+
   it('reads a nudge from before there were any', async () => {
     const row = {
       id: 'n',
@@ -124,11 +136,11 @@ describe('nudges in one’s own words, on the server', () => {
       answered_at: null,
     };
     const { remote } = client({
-      my_nudges: [row, { ...row, kind: 'own', words: 'Lunch' }],
+      my_nudges: [row, { ...row, kind: 'own', words: 'Lunch', round: 'r' }],
     });
-    expect((await remote.nudges()).map((n) => n.words)).toEqual([
-      null,
-      'Lunch',
+    expect((await remote.nudges()).map((n) => [n.words, n.round])).toEqual([
+      [null, null],
+      ['Lunch', 'r'],
     ]);
   });
 });
@@ -157,6 +169,32 @@ describe('the demo’s team', () => {
     expect(mine).toMatchObject([{ kind: 'hello', answer: null }]);
     expect(await team.answer(mine[0].id, 'ok')).toBe(true);
     expect(await team.answer(mine[0].id, 'later')).toBe(false);
+  });
+
+  it('hears from the whole team, but for who is away', async () => {
+    const team = demo();
+    await team.nudge('demo-staff-3', 'call');
+    await team.nudgeTeam('hello');
+    await expect(team.nudgeTeam('come')).rejects.toThrow('too-soon');
+    now += 5_000;
+    const sent = (await team.nudges()).filter((n) => n.round);
+    expect(sent.map((n) => [n.toId, n.answer])).toEqual([
+      ['demo-staff-2', 'ok'],
+      ['demo-staff-3', 'coming'],
+      ['demo-staff-4', 'coming'],
+      ['demo-staff-5', null],
+      ['demo-staff-6', null],
+    ]);
+    // Nobody says hello back to a nudge that wasn't only for them.
+    expect((await team.nudges()).every((n) => n.toId !== 'demo-staff-1')).toBe(
+      true,
+    );
+    now += 60_000;
+    await team.nudgeTeam({ id: 'demo-words-0' });
+    expect((await team.nudges())[0].words).toBe('🌴 Rendez-vous au parc');
+    await expect(team.nudgeTeam({ id: 'gone' })).rejects.toThrow(
+      'no-such-words',
+    );
   });
 
   it('keeps a list of words, and says them', async () => {

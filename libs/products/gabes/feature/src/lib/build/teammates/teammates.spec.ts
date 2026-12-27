@@ -57,6 +57,7 @@ const nudge = (over: Partial<Nudge> = {}): Nudge => ({
   at: ago(1),
   answer: null,
   answeredAt: null,
+  round: null,
   ...over,
 });
 
@@ -66,6 +67,7 @@ class FakeTeam implements TeammateRemote {
   list: Nudge[] = [];
   sent: [string, NudgeKind][] = [];
   sentWords: [string, string][] = [];
+  toAll: (NudgeKind | string)[] = [];
   mine: NudgeWords[] = [];
   places: Reading[] = [];
   until: string | null = null;
@@ -90,6 +92,10 @@ class FakeTeam implements TeammateRemote {
     this.check();
     this.sentWords.push([to, wordsId]);
     return { hears: true };
+  }
+  async nudgeTeam(say: NudgeKind | Pick<NudgeWords, 'id'>) {
+    this.check();
+    this.toAll.push(typeof say === 'string' ? say : say.id);
   }
   async words() {
     this.check();
@@ -300,6 +306,107 @@ describe('the Teammates page', () => {
     button(root, 'Try again')?.click();
     await settle();
     expect(row(root, 'ines X.')).toBeDefined();
+  });
+});
+
+describe('a nudge to the whole team (ADR-0068)', () => {
+  const ALL = '📣 Nudge the whole team';
+
+  it('says who it goes to, and goes with one tap', async () => {
+    team.mates = [
+      ...team.mates,
+      mate('sami'),
+      // Their role has no pages in the app: they wouldn't see it.
+      mate('ali', { opens: false }),
+    ];
+    team.mine = [
+      { id: 'meet', words: '🚨 Meeting', everyone: true, removable: false },
+    ];
+    const root = await open();
+    button(root, ALL)?.click();
+    await settle();
+    const dialog = root.querySelector('dialog');
+    expect(said(dialog)).toContain('To ines X., rim X. and sami X.');
+    expect(said(dialog)).toContain('notifications off: rim X.');
+    button(root, '🚨 Meeting')?.click();
+    await settle();
+    expect(team.toAll).toEqual(['meet']);
+    expect(team.sent).toEqual([]);
+    expect(root.querySelector('dialog .kinds')).toBeNull();
+    expect(said(root.querySelector('.sent'))).toContain(
+      'Sent to the whole team.',
+    );
+    expect(said(root.querySelector('.sent'))).toContain('rim X.');
+    button(root, ALL)?.click();
+    await settle();
+    button(root, '🏃 Come to me')?.click();
+    await settle();
+    expect(team.toAll).toEqual(['meet', 'come']);
+  });
+
+  it('says to wait a minute, not half of one', async () => {
+    const root = await open();
+    button(root, ALL)?.click();
+    await settle();
+    team.failing = new RemoteError('rejected', 'too-soon');
+    button(root, '👋 Hello!')?.click();
+    await settle();
+    const alert = () => said(root.querySelector('dialog [role="alert"]'));
+    expect(alert()).toContain('the whole team. Give them a minute.');
+    team.failing = new RemoteError('offline', '');
+    button(root, '👋 Hello!')?.click();
+    await settle();
+    expect(alert()).toContain('No connection');
+  });
+
+  it('isn’t offered when there is nobody else to reach', async () => {
+    team.mates = [team.mates[0], mate('ali', { opens: false })];
+    expect(button(await open(), ALL)).toBeUndefined();
+  });
+
+  it('shows once in the day’s list, with who answered what', async () => {
+    const to = (id: string, answer: NudgeAnswer | null) =>
+      nudge({
+        id,
+        fromId: ME,
+        toId: id,
+        toName: `${id} X.`,
+        round: 'r',
+        answer,
+      });
+    team.list = [
+      to('ines', 'coming'),
+      to('rim', null),
+      to('sami', 'coming'),
+      to('ali', 'later'),
+      nudge({ id: 'mine', fromId: ME, toId: 'rim', toName: 'rim X.' }),
+    ];
+    const root = await open();
+    const items = [...root.querySelectorAll('.history li')];
+    expect(items).toHaveLength(2);
+    expect(said(items[0])).toContain('You to the whole team: Come to me');
+    const lines = [...items[0].querySelectorAll('.muted')].map((p) => said(p));
+    expect(lines[0]).toContain('3 of 4 answered');
+    expect(lines.slice(1)).toEqual([
+      'On my way: ines X. and sami X.',
+      'Not now: ali X.',
+      'No answer yet: rim X.',
+    ]);
+    expect(said(items[1])).toContain('You to rim X.: Come to me');
+    expect(said(items[1])).toContain('No answer yet');
+  });
+
+  it('says to who gets it that everyone did', async () => {
+    team.list = [nudge({ round: 'r' })];
+    const root = await open();
+    expect(said(root.querySelector('section.nudge'))).toContain(
+      'ines X. to the whole team: Come to me',
+    );
+    const items = [...root.querySelectorAll('.history li')];
+    expect(items.map((li) => said(li))).toEqual([
+      expect.stringContaining('ines X. to the whole team: Come to me'),
+    ]);
+    expect(said(items[0])).toContain('No answer yet');
   });
 });
 

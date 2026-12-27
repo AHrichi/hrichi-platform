@@ -71,6 +71,10 @@ export class TeammatesStore {
 
   readonly me = computed(() => this.session.me()?.staffId ?? null);
   readonly canLocate = computed(() => this.session.can('team.locate'));
+  /** Everyone a nudge to the whole team goes to (ADR-0068). */
+  readonly reachable = computed(() =>
+    this.team().filter((t) => t.opens && t.id !== this.me()),
+  );
   readonly canShareWords = computed(() => this.session.can('staff.manage'));
   /** Nudges asking for an answer, the newest first. */
   readonly waiting = computed(() => {
@@ -189,12 +193,23 @@ export class TeammatesStore {
     to: string,
     say: NudgeKind | NudgeWords,
   ): Promise<{ readonly hears: boolean } | NudgeProblem> {
+    return this.send(() =>
+      typeof say === 'string'
+        ? this.remote.nudge(to, say)
+        : this.remote.nudgeWith(to, say.id),
+    );
+  }
+
+  /** To everyone at once: null when it went, or why it didn't. */
+  async nudgeTeam(say: NudgeKind | NudgeWords): Promise<NudgeProblem | null> {
+    return this.send(() => this.remote.nudgeTeam(say).then(() => null));
+  }
+
+  private async send<T>(go: () => Promise<T>): Promise<T | NudgeProblem> {
     if (this.busy()) return 'too-soon';
     this.busy.set(true);
     try {
-      return typeof say === 'string'
-        ? await this.remote.nudge(to, say)
-        : await this.remote.nudgeWith(to, say.id);
+      return await go();
     } catch (error) {
       const said = (error as Error).message;
       if (said === 'too-soon' || said === 'too-many') return said;

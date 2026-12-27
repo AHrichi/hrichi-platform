@@ -196,6 +196,24 @@ describe('the forecast by day', () => {
     ]);
   });
 
+  it('leaves no hour out of the demo forecast, whenever it is opened', () => {
+    for (let hour = 0; hour < 24; hour++) {
+      const now = new Date(Date.UTC(2026, 11, 26, 23 + hour, 40));
+      const { points } = sampleForecast(now);
+      const start = (p: ForecastPoint | undefined) => Date.parse(p?.at ?? '');
+      points.slice(1).forEach((p, i) => {
+        const before = points[i] as ForecastPoint;
+        expect(start(p) - start(before), `${hour}:40, ${p.at}`).toBe(
+          before.hours * 3_600_000,
+        );
+      });
+      // The rainy day is told by the hour: 10:00 to 18:00 at the park.
+      const rain = points.filter((p) => (p.rainMm ?? 0) > 0);
+      expect(rain.map((p) => p.hours)).toEqual(Array(8).fill(1));
+      expect(rain[0]?.at).toBe('2026-12-29T09:00:00.000Z');
+    }
+  });
+
   it('makes a week of demo forecast like Gabès’s: no gusts, a windy day tomorrow', () => {
     const demoNow = new Date('2026-12-02T07:00:00Z');
     const days = forecastDays(

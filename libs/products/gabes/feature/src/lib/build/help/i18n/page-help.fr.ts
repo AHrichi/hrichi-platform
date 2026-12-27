@@ -140,7 +140,7 @@ export const PAGE_HELP_FR: PageHelpCopy = {
       line: 'Qui est où, et un signe à qui vous voulez dans l’équipe.',
       steps: [
         'Partagez votre position le temps choisi ; ça s’arrête tout seul.',
-        'Touchez « Faire signe », puis un message, ou écrivez le vôtre : son téléphone sonne.',
+        'Touchez « Faire signe », ou 📣 pour toute l’équipe, puis un message : ça sonne.',
         'Un repère en pointillés est une position ancienne : son âge est écrit.',
       ],
     },

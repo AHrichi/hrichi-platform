@@ -11,10 +11,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import {
+  byAnswer,
   distanceM,
   isOnNow,
   type Landmark,
   nearestLandmark,
+  type Nudge,
+  type NudgeAnswer,
+  nudgeRounds,
   placeAge,
   planGeo,
   SHARE_HOURS,
@@ -34,7 +38,7 @@ import { isolate } from '../../i18n/isolate';
 import { BuildStore } from '../build-store';
 import { PageLead } from '../help/page-lead';
 import { NotificationInvite } from '../notifications/notification-invite';
-import { NudgeDialog } from './nudge-dialog';
+import { NudgeDialog, type NudgeTarget } from './nudge-dialog';
 import { NudgeWordsList } from './nudge-words-list';
 import { PlaceSharing } from './place-sharing';
 import { type MapPerson, TeamMap } from './team-map';
@@ -80,7 +84,7 @@ export class TeammatesScreen {
   protected readonly picked = linkedSignal<string | null>(
     () => this.query()?.get('who') ?? null,
   );
-  protected readonly nudging = signal<Teammate | null>(null);
+  protected readonly nudging = signal<NudgeTarget | null>(null);
   protected readonly message = signal('');
 
   protected readonly hours = signal<`${ShareHours}`>('8');
@@ -102,13 +106,14 @@ export class TeammatesScreen {
   protected readonly elsewhere = computed(() =>
     this.sharing.on() ? null : (this.mine()?.until ?? null),
   );
-  protected readonly seenBy = computed(() => {
-    const names = this.store
-      .team()
-      .filter((t) => t.sees && t.id !== this.store.me())
-      .map((t) => isolate(t.fullName));
-    return names.length ? this.i18n.build.app.list(names) : '';
-  });
+  protected readonly seenBy = computed(() =>
+    this.i18n.names(
+      this.store
+        .team()
+        .filter((t) => t.sees && t.id !== this.store.me())
+        .map((t) => t.fullName),
+    ),
+  );
 
   protected readonly people = computed((): readonly MapPerson[] => {
     const now = this.store.now();
@@ -172,18 +177,33 @@ export class TeammatesScreen {
     }));
   });
 
+  /** What was said today: a nudge to the whole team is one line of it. */
   protected readonly today = computed(() => {
     const me = this.store.me();
     const t = this.i18n.t().history;
-    return this.store.nudges().map((n) => ({
-      nudge: n,
-      said: this.i18n.said(n),
-      who:
-        n.toId === me
-          ? t.toYou(isolate(n.fromName))
-          : t.fromYou(isolate(n.toName)),
-      when: this.i18n.build.app.time(n.at),
-    }));
+    return nudgeRounds(this.store.nudges()).map((round) => {
+      const [n] = round;
+      const from = isolate(n.fromName);
+      const mine = n.fromId === me;
+      const said = { id: n.round ?? n.id, said: this.i18n.said(n) };
+      const when = this.i18n.build.app.time(n.at);
+      if (mine && n.round) {
+        return {
+          ...said,
+          who: t.youToAll,
+          lines: [`${when} · ${this.howMany(round)}`, ...this.answers(round)],
+        };
+      }
+      return {
+        ...said,
+        who: mine
+          ? t.fromYou(isolate(n.toName))
+          : n.round
+            ? t.toAll(from)
+            : t.toYou(from),
+        lines: [`${when} · ${this.answer(n.answer)}`],
+      };
+    });
   });
 
   constructor() {
@@ -203,6 +223,30 @@ export class TeammatesScreen {
     });
     look();
     void this.store.readWords();
+  }
+
+  private answer(answer: NudgeAnswer | null): string {
+    const t = this.i18n.t();
+    return answer ? t.nudge.answers[answer] : t.history.noAnswer;
+  }
+
+  /** "3 of 5 answered". */
+  private howMany(round: readonly Nudge[]): string {
+    const n = (v: number) => this.i18n.build.n(v, 0);
+    const answered = round.filter((x) => x.answer).length;
+    return this.i18n.t().history.answered(n(answered), n(round.length));
+  }
+
+  /** "On my way: Ines K. and Rim B.", then the other answers. */
+  private answers(round: readonly Nudge[]): string[] {
+    return byAnswer(round).map(({ answer, nudges }) =>
+      this.i18n
+        .t()
+        .history.who(
+          this.answer(answer),
+          this.i18n.names(nudges.map((n) => n.toName)),
+        ),
+    );
   }
 
   private where(mate: Teammate, me: boolean): string {
