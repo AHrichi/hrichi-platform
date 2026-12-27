@@ -35,6 +35,11 @@ export const TEAM_ROUTES: Routes = [
           import('./pages/wiring-page').then((m) => m.WiringPage),
       },
       {
+        path: 'workshop/shell',
+        loadComponent: () =>
+          import('./pages/shell-page').then((m) => m.ShellPage),
+      },
+      {
         path: 'workshop/test',
         loadComponent: () =>
           import('./pages/test-page').then((m) => m.GearTestPage),
@@ -48,6 +53,11 @@ export const TEAM_ROUTES: Routes = [
         path: 'guides/:id',
         loadComponent: () =>
           import('./pages/guide-run-page').then((m) => m.GuideRunPage),
+      },
+      {
+        path: 'venue',
+        loadComponent: () =>
+          import('./pages/venue-page').then((m) => m.VenuePage),
       },
     ],
   },

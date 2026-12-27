@@ -148,8 +148,7 @@ export const EN = {
     'BOOKING_REFUSED:party': 'Check the number of players.',
     'BOOKING_REFUSED:full': 'Not enough seats left in this slot.',
     'BOOKING_REFUSED:private-taken': 'This slot is taken. Pick another.',
-    'BOOKING_REFUSED:private-small':
-      'A private group needs at least 6 players.',
+    'BOOKING_REFUSED:private-small': 'Too few players for a private slot.',
     'BOOKING_REFUSED:package-open': 'Packages are for private groups.',
     'BOOKING_REFUSED:not-a-friend': 'You can invite friends only.',
     'BOOKING_REFUSED:too-late': 'Too late to cancel here: call the venue.',

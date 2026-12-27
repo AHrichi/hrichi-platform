@@ -152,7 +152,7 @@ export const FR: BarqCopy = {
     'BOOKING_REFUSED:private-taken':
       'Ce créneau est pris. Choisissez-en un autre.',
     'BOOKING_REFUSED:private-small':
-      'Un groupe privé compte au moins 6 joueurs.',
+      'Trop peu de joueurs pour un créneau privé.',
     'BOOKING_REFUSED:package-open':
       'Les formules sont pour les groupes privés.',
     'BOOKING_REFUSED:not-a-friend': 'Vous ne pouvez inviter que des amis.',

@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { ApiError } from '@ah/products/lasertag/data-access';
 import {
+  type CalendarBody,
   FIRST_VENUE_SLUG,
   type GuestCreated,
   type RecoveryIssued,
@@ -8,6 +9,8 @@ import {
   type VenueView,
 } from '@ah/products/lasertag/domain';
 import { BarqSession, type Problem, problemOf } from './barq-session';
+
+type BarqApi = Awaited<ReturnType<BarqSession['api']>>;
 
 export type DeskState = 'loading' | 'signed-out' | 'not-staff' | 'ready';
 
@@ -138,6 +141,26 @@ export class VenueDesk {
     return this.run(async () =>
       (await this.session.api()).createGuest(this.slug, nickname),
     );
+  }
+
+  /** A change to the venue itself; true when it worked. */
+  async manage(
+    change: (api: BarqApi, slug: string) => Promise<VenueView>,
+  ): Promise<boolean> {
+    const venue = await this.run(async () =>
+      change(await this.session.api(), this.slug),
+    );
+    if (venue) this.venue.set(venue);
+    return venue !== null;
+  }
+
+  /** Saves hours and prices; how many bookings they leave out, or null. */
+  async saveCalendar(body: CalendarBody): Promise<number | null> {
+    const saved = await this.run(async () =>
+      (await this.session.api()).saveCalendar(this.slug, body),
+    );
+    if (saved) this.venue.set(saved.venue);
+    return saved?.outside ?? null;
   }
 
   issueRecovery(handle: string): Promise<RecoveryIssued | null> {

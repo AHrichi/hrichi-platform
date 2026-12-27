@@ -43,9 +43,7 @@
         <ul class="lines">
           @for (b of list; track b.id) {
             <li>
-              {{
-                t.today.booking(i18n.venueTime(b.start), i18n.num(b.partySize))
-              }}
+              {{ t.today.booking(i18n.venueTime(b.start), i18n.num(b.party)) }}
               @if (b.kind === 'private') {
                 <span class="hint">· {{ t.today.private }}</span>
               }

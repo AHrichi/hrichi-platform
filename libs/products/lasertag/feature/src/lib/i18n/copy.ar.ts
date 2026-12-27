@@ -138,7 +138,7 @@ export const AR: BarqCopy = {
     'BOOKING_REFUSED:party': 'تحقّق من عدد اللاعبين.',
     'BOOKING_REFUSED:full': 'لا توجد أماكن كافية في هذا الموعد.',
     'BOOKING_REFUSED:private-taken': 'هذا الموعد محجوز. اختر غيره.',
-    'BOOKING_REFUSED:private-small': 'المجموعة الخاصة ستة لاعبين على الأقل.',
+    'BOOKING_REFUSED:private-small': 'عدد اللاعبين قليل على حصة خاصة.',
     'BOOKING_REFUSED:package-open': 'الباقات للمجموعات الخاصة.',
     'BOOKING_REFUSED:not-a-friend': 'يمكنك دعوة أصدقائك فقط.',
     'BOOKING_REFUSED:too-late': 'فات وقت الإلغاء هنا: اتصل بالقاعة.',

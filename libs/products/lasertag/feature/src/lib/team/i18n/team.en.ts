@@ -506,6 +506,8 @@ My first idea: `,
     openingNote:
       'The two law lines come from our own reading. A lawyer must confirm them before you open.',
     seen: 'The app sees this by itself.',
+    yes: 'Done.',
+    notYet: 'Not yet.',
     doneOn: (day: string) => `Done on ${day}`,
     managersOnly: 'Only a manager can change this page.',
     checks: {
@@ -560,6 +562,7 @@ My first idea: `,
     prices: 'Prices per person, in TND',
     priceOpen: 'Open slot',
     pricePrivate: 'Private slot',
+    extras: 'Extras per person, on top, in TND',
     outside: (n: string) =>
       `Saved. ${n} bookings are now outside the hours: call these people.`,
     map: 'Arena',
@@ -580,9 +583,25 @@ My first idea: `,
     remove: 'Remove',
     removeOf: (name: string) => `Remove ${name}`,
     removeAsk: (name: string) => `Remove ${name} from the team?`,
+    keep: 'Keep',
     you: 'you',
     save: 'Save',
     saved: 'Saved.',
+    problems: {
+      'SETTINGS_INVALID:hours-order': 'A day closes before it opens.',
+      'SETTINGS_INVALID:always-closed':
+        'No day is open long enough for one slot.',
+      'SETTINGS_INVALID:private-size':
+        'A private group can’t be bigger than a slot.',
+      'SETTINGS_INVALID:slot-booked':
+        'A booked slot has more players than that. Keep more places.',
+      'GEAR_REFUSED:limit': 'That is more kits than one venue can have.',
+      'GEAR_REFUSED:again': 'Someone just added kits. Look, then try again.',
+      'STAFF_REFUSED:minor': 'The team is for adults.',
+      'STAFF_REFUSED:already': 'This person is already in the team.',
+      'STAFF_REFUSED:last-manager':
+        'A venue keeps at least one manager. Add another one first.',
+    },
   },
 };
 
