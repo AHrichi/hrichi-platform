@@ -13,12 +13,13 @@ with an error when a part isn't closed, because a printer needs it closed.
 
 import json
 import sys
+from math import radians
 from pathlib import Path
 
 # bpy first: as a Python package it is what makes the other two importable.
 import bpy
 import bmesh  # isort: skip
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion, Vector
 
 # For the Scripting tab: the file saved by the app, and where to write (or
 # None to only build the parts in the scene).
@@ -135,6 +136,31 @@ def select_only(objects):
     bpy.context.view_layer.objects.active = objects[0]
 
 
+def look_at(objects):
+    """Points every 3D view at the parts: a new one starts inside them."""
+    bpy.context.view_layer.update()
+    corners = [
+        made.matrix_world @ Vector(corner)
+        for made in objects
+        for corner in made.bound_box
+    ]
+    low = Vector(min(corner[axis] for corner in corners) for axis in range(3))
+    high = Vector(max(corner[axis] for corner in corners) for axis in range(3))
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            view = area.spaces.active
+            # In millimetres: Blender's own far limit would cut a part off.
+            view.clip_start = 1
+            view.clip_end = 20_000
+            region = view.region_3d
+            region.view_perspective = "PERSP"
+            region.view_location = (low + high) / 2
+            region.view_rotation = Quaternion((1, 0, 0), radians(35))
+            region.view_distance = (high - low).length
+
+
 def build(file, out):
     data = json.loads(Path(file).read_text(encoding="utf-8"))
     if data.get("kind") != "barq-shell" or data.get("version") != 1:
@@ -145,6 +171,7 @@ def build(file, out):
     scene.unit_settings.scale_length = 0.001
     scene.unit_settings.length_unit = "MILLIMETERS"
     old = bpy.data.collections.get("BARQ shell")
+    first = old is None
     if old:
         for built in list(old.objects):
             bpy.data.objects.remove(built)
@@ -204,6 +231,9 @@ def build(file, out):
         right = max(corner[0] for corner in made.bound_box)
         made.location.x = x - left
         x += right - left + LAYOUT_GAP
+    # Built again in the same scene, the view stays where the person left it.
+    if first:
+        look_at(built.values())
     if out:
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(out).resolve() / "barq-shell.blend"))
 
@@ -211,6 +241,10 @@ def build(file, out):
 if __name__ == "__main__":
     given = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     if bpy.app.background and len(given) >= 1:
+        # Without Blender's own cube, lamp and camera. Never in the Scripting
+        # tab: that scene is the person's.
+        if not bpy.data.filepath:
+            bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         build(given[0], given[1] if len(given) > 1 else "out")
     else:
         build(FILE, OUT)

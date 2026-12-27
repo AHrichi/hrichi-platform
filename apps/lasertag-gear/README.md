@@ -16,6 +16,7 @@ weapon and the battery life need a first kit on a table.
 | `firmware/lib/barq_protocol` | The infrared shot, the radio packets, the USB lines. No Arduino     |
 | `firmware/lib/barq_device`   | What all boards share: number, radio, lights                        |
 | `blender/barq_shell.py`      | Builds the shell from the file the app saves: STL per part, one GLB |
+| `blender/check_shell.py`     | Checks the Blender file it saves: the parts alone, all in view      |
 | `blender/barq-shell.json`    | The starting sizes, written by the app's tests                      |
 
 The pins, the infrared timings and the weapons are in
@@ -42,5 +43,5 @@ blender --background --python blender/barq_shell.py -- barq-shell.json out
 ```
 
 `out/` gets one STL per part, `blaster.glb` (open it in the app's 3D studio)
-and `barq-shell.blend`. To change it by talking to Claude, follow the guide
-"Design the shell with Claude and Blender" in the app.
+and `barq-shell.blend`, which opens on the parts. To change it by talking to
+Claude, follow the guide "Design the shell with Claude and Blender" in the app.

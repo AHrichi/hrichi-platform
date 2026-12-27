@@ -56,6 +56,10 @@ jobs:
       - run: >-
           python apps/lasertag-gear/blender/barq_shell.py
           apps/lasertag-gear/blender/barq-shell.json shell
+      - name: The Blender file opens on the parts
+        run: >-
+          python apps/lasertag-gear/blender/check_shell.py
+          apps/lasertag-gear/blender/barq-shell.json shell
       - uses: actions/upload-artifact@v4
         with:
           name: shell
