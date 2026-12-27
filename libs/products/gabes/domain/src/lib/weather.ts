@@ -315,7 +315,7 @@ export function forecastDays(
 
 /**
  * The demo park's forecast, shaped like MET Norway's for Gabès: mean wind
- * and no gusts, hourly for 60 hours and six-hourly after. A sea breeze
+ * and no gusts, hourly for about 60 hours and six-hourly after. A sea breeze
  * peaks mid-afternoon, strong enough tomorrow to stop the zipline.
  */
 export function sampleForecast(now: Date): Forecast {
@@ -324,8 +324,13 @@ export function sampleForecast(now: Date): Forecast {
   const peaks = [21, 34, 10, 14, 22, 8, 12, 16];
   const points: ForecastPoint[] = [];
   const day0 = Date.parse(`${parkDay(now)}T00:00:00+01:00`);
+  // By the hour for 60 hours and to the end of the rainy day, up to one of
+  // MET Norway's six-hour marks: 00, 06, 12 or 18 UTC. No hour is left out.
+  const hourly =
+    Math.ceil(Math.max(start + 60 * hour, day0 + 3 * 24 * hour) / (6 * hour)) *
+    (6 * hour);
   for (let t = start; t < start + 7 * 24 * hour;) {
-    const hours: 1 | 6 = t < start + 60 * hour ? 1 : 6;
+    const hours: 1 | 6 = t < hourly ? 1 : 6;
     const d = Math.floor((t - day0) / (24 * hour));
     const clock = (t / hour + 1) % 24; // Tunis is UTC+1 all year
     // 0 at night, 1 at 15:00.
@@ -347,10 +352,7 @@ export function sampleForecast(now: Date): Forecast {
             : 'partlycloudy_day'
           : 'clearsky_night',
     });
-    // Six-hour steps line up with MET Norway's: 00, 06, 12, 18 UTC.
-    t += hours === 1 ? hour : 6 * hour;
-    if (hours === 1 && t >= start + 60 * hour)
-      t = Math.ceil(t / (6 * hour)) * 6 * hour;
+    t += hours * hour;
   }
   return {
     configured: true,
