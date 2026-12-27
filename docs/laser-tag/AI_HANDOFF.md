@@ -36,16 +36,16 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 2. Status
 
-| Slice                                                           | State                                                            |
-| --------------------------------------------------------------- | ---------------------------------------------------------------- |
-| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                                       |
-| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                                      |
-| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board**                  |
-| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008                      |
-| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                                      |
-| First visit, manager's way in, leaks and speed                  | **Built and tested**, on `feat/lasertag-first-visit`, not merged |
+| Slice                                                           | State                                           |
+| --------------------------------------------------------------- | ----------------------------------------------- |
+| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                      |
+| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                     |
+| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
+| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
+| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
+| First visit, manager's way in, leaks and speed                  | **Built and tested** (#171)                     |
 
-**First visit (2026-12-27, branch `feat/lasertag-first-visit`):**
+**First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**
 
 - **Home** (`screens/welcome/`): a visitor sees what BARQ is, the demo of either side and a door for the venue's team; a player sees every place as a tile.
 - **Manager's way in:** `/staff` signs people in on the spot and shows two steps. `/join?next=/staff` comes back after sign-up; `state/next-page.ts` lets only `/staff…` paths through.
