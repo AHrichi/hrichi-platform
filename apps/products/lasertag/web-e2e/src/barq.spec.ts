@@ -130,7 +130,7 @@ test.describe('BARQ', () => {
     // Staff sign up, then claim the venue once with the set-up code.
     await withPasskeys(page);
     await signUp(page, fresh('boss'), '1990');
-    await page.goto('/staff');
+    await page.goto('/staff/counter');
     await page.getByLabel('Set-up code').fill(E2E_BOOTSTRAP);
     await page.getByRole('button', { name: 'Become manager' }).click();
     await expect(page.getByText('BARQ Warehouse')).toBeVisible();

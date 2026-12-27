@@ -23,7 +23,13 @@ import {
 import { AhAlert, AhButton, AhSegmentedControl, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
-import { MatchRunner } from '../../state/match-runner';
+import { GearLink } from '../../state/gear-link';
+import {
+  kitNumber,
+  MatchRunner,
+  type MatchSource,
+} from '../../state/match-runner';
+import { TeamI18n } from '../../team/team-i18n';
 import { ArenaMap } from '../../ui/arena-map';
 
 /** The counter's match: settings, the live game, then where it was saved. */
@@ -46,6 +52,8 @@ export class MatchPanel {
   protected readonly i18n = inject(BarqI18n);
   private readonly barq = inject(BarqSession);
   protected readonly runner = inject(MatchRunner);
+  protected readonly team = inject(TeamI18n);
+  protected readonly link = inject(GearLink);
 
   readonly session = input.required<SessionView>();
   readonly gear = input.required<readonly Gear[]>();
@@ -61,6 +69,40 @@ export class MatchPanel {
   protected readonly weapon = signal<WeaponId>('rifle');
   protected readonly balanced = signal(true);
   protected readonly starting = signal(false);
+
+  protected readonly source = signal<MatchSource>('simulator');
+  protected readonly sources = computed(() => {
+    const t = this.team.t().link;
+    return [
+      { value: 'simulator' as const, label: t.simulator },
+      {
+        value: 'gear' as const,
+        label: this.link.pretend() ? t.pretend : t.gear,
+      },
+    ];
+  });
+  protected readonly sourceHint = computed(() => {
+    const t = this.team.t().link;
+    if (this.source() === 'simulator') return t.simulatorHint;
+    return this.link.pretend() ? t.pretendHint : t.gearHint;
+  });
+  protected readonly byGear = computed(() => this.source() === 'gear');
+  /** What stops a match with gear, in words, or null. */
+  protected readonly gearProblem = computed(() => {
+    if (!this.byGear()) return null;
+    const t = this.team.t().link;
+    if (this.link.state() !== 'on') return t.needGateway;
+    return this.session().roster.length < 2 ? t.needTwo : null;
+  });
+  /** Checked-in kits nobody has heard: a warning, not a refusal. */
+  protected readonly silent = computed(() => {
+    if (!this.byGear() || this.link.state() !== 'on') return '';
+    const heard = new Set(this.link.units().map((u) => u.unit));
+    return this.session()
+      .roster.filter((r) => !heard.has(kitNumber(r.vest) ?? 0))
+      .map((r) => r.vest)
+      .join(', ');
+  });
 
   protected readonly modes = computed(() =>
     MODES.map((m) => ({ value: m, label: this.i18n.t().modes[m] })),
@@ -114,19 +156,19 @@ export class MatchPanel {
     this.starting.set(true);
     const skills = await this.rosterSkills();
     this.starting.set(false);
-    this.runner.start(
-      this.session().session.id,
-      this.session().roster,
-      this.gear(),
-      {
-        mode: this.mode(),
-        minutes: this.minutes(),
-        bots: this.bots(),
-        weapon: this.weapon(),
-        ...(skills ? { skills } : {}),
-      },
-      this.size(),
-    );
+    const settings = {
+      mode: this.mode(),
+      minutes: this.minutes(),
+      bots: this.byGear() ? 0 : this.bots(),
+      weapon: this.weapon(),
+      ...(skills ? { skills } : {}),
+    };
+    const id = this.session().session.id;
+    if (this.byGear()) {
+      this.runner.startByGear(id, roster, this.gear(), settings, this.size());
+    } else {
+      this.runner.start(id, roster, this.gear(), settings, this.size());
+    }
   }
 
   /** Skill in roster order, or null: an unbalanced game beats no game. */

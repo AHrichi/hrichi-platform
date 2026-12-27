@@ -1,10 +1,32 @@
 @let t = i18n.t();
-<section class="panel" aria-labelledby="match-title">
+@let own = team.t();
+<section class="panel" aria-labelledby="match-title" data-tour="counter-match">
   <h3 id="match-title">{{ t.match.panel }}</h3>
 
   @switch (runner.state()) {
     @case ('setup') {
-      <p class="hint">{{ t.match.simulated }}</p>
+      <div class="field">
+        <span>{{ own.link.source }}</span>
+        <ah-segmented-control
+          [options]="sources()"
+          [value]="source()"
+          (valueChange)="source.set($event)"
+          [label]="own.link.source"
+        />
+        <p class="hint">{{ sourceHint() }}</p>
+        @if (gearProblem(); as message) {
+          <ah-alert variant="warning">
+            {{ message }}
+            @if (link.state() !== 'on') {
+              <a routerLink="/staff/workshop/test">{{ own.link.toTest }}</a>
+            }
+          </ah-alert>
+        } @else if (silent()) {
+          <ah-alert variant="warning">{{
+            own.link.silent(i18n.ltr(silent()))
+          }}</ah-alert>
+        }
+      </div>
       <div class="field">
         <span>{{ t.match.mode }}</span>
         <ah-segmented-control
@@ -39,16 +61,18 @@
             (valueChange)="minutes.set($event)"
           />
         </div>
-        <div class="field">
-          <label for="match-bots">{{ t.match.bots }}</label>
-          <ah-stepper
-            inputId="match-bots"
-            [min]="0"
-            [max]="16"
-            [value]="bots()"
-            (valueChange)="bots.set($event)"
-          />
-        </div>
+        @if (!byGear()) {
+          <div class="field">
+            <label for="match-bots">{{ t.match.bots }}</label>
+            <ah-stepper
+              inputId="match-bots"
+              [min]="0"
+              [max]="16"
+              [value]="bots()"
+              (valueChange)="bots.set($event)"
+            />
+          </div>
+        }
       </div>
       <div class="field">
         <span>{{ t.match.weapon }}</span>
@@ -66,7 +90,11 @@
         <button
           ahButton
           type="button"
-          [disabled]="session().roster.length === 0 || starting()"
+          [disabled]="
+            session().roster.length === 0 ||
+            starting() ||
+            gearProblem() !== null
+          "
           (click)="run()"
         >
           {{ t.match.run }}
@@ -78,37 +106,50 @@
         <span class="badge-live">{{ t.match.live }}</span>
         <span class="clock" dir="ltr">{{ t.match.clock(clock()) }}</span>
       </div>
-      <lt-arena-map
-        [size]="size()"
-        [dots]="runner.dots()"
-        [label]="t.match.arena(runner.names().length)"
-      />
-      <div class="actions">
-        <button
-          ahButton="secondary"
-          size="sm"
-          type="button"
-          (click)="runner.togglePause()"
-        >
-          {{ runner.paused() ? t.match.resume : t.match.pause }}
-        </button>
-        <button
-          ahButton="secondary"
-          size="sm"
-          type="button"
-          (click)="runner.faster()"
-        >
-          {{ t.match.faster }}
-        </button>
-        <button
-          ahButton="ghost"
-          size="sm"
-          type="button"
-          (click)="runner.skip()"
-        >
-          {{ t.match.skip }}
-        </button>
-      </div>
+      @if (runner.byGear()) {
+        <p class="hint">{{ own.link.noMap }}</p>
+      } @else {
+        <lt-arena-map
+          [size]="size()"
+          [dots]="runner.dots()"
+          [label]="t.match.arena(runner.names().length)"
+        />
+      }
+      @if (runner.byGear()) {
+        <div class="actions">
+          <button ahButton type="button" (click)="runner.stop()">
+            {{ own.link.stop }}
+          </button>
+        </div>
+      }
+      @if (!runner.realTime()) {
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="runner.togglePause()"
+          >
+            {{ runner.paused() ? t.match.resume : t.match.pause }}
+          </button>
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="runner.faster()"
+          >
+            {{ t.match.faster }}
+          </button>
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            (click)="runner.skip()"
+          >
+            {{ t.match.skip }}
+          </button>
+        </div>
+      }
       <ol class="board">
         @for (line of scoreboard(); track line.slot) {
           <li>

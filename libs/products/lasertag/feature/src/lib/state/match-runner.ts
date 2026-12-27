@@ -21,11 +21,20 @@ import {
   balanceTeams,
   type WeaponId,
 } from '@ah/products/lasertag/domain';
+import {
+  LiveReferee,
+  pretendLines,
+  type TimedLine,
+} from '@ah/products/lasertag/domain/gear';
 import type { ArenaDot } from '../ui/arena-map';
 import { BarqSession, type Problem, problemOf } from './barq-session';
+import { GearLink } from './gear-link';
 import { LobbyLink } from './lobby-link';
 
 export type RunnerState = 'setup' | 'playing' | 'saving' | 'saved' | 'failed';
+
+/** Who plays the shots: the computer, or blasters and vests. */
+export type MatchSource = 'simulator' | 'gear';
 
 export interface MatchSettings {
   readonly mode: ModeId;
@@ -44,11 +53,17 @@ export interface FeedLine {
 
 const STEP_MS = 100;
 
+/** The number on a vest's sticker: `V-07` is kit 7. */
+export function kitNumber(label: string): number | null {
+  const found = /^V-0*([1-9]\d?)$/.exec(label);
+  return found ? Number(found[1]) : null;
+}
+
 /**
- * The venue hub's match, until the gear arrives: the simulator plays a
- * slot for every checked-in player and every bot, the counter watches it
- * play out (pause, ten times faster, or skip to the end), then the summary
- * and the raw log go to the server, as real gear's would.
+ * The venue hub's match. Either the simulator plays a slot for every
+ * checked-in player and every bot, and the counter watches it play out; or
+ * the gear plays, and the live referee writes the same log as it happens.
+ * Then the summary and the raw log go to the server, the same way.
  */
 @Injectable()
 export class MatchRunner {
@@ -70,9 +85,23 @@ export class MatchRunner {
   private startedAt = '';
 
   private readonly lobby = inject(LobbyLink);
+  private readonly link = inject(GearLink);
+
+  /** The gear plays this match: the clock is the real one. */
+  readonly byGear = signal(false);
+  /** Real time can't be paused or skipped; a made-up match can. */
+  readonly realTime = computed(() => this.byGear() && !this.link.pretend());
+  private referee: LiveReferee | null = null;
+  private script: TimedLine[] = [];
+  private unlisten: (() => void) | null = null;
+  private lastTick = 0;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopClock());
+    // Leaving the counter ends a match: nobody would be watching it.
+    inject(DestroyRef).onDestroy(() => {
+      if (this.state() === 'playing') this.lock();
+      this.stopClock();
+    });
     // The lobby TV follows the game: live while it plays, then the result.
     effect(() => {
       const state = this.state();
@@ -125,6 +154,7 @@ export class MatchRunner {
   }
 
   readonly endMs = computed(() => {
+    if (this.byGear()) return (this.log()?.durationS ?? 0) * 1000;
     const last = this.log()?.events.at(-1);
     return last ? last[1] : 0;
   });
@@ -200,6 +230,7 @@ export class MatchRunner {
       settings.mode === 'team-deathmatch' && skills
         ? balanceTeams(everyone.map((_, i) => ({ points: skills[i] ?? 0 })))
         : teamsFor(settings.mode, everyone.length);
+    this.byGear.set(false);
     const log = simulate({
       mode: settings.mode,
       durationS: settings.minutes * 60,
@@ -212,22 +243,158 @@ export class MatchRunner {
         label: p.label,
       })),
     });
+    this.summary.set(summarize(log));
+    this.play(
+      sessionId,
+      log,
+      everyone.map((p) => p.label),
+    );
+  }
+
+  private play(
+    sessionId: string,
+    log: MatchLog,
+    names: readonly string[],
+  ): void {
     this.sessionId = sessionId;
     this.startedAt = new Date().toISOString();
     this.log.set(log);
-    this.summary.set(summarize(log));
-    this.names.set(everyone.map((p) => p.label));
+    this.names.set(names);
     this.t.set(0);
     this.speed.set(1);
     this.paused.set(false);
     this.matchId.set(null);
     this.problem.set(null);
     this.state.set('playing');
+    this.lastTick = Date.now();
     this.timer = setInterval(() => this.tick(), STEP_MS);
+  }
+
+  /**
+   * A match the gear plays. Needs a connected gateway and two players with
+   * a numbered vest; answers false, and starts nothing, without them.
+   */
+  startByGear(
+    sessionId: string,
+    roster: readonly RosterEntry[],
+    gear: readonly Gear[],
+    settings: MatchSettings,
+    arena: MatchLog['arena'],
+  ): boolean {
+    const wearers = roster.flatMap((r) => {
+      const unit = kitNumber(r.vest);
+      return unit === null ? [] : [{ unit, name: r.name, vest: r.vest }];
+    });
+    if (this.link.state() !== 'on' || wearers.length < 2) return false;
+    const teams =
+      settings.mode === 'team-deathmatch' && settings.skills
+        ? balanceTeams(
+            wearers.map((_, i) => ({ points: settings.skills?.[i] ?? 0 })),
+          )
+        : teamsFor(settings.mode, wearers.length);
+    const pretend = this.link.pretend();
+    const base = {
+      mode: settings.mode,
+      durationS: settings.minutes * 60,
+      seed: Math.floor(Math.random() * 2 ** 31),
+      arena,
+    };
+    const slots = wearers.map((w, i) => ({
+      unit: w.unit,
+      team: teams[i],
+      weapon: settings.weapon,
+      gearId: gear.find((g) => g.label === w.vest)?.id ?? null,
+      label: w.name,
+    }));
+    this.script = [];
+    let infected: number[] | undefined;
+    if (pretend) {
+      const played = simulate({
+        ...base,
+        slots: slots.map(({ team, weapon, gearId, label }) => ({
+          team,
+          weapon,
+          gearId,
+          label,
+        })),
+      });
+      this.script = pretendLines(
+        played,
+        slots.map((s) => s.unit),
+      );
+      infected = played.events.flatMap((e) =>
+        e[0] === 'i' && e[3] < 0 ? [e[2]] : [],
+      );
+    }
+    const referee = new LiveReferee({
+      ...base,
+      slots,
+      simulated: pretend,
+      ...(infected ? { infected } : {}),
+    });
+    this.byGear.set(true);
+    this.referee = referee;
+    this.summary.set(null);
+    this.unlisten = this.link.listen((report) =>
+      this.obey(referee.report(report, this.now())),
+    );
+    this.obey(referee.start());
+    this.play(
+      sessionId,
+      referee.log(),
+      slots.map((s) => s.label),
+    );
+    return true;
+  }
+
+  /** Milliseconds into the match: the wall clock's, or the script's. */
+  private now(): number {
+    return this.realTime()
+      ? Math.max(this.t(), this.t() + Date.now() - this.lastTick)
+      : this.t();
+  }
+
+  private obey(orders: ReturnType<LiveReferee['start']>): void {
+    for (const order of orders) this.link.send(order);
+  }
+
+  private tickGear(referee: LiveReferee): void {
+    // A browser slows the timers of a hidden tab; the clock must not follow.
+    const now = Date.now();
+    const next = this.realTime()
+      ? this.t() + (now - this.lastTick)
+      : this.t() + STEP_MS * this.speed();
+    this.lastTick = now;
+    while (this.script.length > 0 && this.script[0].at <= next) {
+      const line = this.script.shift() as TimedLine;
+      this.t.set(Math.max(this.t(), line.at));
+      this.link.take(line.line);
+    }
+    this.t.set(Math.min(next, this.endMs()));
+    this.obey(referee.tick(next));
+    this.log.set(referee.log());
+    if (referee.over) void this.finish();
+  }
+
+  /** Ends the gear's match now, with whoever leads. */
+  stop(): void {
+    const referee = this.referee;
+    if (this.state() !== 'playing' || !referee) return;
+    this.lock();
+    this.log.set(referee.log());
+    void this.finish();
+  }
+
+  private lock(): void {
+    if (this.referee) this.obey(this.referee.stop(this.now()));
   }
 
   private tick(): void {
     if (this.paused()) return;
+    if (this.referee) {
+      this.tickGear(this.referee);
+      return;
+    }
     const next = this.t() + STEP_MS * this.speed();
     if (next >= this.endMs()) {
       this.t.set(this.endMs());
@@ -246,6 +413,11 @@ export class MatchRunner {
   }
 
   skip(): void {
+    if (this.referee) {
+      this.speed.set(10_000);
+      this.paused.set(false);
+      return;
+    }
     this.t.set(this.endMs());
     void this.finish();
   }
@@ -260,14 +432,19 @@ export class MatchRunner {
   private stopClock(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.unlisten?.();
+    this.unlisten = null;
+    this.referee = null;
+    this.script = [];
   }
 
   private async finish(): Promise<void> {
     if (this.state() !== 'playing') return;
     this.stopClock();
     const log = this.log();
-    const summary = this.summary();
-    if (!log || !summary) return;
+    if (!log) return;
+    const summary = this.summary() ?? summarize(log);
+    this.summary.set(summary);
     this.state.set('saving');
     try {
       const api = await this.session.api();

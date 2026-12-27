@@ -1,0 +1,111 @@
+@let t = team.t();
+<section class="card" aria-labelledby="today-now" data-tour="today-now">
+  <h2 id="today-now">{{ t.today.now }}</h2>
+  @if (desk.current(); as current) {
+    <p>
+      {{
+        t.today.playing(
+          i18n.num(current.roster.length),
+          i18n.num(current.session.capacity)
+        )
+      }}
+    </p>
+    <div class="actions">
+      <a ahButton routerLink="/staff/counter">{{ t.today.toCounter }}</a>
+    </div>
+  } @else {
+    <p>{{ t.today.noSession }}</p>
+    <div class="actions">
+      <button
+        ahButton
+        type="button"
+        [disabled]="desk.busy()"
+        (click)="desk.openSession()"
+      >
+        {{ t.today.openSession }}
+      </button>
+    </div>
+  }
+  @if (desk.problem(); as problem) {
+    <ah-alert variant="danger">{{ i18n.problem(problem) }}</ah-alert>
+  }
+</section>
+
+<div class="pair">
+  <section class="card" aria-labelledby="today-bookings">
+    <h2 id="today-bookings">{{ t.today.bookings }}</h2>
+    @if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    } @else if (bookings(); as list) {
+      @if (list.length === 0) {
+        <p class="hint">{{ t.today.noBookings }}</p>
+      } @else {
+        <ul class="lines">
+          @for (b of list; track b.id) {
+            <li>
+              {{
+                t.today.booking(i18n.venueTime(b.start), i18n.num(b.partySize))
+              }}
+              @if (b.kind === 'private') {
+                <span class="hint">· {{ t.today.private }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="hint" role="status">…</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="today-gear">
+    <h2 id="today-gear">{{ t.today.gear }}</h2>
+    <p>{{ t.today.gearReady(i18n.num(ready()), i18n.num(kits().length)) }}</p>
+    @if (waiting()) {
+      <p class="hint">
+        {{ t.today.waiting }} <span dir="ltr">{{ waiting() }}</span>
+      </p>
+    }
+    <ul class="links">
+      <li>
+        <a routerLink="/staff/venue" fragment="kits">{{ t.today.toKits }}</a>
+      </li>
+    </ul>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="today-opening">
+  <h2 id="today-opening">{{ t.today.opening }}</h2>
+  <ah-progress-bar
+    [value]="done()"
+    [max]="opening().length"
+    [label]="t.today.openingLeft(i18n.num(done()), i18n.num(opening().length))"
+  />
+  @if (next(); as line) {
+    <p>
+      <strong>{{ t.today.openingNext }}</strong> {{ line }}
+    </p>
+  } @else {
+    <p class="status">{{ t.today.openingDone }}</p>
+  }
+  <ul class="links">
+    <li>
+      <a routerLink="/staff/venue" fragment="opening">{{
+        t.today.toOpening
+      }}</a>
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="today-guides">
+  <h2 id="today-guides">{{ t.today.guides }}</h2>
+  <ul class="links">
+    @for (guide of guides; track guide.id) {
+      <li>
+        <a [routerLink]="['/staff/guides', guide.id]">{{
+          team.guides()[guide.id].title
+        }}</a>
+      </li>
+    }
+  </ul>
+</section>

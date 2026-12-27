@@ -13,7 +13,7 @@ export type DeskState = 'loading' | 'signed-out' | 'not-staff' | 'ready';
 
 /**
  * The venue counter: the venue, its open sessions and the one being worked
- * on, and every staff action. One per staff screen.
+ * on, and every staff action. One for all the team's pages, in their frame.
  */
 @Injectable()
 export class VenueDesk {

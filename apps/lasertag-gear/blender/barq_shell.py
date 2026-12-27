@@ -78,14 +78,37 @@ def part(collection, spec):
     first.data = joined
     for other in others:
         bpy.data.objects.remove(other)
+    tidy(joined)
     return first
+
+
+def tidy(mesh):
+    """Clears what a join leaves where two faces lay on each other.
+
+    Slivers under a thousandth of a millimetre and edges without a face: the
+    printer couldn't make them, but they stop the body from being closed.
+    """
+    work = bmesh.new()
+    work.from_mesh(mesh)
+    bmesh.ops.remove_doubles(work, verts=work.verts, dist=1e-3)
+    bmesh.ops.dissolve_degenerate(work, edges=work.edges, dist=1e-3)
+    loose = [edge for edge in work.edges if not edge.link_faces]
+    bmesh.ops.delete(work, geom=loose, context="EDGES")
+    bmesh.ops.recalc_face_normals(work, faces=work.faces)
+    work.to_mesh(mesh)
+    work.free()
 
 
 def open_edges(built):
     work = bmesh.new()
     work.from_mesh(built.data)
-    bmesh.ops.remove_doubles(work, verts=work.verts, dist=1e-4)
-    count = sum(1 for edge in work.edges if not edge.is_manifold)
+    bad = [edge for edge in work.edges if not edge.is_manifold]
+    for edge in bad[:5]:
+        ends = " to ".join(
+            "(" + ", ".join(f"{c:.3f}" for c in vert.co) + ")" for vert in edge.verts
+        )
+        print(f"  {built.name}: {len(edge.link_faces)} faces on {ends}")
+    count = len(bad)
     volume = work.calc_volume()
     work.free()
     return count, volume

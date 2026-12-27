@@ -94,7 +94,7 @@ describe('a match at the counter', () => {
     await sessionWith(backend, session.session()?.token ?? '', player);
     await session.refresh();
 
-    const harness = await RouterTestingHarness.create('/staff');
+    const harness = await RouterTestingHarness.create('/staff/counter');
     await settle(harness, 12);
     expect(text(harness)).toContain('Play a match');
     button(harness, 'Start the match')?.click();

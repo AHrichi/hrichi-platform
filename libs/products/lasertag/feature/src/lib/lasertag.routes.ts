@@ -49,8 +49,8 @@ export const LASERTAG_ROUTES: Routes = [
       },
       {
         path: 'staff',
-        loadComponent: () =>
-          import('./screens/staff/staff-screen').then((m) => m.StaffScreen),
+        loadChildren: () =>
+          import('./team/team.routes').then((m) => m.TEAM_ROUTES),
       },
       {
         path: 'games',

@@ -91,10 +91,14 @@ describe('the demo mode', () => {
     const session = TestBed.inject(BarqSession);
     await until(() => TestBed.inject(Router).url === '/staff');
     await harness.fixture.whenStable();
-    await until(() => {
-      harness.detectChanges();
-      return text(harness).includes('V-04');
-    });
+    const shows = (words: string) =>
+      until(() => {
+        harness.detectChanges();
+        return text(harness).includes(words);
+      });
+    await shows('A session is open: 4 of 12 players.');
+    await harness.navigateByUrl('/staff/counter');
+    await shows('V-04');
     expect(session.player()?.handle).toBe(DEMO_MANAGER);
     expect(harness.fixture.nativeElement.textContent).toContain(
       'Demo: this venue and its people are made up.',
