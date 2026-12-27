@@ -2,14 +2,14 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) is built and tested on `feat/lasertag-p7-manage-learn-build`, pushed, with no PR: the owner decides when it goes live.**
+Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) is [AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168); the owner approved its merge on 2026-12-27. It is live once CI has deployed that merge: check the Worker's `/health` and `/demo` on the live app.**
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p7-manage-learn-build`, worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main` once #168 is merged (its branch was `feat/lasertag-p7-manage-learn-build`, in `.claude/worktrees/lasertag-p1`). Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -36,13 +36,13 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 2. Status
 
-| Slice                                                           | State                                            |
-| --------------------------------------------------------------- | ------------------------------------------------ |
-| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                       |
-| P7a Demo with no account, guided tours                          | **Built and tested**, not merged                 |
-| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board**  |
-| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested**, not merged; migration 0008 |
-| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested**, not merged                 |
+| Slice                                                           | State                                           |
+| --------------------------------------------------------------- | ----------------------------------------------- |
+| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                      |
+| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                     |
+| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
+| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
+| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
 
 **P7 pieces (2026-12-27):**
 
@@ -269,7 +269,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-1. The owner tries the demo and the 3D studio, then says whether P7 may go live. A merge to `main` deploys the app and the Worker, and the Worker's deploy applies migration `0008_venue_admin.sql` by itself.
+1. After #168 is merged, check the live site: `/demo`, `/staff/workshop/shell`, and a manager's **Venue** page (hours and prices need migration `0008_venue_admin.sql`, which the Worker's deploy applies by itself).
 2. The two launch blockers above, **before** any blaster is built or imported.
 3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 
