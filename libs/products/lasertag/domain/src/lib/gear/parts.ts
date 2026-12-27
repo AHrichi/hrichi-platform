@@ -102,12 +102,13 @@ export type WireUse =
   | 'receiver-shoulder'
   | 'receiver-head'
   | 'power'
+  | 'sensor-power'
   | 'ground';
 
 export interface Wire {
   readonly use: WireUse;
-  /** A GPIO number, or the board's 5V or GND pin. */
-  readonly pin: number | '5V' | 'GND';
+  /** A GPIO number, or one of the board's power pins. */
+  readonly pin: number | '5V' | '3V3' | 'GND';
   readonly color: WireColor;
 }
 
@@ -129,6 +130,8 @@ export const WIRING: Readonly<Record<DeviceId, readonly Wire[]>> = {
   ],
   vest: [
     ...POWER,
+    // From 3.3 V, never 5 V: their outputs go straight into the board.
+    { use: 'sensor-power', pin: '3V3', color: 'orange' },
     { use: 'receiver-head', pin: 4, color: 'purple' },
     { use: 'receiver-front', pin: 5, color: 'yellow' },
     { use: 'receiver-back', pin: 6, color: 'green' },

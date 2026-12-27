@@ -15,8 +15,9 @@ import json
 import sys
 from pathlib import Path
 
-import bmesh
+# bpy first: as a Python package it is what makes the other two importable.
 import bpy
+import bmesh  # isort: skip
 from mathutils import Matrix
 
 # For the Scripting tab: the file saved by the app, and where to write (or
