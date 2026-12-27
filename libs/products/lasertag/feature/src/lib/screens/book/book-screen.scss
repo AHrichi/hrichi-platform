@@ -18,6 +18,10 @@
   grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
 }
 
+.slot {
+  inline-size: 100%;
+}
+
 .chip,
 .slot {
   display: grid;

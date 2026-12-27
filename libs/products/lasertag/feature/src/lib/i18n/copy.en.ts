@@ -70,7 +70,7 @@ export const EN = {
     guardianHint:
       'A parent or guardian makes the account from their own phone, under Family.',
     title: 'Create your badge',
-    handle: 'Handle',
+    handle: 'Username',
     handleHint:
       '3 to 20 letters, digits or _, starting with a letter. Latin or Arabic, not both. Shown on leaderboards.',
     displayName: 'Your name',
@@ -83,7 +83,7 @@ export const EN = {
     guardian:
       'Under 13, a parent or guardian creates the account. Until then, play as a guest: the staff gives you a code to keep your stats.',
     minor:
-      'Under 18, your profile stays private and only your handle shows on leaderboards.',
+      'Under 18, your profile stays private and only your username shows on leaderboards.',
     haveOne: 'Already have a badge? Sign in',
   },
   problems: {
@@ -96,8 +96,8 @@ export const EN = {
     year: 'Check the year.',
   },
   errors: {
-    HANDLE_TAKEN: 'This handle is taken: try another.',
-    HANDLE_INVALID: 'This handle can’t be used.',
+    HANDLE_TAKEN: 'This username is taken: try another.',
+    HANDLE_INVALID: 'This username can’t be used.',
     NAME_INVALID: 'Check the name.',
     AGE_INVALID: 'Check the birth year.',
     GUARDIAN_REQUIRED: 'A parent or guardian must create this account.',
@@ -186,7 +186,7 @@ export const EN = {
     'JOIN_REFUSED:not-recruiting': 'This clan isn’t looking for players.',
     'ROLE_REFUSED:leader-hand-over':
       'Make someone else leader before you leave.',
-    'FRIEND_REFUSED:self': 'That’s your own handle.',
+    'FRIEND_REFUSED:self': 'That’s your own username.',
     'FRIEND_REFUSED:limit':
       'You have the most friends and requests BARQ allows.',
     'MESSAGE_BLOCKED:blocked': 'That message has words BARQ doesn’t allow.',
@@ -209,9 +209,9 @@ export const EN = {
     show: 'Show this at the counter when you take your gear.',
     qrLabel: (handle: string) => `Badge QR code of @${handle}`,
     changesIn: (seconds: number) => `Changes in ${seconds} s`,
-    code: 'No camera at the counter? Read out this code with your handle:',
+    code: 'No camera at the counter? Read out this code with your username:',
     brightness: 'Turn your screen brightness up for a fast scan.',
-    private: 'Private profile: only your handle shows on leaderboards.',
+    private: 'Private profile: only your username shows on leaderboards.',
     offline: 'Works without a connection.',
   },
   claim: {
@@ -262,7 +262,7 @@ export const EN = {
     whoGuest: 'A guest',
     badgeInput: 'Badge',
     badgeHint:
-      'Scan the player’s badge, or type their @handle and the 6 digits under it.',
+      'Scan the player’s badge, or type their @username and the 6 digits under it.',
     nickname: 'Guest’s nickname',
     createGuest: 'Create guest',
     guestCode: 'Give this code to the guest',
@@ -283,7 +283,7 @@ export const EN = {
     recovery: 'Recovery code for a player',
     recoveryLead:
       'For a player who lost every device. Check who they are before you make a code.',
-    recoveryHandle: 'Player’s handle',
+    recoveryHandle: 'Player’s username',
     recoveryIssue: 'Make a code',
     recoveryIssued: (code: string, until: string) =>
       `Code ${code}, valid until ${until}.`,
@@ -540,7 +540,7 @@ export const EN = {
     drop: 'Remove',
     title: 'Friends',
     lead: 'Add the people you play with. Friends see each other on the friends leaderboard.',
-    add: 'Their handle',
+    add: 'Their username',
     addHint: 'As it shows on their badge, like @nour_7.',
     send: 'Send a request',
     sent: (handle: string) => `Request sent to ${handle}.`,
@@ -606,7 +606,7 @@ export const EN = {
       recruit: 'Recruit',
     },
     you: 'you',
-    invite: 'Invite by handle',
+    invite: 'Invite by username',
     inviteSend: 'Invite',
     invited: (handle: string) => `${handle} is invited.`,
     pending: 'Waiting for an answer',
@@ -909,7 +909,7 @@ export const EN = {
     lead: 'Make and manage your children’s accounts. They play with their own badge, and you see their games.',
     none: 'No child accounts yet.',
     add: 'Add a child',
-    handle: 'Their handle',
+    handle: 'Their username',
     name: 'Their first name',
     birthYear: 'Birth year',
     language: 'Language',

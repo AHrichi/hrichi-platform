@@ -34,15 +34,23 @@ export class TourLayer {
   protected readonly words = computed(() =>
     tourWords(this.tour.active()?.definition.id ?? 'team', this.i18n.lang()),
   );
-  /** The header stays on top while the page scrolls under it. */
+  /** The header stays on top; on a phone, the places stay at the bottom. */
   protected readonly insets = () => ({
-    top: this.header()?.offsetHeight ?? 0,
-    bottom: 0,
+    top: this.height('lt-shell > .header'),
+    bottom: this.height('.bar'),
   });
   protected readonly navigate = (route: TourRoute) =>
     this.router.navigateByUrl(route.path);
 
-  private header(): HTMLElement | null {
-    return this.document.querySelector('lt-shell > .header');
+  private height(selector: string): number {
+    const element = this.document.querySelector<HTMLElement>(selector);
+    if (!element) return 0;
+    const stays = selector !== '.bar' || isFixed(element);
+    return stays ? element.offsetHeight : 0;
   }
+}
+
+/** The places sit in the header or the page on a wider screen. */
+function isFixed(element: HTMLElement): boolean {
+  return getComputedStyle(element).position === 'fixed';
 }

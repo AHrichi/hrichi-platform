@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Coachmark, injectReducedMotion } from '@ah/ui';
+import { AH_REVEAL, Coachmark, injectReducedMotion } from '@ah/ui';
 import { type Box, type Insets, placeCard, type Placement } from './placement';
 import { waitForTarget } from './target-locator';
 import { tourCopy } from './tour-copy';
@@ -168,6 +168,10 @@ export class TourHost {
     if (run.signal.aborted) return;
     this.target = target;
     if (target) {
+      // A folded section opens when the tour points at it.
+      target.dispatchEvent(new CustomEvent(AH_REVEAL));
+      await nextFrame();
+      if (run.signal.aborted) return;
       target.scrollIntoView({
         block: 'center',
         inline: 'nearest',

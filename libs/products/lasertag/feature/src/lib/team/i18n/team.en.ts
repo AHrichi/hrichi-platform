@@ -111,6 +111,10 @@ export const TEAM_EN = {
   },
   gate: {
     signedOut: 'This page needs an account of the venue’s team.',
+    steps: [
+      'Sign in with your badge. No badge yet? Create one, it takes a minute.',
+      'The first manager types the set-up code. Everyone after that is added by a manager.',
+    ],
     demo: 'Try it in the demo',
     free: 'The Workshop and the Guides are open to everyone:',
   },
@@ -506,6 +510,13 @@ My first idea: `,
   },
   venue: {
     opening: 'Before opening day',
+    openingSum: (done: string, all: string) => `${done} of ${all} done`,
+    calendarSum: (days: string, open: string) =>
+      `${days} days a week, ${open} TND a person`,
+    unsaved: 'Changed, not saved yet',
+    unmeasured: 'Not measured yet',
+    kitsSum: (ready: string, all: string) => `${ready} of ${all} ready`,
+    teamSum: (n: string) => (n === '1' ? 'Only you so far' : `${n} people`),
     openingNote:
       'The two law lines come from our own reading. A lawyer must confirm them before you open.',
     seen: 'The app sees this by itself.',
@@ -579,7 +590,7 @@ My first idea: `,
     addKits: 'New kits',
     addKitsDo: (n: string) => `Add ${n}`,
     team: 'Team',
-    handle: 'Their handle',
+    handle: 'Their username',
     role: 'Role',
     roles: { manager: 'Manager', 'game-master': 'Game master' },
     add: 'Add',

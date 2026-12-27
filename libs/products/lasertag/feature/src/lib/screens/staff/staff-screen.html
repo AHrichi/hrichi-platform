@@ -191,37 +191,44 @@
   }
 </section>
 
-<form class="card" (submit)="issueRecovery($event)" novalidate>
-  <h2>{{ t.staff.recovery }}</h2>
-  <p class="hint">{{ t.staff.recoveryLead }}</p>
-  <div class="field">
-    <label for="recovery-handle">{{ t.staff.recoveryHandle }}</label>
-    <input
-      id="recovery-handle"
-      class="input"
-      dir="auto"
-      autocomplete="off"
-      [value]="recoveryHandle()"
-      (input)="recoveryHandle.set($any($event.target).value)"
-    />
-  </div>
-  <div class="actions">
-    <button ahButton="secondary" type="submit" [disabled]="desk.busy()">
-      {{ t.staff.recoveryIssue }}
-    </button>
-  </div>
-  <div aria-live="polite">
-    @if (recovery(); as issued) {
-      <p class="status">
-        {{
-          t.staff.recoveryIssued(
-            i18n.ltr(issued.code),
-            i18n.dateTime(issued.expiresAt)
-          )
-        }}
-      </p>
-    }
-  </div>
-</form>
-
 <lt-counter-panel [manager]="isManager()" />
+
+<ah-fold-section
+  class="card"
+  key="barq-counter-recovery"
+  [heading]="t.staff.recovery"
+  [summary]="t.staff.recoveryLead"
+  [open]="false"
+>
+  <form class="folded" (submit)="issueRecovery($event)" novalidate>
+    <p class="hint">{{ t.staff.recoveryLead }}</p>
+    <div class="field">
+      <label for="recovery-handle">{{ t.staff.recoveryHandle }}</label>
+      <input
+        id="recovery-handle"
+        class="input"
+        dir="auto"
+        autocomplete="off"
+        [value]="recoveryHandle()"
+        (input)="recoveryHandle.set($any($event.target).value)"
+      />
+    </div>
+    <div class="actions">
+      <button ahButton="secondary" type="submit" [disabled]="desk.busy()">
+        {{ t.staff.recoveryIssue }}
+      </button>
+    </div>
+    <div aria-live="polite">
+      @if (recovery(); as issued) {
+        <p class="status">
+          {{
+            t.staff.recoveryIssued(
+              i18n.ltr(issued.code),
+              i18n.dateTime(issued.expiresAt)
+            )
+          }}
+        </p>
+      }
+    </div>
+  </form>
+</ah-fold-section>

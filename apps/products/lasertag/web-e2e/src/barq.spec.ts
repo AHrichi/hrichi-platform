@@ -49,14 +49,25 @@ async function expectAccessible(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-async function signUp(page: Page, handle: string, birthYear = '2001') {
-  await page.goto('/join');
-  await page.getByLabel('Handle').fill(handle);
+async function fillSignUp(page: Page, handle: string, birthYear = '2001') {
+  await page.getByLabel('Username').fill(handle);
   await page.getByLabel('Your name').fill('Test player');
   await page.getByLabel('Birth year').fill(birthYear);
   await page.getByRole('button', { name: 'Create with a passkey' }).click();
+}
+
+async function signUp(page: Page, handle: string, birthYear?: string) {
+  await page.goto('/join');
+  await fillSignUp(page, handle, birthYear);
   await expect(page).toHaveURL(/\/badge$/);
   await expect(page.getByText(`@${handle}`)).toBeVisible();
+}
+
+async function readInArabic(page: Page) {
+  await page.locator('summary', { hasText: 'Language' }).click();
+  await expectAccessible(page);
+  await page.getByRole('radio', { name: 'العربية' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 
 async function newPlayer(browser: Browser) {
@@ -109,8 +120,7 @@ test.describe('BARQ', () => {
   test('Arabic reads right to left and stays accessible', async ({ page }) => {
     await withPasskeys(page);
     await signUp(page, fresh('amine'));
-    await page.getByRole('radio', { name: 'العربية' }).click();
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await readInArabic(page);
     await expect(page.getByRole('heading', { name: 'بطاقتي' })).toBeVisible();
     await expectAccessible(page);
   });
@@ -127,10 +137,19 @@ test.describe('BARQ', () => {
     const playerHandle = fresh('rayen');
     await signUp(player.page, playerHandle);
 
-    // Staff sign up, then claim the venue once with the set-up code.
+    // The first manager: from the home page's door to a badge and back, then
+    // the set-up code, once.
     await withPasskeys(page);
-    await signUp(page, fresh('boss'), '1990');
-    await page.goto('/staff/counter');
+    await page.goto('/');
+    await page.getByRole('link', { name: 'For the venue’s team.' }).click();
+    await expectAccessible(page);
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Create my badge' })
+      .click();
+    await fillSignUp(page, fresh('boss'), '1990');
+    await expect(page).toHaveURL(/\/staff$/);
+    await page.getByRole('link', { name: 'Counter', exact: true }).click();
     await page.getByLabel('Set-up code').fill(E2E_BOOTSTRAP);
     await page.getByRole('button', { name: 'Become manager' }).click();
     await expect(page.getByText('BARQ Warehouse')).toBeVisible();
@@ -251,6 +270,7 @@ test.describe('BARQ', () => {
     await friend.page.getByLabel('Claim code').fill(guestCode);
 
     // The manager makes a coupon at the counter; its code shows once.
+    await page.getByRole('button', { name: /^Coupons/ }).click();
     await page.getByLabel('Label', { exact: true }).fill('Welcome ten');
     await page.getByLabel('Type', { exact: true }).selectOption('amount');
     await page.getByLabel('Value', { exact: true }).fill('10000');
@@ -416,7 +436,7 @@ test.describe('BARQ', () => {
     const csp = watchCsp(parent.page);
     await signUp(parent.page, fresh('mama'), '1985');
     await parent.page.goto('/family');
-    await parent.page.getByLabel('Their handle').fill(fresh('kid'));
+    await parent.page.getByLabel('Their username').fill(fresh('kid'));
     await parent.page.getByLabel('Their first name').fill('Yassine');
     await parent.page.getByLabel('Birth year').fill('2016');
     await parent.page.getByLabel('I give my consent').check();
@@ -450,8 +470,7 @@ test.describe('BARQ', () => {
     await withPasskeys(page);
     const csp = watchCsp(page);
     await signUp(page, fresh('arabi'));
-    await page.getByRole('radio', { name: 'العربية' }).click();
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await readInArabic(page);
     for (const path of [
       '/',
       '/badge',

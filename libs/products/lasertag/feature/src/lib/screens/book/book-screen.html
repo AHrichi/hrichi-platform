@@ -26,7 +26,7 @@
       <h2 id="slots-title">{{ t.book.slots }}</h2>
       @if (slots(); as s) {
         <ul class="slots" aria-labelledby="slots-title">
-          @for (slot of s.slots; track slot.start) {
+          @for (slot of ahead(s); track slot.start) {
             <li>
               <button
                 type="button"

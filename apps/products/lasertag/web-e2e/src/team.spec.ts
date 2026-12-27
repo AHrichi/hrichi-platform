@@ -70,6 +70,100 @@ function triangleGlb(): Buffer {
   return Buffer.concat([head, body]);
 }
 
+/** Opens a page as a link would, without loading the app again. */
+async function goInside(page: Page, path: string, ready: string) {
+  await page.evaluate((to) => {
+    history.pushState(null, '', to);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await expect(page.locator(ready).first()).toBeVisible();
+}
+
+test.describe('the first visit', () => {
+  test('on a phone, the home page says what this is and opens the demo', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const errors = watchErrors(page);
+    await page.goto('/');
+    await expect(page.getByText('Laser tag', { exact: true })).toBeVisible();
+    await expectSound(page);
+    // Whatever takes the focus must be readable: this button once was not.
+    const signIn = page.getByRole('button', { name: 'Sign in with a passkey' });
+    const [text, panel] = await signIn.evaluate((button) => [
+      getComputedStyle(button).color,
+      getComputedStyle(button.closest('.hero') as Element).color,
+    ]);
+    expect(text).toBe(panel);
+
+    await page.getByRole('link', { name: 'As a player' }).click();
+    const places = page.getByRole('navigation').locator('.places');
+    await expect(places.getByRole('link')).toHaveText([
+      'Home',
+      'Book',
+      'Clan',
+      /^\s*Inbox/,
+    ]);
+    await expectSound(page);
+    await page.getByRole('button', { name: 'See the manager’s side' }).click();
+    // One row of places at a time.
+    await expect(
+      page.getByRole('link', { name: 'Counter', exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('.places')).toHaveCount(0);
+    await expectSound(page);
+
+    // The venue at a glance: each part folded behind one line.
+    await page.getByRole('link', { name: 'Venue', exact: true }).click();
+    const hours = page.getByRole('button', { name: /^Hours and prices/ });
+    await expect(hours).toHaveAttribute('aria-expanded', 'false');
+    await hours.click();
+    await expect(page.getByText('Length of a slot').first()).toBeVisible();
+    await expectSound(page);
+
+    // The menu closes with Escape and gives the focus back.
+    const more = page.locator('summary', { hasText: 'More' });
+    await more.click();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expectSound(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
+    await expect(more).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('pages leave nothing behind when they close', async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = watchErrors(page);
+    await page.goto('/staff/workshop');
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Performance.enable');
+    const held = async () => {
+      await devtools.send('HeapProfiler.collectGarbage');
+      const { metrics } = await devtools.send('Performance.getMetrics');
+      const read = (name: string) =>
+        metrics.find((m) => m.name === name)?.value ?? 0;
+      return { nodes: read('Nodes'), listeners: read('JSEventListeners') };
+    };
+    const round = async () => {
+      await goInside(page, '/staff/workshop/shell', '[data-state=ready]');
+      await goInside(page, '/lobby', 'lt-lobby-screen');
+      await goInside(page, '/', '.hero');
+      await goInside(page, '/staff/workshop', '[data-tour=workshop-cards]');
+    };
+    // The first rounds load each page's code and fill its caches.
+    for (let i = 0; i < 3; i++) await round();
+    const before = await held();
+    const rounds = 5;
+    for (let i = 0; i < rounds; i++) await round();
+    const after = await held();
+    // One page kept per round would be hundreds of nodes and a listener each.
+    expect(after.listeners - before.listeners).toBeLessThan(rounds);
+    expect(after.nodes - before.nodes).toBeLessThan(rounds * 20);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('the team’s pages', () => {
   test('the tour walks a visitor through the manager’s side', async ({
     page,

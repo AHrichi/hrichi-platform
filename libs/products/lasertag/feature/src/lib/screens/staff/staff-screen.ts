@@ -11,7 +11,7 @@ import {
   mapSize,
   type RecoveryIssued,
 } from '@ah/products/lasertag/domain';
-import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
+import { AhAlert, AhButton, AhFoldSection, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, type DemoSide } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
@@ -35,6 +35,7 @@ type Who = 'player' | 'guest';
     MatchPanel,
     AhAlert,
     AhButton,
+    AhFoldSection,
     AhSegmentedControl,
     QrCode,
     ScanField,

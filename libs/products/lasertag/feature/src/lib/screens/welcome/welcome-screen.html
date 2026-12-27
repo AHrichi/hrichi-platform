@@ -1,22 +1,46 @@
 @let t = i18n.t();
 <div class="screen">
-  <section class="hero" aria-labelledby="welcome-title">
-    <lt-bolt-mark class="mark" />
-    @if (session.player(); as player) {
+  @if (session.player(); as player) {
+    <section class="hero small" aria-labelledby="welcome-title">
       <h1 id="welcome-title">{{ t.welcome.hello(player.displayName) }}</h1>
       <div class="actions">
         <a ahButton routerLink="/badge">{{ t.welcome.toBadge }}</a>
-        @if (isStaff()) {
-          <a ahButton="secondary" routerLink="/staff">{{ t.app.staff }}</a>
-        }
       </div>
-    } @else {
+    </section>
+
+    <ul class="places">
+      @if (isStaff()) {
+        <li class="place">
+          <lt-icon name="venue" />
+          <div>
+            <a class="place-link" routerLink="/staff">{{ t.app.staff }}</a>
+            <p class="hint" lang="en" dir="ltr">{{ door.lead }}</p>
+          </div>
+        </li>
+      }
+      @for (place of places(); track place.id) {
+        <li class="place">
+          <lt-icon [name]="place.id" />
+          <div>
+            <a class="place-link" [routerLink]="place.path">{{ place.name }}</a>
+            <p class="hint">{{ place.body }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <section class="hero" aria-labelledby="welcome-title">
+      <p class="what">
+        <lt-bolt-mark class="mark" />
+        <span lang="en">Laser tag</span>
+      </p>
       <h1 id="welcome-title">{{ t.welcome.title }}</h1>
       <p class="lead">{{ t.welcome.lead }}</p>
       <div class="actions">
         <a ahButton routerLink="/join">{{ t.welcome.create }}</a>
         <button
           ahButton="secondary"
+          class="on-dark"
           type="button"
           [disabled]="busy()"
           (click)="signIn()"
@@ -25,25 +49,68 @@
         </button>
       </div>
       <p class="hint">{{ t.welcome.passkeyNote }}</p>
-    }
-  </section>
+    </section>
 
-  @if (problem(); as message) {
-    <ah-alert variant="danger">{{ message }}</ah-alert>
+    @if (problem(); as message) {
+      <ah-alert variant="danger">{{ message }}</ah-alert>
+    }
+
+    <section class="look" aria-labelledby="look-title">
+      <div>
+        <h2 id="look-title">{{ t.demo.title }}</h2>
+        <p class="hint">{{ t.demo.lead }}</p>
+      </div>
+      <ul class="sides">
+        @for (side of sides(); track side.as) {
+          <li class="place">
+            <lt-icon [name]="side.icon" />
+            <div>
+              <a
+                class="place-link"
+                routerLink="/demo"
+                [queryParams]="{ as: side.as }"
+                >{{ side.title }}</a
+              >
+              <p class="hint">{{ side.lead }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <ul class="places plain">
+      @for (place of places(); track place.id) {
+        <li class="place">
+          <lt-icon [name]="place.id" />
+          <div>
+            <h2>{{ place.title }}</h2>
+            <p class="hint">{{ place.body }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <!-- The team's pages are in English for everyone, and so is their door. -->
+    <p class="door" lang="en" dir="ltr">
+      <lt-icon name="venue" />
+      <span>
+        <a routerLink="/staff">{{ door.title }}</a>
+        {{ door.lead }}
+      </span>
+    </p>
   }
 
   <ul class="links">
     <li>
       <a routerLink="/claim">{{ t.welcome.guest }}</a>
     </li>
-    @if (!session.demo()) {
-      <li>
-        <a routerLink="/demo">{{ t.demo.link }}</a>
-      </li>
-    }
     @if (!session.player()) {
       <li>
         <a routerLink="/recover">{{ t.welcome.lost }}</a>
+      </li>
+    } @else if (!session.demo()) {
+      <li>
+        <a routerLink="/demo">{{ t.demo.link }}</a>
       </li>
     }
   </ul>

@@ -141,7 +141,67 @@ describe('a guide', () => {
   }, 20_000);
 });
 
+describe('getting into the team’s pages', () => {
+  const who = {
+    handle: 'boss_1',
+    displayName: 'Boss',
+    birthYear: 1990,
+    language: 'en',
+    country: 'TN',
+  } as const;
+
+  it('notices a sign-in while the page is open, then takes the set-up code', async () => {
+    setupBarq();
+    const h = await RouterTestingHarness.create('/staff/venue');
+    await shows(h, 'This page needs an account of the venue’s team');
+    const create = [...root(h).querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Create my badge'),
+    );
+    expect(create?.getAttribute('href')).toBe('/join?next=%2Fstaff%2Fvenue');
+
+    await TestBed.inject(BarqSession).signUp(who);
+    await shows(h, 'Set up this venue');
+    const code = root(h).querySelector<HTMLInputElement>('#staff-claim');
+    if (!code) throw new Error('No code field');
+    code.value = BOOTSTRAP;
+    code.dispatchEvent(new Event('input'));
+    button(h, 'Become manager').click();
+    await shows(h, 'Before opening day');
+  }, 20_000);
+
+  it('shows one row of places: the player’s wait in the menu', async () => {
+    await asManager();
+    const h = await RouterTestingHarness.create('/');
+    const rows = () =>
+      [...document.querySelectorAll('.bar')].map((bar) =>
+        [...bar.querySelectorAll('a')].map((a) => a.textContent?.trim()),
+      );
+    await shows(h, 'Welcome back, Boss');
+    expect(rows()).toEqual([['Home', 'Book', 'Clan', 'Inbox', 'Venue']]);
+    await h.navigateByUrl('/staff');
+    await shows(h, 'What needs you now');
+    expect(rows()).toEqual([
+      ['Today', 'Counter', 'Workshop', 'Guides', 'Venue'],
+    ]);
+    expect(document.querySelector('.sheet')?.textContent).toContain('Book');
+  }, 20_000);
+});
+
 describe('the Venue page', () => {
+  it('folds each part behind a line, and opens the one a link asks for', async () => {
+    await asManager();
+    const h = await RouterTestingHarness.create('/staff/venue#kits');
+    await shows(h, 'Before opening day');
+    const open = () =>
+      [...root(h).querySelectorAll('.ah-fold-toggle')]
+        .filter((b) => b.getAttribute('aria-expanded') === 'true')
+        .map((b) => b.textContent?.trim());
+    expect(open()).toEqual(['Kits']);
+    expect(text(h)).toMatch(/Before opening day ?\d+ of 10 done/);
+    expect(text(h)).toContain('These are examples. Save your own.');
+    expect(text(h)).toMatch(/Team ?Only you so far/);
+  }, 20_000);
+
   it('keeps the venue’s pages for its team', async () => {
     setupBarq();
     const h = await RouterTestingHarness.create('/staff/venue');

@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   type ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,8 +18,10 @@ import {
 } from '@angular/router';
 import { AhButton, AhModal } from '@ah/ui';
 import { filter, map } from 'rxjs';
+import { BarqSession } from '../state/barq-session';
 import { VenueDesk } from '../state/venue-desk';
 import { TourStarter } from '../tours/tour-starter';
+import { LtIcon } from '../ui/icon';
 import { TeamGate } from './team-gate';
 import { TeamI18n } from './team-i18n';
 import { AREAS, pageAt, pageOf } from './team-map';
@@ -29,7 +33,7 @@ import { AREAS, pageAt, pageOf } from './team-map';
  */
 @Component({
   selector: 'lt-team-frame',
-  imports: [AhButton, AhModal, RouterLink, RouterOutlet, TeamGate],
+  imports: [AhButton, AhModal, LtIcon, RouterLink, RouterOutlet, TeamGate],
   providers: [VenueDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-frame.html',
@@ -40,6 +44,7 @@ import { AREAS, pageAt, pageOf } from './team-map';
 export class TeamFrame {
   protected readonly team = inject(TeamI18n);
   protected readonly desk = inject(VenueDesk);
+  private readonly session = inject(BarqSession);
   private readonly router = inject(Router);
   private readonly tour = inject(TourStarter);
   private readonly help = viewChild<ElementRef<HTMLElement>>('help');
@@ -84,6 +89,11 @@ export class TeamFrame {
   }
 
   constructor() {
-    void this.desk.load();
+    // Whoever signs in while a page is open (or starts the demo) sees it.
+    const who = computed(() => this.session.player()?.id ?? null);
+    effect(() => {
+      who();
+      untracked(() => void this.desk.load());
+    });
   }
 }

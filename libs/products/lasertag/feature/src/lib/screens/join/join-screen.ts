@@ -13,7 +13,7 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AGE_POLICIES,
   DISPLAY_NAME_MAX,
@@ -25,6 +25,7 @@ import {
 import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
 import { BARQ_LANGUAGES, BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
+import { nextPage } from '../../state/next-page';
 
 interface JoinModel {
   handle: string;
@@ -55,6 +56,12 @@ export class JoinScreen {
   protected readonly i18n = inject(BarqI18n);
   private readonly session = inject(BarqSession);
   private readonly router = inject(Router);
+  /** A team page that asked for a badge first, or the badge itself. */
+  private readonly next = nextPage(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('next'),
+  );
+  /** Where "I already have one" leads: that page signs people in itself. */
+  protected readonly signInAt = this.next === '/badge' ? '/' : this.next;
 
   protected readonly languages = computed(() =>
     BARQ_LANGUAGES.map((l) => ({ value: l.id, label: l.nativeName })),
@@ -126,7 +133,7 @@ export class JoinScreen {
         language: this.language(),
         country: 'TN',
       });
-      await this.router.navigateByUrl('/badge');
+      await this.router.navigateByUrl(this.next);
     } catch (error) {
       this.problem.set(this.i18n.error(problemOf(error).code));
     } finally {
