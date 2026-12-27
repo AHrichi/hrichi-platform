@@ -12,6 +12,11 @@ body {
   touch-action: manipulation;
 }
 
+// What takes the focus never hides behind the header or a phone's bottom bar.
+html {
+  scroll-padding-block: 4.5rem;
+}
+
 * {
   box-sizing: border-box;
 }

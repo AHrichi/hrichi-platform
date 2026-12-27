@@ -18,13 +18,139 @@
   color: var(--color-stage-text);
 }
 
+.hero.small {
+  padding-block: var(--space-5);
+}
+
 .hero .lead,
 .hero .hint {
   color: var(--color-stage-muted);
 }
 
+// The secondary button takes the page's text colour, which is dark in light
+// mode: on this dark panel it could not be read.
+.on-dark:not(:disabled) {
+  border-color: var(--color-stage-muted);
+  background: transparent;
+  color: var(--color-stage-text);
+}
+
+.on-dark:hover:not(:disabled) {
+  border-color: var(--color-stage-text);
+  background: color-mix(in srgb, var(--color-stage-text) 12%, transparent);
+}
+
+.what {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+}
+
 .mark {
-  inline-size: 3.5rem;
+  inline-size: 2.75rem;
+}
+
+.look {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.places,
+.sides {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 40rem) {
+  .places,
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.place {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.place lt-icon,
+.door lt-icon {
+  color: var(--color-accent-default);
+}
+
+.place h2 {
+  font-size: var(--font-size-300);
+}
+
+.place .hint {
+  margin-block-start: var(--space-1);
+}
+
+// What the place is for, not a place to press: no box, so it reads as text.
+.plain {
+  gap: var(--space-5) var(--space-6);
+}
+
+.plain .place {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.place-link {
+  color: var(--color-text-default);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+// The whole card answers; a screen reader hears one short link.
+.place-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  content: '';
+}
+
+.place-link:focus-visible {
+  outline: none;
+}
+
+.place-link:focus-visible::after {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.place:has(.place-link:hover) {
+  border-color: var(--color-accent-default);
+}
+
+.door {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--color-border-default);
+}
+
+.door a {
+  color: var(--color-accent-default);
+  font-weight: var(--font-weight-semibold);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -75,6 +75,43 @@ async function signedIn(handle: string) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('booking a game', () => {
+  it('starts on the first day with room, and stays where the reader goes', async () => {
+    // Ten to midnight at the venue: today is over.
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date(`${new Date().toISOString().slice(0, 10)}T22:50:00Z`),
+    });
+    try {
+      setupBarq();
+      await TestBed.inject(BarqSession).signUp({
+        handle: 'nour_7',
+        displayName: 'Nour',
+        birthYear: 2001,
+        language: 'en',
+        country: 'TN',
+      });
+      const harness = await RouterTestingHarness.create('/book');
+      await settle(harness, 12);
+      const days = () => [
+        ...(harness.routeNativeElement?.querySelectorAll<HTMLButtonElement>(
+          '.days button',
+        ) ?? []),
+      ];
+      const chosen = () =>
+        days().findIndex((d) => d.getAttribute('aria-pressed') === 'true');
+      expect(chosen()).toBeGreaterThan(0);
+      expect(
+        harness.routeNativeElement?.querySelector('.slot:not(:disabled)'),
+      ).not.toBeNull();
+
+      days()[0].click();
+      await settle(harness, 12);
+      expect(chosen()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('picks tomorrow’s first slot, applies a code, books and shows the QR', async () => {
     const { backend } = await signedIn('nour_7');
     const boss = await phoneSignUp(backend, 'boss_1');

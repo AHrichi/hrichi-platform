@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { APP_MODE } from '@ah/platform/app-mode';
+import { FoldSection } from '@ah/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TourDefinition, TourRoute } from './tour.model';
 import { TourHost } from './tour-host';
@@ -32,9 +33,12 @@ const WORDS: Record<string, { title: string; body: string }> = {
 };
 
 @Component({
-  imports: [TourHost],
+  imports: [FoldSection, TourHost],
   template: `
     <div #root>
+      <ah-fold-section heading="Hours" data-tour="hours" [open]="false">
+        <p>from 14:00 to 22:00</p>
+      </ah-fold-section>
       <div data-tour="chart" class="chart">chart</div>
       <button type="button" data-tour="wand" class="wand">wand</button>
     </div>
@@ -123,6 +127,18 @@ describe('TourHost', () => {
     expect(tour.record(TOUR)?.status).toBe('finished');
     expect(tour.record(TOUR)?.version).toBe(3);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('opens a folded section it points at', async () => {
+    const { fixture, tour, root } = await setup();
+    const body = root.querySelector('.ah-fold-body');
+    expect(body?.hasAttribute('hidden')).toBe(true);
+    tour.start({
+      ...TOUR,
+      steps: [{ id: 'chart', targets: ['hours'] }],
+    });
+    await settle(fixture);
+    expect(body?.hasAttribute('hidden')).toBe(false);
   });
 
   it('closes on Escape and remembers it was skipped', async () => {

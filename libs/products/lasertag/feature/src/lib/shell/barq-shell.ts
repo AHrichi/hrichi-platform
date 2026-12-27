@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  type ElementRef,
   effect,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import {
   NavigationEnd,
@@ -30,13 +31,26 @@ import { InboxCount } from '../state/inbox-count';
 import { TourLayer } from '../tours/tour-layer';
 import { TourStarter } from '../tours/tour-starter';
 import { BoltMark } from '../ui/bolt-mark';
+import { type IconName, LtIcon } from '../ui/icon';
+import { MenuDetails } from '../ui/menu-details';
 
-/** BARQ's frame: the brand, the places to go, the language, the page. */
+interface Place {
+  readonly path: string;
+  readonly name: string;
+}
+
+/**
+ * BARQ's frame: the brand, the places to go, the language, the page. In the
+ * team's part the player's places move into the menu, so there is one row of
+ * places on screen, never two.
+ */
 @Component({
   selector: 'lt-shell',
   imports: [
     AhSegmentedControl,
     BoltMark,
+    LtIcon,
+    MenuDetails,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -55,11 +69,18 @@ export class BarqShell {
   protected readonly tour = inject(TourStarter);
   private readonly router = inject(Router);
   protected readonly inbox = inject(InboxCount);
-  private readonly more = viewChild<ElementRef<HTMLDetailsElement>>('more');
+  private readonly more = viewChild('more', { read: MenuDetails });
+  private readonly langs = viewChild('langs', { read: MenuDetails });
+  private readonly url = signal(this.router.url);
+  protected readonly inTeam = computed(() => /^\/staff\b/.test(this.url()));
 
   /** Today's theme at the venue, worked out here: no server needed. */
   protected readonly theme = computed<Theme | null>(() =>
     themeOn(localDay(new Date(), FIRST_VENUE_BOOKING)),
+  );
+  /** Said where it matters: at the door and when choosing a day. */
+  protected readonly themeHere = computed(() =>
+    /^\/(book)?(\?|$)/.test(this.url()) ? this.theme() : null,
   );
   protected readonly featured = computed(() => {
     const t = this.i18n.t();
@@ -70,9 +91,46 @@ export class BarqShell {
     value: l.id,
     label: l.nativeName,
   }));
-  protected readonly isStaff = computed(
-    () => this.session.staffVenues().length > 0,
-  );
+  /** The places of every day. */
+  protected readonly places = computed<
+    readonly (Place & { readonly icon: IconName })[]
+  >(() => {
+    const t = this.i18n.t().app;
+    const home = { path: '/', name: t.home, icon: 'home' } as const;
+    if (!this.session.player()) return [home];
+    return [
+      home,
+      { path: '/book', name: t.book, icon: 'book' },
+      { path: '/clan', name: t.clan, icon: 'clan' },
+      { path: '/inbox', name: t.inbox, icon: 'inbox' },
+      ...(this.session.staffVenues().length > 0
+        ? [{ path: '/staff', name: t.staff, icon: 'venue' } as const]
+        : []),
+    ];
+  });
+  /** The rest, behind one button; all of them while the team's tabs show. */
+  protected readonly rest = computed<readonly Place[]>(() => {
+    const t = this.i18n.t().app;
+    const player = this.session.player();
+    const everyday = this.inTeam()
+      ? this.places().filter((p) => p.path !== '/staff')
+      : [];
+    return [
+      ...everyday,
+      ...(player
+        ? [
+            { path: '/badge', name: t.badge },
+            { path: '/games', name: t.games },
+            { path: '/progress', name: t.progress },
+            { path: '/leaderboard', name: t.board },
+            { path: '/friends', name: t.friends },
+            { path: '/bookings', name: t.bookings },
+            ...(player.minor ? [] : [{ path: '/family', name: t.family }]),
+          ]
+        : []),
+      { path: '/claim', name: t.claim },
+    ];
+  });
 
   constructor() {
     const title = inject(Title);
@@ -82,10 +140,11 @@ export class BarqShell {
     });
     // Learn early whether the service is on, so the banner can say so.
     void this.session.api();
-    this.router.events.subscribe((event) => {
+    // The lobby replaces this frame: without this, each old one stayed.
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
-      const more = this.more()?.nativeElement;
-      if (more) more.open = false;
+      this.url.set(event.urlAfterRedirects);
+      this.more()?.close();
       void this.inbox.refresh(event.urlAfterRedirects.startsWith('/inbox'));
     });
   }
@@ -98,6 +157,7 @@ export class BarqShell {
 
   protected setLanguage(lang: Lang): void {
     this.i18n.setLanguage(lang);
+    this.langs()?.close();
   }
 
   protected signOut(): void {

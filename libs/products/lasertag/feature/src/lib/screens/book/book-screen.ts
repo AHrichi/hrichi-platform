@@ -27,6 +27,8 @@ import { BarqSession, problemOf } from '../../state/barq-session';
 
 const DAYS_SHOWN = 14;
 const QUOTE_DELAY_MS = 350;
+/** How far to look for a day with room before leaving it to the reader. */
+const LOOK_AHEAD = 7;
 
 /**
  * Booking a game: a day, a slot, open play or a private group, how many,
@@ -50,6 +52,8 @@ export class BookScreen {
   );
   protected readonly day = signal(this.days[0]);
   protected readonly slots = signal<SlotsView | null>(null);
+  /** Still looking for the first day with room. */
+  private looking = true;
   protected readonly start = signal<string | null>(null);
   protected readonly kind = signal<SlotKind>('open');
   protected readonly party = signal(2);
@@ -111,7 +115,14 @@ export class BookScreen {
     void this.loadPeople();
   }
 
+  /** The hours still to come; a day that is over shows all of them, closed. */
+  protected ahead(view: SlotsView): SlotsView['slots'] {
+    const left = view.slots.filter((s) => Date.parse(s.start) > Date.now());
+    return left.length > 0 ? left : view.slots;
+  }
+
   protected pickDay(day: string): void {
+    this.looking = false;
     this.day.set(day);
     this.start.set(null);
   }
@@ -155,7 +166,20 @@ export class BookScreen {
     try {
       const api = await this.session.api();
       const view = await api.slots(FIRST_VENUE_SLUG, day);
-      if (this.day() === day) this.slots.set(view);
+      if (this.day() !== day) return;
+      // Late in the evening today is over: go on to the first day with room,
+      // unless the reader has already chosen a day.
+      const next = this.days.indexOf(day) + 1;
+      if (
+        this.looking &&
+        next < LOOK_AHEAD &&
+        !view.slots.some((slot) => slot.bookable)
+      ) {
+        this.day.set(this.days[next]);
+        return;
+      }
+      this.looking = false;
+      this.slots.set(view);
     } catch (error) {
       this.problem.set(this.i18n.problem(problemOf(error)));
     }

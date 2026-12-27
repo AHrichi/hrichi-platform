@@ -43,6 +43,20 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
 | P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
 | P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
+| First visit, manager's way in, leaks and speed                  | **Built and tested** (#171)                     |
+
+**First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**
+
+- **Home** (`screens/welcome/`): a visitor sees what BARQ is, the demo of either side and a door for the venue's team; a player sees every place as a tile.
+- **Manager's way in:** `/staff` signs people in on the spot and shows two steps. `/join?next=/staff` comes back after sign-up; `state/next-page.ts` lets only `/staff…` paths through.
+- **Menus** (`shell/`, `team/team-frame`): one compact header. On a phone the places sit at the bottom, and inside `/staff` the team's tabs take their place. `details[ltMenu]` closes on Escape and on a press outside.
+- **Long pages:** Venue is five folds with a one-line summary each; the counter folds the TV, coupons and recovery. A tour opens the fold it points at (`AH_REVEAL`, in `libs/platform/tour`). Booking starts on the first day with room.
+- **"Handle" is "username"** in the English the reader sees. The code, the API and the consent text keep the old word.
+- **Leaks fixed:** a closed 3D view stayed in memory whole, for two reasons: `OrbitControls` asks for the root node after the canvas has left the page (`keepRoot`), and three keeps each renderer's listener on its shared lighting table (`sharedTable`), both in `libs/three/engine`. The app frame also kept listening to the router after the lobby replaced it. `/staff` also reloads its data when the signed-in player changes.
+- **Measured** on the production build: ten pages opened and closed eight times each leave 0 nodes and 0 listeners (before: 439 nodes a visit in the studio, 53 in the lobby). A running match keeps a slow phone (CPU ÷ 4) busy about 3 % of the time. `team.spec.ts` guards the leaks.
+- **Verified:** e2e 14 of 14, app 58 tests, tour 19, 3D engine 22, lint, and the tests of every other project that uses the tour or the 3D engine (shell, Gabes, SerraCalc, the labs). By eye: phone, tablet and desktop, light and dark, in English, French and Arabic.
+- **Not checked:** a real phone, and a real passkey on the new way in (the e2e uses a virtual one).
+- **Seen, not touched:** `autosphere-3d-scene.ts` makes its own `OrbitControls` and may leak the same way.
 
 **P7 pieces (2026-12-27):**
 
@@ -269,7 +283,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-1. The owner checks the **Venue** page on the live site (hours and prices): it needs their passkey, so nobody else has seen it there.
+1. The owner becomes the manager on the live site (nobody has yet), then checks the **Venue** page: hours and prices. It needs their passkey and the set-up code.
 2. The two launch blockers above, **before** any blaster is built or imported.
 3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 

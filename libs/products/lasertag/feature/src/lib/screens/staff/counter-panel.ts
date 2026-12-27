@@ -18,7 +18,7 @@ import {
   localDay,
   themeOn,
 } from '@ah/products/lasertag/domain';
-import { AhAlert, AhButton } from '@ah/ui';
+import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { LobbyLink } from '../../state/lobby-link';
@@ -32,7 +32,7 @@ type Api = Awaited<ReturnType<BarqSession['api']>>;
  */
 @Component({
   selector: 'lt-counter-panel',
-  imports: [AhAlert, AhButton],
+  imports: [AhAlert, AhButton, AhFoldSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './counter-panel.html',
   styleUrls: ['../screen.scss', '../social.scss', './counter-panel.scss'],

@@ -1,3 +1,8 @@
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .checks,
 .days,
 .kits {
@@ -71,8 +76,10 @@ h3 {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 }
 
+// The vest and the blaster of a kit side by side: half the scrolling.
 .kits li {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--color-border-default);
@@ -83,11 +90,14 @@ h3 {
   border-color: var(--color-warning-default);
 }
 
+.kits strong {
+  grid-column: 1 / -1;
+}
+
 .kits label {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-200);
 }
 
 .member,

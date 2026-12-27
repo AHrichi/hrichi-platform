@@ -1,4 +1,4 @@
-import type { Material, Object3D, Texture } from 'three';
+import type { Material, Object3D, Texture, WebGLRenderer } from 'three';
 
 interface Disposable {
   dispose(): void;
@@ -42,4 +42,30 @@ export function disposeObject(root: Object3D): void {
       disposeMaterial(each);
     }
   });
+}
+
+/**
+ * The lighting table standard materials read, once a renderer has drawn one.
+ * three shares it between all its renderers for as long as the page lives,
+ * and each of them leaves a listener on it that it never takes off: through
+ * it, every closed view stayed in memory, canvas and page included.
+ * Disposing the table frees them; a view that is still open sends it to the
+ * GPU again with its next frame.
+ */
+export function sharedTable(
+  renderer: Pick<WebGLRenderer, 'properties'>,
+  root: Object3D,
+): Texture | null {
+  let table: Texture | null = null;
+  root.traverse((object) => {
+    const { material } = object as { material?: Material | Material[] };
+    for (const each of [material ?? []].flat()) {
+      const { uniforms } = renderer.properties.get(each) as {
+        uniforms?: { dfgLUT?: { value: unknown } };
+      };
+      const value = uniforms?.dfgLUT?.value;
+      if (isTexture(value)) table = value;
+    }
+  });
+  return table;
 }

@@ -7,6 +7,8 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import {
   type ArenaMap,
   type CalendarBody,
@@ -28,6 +30,7 @@ import {
   AhAlert,
   AhButton,
   AhCheckItem,
+  AhFoldSection,
   AhNumberField,
   AhProgressBar,
   AhSegmentedControl,
@@ -48,13 +51,18 @@ const STATUSES: readonly GearStatus[] = ['ready', 'charging', 'repair'];
 /** What a day gets when it is switched on. */
 const USUAL: [number, number] = [14, 22];
 
-/** The venue's set-up: opening list, hours and prices, arena, kits, team. */
+/**
+ * The venue's set-up: opening list, hours and prices, arena, kits, team.
+ * Each is folded behind its name and one line that says how it stands, so
+ * the whole venue reads at a glance and one thing is changed at a time.
+ */
 @Component({
   selector: 'lt-venue-page',
   imports: [
     AhAlert,
     AhButton,
     AhCheckItem,
+    AhFoldSection,
     AhNumberField,
     AhProgressBar,
     AhSegmentedControl,
@@ -178,6 +186,43 @@ export class VenuePage {
   /** The person someone is about to remove. */
   protected readonly leaving = signal<string | null>(null);
   protected readonly me = computed(() => this.session.player()?.id ?? null);
+
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  /** How each section stands, said while it is folded. */
+  protected readonly sums = computed(() => {
+    const t = this.team.t().venue;
+    const n = (value: number) => this.i18n.num(value);
+    const venue = this.desk.venue();
+    const size = this.map()?.size;
+    const kits = this.kits();
+    const draft = this.draft();
+    const hours = this.changed()
+      ? venue?.calendarSet === false
+        ? t.calendarExample
+        : t.unsaved
+      : t.calendarSum(
+          n(this.days().filter((d) => d.open).length),
+          n(draft.prices.open / 1000),
+        );
+    return {
+      opening: t.openingSum(n(this.openingDone()), n(this.opening().length)),
+      hours,
+      arena: size
+        ? `${n(size.widthM)} × ${n(size.lengthM)} ${t.metres}`
+        : t.unmeasured,
+      kits: t.kitsSum(n(kits.filter((k) => k.ready).length), n(kits.length)),
+      team: t.teamSum(n(venue?.team.length ?? 0)),
+    };
+  });
+
+  /** Read once: ticking the last line must not fold the list under a finger. */
+  private readonly unfinished = this.openingDone() < this.opening().length;
+
+  /** Open at first: what a link asked for, or else what is left to do. */
+  protected starts(section: string): boolean {
+    const asked = this.fragment();
+    return asked ? asked === section : section === 'opening' && this.unfinished;
+  }
 
   private begin(section: Section): void {
     this.touched.set(section);

@@ -14,209 +14,225 @@
   </p>
 </ng-template>
 
-<section
+<ah-fold-section
   id="opening"
   class="card"
-  aria-labelledby="opening-title"
   data-tour="venue-opening"
+  [heading]="t.opening"
+  [summary]="sums().opening"
+  [open]="starts('opening')"
 >
-  <h2 id="opening-title">{{ t.opening }}</h2>
-  <ah-progress-bar
-    [value]="openingDone()"
-    [max]="opening().length"
-    [label]="t.opening"
-    [hideLabel]="true"
-  />
-  <p class="hint">{{ t.openingNote }}</p>
-  <ul class="checks">
-    @for (line of opening(); track line.id) {
-      <li>
-        @if (line.seen) {
-          <div class="seen">
-            <span class="mark" [class.done]="line.done" aria-hidden="true">{{
-              line.done ? '✓' : '○'
-            }}</span>
-            <div>
-              <strong>{{ line.label }}</strong>
-              <p class="hint">
-                {{ line.done ? t.yes : t.notYet }} {{ line.hint }}
-                {{ t.seen }}
-              </p>
-            </div>
-          </div>
-        } @else {
-          <ah-check-item
-            [label]="line.label"
-            [hint]="line.hint"
-            [checked]="line.done"
-            [disabled]="locked()"
-            (changed)="tick(line.id, $event)"
-          />
-        }
-      </li>
-    }
-  </ul>
-  <ng-container
-    [ngTemplateOutlet]="answer"
-    [ngTemplateOutletContext]="{ $implicit: 'opening' }"
-  />
-</section>
-
-<section class="card" aria-labelledby="calendar-title" data-tour="venue-hours">
-  <h2 id="calendar-title">{{ t.calendar }}</h2>
-  @if (desk.venue()?.calendarSet === false) {
-    <ah-alert variant="warning">{{ t.calendarExample }}</ah-alert>
-  }
-  <form class="form" (submit)="saveCalendar($event)">
-    <ul class="days">
-      @for (d of days(); track d.day) {
+  <div class="body">
+    <ah-progress-bar
+      [value]="openingDone()"
+      [max]="opening().length"
+      [label]="t.opening"
+      [hideLabel]="true"
+    />
+    <p class="hint">{{ t.openingNote }}</p>
+    <ul class="checks">
+      @for (line of opening(); track line.id) {
         <li>
-          <ah-switch
-            [label]="t.openOn(d.name)"
-            [checked]="d.open"
-            [disabled]="locked()"
-            (changed)="openDay(d.day, $event)"
-          />
-          @if (d.open) {
-            <div class="times">
-              <select
-                class="input"
-                [attr.aria-label]="t.fromOf(d.name)"
-                [disabled]="locked()"
-                (change)="setDay(d.day, [+$any($event.target).value, d.to])"
-              >
-                @for (h of hours; track h) {
-                  <option [value]="h" [selected]="h === d.from">
-                    {{ h }}:00
-                  </option>
-                }
-              </select>
-              <span aria-hidden="true">–</span>
-              <select
-                class="input"
-                [attr.aria-label]="t.toOf(d.name)"
-                [disabled]="locked()"
-                (change)="setDay(d.day, [d.from, +$any($event.target).value])"
-              >
-                @for (h of hours; track h) {
-                  <option [value]="h" [selected]="h === d.to">
-                    {{ h }}:00
-                  </option>
-                }
-              </select>
+          @if (line.seen) {
+            <div class="seen">
+              <span class="mark" [class.done]="line.done" aria-hidden="true">{{
+                line.done ? '✓' : '○'
+              }}</span>
+              <div>
+                <strong>{{ line.label }}</strong>
+                <p class="hint">
+                  {{ line.done ? t.yes : t.notYet }} {{ line.hint }}
+                  {{ t.seen }}
+                </p>
+              </div>
             </div>
           } @else {
-            <span class="hint">{{ t.closed }}</span>
+            <ah-check-item
+              [label]="line.label"
+              [hint]="line.hint"
+              [checked]="line.done"
+              [disabled]="locked()"
+              (changed)="tick(line.id, $event)"
+            />
           }
         </li>
       }
     </ul>
-    <div class="field">
-      <span class="label">{{ t.slot }}</span>
-      <ah-segmented-control
-        [options]="slots()"
-        [value]="'' + draft().slotMin"
-        (valueChange)="setSlot($event)"
-        [label]="t.slot"
-      />
-    </div>
-    <div class="steppers">
-      <div class="field">
-        <label for="venue-capacity">{{ t.capacity }}</label>
-        <ah-stepper
-          inputId="venue-capacity"
-          [min]="2"
-          [max]="limits.kits"
-          [disabled]="locked()"
-          [value]="draft().capacity"
-          (valueChange)="edit({ capacity: $event })"
-        />
-      </div>
-      <div class="field">
-        <label for="venue-private">{{ t.privateMin }}</label>
-        <ah-stepper
-          inputId="venue-private"
-          [min]="1"
-          [max]="limits.kits"
-          [disabled]="locked()"
-          [value]="draft().privateMin"
-          (valueChange)="edit({ privateMin: $event })"
-        />
-      </div>
-      <div class="field">
-        <label for="venue-cancel">{{ t.cancelHours }}</label>
-        <ah-stepper
-          inputId="venue-cancel"
-          unit="h"
-          [min]="0"
-          [max]="168"
-          [disabled]="locked()"
-          [value]="draft().cancelMin / 60"
-          (valueChange)="edit({ cancelMin: $event * 60 })"
-        />
-      </div>
-    </div>
-    <h3>{{ t.prices }}</h3>
-    <div class="prices">
-      <ah-number-field
-        unit="TND"
-        [label]="t.priceOpen"
-        [max]="limits.price / 1000"
-        [step]="0.5"
-        [value]="draft().prices.open / 1000"
-        (valueChange)="price('open', $event)"
-      />
-      <ah-number-field
-        unit="TND"
-        [label]="t.pricePrivate"
-        [max]="limits.price / 1000"
-        [step]="0.5"
-        [value]="draft().prices.private / 1000"
-        (valueChange)="price('private', $event)"
-      />
-    </div>
-    <h3>{{ t.extras }}</h3>
-    <div class="prices">
-      @for (id of packages; track id) {
-        <ah-number-field
-          unit="TND"
-          [label]="i18n.t().book.packages[id]"
-          [max]="limits.price / 1000"
-          [step]="0.5"
-          [value]="draft().prices.packages[id] / 1000"
-          (valueChange)="extra(id, $event)"
-        />
-      }
-    </div>
-    @if (calendarWrong(); as wrong) {
-      <ah-alert variant="warning">{{
-        team.problem({ code: 'SETTINGS_INVALID', detail: wrong })
-      }}</ah-alert>
-    }
-    @if (outside() > 0) {
-      <ah-alert variant="warning">{{
-        t.outside(i18n.num(outside()))
-      }}</ah-alert>
-    }
     <ng-container
       [ngTemplateOutlet]="answer"
-      [ngTemplateOutletContext]="{ $implicit: 'calendar' }"
+      [ngTemplateOutletContext]="{ $implicit: 'opening' }"
     />
-    <div class="actions">
-      <button
-        ahButton
-        type="submit"
-        [disabled]="locked() || !changed() || calendarWrong() !== null"
-      >
-        {{ t.save }}
-      </button>
-    </div>
-  </form>
-</section>
+  </div>
+</ah-fold-section>
+
+<ah-fold-section
+  id="hours"
+  class="card"
+  data-tour="venue-hours"
+  [heading]="t.calendar"
+  [summary]="sums().hours"
+  [open]="starts('hours')"
+>
+  <div class="body">
+    @if (desk.venue()?.calendarSet === false) {
+      <ah-alert variant="warning">{{ t.calendarExample }}</ah-alert>
+    }
+    <form class="form" (submit)="saveCalendar($event)">
+      <ul class="days">
+        @for (d of days(); track d.day) {
+          <li>
+            <ah-switch
+              [label]="t.openOn(d.name)"
+              [checked]="d.open"
+              [disabled]="locked()"
+              (changed)="openDay(d.day, $event)"
+            />
+            @if (d.open) {
+              <div class="times">
+                <select
+                  class="input"
+                  [attr.aria-label]="t.fromOf(d.name)"
+                  [disabled]="locked()"
+                  (change)="setDay(d.day, [+$any($event.target).value, d.to])"
+                >
+                  @for (h of hours; track h) {
+                    <option [value]="h" [selected]="h === d.from">
+                      {{ h }}:00
+                    </option>
+                  }
+                </select>
+                <span aria-hidden="true">–</span>
+                <select
+                  class="input"
+                  [attr.aria-label]="t.toOf(d.name)"
+                  [disabled]="locked()"
+                  (change)="setDay(d.day, [d.from, +$any($event.target).value])"
+                >
+                  @for (h of hours; track h) {
+                    <option [value]="h" [selected]="h === d.to">
+                      {{ h }}:00
+                    </option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <span class="hint">{{ t.closed }}</span>
+            }
+          </li>
+        }
+      </ul>
+      <div class="field">
+        <span class="label">{{ t.slot }}</span>
+        <ah-segmented-control
+          [options]="slots()"
+          [value]="'' + draft().slotMin"
+          (valueChange)="setSlot($event)"
+          [label]="t.slot"
+        />
+      </div>
+      <div class="steppers">
+        <div class="field">
+          <label for="venue-capacity">{{ t.capacity }}</label>
+          <ah-stepper
+            inputId="venue-capacity"
+            [min]="2"
+            [max]="limits.kits"
+            [disabled]="locked()"
+            [value]="draft().capacity"
+            (valueChange)="edit({ capacity: $event })"
+          />
+        </div>
+        <div class="field">
+          <label for="venue-private">{{ t.privateMin }}</label>
+          <ah-stepper
+            inputId="venue-private"
+            [min]="1"
+            [max]="limits.kits"
+            [disabled]="locked()"
+            [value]="draft().privateMin"
+            (valueChange)="edit({ privateMin: $event })"
+          />
+        </div>
+        <div class="field">
+          <label for="venue-cancel">{{ t.cancelHours }}</label>
+          <ah-stepper
+            inputId="venue-cancel"
+            unit="h"
+            [min]="0"
+            [max]="168"
+            [disabled]="locked()"
+            [value]="draft().cancelMin / 60"
+            (valueChange)="edit({ cancelMin: $event * 60 })"
+          />
+        </div>
+      </div>
+      <h3>{{ t.prices }}</h3>
+      <div class="prices">
+        <ah-number-field
+          unit="TND"
+          [label]="t.priceOpen"
+          [max]="limits.price / 1000"
+          [step]="0.5"
+          [value]="draft().prices.open / 1000"
+          (valueChange)="price('open', $event)"
+        />
+        <ah-number-field
+          unit="TND"
+          [label]="t.pricePrivate"
+          [max]="limits.price / 1000"
+          [step]="0.5"
+          [value]="draft().prices.private / 1000"
+          (valueChange)="price('private', $event)"
+        />
+      </div>
+      <h3>{{ t.extras }}</h3>
+      <div class="prices">
+        @for (id of packages; track id) {
+          <ah-number-field
+            unit="TND"
+            [label]="i18n.t().book.packages[id]"
+            [max]="limits.price / 1000"
+            [step]="0.5"
+            [value]="draft().prices.packages[id] / 1000"
+            (valueChange)="extra(id, $event)"
+          />
+        }
+      </div>
+      @if (calendarWrong(); as wrong) {
+        <ah-alert variant="warning">{{
+          team.problem({ code: 'SETTINGS_INVALID', detail: wrong })
+        }}</ah-alert>
+      }
+      @if (outside() > 0) {
+        <ah-alert variant="warning">{{
+          t.outside(i18n.num(outside()))
+        }}</ah-alert>
+      }
+      <ng-container
+        [ngTemplateOutlet]="answer"
+        [ngTemplateOutletContext]="{ $implicit: 'calendar' }"
+      />
+      <div class="actions">
+        <button
+          ahButton
+          type="submit"
+          [disabled]="locked() || !changed() || calendarWrong() !== null"
+        >
+          {{ t.save }}
+        </button>
+      </div>
+    </form>
+  </div>
+</ah-fold-section>
 
 @if (map()) {
-  <section class="card" aria-labelledby="map-title">
-    <h2 id="map-title">{{ t.map }}</h2>
+  <ah-fold-section
+    id="arena"
+    class="card"
+    [heading]="t.map"
+    [summary]="sums().arena"
+    [open]="starts('arena')"
+  >
     <form class="form" (submit)="saveMap($event)">
       <div class="prices">
         <ah-number-field
@@ -250,156 +266,166 @@
         </button>
       </div>
     </form>
-  </section>
+  </ah-fold-section>
 }
 
-<section
+<ah-fold-section
   id="kits"
   class="card"
-  aria-labelledby="kits-title"
   data-tour="venue-kits"
+  [heading]="t.kits"
+  [summary]="sums().kits"
+  [open]="starts('kits')"
 >
-  <h2 id="kits-title">{{ t.kits }}</h2>
-  <ul class="kits">
-    @for (kit of kits(); track kit.number) {
-      <li [class.out]="!kit.ready">
-        <strong>{{ t.kit(kit.number) }}</strong>
-        @for (gear of [kit.vest, kit.blaster]; track $index) {
-          @if (gear) {
-            <label>
-              <bdi>{{ gear.label }}</bdi>
-              <select
-                class="input"
-                [attr.aria-label]="t.statusOf(gear.label)"
-                [disabled]="desk.busy()"
-                (change)="setStatus(gear.id, $any($event.target).value)"
-              >
-                @for (s of statuses; track s) {
-                  <option [value]="s" [selected]="s === gear.status">
-                    {{ t.status[s] }}
-                  </option>
-                }
-              </select>
-            </label>
+  <div class="body">
+    <ul class="kits">
+      @for (kit of kits(); track kit.number) {
+        <li [class.out]="!kit.ready">
+          <strong>{{ t.kit(kit.number) }}</strong>
+          @for (gear of [kit.vest, kit.blaster]; track $index) {
+            @if (gear) {
+              <label>
+                <bdi>{{ gear.label }}</bdi>
+                <select
+                  class="input"
+                  [attr.aria-label]="t.statusOf(gear.label)"
+                  [disabled]="desk.busy()"
+                  (change)="setStatus(gear.id, $any($event.target).value)"
+                >
+                  @for (s of statuses; track s) {
+                    <option [value]="s" [selected]="s === gear.status">
+                      {{ t.status[s] }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
           }
-        }
-      </li>
-    }
-  </ul>
-  <ng-container
-    [ngTemplateOutlet]="answer"
-    [ngTemplateOutletContext]="{ $implicit: 'kits' }"
-  />
-  @if (manager()) {
-    <div class="field">
-      <label for="venue-more">{{ t.addKits }}</label>
-      <div class="actions">
-        <ah-stepper
-          inputId="venue-more"
-          [min]="1"
-          [max]="limits.kitsAtOnce"
-          [value]="more()"
-          (valueChange)="more.set($event)"
-        />
-        <button
-          ahButton="secondary"
-          type="button"
-          [disabled]="locked()"
-          (click)="addKits()"
-        >
-          {{ t.addKitsDo(i18n.num(more())) }}
-        </button>
+        </li>
+      }
+    </ul>
+    <ng-container
+      [ngTemplateOutlet]="answer"
+      [ngTemplateOutletContext]="{ $implicit: 'kits' }"
+    />
+    @if (manager()) {
+      <div class="field">
+        <label for="venue-more">{{ t.addKits }}</label>
+        <div class="actions">
+          <ah-stepper
+            inputId="venue-more"
+            [min]="1"
+            [max]="limits.kitsAtOnce"
+            [value]="more()"
+            (valueChange)="more.set($event)"
+          />
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="locked()"
+            (click)="addKits()"
+          >
+            {{ t.addKitsDo(i18n.num(more())) }}
+          </button>
+        </div>
       </div>
-    </div>
-  }
-</section>
+    }
+  </div>
+</ah-fold-section>
 
-<section class="card" aria-labelledby="team-title">
-  <h2 id="team-title">{{ t.team }}</h2>
-  <ul class="lines">
-    @for (member of desk.venue()?.team; track member.playerId) {
-      <li class="member">
-        <span>
-          <bdi>&#64;{{ member.handle }}</bdi>
-          @if (member.playerId === me()) {
-            ({{ t.you }})
-          }
-          <span class="hint">{{ t.roles[member.role] }}</span>
-        </span>
-        @if (manager()) {
-          @if (leaving() === member.playerId) {
-            <span class="ask" role="group">
-              <span>{{ t.removeAsk('@' + member.handle) }}</span>
-              <button
-                ahButton="secondary"
-                size="sm"
-                type="button"
-                [disabled]="locked()"
-                (click)="remove(member.playerId)"
-              >
-                {{ t.remove }}
-              </button>
+<ah-fold-section
+  id="team"
+  class="card"
+  [heading]="t.team"
+  [summary]="sums().team"
+  [open]="starts('team')"
+>
+  <div class="body">
+    <ul class="lines">
+      @for (member of desk.venue()?.team; track member.playerId) {
+        <li class="member">
+          <span>
+            <bdi>&#64;{{ member.handle }}</bdi>
+            @if (member.playerId === me()) {
+              ({{ t.you }})
+            }
+            <span class="hint">{{ t.roles[member.role] }}</span>
+          </span>
+          @if (manager()) {
+            @if (leaving() === member.playerId) {
+              <span class="ask" role="group">
+                <span>{{ t.removeAsk('@' + member.handle) }}</span>
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  [disabled]="locked()"
+                  (click)="remove(member.playerId)"
+                >
+                  {{ t.remove }}
+                </button>
+                <button
+                  ahButton="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="leaving.set(null)"
+                >
+                  {{ t.keep }}
+                </button>
+              </span>
+            } @else {
               <button
                 ahButton="ghost"
                 size="sm"
                 type="button"
-                (click)="leaving.set(null)"
+                [attr.aria-label]="t.removeOf('@' + member.handle)"
+                (click)="leaving.set(member.playerId)"
               >
-                {{ t.keep }}
+                {{ t.remove }}
               </button>
-            </span>
-          } @else {
-            <button
-              ahButton="ghost"
-              size="sm"
-              type="button"
-              [attr.aria-label]="t.removeOf('@' + member.handle)"
-              (click)="leaving.set(member.playerId)"
-            >
-              {{ t.remove }}
-            </button>
+            }
           }
-        }
-      </li>
+        </li>
+      }
+    </ul>
+    @if (manager()) {
+      <form class="form" (submit)="addMember($event)">
+        <div class="field">
+          <label for="venue-handle">{{ t.handle }}</label>
+          <input
+            id="venue-handle"
+            class="input"
+            autocomplete="off"
+            autocapitalize="none"
+            dir="ltr"
+            placeholder="@"
+            [value]="handle()"
+            (input)="handle.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <span class="label">{{ t.role }}</span>
+          <ah-segmented-control
+            [options]="roles()"
+            [value]="role()"
+            (valueChange)="role.set($event)"
+            [label]="t.role"
+          />
+        </div>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="submit"
+            [disabled]="locked() || handle().trim() === ''"
+          >
+            {{ t.add }}
+          </button>
+        </div>
+      </form>
     }
-  </ul>
-  @if (manager()) {
-    <form class="form" (submit)="addMember($event)">
-      <div class="field">
-        <label for="venue-handle">{{ t.handle }}</label>
-        <input
-          id="venue-handle"
-          class="input"
-          autocomplete="off"
-          autocapitalize="none"
-          dir="ltr"
-          placeholder="@"
-          [value]="handle()"
-          (input)="handle.set($any($event.target).value)"
-        />
-      </div>
-      <div class="field">
-        <span class="label">{{ t.role }}</span>
-        <ah-segmented-control
-          [options]="roles()"
-          [value]="role()"
-          (valueChange)="role.set($event)"
-          [label]="t.role"
-        />
-      </div>
-      <div class="actions">
-        <button
-          ahButton="secondary"
-          type="submit"
-          [disabled]="locked() || handle().trim() === ''"
-        >
-          {{ t.add }}
-        </button>
-      </div>
-    </form>
-  }
-  <ng-container
-    [ngTemplateOutlet]="answer"
-    [ngTemplateOutletContext]="{ $implicit: 'team' }"
-  />
-</section>
+    <ng-container
+      [ngTemplateOutlet]="answer"
+      [ngTemplateOutletContext]="{ $implicit: 'team' }"
+    />
+  </div>
+</ah-fold-section>

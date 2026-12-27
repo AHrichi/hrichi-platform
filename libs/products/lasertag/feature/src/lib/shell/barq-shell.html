@@ -8,59 +8,43 @@
     <span class="wordmark-ar" lang="ar">برق</span>
   </a>
   <nav class="nav" [attr.aria-label]="t.app.nav">
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-    >
-      {{ t.app.home }}
-    </a>
-    @if (session.player()) {
-      <a routerLink="/book" routerLinkActive="active">{{ t.app.book }}</a>
-      <a routerLink="/clan" routerLinkActive="active">{{ t.app.clan }}</a>
-      <a
-        routerLink="/inbox"
-        routerLinkActive="active"
-        [attr.aria-label]="
-          inbox.unread() > 0 ? t.app.inboxCount(i18n.num(inbox.unread())) : null
-        "
-      >
-        {{ t.app.inbox }}
-        @if (inbox.unread() > 0) {
-          <span class="count" aria-hidden="true">{{
-            i18n.num(inbox.unread())
-          }}</span>
+    <!-- On a phone these sit at the bottom, under the thumb. In the team's
+         part its own tabs take that place: one menu at a time. -->
+    @if (!inTeam()) {
+      <div class="places" [class.bar]="session.player() !== null">
+        @for (place of places(); track place.path) {
+          <a
+            [routerLink]="place.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: place.path === '/' }"
+            [attr.aria-label]="
+              place.icon === 'inbox' && inbox.unread() > 0
+                ? t.app.inboxCount(i18n.num(inbox.unread()))
+                : null
+            "
+          >
+            <lt-icon class="icon" [name]="place.icon" />
+            {{ place.name }}
+            @if (place.icon === 'inbox' && inbox.unread() > 0) {
+              <span class="count" aria-hidden="true">{{
+                i18n.num(inbox.unread())
+              }}</span>
+            }
+          </a>
         }
-      </a>
+      </div>
     }
-    <!-- The rest behind one button, so a phone shows one row. -->
-    <details class="more" #more>
-      <summary>{{ t.app.more }}</summary>
-      <div class="more-links">
-        @if (session.player()) {
-          <a routerLink="/badge" routerLinkActive="active">{{ t.app.badge }}</a>
-          <a routerLink="/games" routerLinkActive="active">{{ t.app.games }}</a>
-          <a routerLink="/progress" routerLinkActive="active">{{
-            t.app.progress
-          }}</a>
-          <a routerLink="/leaderboard" routerLinkActive="active">{{
-            t.app.board
-          }}</a>
-          <a routerLink="/friends" routerLinkActive="active">{{
-            t.app.friends
-          }}</a>
-          <a routerLink="/bookings" routerLinkActive="active">{{
-            t.app.bookings
-          }}</a>
-          @if (!session.player()?.minor) {
-            <a routerLink="/family" routerLinkActive="active">{{
-              t.app.family
-            }}</a>
-          }
-        }
-        <a routerLink="/claim" routerLinkActive="active">{{ t.app.claim }}</a>
-        @if (isStaff()) {
-          <a routerLink="/staff" routerLinkActive="active">{{ t.app.staff }}</a>
+    <details class="menu" name="barq-menu" ltMenu #more>
+      <summary><lt-icon class="icon" name="menu" />{{ t.app.more }}</summary>
+      <div class="sheet">
+        @for (place of rest(); track place.path) {
+          <a
+            [routerLink]="place.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: place.path === '/' }"
+            >{{ place.name }}</a
+          >
         }
         @if (session.player()) {
           <button type="button" class="sign-out" (click)="signOut()">
@@ -70,13 +54,21 @@
       </div>
     </details>
   </nav>
-  <ah-segmented-control
-    class="langs"
-    [options]="languages"
-    [value]="i18n.lang()"
-    (valueChange)="setLanguage($event)"
-    [label]="t.app.language"
-  />
+  <details class="menu langs" name="barq-menu" ltMenu #langs>
+    <summary>
+      <lt-icon class="icon" name="language" />
+      <span class="unseen">{{ t.app.language }}</span>
+      {{ i18n.lang() }}
+    </summary>
+    <div class="sheet end">
+      <ah-segmented-control
+        [options]="languages"
+        [value]="i18n.lang()"
+        (valueChange)="setLanguage($event)"
+        [label]="t.app.language"
+      />
+    </div>
+  </details>
 </header>
 
 @if (session.demo(); as side) {
@@ -94,14 +86,17 @@
       >
         {{ side.as === 'player' ? t.demo.toManager : t.demo.toPlayer }}
       </button>
-      <button type="button" (click)="leaveDemo()">{{ t.demo.leave }}</button>
+      <button type="button" class="leave" (click)="leaveDemo()">
+        <lt-icon class="icon" name="close" />
+        <span>{{ t.demo.leave }}</span>
+      </button>
     </div>
   </aside>
 }
 @if (!session.serviceOn()) {
   <p class="banner" role="status">{{ t.app.unavailable }}</p>
 }
-@if (theme(); as th) {
+@if (themeHere(); as th) {
   @let name = t.themes.banner(t.themes.names[themeName(th.id)]);
   <aside class="theme-banner" [attr.aria-label]="name">
     <strong>{{ name }}</strong>
@@ -109,7 +104,12 @@
   </aside>
 }
 
-<main id="barq-main" class="main" tabindex="-1">
+<main
+  id="barq-main"
+  class="main"
+  [class.over-bar]="!inTeam() && session.player() !== null"
+  tabindex="-1"
+>
   <router-outlet />
 </main>
 
