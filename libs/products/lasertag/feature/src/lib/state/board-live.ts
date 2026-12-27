@@ -8,6 +8,9 @@ import {
 } from '@ah/products/lasertag/domain';
 import { BarqSession, problemOf } from './barq-session';
 
+/** `WebSocket.OPEN`. */
+const OPEN = 1;
+
 export type LiveStatus = 'connecting' | 'live' | 'offline';
 
 /**
@@ -36,7 +39,7 @@ export class BoardLive implements OnDestroy {
       const ticket = await api.boardTicket(meetingId);
       const url = api.liveUrl(ticket);
       if (!url) throw new Error('No service');
-      const socket = new WebSocket(url);
+      const socket = this.session.socket(url);
       this.socket = socket;
       socket.addEventListener('message', (event) => this.receive(event.data));
       socket.addEventListener('close', () => {
@@ -52,7 +55,7 @@ export class BoardLive implements OnDestroy {
   }
 
   send(op: BoardOp): void {
-    if (this.socket?.readyState !== WebSocket.OPEN) {
+    if (this.socket?.readyState !== OPEN) {
       this.status.set('offline');
       return;
     }

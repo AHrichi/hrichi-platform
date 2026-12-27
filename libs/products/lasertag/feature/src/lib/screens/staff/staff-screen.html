@@ -122,6 +122,17 @@
                 [hint]="t.staff.badgeHint"
                 [(value)]="badge"
               />
+              @if (session.demo(); as demo) {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  class="try-badge"
+                  (click)="useDemoBadge(demo)"
+                >
+                  {{ t.demo.tryBadge }}
+                </button>
+              }
             } @else if (guest(); as created) {
               <div class="guest-card" aria-live="polite">
                 <p class="guest-name" dir="auto">

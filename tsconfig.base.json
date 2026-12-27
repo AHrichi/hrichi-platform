@@ -84,6 +84,9 @@
       "@ah/products/lasertag/server": [
         "./libs/products/lasertag/server/src/index.ts"
       ],
+      "@ah/products/lasertag/server/in-browser": [
+        "./libs/products/lasertag/server/src/in-browser.ts"
+      ],
       "@ah/products/lasertag/server/testing": [
         "./libs/products/lasertag/server/src/testing.ts"
       ],

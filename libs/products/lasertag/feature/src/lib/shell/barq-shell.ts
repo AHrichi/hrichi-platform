@@ -23,8 +23,9 @@ import {
   themeOn,
 } from '@ah/products/lasertag/domain';
 import { AhSegmentedControl } from '@ah/ui';
+import { DemoMode } from '../demo/demo-mode';
 import { BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
-import { BarqSession } from '../state/barq-session';
+import { BarqSession, type DemoRole } from '../state/barq-session';
 import { InboxCount } from '../state/inbox-count';
 import { BoltMark } from '../ui/bolt-mark';
 
@@ -47,6 +48,7 @@ import { BoltMark } from '../ui/bolt-mark';
 export class BarqShell {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
+  protected readonly demo = inject(DemoMode);
   private readonly router = inject(Router);
   protected readonly inbox = inject(InboxCount);
   private readonly more = viewChild<ElementRef<HTMLDetailsElement>>('more');
@@ -95,7 +97,20 @@ export class BarqShell {
   }
 
   protected signOut(): void {
-    this.session.signOut();
+    if (this.session.demo()) this.demo.leave();
+    else this.session.signOut();
     void this.router.navigateByUrl('/');
+  }
+
+  /** The other side of the demo, at that side's first page. */
+  protected async switchDemo(as: DemoRole): Promise<void> {
+    if (await this.demo.start(as)) {
+      await this.router.navigateByUrl(as === 'manager' ? '/staff' : '/');
+    }
+  }
+
+  protected leaveDemo(): void {
+    this.demo.leave();
+    void this.router.navigateByUrl('/demo');
   }
 }

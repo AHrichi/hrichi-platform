@@ -79,6 +79,21 @@
   />
 </header>
 
+@if (session.demo(); as side) {
+  <aside class="demo-banner" [attr.aria-label]="t.demo.banner">
+    <p>{{ t.demo.banner }}</p>
+    <div class="demo-actions">
+      <button
+        type="button"
+        [disabled]="demo.starting() !== null"
+        (click)="switchDemo(side.as === 'player' ? 'manager' : 'player')"
+      >
+        {{ side.as === 'player' ? t.demo.toManager : t.demo.toPlayer }}
+      </button>
+      <button type="button" (click)="leaveDemo()">{{ t.demo.leave }}</button>
+    </div>
+  </aside>
+}
 @if (!session.serviceOn()) {
   <p class="banner" role="status">{{ t.app.unavailable }}</p>
 }

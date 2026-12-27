@@ -36,6 +36,11 @@
     <li>
       <a routerLink="/claim">{{ t.welcome.guest }}</a>
     </li>
+    @if (!session.demo()) {
+      <li>
+        <a routerLink="/demo">{{ t.demo.link }}</a>
+      </li>
+    }
     @if (!session.player()) {
       <li>
         <a routerLink="/recover">{{ t.welcome.lost }}</a>

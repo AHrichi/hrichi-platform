@@ -1,0 +1,37 @@
+@let t = i18n.t();
+<div class="screen wide">
+  <h1>{{ t.demo.title }}</h1>
+  <p class="lead">{{ t.demo.lead }}</p>
+
+  @if (mode.failed()) {
+    <ah-alert variant="danger">{{ t.demo.failed }}</ah-alert>
+  }
+
+  <ul class="sides">
+    @for (side of sides(); track side.as) {
+      <li class="card" [class.here]="current() === side.as">
+        <h2 [id]="'side-' + side.as">{{ side.title }}</h2>
+        <p>{{ side.lead }}</p>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [attr.aria-describedby]="'side-' + side.as"
+            [disabled]="mode.starting() !== null"
+            (click)="open(side.as)"
+          >
+            {{ t.demo.open }}
+          </button>
+          @if (current() === side.as) {
+            <span class="hint">{{ t.demo.current }}</span>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+
+  <p class="hint" role="status">
+    {{ mode.starting() ? t.demo.starting : t.demo.shared }}
+  </p>
+  <p class="hint">{{ t.demo.fresh }}</p>
+</div>

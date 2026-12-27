@@ -14,7 +14,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { BarqSession } from '../../state/barq-session';
+import { BarqSession, type DemoSide } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { QrCode } from '../../ui/qr-code';
 import { ScanField } from '../../ui/scan-field';
@@ -63,7 +63,7 @@ export class StaffScreen {
   protected readonly recoveryHandle = signal('');
   protected readonly recovery = signal<RecoveryIssued | null>(null);
 
-  private readonly session = inject(BarqSession);
+  protected readonly session = inject(BarqSession);
   protected readonly isManager = computed(() =>
     this.session
       .staffVenues()
@@ -100,6 +100,10 @@ export class StaffScreen {
   protected claim(event: Event): void {
     event.preventDefault();
     void this.desk.claimVenue(this.claimCode());
+  }
+
+  protected async useDemoBadge(demo: DemoSide): Promise<void> {
+    this.badge.set(await demo.tryBadge());
   }
 
   protected setWho(who: Who): void {

@@ -1,0 +1,24 @@
+.wide {
+  max-inline-size: 60rem;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  grid-template-rows: auto 1fr auto;
+}
+
+.card p {
+  margin: 0;
+}
+
+.here {
+  border-color: var(--color-accent-default);
+}

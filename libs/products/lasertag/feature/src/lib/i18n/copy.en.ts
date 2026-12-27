@@ -29,6 +29,29 @@ export const EN = {
     unavailable:
       'BARQ’s service can’t be reached right now. Your badge still works without a connection.',
   },
+  demo: {
+    link: 'See a demo, no account needed',
+    title: 'Look around BARQ',
+    lead: 'A made-up venue runs inside this page. Try anything: nothing is sent or saved.',
+    asPlayer: 'As a player',
+    asPlayerLead:
+      'You are Nour: a badge, eight games played, a clan and a booking.',
+    asManager: 'As the manager',
+    asManagerLead:
+      'You are Karim: check players in, run a match, follow the day.',
+    open: 'Open',
+    current: 'You’re here now',
+    starting: 'Building the venue…',
+    failed: 'The demo didn’t start. Try again.',
+    banner: 'Demo: this venue and its people are made up.',
+    toPlayer: 'See the player’s side',
+    toManager: 'See the manager’s side',
+    leave: 'Leave the demo',
+    shared:
+      'Both sides share the venue: what Nour books shows at Karim’s counter.',
+    tryBadge: 'Use Nour’s badge',
+    fresh: 'Reloading the page starts the venue again.',
+  },
   welcome: {
     title: 'One badge for every game',
     lead: 'Make your badge in a minute. Show it at the counter when you take your gear, and every shot, tag and win counts for you.',
