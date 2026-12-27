@@ -52,6 +52,27 @@ export const SESSION_STORAGE = new InjectionToken<KeyValueStore>(
   },
 );
 
+/** Opens a live board's socket; tests and the demo answer from memory. */
+export const OPEN_SOCKET = new InjectionToken<(url: string) => WebSocket>(
+  'BARQ live socket',
+  { providedIn: 'root', factory: () => (url) => new WebSocket(url) },
+);
+
+export type DemoRole = 'player' | 'manager';
+
+/** A made-up venue running inside this page, and who is signed in to it. */
+export interface DemoSide {
+  readonly as: DemoRole;
+  readonly signed: SignedIn;
+  readonly fetch: typeof fetch;
+  readonly openSocket: (url: string) => WebSocket;
+  /** A made-up player's badge right now, to try the counter's scan with. */
+  readonly tryBadge: () => Promise<string>;
+}
+
+/** Never called: the demo's `fetch` answers before any network. */
+const DEMO_URL = 'https://demo.invalid';
+
 /** A failure as the screens show it: a copy key and, maybe, a detail. */
 export interface Problem {
   readonly code: string;
@@ -80,7 +101,11 @@ export class BarqSession {
   private readonly passkeys = inject(PASSKEYS);
   private readonly storage = inject(SESSION_STORAGE);
 
+  private readonly openLive = inject(OPEN_SOCKET);
+
   readonly session = signal<StoredSession | null>(loadSession(this.storage));
+  /** Set while the demo runs; the real session waits in storage. */
+  readonly demo = signal<DemoSide | null>(null);
   readonly player = computed(() => this.session()?.player ?? null);
   readonly staffVenues = computed(() => this.player()?.staff ?? []);
   readonly passkeysSupported = this.passkeys.supported();
@@ -88,8 +113,11 @@ export class BarqSession {
   readonly serviceOn = signal(true);
 
   private apiPromise?: Promise<LasertagApi>;
+  private demoApi?: Promise<LasertagApi>;
 
+  /** The server's client: BARQ's service, or the demo's while it runs. */
   api(): Promise<LasertagApi> {
+    if (this.demoApi) return this.demoApi;
     this.apiPromise ??= this.config.load().then((config) => {
       this.serviceOn.set(config.lasertagUrl !== null);
       return new LasertagApi({
@@ -100,8 +128,43 @@ export class BarqSession {
     return this.apiPromise;
   }
 
+  /** A live board's socket: a real one, or the demo's room in this page. */
+  socket(url: string): WebSocket {
+    return this.demo()?.openSocket(url) ?? this.openLive(url);
+  }
+
+  /**
+   * Signs in to the made-up venue. Nothing of it is stored, and the real
+   * session, if there is one, stays as it was until the demo ends.
+   */
+  enterDemo(side: DemoSide): void {
+    this.demoApi = Promise.resolve(
+      new LasertagApi({
+        baseUrl: DEMO_URL,
+        token: () => this.session()?.token ?? null,
+        fetch: side.fetch,
+      }),
+    );
+    this.demo.set(side);
+    this.serviceOn.set(true);
+    this.session.set({ ...side.signed });
+  }
+
+  /** Back to the real session, or to being signed out. */
+  leaveDemo(): void {
+    if (!this.demo()) return;
+    this.demoApi = undefined;
+    this.demo.set(null);
+    this.session.set(loadSession(this.storage));
+    // Read again whether the real service is on, for the banner.
+    this.apiPromise = undefined;
+    void this.api();
+  }
+
   private keep(signed: SignedIn): void {
-    this.session.set(saveSession(this.storage, signed));
+    this.session.set(
+      this.demo() ? { ...signed } : saveSession(this.storage, signed),
+    );
   }
 
   async signUp(input: SignupStart): Promise<void> {
@@ -131,13 +194,7 @@ export class BarqSession {
     if (!current) return;
     try {
       const me = await (await this.api()).me();
-      this.session.set(
-        saveSession(this.storage, {
-          ...current,
-          player: me.player,
-          badgeKey: me.badgeKey,
-        }),
-      );
+      this.keep({ ...current, player: me.player, badgeKey: me.badgeKey });
     } catch (error) {
       // A session the server no longer accepts ends here; offline keeps it.
       if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
@@ -151,6 +208,10 @@ export class BarqSession {
   }
 
   signOut(): void {
+    if (this.demo()) {
+      this.leaveDemo();
+      return;
+    }
     clearSession(this.storage);
     this.session.set(null);
   }

@@ -79,16 +79,40 @@
   />
 </header>
 
+@if (session.demo(); as side) {
+  <aside class="demo-banner" [attr.aria-label]="t.demo.banner">
+    <p>{{ t.demo.banner }}</p>
+    <div class="demo-actions">
+      <button type="button" #around (click)="showAround(side.as, around)">
+        {{ t.demo.tour }}
+      </button>
+      <button
+        type="button"
+        data-tour="demo-switch"
+        [disabled]="demo.starting() !== null"
+        (click)="switchDemo(side.as === 'player' ? 'manager' : 'player')"
+      >
+        {{ side.as === 'player' ? t.demo.toManager : t.demo.toPlayer }}
+      </button>
+      <button type="button" (click)="leaveDemo()">{{ t.demo.leave }}</button>
+    </div>
+  </aside>
+}
 @if (!session.serviceOn()) {
   <p class="banner" role="status">{{ t.app.unavailable }}</p>
 }
 @if (theme(); as th) {
-  <p class="theme-banner">
-    <strong>{{ t.themes.banner(t.themes.names[themeName(th.id)]) }}</strong>
+  @let name = t.themes.banner(t.themes.names[themeName(th.id)]);
+  <aside class="theme-banner" [attr.aria-label]="name">
+    <strong>{{ name }}</strong>
     · {{ t.themes.featured(featured()) }}
-  </p>
+  </aside>
 }
 
 <main id="barq-main" class="main" tabindex="-1">
   <router-outlet />
 </main>
+
+@defer (when tour.asked()) {
+  <lt-tour-layer />
+}

@@ -164,7 +164,7 @@ describe('the staff counter', () => {
 
     // Staff sign up here, and claim the empty venue with the set-up code.
     await signUp(session, 'boss_1');
-    const harness = await RouterTestingHarness.create('/staff');
+    const harness = await RouterTestingHarness.create('/staff/counter');
     await settle(harness, 8);
     let root = harness.routeNativeElement as HTMLElement;
     type(root.querySelector('#staff-claim') as HTMLInputElement, BOOTSTRAP);

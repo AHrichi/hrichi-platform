@@ -26,6 +26,30 @@ export const FR: BarqCopy = {
     unavailable:
       'Le service BARQ est injoignable pour le moment. Votre badge marche quand même sans connexion.',
   },
+  demo: {
+    link: 'Voir une démo, sans compte',
+    title: 'Découvrez BARQ',
+    lead: 'Une salle inventée tourne dans cette page. Essayez tout : rien n’est envoyé ni gardé.',
+    asPlayer: 'Côté joueur',
+    asPlayerLead:
+      'Vous êtes Nour : un badge, huit parties jouées, un clan et une réservation.',
+    asManager: 'Côté responsable',
+    asManagerLead:
+      'Vous êtes Karim : enregistrez les joueurs, lancez une partie, suivez la journée.',
+    open: 'Ouvrir',
+    current: 'Vous y êtes',
+    starting: 'La salle se prépare…',
+    failed: 'La démo n’a pas démarré. Réessayez.',
+    banner: 'Démo : cette salle et ces personnes sont inventées.',
+    tour: 'Suivre la visite guidée',
+    toPlayer: 'Voir le côté joueur',
+    toManager: 'Voir le côté responsable',
+    leave: 'Quitter la démo',
+    shared:
+      'Les deux côtés partagent la salle : ce que Nour réserve apparaît à l’accueil de Karim.',
+    tryBadge: 'Utiliser le badge de Nour',
+    fresh: 'Recharger la page remet la salle à zéro.',
+  },
   welcome: {
     title: 'Un badge pour toutes vos parties',
     lead: 'Créez votre badge en une minute. Montrez-le à l’accueil quand vous prenez votre équipement : chaque tir, chaque touche et chaque victoire comptent pour vous.',
@@ -129,7 +153,7 @@ export const FR: BarqCopy = {
     'BOOKING_REFUSED:private-taken':
       'Ce créneau est pris. Choisissez-en un autre.',
     'BOOKING_REFUSED:private-small':
-      'Un groupe privé compte au moins 6 joueurs.',
+      'Trop peu de joueurs pour un créneau privé.',
     'BOOKING_REFUSED:package-open':
       'Les formules sont pour les groupes privés.',
     'BOOKING_REFUSED:not-a-friend': 'Vous ne pouvez inviter que des amis.',

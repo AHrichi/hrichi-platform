@@ -5,7 +5,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   FIRST_VENUE_SLUG,
   type GuestCreated,
@@ -14,7 +13,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { BarqSession } from '../../state/barq-session';
+import { BarqSession, type DemoSide } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { QrCode } from '../../ui/qr-code';
 import { ScanField } from '../../ui/scan-field';
@@ -26,7 +25,8 @@ type Who = 'player' | 'guest';
 /**
  * The counter: open a session, check players in with their badge (or a new
  * guest) and a vest, release gear, close the session, and make recovery
- * codes. Two steps per check-in, each by scan or by typing.
+ * codes. Two steps per check-in, each by scan or by typing. The team's
+ * frame holds the title, the desk and who may enter.
  */
 @Component({
   selector: 'lt-staff-screen',
@@ -37,10 +37,8 @@ type Who = 'player' | 'guest';
     AhButton,
     AhSegmentedControl,
     QrCode,
-    RouterLink,
     ScanField,
   ],
-  providers: [VenueDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-screen.html',
   styleUrls: ['../screen.scss', './staff-screen.scss'],
@@ -49,7 +47,6 @@ export class StaffScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly desk = inject(VenueDesk);
 
-  protected readonly claimCode = signal('');
   protected readonly who = signal<Who>('player');
   protected readonly whoOptions = computed(() => [
     { value: 'player' as const, label: this.i18n.t().staff.whoPlayer },
@@ -63,7 +60,7 @@ export class StaffScreen {
   protected readonly recoveryHandle = signal('');
   protected readonly recovery = signal<RecoveryIssued | null>(null);
 
-  private readonly session = inject(BarqSession);
+  protected readonly session = inject(BarqSession);
   protected readonly isManager = computed(() =>
     this.session
       .staffVenues()
@@ -93,13 +90,8 @@ export class StaffScreen {
       : this.i18n.error(problem.code);
   });
 
-  constructor() {
-    void this.desk.load();
-  }
-
-  protected claim(event: Event): void {
-    event.preventDefault();
-    void this.desk.claimVenue(this.claimCode());
+  protected async useDemoBadge(demo: DemoSide): Promise<void> {
+    this.badge.set(await demo.tryBadge());
   }
 
   protected setWho(who: Who): void {

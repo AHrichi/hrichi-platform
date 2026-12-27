@@ -1,0 +1,89 @@
+@let t = team.t();
+<section class="card">
+  <div class="pair">
+    <div class="field">
+      <label for="shot-unit">{{ t.shot.unit }}</label>
+      <ah-stepper
+        inputId="shot-unit"
+        [min]="1"
+        [max]="40"
+        [value]="unit()"
+        (valueChange)="unit.set($event)"
+      />
+    </div>
+    <div class="field">
+      <span class="label">{{ t.shot.weapon }}</span>
+      <ah-segmented-control
+        [options]="weapons()"
+        [value]="weapon()"
+        (valueChange)="weapon.set($event)"
+        [label]="t.shot.weapon"
+      />
+    </div>
+  </div>
+
+  <h2>{{ t.shot.flashes }}</h2>
+  <p class="hint">{{ t.shot.flashesNote }}</p>
+  <!-- Time runs left to right in every language. -->
+  <div class="word" dir="ltr">
+    @for (field of fields(); track field.id) {
+      <div class="group" [class]="'group ' + field.id">
+        <span class="name" [attr.lang]="team.lang()">{{
+          t.shot.fields[field.id]
+        }}</span>
+        <div class="flashes">
+          @for (flash of field.flashes; track flash.at) {
+            <button
+              type="button"
+              class="flash"
+              [class.one]="flash.one"
+              [class.bad]="flash.bad"
+              [attr.aria-pressed]="flash.bad"
+              [attr.aria-label]="
+                t.shot.flash(i18n.num(flash.at + 1), flash.one ? '1' : '0')
+              "
+              (click)="toggle(flash.at)"
+            >
+              <span aria-hidden="true">{{ flash.one ? 1 : 0 }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  <div aria-live="polite">
+    @if (read(); as shot) {
+      <ah-alert variant="success">{{
+        t.shot.good(i18n.num(shot.unit), i18n.t().weapons[shot.weapon])
+      }}</ah-alert>
+    } @else {
+      <ah-alert variant="danger">{{ t.shot.bad }}</ah-alert>
+    }
+  </div>
+  <div class="actions">
+    <button ahButton type="button" (click)="fire()">{{ t.shot.fire }}</button>
+    @if (damaged().size > 0) {
+      <button ahButton="secondary" type="button" (click)="repair()">
+        {{ t.shot.repair }}
+      </button>
+    }
+  </div>
+</section>
+
+<section class="card" aria-labelledby="journey" data-tour="shot-journey">
+  <h2 id="journey">{{ t.shot.journey }}</h2>
+  <ol class="journey">
+    @for (stop of t.shot.stages; track $index) {
+      <li
+        [class.passed]="$index < stage()"
+        [class.now]="$index === stage()"
+        [attr.aria-current]="$index === stage() ? 'step' : null"
+      >
+        <strong>{{ stop.name }}</strong>
+        <span>{{ stop.text }}</span>
+      </li>
+    }
+  </ol>
+  <p class="hint">{{ t.shot.line }}</p>
+  <code class="line" dir="ltr">{{ line() }}</code>
+</section>

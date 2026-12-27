@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import {
   FIRST_VENUE_BOOKING,
   type LobbyCall,
@@ -15,7 +16,7 @@ import {
   themeOn,
 } from '@ah/products/lasertag/domain';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { LOBBY_NAME } from '../../state/lobby-link';
+import { demoLobby, LOBBY_NAME } from '../../state/lobby-link';
 import { BoltMark } from '../../ui/bolt-mark';
 
 /**
@@ -44,7 +45,9 @@ export class LobbyScreen {
 
   constructor() {
     if (typeof BroadcastChannel === 'undefined') return;
-    const channel = new BroadcastChannel(inject(LOBBY_NAME));
+    const name = inject(LOBBY_NAME);
+    const demo = inject(ActivatedRoute).snapshot.queryParamMap.has('demo');
+    const channel = new BroadcastChannel(demo ? demoLobby(name) : name);
     channel.addEventListener('message', (event: MessageEvent) => {
       const data = event.data as LobbyMessage;
       if (

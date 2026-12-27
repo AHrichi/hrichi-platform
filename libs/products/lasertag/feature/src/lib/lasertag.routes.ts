@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { resumeDemo } from './demo/demo-mode';
 import { ClaimScreen } from './screens/claim/claim-screen';
 import { WelcomeScreen } from './screens/welcome/welcome-screen';
 import { BarqShell } from './shell/barq-shell';
@@ -17,8 +18,14 @@ export const LASERTAG_ROUTES: Routes = [
   {
     path: '',
     component: BarqShell,
+    canActivate: [resumeDemo],
     children: [
       { path: '', component: WelcomeScreen },
+      {
+        path: 'demo',
+        loadComponent: () =>
+          import('./demo/demo-screen').then((m) => m.DemoScreen),
+      },
       // The service worker keeps every screen on the phone, so the badge
       // still opens offline though it loads on demand.
       {
@@ -42,8 +49,8 @@ export const LASERTAG_ROUTES: Routes = [
       },
       {
         path: 'staff',
-        loadComponent: () =>
-          import('./screens/staff/staff-screen').then((m) => m.StaffScreen),
+        loadChildren: () =>
+          import('./team/team.routes').then((m) => m.TEAM_ROUTES),
       },
       {
         path: 'games',

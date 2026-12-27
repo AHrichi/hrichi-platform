@@ -1,5 +1,6 @@
-.wide {
-  max-inline-size: 48rem;
+:host {
+  display: grid;
+  gap: var(--space-5);
 }
 
 h3 {

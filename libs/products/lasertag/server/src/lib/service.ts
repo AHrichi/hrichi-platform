@@ -75,7 +75,6 @@ import {
   type SignupStart,
   SignupStartSchema,
   toBase64Url,
-  type VenueView,
   verifyBadge,
   verifyBadgeCode,
   verifySession,
@@ -95,6 +94,7 @@ import { bookingMethods } from './bookings';
 import { guardianMethods } from './guardian';
 import { inboxWriter } from './notices';
 import { socialMethods } from './social';
+import { venueAdminMethods } from './venue-admin';
 
 export { ServiceError };
 
@@ -393,6 +393,7 @@ export function createService(deps: ServiceDeps) {
     notify,
   });
   const bookings = bookingMethods({ repo, now, caller, notify });
+  const admin = venueAdminMethods({ repo, now, staffVenue });
 
   return {
     async signupStart(body: unknown): Promise<CeremonyStarted> {
@@ -635,15 +636,6 @@ export function createService(deps: ServiceDeps) {
         subjectId: player.id,
       });
       return view(player);
-    },
-
-    async venue(token: string | null, slug: string): Promise<VenueView> {
-      const { venue } = await staffVenue(token, slug);
-      const [maps, gear] = await Promise.all([
-        repo.mapsOf(venue.id),
-        repo.gearOf(venue.id),
-      ]);
-      return { venue, maps, gear };
     },
 
     async issueRecovery(
@@ -1114,6 +1106,7 @@ export function createService(deps: ServiceDeps) {
 
     ...social.methods,
     ...bookings,
+    ...admin,
 
     /** The daily sweep: expired guests and abandoned ceremonies. */
     async sweep() {

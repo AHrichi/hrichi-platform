@@ -1,7 +1,9 @@
 import * as v from 'valibot';
 import type { CheckInProblem, PlaySession, Wearer } from './checkin';
 import type { NameProblem } from './players';
+import type { BookingConfig } from './booking/calendar';
 import type { ArenaMap, Gear, Lang, Venue } from './venue';
+import type { ManualCheck, TeamMember } from './venue-admin';
 
 /**
  * What the app and `lasertag-edge` say to each other. Every body is JSON
@@ -86,7 +88,10 @@ export type ErrorCode =
   | 'BOOKING_REFUSED'
   | 'COUPON_INVALID'
   | 'FIGHT_REFUSED'
-  | 'GUARDIAN_REFUSED';
+  | 'GUARDIAN_REFUSED'
+  | 'SETTINGS_INVALID'
+  | 'GEAR_REFUSED'
+  | 'STAFF_REFUSED';
 
 /** A name or check-in problem, or which part of a match upload disagrees. */
 export type ErrorDetail = NameProblem | CheckInProblem | (string & {});
@@ -156,6 +161,12 @@ export interface VenueView {
   readonly venue: Venue;
   readonly maps: readonly ArenaMap[];
   readonly gear: readonly Gear[];
+  readonly calendar: BookingConfig;
+  /** False while the calendar is still the placeholders. */
+  readonly calendarSet: boolean;
+  /** The opening list's ticked lines, with their dates. */
+  readonly checks: Readonly<Partial<Record<ManualCheck, string>>>;
+  readonly team: readonly TeamMember[];
 }
 
 export interface RosterEntry {

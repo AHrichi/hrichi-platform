@@ -1,0 +1,176 @@
+@let t = team.t().shell;
+<div class="studio">
+  <div class="view-side">
+    <ah-scene
+      class="view"
+      data-tour="shell-view"
+      essential
+      [load]="loadScene"
+      [params]="scene()"
+      [allowFullscreen]="false"
+    >
+      <p class="hint fallback">{{ t.noView }}</p>
+    </ah-scene>
+    <p class="hint">{{ t.view }}</p>
+    @if (modelName(); as name) {
+      <div class="actions">
+        <span>{{ t.showing(i18n.ltr(name)) }}</span>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          (click)="showSizes()"
+        >
+          {{ t.backToShell }}
+        </button>
+      </div>
+    } @else {
+      <div class="field">
+        <label for="shell-spread">{{ t.spread }}</label>
+        <input
+          id="shell-spread"
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          [value]="spread()"
+          (input)="spread.set($any($event.target).valueAsNumber)"
+        />
+      </div>
+    }
+
+    <section class="card" aria-labelledby="checks-title">
+      <h2 id="checks-title">{{ t.checks }}</h2>
+      <p [class.status]="failing() === 0" [class.failing]="failing() > 0">
+        {{ failing() === 0 ? t.checksGood : t.checksBad(i18n.num(failing())) }}
+      </p>
+      <ul class="checks">
+        @for (check of checks(); track check.id) {
+          <li [class.bad]="!check.ok">
+            <span aria-hidden="true">{{ check.ok ? '✓' : '✗' }}</span>
+            <span>
+              {{ check.label }}
+              @if (!check.ok) {
+                <span class="hint">({{ check.text }})</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="hint">{{ t.weight(i18n.num(grams())) }}</p>
+      <p class="hint">{{ t.beam(i18n.num(20), i18n.num(beam())) }}</p>
+    </section>
+  </div>
+
+  <div class="size-side">
+    <section class="card" aria-labelledby="sizes-title">
+      <h2 id="sizes-title">{{ t.sizes }}</h2>
+      @for (field of main(); track field.id) {
+        <ah-number-field
+          [slider]="true"
+          unit="mm"
+          [label]="field.label"
+          [min]="field.min"
+          [max]="field.max"
+          [step]="field.step"
+          [value]="field.value"
+          (valueChange)="set(field.id, $event)"
+        />
+      }
+      <div class="field">
+        <span class="label">{{ t.color }}</span>
+        <ah-color-swatch
+          [items]="colors()"
+          [value]="sizes().color"
+          (valueChange)="paint($event)"
+          [label]="t.color"
+        />
+        <p class="hint">{{ t.colorNote }}</p>
+      </div>
+      <ah-fold-section [heading]="t.more" [level]="3" [open]="false">
+        <div class="more">
+          @for (field of more(); track field.id) {
+            <ah-number-field
+              [slider]="true"
+              unit="mm"
+              [label]="field.label"
+              [min]="field.min"
+              [max]="field.max"
+              [step]="field.step"
+              [value]="field.value"
+              (valueChange)="set(field.id, $event)"
+            />
+          }
+        </div>
+      </ah-fold-section>
+      <div class="actions">
+        <button ahButton="ghost" type="button" (click)="reset()">
+          {{ t.reset }}
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="card" aria-labelledby="blender-title" data-tour="shell-blender">
+  <h2 id="blender-title">{{ t.blender }}</h2>
+  <p>{{ t.blenderLead }}</p>
+  <div class="actions">
+    <button ahButton type="button" (click)="saveFile()">
+      {{ t.saveFile }}
+    </button>
+    <a ahButton="secondary" href="gear/barq_shell.py" download>{{
+      t.saveScript
+    }}</a>
+    <a ahButton="ghost" routerLink="/staff/guides/blender-claude">{{
+      t.guide
+    }}</a>
+  </div>
+  <h3>{{ t.prompt }}</h3>
+  <pre class="prompt" tabindex="0" [attr.aria-label]="t.prompt">{{
+    prompt()
+  }}</pre>
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="copyPrompt()">
+      {{ t.copyPrompt }}
+    </button>
+    <span class="status" role="status">{{ copied() ? t.copied : '' }}</span>
+  </div>
+  <h3>{{ t.open }}</h3>
+  <ah-file-dropzone
+    accept=".glb"
+    [title]="t.open"
+    [description]="t.openNote"
+    [ctaLabel]="t.openChoose"
+    [loadingLabel]="t.openLoading"
+    [loading]="opening()"
+    (fileSelected)="open($event)"
+  />
+  @if (openFailed()) {
+    <ah-alert variant="danger">{{ t.openBad }}</ah-alert>
+  }
+</section>
+
+<section class="card" aria-labelledby="print-title">
+  <h2 id="print-title">{{ t.print }}</h2>
+  <p class="hint">{{ t.printNote }}</p>
+  @if (failing() > 0) {
+    <ah-alert variant="warning">{{
+      t.checksBad(i18n.num(failing()))
+    }}</ah-alert>
+  }
+  <ul class="files">
+    @for (part of parts; track part) {
+      <li>
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="saving() !== null"
+          (click)="saveStl(part)"
+        >
+          {{ t.parts[part] }}
+        </button>
+      </li>
+    }
+  </ul>
+</section>

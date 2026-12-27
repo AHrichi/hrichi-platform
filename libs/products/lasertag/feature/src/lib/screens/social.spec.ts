@@ -2,11 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { fakeCredential } from '@ah/products/lasertag/server/testing';
 import { BarqSession } from '../state/barq-session';
-import {
-  fakeBackend,
-  FakeLiveSocket,
-  setupBarq,
-} from '../testing/fake-backend';
+import { fakeBackend, setupBarq } from '../testing/fake-backend';
 
 type Backend = ReturnType<typeof fakeBackend>;
 
@@ -184,8 +180,8 @@ describe('the tactic board', () => {
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
     );
     await settle(harness);
-    const room = [...FakeLiveSocket.rooms.values()][0];
-    expect(room.state.items[0]).toMatchObject({ x: 525, y: 500 });
+    const board = backend.rooms.board(meeting.id);
+    expect(board.items[0]).toMatchObject({ x: 525, y: 500 });
     expect(
       harness.routeNativeElement?.querySelectorAll('svg .item'),
     ).toHaveLength(1);

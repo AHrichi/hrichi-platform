@@ -10,6 +10,7 @@ import {
   runRepositoryContract,
   runBookingContract,
   runGuardianContract,
+  runVenueContract,
   runSocialContract,
 } from '../testing';
 import { FIRST_GEAR, FIRST_MAP } from './first-venue';
@@ -17,6 +18,11 @@ import { MemoryRepository } from './memory-repository';
 import { createService, ServiceError } from './service';
 
 runRepositoryContract('memory', () => new MemoryRepository(), {
+  describe,
+  it,
+  expect,
+});
+runVenueContract('memory', () => new MemoryRepository(), {
   describe,
   it,
   expect,

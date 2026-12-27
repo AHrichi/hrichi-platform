@@ -63,7 +63,8 @@ export class BookScreen {
   protected readonly problem = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly packages = PACKAGES;
-  protected readonly capacity = FIRST_VENUE_BOOKING.capacity;
+  /** Until the day's slots say how many this venue takes. */
+  protected readonly usualCapacity = FIRST_VENUE_BOOKING.capacity;
 
   protected readonly kinds = computed(() => {
     const k = this.i18n.t().book.kinds;

@@ -1,7 +1,7 @@
 @let t = i18n.t();
 <div class="screen">
   @if (session.player(); as player) {
-    <h1>{{ t.badge.title }}</h1>
+    <h1 data-tour="player-badge">{{ t.badge.title }}</h1>
     <section class="badge" aria-labelledby="badge-handle">
       <p class="handle" id="badge-handle" dir="ltr">&#64;{{ player.handle }}</p>
       <p class="name" dir="auto">{{ player.displayName }}</p>
@@ -25,7 +25,7 @@
       }
     </ul>
   } @else {
-    <h1>{{ t.badge.title }}</h1>
+    <h1 data-tour="player-badge">{{ t.badge.title }}</h1>
     <p class="lead">{{ t.claim.signInFirst }}</p>
     <ul class="links">
       <li>

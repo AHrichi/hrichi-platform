@@ -8,6 +8,7 @@ import type {
   GearKind,
   GearStatus,
   Lang,
+  MapSize,
   PlaySession,
   StaffRole,
   Venue,
@@ -482,6 +483,85 @@ export class D1LasertagRepository
       )
     ).map(gearRow);
   }
+  async gearById(id: string) {
+    const r = await this.first<GearSql>('SELECT * FROM gear WHERE id = ?', id);
+    return r ? gearRow(r) : null;
+  }
+  async insertGear(rows: readonly Gear[]) {
+    try {
+      // One batch is one transaction: all the kits or none.
+      await this.db.batch(
+        rows.map((g) =>
+          this.db
+            .prepare(
+              'INSERT INTO gear (id, venue_id, kind, label, paired_with, status) VALUES (?, ?, ?, ?, ?, ?)',
+            )
+            .bind(g.id, g.venueId, g.kind, g.label, g.pairedWith, g.status),
+        ),
+      );
+      return 'ok' as const;
+    } catch (error) {
+      if (isUnique(error)) return 'conflict' as const;
+      throw error;
+    }
+  }
+  async setGearStatus(id: string, status: GearStatus) {
+    await this.changes('UPDATE gear SET status = ? WHERE id = ?', status, id);
+  }
+  async setMapSize(mapId: string, size: MapSize) {
+    await this.changes(
+      'UPDATE maps SET width_m = ?, length_m = ? WHERE id = ?',
+      size.widthM,
+      size.lengthM,
+      mapId,
+    );
+  }
+  async calendarOf(venueId: string) {
+    const r = await this.first<{ calendar: string }>(
+      'SELECT calendar FROM venue_settings WHERE venue_id = ?',
+      venueId,
+    );
+    return r?.calendar ?? null;
+  }
+  async saveCalendar(venueId: string, json: string, at: string) {
+    await this.changes(
+      `INSERT INTO venue_settings (venue_id, calendar, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT (venue_id) DO UPDATE SET calendar = excluded.calendar, updated_at = excluded.updated_at`,
+      venueId,
+      json,
+      at,
+    );
+  }
+  async checksOf(venueId: string) {
+    const rows = await this.all<{ check_id: string; done_at: string }>(
+      'SELECT check_id, done_at FROM venue_checks WHERE venue_id = ?',
+      venueId,
+    );
+    return new Map(rows.map((r) => [r.check_id, r.done_at]));
+  }
+  async setCheck(
+    venueId: string,
+    check: string,
+    at: string | null,
+    by: string,
+  ) {
+    if (at === null) {
+      await this.changes(
+        'DELETE FROM venue_checks WHERE venue_id = ? AND check_id = ?',
+        venueId,
+        check,
+      );
+      return;
+    }
+    await this.changes(
+      `INSERT INTO venue_checks (venue_id, check_id, done_at, done_by) VALUES (?, ?, ?, ?)
+       ON CONFLICT (venue_id, check_id) DO UPDATE SET done_at = excluded.done_at, done_by = excluded.done_by`,
+      venueId,
+      check,
+      at,
+      by,
+    );
+  }
 
   async staffRole(venueId: string, playerId: string) {
     const r = await this.first<{ role: StaffRole }>(
@@ -506,6 +586,35 @@ export class D1LasertagRepository
       venueId,
     );
     return r?.n ?? 0;
+  }
+  async staffAt(venueId: string) {
+    return (
+      await this.all<{
+        venue_id: string;
+        player_id: string;
+        role: StaffRole;
+        since: string;
+      }>('SELECT * FROM venue_staff WHERE venue_id = ? ORDER BY since', venueId)
+    ).map((r) => ({
+      venueId: r.venue_id,
+      playerId: r.player_id,
+      role: r.role,
+      since: r.since,
+    }));
+  }
+  async removeStaff(venueId: string, playerId: string) {
+    // One statement, so two managers can't remove each other at once.
+    return (
+      (await this.changes(
+        `DELETE FROM venue_staff WHERE venue_id = ? AND player_id = ?
+         AND EXISTS (SELECT 1 FROM venue_staff o
+           WHERE o.venue_id = ? AND o.player_id <> ? AND o.role = 'manager')`,
+        venueId,
+        playerId,
+        venueId,
+        playerId,
+      )) > 0
+    );
   }
   async addStaff(row: StaffRow) {
     await this.changes(

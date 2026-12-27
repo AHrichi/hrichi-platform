@@ -130,7 +130,7 @@ test.describe('BARQ', () => {
     // Staff sign up, then claim the venue once with the set-up code.
     await withPasskeys(page);
     await signUp(page, fresh('boss'), '1990');
-    await page.goto('/staff');
+    await page.goto('/staff/counter');
     await page.getByLabel('Set-up code').fill(E2E_BOOTSTRAP);
     await page.getByRole('button', { name: 'Become manager' }).click();
     await expect(page.getByText('BARQ Warehouse')).toBeVisible();
@@ -189,6 +189,8 @@ test.describe('BARQ', () => {
     await expectAccessible(lobby);
 
     // A match: the simulator plays every slot, the counter skips to the end.
+    // The mode is chosen here: on a theme's days its own mode comes first.
+    await page.getByRole('radio', { name: 'Team match' }).click();
     await page.getByRole('button', { name: 'Start the match' }).click();
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
     await expect(

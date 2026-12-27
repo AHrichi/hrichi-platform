@@ -1,0 +1,62 @@
+@let t = team.t();
+<nav class="tabs" [attr.aria-label]="t.areas.label" data-tour="team-tabs">
+  @for (area of areas; track area.key) {
+    <a
+      [routerLink]="area.path"
+      [class.active]="page().area === area.area"
+      [attr.aria-current]="page().area === area.area ? 'page' : null"
+      >{{ t.areas[area.area] }}</a
+    >
+  }
+</nav>
+
+<div class="screen wide">
+  @if (above(); as area) {
+    <a class="back" [routerLink]="area.path">{{
+      t.help.back(t.areas[area.area])
+    }}</a>
+  }
+  @if (!following()) {
+    <header class="head">
+      <div>
+        <h1>{{ words().title }}</h1>
+        <p class="lead">{{ words().line }}</p>
+      </div>
+      <button
+        type="button"
+        class="help"
+        #help
+        [attr.aria-label]="t.help.open"
+        [attr.title]="t.help.open"
+        (click)="helpOpen.set(true)"
+      >
+        ?
+      </button>
+    </header>
+  }
+
+  @if (allowed()) {
+    <router-outlet />
+  } @else {
+    <lt-team-gate />
+  }
+</div>
+
+<ah-modal
+  [(open)]="helpOpen"
+  size="sm"
+  [title]="words().title"
+  [closeLabel]="t.help.close"
+>
+  <div class="help-body" tabindex="-1" data-autofocus>
+    <p>{{ words().line }}</p>
+    <ol>
+      @for (step of words().steps; track $index) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+    <button ahButton="secondary" type="button" (click)="showMe()">
+      {{ t.help.show }}
+    </button>
+  </div>
+</ah-modal>

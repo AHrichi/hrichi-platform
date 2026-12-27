@@ -161,7 +161,7 @@ describe('the counter', () => {
       },
     );
     await session.refresh();
-    const harness = await RouterTestingHarness.create('/staff');
+    const harness = await RouterTestingHarness.create('/staff/counter');
     await settle(harness, 12);
     expect(text(harness)).toContain('Bookings of the day');
     type(harness, '#coupon-label', 'Birthday game');

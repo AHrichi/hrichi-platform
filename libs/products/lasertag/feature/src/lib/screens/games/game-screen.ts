@@ -68,6 +68,11 @@ export class GameScreen {
     );
   });
 
+  /** Real gear doesn't know where players are: no map, no distance then. */
+  protected readonly placed = computed(
+    () => this.game()?.mine?.heatmap.counts.some((n) => n > 0) ?? false,
+  );
+
   /** The heat map in words: where the reader spent most of the game. */
   protected readonly heatText = computed(() => {
     const game = this.game();

@@ -1,0 +1,124 @@
+@let t = team.t().guides;
+@if (guide(); as g) {
+  <header>
+    <h1>{{ g.title }}</h1>
+    <p class="lead">{{ g.use }}</p>
+  </header>
+
+  @if (stage().at !== 'ready') {
+    <ah-progress-bar
+      [value]="progress()"
+      [label]="g.title"
+      [hideLabel]="true"
+    />
+  }
+
+  @switch (stage().at) {
+    @case ('ready') {
+      <section class="card">
+        <h2 #heading tabindex="-1">{{ t.ready }}</h2>
+        <div class="ticks">
+          @for (line of g.before; track $index) {
+            <ah-check-item
+              [label]="line"
+              [checked]="ticked().has($index)"
+              (changed)="tick($index, $event)"
+            />
+          }
+        </div>
+        <ah-alert variant="warning">
+          <strong>{{ t.never }}</strong>
+          <ul class="never">
+            @for (line of g.never; track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        </ah-alert>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="ticked().size < g.before.length"
+            (click)="start()"
+          >
+            {{ t.start }}
+          </button>
+          @if (resume(); as at) {
+            <button ahButton="secondary" type="button" (click)="start(at)">
+              {{ t.resume(i18n.num(at + 1)) }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+    @case ('step') {
+      @let index = $any(stage()).index;
+      <section class="card">
+        <h2 #heading tabindex="-1">
+          {{ t.step(i18n.num(index + 1), i18n.num(g.steps.length)) }}
+        </h2>
+        <p class="step">{{ g.steps[index] }}</p>
+        <div class="actions">
+          <button ahButton type="button" (click)="next()">{{ t.next }}</button>
+          <button ahButton="ghost" type="button" (click)="back()">
+            {{ t.back }}
+          </button>
+        </div>
+      </section>
+    }
+    @case ('check') {
+      <section class="card">
+        <h2 #heading tabindex="-1">{{ t.check }}</h2>
+        <div class="ticks">
+          @for (line of g.check; track $index) {
+            <ah-check-item
+              [label]="line"
+              [checked]="ticked().has($index)"
+              (changed)="tick($index, $event)"
+            />
+          }
+        </div>
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="ticked().size < g.check.length"
+            (click)="next()"
+          >
+            {{ t.finish }}
+          </button>
+          <button ahButton="ghost" type="button" (click)="back()">
+            {{ t.back }}
+          </button>
+        </div>
+      </section>
+    }
+    @case ('done') {
+      <section class="card">
+        <h2 #heading tabindex="-1">{{ t.done }}</h2>
+        <p>{{ t.doneText }}</p>
+        <div class="actions">
+          <a ahButton routerLink="/staff/guides">{{ t.all }}</a>
+          <button ahButton="secondary" type="button" (click)="again()">
+            {{ t.again }}
+          </button>
+        </div>
+      </section>
+    }
+  }
+
+  @if (page(); as path) {
+    <ul class="links">
+      <li>
+        <a [routerLink]="path">{{ t.page }}</a>
+      </li>
+    </ul>
+  }
+} @else {
+  <h1>{{ t.missing }}</h1>
+  <ul class="links">
+    <li>
+      <a routerLink="/staff/guides">{{ t.all }}</a>
+    </li>
+  </ul>
+}
