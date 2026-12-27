@@ -47,6 +47,9 @@ const APART: Readonly<Partial<Record<ShellPartId, readonly number[]>>> = {
   trigger: [18, 0, 0],
 };
 
+/** How much further the camera stands once the shell is fully open. */
+const STEP_BACK = 0.5;
+
 /** Stand-ins for what must fit inside, to see the room they take. */
 function insides(s: ShellSizes): Group {
   const group = new Group();
@@ -93,6 +96,7 @@ export async function createScene({
   stage.scene.add(holder);
   let parts = new Map<ShellPartId, Group>();
   let shown: ShellSceneParams | null = null;
+  let stepped = 1;
 
   const clear = () => {
     // A model belongs to the page: it may show it again.
@@ -151,12 +155,23 @@ export async function createScene({
     }
   };
 
+  /** Opened, the shell is longer: keep all of it in view, at their zoom. */
+  const follow = (spread: number) => {
+    const shell = holder.children[0];
+    if (shell) centre(shell, SCALE);
+    const back = 1 + spread * STEP_BACK;
+    stage.camera.position.multiplyScalar(back / stepped);
+    stepped = back;
+  };
+
   const update = (next: ShellSceneParams) => {
     if (next.sizes !== shown?.sizes || next.model !== shown?.model) {
       build(next);
     }
     open(next.spread);
+    if (!next.model) follow(next.spread);
     shown = next;
+    controls.update();
     stage.requestRender();
   };
 

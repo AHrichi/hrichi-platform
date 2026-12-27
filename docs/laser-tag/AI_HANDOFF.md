@@ -2,11 +2,14 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats, heat maps) and P3 (progress, ratings, leaderboards) P4 (friends, clans, transfers, clan chat, meetings, the live tactic board) P5 (bookings, coupons, clan fights, themes, the inbox) and P6 (the lobby TV, match recaps, the guardian flow, the demo script, a Lighthouse and accessibility pass) are built and tested: the PoC plan is complete. They are stacked branches: P6 `feat/lasertag-p6-venue` on P5 `feat/lasertag-p5-bookings` on P4 `feat/lasertag-p4-social` on P3 `feat/lasertag-p3-progress` on P2 `feat/lasertag-p2-matches` on P1 `feat/lasertag-p1-players`. All six wait for the owner's review; no PR is open.** Nothing is deployed.
+Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) is built and tested on `feat/lasertag-p7-manage-learn-build`, pushed, with no PR: the owner decides when it goes live.**
+
+- App: https://product-lasertag.ahmed-hrichi.workers.dev
+- Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/lasertag-p6-venue` (stacked: P6 on P5 `feat/lasertag-p5-bookings`, P5 on P4 `feat/lasertag-p4-social`, P4 on P3 `feat/lasertag-p3-progress`, on P2 `feat/lasertag-p2-matches`, on P1 `feat/lasertag-p1-players`), worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** `feat/lasertag-p7-manage-learn-build`, worked in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -23,7 +26,7 @@ Last updated 2026-11-29: **P1 (players, QR badges, check-in), P2 (matches, stats
    2. Run `pnpm nx serve lasertag-edge` (migrations, then wrangler dev on :8790).
    3. Run `pnpm nx run product-lasertag:serve-static`, then open `http://localhost:4315`.
 
-   Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue at `/staff` with the code in `.dev.vars`.
+   Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue at `/staff` with the code in `.dev.vars`. **Quicker: `/demo` needs no Worker and no account.**
 
 **Private material:** the business case lives in `docs/laser-tag/private/` (git-ignored) on the owner's machine, and in the local-only branch `plan/laser-tag-poc`. Never commit or push it.
 
@@ -33,15 +36,39 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 2. Status
 
-| Slice                                | State                                 |
-| ------------------------------------ | ------------------------------------- |
-| Plan, ADR-0033                       | **Done**                              |
-| P1 Players, QR and check-in          | **Built, tested, waiting for review** |
-| P2 Matches and stats                 | **Built, tested, waiting for review** |
-| P3 Progress and leaderboards         | **Built, tested, waiting for review** |
-| P4 Friends, clans and transfers      | **Built, tested, waiting for review** |
-| P5 Bookings, fights, themes, coupons | **Built, tested, waiting for review** |
-| P6 Venue screens and demo            | **Built, tested, waiting for review** |
+| Slice                                                           | State                                            |
+| --------------------------------------------------------------- | ------------------------------------------------ |
+| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                       |
+| P7a Demo with no account, guided tours                          | **Built and tested**, not merged                 |
+| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board**  |
+| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested**, not merged; migration 0008 |
+| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested**, not merged                 |
+
+**P7 pieces (2026-12-27):**
+
+- **Team pages** (`feature/src/lib/team/`): `team-map.ts` lists every page; `team-frame` gives the tabs, title, line and "?"; pages in `pages/`; words in `i18n/`.
+- **Demo** (`feature/src/lib/demo/`): the real service in the page. **Tours** (`feature/src/lib/tours/`), loaded when one starts.
+- **Gear** (`domain/src/lib/gear/`, entry `@ah/products/lasertag/domain/gear`): shot, lines, referee, parts, wiring, shell, guides. `barq_shared.h` is shared with the firmware.
+- **`apps/lasertag-gear`**: PlatformIO firmware for the three boards and the Blender script. Its own CI, `lasertag-gear.yml`.
+- **App state:** `gear-link.ts` (Web Serial and pretend gear), `match-runner.ts` (`startByGear`).
+
+**Verified (2026-12-27, P7):**
+
+- Unit and component tests: domain 116, server 98, Worker 48, app 50, data-access and site config 4 each. Lint, stylelint, format, zoneless and production builds pass.
+- End to end, 12 of 12: the staff story, the 14-step tour, the 3D studio's files and a GLB opened back, a guide and the gear test at phone width. Axe clean, no console errors.
+- In CI: the protocol's tests pass, the three boards' programs compile, and Blender 5.1 builds all the shell's parts as closed bodies.
+- By eye: the team pages at phone and desktop width, the tour, a full match with pretend gear.
+
+**Not checked for P7:**
+
+- **Any real hardware**: no board, blaster, vest, gateway or print exists yet. Web Serial was only tried through pretend gear.
+- Claude changing the shell in Blender through the connector: it needs the owner's Claude Desktop and Blender.
+- The guides' text: a draft until the owner approves it.
+
+**Open:**
+
+- **The team pages, guides and team tour have no French or Arabic words.** Those readers get English, marked as English. A person should supply the translations: add `team.fr.ts`, `team.ar.ts`, `guides.fr.ts`, `guides.ar.ts` in `team/i18n/` and name them in `team-i18n.ts`; the tour's words are in `tours/tour-words.ts`. An assistant's attempt at the French was stopped by a safety filter, so don't ask one to try again.
+- Question to the owner: pop-up events or the warehouse first? The app works for both.
 
 **P1 pieces:**
 
@@ -52,7 +79,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | `lasertag-edge`                | The Worker: D1 migrations (first venue: 12 vests, 12 blasters), D1 store, CORS, caps, rate limits, masked logs, daily sweep; `deploy.mjs` skips until the database exists                                                              |
 | `product-lasertag-data-access` | API client, passkey wrapper (`@simplewebauthn/browser`), session storage                                                                                                                                                               |
 | `product-lasertag-feature`     | Shell, welcome, sign-up (Signal Forms), badge, claim, recovery, staff counter; copy in Arabic, French and English                                                                                                                      |
-| `product-lasertag`             | The standalone PWA on :4315 with its icon set. **No `deploy` target yet**: the owner decides when BARQ goes public                                                                                                                     |
+| `product-lasertag`             | The standalone PWA on :4315 with its icon set. Deployed by CI from `main`                                                                                                                                                              |
 | `product-lasertag-e2e`         | Playwright with a virtual passkey authenticator                                                                                                                                                                                        |
 
 **P2 pieces (2026-11-29):**
@@ -242,13 +269,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-The owner reviews P1 to P6. Then:
+1. The owner tries the demo and the 3D studio, then says whether P7 may go live. A merge to `main` deploys the app and the Worker, and the Worker's deploy applies migration `0008_venue_admin.sql` by itself.
+2. The two launch blockers above, **before** any blaster is built or imported.
+3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 
-**Go-live steps (owner, once):**
-
-1. ~~`pnpm wrangler d1 create lasertag-edge --location weur`, then put the id in `apps/lasertag-edge/wrangler.jsonc`.~~ Done 2026-11-29: the database exists and its id is in the config, so CI deploys the Worker from the next merge to `main`.
-2. `wrangler secret put LASERTAG_TOKEN_SECRET` (32+ characters) and `LASERTAG_BOOTSTRAP_CODE` (12+ characters).
-3. ~~R2 bucket~~ Skipped by the owner (2026-11-29): R2 needs a payment method on the account. The `LOGS` binding is out of `wrangler.jsonc`, and the Worker answers `logPath: null`, so the counter doesn't send raw logs and shows no warning. Matches, stats and heat maps are unaffected. To turn it on later, see the comment in `wrangler.jsonc`.
-4. Copy a `deploy` target back into `apps/products/lasertag/web/project.json`.
-
-**Then, after the PoC:** the owner decides how to merge the six stacked branches (one PR each, in order, or one squashed PR), runs the go-live steps, and gives the real opening hours and prices (they replace `FIRST_VENUE_BOOKING`). The MVP plan (ESP32 gear, online payment, push, the venue dashboard, the parent view, an Android release) is §5 of [poc-plan.md](poc-plan.md). The two launch blockers stay first.
+The MVP plan (online payment, push, the parent view, an Android release) is §5 of [poc-plan.md](poc-plan.md). R2 for raw match logs stays off by the owner's choice (it needs a payment method); see the comment in `wrangler.jsonc`.

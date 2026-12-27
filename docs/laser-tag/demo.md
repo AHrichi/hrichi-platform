@@ -1,15 +1,27 @@
 # BARQ demo script
 
+## The quick way: no set-up
+
+Open `/demo` in the app, on any device. It needs no account and no server, and nothing is saved.
+
+1. **As the manager**, then **Show me around**: 14 short steps through the day, the gear, the 3D studio and the venue.
+2. **See the player's side**, then **Show me around** again: the badge, a booking, a game, progress and the clan.
+3. To play with the gear without any: **Workshop → Gear test → Use pretend gear**, then **Counter → Play a match**, and choose the gear instead of the simulator.
+
+Links to share: `/demo?as=manager`, `/demo?as=player`, and `/staff/workshop` for how the gear is made. Reloading starts the made-up venue again.
+
+## The full demo, with real phones
+
 A 15-minute demo for a venue partner or an investor. It runs on the simulator, so no gear is needed. You need a laptop for the counter, a TV or second screen for the lobby, and two phones. It works in Arabic, French or English; switch the language in the header at any time.
 
 ## Before the demo (once)
 
 1. **Pick where it runs:**
    - **Local:** start the Worker and the app as in [AI_HANDOFF.md](AI_HANDOFF.md) §0. Passkeys need HTTPS or `localhost`, so the phones use a tunnel to the laptop, or the deployed app.
-   - **Deployed:** after the owner's go-live steps (D1, secrets, R2, deploy target).
+   - **Deployed:** after the owner's go-live steps (done: the app is live).
 2. **Claim the venue on the laptop:**
    1. Sign up as the manager.
-   2. Open **More → Venue** and type the bootstrap code.
+   2. Open **More → Venue**, then **Counter**, and type the bootstrap code.
 3. **Make a demo coupon** in the counter's **Coupons** section: label "Demo 20 %", kind percent, value 20, campaign code `BARQ-DEMO`.
 4. **Plug in the TV** as a second screen.
 5. **Sign up on both phones**, with two handles you'll remember (`nour_7`, `sami_3`).
@@ -19,7 +31,7 @@ A 15-minute demo for a venue partner or an investor. It runs on the simulator, s
 | Minute | Show                                                                                                                                                                        | Say                                                                                                        |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | 0–2    | Phone 1: **My badge**. The QR changes every 30 seconds.                                                                                                                     | "No passwords, no app store: a passkey and a badge that can't be screenshotted and reused."                |
-| 2–4    | Laptop: **Venue**. Open a session, scan or type both phones' badges, add a guest by nickname, give each a vest.                                                             | "Check-in is two scans. Guests play without an account and claim their stats later."                       |
+| 2–4    | Laptop: **Counter**. Open a session, scan or type both phones' badges, add a guest by nickname, give each a vest.                                                           | "Check-in is two scans. Guests play without an account and claim their stats later."                       |
 | 4–5    | Laptop: **Open the lobby screen** and drag the window onto the TV (F11 for full screen).                                                                                    | "The TV runs from the counter's computer, with no internet needed during a game."                          |
 | 5–7    | Laptop: **Play a match**. Team match, 5 minutes, 6 bots, **Balance the teams by skill**. Start, then **Ten times faster**. Point at the TV's calls.                         | "The simulator sends the same events the blasters and vests will. Every shot, tag and step is recorded."   |
 | 7–9    | Phone 1: **More → My games** and open the match. Show the recap, the stats, where you were hit, and the heat map.                                                           | "Players see their game the moment it ends. That's the minute they decide to come back."                   |
@@ -37,6 +49,6 @@ A 15-minute demo for a venue partner or an investor. It runs on the simulator, s
 
 ## What to say about what's not built yet
 
-- **Gear:** ESP32 blasters and vests with a gateway, on their own hardware track. The match log format is ready for them.
-- **Online payment** (Flouci, Konnect), push notifications, a venue dashboard and a parent view are MVP.
+- **Gear:** designed, with its programs and printed shell ([ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)), but nobody has built one yet. The app already referees a match for it.
+- **Online payment** (Flouci, Konnect), push notifications and a parent view are MVP.
 - **Before real players:** a lawyer confirms the rules for minors (law 2004-63), and Commerce and Customs give a written position on the gear (the toy-weapon ban).

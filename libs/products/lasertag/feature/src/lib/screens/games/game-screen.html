@@ -63,10 +63,12 @@
             <dt>{{ t.game.stats.alive }}</dt>
             <dd dir="ltr">{{ clock(mine.stats.timeAliveS) }}</dd>
           </div>
-          <div class="tile">
-            <dt>{{ t.game.stats.distance }}</dt>
-            <dd dir="ltr">{{ mine.stats.distanceM }} m</dd>
-          </div>
+          @if (placed()) {
+            <div class="tile">
+              <dt>{{ t.game.stats.distance }}</dt>
+              <dd dir="ltr">{{ mine.stats.distanceM }} m</dd>
+            </div>
+          }
           @if (game.mode === 'infection') {
             <div class="tile">
               <dt>{{ t.game.stats.infections }}</dt>
@@ -108,13 +110,15 @@
           </dl>
         }
 
-        <h3>{{ t.game.heatmap }}</h3>
-        <lt-arena-map
-          [size]="game.arena"
-          [heatmap]="mine.heatmap"
-          [label]="heatText()"
-        />
-        <p class="hint">{{ heatText() }}</p>
+        @if (placed()) {
+          <h3>{{ t.game.heatmap }}</h3>
+          <lt-arena-map
+            [size]="game.arena"
+            [heatmap]="mine.heatmap"
+            [label]="heatText()"
+          />
+          <p class="hint">{{ heatText() }}</p>
+        }
       </section>
     }
 
