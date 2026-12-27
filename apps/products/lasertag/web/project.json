@@ -50,6 +50,11 @@
     },
     "esbuild": {
       "executor": "@angular/build:application",
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/apps/lasertag-gear/blender/barq_shell.py"
+      ],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {

@@ -2,14 +2,14 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) is [AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168); the owner approved its merge on 2026-12-27. It is live once CI has deployed that merge: check the Worker's `/health` and `/demo` on the live app.**
+Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) was merged on 2026-12-27 ([AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168)). It is live once CI has deployed that merge: check the Worker's `/health` and `/demo` on the live app.**
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** start a new one from `main` once #168 is merged (its branch was `feat/lasertag-p7-manage-learn-build`, in `.claude/worktrees/lasertag-p1`). Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -62,7 +62,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 **Not checked for P7:**
 
 - **Any real hardware**: no board, blaster, vest, gateway or print exists yet. Web Serial was only tried through pretend gear.
-- Claude changing the shell in Blender through the connector: it needs the owner's Claude Desktop and Blender.
+- Claude changing the shell in Blender through the connector. The owner's Blender 5.2 is connected to Claude Code since 2026-12-27: reading the parts and their sizes works, changing them hasn't been tried.
 - The guides' text: a draft until the owner approves it.
 
 **Open:**
