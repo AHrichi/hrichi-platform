@@ -1,6 +1,6 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Scene, type Texture, WebGLRenderer } from 'three';
 import type { QualityTier } from '../quality';
-import { disposeObject } from './dispose';
+import { disposeObject, sharedTable } from './dispose';
 import { FrameLoop } from './frame-loop';
 import { keepRoot } from './keep-root';
 
@@ -72,6 +72,17 @@ export function createStage({ canvas, tier, fov = 40 }: StageOptions): Stage {
   let width = 0;
   let height = 0;
 
+  // Looked for only when the renderer has taken a new texture, and noted
+  // while its material is in the scene: a scene may be emptied before it ends.
+  let table: Texture | null = null;
+  let textures = 0;
+  const noteTable = () => {
+    const count = renderer.info.memory.textures;
+    if (table || count === textures) return;
+    textures = count;
+    table = sharedTable(renderer, scene);
+  };
+
   // Adaptive quality: watch the first animated frames once, then stop.
   const samples: number[] = [];
   let degraded = false;
@@ -81,6 +92,7 @@ export function createStage({ canvas, tier, fov = 40 }: StageOptions): Stage {
       callback({ time, delta });
     }
     render();
+    noteTable();
     if (!degraded && delta > 0 && samples.length < 90) {
       samples.push(delta);
       if (samples.length === 90) {
@@ -165,6 +177,7 @@ export function createStage({ canvas, tier, fov = 40 }: StageOptions): Stage {
       );
       frameCallbacks.clear();
       tracked.forEach((disposable) => disposable.dispose());
+      table?.dispose();
       disposeObject(scene);
       renderer.renderLists.dispose();
       renderer.dispose();
