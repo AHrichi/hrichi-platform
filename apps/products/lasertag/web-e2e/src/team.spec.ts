@@ -126,6 +126,14 @@ test.describe('the team’s pages', () => {
     await expect(
       page.getByText('All good: it fits, it prints, it looks like a toy.'),
     ).toBeVisible();
+    // The view says what it shows, to a screen reader too, and never that this
+    // device can't show it.
+    const view = page.locator('ah-scene');
+    await expect(view).toContainText(
+      'The shell of the blaster: 190 mm long, 84 mm high, 42 mm thick.',
+    );
+    await expect(view).toHaveAttribute('data-state', 'ready');
+    await expect(page.getByText(/can’t show the 3D view/)).toHaveCount(0);
 
     // Too thin for the battery: the checks say so at once.
     const thickness = page.getByRole('textbox', { name: 'Thickness' });

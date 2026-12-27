@@ -102,6 +102,16 @@ export class ShellPage {
     model: this.model(),
   }));
 
+  /** What the 3D view shows, in words. */
+  protected readonly pictured = computed(() => {
+    const t = this.team.t().shell;
+    const s = this.sizes();
+    const num = (value: number) => this.i18n.num(value);
+    return this.model()
+      ? t.pictureModel
+      : t.picture(num(s.lengthMm), num(s.heightMm), num(s.thicknessMm));
+  });
+
   private readonly fieldsOf = (ids: readonly ShellField[]) =>
     ids.map((id) => ({
       id,

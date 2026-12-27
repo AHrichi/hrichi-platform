@@ -26,6 +26,7 @@ M2's signature hero shows this repository's real Nx project graph in 3D. Three.j
   - When 3D is allowed, it waits for `requestIdleCallback`, imports the scene module, and the scene compiles its shaders with `compileAsync`.
   - It crossfades to the canvas only after the first frame.
   - Any failure leaves the fallback in place.
+  - The fallback stays readable by screen readers, so it describes the picture. A page says that 3D can't be shown only when the host's `unavailable` is true, never while the scene loads.
   - The scene contract (`SceneModule.createScene`) is framework-free, so Storybook or another framework can host the same scenes.
 - **The graph:** `tools/scripts/export-graph.mjs` reads `createProjectGraphAsync()`.
   - It adds the federated remotes from `tools/federation/remotes.json`, which Nx can't see, and runs a seeded force layout.

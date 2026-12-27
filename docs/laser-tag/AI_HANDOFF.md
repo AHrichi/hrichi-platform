@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) was merged on 2026-12-27 ([AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168)). It is live once CI has deployed that merge: check the Worker's `/health` and `/demo` on the live app.**
+Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) was merged on 2026-12-27 ([AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168)). It is live and was checked the same day: the demo from both sides with its tours, the Workshop, the 3D studio and its files, at phone and desktop sizes.**
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
@@ -269,7 +269,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-1. After #168 is merged, check the live site: `/demo`, `/staff/workshop/shell`, and a manager's **Venue** page (hours and prices need migration `0008_venue_admin.sql`, which the Worker's deploy applies by itself).
+1. The owner checks the **Venue** page on the live site (hours and prices): it needs their passkey, so nobody else has seen it there.
 2. The two launch blockers above, **before** any blaster is built or imported.
 3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 

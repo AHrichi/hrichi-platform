@@ -80,6 +80,16 @@ describe('the Workshop, open to everyone', () => {
     expect(localStorage.getItem('barq.team.prices.v1')).toContain('30.5');
   }, 20_000);
 
+  it('says so when 3D can’t be shown, and offers nothing to turn', async () => {
+    setupBarq();
+    const h = await RouterTestingHarness.create('/staff/workshop/shell');
+    // jsdom has no WebGL, like a device without 3D.
+    await shows(h, 'This device can’t show the 3D view');
+    expect(text(h)).not.toContain('Drag to turn it');
+    expect(root(h).querySelector('#shell-spread')).toBeNull();
+    expect(text(h)).toContain('All good: it fits, it prints');
+  }, 20_000);
+
   it('measures a range with pretend gear', async () => {
     setupBarq();
     const h = await RouterTestingHarness.create('/staff/workshop/test');

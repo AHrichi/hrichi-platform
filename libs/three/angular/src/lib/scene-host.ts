@@ -28,7 +28,9 @@ export type SceneState = 'fallback' | 'loading' | 'ready';
  * Hosts a lazily loaded Three.js scene over static fallback content
  * (ADR-0011). The projected content is what prerendering, reduced motion,
  * low-end devices and failures show; the canvas fades in over it only after
- * the page is idle and the first frame is drawn.
+ * the page is idle and the first frame is drawn. It stays readable by screen
+ * readers after that, so it describes the picture: a message that 3D can't be
+ * shown belongs behind `unavailable`.
  *
  * ```html
  * <ah-scene [load]="loadScene" [params]="params()" label="…">
@@ -62,6 +64,10 @@ export class SceneHost<P> {
   readonly essential = input(false, { transform: booleanAttribute });
   /** Allows expanding the 3D scene to full viewport / screen. */
   readonly allowFullscreen = input(true, { transform: booleanAttribute });
+
+  private readonly gaveUp = signal(false);
+  /** 3D won't come: this device can't show it, or it failed. Not "not yet". */
+  readonly unavailable = this.gaveUp.asReadonly();
 
   protected readonly isFullscreen = signal(false);
   protected readonly state = signal<SceneState>('fallback');
@@ -152,6 +158,7 @@ export class SceneHost<P> {
     const tier = detectQuality(window, { essential: this.essential() });
     this.tier.set(tier);
     if (tier === 'off') {
+      this.gaveUp.set(true);
       return;
     }
     await idle(window);
@@ -191,6 +198,7 @@ export class SceneHost<P> {
       this.controller = null;
       this.hover.set(null);
       this.state.set('fallback');
+      this.gaveUp.set(true);
     }
   }
 }
