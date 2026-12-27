@@ -1,6 +1,13 @@
 # Gabes Adventure: AI hand-off
 
-## 0. Where things stand (2026-12-26)
+## 0. Where things stand (2026-12-27)
+
+**Working branch `feat/gabes-nudge-team`** ([ADR-0068](../adr/0068-gabes-nudge-the-whole-team.md)): the owner said yes to a button that nudges the whole team at once. **One migration (`20270104120000`) and one new title in the `notices` function, neither on hosted yet: both need the owner's yes.** The branch starts from `docs/gabes-own-nudges-live` (PR #165, notes only), so it holds those notes too.
+
+- **Database:** `nudge_team(kind, words)` writes one `private.nudge` a person with the same `round`, to everyone else whose role opens the app; once a minute, and one of the sender's forty an hour (`private.nudges_this_hour`, now used by `send_nudge` too). `my_nudges()` made again with `round`, and fifty times nudged instead of fifty rows. PGlite `nudge-team.spec.ts`.
+- **App:** the 📣 button at the top of Teammates opens `NudgeDialog` with `'team'` in place of a person; `TeammatesStore.reachable` is who it goes to. `nudgeRounds` and `byAnswer` (domain) make it one line in "Nudges today", with the names under each answer. The bar says "to the whole team".
+- **Also fixed:** the demo's forecast skipped up to five hours before its six-hour steps, which failed `tasks.spec.ts` between midnight and 06:00.
+- **Help lines** are at most 17 words a step (`build-sync.spec.ts`).
 
 **Branch `feat/gabes-own-nudges`** (PR #164, merged 2026-12-26, squash `449e713a`, live the same day, [ADR-0067](../adr/0067-gabes-own-nudges.md)): the owner asked for the app to be called "Gabes Adventure" on the phone, and for the team to "create their own nudge list like come to the park or emergency meeting". **One migration and a change to the `notices` function, both on hosted since 2026-12-26.** No branch is waiting.
 
@@ -547,6 +554,7 @@ Ops app for an adventure park in Gabès (zipline, climbing wall, archery, mini g
 | Log, sign-ins, resources   | PR #140, live 2026-12-23 (ADR-0055): action log, who is on now, sign-outs, password change and rules, resources; migration on hosted                       |
 | Desktop frame, UI check    | PR #142, live 2026-12-23: the menu's full height, margins on sign-in, password and tour, icons, spacing, Arabic lines                                      |
 | Teammates (ADR-0066)       | PR #162, live 2026-12-26: nudges and a map of shared places; function and two migrations on hosted; not tried on real phones yet                           |
+| Nudge the whole team       | Branch `feat/gabes-nudge-team` (ADR-0068), 2026-12-27: built and tested, not live; migration `20270104120000` and `notices` wait for the owner's yes       |
 | Own nudges, app's name     | PR #164 (ADR-0067), live 2026-12-26: own words for a nudge, the app called Gabes Adventure; function and migration `20270103120000` on hosted              |
 | Courses (ADR-0056)         | PR #143, live 2026-12-23: kinds of course as data, dates, requests from the site, attendance and certificates; migrations on hosted; no course written yet |
 | How-to videos, sticky bar  | Ten each in English, French and Arabic (no voice); Save and Publish in reach; PR #159 merged 2026-12-26 (`b740c70c`), live                                 |
@@ -685,6 +693,14 @@ Built 2026-12-10 with the owner's go-ahead ("approve all advancement until it's 
 - **Not verified:** the shadow calibration on a real phone in the sun (and iOS's heading while the phone lies flat); the sensors on a real phone (level, compass, iOS permission prompt); GPS accuracy at the palms on a real phone; the map tiles' offset against the real site (it depends on the palms' GPS); the compass heading while the phone is held upright on an iPhone; the AR tape on an Android phone; pinch zoom with two fingers; the chips' sideways swipe on a real touch screen; the how-to videos playing on the deployed site (CSP); the emergency numbers (check them locally); photos and sighting with a real camera; the AI's answers live (it needs a signed-in owner and the Worker deployed with the new profile); the Arabic copy (needs a fluent reader); the 17 safety guides, which stay drafts until the owner approves each one in each language.
 
 ## 6. Next step
+
+**Nudge the whole team (branch `feat/gabes-nudge-team`, ADR-0068), not live:**
+
+1. With the owner's yes: dry-run then push `20270104120000_nudge_team.sql`, deploy `notices` (either order), merge, and wait for the deploy. PR #165 is in this branch: close it.
+2. Then look at the live page at phone size, reads only, and ask the owner to send one to the team.
+
+- **Verified (2026-12-27):** domain 699, data access 57, database 245 and feature 438 unit tests; types, lint (no errors), stylelint, format, zoneless. Looked at the page, the dialog and the answers in Arabic and French (phone), French (tablet, dark) and English (desktop). The whole Gabes e2e on the demo build: 800 passed, 10 skipped, and one test failed on phone and desktop (`tasks.spec.ts`, rain): the demo's forecast left hours out when opened before 06:00, so it failed only at night. Fixed in `sampleForecast`; then every team-app test again, 1 skipped, 608 passed.
+- **Not verified:** real phones; the French and Arabic by fluent readers.
 
 **Own nudges and the app's name (PR #164, live 2026-12-26, ADR-0067):**
 
