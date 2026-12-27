@@ -17,9 +17,15 @@ interface Params {
 @Component({
   imports: [SceneHost],
   template: `
-    <ah-scene [load]="load" [params]="params()" (navigate)="opened = $event">
+    <ah-scene
+      #host
+      [load]="load"
+      [params]="params()"
+      (navigate)="opened = $event"
+    >
       <p class="fallback">Static view</p>
     </ah-scene>
+    <p class="unavailable">{{ host.unavailable() }}</p>
   `,
 })
 class Host {
@@ -48,6 +54,7 @@ async function setup(load: () => Promise<SceneModule<Params>>) {
   await fixture.whenStable();
   const element = fixture.nativeElement as HTMLElement;
   const scene = () => element.querySelector('ah-scene') as HTMLElement;
+  const unavailable = () => element.querySelector('.unavailable')?.textContent;
   /** Lets the import, the extra render and the scene factory settle. */
   const settle = async () => {
     for (let i = 0; i < 5; i++) {
@@ -55,7 +62,7 @@ async function setup(load: () => Promise<SceneModule<Params>>) {
       await fixture.whenStable();
     }
   };
-  return { fixture, element, scene, settle };
+  return { fixture, element, scene, unavailable, settle };
 }
 
 describe('SceneHost', () => {
@@ -70,11 +77,12 @@ describe('SceneHost', () => {
   it('keeps the static view and never loads the scene when 3D is off', async () => {
     vi.mocked(detectQuality).mockReturnValue('off');
     const load = vi.fn();
-    const { element, scene, settle } = await setup(load);
+    const { element, scene, unavailable, settle } = await setup(load);
 
     await settle();
 
     expect(scene().dataset['state']).toBe('fallback');
+    expect(unavailable()).toBe('true');
     expect(element.querySelector('.fallback')).not.toBeNull();
     expect(element.querySelector('canvas')).toBeNull();
     expect(load).not.toHaveBeenCalled();
@@ -105,6 +113,24 @@ describe('SceneHost', () => {
     expect(element.querySelector('.ah-scene__label')?.textContent).toContain(
       'shell',
     );
+  });
+
+  it('never says 3D is unavailable while the scene is on its way', async () => {
+    vi.mocked(detectQuality).mockReturnValue('high');
+    const { module } = fakeScene();
+    let arrive: (module: SceneModule<Params>) => void = () => undefined;
+    const { scene, unavailable, settle } = await setup(
+      () => new Promise((resolve) => (arrive = resolve)),
+    );
+
+    await settle();
+    expect(scene().dataset['state']).toBe('fallback');
+    expect(unavailable()).toBe('false');
+
+    arrive(module);
+    await settle();
+    expect(scene().dataset['state']).toBe('ready');
+    expect(unavailable()).toBe('false');
   });
 
   it('disposes the scene when the host is destroyed', async () => {
@@ -140,13 +166,14 @@ describe('SceneHost', () => {
   it('falls back to the static view when the scene fails', async () => {
     vi.mocked(detectQuality).mockReturnValue('high');
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { element, scene, settle } = await setup(() =>
+    const { element, scene, unavailable, settle } = await setup(() =>
       Promise.reject(new Error('chunk blocked')),
     );
 
     await settle();
 
     expect(scene().dataset['state']).toBe('fallback');
+    expect(unavailable()).toBe('true');
     expect(element.querySelector('canvas')).toBeNull();
   });
 });

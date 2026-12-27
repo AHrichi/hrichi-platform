@@ -2,6 +2,7 @@
 <div class="studio">
   <div class="view-side">
     <ah-scene
+      #view
       class="view"
       data-tour="shell-view"
       essential
@@ -9,9 +10,14 @@
       [params]="scene()"
       [allowFullscreen]="false"
     >
-      <p class="hint fallback">{{ t.noView }}</p>
+      <!-- Seen while the 3D loads, and always read by screen readers. -->
+      <p class="hint fallback">
+        {{ view.unavailable() ? t.noView : pictured() }}
+      </p>
     </ah-scene>
-    <p class="hint">{{ t.view }}</p>
+    @if (!view.unavailable()) {
+      <p class="hint">{{ t.view }}</p>
+    }
     @if (modelName(); as name) {
       <div class="actions">
         <span>{{ t.showing(i18n.ltr(name)) }}</span>
@@ -24,7 +30,7 @@
           {{ t.backToShell }}
         </button>
       </div>
-    } @else {
+    } @else if (!view.unavailable()) {
       <div class="field">
         <label for="shell-spread">{{ t.spread }}</label>
         <input

@@ -337,6 +337,9 @@ export const TEAM_EN = {
   },
   shell: {
     view: 'The shell in 3D. Drag to turn it, pinch or scroll to zoom.',
+    picture: (length: string, height: string, thickness: string) =>
+      `The shell of the blaster: ${length} mm long, ${height} mm high, ${thickness} mm thick.`,
+    pictureModel: 'Your own model, opened from a file.',
     noView:
       'This device can’t show the 3D view. The sizes and files still work.',
     spread: 'Open it up',
