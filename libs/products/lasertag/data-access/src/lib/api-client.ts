@@ -1,5 +1,10 @@
 import {
   type Answer,
+  type CalendarBody,
+  type GearStatus,
+  type ManualCheck,
+  type MapSize,
+  type StaffRole,
   type ChildCreate,
   type ChildView,
   type BookingBody,
@@ -180,6 +185,50 @@ export class LasertagApi {
   }
   venue(venue: string) {
     return this.call<VenueView>('GET', ROUTES.venue(venue));
+  }
+  // Running the venue
+  saveCalendar(venue: string, body: CalendarBody) {
+    return this.call<{ venue: VenueView; outside: number }>(
+      'PUT',
+      `${ROUTES.venue(venue)}/calendar`,
+      body,
+    );
+  }
+  measureMap(venue: string, mapId: string, size: MapSize) {
+    return this.call<VenueView>('PUT', `${ROUTES.venue(venue)}/map`, {
+      mapId,
+      ...size,
+    });
+  }
+  addKits(venue: string, count: number) {
+    return this.call<VenueView>('POST', `${ROUTES.venue(venue)}/kits`, {
+      count,
+    });
+  }
+  setGearStatus(gearId: string, status: GearStatus) {
+    return this.call<VenueView>(
+      'PATCH',
+      `/v1/gear/${encodeURIComponent(gearId)}`,
+      { status },
+    );
+  }
+  setCheck(venue: string, check: ManualCheck, done: boolean) {
+    return this.call<VenueView>('PUT', `${ROUTES.venue(venue)}/checks`, {
+      check,
+      done,
+    });
+  }
+  addStaff(venue: string, handle: string, role: StaffRole) {
+    return this.call<VenueView>('POST', `${ROUTES.venue(venue)}/staff`, {
+      handle,
+      role,
+    });
+  }
+  removeStaff(venue: string, playerId: string) {
+    return this.call<VenueView>(
+      'DELETE',
+      `${ROUTES.venue(venue)}/staff/${encodeURIComponent(playerId)}`,
+    );
   }
   issueRecovery(venue: string, handle: string) {
     return this.call<RecoveryIssued>('POST', ROUTES.recoveryIssue(venue), {

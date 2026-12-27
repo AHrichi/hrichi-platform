@@ -11,6 +11,7 @@ import type {
   PlaySession,
   StaffRole,
   Venue,
+  MapSize,
 } from '@ah/products/lasertag/domain';
 
 import type { BookingRepository } from './booking-repository';
@@ -185,6 +186,23 @@ export interface LasertagRepository
   venueById(id: string): Promise<Venue | null>;
   mapsOf(venueId: string): Promise<readonly ArenaMap[]>;
   gearOf(venueId: string): Promise<readonly Gear[]>;
+  gearById(id: string): Promise<Gear | null>;
+  /** 'conflict' when a label is taken: two phones added kits at once. */
+  insertGear(rows: readonly Gear[]): Promise<'ok' | 'conflict'>;
+  setGearStatus(id: string, status: Gear['status']): Promise<void>;
+  setMapSize(mapId: string, size: MapSize): Promise<void>;
+  /** The calendar the manager saved, as JSON; null until they do. */
+  calendarOf(venueId: string): Promise<string | null>;
+  saveCalendar(venueId: string, json: string, at: string): Promise<void>;
+  /** The opening list's ticked lines: the check and when. */
+  checksOf(venueId: string): Promise<ReadonlyMap<string, string>>;
+  /** Ticks a line, or takes the tick away (`at` null). */
+  setCheck(
+    venueId: string,
+    check: string,
+    at: string | null,
+    by: string,
+  ): Promise<void>;
 
   staffRole(venueId: string, playerId: string): Promise<StaffRole | null>;
   staffOf(
@@ -194,6 +212,10 @@ export interface LasertagRepository
   >;
   staffCount(venueId: string): Promise<number>;
   addStaff(row: StaffRow): Promise<void>;
+  /** Everyone who works at the venue, first come first. */
+  staffAt(venueId: string): Promise<readonly StaffRow[]>;
+  /** False when it would leave the venue without a manager. */
+  removeStaff(venueId: string, playerId: string): Promise<boolean>;
 
   insertGuest(row: GuestRow): Promise<void>;
   guestById(id: string): Promise<GuestRow | null>;

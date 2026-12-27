@@ -564,3 +564,4 @@ export { inMemoryFetch } from './lib/in-memory-fetch';
 export { runSocialContract } from './social-contract';
 export { runBookingContract } from './booking-contract';
 export { runGuardianContract } from './guardian-contract';
+export { runVenueContract } from './venue-contract';

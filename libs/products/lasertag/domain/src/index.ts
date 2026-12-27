@@ -6,6 +6,7 @@ export * from './lib/crypto';
 export * from './lib/players';
 export * from './lib/session-token';
 export * from './lib/venue';
+export * from './lib/venue-admin';
 export * from './lib/wire';
 export * from './lib/match/arena';
 export * from './lib/match/career';

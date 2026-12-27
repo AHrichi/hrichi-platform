@@ -2,6 +2,7 @@ import type {
   ArenaMap,
   CheckIn,
   Gear,
+  MapSize,
   PlaySession,
   StaffRole,
   Venue,
@@ -63,6 +64,8 @@ export class MemoryRepository implements LasertagRepository {
   private readonly venues: Venue[];
   private readonly maps: ArenaMap[];
   private readonly gear: Gear[];
+  private readonly calendars = new Map<string, string>();
+  private readonly checks = new Map<string, Map<string, string>>();
   private staff: StaffRow[] = [];
   private readonly guests = new Map<string, GuestRow>();
   private readonly recoveries = new Map<string, RecoveryRow>();
@@ -158,6 +161,40 @@ export class MemoryRepository implements LasertagRepository {
       .filter((g) => g.venueId === venueId)
       .sort((a, b) => a.label.localeCompare(b.label));
   }
+  async gearById(id: string) {
+    return this.gear.find((g) => g.id === id) ?? null;
+  }
+  async insertGear(rows: readonly Gear[]) {
+    const taken = rows.some((r) =>
+      this.gear.some((g) => g.venueId === r.venueId && g.label === r.label),
+    );
+    if (taken) return 'conflict' as const;
+    this.gear.push(...rows);
+    return 'ok' as const;
+  }
+  async setGearStatus(id: string, status: Gear['status']) {
+    const at = this.gear.findIndex((g) => g.id === id);
+    if (at >= 0) this.gear[at] = { ...this.gear[at], status };
+  }
+  async setMapSize(mapId: string, size: MapSize) {
+    const at = this.maps.findIndex((m) => m.id === mapId);
+    if (at >= 0) this.maps[at] = { ...this.maps[at], size };
+  }
+  async calendarOf(venueId: string) {
+    return this.calendars.get(venueId) ?? null;
+  }
+  async saveCalendar(venueId: string, json: string) {
+    this.calendars.set(venueId, json);
+  }
+  async checksOf(venueId: string) {
+    return new Map(this.checks.get(venueId) ?? []);
+  }
+  async setCheck(venueId: string, check: string, at: string | null) {
+    const ticked = this.checks.get(venueId) ?? new Map<string, string>();
+    if (at) ticked.set(check, at);
+    else ticked.delete(check);
+    this.checks.set(venueId, ticked);
+  }
 
   async staffRole(
     venueId: string,
@@ -182,6 +219,22 @@ export class MemoryRepository implements LasertagRepository {
   async addStaff(row: StaffRow) {
     if (!(await this.staffRole(row.venueId, row.playerId)))
       this.staff.push(row);
+  }
+  async staffAt(venueId: string) {
+    return this.staff
+      .filter((s) => s.venueId === venueId)
+      .sort((a, b) => a.since.localeCompare(b.since));
+  }
+  async removeStaff(venueId: string, playerId: string) {
+    const others = this.staff.filter(
+      (s) => s.venueId === venueId && s.playerId !== playerId,
+    );
+    if (!others.some((s) => s.role === 'manager')) return false;
+    const at = this.staff.findIndex(
+      (s) => s.venueId === venueId && s.playerId === playerId,
+    );
+    if (at >= 0) this.staff.splice(at, 1);
+    return true;
   }
 
   async insertGuest(row: GuestRow) {

@@ -37,10 +37,10 @@ import {
   slotStarts,
   type SlotsView,
   slotView,
+  storedCalendar,
   type Venue,
 } from '@ah/products/lasertag/domain';
 import { fail, parse } from './errors';
-import { FIRST_VENUE } from './first-venue';
 import type { BookingRow, CouponRow, FightRow } from './booking-repository';
 import type { Notify } from './notices';
 import type { LasertagRepository, PlayerRow } from './repository';
@@ -58,15 +58,6 @@ interface BookingContext {
   readonly notify: Notify;
 }
 
-/** Each venue's calendar; a venue settings table replaces this later. */
-const CALENDARS: Readonly<Record<string, BookingConfig>> = {
-  [FIRST_VENUE.id]: FIRST_VENUE_BOOKING,
-};
-
-function configOf(venue: Venue): BookingConfig {
-  return CALENDARS[venue.id] ?? FIRST_VENUE_BOOKING;
-}
-
 /** The booking code at the counter: `BQ-` and eight Crockford characters. */
 const showCode = (code: string) => `BQ-${code}`;
 
@@ -78,6 +69,10 @@ const showCode = (code: string) => `BQ-${code}`;
 export function bookingMethods(ctx: BookingContext) {
   const { repo, now, caller, notify } = ctx;
   const iso = () => now().toISOString();
+
+  /** The manager's calendar, or the placeholders until they set one. */
+  const configOf = async (venue: Venue): Promise<BookingConfig> =>
+    storedCalendar(await repo.calendarOf(venue.id)) ?? FIRST_VENUE_BOOKING;
 
   async function venueOr404(slug: string): Promise<Venue> {
     const venue = await repo.venueBySlug(slug);
@@ -114,7 +109,7 @@ export function bookingMethods(ctx: BookingContext) {
     request: BookingRequest,
     codes: readonly string[],
   ) {
-    const config = configOf(venue);
+    const config = await configOf(venue);
     const membership = await repo.membershipOf(player.id);
     const visitedBefore = await repo.hasVisited(player.id, venue.id);
     const found: { code: string; row: CouponRow | null }[] = [];
@@ -169,7 +164,7 @@ export function bookingMethods(ctx: BookingContext) {
       request,
       codes,
     );
-    const priced = priceWith(quote(request, configOf(venue)), accepted);
+    const priced = priceWith(quote(request, await configOf(venue)), accepted);
     return {
       view: { ...priced, currency: venue.currency, refused },
       coupons: accepted,
@@ -198,7 +193,7 @@ export function bookingMethods(ctx: BookingContext) {
     player: PlayerRow,
   ): Promise<BookingView> {
     const venue = await repo.venueById(b.venueId);
-    const config = venue ? configOf(venue) : FIRST_VENUE_BOOKING;
+    const config = venue ? await configOf(venue) : FIRST_VENUE_BOOKING;
     const invites = await repo.invitesOf(b.id);
     return {
       id: b.id,
@@ -282,7 +277,7 @@ export function bookingMethods(ctx: BookingContext) {
     invitees: readonly string[],
     fightId: string | null,
   ): Promise<BookingRow> {
-    const config = configOf(venue);
+    const config = await configOf(venue);
     const problem = bookingProblem(
       request,
       await useOf(venue.id, request.start),
@@ -407,7 +402,7 @@ export function bookingMethods(ctx: BookingContext) {
     ): Promise<SlotsView> {
       await caller(token);
       const venue = await venueOr404(slug);
-      const config = configOf(venue);
+      const config = await configOf(venue);
       const d =
         day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : localDay(now(), config);
       const starts = slotStarts(d, config);
@@ -425,6 +420,7 @@ export function bookingMethods(ctx: BookingContext) {
         ),
         prices: { open: config.prices.open, private: config.prices.private },
         privateMin: config.privateMin,
+        capacity: config.capacity,
         currency: venue.currency,
       };
     },
@@ -442,7 +438,7 @@ export function bookingMethods(ctx: BookingContext) {
       const problem = bookingProblem(
         request,
         await useOf(venue.id, request.start),
-        configOf(venue),
+        await configOf(venue),
         now(),
       );
       if (problem)
@@ -528,7 +524,7 @@ export function bookingMethods(ctx: BookingContext) {
       if (b.ownerId !== player.id)
         fail('FORBIDDEN', 403, 'Only who booked can cancel');
       const venue = await repo.venueById(b.venueId);
-      const config = venue ? configOf(venue) : FIRST_VENUE_BOOKING;
+      const config = venue ? await configOf(venue) : FIRST_VENUE_BOOKING;
       if (Date.parse(b.start) - now().getTime() < config.cancelMin * MIN_MS) {
         fail(
           'BOOKING_REFUSED',
@@ -558,7 +554,7 @@ export function bookingMethods(ctx: BookingContext) {
       const player = await caller(token);
       const venue = await venueOr404(slug);
       await staffAt(player, venue.id);
-      const config = configOf(venue);
+      const config = await configOf(venue);
       const d =
         day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : localDay(now(), config);
       const from = new Date(
@@ -717,7 +713,7 @@ export function bookingMethods(ctx: BookingContext) {
             packageId: 'clan-war',
           },
           await useOf(venue.id, slot),
-          configOf(venue),
+          await configOf(venue),
           now(),
         );
         if (p) fail('BOOKING_REFUSED', 409, 'A proposed slot isn’t free', p);

@@ -167,10 +167,21 @@ export async function dispatch(
     return NO_ROUTE;
   }
 
+  const gear = /^\/v1\/gear\/([0-9a-f-]{36})$/.exec(path);
+  if (gear && patch) return s.setGearStatus(token, gear[1], await body());
+  const member =
+    /^\/v1\/venues\/([a-z0-9-]{1,60})\/staff\/([0-9a-f-]{36})$/.exec(path);
+  if (member && del) return s.removeStaff(token, member[1], member[2]);
   const venue = /^\/v1\/venues\/([a-z0-9-]{1,60})(\/[a-z-]+)?$/.exec(path);
   if (venue) {
     const [, slug, rest = ''] = venue;
     if (get && rest === '') return s.venue(token, slug);
+    if (put && rest === '/calendar')
+      return s.saveCalendar(token, slug, await body());
+    if (put && rest === '/map') return s.measureMap(token, slug, await body());
+    if (post && rest === '/kits') return s.addKits(token, slug, await body());
+    if (put && rest === '/checks') return s.setCheck(token, slug, await body());
+    if (post && rest === '/staff') return s.addStaff(token, slug, await body());
     if (post && rest === '/staff-claim')
       return s.staffClaim(token, slug, await body());
     if (post && rest === '/recovery')

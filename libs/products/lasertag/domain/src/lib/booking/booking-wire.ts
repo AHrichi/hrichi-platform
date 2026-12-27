@@ -139,6 +139,8 @@ export interface SlotsView {
   readonly slots: readonly SlotView[];
   readonly prices: { readonly open: number; readonly private: number };
   readonly privateMin: number;
+  /** Players a slot takes. */
+  readonly capacity: number;
   readonly currency: string;
 }
 
