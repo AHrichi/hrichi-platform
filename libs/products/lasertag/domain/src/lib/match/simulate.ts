@@ -51,8 +51,18 @@ export interface SimulateOptions {
 
 const TICK_MS = 200;
 const POSITION_MS = 1000;
-const HEALTH = 100;
-const ASSIST_WINDOW_MS = 5000;
+/** The rules both the simulator and the live referee play by. */
+export const MATCH_RULES = {
+  health: 100,
+  /** A hit on the head sensor adds this. */
+  headBonus: 5,
+  assistWindowMs: 5000,
+  respawnS: 8,
+  /** Infection: one starts infected for every so many players. */
+  playersPerInfected: 6,
+} as const;
+const HEALTH = MATCH_RULES.health;
+const ASSIST_WINDOW_MS = MATCH_RULES.assistWindowMs;
 const SPEED: Record<BotStyle, number> = {
   rusher: 2.6,
   flanker: 2.2,
@@ -100,7 +110,7 @@ export function simulate(options: SimulateOptions): MatchLog {
   const random = seededRandom(options.seed);
   const layout: ArenaLayout = warehouseLayout(options.arena);
   const graph: NavGraph = navGraph(layout);
-  const respawnMs = (options.respawnS ?? 8) * 1000;
+  const respawnMs = (options.respawnS ?? MATCH_RULES.respawnS) * 1000;
   const endMs = options.durationS * 1000;
   const events: MatchEvent[] = [];
   const styles: BotStyle[] = ['rusher', 'camper', 'flanker'];
@@ -140,7 +150,10 @@ export function simulate(options: SimulateOptions): MatchLog {
 
   // Infection: patient zero, one for every six players.
   if (options.mode === 'infection') {
-    const count = Math.max(1, Math.floor(bots.length / 6));
+    const count = Math.max(
+      1,
+      Math.floor(bots.length / MATCH_RULES.playersPerInfected),
+    );
     // Fisher-Yates, on the seeded generator.
     const order = bots.map((b) => b.slot);
     for (let i = order.length - 1; i > 0; i--) {
@@ -215,7 +228,8 @@ export function simulate(options: SimulateOptions): MatchLog {
         if (random() < chance) {
           const roll = random();
           const zone = roll < 0.1 ? 0 : roll < 0.55 ? 1 : roll < 0.8 ? 2 : 3;
-          const damage = weapon.damage + (zone === 0 ? 5 : 0);
+          const damage =
+            weapon.damage + (zone === 0 ? MATCH_RULES.headBonus : 0);
           events.push(['h', t, bot.slot, target.slot, zone, damage]);
           target.health -= damage;
           target.damagers.push({ slot: bot.slot, at: t });
@@ -298,7 +312,15 @@ export function simulate(options: SimulateOptions): MatchLog {
     }
   }
   if (!ended)
-    events.push(['e', endMs, winnerAtEnd(options.mode, bots, events)]);
+    events.push([
+      'e',
+      endMs,
+      winnerAtEnd(
+        options.mode,
+        bots.map((b) => b.team),
+        events,
+      ),
+    ]);
 
   const slots: Slot[] = options.slots.map((s) => ({
     team: s.team,
@@ -318,18 +340,19 @@ export function simulate(options: SimulateOptions): MatchLog {
   };
 }
 
-function winnerAtEnd(
+/** Who won when the time ran out, from the teams as they ended. */
+export function winnerAtEnd(
   mode: ModeId,
-  bots: readonly Bot[],
+  teams: readonly TeamId[],
   events: readonly MatchEvent[],
 ): string {
   if (mode === 'infection') {
-    return bots.some((b) => b.team === 'human') ? 'human' : 'infected';
+    return teams.some((t) => t === 'human') ? 'human' : 'infected';
   }
   const tags = new Map<string, number>();
   for (const e of events) {
     if (e[0] !== 'k') continue;
-    const key = mode === 'team-deathmatch' ? bots[e[2]].team : `slot:${e[2]}`;
+    const key = mode === 'team-deathmatch' ? teams[e[2]] : `slot:${e[2]}`;
     tags.set(key, (tags.get(key) ?? 0) + 1);
   }
   const ranked = [...tags.entries()].sort((a, b) => b[1] - a[1]);

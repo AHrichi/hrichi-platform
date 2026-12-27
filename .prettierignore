@@ -35,3 +35,6 @@ libs/products/lighting/feature/src/lib/diagrams/material-art/material-photos.gen
 
 # The Android shell (cap add android); its web assets are copies of the build
 apps/products/greenhouse/field/android
+
+# Written by the gear specs (a Vitest file snapshot) for the Blender script
+apps/lasertag-gear/blender/barq-shell.json

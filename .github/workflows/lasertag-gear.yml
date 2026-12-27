@@ -1,0 +1,61 @@
+name: Laser tag gear
+
+# Compiles the firmware for the three boards, runs its protocol tests, and
+# builds the shell in Blender: nobody has these tools on every computer, and
+# nothing here deploys (ADR-0069).
+on:
+  push:
+    paths:
+      - .github/workflows/lasertag-gear.yml
+      - apps/lasertag-gear/**
+      - libs/products/lasertag/domain/gear/**
+      - libs/products/lasertag/domain/src/lib/gear/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: Firmware
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/lasertag-gear/firmware
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('apps/lasertag-gear/firmware/platformio.ini') }}
+      - run: pip install platformio
+      - name: Protocol tests
+        run: pio test -e native
+      - name: Blaster, vest and gateway
+        run: pio run -e blaster -e vest -e gateway
+
+  shell:
+    name: Shell in Blender
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Blender as a Python package, pinned to the Python it was built for.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install bpy==5.1.0
+      - run: >-
+          python apps/lasertag-gear/blender/barq_shell.py
+          apps/lasertag-gear/blender/barq-shell.json shell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell
+          path: shell
+          if-no-files-found: error

@@ -81,6 +81,9 @@
       "@ah/products/lasertag/domain": [
         "./libs/products/lasertag/domain/src/index.ts"
       ],
+      "@ah/products/lasertag/domain/gear": [
+        "./libs/products/lasertag/domain/src/gear.ts"
+      ],
       "@ah/products/lasertag/server": [
         "./libs/products/lasertag/server/src/index.ts"
       ],
