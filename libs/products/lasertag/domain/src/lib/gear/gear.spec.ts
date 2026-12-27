@@ -503,6 +503,19 @@ describe('the printed shell', () => {
     }
   });
 
+  it('joins every screw post to a wall, and not by a hair', () => {
+    const s = SHELL_START;
+    // The posts are the last four shapes of a half.
+    for (const post of printShapes(s, 'left').slice(-4)) {
+      const ys = post.outline.map((p) => p[1]);
+      const into = Math.max(
+        Math.max(...ys) - (s.heightMm - s.wallMm),
+        s.wallMm - Math.min(...ys),
+      );
+      expect(into).toBeGreaterThan(0.5);
+    }
+  });
+
   it('weighs what a hand can hold', () => {
     const grams = SHELL_PARTS.reduce(
       (g, part) => g + partWeightG(SHELL_START, part),

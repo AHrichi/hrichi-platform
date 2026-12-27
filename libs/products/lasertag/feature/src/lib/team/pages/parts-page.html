@@ -1,0 +1,66 @@
+@let t = team.t();
+<section class="card">
+  <div class="field">
+    <label for="parts-kits">{{ t.parts.kits }}</label>
+    <ah-stepper
+      inputId="parts-kits"
+      [min]="1"
+      [max]="40"
+      [value]="kits()"
+      (valueChange)="kits.set($event); copied.set(false)"
+    />
+  </div>
+  <dl class="totals" aria-live="polite">
+    <div>
+      <dt>{{ t.parts.total }}</dt>
+      <dd>{{ money(cost().total) }}</dd>
+    </div>
+    <div>
+      <dt>{{ t.parts.perKit }}</dt>
+      <dd>{{ money(perKit()) }}</dd>
+    </div>
+  </dl>
+  @if (cost().missing > 0) {
+    <p class="hint">{{ t.parts.missing(i18n.num(cost().missing)) }}</p>
+  }
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="copy()">
+      {{ t.parts.copy }}
+    </button>
+    <span class="status" role="status">{{
+      copied() ? t.parts.copied : ''
+    }}</span>
+  </div>
+  <p class="hint">{{ t.parts.private }}</p>
+</section>
+
+<ul class="parts" data-tour="parts-list">
+  @for (line of lines(); track line.id) {
+    <li class="card">
+      <div class="what">
+        <h2>
+          {{ line.name }}
+          <span class="qty">{{ t.parts.qty(i18n.num(line.qty)) }}</span>
+        </h2>
+        <p>{{ line.what }}</p>
+        <p class="hint">
+          <bdi dir="ltr">{{ line.spec }}</bdi>
+        </p>
+        <p class="hint">{{ t.parts.fits(line.devices) }}</p>
+      </div>
+      <div class="field price">
+        <label [for]="'price-' + line.id">{{ t.parts.each }}</label>
+        <input
+          class="input"
+          inputmode="decimal"
+          autocomplete="off"
+          [id]="'price-' + line.id"
+          [attr.aria-describedby]="'price-unit-' + line.id"
+          [value]="line.price ?? ''"
+          (change)="setPrice(line.id, $any($event.target).value)"
+        />
+        <span class="hint" [id]="'price-unit-' + line.id">TND</span>
+      </div>
+    </li>
+  }
+</ul>

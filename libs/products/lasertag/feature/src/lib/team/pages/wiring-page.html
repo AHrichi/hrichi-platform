@@ -1,0 +1,114 @@
+@let t = team.t();
+<ah-alert variant="info">{{ t.wiring.draft }}</ah-alert>
+
+<ah-segmented-control
+  [options]="devices()"
+  [value]="device()"
+  (valueChange)="pick($event)"
+  [label]="t.devices.label"
+/>
+
+@if (wires().length === 0) {
+  <p>{{ t.wiring.gateway }}</p>
+} @else {
+  <div class="layout" data-tour="wiring-board">
+    <!-- The same facts are in the list beside it. -->
+    <svg
+      class="board card"
+      [attr.viewBox]="'0 0 320 ' + height()"
+      aria-hidden="true"
+    >
+      <rect
+        class="pcb"
+        x="8"
+        y="8"
+        width="112"
+        [attr.height]="height() - 16"
+        rx="10"
+      />
+      <text
+        class="pcb-name"
+        x="64"
+        [attr.y]="height() / 2"
+        text-anchor="middle"
+      >
+        ESP32-S3
+      </text>
+      @for (wire of wires(); track wire.use) {
+        <g
+          class="wire"
+          [style.--wire]="wire.paint"
+          [class.chosen]="chosen() === wire.use"
+          [class.dim]="chosen() !== null && chosen() !== wire.use"
+          (click)="chosen.set(wire.use)"
+        >
+          <rect
+            class="hit"
+            x="84"
+            [attr.y]="wire.y - 20"
+            width="236"
+            height="40"
+          />
+          <line x1="118" x2="196" [attr.y1]="wire.y" [attr.y2]="wire.y" />
+          <circle cx="112" [attr.cy]="wire.y" r="6" />
+          <text class="pin" x="100" [attr.y]="wire.y + 4" text-anchor="end">
+            {{ wire.pin }}
+          </text>
+          <circle class="end" cx="202" [attr.cy]="wire.y" r="9" />
+        </g>
+      }
+    </svg>
+
+    <div class="side">
+      <h2>{{ t.wiring.list }}</h2>
+      <p class="hint">{{ t.wiring.choose }}</p>
+      <ul class="wires">
+        @for (wire of wires(); track wire.use) {
+          <li>
+            <button
+              type="button"
+              [class.chosen]="chosen() === wire.use"
+              [attr.aria-expanded]="chosen() === wire.use"
+              (click)="chosen.set(chosen() === wire.use ? null : wire.use)"
+            >
+              <span
+                class="dot"
+                [style.--wire]="wire.paint"
+                aria-hidden="true"
+              ></span>
+              <span class="wire-name">{{ wire.name }}</span>
+              <span class="wire-pin">{{
+                t.wiring.pin(i18n.ltr('' + wire.pin))
+              }}</span>
+            </button>
+            @if (chosen() === wire.use) {
+              <p>{{ wire.why }}</p>
+              <p class="hint">{{ t.wiring.colors[wire.color] }}</p>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+}
+
+@if (device() === 'blaster') {
+  <section class="card" aria-labelledby="led-title">
+    <h2 id="led-title">{{ t.wiring.current }}</h2>
+    <div class="field">
+      <label for="led-volts"
+        >{{ t.wiring.volts }}: {{ i18n.num(volts()) }} V</label
+      >
+      <input
+        id="led-volts"
+        type="range"
+        min="3"
+        max="4.2"
+        step="0.1"
+        [value]="volts()"
+        (input)="volts.set($any($event.target).valueAsNumber)"
+      />
+    </div>
+    <p aria-live="polite">{{ t.wiring.currentNote(i18n.num(current())) }}</p>
+  </section>
+}

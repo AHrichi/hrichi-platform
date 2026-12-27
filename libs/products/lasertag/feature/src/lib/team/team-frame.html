@@ -50,7 +50,7 @@
   <div class="help-body" tabindex="-1" data-autofocus>
     <p>{{ words().line }}</p>
     <ol>
-      @for (step of words().steps; track step) {
+      @for (step of words().steps; track $index) {
         <li>{{ step }}</li>
       }
     </ol>

@@ -85,8 +85,18 @@ export const PARTS: readonly Part[] = [
   { id: 'vest-fabric', spec: 'Sports bib', qty: { vest: 1 } },
 ];
 
-export type WireColor =
-  'red' | 'black' | 'yellow' | 'green' | 'blue' | 'orange' | 'purple' | 'white';
+/** The insulation's colour, for drawing a wire as it looks on the table. */
+export const WIRE_COLORS = {
+  red: '#d92d20',
+  black: '#1a1a1a',
+  yellow: '#f2c200',
+  green: '#1e9e4a',
+  blue: '#2563eb',
+  orange: '#f07800',
+  purple: '#8b3fd9',
+  white: '#f5f5f5',
+} as const;
+export type WireColor = keyof typeof WIRE_COLORS;
 
 /** What a pin of the board is for. */
 export type WireUse =

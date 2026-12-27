@@ -14,6 +14,41 @@ export const TEAM_ROUTES: Routes = [
         loadComponent: () =>
           import('../screens/staff/staff-screen').then((m) => m.StaffScreen),
       },
+      {
+        path: 'workshop',
+        loadComponent: () =>
+          import('./pages/workshop-page').then((m) => m.WorkshopPage),
+      },
+      {
+        path: 'workshop/shot',
+        loadComponent: () =>
+          import('./pages/shot-page').then((m) => m.ShotPage),
+      },
+      {
+        path: 'workshop/parts',
+        loadComponent: () =>
+          import('./pages/parts-page').then((m) => m.PartsPage),
+      },
+      {
+        path: 'workshop/wiring',
+        loadComponent: () =>
+          import('./pages/wiring-page').then((m) => m.WiringPage),
+      },
+      {
+        path: 'workshop/test',
+        loadComponent: () =>
+          import('./pages/test-page').then((m) => m.GearTestPage),
+      },
+      {
+        path: 'guides',
+        loadComponent: () =>
+          import('./pages/guides-page').then((m) => m.GuidesPage),
+      },
+      {
+        path: 'guides/:id',
+        loadComponent: () =>
+          import('./pages/guide-run-page').then((m) => m.GuideRunPage),
+      },
     ],
   },
 ];

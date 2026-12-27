@@ -242,7 +242,8 @@ function opening(s: ShellSizes): Pt[] {
 
 /** Screw places: clear of the lens, the battery and the hand. */
 function posts(s: ShellSizes): Pt[] {
-  const e = s.wallMm + POST_R;
+  // A millimetre into the wall: a post that only touches it isn't joined.
+  const e = s.wallMm + POST_R - 1;
   return [
     [s.cornerMm, s.heightMm - e],
     [s.lengthMm - s.cornerMm - 6, s.heightMm - e],

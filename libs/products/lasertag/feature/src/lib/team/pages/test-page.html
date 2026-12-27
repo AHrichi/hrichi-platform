@@ -1,0 +1,170 @@
+@let t = team.t().test;
+<section class="card" data-tour="test-connect">
+  <p class="state" role="status">
+    <span
+      class="lamp"
+      [class.on]="link.state() === 'on'"
+      aria-hidden="true"
+    ></span>
+    <strong>{{ t.state[link.state()] }}</strong>
+    @if (link.pretend()) {
+      <span class="hint">{{ t.pretendOn }}</span>
+    } @else if (link.state() === 'on' && !link.greeted()) {
+      <span class="hint">{{ t.waiting }}</span>
+    }
+  </p>
+  @if (!link.supported) {
+    <ah-alert variant="info">{{ t.noSerial }}</ah-alert>
+  }
+  @if (link.failed()) {
+    <ah-alert variant="danger">{{ t.failed }}</ah-alert>
+  }
+  <div class="actions">
+    @if (link.state() === 'on') {
+      <button ahButton="secondary" type="button" (click)="link.disconnect()">
+        {{ t.disconnect }}
+      </button>
+    } @else {
+      @if (link.supported) {
+        <button
+          ahButton
+          type="button"
+          [disabled]="link.state() === 'connecting'"
+          (click)="link.connect()"
+        >
+          {{ t.connect }}
+        </button>
+      }
+      <button ahButton="secondary" type="button" (click)="pretend()">
+        {{ t.pretend }}
+      </button>
+    }
+  </div>
+</section>
+
+@if (link.state() === 'on') {
+  <section class="card" aria-labelledby="units-title">
+    <h2 id="units-title">{{ t.units }}</h2>
+    @if (units().length === 0) {
+      <p class="hint">{{ t.noUnits }}</p>
+    } @else {
+      <ul class="units">
+        @for (unit of units(); track unit.key) {
+          <li [class.quiet]="unit.quiet">
+            <strong>{{ unit.name }}</strong>
+            <span class="hint">
+              @if (unit.quiet) {
+                {{ t.quiet }}
+              } @else if (unit.battery !== null) {
+                {{ t.battery(i18n.num(unit.battery)) }}
+              }
+            </span>
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [attr.aria-label]="t.testOf(unit.name)"
+              (click)="test(unit.kind, unit.unit)"
+            >
+              {{ t.test }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="range-title">
+    <h2 id="range-title">{{ t.range }}</h2>
+    <p class="hint">{{ t.rangeLead }}</p>
+    <div class="fields">
+      <div class="field">
+        <label for="range-shooter">{{ t.shooter }}</label>
+        <ah-stepper
+          inputId="range-shooter"
+          [min]="1"
+          [max]="40"
+          [disabled]="counting()"
+          [value]="shooter()"
+          (valueChange)="shooter.set($event)"
+        />
+      </div>
+      <div class="field">
+        <label for="range-target">{{ t.target }}</label>
+        <ah-stepper
+          inputId="range-target"
+          [min]="1"
+          [max]="40"
+          [disabled]="counting()"
+          [value]="target()"
+          (valueChange)="target.set($event)"
+        />
+      </div>
+      <div class="field">
+        <label for="range-metres">{{ t.distance }}</label>
+        <ah-stepper
+          inputId="range-metres"
+          unit="m"
+          [min]="1"
+          [max]="60"
+          [disabled]="counting()"
+          [value]="metres()"
+          (valueChange)="metres.set($event)"
+        />
+      </div>
+    </div>
+    <p class="count" aria-live="polite">
+      {{ t.count(i18n.num(hits()), i18n.num(shots())) }}
+    </p>
+    <div class="actions">
+      @if (counting()) {
+        <button ahButton type="button" (click)="stop()">{{ t.stop }}</button>
+      } @else {
+        <button
+          ahButton
+          type="button"
+          [disabled]="shooter() === target()"
+          (click)="start()"
+        >
+          {{ t.start }}
+        </button>
+        @if (shots() > 0) {
+          <button ahButton="secondary" type="button" (click)="keep()">
+            {{ t.keep }}
+          </button>
+        }
+      }
+    </div>
+  </section>
+}
+
+@if (results().length > 0) {
+  <section class="card" aria-labelledby="kept-title">
+    <h2 id="kept-title">{{ t.kept }}</h2>
+    <ul class="lines">
+      @for (r of results(); track $index) {
+        <li>
+          {{ t.row(i18n.num(r.metres), percent(r), i18n.num(r.shots)) }}
+        </li>
+      }
+    </ul>
+    <div class="actions">
+      <button ahButton="ghost" type="button" (click)="clear()">
+        {{ t.clear }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (link.lines().length > 0) {
+  <details class="card">
+    <summary>{{ t.lines }}</summary>
+    <ol class="log" dir="ltr">
+      @for (line of link.lines(); track line.n) {
+        <li [class.out]="line.out">
+          {{ line.out ? '→' : '←' }} {{ line.text }}
+        </li>
+      }
+    </ol>
+  </details>
+}

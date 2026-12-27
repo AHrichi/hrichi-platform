@@ -221,6 +221,11 @@ export class GearLink {
     );
   }
 
+  /** What pretend gear says, through the same line and checks as real gear. */
+  report(report: GearReport): void {
+    this.take(reportLine(report));
+  }
+
   /** A line from the gear. Pretend matches come in through here too. */
   take(line: string): void {
     const report = parseReport(line);
