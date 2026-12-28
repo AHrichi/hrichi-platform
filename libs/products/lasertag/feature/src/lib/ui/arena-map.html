@@ -13,6 +13,22 @@
     [attr.width]="size().widthM"
     [attr.height]="size().lengthM"
   />
+  @if (plan(); as plan) {
+    <rect
+      class="base red"
+      [attr.x]="plan.red.x"
+      [attr.y]="plan.red.y"
+      [attr.width]="baseM"
+      [attr.height]="baseM"
+    />
+    <rect
+      class="base blue"
+      [attr.x]="plan.blue.x"
+      [attr.y]="plan.blue.y"
+      [attr.width]="baseM"
+      [attr.height]="baseM"
+    />
+  }
   @for (cell of cells(); track $index) {
     <rect
       class="heat"
@@ -32,6 +48,33 @@
       [attr.height]="zone.h"
     />
   }
+  @if (plan(); as plan) {
+    <rect
+      class="fence"
+      x="0"
+      y="0"
+      [attr.width]="plan.widthM"
+      [attr.height]="plan.lengthM"
+    />
+  }
+  @for (door of doors(); track $index) {
+    <line
+      class="door"
+      [attr.x1]="door.a.x"
+      [attr.y1]="door.a.y"
+      [attr.x2]="door.b.x"
+      [attr.y2]="door.b.y"
+    />
+  }
+  @for (edge of layout().low ?? []; track $index) {
+    <line
+      class="low"
+      [attr.x1]="edge.a.x"
+      [attr.y1]="edge.a.y"
+      [attr.x2]="edge.b.x"
+      [attr.y2]="edge.b.y"
+    />
+  }
   @for (wall of layout().walls; track $index) {
     <line
       class="wall"
@@ -41,12 +84,16 @@
       [attr.y2]="wall.b.y"
     />
   }
+  @if (ring(); as at) {
+    <circle class="ring" [attr.cx]="at.x" [attr.cy]="at.y" r="1.4" />
+  }
   @for (dot of dots(); track dot.slot) {
     @switch (dot.team) {
       @case ('blue') {
         <rect
           class="dot blue"
           [class.you]="dot.you"
+          [class.out]="dot.out"
           [attr.x]="dot.x - 0.5"
           [attr.y]="dot.y - 0.5"
           width="1"
@@ -57,6 +104,7 @@
         <polygon
           class="dot infected"
           [class.you]="dot.you"
+          [class.out]="dot.out"
           [attr.points]="triangle(dot.x, dot.y)"
         />
       }
@@ -67,6 +115,7 @@
           [class.solo]="dot.team === 'solo'"
           [class.human]="dot.team === 'human'"
           [class.you]="dot.you"
+          [class.out]="dot.out"
           [attr.cx]="dot.x"
           [attr.cy]="dot.y"
           r="0.55"

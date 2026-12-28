@@ -3,6 +3,17 @@
   <ah-alert variant="info">{{ t.managersOnly }}</ah-alert>
 }
 
+<ul class="cards">
+  @for (card of cards(); track card.path) {
+    <li>
+      <a class="card door" [routerLink]="card.path">
+        <strong>{{ card.title }}</strong>
+        <span class="hint">{{ card.text }}</span>
+      </a>
+    </li>
+  }
+</ul>
+
 <ng-template #answer let-section>
   @if (touched() === section) {
     @if (desk.problem(); as problem) {
@@ -233,39 +244,54 @@
     [summary]="sums().arena"
     [open]="starts('arena')"
   >
-    <form class="form" (submit)="saveMap($event)">
-      <div class="prices">
-        <ah-number-field
-          [unit]="t.metres"
-          [label]="t.width"
-          [min]="limits.minSideM"
-          [max]="limits.maxSideM"
-          [step]="0.1"
-          [(value)]="width"
+    @if (drawn(); as arena) {
+      <div class="body arena">
+        <lt-arena-map
+          [size]="arena.map"
+          [label]="team.t().arena.nowPlan(arena.name)"
         />
-        <ah-number-field
-          [unit]="t.metres"
-          [label]="t.length"
-          [min]="limits.minSideM"
-          [max]="limits.maxSideM"
-          [step]="0.1"
-          [(value)]="length"
+        <p>{{ team.t().arena.nowPlan(arena.name) }}</p>
+        <ul class="links">
+          <li>
+            <a routerLink="/staff/arena">{{ t.toArena }}</a>
+          </li>
+        </ul>
+      </div>
+    } @else {
+      <form class="form" (submit)="saveMap($event)">
+        <div class="prices">
+          <ah-number-field
+            [unit]="t.metres"
+            [label]="t.width"
+            [min]="limits.minSideM"
+            [max]="limits.maxSideM"
+            [step]="0.1"
+            [(value)]="width"
+          />
+          <ah-number-field
+            [unit]="t.metres"
+            [label]="t.length"
+            [min]="limits.minSideM"
+            [max]="limits.maxSideM"
+            [step]="0.1"
+            [(value)]="length"
+          />
+        </div>
+        <ng-container
+          [ngTemplateOutlet]="answer"
+          [ngTemplateOutletContext]="{ $implicit: 'map' }"
         />
-      </div>
-      <ng-container
-        [ngTemplateOutlet]="answer"
-        [ngTemplateOutletContext]="{ $implicit: 'map' }"
-      />
-      <div class="actions">
-        <button
-          ahButton="secondary"
-          type="submit"
-          [disabled]="locked() || width() === null || length() === null"
-        >
-          {{ t.save }}
-        </button>
-      </div>
-    </form>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="submit"
+            [disabled]="locked() || width() === null || length() === null"
+          >
+            {{ t.save }}
+          </button>
+        </div>
+      </form>
+    }
   </ah-fold-section>
 }
 
@@ -278,37 +304,62 @@
   [open]="starts('kits')"
 >
   <div class="body">
-    <ul class="kits">
-      @for (kit of kits(); track kit.number) {
-        <li [class.out]="!kit.ready">
-          <strong>{{ t.kit(kit.number) }}</strong>
-          @for (gear of [kit.vest, kit.blaster]; track $index) {
-            @if (gear) {
-              <label>
-                <bdi>{{ gear.label }}</bdi>
-                <select
-                  class="input"
-                  [attr.aria-label]="t.statusOf(gear.label)"
-                  [disabled]="desk.busy()"
-                  (change)="setStatus(gear.id, $any($event.target).value)"
-                >
-                  @for (s of statuses; track s) {
-                    <option [value]="s" [selected]="s === gear.status">
-                      {{ t.status[s] }}
-                    </option>
-                  }
-                </select>
-              </label>
+    @if (kits().length > 0) {
+      <ul class="kits">
+        @for (kit of kits(); track kit.number) {
+          <li [class.out]="!kit.ready">
+            <strong>{{ t.kit(kit.number) }}</strong>
+            @for (gear of [kit.vest, kit.blaster]; track $index) {
+              @if (gear) {
+                <label>
+                  <bdi>{{ gear.label }}</bdi>
+                  <select
+                    class="input"
+                    [attr.aria-label]="t.statusOf(gear.label)"
+                    [disabled]="desk.busy()"
+                    (change)="setStatus(gear.id, $any($event.target).value)"
+                  >
+                    @for (s of statuses; track s) {
+                      <option [value]="s" [selected]="s === gear.status">
+                        {{ t.status[s] }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
             }
-          }
-        </li>
-      }
-    </ul>
+          </li>
+        }
+      </ul>
+    }
+    @if (planned()[0]; as next) {
+      <p>{{ t.planned(i18n.num(planned().length)) }}</p>
+      <p class="hint">{{ t.plannedHint }}</p>
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="desk.busy()"
+          (click)="build(next)"
+        >
+          {{ t.built(next.number) }}
+        </button>
+      </div>
+      <ul class="links">
+        @for (id of guides; track id) {
+          <li>
+            <a [routerLink]="['/staff/guides', id]">{{
+              team.guides()[id].title
+            }}</a>
+          </li>
+        }
+      </ul>
+    }
     <ng-container
       [ngTemplateOutlet]="answer"
       [ngTemplateOutletContext]="{ $implicit: 'kits' }"
     />
-    @if (manager()) {
+    @if (manager() && planned().length === 0) {
       <div class="field">
         <label for="venue-more">{{ t.addKits }}</label>
         <div class="actions">

@@ -1,3 +1,4 @@
+import type { ArenaPlan } from '../arena/plan';
 import type { WeaponId } from './weapons';
 
 /**
@@ -60,6 +61,8 @@ export interface MatchLog {
     readonly widthM: number;
     readonly lengthM: number;
     readonly measured: boolean;
+    /** The removable arena's drawing that day; none in the warehouse. */
+    readonly plan?: ArenaPlan | null | undefined;
   };
   readonly slots: readonly Slot[];
   readonly events: readonly MatchEvent[];

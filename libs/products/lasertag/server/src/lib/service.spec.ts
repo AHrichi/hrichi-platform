@@ -9,12 +9,13 @@ import {
   fakePasskeys,
   runRepositoryContract,
   runBookingContract,
+  runEventContract,
   runGuardianContract,
   runVenueContract,
   runSocialContract,
 } from '../testing';
 import { FIRST_GEAR, FIRST_MAP } from './first-venue';
-import { MemoryRepository } from './memory-repository';
+import { MemoryRepository, WORKING_VENUE_SEED } from './memory-repository';
 import { createService, ServiceError } from './service';
 
 runRepositoryContract('memory', () => new MemoryRepository(), {
@@ -28,6 +29,11 @@ runVenueContract('memory', () => new MemoryRepository(), {
   expect,
 });
 runGuardianContract('memory', () => new MemoryRepository(), {
+  describe,
+  it,
+  expect,
+});
+runEventContract('memory', () => new MemoryRepository(), {
   describe,
   it,
   expect,
@@ -48,7 +54,7 @@ const BOOTSTRAP = 'open-sesame-warehouse';
 
 function setup() {
   let clock = new Date('2026-11-27T10:00:00Z');
-  const repo = new MemoryRepository();
+  const repo = new MemoryRepository(WORKING_VENUE_SEED);
   const passkeys = fakePasskeys();
   const service = createService({
     repo,

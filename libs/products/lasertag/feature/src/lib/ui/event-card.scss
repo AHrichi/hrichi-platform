@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.event:has(.title:hover) {
+  border-color: var(--color-accent-default);
+}
+
+// A page torn from a calendar: the day is what people look for.
+.date {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  min-inline-size: 4rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-size: var(--font-size-200);
+  line-height: 1.1;
+}
+
+.date strong {
+  font-size: var(--font-size-600);
+  font-weight: var(--font-weight-bold);
+}
+
+.quiet .date {
+  background: var(--color-bg-raised);
+  color: var(--color-text-muted);
+}
+
+.what {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.kind,
+.state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.title {
+  color: var(--color-text-default);
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  text-decoration: none;
+}
+
+// The whole card answers; a screen reader hears one link, the event's name.
+.title::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  content: '';
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hour {
+  font-weight: var(--font-weight-semibold);
+}
+
+.state.good {
+  color: var(--color-success-default);
+  font-weight: var(--font-weight-semibold);
+}
+
+.state.off {
+  color: var(--color-danger-default);
+  font-weight: var(--font-weight-semibold);
+}

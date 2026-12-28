@@ -74,6 +74,8 @@ export async function dispatch(
     return NO_ROUTE;
   }
   if (get && path === '/v1/me/fights') return s.fights(token);
+  if (post && path === '/v1/me/push') return s.pushOn(token, await body());
+  if (post && path === '/v1/me/push/off') return s.pushOff(token, await body());
   if (get && path === '/v1/me/inbox') return s.inbox(token);
   if (post && path === '/v1/me/inbox/read') return s.readInbox(token);
   const byCode =
@@ -172,6 +174,26 @@ export async function dispatch(
   const member =
     /^\/v1\/venues\/([a-z0-9-]{1,60})\/staff\/([0-9a-f-]{36})$/.exec(path);
   if (member && del) return s.removeStaff(token, member[1], member[2]);
+  const event = /^\/v1\/events\/([0-9a-f-]{36})(\/[a-z]+)?$/.exec(path);
+  if (event) {
+    const [, id, rest = ''] = event;
+    if (put && rest === '') return s.changeEvent(token, id, await body());
+    if (del && rest === '') return s.deleteEvent(token, id);
+    if (put && rest === '/going') return s.setGoing(token, id, await body());
+    if (post && rest === '/announce') return s.announce(token, id);
+    if (post && rest === '/news') return s.sendNews(token, id, await body());
+    if (post && rest === '/cancel')
+      return s.cancelEvent(token, id, await body());
+    if (get && rest === '/tournament') return s.tournament(token, id);
+    if (put && rest === '/tournament')
+      return s.saveTournament(token, id, await body());
+    return NO_ROUTE;
+  }
+  const news = /^\/v1\/news\/([0-9a-f-]{36})\/send$/.exec(path);
+  if (news && post) return s.pushNews(token, news[1]);
+  const drawing =
+    /^\/v1\/venues\/([a-z0-9-]{1,60})\/arenas\/([0-9a-f-]{36})$/.exec(path);
+  if (drawing && del) return s.deleteArena(token, drawing[1], drawing[2]);
   const venue = /^\/v1\/venues\/([a-z0-9-]{1,60})(\/[a-z-]+)?$/.exec(path);
   if (venue) {
     const [, slug, rest = ''] = venue;
@@ -179,6 +201,21 @@ export async function dispatch(
     if (put && rest === '/calendar')
       return s.saveCalendar(token, slug, await body());
     if (put && rest === '/map') return s.measureMap(token, slug, await body());
+    if (rest === '/arenas') {
+      if (get) return s.arenas(token, slug);
+      if (post) return s.saveArena(token, slug, await body());
+    }
+    if (put && rest === '/arena') return s.useArena(token, slug, await body());
+    if (put && rest === '/launch')
+      return s.setLaunch(token, slug, await body());
+    if (put && rest === '/theme') return s.setTheme(token, slug, await body());
+    if (get && rest === '/now') return s.venueNow(slug);
+    if (rest === '/events') {
+      if (get) return s.events(token, slug);
+      if (post) return s.createEvent(token, slug, await body());
+    }
+    if (get && rest === '/team-events') return s.teamEvents(token, slug);
+    if (put && rest === '/follow') return s.follow(token, slug, await body());
     if (post && rest === '/kits') return s.addKits(token, slug, await body());
     if (put && rest === '/checks') return s.setCheck(token, slug, await body());
     if (post && rest === '/staff') return s.addStaff(token, slug, await body());

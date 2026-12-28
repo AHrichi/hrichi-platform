@@ -8,7 +8,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { fakeCredential, fakePasskeys } from '../testing';
 import { FIRST_MAP } from './first-venue';
-import { MemoryRepository } from './memory-repository';
+import { MemoryRepository, WORKING_VENUE_SEED } from './memory-repository';
 import { createService, ServiceError } from './service';
 
 const BOOTSTRAP = 'open-sesame-warehouse';
@@ -29,7 +29,7 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 async function world() {
-  const repo = new MemoryRepository();
+  const repo = new MemoryRepository(WORKING_VENUE_SEED);
   const passkeys = fakePasskeys();
   const service = createService({
     repo,
@@ -200,20 +200,26 @@ describe('the team', () => {
       handle: 'master_1',
       role: 'game-master',
     });
-    const tries = (token: string) => [
-      service.saveCalendar(token, SLUG, calendar()),
-      service.measureMap(token, SLUG, {
-        mapId: FIRST_MAP.id,
-        widthM: 20,
-        lengthM: 20,
-      }),
-      service.addKits(token, SLUG, { count: 1 }),
-      service.setCheck(token, SLUG, { check: 'insurance', done: true }),
-      service.addStaff(token, SLUG, { handle: 'boss_1', role: 'manager' }),
-      service.removeStaff(token, SLUG, boss.id),
+    // One at a time: a refusal nobody waits for yet counts as an error.
+    const tries: readonly ((token: string) => Promise<unknown>)[] = [
+      (token) => service.saveCalendar(token, SLUG, calendar()),
+      (token) =>
+        service.measureMap(token, SLUG, {
+          mapId: FIRST_MAP.id,
+          widthM: 20,
+          lengthM: 20,
+        }),
+      (token) => service.addKits(token, SLUG, { count: 1 }),
+      (token) =>
+        service.setCheck(token, SLUG, { check: 'insurance', done: true }),
+      (token) =>
+        service.addStaff(token, SLUG, { handle: 'boss_1', role: 'manager' }),
+      (token) => service.removeStaff(token, SLUG, boss.id),
     ];
-    for (const attempt of [...tries(master.token), ...tries(stranger.token)]) {
-      expect(await refusal(attempt)).toBe('FORBIDDEN');
+    for (const { token } of [master, stranger]) {
+      for (const attempt of tries) {
+        expect(await refusal(attempt(token))).toBe('FORBIDDEN');
+      }
     }
     expect(await refusal(service.venue(stranger.token, SLUG))).toBe(
       'FORBIDDEN',

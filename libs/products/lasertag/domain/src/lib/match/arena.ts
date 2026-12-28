@@ -26,6 +26,8 @@ export interface ArenaLayout {
   readonly widthM: number;
   readonly lengthM: number;
   readonly walls: readonly Segment[];
+  /** Cover a player walks around but shoots over (ADR-0070). */
+  readonly low?: readonly Segment[];
   readonly zones: readonly Zone[];
   readonly spawns: {
     readonly red: readonly Point[];
@@ -38,13 +40,31 @@ const wall = (x1: number, y1: number, x2: number, y2: number): Segment => ({
   b: { x: x2, y: y2 },
 });
 
-/** The four sides of a crate. */
-function crate(x: number, y: number, w: number, h: number): Segment[] {
+/** The four sides of a crate, a tower or a low cover. */
+export function boxSides(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): Segment[] {
   return [
     wall(x, y, x + w, y),
     wall(x + w, y, x + w, y + h),
     wall(x + w, y + h, x, y + h),
     wall(x, y + h, x, y),
+  ];
+}
+
+/** The six named parts of a rectangle: thirds across, halves along. */
+export function sixZones(w: number, l: number): Zone[] {
+  const third = w / 3;
+  return [
+    { id: 'nw', x: 0, y: 0, w: third, h: l / 2 },
+    { id: 'n', x: third, y: 0, w: third, h: l / 2 },
+    { id: 'ne', x: 2 * third, y: 0, w: third, h: l / 2 },
+    { id: 'sw', x: 0, y: l / 2, w: third, h: l / 2 },
+    { id: 's', x: third, y: l / 2, w: third, h: l / 2 },
+    { id: 'se', x: 2 * third, y: l / 2, w: third, h: l / 2 },
   ];
 }
 
@@ -65,18 +85,11 @@ export function warehouseLayout(size: MapSize): ArenaLayout {
       wall(third, l * 0.62, third, l),
       wall(2 * third, 0, 2 * third, l * 0.3),
       wall(2 * third, l * 0.52, 2 * third, l * 0.78),
-      ...crate(w / 2 - 1.2, l / 2 - 1.2, 2.4, 2.4),
+      ...boxSides(w / 2 - 1.2, l / 2 - 1.2, 2.4, 2.4),
       wall(w * 0.15, l * 0.42, w * 0.15, l * 0.58),
       wall(w * 0.85, l * 0.42, w * 0.85, l * 0.58),
     ],
-    zones: [
-      { id: 'nw', x: 0, y: 0, w: third, h: l / 2 },
-      { id: 'n', x: third, y: 0, w: third, h: l / 2 },
-      { id: 'ne', x: 2 * third, y: 0, w: third, h: l / 2 },
-      { id: 'sw', x: 0, y: l / 2, w: third, h: l / 2 },
-      { id: 's', x: third, y: l / 2, w: third, h: l / 2 },
-      { id: 'se', x: 2 * third, y: l / 2, w: third, h: l / 2 },
-    ],
+    zones: sixZones(w, l),
     spawns: {
       red: [0.25, 0.5, 0.75].map((f) => ({ x: 1.5, y: l * f })),
       blue: [0.25, 0.5, 0.75].map((f) => ({ x: w - 1.5, y: l * f })),
@@ -112,17 +125,49 @@ export function segmentsCross(s: Segment, t: Segment): boolean {
   );
 }
 
+/** Segments whose boxes don't touch can't cross: most walls stop here. */
+function apart(s: Segment, t: Segment): boolean {
+  return (
+    Math.max(s.a.x, s.b.x) < Math.min(t.a.x, t.b.x) - 1e-9 ||
+    Math.min(s.a.x, s.b.x) > Math.max(t.a.x, t.b.x) + 1e-9 ||
+    Math.max(s.a.y, s.b.y) < Math.min(t.a.y, t.b.y) - 1e-9 ||
+    Math.min(s.a.y, s.b.y) > Math.max(t.a.y, t.b.y) + 1e-9
+  );
+}
+
+const crossesAny = (ray: Segment, segments: readonly Segment[]) =>
+  segments.some((w) => !apart(ray, w) && segmentsCross(ray, w));
+
 /** True when nothing stands between a and b: an IR beam would get through. */
 export function lineOfSight(layout: ArenaLayout, a: Point, b: Point): boolean {
-  const ray = { a, b };
-  return !layout.walls.some((w) => segmentsCross(ray, w));
+  return !crossesAny({ a, b }, layout.walls);
+}
+
+/** How close to low cover someone must be to hide behind it. */
+const CROUCH_M = 1.5;
+
+/** Whether low cover stands between a shooter and a target close behind it. */
+export function behindLowCover(
+  layout: ArenaLayout,
+  shooter: Point,
+  target: Point,
+): boolean {
+  const low = layout.low;
+  if (!low || low.length === 0) return false;
+  const ray = { a: shooter, b: target };
+  return low.some(
+    (side) =>
+      !apart(ray, side) &&
+      segmentsCross(ray, side) &&
+      distanceToSegment(target, side) <= CROUCH_M,
+  );
 }
 
 export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-function distanceToSegment(p: Point, s: Segment): number {
+export function distanceToSegment(p: Point, s: Segment): number {
   const dx = s.b.x - s.a.x;
   const dy = s.b.y - s.a.y;
   const length = dx * dx + dy * dy;
@@ -150,26 +195,34 @@ export interface NavGraph {
 }
 
 export function navGraph(layout: ArenaLayout, stepM = 2.5): NavGraph {
+  const solid = [...layout.walls, ...(layout.low ?? [])];
   const nodes: Point[] = [];
   for (let y = 1; y < layout.lengthM - 0.5; y += stepM) {
     for (let x = 1; x < layout.widthM - 0.5; x += stepM) {
       const p = { x, y };
-      if (layout.walls.every((w) => distanceToSegment(p, w) > 0.6)) {
+      if (solid.every((w) => distanceToSegment(p, w) > 0.6)) {
         nodes.push(p);
       }
     }
   }
   const reach = stepM * 1.5;
-  const edges = nodes.map((p, i) =>
-    nodes
-      .map((q, j) => j)
-      .filter(
-        (j) =>
-          j !== i &&
-          distance(p, nodes[j]) <= reach &&
-          lineOfSight(layout, p, nodes[j]),
-      ),
-  );
+  // Nodes come row by row: a neighbour is never more than a row away.
+  const row = Math.ceil(layout.widthM / stepM) + 1;
+  const edges = nodes.map((p, i) => {
+    const near: number[] = [];
+    const last = Math.min(nodes.length - 1, i + row);
+    for (let j = Math.max(0, i - row); j <= last; j++) {
+      const q = nodes[j];
+      if (
+        j !== i &&
+        distance(p, q) <= reach &&
+        !crossesAny({ a: p, b: q }, solid)
+      ) {
+        near.push(j);
+      }
+    }
+    return near;
+  });
   return { nodes, edges };
 }
 

@@ -1,0 +1,169 @@
+.builder {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.tools {
+  display: grid;
+  gap: var(--space-2);
+}
+
+// Enlarged, the drawing scrolls inside its own box.
+.sheet {
+  overflow: auto;
+  max-block-size: min(70vh, 44rem);
+  border-radius: var(--radius-md);
+}
+
+.sheet:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.view {
+  display: block;
+  aspect-ratio: 4 / 3;
+  max-block-size: min(70vh, 44rem);
+  border-radius: var(--radius-md);
+  background: var(--color-stage-bg);
+  overflow: hidden;
+}
+
+.fallback {
+  padding: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.save {
+  margin-inline-start: auto;
+}
+
+// On the drawing itself, so nothing under it jumps.
+.stage {
+  position: relative;
+}
+
+.said {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline: var(--space-2);
+  justify-self: center;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-stage-text);
+  color: var(--color-stage-bg);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+  pointer-events: none;
+}
+
+.said:empty {
+  display: none;
+}
+
+.picked {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.checks,
+.things {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.checks.small {
+  font-size: var(--font-size-200);
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-default);
+  font-weight: var(--font-weight-bold);
+}
+
+.stop .sign {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-default);
+}
+
+.good .sign {
+  background: var(--color-success-subtle);
+  color: var(--color-success-default);
+}
+
+.things {
+  gap: var(--space-1);
+  max-block-size: 20rem;
+  overflow-y: auto;
+}
+
+.things button {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-default);
+  font: inherit;
+  font-size: var(--font-size-200);
+  text-align: start;
+  cursor: pointer;
+}
+
+.things button:hover {
+  background: var(--color-bg-raised);
+}
+
+.things button[aria-pressed='true'] {
+  border-color: var(--color-accent-default);
+  background: var(--color-accent-subtle);
+}
+
+.things button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+// Wide enough for both: the drawing stays in view while the rest scrolls.
+@media (width >= 56rem) {
+  .builder {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .board {
+    position: sticky;
+    inset-block-start: calc(var(--app-bar, 4rem) + var(--space-3));
+  }
+}

@@ -15,6 +15,7 @@ import {
 import { AhButton } from '@ah/ui';
 import { BarqI18n } from '../i18n/barq-i18n';
 import { RecapTeller } from '../state/recap-teller';
+import { VenueToday } from '../state/venue-today';
 
 /**
  * The recap of the player's own game: lines from the facts, always there,
@@ -82,6 +83,7 @@ import { RecapTeller } from '../state/recap-teller';
 export class MatchRecap {
   protected readonly i18n = inject(BarqI18n);
   private readonly teller = inject(RecapTeller);
+  private readonly venue = inject(VenueToday);
 
   readonly view = input.required<MatchView>();
   /** Minors get the lines only: their games don't go to an AI. */
@@ -90,7 +92,11 @@ export class MatchRecap {
   private readonly facts = computed(() => recapFacts(this.view()));
   protected readonly lines = computed(() => {
     const f = this.facts();
-    return f ? recapLines(f) : [];
+    const lines = f ? recapLines(f) : [];
+    // Where they went is the heat map's news: it waits for its day too.
+    return this.venue.opens('heatmap')
+      ? lines
+      : lines.filter((line) => line.key !== 'zone');
   });
   protected readonly available = signal(false);
   protected readonly canTell = computed(

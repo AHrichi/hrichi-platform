@@ -1,0 +1,77 @@
+@let t = team.t().launch;
+@if (!desk.manager()) {
+  <ah-alert variant="info">{{ team.t().venue.managersOnly }}</ah-alert>
+}
+@if (unchosen()) {
+  <section class="card">
+    <p>{{ t.all }}</p>
+    @if (desk.manager()) {
+      <div class="actions">
+        <button
+          ahButton
+          type="button"
+          [disabled]="desk.busy()"
+          (click)="upTo(0)"
+        >
+          {{ t.start }}
+        </button>
+      </div>
+    }
+  </section>
+}
+
+<section class="card" aria-labelledby="launch-list" data-tour="launch-steps">
+  <h2 id="launch-list">{{ t.list }}</h2>
+  <p class="hint">{{ t.hidden }}</p>
+  <ol class="steps">
+    @for (step of steps(); track step.id) {
+      <li [class]="step.state">
+        <span class="mark" aria-hidden="true">{{
+          step.state === 'open' ? '✓' : step.number
+        }}</span>
+        <div class="body">
+          <h3>
+            {{ step.title }}
+            <span class="state">{{ t.states[step.state] }}</span>
+          </h3>
+          <p>{{ step.text }}</p>
+          <p class="hint">
+            <strong>{{ t.when }}</strong> {{ step.when }}
+          </p>
+          @if (desk.manager() && step.state === 'next') {
+            <div class="actions">
+              <button
+                ahButton
+                size="sm"
+                type="button"
+                [attr.aria-label]="t.openOf(step.title)"
+                [disabled]="desk.busy()"
+                (click)="upTo(step.index)"
+              >
+                {{ t.open }}
+              </button>
+            </div>
+          }
+          @if (desk.manager() && step.closes) {
+            <div class="actions">
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="t.closeOf(step.title)"
+                [disabled]="desk.busy()"
+                (click)="upTo(step.index - 1)"
+              >
+                {{ t.close }}
+              </button>
+            </div>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+  @if (desk.problem(); as problem) {
+    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+  }
+  <p class="status" role="status">{{ said() }}</p>
+</section>

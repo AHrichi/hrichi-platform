@@ -41,6 +41,8 @@ export class InboxScreen {
     const at = (key: string) => (d[key] ? this.i18n.venueDateTime(d[key]) : '');
     const who = this.i18n.ltr(d['who'] ?? '');
     const tag = this.i18n.ltr(d['tag'] ?? '');
+    const own = (key: string) => (d[key] ? this.i18n.own(d[key]) : '');
+    const title = own('title');
     switch (n.kind) {
       case 'friend-request':
         return k['friend-request'](who);
@@ -67,6 +69,13 @@ export class InboxScreen {
           this.i18n.ltr(d['challenger'] ?? ''),
           this.i18n.ltr(d['challenged'] ?? ''),
         );
+      // Evenings speak in the manager's own words (ADR-0070).
+      case 'event-announced':
+        return [title, at('start'), own('place')].filter(Boolean).join(' · ');
+      case 'event-message':
+        return `${title}: ${own('text')}`;
+      case 'event-cancelled':
+        return `${title} · ${this.i18n.t().bookings.cancelled} · ${own('text')}`;
     }
   }
 
@@ -84,6 +93,10 @@ export class InboxScreen {
       case 'booking-invite':
       case 'booking-reminder':
         return d['bookingId'] ? ['/bookings', d['bookingId']] : ['/bookings'];
+      case 'event-announced':
+      case 'event-message':
+      case 'event-cancelled':
+        return d['eventId'] ? ['/events', d['eventId']] : ['/events'];
       default:
         return ['/clan'];
     }

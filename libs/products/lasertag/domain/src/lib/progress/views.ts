@@ -1,4 +1,4 @@
-import type { PlayerCard, RatingFamily } from './rating';
+import type { PlayerCard, RatingFamily } from './player-card';
 import type { Progression } from './progression';
 import type { LimitedBadge } from '../booking/themes';
 import type { Season } from './calendar';

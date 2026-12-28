@@ -1,0 +1,101 @@
+@let all = team.t().arena;
+@let t = all.light;
+<section class="card">
+  <p>{{ t.why }}</p>
+  <div class="range">
+    <ah-number-field
+      [label]="t.range"
+      unit="m"
+      [hint]="rangeHint()"
+      [min]="5"
+      [max]="60"
+      [value]="range()"
+      (valueChange)="setRange($event)"
+    />
+  </div>
+  <p>{{ need() }}</p>
+  <ul class="answers" aria-live="polite" data-tour="light-answers">
+    @for (answer of answers(); track answer.id) {
+      <li [class.no]="!answer.enough">
+        <span class="sign" aria-hidden="true">{{
+          answer.enough ? '✓' : '✗'
+        }}</span>
+        {{ answer.text }}
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="light-table">
+  <h2 id="light-table">{{ t.table }}</h2>
+  <!-- Focusable so a keyboard can scroll it on a narrow phone. -->
+  <div class="scroll" role="region" tabindex="0" aria-labelledby="light-table">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ t.under }}</th>
+          @for (sky of skies; track sky.id) {
+            <th scope="col">{{ t.skyShort[sky.id] }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <th scope="row">{{ t.cover[row.id] }}</th>
+            @for (cell of row.cells; track cell.id) {
+              <td [class.enough]="cell.enough">
+                {{ i18n.num(cell.m) }}
+                <span class="mark" aria-hidden="true">{{
+                  cell.enough ? '✓' : '✗'
+                }}</span>
+                <span class="sr">{{ cell.enough ? t.enough : t.short }}</span>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="hint" aria-hidden="true">{{ t.key }}</p>
+</section>
+
+<section class="card" aria-labelledby="light-ways" data-tour="light-ways">
+  <h2 id="light-ways">{{ t.ways }}</h2>
+  <ol class="ways">
+    @for (way of ways; track way.id) {
+      <li>
+        <strong>{{ t.way[way.id][0] }}</strong>
+        <p>{{ t.way[way.id][1] }}</p>
+        @if (way.heat + way.wind > 0) {
+          <p class="hint">
+            {{ t.heat }}: {{ t.marks[way.heat] }}. {{ t.wind }}:
+            {{ t.marks[way.wind] }}.
+          </p>
+        }
+      </li>
+    }
+  </ol>
+  <ah-alert variant="warning">{{ t.hot }}</ah-alert>
+</section>
+
+<section class="card" aria-labelledby="light-walls">
+  <h2 id="light-walls">{{ t.walls }}</h2>
+  <ul class="lines">
+    @for (cloth of cloths; track cloth.id) {
+      <li>
+        <strong>{{ t.cloth[cloth.id][0] }}</strong>
+        <p>{{ t.cloth[cloth.id][1] }}</p>
+        <p class="hint">
+          {{
+            t.clothFacts(
+              i18n.num(cloth.kgM2),
+              cloth.holdsWind ? t.catches : t.lets
+            )
+          }}
+        </p>
+      </li>
+    }
+  </ul>
+  <ah-alert variant="warning">{{ t.safe }}</ah-alert>
+</section>

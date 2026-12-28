@@ -10,13 +10,15 @@ import { ActivatedRoute } from '@angular/router';
 import {
   FIRST_VENUE_BOOKING,
   type LobbyCall,
-  type LobbyMessage,
+  type LobbyNews,
+  type LobbyTheme,
   localDay,
   type ModeId,
   themeOn,
 } from '@ah/products/lasertag/domain';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { demoLobby, LOBBY_NAME } from '../../state/lobby-link';
+import { themeLine } from '../../i18n/theme-line';
+import { demoLobby, LOBBY_NAME } from '../../state/lobby-name';
 import { BoltMark } from '../../ui/bolt-mark';
 
 /**
@@ -35,13 +37,20 @@ import { BoltMark } from '../../ui/bolt-mark';
 })
 export class LobbyScreen {
   protected readonly i18n = inject(BarqI18n);
-  protected readonly message = signal<LobbyMessage>({
+  protected readonly message = signal<LobbyNews>({
     type: 'idle',
     next: null,
   });
-  protected readonly theme = computed(() =>
-    themeOn(localDay(new Date(), FIRST_VENUE_BOOKING)),
-  );
+  /** What the arena wears, from the counter; until it speaks, the calendar's. */
+  protected readonly theme = computed<LobbyTheme | null>(() => {
+    const said = this.message().theme;
+    if (said !== undefined) return said;
+    return themeOn(localDay(new Date(), FIRST_VENUE_BOOKING));
+  });
+  protected readonly banner = computed(() => {
+    const theme = this.theme();
+    return theme && themeLine(this.i18n.t(), theme.id);
+  });
 
   constructor() {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -49,7 +58,7 @@ export class LobbyScreen {
     const demo = inject(ActivatedRoute).snapshot.queryParamMap.has('demo');
     const channel = new BroadcastChannel(demo ? demoLobby(name) : name);
     channel.addEventListener('message', (event: MessageEvent) => {
-      const data = event.data as LobbyMessage;
+      const data = event.data as LobbyNews;
       if (
         data?.type === 'idle' ||
         data?.type === 'live' ||
@@ -61,10 +70,6 @@ export class LobbyScreen {
     // Ask the counter for where things stand, if it's already running.
     channel.postMessage({ type: 'hello' });
     inject(DestroyRef).onDestroy(() => channel.close());
-  }
-
-  protected themeName(id: string): string {
-    return (this.i18n.t().themes.names as Record<string, string>)[id] ?? id;
   }
 
   protected teamName(team: string): string {

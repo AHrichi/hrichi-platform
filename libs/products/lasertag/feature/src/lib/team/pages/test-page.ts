@@ -10,23 +10,8 @@ import type { UnitKind } from '@ah/products/lasertag/domain/gear';
 import { AhAlert, AhButton, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { GearLink } from '../../state/gear-link';
-import { kept } from '../kept';
+import { keptRange, type RangeResult } from '../range-results';
 import { TeamI18n } from '../team-i18n';
-
-interface RangeResult {
-  readonly metres: number;
-  readonly shots: number;
-  readonly hits: number;
-}
-
-function readResults(stored: unknown): readonly RangeResult[] {
-  if (!Array.isArray(stored)) return [];
-  return stored.filter(
-    (r): r is RangeResult =>
-      [r?.metres, r?.shots, r?.hits].every((n) => Number.isFinite(n)) &&
-      r.shots > 0,
-  );
-}
 
 /** A kit that hasn't spoken for this long is off or out of reach. */
 const QUIET_MS = 6000;
@@ -62,7 +47,7 @@ export class GearTestPage {
   protected readonly counting = signal(false);
   protected readonly shots = signal(0);
   protected readonly hits = signal(0);
-  private readonly store = kept('range', readResults);
+  private readonly store = keptRange();
   protected readonly results = this.store.value.asReadonly();
   private unlisten: (() => void) | null = null;
   private pretender: ReturnType<typeof setInterval> | null = null;

@@ -75,6 +75,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0067](0067-gabes-own-nudges.md)                  | Gabes Adventure: nudges in the team's own words, from a list of one's own and one for the whole team                                         |
 | [0068](0068-gabes-nudge-the-whole-team.md)        | Gabes Adventure: one nudge to the whole team, answered by each, shown as one line to who sent it                                             |
 | [0069](0069-lasertag-gear-and-team-areas.md)      | BARQ: five areas for the team, a demo with no account, the ESP32 gear with the app as referee, and the shell in 3D with Blender and Claude   |
+| [0070](0070-lasertag-movable-arena.md)            | BARQ: a movable arena to draw, check and try; evenings with news on phones, one tournament; features opened one step at a time               |
 
 ## Proposed (written when the area is built)
 

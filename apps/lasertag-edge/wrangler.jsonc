@@ -9,6 +9,8 @@
   //   pnpm wrangler secret put LASERTAG_TOKEN_SECRET --config apps/lasertag-edge/wrangler.jsonc
   //   pnpm wrangler secret put LASERTAG_BOOTSTRAP_CODE --config apps/lasertag-edge/wrangler.jsonc
   // Until then /health says ready: false and every route answers 503.
+  // News on phones (ADR-0070) needs a key pair, once:
+  //   node tools/scripts/lasertag-push.mjs
   // Locally: copy .dev.vars.example to .dev.vars, then `pnpm nx serve lasertag-edge`.
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "lasertag-edge",

@@ -1,3 +1,4 @@
+import type { ThemeLook } from '../booking/themes';
 import type { MatchLog, ModeId, TeamId } from '../match/log';
 
 /**
@@ -49,6 +50,18 @@ export type LobbyMessage =
       readonly board: readonly LobbyLine[];
       readonly mvp: string | null;
     };
+
+/** What the arena wears (ADR-0070): the TV itself may have no internet. */
+export interface LobbyTheme {
+  readonly id: string;
+  readonly look: ThemeLook;
+}
+
+/** What the counter really sends: every message says the theme too. */
+export type LobbyNews = LobbyMessage & {
+  /** Missing from a counter page opened before themes could be chosen. */
+  readonly theme?: LobbyTheme | null;
+};
 
 /** Streaks shouted from three tags in a row. */
 export const STREAK_CALL = 3;

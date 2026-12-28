@@ -37,7 +37,7 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
     <ul class="cards" data-tour="workshop-cards">
       @for (card of cards(); track card.key) {
         <li>
-          <a class="card" [routerLink]="card.path">
+          <a class="card door" [routerLink]="card.path">
             <strong>{{ card.title }}</strong>
             <span class="hint">{{ card.text }}</span>
           </a>
@@ -96,32 +96,6 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
 
     :host-context([dir='rtl']) .link::after {
       content: ' ←';
-    }
-
-    .cards {
-      display: grid;
-      gap: var(--space-4);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .cards .card {
-      gap: var(--space-2);
-      block-size: 100%;
-      box-sizing: border-box;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .cards .card:hover {
-      border-color: var(--color-accent-default);
-    }
-
-    .cards .card:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
     }
   `,
 })

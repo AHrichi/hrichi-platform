@@ -49,6 +49,9 @@ import { TeamI18n } from './team-i18n';
       <p class="hint">{{ own.gate.free }}</p>
       <ul class="links">
         <li>
+          <a routerLink="/staff/arena">{{ own.areas.arena }}</a>
+        </li>
+        <li>
           <a routerLink="/staff/workshop">{{ own.areas.workshop }}</a>
         </li>
         <li>

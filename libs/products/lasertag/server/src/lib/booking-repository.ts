@@ -77,7 +77,10 @@ export interface NoticeRow {
   readonly id: string;
   readonly playerId: string;
   readonly kind: NoticeKind;
-  /** Handles, tags, ids and times only: never free text someone typed. */
+  /**
+   * Handles, tags, ids and times; only an event's own news carries a text,
+   * typed by the venue's manager.
+   */
   readonly data: Readonly<Record<string, string>>;
   readonly createdAt: string;
   readonly readAt: string | null;

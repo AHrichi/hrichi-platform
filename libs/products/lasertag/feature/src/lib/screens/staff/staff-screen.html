@@ -43,12 +43,20 @@
       ahButton="secondary"
       size="sm"
       type="button"
-      [disabled]="desk.busy()"
+      [disabled]="desk.busy() || desk.readyVests() === 0"
       (click)="desk.openSession()"
     >
       {{ t.staff.open }}
     </button>
   </div>
+  @if (desk.venue() && !desk.current() && desk.readyVests() === 0) {
+    <p lang="en" dir="ltr">
+      {{ team.t().today.noneReady }}
+      <a routerLink="/staff/venue" fragment="kits">{{
+        team.t().today.toKits
+      }}</a>
+    </p>
+  }
 
   @if (desk.current(); as current) {
     <p class="hint">

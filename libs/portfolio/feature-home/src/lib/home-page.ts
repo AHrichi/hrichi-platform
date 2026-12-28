@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import {
   type Audience,
   audiences,
+  getAudienceCopy,
   getAudiencesCopy,
   getCaseStudies,
   getExperience,
@@ -47,6 +48,10 @@ export class HomePage {
   protected readonly preferences = inject(PreferencesStore);
   protected readonly copy = computed(
     () => HOME_COPY[this.preferences.language()] ?? HOME_COPY.en,
+  );
+  /** What the page opens with, for this audience. */
+  protected readonly intro = computed(() =>
+    getAudienceCopy(this.preferences.audience(), this.preferences.language()),
   );
   protected readonly profile = computed(() =>
     getProfile(this.preferences.language()),

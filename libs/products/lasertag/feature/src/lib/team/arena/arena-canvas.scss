@@ -1,0 +1,175 @@
+// Sizes are in metres: the drawing's own unit.
+:host {
+  display: block;
+}
+
+.arena {
+  display: block;
+  inline-size: 100%;
+  max-block-size: calc(min(70vh, 44rem) * var(--zoom, 1));
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+
+.arena:focus {
+  outline: none;
+}
+
+.arena.placing {
+  cursor: crosshair;
+}
+
+.ground {
+  fill: var(--color-stage-bg);
+  opacity: 0.85;
+}
+
+.floor {
+  fill: var(--color-stage-bg);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--color-stage-border);
+  stroke-width: 0.03;
+}
+
+.size {
+  fill: var(--color-stage-muted);
+  font-size: 0.8px;
+  text-anchor: middle;
+}
+
+.fence {
+  fill: none;
+  stroke: var(--color-stage-muted);
+  stroke-width: 0.28;
+  stroke-linejoin: round;
+}
+
+// A gap in the fence, with an arrow that says "out".
+.door {
+  stroke: var(--color-stage-bg);
+  stroke-width: 0.3;
+}
+
+.way-out {
+  fill: none;
+  stroke: var(--color-success-default);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// A finger on a thing drags it; anywhere else it scrolls the page.
+.thing {
+  cursor: grab;
+  touch-action: none;
+}
+
+.hold {
+  stroke: transparent;
+  stroke-width: 1;
+}
+
+.wall {
+  stroke: var(--color-stage-text);
+  stroke-width: 0.28;
+  stroke-linecap: round;
+}
+
+.tower {
+  fill: var(--color-stage-text);
+}
+
+.low {
+  fill: var(--color-stage-bg);
+  stroke: var(--color-stage-text);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.25 0.15;
+}
+
+.base {
+  fill-opacity: 0.25;
+  stroke-width: 0.08;
+}
+
+.mark {
+  stroke: none;
+}
+
+.red {
+  fill: var(--color-data-1);
+  stroke: var(--color-data-1);
+}
+
+.blue {
+  fill: var(--color-data-4);
+  stroke: var(--color-data-4);
+}
+
+.picked .wall {
+  stroke: var(--color-accent-default);
+  stroke-width: 0.4;
+}
+
+.picked .tower {
+  fill: var(--color-accent-default);
+}
+
+.picked .low {
+  stroke: var(--color-accent-default);
+  stroke-width: 0.22;
+}
+
+.picked .base {
+  fill-opacity: 0.5;
+  stroke-width: 0.2;
+}
+
+// The one that answers it on the other side.
+.twin {
+  opacity: 0.6;
+}
+
+.ghost {
+  fill: var(--color-accent-default);
+  fill-opacity: 0.35;
+  stroke: var(--color-accent-default);
+  stroke-width: 0.1;
+}
+
+.ghost.no {
+  fill: var(--color-danger-default);
+  stroke: var(--color-danger-default);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-warning-default);
+  stroke-width: 0.18;
+  animation: look-here 1.2s ease-out 3;
+}
+
+@keyframes look-here {
+  from {
+    opacity: 0;
+    transform: scale(2);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}

@@ -565,3 +565,4 @@ export { runSocialContract } from './social-contract';
 export { runBookingContract } from './booking-contract';
 export { runGuardianContract } from './guardian-contract';
 export { runVenueContract } from './venue-contract';
+export { runEventContract } from './event-contract';

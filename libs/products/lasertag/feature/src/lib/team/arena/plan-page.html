@@ -1,0 +1,455 @@
+@let all = team.t().arena;
+@let t = all.plan;
+<div class="builder">
+  <section class="card board" #board aria-labelledby="board-name">
+    <div class="field">
+      <label id="board-name" for="arena-name">{{ t.name }}</label>
+      <input
+        id="arena-name"
+        class="input"
+        autocomplete="off"
+        dir="auto"
+        [attr.maxlength]="limits.nameLength"
+        [attr.aria-invalid]="!named()"
+        aria-describedby="arena-name-note"
+        [value]="plan().name"
+        (input)="desk.rename($any($event.target).value)"
+      />
+      <p id="arena-name-note" class="error" [hidden]="named()">
+        {{ named() ? '' : t.nameNeeded }}
+      </p>
+    </div>
+
+    @if (!three()) {
+      <div class="tools" data-tour="arena-tools">
+        <ah-segmented-control
+          wrap
+          [options]="tools()"
+          [value]="tool()"
+          (valueChange)="tool.set($event); changed()"
+          [label]="t.tools"
+        />
+        <p class="hint">{{ t.toolHint[tool()] }}</p>
+      </div>
+    }
+    <div class="stage">
+      @if (three()) {
+        <ah-scene class="view" essential [load]="loadScene" [params]="scene()">
+          <p class="hint fallback">
+            {{ noThree() ? t.threeNone : pictured() }}
+          </p>
+        </ah-scene>
+      } @else {
+        <!-- Focusable so a keyboard can scroll it when it is enlarged. -->
+        <div
+          class="sheet moves"
+          role="region"
+          [tabindex]="zoom() > 1 ? 0 : -1"
+          [attr.aria-label]="t.scroll"
+        >
+          <lt-arena-canvas
+            [style.inline-size.%]="zoom() * 100"
+            [style.--zoom]="zoom()"
+            [tool]="tool()"
+            [turn]="wallTurn()"
+            [marks]="marks()"
+            [label]="pictured()"
+            (refused)="answer(false)"
+            (touched)="changed()"
+          />
+        </div>
+      }
+
+      <!-- No space inside, so it is hidden while there is nothing to say. -->
+      <p class="said" role="status">{{ said() }}</p>
+    </div>
+    @if (three() && !noThree()) {
+      <p class="hint">{{ t.threeHint }}</p>
+    }
+
+    <div class="bar">
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        [disabled]="!desk.canUndo()"
+        (click)="undo()"
+      >
+        {{ t.undo }}
+      </button>
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        [disabled]="!desk.canRedo()"
+        (click)="redo()"
+      >
+        {{ t.redo }}
+      </button>
+      @if (!three()) {
+        <button
+          ahButton="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="t.smaller"
+          [disabled]="zoom() === 1"
+          (click)="zoomBy(-1)"
+        >
+          −
+        </button>
+        <button
+          ahButton="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="t.bigger"
+          [disabled]="widest()"
+          (click)="zoomBy(1)"
+        >
+          +
+        </button>
+      }
+      <button
+        ahButton="ghost"
+        size="sm"
+        type="button"
+        (click)="three.set(!three())"
+      >
+        {{ three() ? t.threeHide : t.three }}
+      </button>
+      @if (desk.team()) {
+        <button
+          ahButton
+          size="sm"
+          type="button"
+          class="save"
+          [disabled]="desk.busy() || !named() || !desk.changed()"
+          (click)="save()"
+        >
+          {{ t.save }}
+        </button>
+      }
+    </div>
+    @if (desk.problem(); as problem) {
+      <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+    }
+
+    @if (!three()) {
+      <div class="picked moves">
+        @if (pickedName(); as name) {
+          <p>{{ t.picked(name) }}</p>
+          <div class="bar">
+            @for (arrow of pad; track arrow.id) {
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                [attr.aria-label]="t.move[arrow.id]"
+                (click)="nudge(arrow.key)"
+              >
+                {{ arrow.sign }}
+              </button>
+            }
+            @if (pickedPiece(); as piece) {
+              @if (piece.kind === 'wall') {
+                <button
+                  ahButton="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="turn()"
+                >
+                  {{ t.turn }}
+                </button>
+              }
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="answer(desk.copy())"
+              >
+                {{ t.copy }}
+              </button>
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="answer(desk.remove())"
+              >
+                {{ t.remove }}
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="hint">{{ t.nothing }}</p>
+        }
+        @if (tool() === 'wall' || tool() === 'tower' || tool() === 'low') {
+          <div class="bar">
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              (click)="addOne()"
+            >
+              {{ t.middle }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <div class="side">
+    <section class="card">
+      <div class="field">
+        <label for="arena-players">{{ t.players }}</label>
+        <ah-stepper
+          inputId="arena-players"
+          [min]="2"
+          [max]="mostPlayers"
+          [step]="2"
+          [value]="desk.players()"
+          (valueChange)="desk.setPlayers($event)"
+          describedBy="arena-most"
+        />
+        <p id="arena-most" class="hint">
+          {{ t.playersHint(i18n.num(most())) }}
+        </p>
+      </div>
+      <ah-switch
+        [label]="t.fair"
+        [hint]="t.fairHint"
+        [checked]="desk.fair()"
+        (changed)="desk.setFair($event)"
+      />
+      @if (uneven()) {
+        <p class="hint">{{ t.uneven }}</p>
+        <div class="bar">
+          <button ahButton="secondary" size="sm" type="button" (click)="even()">
+            {{ t.even }}
+          </button>
+        </div>
+      }
+      <div class="bar">
+        <button
+          ahButton="secondary"
+          type="button"
+          data-tour="arena-fill"
+          (click)="fill()"
+        >
+          {{ filled() ? t.fillAgain : t.fill }}
+        </button>
+        <button
+          ahButton="ghost"
+          type="button"
+          [disabled]="plan().pieces.length === 0"
+          (click)="clear()"
+        >
+          {{ t.clear }}
+        </button>
+      </div>
+      <p class="hint">{{ t.fillHint }}</p>
+    </section>
+
+    <section
+      class="card"
+      aria-labelledby="arena-checks"
+      data-tour="arena-checks"
+    >
+      <h2 id="arena-checks">{{ all.checks.title }}</h2>
+      @if (toFix().length === 0) {
+        <p class="status">{{ all.checks.good }}</p>
+      } @else {
+        <ul class="checks">
+          @for (check of toFix(); track check.id) {
+            <li [class.stop]="check.level === 'stop'">
+              <span class="sign" aria-hidden="true">{{ check.sign }}</span>
+              <div>
+                <strong>{{ check.label }}</strong>
+                <p>{{ check.text }}</p>
+                @if (check.at.length > 0) {
+                  <button
+                    ahButton="ghost"
+                    size="sm"
+                    type="button"
+                    (click)="show(check.at)"
+                  >
+                    {{ all.checks.show }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+      <ah-fold-section
+        [level]="3"
+        [heading]="all.checks.all"
+        [summary]="
+          all.checks.allSum(
+            i18n.num(checks().length - toFix().length),
+            i18n.num(checks().length)
+          )
+        "
+        [open]="false"
+      >
+        <ul class="checks small">
+          @for (check of checks(); track check.id) {
+            <li
+              [class.stop]="check.level === 'stop'"
+              [class.good]="check.level === 'good'"
+            >
+              <span class="sign" aria-hidden="true">{{ check.sign }}</span>
+              <div>
+                <strong>{{ check.label }}</strong>
+                <span class="sr">{{ check.levelName }}</span>
+                <p>{{ check.text }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </ah-fold-section>
+      <p class="hint">{{ all.checks.note }}</p>
+    </section>
+
+    <ah-fold-section
+      class="card"
+      [heading]="t.size"
+      [summary]="sizeSum()"
+      [open]="false"
+    >
+      <div class="folded">
+        <div class="pair">
+          <div class="field">
+            <label for="arena-width">{{ t.width }}</label>
+            <ah-stepper
+              inputId="arena-width"
+              unit="m"
+              [min]="limits.minSideM"
+              [max]="limits.maxSideM"
+              [step]="2"
+              [value]="plan().widthM"
+              (valueChange)="resize({ widthM: $event })"
+            />
+          </div>
+          <div class="field">
+            <label for="arena-length">{{ t.length }}</label>
+            <ah-stepper
+              inputId="arena-length"
+              unit="m"
+              [min]="limits.minSideM"
+              [max]="limits.maxSideM"
+              [step]="2"
+              [value]="plan().lengthM"
+              (valueChange)="resize({ lengthM: $event })"
+            />
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">{{ t.height }}</span>
+          <ah-segmented-control
+            wrap
+            [options]="heights"
+            [value]="'' + plan().wallM"
+            (valueChange)="setHeight($event)"
+            [label]="t.height"
+          />
+        </div>
+        <div class="field">
+          <span class="label">{{ t.roof }}</span>
+          <ah-segmented-control
+            wrap
+            [options]="roofs()"
+            [value]="plan().roof"
+            (valueChange)="setRoof($event)"
+            [label]="t.roof"
+          />
+          <p class="hint">{{ t.roofHint[plan().roof] }}</p>
+        </div>
+      </div>
+    </ah-fold-section>
+
+    <ah-fold-section
+      class="card"
+      [heading]="t.list"
+      [summary]="t.listSum(i18n.num(things().length))"
+      [open]="false"
+    >
+      <p class="hint">{{ t.listHint }}</p>
+      <ul class="things moves">
+        @for (thing of things(); track thing.key) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-pressed]="thing.piece === pickedPiece()"
+              (click)="pick(thing.piece)"
+            >
+              {{ thing.label }}
+            </button>
+          </li>
+        }
+      </ul>
+    </ah-fold-section>
+
+    <section class="card" aria-labelledby="arena-next">
+      <h2 id="arena-next">{{ t.next }}</h2>
+      <ul class="links">
+        <li>
+          <a routerLink="/staff/arena/simulator">{{ t.tryIt }}</a>
+        </li>
+        <li>
+          <a routerLink="/staff/arena/materials">{{ t.buyIt }}</a>
+        </li>
+      </ul>
+      @if (desk.team()) {
+        @if (desk.original() && desk.changed()) {
+          <p class="hint">{{ t.unsaved }}</p>
+          <div class="bar">
+            <button
+              ahButton="ghost"
+              size="sm"
+              type="button"
+              [disabled]="desk.busy() || !named()"
+              (click)="save(true)"
+            >
+              {{ t.saveNew }}
+            </button>
+          </div>
+        }
+        @if (desk.manager() && map(); as map) {
+          @if (inUse()) {
+            <p class="status">{{ t.used }}</p>
+          } @else {
+            <div class="bar">
+              <button
+                ahButton="secondary"
+                type="button"
+                [disabled]="venue.busy() || !named()"
+                (click)="use(true)"
+              >
+                {{ t.use }}
+              </button>
+            </div>
+          }
+          <p class="hint">{{ t.useNote }}</p>
+          @if (map.plan) {
+            <div class="bar">
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [disabled]="venue.busy()"
+                (click)="use(false)"
+              >
+                {{ t.stopUsing }}
+              </button>
+            </div>
+          }
+          @if (usingFailed() && venue.problem(); as problem) {
+            <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+          }
+        }
+      } @else {
+        <p class="hint">{{ t.onDevice }}</p>
+      }
+    </section>
+  </div>
+</div>

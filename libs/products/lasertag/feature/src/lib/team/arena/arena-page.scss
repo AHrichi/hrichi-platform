@@ -1,0 +1,30 @@
+// Drawings on a shelf: the picture says more than the name.
+.shelf {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.shelf lt-arena-map {
+  align-self: end;
+}
+
+// Four pages: one by one, two by two, then in a row.
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+@media (width >= 56rem) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -1,6 +1,6 @@
 /**
  * Web Push with Web Crypto only: the same code as the Learning Worker's
- * (`apps/learning-edge/src/web-push.ts`), copied because a Supabase
+ * (`libs/shared/push-sender`), copied because a Supabase
  * function is bundled from its own folder. Keep the two alike.
  *
  * Web Push from a Worker, with Web Crypto only (no Node `web-push`):

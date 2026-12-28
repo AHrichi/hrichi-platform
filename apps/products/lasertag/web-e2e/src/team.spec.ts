@@ -1,16 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { settled } from './support';
 
-// The team's pages (ADR-0069), in the demo: no account and no server.
+// The team's pages (ADR-0069, ADR-0070), in the demo: no account and no
+// server.
 
 async function expectSound(page: Page): Promise<void> {
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
+  // Where, and why: the colours and the ratio, for a contrast.
   expect(
-    violations.map(
-      (v) => `${v.id} @ ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    violations.flatMap((v) =>
+      v.nodes.map((n) => `${n.target.join(' ')}: ${n.failureSummary}`),
     ),
   ).toEqual([]);
   // Nothing wider than the screen.
@@ -71,13 +75,56 @@ function triangleGlb(): Buffer {
 }
 
 /** Opens a page as a link would, without loading the app again. */
-async function goInside(page: Page, path: string, ready: string) {
+async function follow(page: Page, path: string) {
   await page.evaluate((to) => {
     history.pushState(null, '', to);
     dispatchEvent(new PopStateEvent('popstate'));
   }, path);
+}
+async function goInside(page: Page, path: string, ready: string) {
+  await follow(page, path);
   await expect(page.locator(ready).first()).toBeVisible();
 }
+
+const scrolled = (page: Page) =>
+  page.evaluate(() => Math.round(window.scrollY));
+
+/** Presses a link low on its page; how far down the page was then. */
+async function leaveBy(page: Page, link: Locator): Promise<number> {
+  await link.evaluate((a) =>
+    a.addEventListener('click', () => {
+      document.body.dataset['left'] = `${Math.round(window.scrollY)}`;
+    }),
+  );
+  await link.click();
+  const left = Number(await page.locator('body').getAttribute('data-left'));
+  expect(left).toBeGreaterThan(300);
+  return left;
+}
+
+const title = (page: Page, name: string) =>
+  page.getByRole('heading', { level: 1, name, exact: true });
+
+/** The team's pages and their titles; an event's own pages come after. */
+const TEAM_PAGES = [
+  ['/staff', 'Today'],
+  ['/staff/way', 'From start to finish'],
+  ['/staff/counter', 'Counter'],
+  ['/staff/arena', 'Arena'],
+  ['/staff/arena/plan', 'Draw the arena'],
+  ['/staff/arena/simulator', 'Game simulator'],
+  ['/staff/arena/light', 'Sun and shade'],
+  ['/staff/arena/materials', 'What to buy'],
+  ['/staff/arena/themes', 'Themes'],
+  ['/staff/workshop', 'Workshop'],
+  ['/staff/workshop/shot', 'One shot, step by step'],
+  ['/staff/workshop/parts', 'Parts and cost'],
+  ['/staff/workshop/wiring', 'Wiring'],
+  ['/staff/venue', 'Venue'],
+  ['/staff/venue/launch', 'What the app shows'],
+  ['/staff/venue/events/new', 'New event'],
+  ['/staff/venue/events', 'Events'],
+] as const;
 
 test.describe('the first visit', () => {
   test('on a phone, the home page says what this is and opens the demo', async ({
@@ -100,6 +147,7 @@ test.describe('the first visit', () => {
     const places = page.getByRole('navigation').locator('.places');
     await expect(places.getByRole('link')).toHaveText([
       'Home',
+      'Events',
       'Book',
       'Clan',
       /^\s*Inbox/,
@@ -133,7 +181,7 @@ test.describe('the first visit', () => {
   });
 
   test('pages leave nothing behind when they close', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     const errors = watchErrors(page);
     await page.goto('/staff/workshop');
     const devtools = await page.context().newCDPSession(page);
@@ -148,6 +196,13 @@ test.describe('the first visit', () => {
     const round = async () => {
       await goInside(page, '/staff/workshop/shell', '[data-state=ready]');
       await goInside(page, '/lobby', 'lt-lobby-screen');
+      // The drawing in 3D, and a game left while it plays.
+      await goInside(page, '/staff/arena/plan', 'lt-arena-canvas');
+      await page.getByRole('button', { name: 'See it in 3D' }).click();
+      await expect(page.locator('[data-state=ready]')).toBeVisible();
+      await goInside(page, '/staff/arena/simulator', '[data-tour=sim-play]');
+      await page.getByRole('button', { name: 'Watch a game' }).click();
+      await expect(page.locator('.clock')).toBeVisible();
       await goInside(page, '/', '.hero');
       await goInside(page, '/staff/workshop', '[data-tour=workshop-cards]');
     };
@@ -168,7 +223,7 @@ test.describe('the team’s pages', () => {
   test('the tour walks a visitor through the manager’s side', async ({
     page,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     const errors = watchErrors(page);
     await page.goto('/demo');
     await page
@@ -185,10 +240,16 @@ test.describe('the team’s pages', () => {
     await around.click();
     const card = page.getByRole('dialog');
     for (const title of [
-      'Five places, by what you came to do',
+      'Six places, by what you came to do',
       'Start here every day',
       'A player arrives',
       'Run a match',
+      'An arena you can move',
+      'Draw the walls',
+      'Watch a game in it',
+      'The sun, and how to stop it',
+      'What to buy for it',
+      'One arena, many evenings',
       'How the gear is made',
       'Follow one shot',
       'What to buy',
@@ -197,6 +258,9 @@ test.describe('the team’s pages', () => {
       'Go further with Blender and Claude',
       'Try the gear, even without any',
       'Every task, step by step',
+      'From start to finish',
+      'Evenings and tournaments',
+      'Open the app one step at a time',
       'Before the first day',
       'Your hours and prices',
     ]) {
@@ -206,6 +270,188 @@ test.describe('the team’s pages', () => {
     await expect(card).toBeHidden();
     await expect(page).toHaveURL(/\/staff\/venue$/);
     await expect(around).toBeFocused();
+    await expectSound(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('every page holds up on a phone, in the dark', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const errors = watchErrors(page);
+    await page.goto('/demo?as=manager');
+    for (const [path, name] of TEAM_PAGES) {
+      await follow(page, path);
+      await expect(title(page, name)).toBeVisible();
+      await expectSound(page);
+    }
+    await page.getByRole('link', { name: 'BARQ Cup' }).click();
+    await expect(title(page, 'BARQ Cup')).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('link', { name: /^Open the tournament/ }).click();
+    await expect(page).toHaveURL(/\/tournament$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectSound(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('a link opens a page at its top, or at the section it names', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/demo?as=manager');
+    const main = page.getByRole('main');
+    // Tall even while one page takes another's place: a short one sends the
+    // browser to the top by itself, sometimes, and would hide a mistake.
+    await page.evaluate(() => (document.body.style.minHeight = '400vh'));
+
+    // From low on a long page to the next one's title, and back again: the
+    // same link where the finger left it.
+    const left = await leaveBy(
+      page,
+      main.locator('a[href="/staff/way"]').last(),
+    );
+    await expect(title(page, 'From start to finish')).toBeVisible();
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await page.goBack();
+    await expect(title(page, 'Today')).toBeVisible();
+    await expect.poll(() => scrolled(page)).toBe(left);
+
+    // Straight to the kits, clear of the header.
+    await main.locator('a[href="/staff/venue#kits"]').first().click();
+    await expect(title(page, 'Venue')).toBeVisible();
+    const kits = page.getByRole('heading', { name: 'Kits', exact: true });
+    await expect(kits).toBeInViewport();
+    const header = await page.locator('.header').boundingBox();
+    const heading = await kits.boundingBox();
+    expect(heading?.y).toBeGreaterThan(header?.height ?? 0);
+  });
+
+  test('“back” finds a player’s place again in a list that loads', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 640 });
+    await page.goto('/demo?as=player');
+    // The menu has the same link: press the one on the home, once it is there.
+    await expect(title(page, 'Welcome back, Nour')).toBeVisible();
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: 'My games' }).click();
+    const games = main.locator('a[href^="/games/"]');
+    await expect(games.last()).toBeVisible();
+    const left = await leaveBy(page, games.last());
+    await expect(page).toHaveURL(/\/games\/.+/);
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await page.goBack();
+    await expect(games.last()).toBeInViewport();
+    await expect.poll(() => scrolled(page)).toBe(left);
+  });
+
+  test('the keyboard skips the header and stays on the page', async ({
+    page,
+  }) => {
+    await page.goto('/staff/workshop');
+    await expect(title(page, 'Workshop')).toBeVisible();
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(page).toHaveURL(/\/staff\/workshop$/);
+  });
+
+  test('on a phone, an arena is drawn, seen in 3D and played in', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 375, height: 812 });
+    const errors = watchErrors(page);
+    // Open to everyone: no demo, no account.
+    await page.goto('/staff/arena');
+    await page.getByRole('link', { name: 'Draw it' }).click();
+    await expect(title(page, 'Draw the arena')).toBeVisible();
+    await expectSound(page);
+
+    // A tap puts a thing where the finger is, and one for the other team.
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await expect(undo).toBeDisabled();
+    await page.getByRole('radio', { name: 'Low cover' }).click();
+    const board = page.locator('lt-arena-canvas svg').first();
+    const floor = await board.evaluate((drawing) => {
+      const { width, height } = drawing.getBoundingClientRect();
+      return { x: width * 0.3, y: height * 0.62 };
+    });
+    await board.click({ position: floor });
+    await expect(page.getByText('Picked: Low cover')).toBeVisible();
+    await undo.click();
+    await expect(page.getByText('Nothing is picked.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'See it in 3D' }).click();
+    await expect(page.locator('[data-state=ready]')).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('button', { name: 'Back to the drawing' }).click();
+
+    await page.getByRole('link', { name: 'Try it in the simulator' }).click();
+    await page.getByRole('button', { name: 'Watch a game' }).click();
+    await expect(page.locator('.clock')).toBeVisible();
+    await page.getByRole('button', { name: 'Play 20 games at once' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'What 20 games say' }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expectSound(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('an evening goes from the draft to a player who comes', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto('/demo?as=manager');
+    const today = page.getByRole('link', { name: 'Today', exact: true });
+    await expect(today).toBeVisible();
+    await follow(page, '/staff/venue/events/new');
+    await page.getByLabel('Name', { exact: true }).fill('Laser under the moon');
+    await page.getByLabel('Where', { exact: true }).fill('The old harbour');
+    await page.getByRole('button', { name: 'Save the draft' }).click();
+    await expect(
+      page.getByText('Only the team sees this draft.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Announce it' }).click();
+    const question = page.getByRole('dialog');
+    await expectSound(page);
+    await question.getByRole('button', { name: 'Announce it' }).click();
+    await expect(page.getByRole('heading', { name: 'Share it' })).toBeVisible();
+    await expect(page.getByText(/^0 of \d+ places taken$/)).toBeVisible();
+    await expectSound(page);
+
+    const other = (side: string) =>
+      page.getByRole('button', { name: `See the ${side}’s side` });
+    await other('player').click();
+    await page.getByRole('link', { name: 'Events', exact: true }).click();
+    await page.getByRole('link', { name: /Laser under the moon/ }).click();
+    await page.getByRole('button', { name: 'I’m coming' }).click();
+    await expect(page.getByText('You’re coming')).toBeVisible();
+    await expectSound(page);
+    await other('manager').click();
+    await follow(page, '/staff/venue/events');
+    await expect(page.getByText(/^1 of \d+ places taken$/)).toBeVisible();
+
+    // What the manager closes says "not open yet", even to an old link.
+    await follow(page, '/staff/venue/launch');
+    await page.getByRole('button', { name: 'Close it again' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Open it now' }),
+    ).toBeVisible();
+    await other('player').click();
+    await expect(
+      page.getByRole('link', { name: 'Events', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Book', exact: true }),
+    ).toHaveCount(0);
+    await follow(page, '/book');
+    await expect(
+      page.getByRole('heading', { name: 'Not open yet' }),
+    ).toBeVisible();
     await expectSound(page);
     expect(errors).toEqual([]);
   });

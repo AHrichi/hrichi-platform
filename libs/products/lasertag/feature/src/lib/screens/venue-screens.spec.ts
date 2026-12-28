@@ -10,7 +10,9 @@ import {
 } from '@ah/products/lasertag/domain';
 import { fakeCredential } from '@ah/products/lasertag/server/testing';
 import { BarqSession } from '../state/barq-session';
-import { LOBBY_NAME } from '../state/lobby-link';
+import { LobbyLink } from '../state/lobby-link';
+import { LOBBY_NAME } from '../state/lobby-name';
+import { VenueToday } from '../state/venue-today';
 import { BOOTSTRAP, fakeBackend, setupBarq } from '../testing/fake-backend';
 
 type Backend = ReturnType<typeof fakeBackend>;
@@ -216,5 +218,40 @@ describe('the lobby screen', () => {
     // No sign-in and no app frame on the TV.
     expect(document.querySelector('lt-shell')).toBeNull();
     counter.close();
+  });
+
+  it('wears the arena’s theme as soon as the counter knows it', async () => {
+    // A day without a theme of its own.
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2027-05-01T10:00:00Z'),
+    });
+    setupBarq();
+    TestBed.overrideProvider(LOBBY_NAME, {
+      useValue: `lobby-test-${Math.random()}`,
+    });
+    const venue = TestBed.inject(VenueToday);
+    venue.view.set({ launch: null, theme: null, next: null });
+    const harness = await RouterTestingHarness.create('/lobby');
+    const tv = harness.routeNativeElement;
+    const wears = (look: string | undefined, name: string) =>
+      vi.waitFor(() => {
+        TestBed.tick();
+        harness.detectChanges();
+        expect(tv?.dataset['look']).toBe(look);
+        expect(tv?.querySelector('.theme')?.textContent?.trim() ?? '').toBe(
+          name,
+        );
+      });
+    TestBed.inject(LobbyLink).send({ type: 'idle', next: null });
+    await wears(undefined, '');
+    venue.view.set({ launch: null, theme: 'circus', next: null });
+    await wears('circus', 'Circus');
+    expect(tv?.querySelector<HTMLElement>('.theme')?.lang).toBe('en');
+    // Halloween night, and the arena’s own theme came off.
+    vi.setSystemTime(new Date('2027-10-31T18:00:00Z'));
+    venue.view.set({ launch: null, theme: null, next: null });
+    await wears('halloween', 'Halloween is on');
+    vi.useRealTimers();
   });
 });

@@ -1,13 +1,16 @@
 import type {
   ArenaMap,
+  ArenaPlan,
   CheckIn,
   Gear,
+  Lang,
   MapSize,
   PlaySession,
   StaffRole,
   Venue,
 } from '@ah/products/lasertag/domain';
 import { FIRST_GEAR, FIRST_MAP, FIRST_VENUE } from './first-venue';
+import { MemoryEventStore } from './memory-events';
 import type {
   AuditRow,
   ChallengeRow,
@@ -56,8 +59,17 @@ export const FIRST_VENUE_SEED: MemorySeed = {
   gear: FIRST_GEAR,
 };
 
+/** The first venue once its twelve kits work: people can check in. */
+export const WORKING_VENUE_SEED: MemorySeed = {
+  ...FIRST_VENUE_SEED,
+  gear: FIRST_GEAR.map((g) => ({ ...g, status: 'ready' })),
+};
+
 /** A store in memory, for tests and local tools. Same rules as D1's. */
-export class MemoryRepository implements LasertagRepository {
+export class MemoryRepository
+  extends MemoryEventStore
+  implements LasertagRepository
+{
   private readonly players = new Map<string, PlayerRow>();
   private readonly passkeys = new Map<string, PasskeyRow>();
   private readonly challenges = new Map<string, ChallengeRow>();
@@ -92,6 +104,7 @@ export class MemoryRepository implements LasertagRepository {
   readonly audits: AuditRow[] = [];
 
   constructor(seed: MemorySeed = FIRST_VENUE_SEED) {
+    super();
     this.venues = [...seed.venues];
     this.maps = [...seed.maps];
     this.gear = [...seed.gear];
@@ -178,7 +191,21 @@ export class MemoryRepository implements LasertagRepository {
   }
   async setMapSize(mapId: string, size: MapSize) {
     const at = this.maps.findIndex((m) => m.id === mapId);
-    if (at >= 0) this.maps[at] = { ...this.maps[at], size };
+    // Measured by hand, it is a plain room again.
+    if (at >= 0) this.maps[at] = { ...this.maps[at], size, plan: null };
+  }
+  async setMapPlan(mapId: string, plan: ArenaPlan | null) {
+    const at = this.maps.findIndex((m) => m.id === mapId);
+    if (at < 0) return;
+    const size = plan && { widthM: plan.widthM, lengthM: plan.lengthM };
+    this.maps[at] = {
+      ...this.maps[at],
+      plan,
+      size: size ?? this.maps[at].size,
+    };
+  }
+  protected languageOf(playerId: string): Lang {
+    return this.players.get(playerId)?.language ?? 'fr';
   }
   async calendarOf(venueId: string) {
     return this.calendars.get(venueId) ?? null;
@@ -868,6 +895,7 @@ export class MemoryRepository implements LasertagRepository {
     for (const key of [...this.skills.keys()])
       if (key.startsWith(`${id}:`)) this.skills.delete(key);
     this.guardianLinks.delete(id);
+    this.forgetPlayer(id);
     this.matchLines = this.matchLines.map((l) =>
       l.wearer?.kind === 'player' && l.wearer.id === id
         ? { ...l, wearer: null, label: 'Player' }

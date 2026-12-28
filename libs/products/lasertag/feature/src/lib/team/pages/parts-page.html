@@ -57,7 +57,7 @@
           [id]="'price-' + line.id"
           [attr.aria-describedby]="'price-unit-' + line.id"
           [value]="line.price ?? ''"
-          (change)="setPrice(line.id, $any($event.target).value)"
+          (change)="typed.set(line.id, $any($event.target).value)"
         />
         <span class="hint" [id]="'price-unit-' + line.id">TND</span>
       </div>

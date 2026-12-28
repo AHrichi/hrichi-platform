@@ -8,19 +8,30 @@ import type {
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
 
+/** Applies the migrations in order: all of them, or from one to another. */
+export function migrate(db: DatabaseSync, from = '0000', before = '9999') {
+  const files = readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith('.sql') && f >= from && f < before)
+    .sort();
+  for (const file of files) {
+    db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+  }
+}
+
+export function emptyDb(): DatabaseSync {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  return db;
+}
+
 /**
  * D1's interface over Node's own SQLite, with every migration applied in
  * order: the D1 store's tests run on the SQL engine D1 uses, without
  * Cloudflare. `batch` is one transaction, as D1's is.
  */
-export function sqliteD1(): D1Database {
-  const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys = ON');
-  for (const file of readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith('.sql'))
-    .sort()) {
-    db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
-  }
+export function sqliteD1(ready?: DatabaseSync): D1Database {
+  const db = ready ?? emptyDb();
+  if (!ready) migrate(db);
 
   const values = (params: unknown[]): SQLInputValue[] =>
     params.map((value) => {

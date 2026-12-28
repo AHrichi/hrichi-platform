@@ -1,6 +1,8 @@
-import { D1BookingStore } from './d1-booking';
+import { storedPlan } from '@ah/products/lasertag/domain';
+import { D1EventStore } from './d1-events';
 import type {
   ArenaMap,
+  ArenaPlan,
   CheckIn,
   CountryCode,
   Currency,
@@ -91,6 +93,7 @@ interface MapSql {
   indoor: number;
   width_m: number | null;
   length_m: number | null;
+  plan: string | null;
 }
 interface GearSql {
   id: string;
@@ -98,7 +101,8 @@ interface GearSql {
   kind: GearKind;
   label: string;
   paired_with: string | null;
-  status: GearStatus;
+  status: Exclude<GearStatus, 'planned'>;
+  built: number;
 }
 interface GuestSql {
   id: string;
@@ -175,6 +179,7 @@ const arenaMap = (r: MapSql): ArenaMap => ({
     r.width_m !== null && r.length_m !== null
       ? { widthM: r.width_m, lengthM: r.length_m }
       : null,
+  plan: storedPlan(r.plan),
 });
 const gearRow = (r: GearSql): Gear => ({
   id: r.id,
@@ -182,8 +187,11 @@ const gearRow = (r: GearSql): Gear => ({
   kind: r.kind,
   label: r.label,
   pairedWith: r.paired_with,
-  status: r.status,
+  status: r.built ? r.status : 'planned',
 });
+/** How a state is stored: what isn't built keeps a status it doesn't have. */
+const gearState = (status: GearStatus) =>
+  status === 'planned' ? (['ready', 0] as const) : ([status, 1] as const);
 const guest = (r: GuestSql): GuestRow => ({
   id: r.id,
   venueId: r.venue_id,
@@ -319,7 +327,7 @@ const isUnique = (error: unknown) =>
 
 /** BARQ's data in D1, with the rules the service relies on. */
 export class D1LasertagRepository
-  extends D1BookingStore
+  extends D1EventStore
   implements LasertagRepository
 {
   private async all<T>(sql: string, ...values: unknown[]): Promise<T[]> {
@@ -494,9 +502,16 @@ export class D1LasertagRepository
         rows.map((g) =>
           this.db
             .prepare(
-              'INSERT INTO gear (id, venue_id, kind, label, paired_with, status) VALUES (?, ?, ?, ?, ?, ?)',
+              'INSERT INTO gear (id, venue_id, kind, label, paired_with, status, built) VALUES (?, ?, ?, ?, ?, ?, ?)',
             )
-            .bind(g.id, g.venueId, g.kind, g.label, g.pairedWith, g.status),
+            .bind(
+              g.id,
+              g.venueId,
+              g.kind,
+              g.label,
+              g.pairedWith,
+              ...gearState(g.status),
+            ),
         ),
       );
       return 'ok' as const;
@@ -506,13 +521,30 @@ export class D1LasertagRepository
     }
   }
   async setGearStatus(id: string, status: GearStatus) {
-    await this.changes('UPDATE gear SET status = ? WHERE id = ?', status, id);
+    await this.changes(
+      'UPDATE gear SET status = ?, built = ? WHERE id = ?',
+      ...gearState(status),
+      id,
+    );
   }
   async setMapSize(mapId: string, size: MapSize) {
     await this.changes(
-      'UPDATE maps SET width_m = ?, length_m = ? WHERE id = ?',
+      'UPDATE maps SET width_m = ?, length_m = ?, plan = NULL WHERE id = ?',
       size.widthM,
       size.lengthM,
+      mapId,
+    );
+  }
+  async setMapPlan(mapId: string, plan: ArenaPlan | null) {
+    if (plan === null) {
+      await this.changes('UPDATE maps SET plan = NULL WHERE id = ?', mapId);
+      return;
+    }
+    await this.changes(
+      'UPDATE maps SET width_m = ?, length_m = ?, plan = ? WHERE id = ?',
+      plan.widthM,
+      plan.lengthM,
+      JSON.stringify(plan),
       mapId,
     );
   }
@@ -1124,6 +1156,9 @@ export class D1LasertagRepository
       ['DELETE FROM clan_members WHERE player_id = ?', id],
       ['DELETE FROM friendships WHERE low_id = ? OR high_id = ?', id, id],
       ['DELETE FROM notices WHERE player_id = ?', id],
+      ['DELETE FROM event_going WHERE player_id = ?', id],
+      ['DELETE FROM venue_followers WHERE player_id = ?', id],
+      ['DELETE FROM phones WHERE player_id = ?', id],
       ['DELETE FROM skills WHERE player_id = ?', id],
       ['DELETE FROM recoveries WHERE player_id = ?', id],
       ['DELETE FROM venue_staff WHERE player_id = ?', id],

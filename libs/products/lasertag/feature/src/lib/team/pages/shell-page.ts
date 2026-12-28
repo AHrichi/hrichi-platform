@@ -30,7 +30,8 @@ import {
 } from '@ah/ui';
 import { SceneHost } from '@ah/three/angular';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { copyText, kept } from '../kept';
+import { copyText } from '../../ui/copy-text';
+import { kept } from '../kept';
 import { TeamI18n } from '../team-i18n';
 import type { ShellSceneParams } from '../three/shell-scene';
 

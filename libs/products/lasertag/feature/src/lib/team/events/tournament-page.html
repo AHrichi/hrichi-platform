@@ -1,0 +1,243 @@
+@let all = team.t();
+@let t = all.events.tournament;
+<header>
+  <h1>{{ t.title }}</h1>
+  @if (event(); as e) {
+    <p class="lead" dir="auto">{{ e.title }}</p>
+  }
+</header>
+
+@if (problem() ?? desk.problem(); as trouble) {
+  <ah-alert variant="danger">{{ team.problem(trouble) }}</ah-alert>
+}
+
+@if (view(); as v) {
+  @if (v.tournament; as drawn) {
+    @if (writing(); as game) {
+      <section class="card" tabindex="-1" aria-labelledby="score-title" #writer>
+        <div>
+          <p class="hint">{{ t.score }}</p>
+          <h2 id="score-title">{{ game.title }}</h2>
+        </div>
+        <div class="pair">
+          <div class="field red">
+            <label for="score-a" dir="auto">{{ game.a }}</label>
+            <ah-stepper
+              inputId="score-a"
+              [min]="0"
+              [max]="maxScore"
+              [value]="score()[0]"
+              (valueChange)="type(0, $event)"
+            />
+          </div>
+          <div class="field blue">
+            <label for="score-b" dir="auto">{{ game.b }}</label>
+            <ah-stepper
+              inputId="score-b"
+              [min]="0"
+              [max]="maxScore"
+              [value]="score()[1]"
+              (valueChange)="type(1, $event)"
+            />
+          </div>
+        </div>
+        @if (game.level) {
+          <p class="hint">{{ t.winner }}</p>
+        }
+        <div class="actions">
+          <button
+            ahButton
+            type="button"
+            [disabled]="busy() || game.level || !game.sound"
+            (click)="keep(score())"
+          >
+            {{ t.save }}
+          </button>
+          @if (game.written) {
+            <button
+              ahButton="ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="keep(null)"
+            >
+              {{ t.clear }}
+            </button>
+          }
+          <span class="status" role="status">{{ said() }}</span>
+        </div>
+      </section>
+    }
+
+    <section class="card">
+      <lt-tournament-board
+        [tournament]="drawn"
+        [keeping]="true"
+        [picked]="picked()"
+        (pick)="write($event)"
+      />
+      <p class="hint">{{ t.fix }}</p>
+      <p class="hint">{{ t.onPhones }}</p>
+    </section>
+    <div class="actions">
+      <button
+        ahButton="ghost"
+        type="button"
+        [disabled]="busy()"
+        (click)="again.set(true)"
+      >
+        {{ t.again }}
+      </button>
+    </div>
+    <ah-modal
+      size="sm"
+      [(open)]="again"
+      [title]="t.againTitle"
+      [closeLabel]="all.help.close"
+    >
+      <div class="body" tabindex="-1" data-autofocus>
+        <p>{{ t.againBody }}</p>
+        <div class="actions">
+          <button ahButton type="button" (click)="startAgain()">
+            {{ t.again }}
+          </button>
+          <button ahButton="ghost" type="button" (click)="again.set(false)">
+            {{ all.events.keep }}
+          </button>
+        </div>
+      </div>
+    </ah-modal>
+  } @else if (event()) {
+    <section class="card" aria-labelledby="tournament-teams">
+      <h2 id="tournament-teams">{{ t.teams }}</h2>
+      <div class="field">
+        <label for="team-name">{{ t.team }}</label>
+        <div class="add">
+          <input
+            id="team-name"
+            class="input"
+            dir="auto"
+            autocomplete="off"
+            enterkeyhint="done"
+            aria-describedby="team-name-hint"
+            [attr.maxlength]="nameLength"
+            [value]="typed()"
+            (input)="typed.set($any($event.target).value)"
+            (keydown.enter)="onEnter($event)"
+            (paste)="onPaste($event)"
+          />
+          <button
+            ahButton="secondary"
+            type="button"
+            [disabled]="!typed().trim()"
+            (click)="add()"
+          >
+            {{ t.add }}
+          </button>
+        </div>
+        <p class="hint" id="team-name-hint">{{ t.teamHint }}</p>
+        <p class="error" role="status">
+          {{ refused() === 'full' ? t.full : refused() ? t.twice : '' }}
+        </p>
+      </div>
+      <p>
+        <strong>{{ t.count(i18n.num(teams().length)) }}</strong>
+        @if (teams().length < 3) {
+          <span class="hint">{{ t.few }}</span>
+        }
+      </p>
+      <ol class="teams">
+        @for (name of teams(); track name) {
+          <li>
+            <span dir="auto">{{ name }}</span>
+            <button
+              type="button"
+              class="remove"
+              [attr.aria-label]="t.remove(name)"
+              (click)="remove(name)"
+            >
+              ✕
+            </button>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="tournament-format">
+      <h2 id="tournament-format">{{ t.format }}</h2>
+      <div class="field">
+        <ah-segmented-control
+          wrap
+          [options]="formats()"
+          [(value)]="format"
+          [label]="t.format"
+        />
+        <p class="hint">{{ t.formatHints[format()] }}</p>
+        @if (format() === 'groups' && teams().length < 6) {
+          <p class="error">
+            {{ all.venue.problems['SETTINGS_INVALID:too-few-teams'] }}
+          </p>
+        }
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="first-game">{{ t.start }}</label>
+          <input
+            id="first-game"
+            class="input"
+            type="time"
+            step="300"
+            [value]="time()"
+            (input)="time.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label for="game-minutes">{{ t.game }}</label>
+          <ah-stepper
+            inputId="game-minutes"
+            [min]="minutes.game.min"
+            [max]="minutes.game.max"
+            [(value)]="gameMin"
+          />
+        </div>
+        <div class="field">
+          <label for="rest-minutes">{{ t.rest }}</label>
+          <ah-stepper
+            inputId="rest-minutes"
+            describedBy="rest-hint"
+            [min]="minutes.rest.min"
+            [max]="minutes.rest.max"
+            [(value)]="restMin"
+          />
+          <p class="hint" id="rest-hint">{{ t.restHint }}</p>
+        </div>
+      </div>
+      <div class="body" aria-live="polite">
+        @if (plan(); as p) {
+          <p>
+            <strong>{{ p.text }}</strong>
+          </p>
+          @if (p.late) {
+            <ah-alert variant="warning">{{
+              t.late(i18n.venueTime(event()!.end))
+            }}</ah-alert>
+          }
+        }
+      </div>
+      <div class="actions">
+        <button
+          ahButton
+          type="button"
+          [disabled]="busy() || !plan()"
+          (click)="draw()"
+        >
+          {{ t.draw }}
+        </button>
+      </div>
+      <p class="hint">{{ t.drawNote }}</p>
+    </section>
+  } @else if (desk.view()) {
+    <p>{{ all.events.gone }}</p>
+  }
+} @else if (!problem()) {
+  <p class="hint" role="status">…</p>
+}

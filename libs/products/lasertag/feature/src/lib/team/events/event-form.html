@@ -1,0 +1,182 @@
+@let t = team.t().events.form;
+@let d = draft();
+@let w = wrong();
+<form class="body" novalidate (submit)="submit($event)">
+  <div class="field">
+    <ah-segmented-control
+      wrap
+      [options]="kinds()"
+      [value]="d.kind"
+      (valueChange)="edit({ kind: $event })"
+      [label]="t.kind"
+    />
+    <p class="hint">{{ team.t().events.kindHints[d.kind] }}</p>
+  </div>
+
+  <div class="field">
+    <label for="event-name">{{ t.name }}</label>
+    <input
+      id="event-name"
+      class="input"
+      dir="auto"
+      autocomplete="off"
+      aria-describedby="event-name-hint event-name-wrong"
+      [attr.maxlength]="limits.title"
+      [attr.aria-invalid]="w.title ? 'true' : null"
+      [value]="d.title"
+      (input)="edit({ title: $any($event.target).value })"
+    />
+    <p class="hint" id="event-name-hint">{{ t.nameHint }}</p>
+    @if (w.title) {
+      <p class="error" id="event-name-wrong">{{ w.title }}</p>
+    }
+  </div>
+
+  <div class="pair">
+    <div class="field">
+      <label for="event-day">{{ t.day }}</label>
+      <input
+        id="event-day"
+        class="input"
+        type="date"
+        aria-describedby="event-start-wrong"
+        [attr.aria-invalid]="w.start ? 'true' : null"
+        [value]="d.day"
+        (input)="edit({ day: $any($event.target).value })"
+      />
+      @if (w.start) {
+        <p class="error" id="event-start-wrong">{{ w.start }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="event-time">{{ t.time }}</label>
+      <input
+        id="event-time"
+        class="input"
+        type="time"
+        step="300"
+        aria-describedby="event-time-hint"
+        [value]="d.time"
+        (input)="edit({ time: $any($event.target).value })"
+      />
+      <p class="hint" id="event-time-hint">{{ t.timeHint }}</p>
+    </div>
+    <div class="field">
+      <label for="event-hours">{{ t.hours }}</label>
+      <ah-stepper
+        inputId="event-hours"
+        unit="h"
+        [min]="0.5"
+        [max]="limits.hours"
+        [step]="0.5"
+        [value]="d.hours"
+        (valueChange)="edit({ hours: $event })"
+      />
+      @if (w.hours) {
+        <p class="error">{{ w.hours }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="event-place">{{ t.place }}</label>
+    <input
+      id="event-place"
+      class="input"
+      dir="auto"
+      autocomplete="off"
+      aria-describedby="event-place-hint event-place-wrong"
+      [attr.maxlength]="limits.place"
+      [attr.aria-invalid]="w.place ? 'true' : null"
+      [value]="d.place"
+      (input)="edit({ place: $any($event.target).value })"
+    />
+    <p class="hint" id="event-place-hint">{{ t.placeHint }}</p>
+    @if (w.place) {
+      <p class="error" id="event-place-wrong">{{ w.place }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="event-map">{{ t.map }}</label>
+    <input
+      id="event-map"
+      class="input"
+      type="url"
+      inputmode="url"
+      dir="ltr"
+      autocomplete="off"
+      aria-describedby="event-map-hint event-map-wrong"
+      [attr.maxlength]="limits.mapUrl"
+      [attr.aria-invalid]="w.mapUrl ? 'true' : null"
+      [value]="d.mapUrl"
+      (input)="edit({ mapUrl: $any($event.target).value })"
+    />
+    <p class="hint" id="event-map-hint">{{ t.mapHint }}</p>
+    @if (w.mapUrl) {
+      <p class="error" id="event-map-wrong">{{ w.mapUrl }}</p>
+    }
+  </div>
+
+  <div class="pair">
+    <div class="field">
+      <label for="event-places">{{ t.places }}</label>
+      <ah-stepper
+        inputId="event-places"
+        describedBy="event-places-hint"
+        [min]="2"
+        [max]="limits.places"
+        [value]="d.places"
+        (valueChange)="edit({ places: $event })"
+      />
+      <p class="hint" id="event-places-hint">{{ t.placesHint }}</p>
+      @if (w.places) {
+        <p class="error">{{ w.places }}</p>
+      }
+    </div>
+    <ah-number-field
+      unit="TND"
+      [label]="t.price"
+      [hint]="t.priceHint"
+      [problem]="w.price ?? null"
+      [value]="d.price"
+      (valueChange)="edit({ price: $event })"
+    />
+    <div class="field">
+      <span class="label" aria-hidden="true">{{ t.theme }}</span>
+      <ah-select
+        [options]="themes()"
+        [placeholder]="t.theme"
+        [value]="d.theme"
+        (valueChange)="edit({ theme: $event ?? 'none' })"
+      />
+      <p class="hint">{{ t.themeHint }}</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="event-note">{{ t.note }}</label>
+    <textarea
+      id="event-note"
+      class="input"
+      dir="auto"
+      rows="3"
+      aria-describedby="event-note-hint"
+      [attr.maxlength]="limits.note"
+      [value]="d.note"
+      (input)="edit({ note: $any($event.target).value })"
+    ></textarea>
+    <p class="hint" id="event-note-hint">{{ t.noteHint }}</p>
+  </div>
+
+  <div class="actions">
+    <button ahButton type="submit" [disabled]="locked()">
+      {{ action() }}
+    </button>
+    @if (canStop()) {
+      <button ahButton="ghost" type="button" (click)="stop.emit()">
+        {{ t.stop }}
+      </button>
+    }
+  </div>
+</form>

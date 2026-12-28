@@ -6,10 +6,10 @@ import {
 } from '@ah/products/lasertag/domain';
 
 /**
- * The first venue: an indoor warehouse the owner will rent, with 12 vests
- * and 12 blasters in pairs (V-01 with B-01…). Its map has no size until it
- * is measured. The D1 migration `0002_first_venue.sql` inserts the same rows;
- * a test keeps the two equal.
+ * The first venue, with numbers for 12 vests and 12 blasters in pairs (V-01
+ * with B-01…). None of them is built until its team says so, and its map has
+ * no size until it is measured. The D1 migrations `0002_first_venue.sql` and
+ * `0010_kits_to_build.sql` make the same rows; a test keeps the two equal.
  */
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -30,6 +30,7 @@ export const FIRST_MAP: ArenaMap = {
   name: 'Warehouse',
   indoor: true,
   size: null,
+  plan: null,
 };
 
 export const FIRST_GEAR: readonly Gear[] = Array.from(
@@ -44,7 +45,7 @@ export const FIRST_GEAR: readonly Gear[] = Array.from(
         kind: 'vest',
         label: `V-${label}`,
         pairedWith: id(200 + n),
-        status: 'ready',
+        status: 'planned',
       },
       {
         id: id(200 + n),
@@ -52,7 +53,7 @@ export const FIRST_GEAR: readonly Gear[] = Array.from(
         kind: 'blaster',
         label: `B-${label}`,
         pairedWith: id(100 + n),
-        status: 'ready',
+        status: 'planned',
       },
     ] as const;
   },

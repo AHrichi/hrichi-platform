@@ -1,4 +1,9 @@
+import type { GearStatus } from '@ah/products/lasertag/domain';
 import type { PartId, WireUse } from '@ah/products/lasertag/domain/gear';
+import { ARENA_EN } from './arena.en';
+import { EVENTS_EN } from './events.en';
+import { LAUNCH_EN } from './launch.en';
+import { WAY_EN } from './way.en';
 
 /** The team pages' words in English; French and Arabic have this shape. */
 export const TEAM_EN = {
@@ -6,6 +11,7 @@ export const TEAM_EN = {
     label: 'Team areas',
     today: 'Today',
     counter: 'Counter',
+    arena: 'Arena',
     workshop: 'Workshop',
     guides: 'Guides',
     venue: 'Venue',
@@ -24,7 +30,16 @@ export const TEAM_EN = {
       steps: [
         'Start at the top: each card says what waits and opens the page for it.',
         'Before the first game, follow the guide “Open the venue”.',
-        'The opening list shows what is left before you can welcome the public.',
+        'At the bottom, the next step of the whole project.',
+      ],
+    },
+    way: {
+      title: 'From start to finish',
+      line: 'Every step, from the first paper to a season of evenings.',
+      steps: [
+        'The circles are six stages. The first card says what to do next.',
+        'Tick a step when it is done. Some, the app sees and ticks itself.',
+        'Choose “Arena” or “Gear” to read only those steps, start to finish.',
       ],
     },
     counter: {
@@ -34,6 +49,60 @@ export const TEAM_EN = {
         'Open a session, then check each player in with their badge and a vest.',
         'Choose the mode and who plays the shots, then start the match.',
         'When it ends the scores are saved; release each vest.',
+      ],
+    },
+    arena: {
+      title: 'Arena',
+      line: 'Draw the arena, try it, then see what to buy.',
+      steps: [
+        'Start from a ready-made arena, or draw your own.',
+        'Try it in the simulator before you buy anything.',
+        'Then the light, the materials and a theme.',
+      ],
+    },
+    'arena-plan': {
+      title: 'Draw the arena',
+      line: 'Put walls, cover and ways out on the floor.',
+      steps: [
+        'Choose a tool, then tap the floor. Drag a thing to move it.',
+        'The checks follow at once: look at the red ones first.',
+        'Save it. A manager can then set the arena up like this.',
+      ],
+    },
+    'arena-simulator': {
+      title: 'Game simulator',
+      line: 'See how teams move and where they hide, before you build.',
+      steps: [
+        'Choose the arena, the two teams and the light.',
+        'Watch one game from above, as fast as you like.',
+        'Play twenty at once to learn if a side is better.',
+      ],
+    },
+    'arena-light': {
+      title: 'Sun and shade',
+      line: 'How far a shot counts by day, and how to help.',
+      steps: [
+        'Type how far your gear counts at night.',
+        'The table shows what is left under each cover.',
+        'Try the ways in order: the cheapest are first.',
+      ],
+    },
+    'arena-materials': {
+      title: 'What to buy',
+      line: 'Quantities, weights against the wind, and time to set it up.',
+      steps: [
+        'The list follows your drawing.',
+        'Type the prices you found: they stay on this device.',
+        'Copy the list for the shop.',
+      ],
+    },
+    'arena-themes': {
+      title: 'Themes',
+      line: 'Dress the arena and the app for a special evening.',
+      steps: [
+        'Choose a theme and see how to dress the arena cheaply.',
+        'Open the arena drawn for it.',
+        'A manager can put the theme on the players’ app.',
       ],
     },
     workshop: {
@@ -108,7 +177,29 @@ export const TEAM_EN = {
         'Players see new hours and prices as soon as you save.',
       ],
     },
+    events: {
+      title: 'Events',
+      line: 'Plan an evening, announce it, and tell the people who come.',
+      steps: [
+        'Write a draft first: only the team sees it.',
+        'Announce it: people who follow you hear about it.',
+        'On the day, send a message to everyone who is coming.',
+      ],
+    },
+    launch: {
+      title: 'What the app shows',
+      line: 'Open the players’ app one thing at a time.',
+      steps: [
+        'Start with the games and their numbers.',
+        'When people know what they have, open the next step.',
+        'You can close a step again: nothing is lost.',
+      ],
+    },
   },
+  arena: ARENA_EN,
+  way: WAY_EN,
+  launch: LAUNCH_EN,
+  events: EVENTS_EN,
   gate: {
     signedOut: 'This page needs an account of the venue’s team.',
     steps: [
@@ -116,7 +207,7 @@ export const TEAM_EN = {
       'The first manager types the set-up code. Everyone after that is added by a manager.',
     ],
     demo: 'Try it in the demo',
-    free: 'The Workshop and the Guides are open to everyone:',
+    free: 'The Arena, the Workshop and the Guides are open to everyone:',
   },
   today: {
     now: 'Now',
@@ -131,13 +222,13 @@ export const TEAM_EN = {
     private: 'private',
     gear: 'Gear',
     gearReady: (ready: string, all: string) => `${ready} of ${all} kits ready`,
+    noKits: 'No kit is built yet.',
+    /** In place of "Open a session". */
+    noneReady:
+      'No kit is ready, so there is nothing to hand out. Say on the Venue page which kits work.',
     waiting: 'Not ready:',
     toKits: 'See the kits',
-    opening: 'Before opening day',
-    openingLeft: (done: string, all: string) => `${done} of ${all} done`,
-    openingNext: 'Next:',
-    openingDone: 'Everything on the list is done.',
-    toOpening: 'See the list',
+    toEvent: 'Open the event',
     guides: 'Guides for today',
   },
   workshop: {
@@ -487,6 +578,7 @@ My first idea: `,
   guides: {
     kinds: {
       run: 'Run the venue',
+      arena: 'Build the arena',
       build: 'Build the gear',
       care: 'Look after the gear',
     },
@@ -509,13 +601,19 @@ My first idea: `,
     missing: 'This guide doesn’t exist.',
   },
   venue: {
+    cards: {
+      events: 'Demo evenings, open evenings and tournaments, and their news.',
+      launch: 'Choose what players find in the app, one step at a time.',
+    },
     opening: 'Before opening day',
     openingSum: (done: string, all: string) => `${done} of ${all} done`,
     calendarSum: (days: string, open: string) =>
       `${days} days a week, ${open} TND a person`,
     unsaved: 'Changed, not saved yet',
     unmeasured: 'Not measured yet',
+    toArena: 'Draw or change the arena',
     kitsSum: (ready: string, all: string) => `${ready} of ${all} ready`,
+    kitsNone: 'None built yet',
     teamSum: (n: string) => (n === '1' ? 'Only you so far' : `${n} people`),
     openingNote:
       'The two law lines come from our own reading. A lawyer must confirm them before you open.',
@@ -585,7 +683,18 @@ My first idea: `,
     metres: 'm',
     kits: 'Kits',
     kit: (n: string) => `Kit ${n}`,
-    status: { ready: 'Ready', charging: 'Charging', repair: 'Repair' },
+    status: {
+      planned: 'Not built yet',
+      ready: 'Ready',
+      charging: 'Charging',
+      repair: 'Repair',
+    } satisfies Record<GearStatus, string>,
+    planned: (n: string) =>
+      n === '1'
+        ? 'One kit is still to build.'
+        : `${n} kits are still to build.`,
+    plannedHint: 'When its blaster and its vest both work, say so here.',
+    built: (kit: string) => `Kit ${kit} is built`,
     statusOf: (what: string) => `State of ${what}`,
     addKits: 'New kits',
     addKitsDo: (n: string) => `Add ${n}`,
@@ -615,6 +724,33 @@ My first idea: `,
       'STAFF_REFUSED:already': 'This person is already in the team.',
       'STAFF_REFUSED:last-manager':
         'A venue keeps at least one manager. Add another one first.',
+      'SETTINGS_INVALID:pieces-outside': 'Something stands outside the fence.',
+      'SETTINGS_INVALID:door-outside': 'A way out goes past the corner.',
+      'SETTINGS_INVALID:base-outside': 'A base stands outside the fence.',
+      'SETTINGS_INVALID:arenas-full':
+        'That is as many drawings as one venue can keep. Delete one first.',
+      'NAME_INVALID:reserved': 'Choose another name.',
+      'SETTINGS_INVALID:event-past': 'This day is over. Choose a later one.',
+      'SETTINGS_INVALID:event-far':
+        'That is more than a year away. Choose a closer day.',
+      'SETTINGS_INVALID:events-full':
+        'That is as many events ahead as one venue can have.',
+      'SETTINGS_INVALID:event-over': 'This event is over or cancelled.',
+      'SETTINGS_INVALID:places-taken':
+        'More people are coming than that. Keep more places.',
+      'SETTINGS_INVALID:announced':
+        'People already know about this event. You can cancel it.',
+      'SETTINGS_INVALID:news-full':
+        'That is as much news as one event can have.',
+      'SETTINGS_INVALID:stale':
+        'Someone saved a score first. Here is the newest: try again.',
+      'SETTINGS_INVALID:team-twice': 'Two teams have the same name.',
+      'SETTINGS_INVALID:too-few-teams':
+        'Groups need six teams or more. Play a league.',
+      'SETTINGS_INVALID:games-wrong':
+        'These games don’t fit the teams. Draw them again.',
+      'SETTINGS_INVALID:cup-draw':
+        'This game needs a winner. Play one more minute.',
     },
   },
 };

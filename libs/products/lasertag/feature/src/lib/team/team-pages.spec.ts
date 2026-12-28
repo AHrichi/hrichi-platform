@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
+import { readyMade } from '@ah/products/lasertag/domain/arena';
+import { FIRST_VENUE_SEED } from '@ah/products/lasertag/server';
 import { BarqSession } from '../state/barq-session';
 import { GearLink } from '../state/gear-link';
-import { BOOTSTRAP, setupBarq } from '../testing/fake-backend';
+import { announced } from '../testing/evenings';
+import { asManager, BOOTSTRAP, setupBarq } from '../testing/fake-backend';
 
 const ISOLATES = new RegExp(
   `[${String.fromCharCode(0x2066)}-${String.fromCharCode(0x2069)}]`,
@@ -29,24 +32,6 @@ async function shows(h: RouterTestingHarness, words: string) {
     },
     { timeout: 10_000 },
   );
-}
-
-async function asManager() {
-  const backend = setupBarq();
-  const session = TestBed.inject(BarqSession);
-  await session.signUp({
-    handle: 'boss_1',
-    displayName: 'Boss',
-    birthYear: 1990,
-    language: 'en',
-    country: 'TN',
-  });
-  const token = session.session()?.token ?? '';
-  await backend.service.staffClaim(token, FIRST_VENUE_SLUG, {
-    code: BOOTSTRAP,
-  });
-  await session.refresh();
-  return { ...backend, token };
 }
 
 beforeEach(() => localStorage.clear());
@@ -177,13 +162,59 @@ describe('getting into the team’s pages', () => {
         [...bar.querySelectorAll('a')].map((a) => a.textContent?.trim()),
       );
     await shows(h, 'Welcome back, Boss');
-    expect(rows()).toEqual([['Home', 'Book', 'Clan', 'Inbox', 'Venue']]);
+    expect(rows()).toEqual([['Home', 'Events', 'Book', 'Inbox', 'Venue']]);
     await h.navigateByUrl('/staff');
     await shows(h, 'What needs you now');
     expect(rows()).toEqual([
-      ['Today', 'Counter', 'Workshop', 'Guides', 'Venue'],
+      ['Today', 'Counter', 'Arena', 'Workshop', 'Guides', 'Venue'],
     ]);
-    expect(document.querySelector('.sheet')?.textContent).toContain('Book');
+    const more = document.querySelector('.sheet')?.textContent;
+    for (const place of ['Events', 'Book', 'Clan']) {
+      expect(more).toContain(place);
+    }
+  }, 20_000);
+});
+
+describe('the Today page', () => {
+  it('shows the next evening people were told about, and its games', async () => {
+    const v = await asManager();
+    const start = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString();
+    await announced(v, v.token, { title: 'Later on', start: start(9) });
+    const h = await RouterTestingHarness.create('/staff');
+    await shows(h, 'Later on');
+    expect(text(h)).toContain('0 of 12 places taken');
+    expect(text(h)).not.toContain('Open the tournament');
+
+    // A closer one comes first; a draft doesn't, however close.
+    const cup = await announced(v, v.token, {
+      kind: 'tournament',
+      title: 'Cup night',
+      start: start(3),
+    });
+    await v.service.createEvent(v.token, FIRST_VENUE_SLUG, {
+      kind: 'open',
+      title: 'Only an idea',
+      place: 'Somewhere',
+      mapUrl: null,
+      start: start(1),
+      hours: 2,
+      places: 8,
+      price: null,
+      theme: null,
+      note: '',
+    });
+    await h.navigateByUrl('/staff/venue');
+    await h.navigateByUrl('/staff');
+    await shows(h, 'Cup night');
+    expect(text(h)).not.toContain('Later on');
+    expect(text(h)).not.toContain('Only an idea');
+    const links = [...root(h).querySelectorAll('a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain(`/staff/venue/events/${cup}`);
+    expect(links).toContain(`/staff/venue/events/${cup}/tournament`);
+    expect(text(h)).toMatch(/\d+ of \d+ steps done/);
   }, 20_000);
 });
 
@@ -200,6 +231,69 @@ describe('the Venue page', () => {
     expect(text(h)).toMatch(/Before opening day ?\d+ of 10 done/);
     expect(text(h)).toContain('These are examples. Save your own.');
     expect(text(h)).toMatch(/Team ?Only you so far/);
+  }, 20_000);
+
+  it('starts with no kit, and counts each one as it is built', async () => {
+    const v = await asManager(undefined, { venue: FIRST_VENUE_SEED });
+    const h = await RouterTestingHarness.create('/staff');
+    // Nothing to hand out: no session to open, here or at the counter.
+    await shows(h, 'No kit is built yet.');
+    expect(text(h)).toContain('No kit is ready, so there is nothing');
+    expect(() => button(h, 'Open a session')).toThrow();
+    await h.navigateByUrl('/staff/counter');
+    await shows(h, 'No kit is ready, so there is nothing');
+    expect(button(h, 'Open a session').disabled).toBe(true);
+
+    await h.navigateByUrl('/staff/venue#kits');
+    await shows(h, '12 kits are still to build.');
+    const listed = () => [...root(h).querySelectorAll('.kits li')];
+    expect(listed()).toHaveLength(0);
+    expect(() => button(h, 'Add 2')).toThrow();
+    button(h, 'Kit 01 is built').click();
+    await shows(h, '11 kits are still to build.');
+    expect(listed()).toHaveLength(1);
+    const ready = async () =>
+      (await v.service.venue(v.token, FIRST_VENUE_SLUG)).gear.filter(
+        (g) => g.status === 'ready',
+      );
+    expect((await ready()).map((g) => g.label).sort()).toEqual([
+      'B-01',
+      'V-01',
+    ]);
+
+    // Pressed too early: both halves go back to "not built".
+    for (const half of [0, 1]) {
+      const select = listed()[0].querySelectorAll('select')[half];
+      select.value = 'planned';
+      select.dispatchEvent(new Event('change'));
+      await vi.waitFor(async () =>
+        expect(await ready()).toHaveLength(1 - half),
+      );
+      h.detectChanges();
+    }
+    await shows(h, '12 kits are still to build.');
+
+    await h.navigateByUrl('/staff/venue#kits');
+    button(h, 'Kit 01 is built').click();
+    await shows(h, '11 kits are still to build.');
+    await h.navigateByUrl('/staff');
+    await shows(h, '1 of 1 kits ready');
+    button(h, 'Open a session').click();
+    await shows(h, 'Go to the counter');
+  }, 30_000);
+
+  it('shows the arena that is drawn there, with nothing to measure', async () => {
+    const { service, token } = await asManager();
+    const { maps } = await service.venue(token, FIRST_VENUE_SLUG);
+    const { plan } = readyMade('starter');
+    await service.useArena(token, FIRST_VENUE_SLUG, {
+      mapId: maps[0].id,
+      plan,
+    });
+    const h = await RouterTestingHarness.create('/staff/venue#arena');
+    await shows(h, `Set up as “${plan.name}”.`);
+    expect(root(h).querySelector('lt-arena-map svg')).not.toBeNull();
+    expect(root(h).querySelector('#arena input')).toBeNull();
   }, 20_000);
 
   it('keeps the venue’s pages for its team', async () => {

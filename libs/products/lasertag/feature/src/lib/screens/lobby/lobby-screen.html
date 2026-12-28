@@ -7,8 +7,10 @@
       <span class="wordmark">BARQ</span>
       <span class="wordmark-ar" lang="ar">برق</span>
     </span>
-    @if (theme(); as th) {
-      <span class="theme">{{ t.themes.banner(themeName(th.id)) }}</span>
+    @if (banner(); as b) {
+      <span class="theme" [attr.lang]="b.english ? 'en' : null">{{
+        b.name
+      }}</span>
     }
   </header>
 

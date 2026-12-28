@@ -1,0 +1,55 @@
+@let t = team.t().events.money;
+@let n = numbers();
+<p>{{ t.lead }}</p>
+<div class="pair">
+  <ah-number-field
+    [unit]="currency()"
+    [label]="t.price"
+    [value]="n.price ?? null"
+    (valueChange)="set('price', $event)"
+  />
+  <ah-number-field
+    [label]="t.players"
+    [value]="n.players ?? null"
+    (valueChange)="set('players', $event)"
+  />
+  <ah-number-field
+    [unit]="currency()"
+    [label]="t.each"
+    [hint]="t.eachHint"
+    [value]="n.each ?? null"
+    (valueChange)="set('each', $event)"
+  />
+</div>
+<h3>{{ t.costs }}</h3>
+<div class="pair">
+  @for (id of costs; track id) {
+    <ah-number-field
+      [unit]="currency()"
+      [label]="t.cost[id]"
+      [value]="n[id] ?? null"
+      (valueChange)="set(id, $event)"
+    />
+  }
+</div>
+<h3>{{ t.before }}</h3>
+<ah-number-field
+  [unit]="currency()"
+  [label]="t.spent"
+  [value]="n.spent ?? null"
+  (valueChange)="set('spent', $event)"
+/>
+<div class="answer" aria-live="polite">
+  @for (line of answer(); track $index; let first = $first) {
+    <p>
+      @if (first) {
+        <strong>{{ line }}</strong>
+      } @else {
+        {{ line }}
+      }
+    </p>
+  } @empty {
+    <p>{{ t.ask }}</p>
+  }
+</div>
+<p class="hint">{{ t.note }}</p>

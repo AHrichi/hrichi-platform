@@ -13,12 +13,10 @@
 </nav>
 
 <div class="screen wide">
-  @if (above(); as area) {
-    <a class="back" [routerLink]="area.path">{{
-      t.help.back(t.areas[area.area])
-    }}</a>
+  @if (above(); as up) {
+    <a class="back" [routerLink]="up.path">{{ t.help.back(up.name) }}</a>
   }
-  @if (!following()) {
+  @if (!inside()) {
     <header class="head">
       <div>
         <h1>{{ words().title }}</h1>

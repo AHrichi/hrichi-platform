@@ -3,7 +3,7 @@ import {
   isDevMode,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideAppMode } from '@ah/platform/app-mode';
 import { appRoutes } from './app.routes';
@@ -16,7 +16,12 @@ import { appRoutes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(appRoutes),
+    provideRouter(
+      appRoutes,
+      // A page opens at its top, and "back" returns to where one was. The
+      // shell's KeepPlace does the rest, once a page has loaded.
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+    ),
     provideAppMode('standalone'),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

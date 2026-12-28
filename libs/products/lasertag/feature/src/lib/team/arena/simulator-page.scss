@@ -1,0 +1,56 @@
+.squads {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.squads legend {
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+.squad {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-block-start: 4px solid var(--color-data-1);
+  border-radius: var(--radius-md);
+}
+
+// Two teams side by side leave less room than a list wants.
+.squad ah-select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.squad.blue {
+  border-block-start-color: var(--color-data-4);
+}
+
+.score {
+  justify-content: space-between;
+  font-weight: var(--font-weight-semibold);
+}
+
+.clock {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-500);
+}
+
+.results {
+  display: grid;
+  gap: var(--space-4);
+}
+
+// Settings beside the game: the wider half is the game's.
+@media (width >= 56rem) {
+  .builder {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,76 @@
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-block: var(--space-2) 0;
+}
+
+// What waits for a decision, before the facts.
+.call {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-color: var(--color-accent-default);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-200);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.news {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.news p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+@media (width < 30rem) {
+  .call {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

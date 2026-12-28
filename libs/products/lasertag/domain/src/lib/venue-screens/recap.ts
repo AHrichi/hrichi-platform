@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import type { AssistantProfile } from '@ah/shared/assistant';
-import { type ZoneId, warehouseLayout } from '../match/arena';
+import { layoutFor } from '../arena/plan';
+import type { ZoneId } from '../match/arena';
 import type { ModeId } from '../match/log';
 import { topZone } from '../match/summary';
 import type { MatchView } from '../match/upload';
@@ -41,7 +42,7 @@ export function recapFacts(view: MatchView): RecapFacts | null {
   const mine = view.mine;
   if (!mine) return null;
   const s = mine.stats;
-  const where = topZone(mine.heatmap, warehouseLayout(view.arena));
+  const where = topZone(mine.heatmap, layoutFor(view.arena));
   return {
     mode: view.mode as ModeId,
     won: mine.won,

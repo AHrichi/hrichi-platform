@@ -3,6 +3,7 @@ import {
   MATCH_LIMITS,
   type ErrorCode,
   MIN_TOKEN_SECRET_LENGTH,
+  pushPayload,
   verifyTicket,
 } from '@ah/products/lasertag/domain';
 import {
@@ -10,9 +11,11 @@ import {
   dispatch,
   type LasertagService,
   NO_ROUTE,
+  type PushSender,
   ServiceError,
   simpleWebAuthnPasskeys,
 } from '@ah/products/lasertag/server';
+import { sendPush } from '@ah/shared/push-sender';
 import { type D1Database, D1LasertagRepository } from './d1-repository';
 
 /** The part of an R2 bucket binding this Worker uses. */
@@ -46,6 +49,12 @@ export interface Env {
   /** The passkeys' relying party: the app's domain, and its name. */
   readonly RP_ID: string;
   readonly RP_NAME: string;
+  /**
+   * Web Push keys (base64url), so news reaches phones (ADR-0070). Unset,
+   * news stays in the app. `node tools/scripts/lasertag-push.mjs` makes them.
+   */
+  readonly VAPID_PUBLIC_KEY?: string;
+  readonly VAPID_PRIVATE_KEY?: string;
   /** Every request, per IP. */
   readonly PER_IP?: RateLimit;
   /** Signing up or in, recovery and codes, per IP: guessing is slow. */
@@ -109,6 +118,47 @@ export function isReady(env: Env): boolean {
   );
 }
 
+/** A phone that doesn't answer in time counts as missed. */
+const PUSH_TIMEOUT_MS = 8_000;
+
+/** Sends news with the Worker's keys; null while they aren't set. */
+export function pushSender(
+  env: Pick<Env, 'VAPID_PUBLIC_KEY' | 'VAPID_PRIVATE_KEY' | 'RP_ID'>,
+  now: () => Date = () => new Date(),
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+): PushSender | null {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey } = env;
+  if (!publicKey || !privateKey) return null;
+  // The contact push services ask for: the app's own address.
+  const keys = { publicKey, privateKey, subject: `https://${env.RP_ID}` };
+  return {
+    publicKey,
+    async send(phone, message, ttlSeconds) {
+      try {
+        const result = await sendPush(
+          {
+            endpoint: phone.endpoint,
+            keys: { p256dh: phone.p256dh, auth: phone.auth },
+          },
+          pushPayload(message),
+          keys,
+          { now: now(), ttlSeconds, urgent: message.urgent },
+          (input, init) =>
+            fetchFn(input, {
+              ...init,
+              signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
+            }),
+        );
+        if (result.ok) return 'sent';
+        return result.gone ? 'gone' : 'failed';
+      } catch {
+        // Unreachable, too slow, or keys a browser made up.
+        return 'failed';
+      }
+    },
+  };
+}
+
 export function serviceFor(env: Env, now?: () => Date): LasertagService {
   return createService({
     repo: new D1LasertagRepository(env.DB),
@@ -123,6 +173,7 @@ export function serviceFor(env: Env, now?: () => Date): LasertagService {
     }),
     secret: env.LASERTAG_TOKEN_SECRET ?? '',
     bootstrapCode: env.LASERTAG_BOOTSTRAP_CODE ?? null,
+    push: pushSender(env, now),
     now,
   });
 }

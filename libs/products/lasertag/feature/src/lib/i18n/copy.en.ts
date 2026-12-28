@@ -277,7 +277,7 @@ export const EN = {
       'session-full': 'The session is full.',
       'already-checked-in': 'Already checked in.',
       'not-a-vest': 'That isn’t a vest.',
-      'gear-not-ready': 'This vest is charging or in repair.',
+      'gear-not-ready': 'This vest is charging, in repair or not built yet.',
       'vest-in-use': 'This vest is taken.',
     },
     recovery: 'Recovery code for a player',

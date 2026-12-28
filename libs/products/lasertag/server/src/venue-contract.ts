@@ -93,6 +93,13 @@ export function runVenueContract(
         ...fresh,
         status: 'repair',
       });
+      await repo.setGearStatus(fresh.id, 'planned');
+      expect((await repo.gearById(fresh.id))?.status).toBe('planned');
+      await repo.setGearStatus(fresh.id, 'ready');
+      expect(await repo.gearById(fresh.id)).toEqual(fresh);
+      const later = { ...kit('V-15'), status: 'planned' as const };
+      await repo.insertGear([later]);
+      expect(await repo.gearById(later.id)).toEqual(later);
       expect(await repo.gearById(newId())).toBeNull();
     });
 

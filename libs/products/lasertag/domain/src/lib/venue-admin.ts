@@ -4,7 +4,12 @@ import {
   FIRST_VENUE_BOOKING,
   PACKAGES,
 } from './booking/calendar';
-import type { ArenaMap, Gear } from './venue';
+import {
+  type ArenaMap,
+  type Gear,
+  GEAR_STATUSES,
+  type GearStatus,
+} from './venue';
 import type { StaffRole } from './wire';
 
 /**
@@ -145,7 +150,7 @@ export const KitsAddSchema = v.object({
   ),
 });
 export const GearStatusSchema = v.object({
-  status: v.picklist(['ready', 'charging', 'repair']),
+  status: v.picklist(GEAR_STATUSES),
 });
 
 /** A vest and the blaster paired with it: what one player wears. */
@@ -155,6 +160,8 @@ export interface Kit {
   readonly vest: Gear;
   readonly blaster: Gear | null;
   readonly ready: boolean;
+  /** Neither half exists yet. */
+  readonly planned: boolean;
 }
 
 export function kitsOf(gear: readonly Gear[]): Kit[] {
@@ -162,13 +169,15 @@ export function kitsOf(gear: readonly Gear[]): Kit[] {
     .filter((g) => g.kind === 'vest')
     .map((vest) => {
       const blaster = gear.find((g) => g.id === vest.pairedWith) ?? null;
+      const both = (status: GearStatus) =>
+        vest.status === status &&
+        (blaster === null || blaster.status === status);
       return {
         number: vest.label.replace(/^V-/, ''),
         vest,
         blaster,
-        ready:
-          vest.status === 'ready' &&
-          (blaster === null || blaster.status === 'ready'),
+        ready: both('ready'),
+        planned: both('planned'),
       };
     });
 }
@@ -192,13 +201,31 @@ export const MANUAL_CHECKS = [
   'rehearsal',
 ] as const;
 export type ManualCheck = (typeof MANUAL_CHECKS)[number];
+/** The removable arena's own steps (ADR-0070), ticked the same way. */
+export const WAY_CHECKS = [
+  'land',
+  'safety-asked',
+  'shell-printed',
+  'range-night',
+  'range-day',
+  'stats-tried',
+  'materials',
+  'set-up-timed',
+  'wind-tried',
+  'full-arena',
+  'gear-care',
+  'numbers-read',
+  'winter-chosen',
+] as const;
+export const VENUE_CHECKS = [...MANUAL_CHECKS, ...WAY_CHECKS] as const;
+export type VenueCheck = (typeof VENUE_CHECKS)[number];
 /** Things the app can see for itself. */
 export const SEEN_CHECKS = ['map', 'calendar', 'kits', 'team'] as const;
 export type SeenCheck = (typeof SEEN_CHECKS)[number];
 export type OpeningCheck = SeenCheck | ManualCheck;
 
 export const CheckBodySchema = v.object({
-  check: v.picklist(MANUAL_CHECKS),
+  check: v.picklist(VENUE_CHECKS),
   done: v.boolean(),
 });
 

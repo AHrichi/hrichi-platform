@@ -84,6 +84,15 @@
       "@ah/products/lasertag/domain/gear": [
         "./libs/products/lasertag/domain/src/gear.ts"
       ],
+      "@ah/products/lasertag/domain/rating": [
+        "./libs/products/lasertag/domain/src/rating.ts"
+      ],
+      "@ah/products/lasertag/domain/tournament": [
+        "./libs/products/lasertag/domain/src/tournament.ts"
+      ],
+      "@ah/products/lasertag/domain/arena": [
+        "./libs/products/lasertag/domain/src/arena.ts"
+      ],
       "@ah/products/lasertag/server": [
         "./libs/products/lasertag/server/src/index.ts"
       ],
@@ -177,6 +186,7 @@
         "./libs/shared/sync-server/src/testing.ts"
       ],
       "@ah/shared/steps": ["./libs/shared/steps/src/index.ts"],
+      "@ah/shared/push-sender": ["./libs/shared/push-sender/src/index.ts"],
       "@ah/learning/domain": ["./libs/learning/domain/src/index.ts"],
       "@ah/learning/data-access": ["./libs/learning/data-access/src/index.ts"],
       "@ah/learning/ui": ["./libs/learning/ui/src/index.ts"],

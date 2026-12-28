@@ -10,9 +10,43 @@ export const TEAM_ROUTES: Routes = [
     children: [
       { path: '', component: TodayPage },
       {
+        path: 'way',
+        loadComponent: () => import('./way/way-page').then((m) => m.WayPage),
+      },
+      {
         path: 'counter',
         loadComponent: () =>
           import('../screens/staff/staff-screen').then((m) => m.StaffScreen),
+      },
+      {
+        path: 'arena',
+        loadComponent: () =>
+          import('./arena/arena-page').then((m) => m.ArenaPage),
+      },
+      {
+        path: 'arena/plan',
+        loadComponent: () =>
+          import('./arena/plan-page').then((m) => m.ArenaPlanPage),
+      },
+      {
+        path: 'arena/simulator',
+        loadComponent: () =>
+          import('./arena/simulator-page').then((m) => m.SimulatorPage),
+      },
+      {
+        path: 'arena/light',
+        loadComponent: () =>
+          import('./arena/light-page').then((m) => m.LightPage),
+      },
+      {
+        path: 'arena/materials',
+        loadComponent: () =>
+          import('./arena/materials-page').then((m) => m.MaterialsPage),
+      },
+      {
+        path: 'arena/themes',
+        loadComponent: () =>
+          import('./arena/themes-page').then((m) => m.ThemesPage),
       },
       {
         path: 'workshop',
@@ -58,6 +92,26 @@ export const TEAM_ROUTES: Routes = [
         path: 'venue',
         loadComponent: () =>
           import('./pages/venue-page').then((m) => m.VenuePage),
+      },
+      {
+        path: 'venue/events',
+        loadComponent: () =>
+          import('./events/events-page').then((m) => m.EventsPage),
+      },
+      {
+        path: 'venue/events/:id',
+        loadComponent: () =>
+          import('./events/event-page').then((m) => m.EventPage),
+      },
+      {
+        path: 'venue/events/:id/tournament',
+        loadComponent: () =>
+          import('./events/tournament-page').then((m) => m.TournamentPage),
+      },
+      {
+        path: 'venue/launch',
+        loadComponent: () =>
+          import('./events/launch-page').then((m) => m.LaunchPage),
       },
     ],
   },

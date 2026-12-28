@@ -8,7 +8,15 @@ import type { ProgressEntry } from '../progress/progression';
  * Dates are the venue's local days, `MM-DD` every year or a full date for
  * holidays that follow the moon; the venue confirms those each year.
  */
-export type ThemeLook = 'halloween' | 'festive' | 'summer' | 'ramadan';
+export type ThemeLook =
+  | 'halloween'
+  | 'festive'
+  | 'summer'
+  | 'ramadan'
+  | 'circus'
+  | 'neon'
+  | 'space'
+  | 'jungle';
 export type LedColour =
   'red' | 'blue' | 'green' | 'orange' | 'gold' | 'white' | 'violet' | 'teal';
 
@@ -91,6 +99,56 @@ export const THEMES: readonly Theme[] = [
     lateUntil: null,
   },
 ];
+
+/**
+ * What the removable arena can be dressed as (ADR-0070). They have no dates:
+ * a manager picks one for an event, or for as long as the arena wears it,
+ * and it then goes before the calendar's theme. Nobody wins a limited badge
+ * for them, since they come back whenever someone likes.
+ */
+export const ARENA_THEME_IDS = ['circus', 'neon', 'space', 'jungle'] as const;
+export type ArenaThemeId = (typeof ARENA_THEME_IDS)[number];
+
+const undated = { windows: [], lateUntil: null } as const;
+export const ARENA_THEMES: Readonly<
+  Record<ArenaThemeId, Theme & { readonly id: ArenaThemeId }>
+> = {
+  circus: {
+    ...undated,
+    id: 'circus',
+    look: 'circus',
+    leds: ['red', 'gold'],
+    sounds: 'circus',
+    modes: ['team-deathmatch'],
+  },
+  neon: {
+    ...undated,
+    id: 'neon',
+    look: 'neon',
+    leds: ['violet', 'teal'],
+    sounds: 'neon',
+    modes: ['free-for-all', 'team-deathmatch'],
+  },
+  space: {
+    ...undated,
+    id: 'space',
+    look: 'space',
+    leds: ['blue', 'white'],
+    sounds: 'space',
+    modes: ['team-deathmatch'],
+  },
+  jungle: {
+    ...undated,
+    id: 'jungle',
+    look: 'jungle',
+    leds: ['green', 'orange'],
+    sounds: 'jungle',
+    modes: ['infection'],
+  },
+};
+
+export const isArenaTheme = (id: string | null): id is ArenaThemeId =>
+  (ARENA_THEME_IDS as readonly (string | null)[]).includes(id);
 
 function inWindow(day: string, w: ThemeWindow): boolean {
   if (w.from.length === 10) return day >= w.from && day <= w.to;

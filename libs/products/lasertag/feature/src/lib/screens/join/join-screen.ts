@@ -56,7 +56,7 @@ export class JoinScreen {
   protected readonly i18n = inject(BarqI18n);
   private readonly session = inject(BarqSession);
   private readonly router = inject(Router);
-  /** A team page that asked for a badge first, or the badge itself. */
+  /** The page that asked for a badge first, or the badge itself. */
   private readonly next = nextPage(
     inject(ActivatedRoute).snapshot.queryParamMap.get('next'),
   );

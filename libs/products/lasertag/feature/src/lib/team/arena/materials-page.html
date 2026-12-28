@@ -1,0 +1,121 @@
+@let t = team.t().arena.materials;
+<section class="card">
+  <h2 dir="auto">{{ of() }}</h2>
+  <div class="pair">
+    <div class="field">
+      <label for="wind">{{ t.wind }}</label>
+      <ah-stepper
+        inputId="wind"
+        unit="km/h"
+        [min]="wind.min"
+        [max]="wind.max"
+        [step]="wind.step"
+        [value]="how().windKmh"
+        (valueChange)="setHow({ windKmh: $event })"
+      />
+    </div>
+    <div class="field">
+      <label for="brace">{{ t.brace }}</label>
+      <ah-stepper
+        inputId="brace"
+        unit="m"
+        [min]="brace.min"
+        [max]="brace.max"
+        [step]="brace.step"
+        [value]="how().braceM"
+        (valueChange)="setHow({ braceM: $event })"
+      />
+    </div>
+  </div>
+  <p aria-live="polite">
+    <strong>{{ hold() }}</strong>
+  </p>
+  <ah-alert variant="warning">{{ t.holdNote }}</ah-alert>
+</section>
+
+<section class="card" aria-labelledby="materials-list">
+  <h2 id="materials-list">{{ t.list }}</h2>
+  <div aria-live="polite">
+    @if (cost().total > 0) {
+      <dl class="totals">
+        <div>
+          <dt>{{ t.total }}</dt>
+          <dd>{{ money(cost().total) }}</dd>
+        </div>
+      </dl>
+      @if (cost().missing > 0) {
+        <p class="hint">{{ t.missing(i18n.num(cost().missing)) }}</p>
+      }
+    } @else {
+      <p>{{ t.noPrices }}</p>
+    }
+  </div>
+  <div class="actions">
+    <button ahButton="secondary" type="button" (click)="copy()">
+      {{ t.copy }}
+    </button>
+    <span class="status" role="status">{{ copied() ? t.copied : '' }}</span>
+  </div>
+  <p class="hint">{{ t.private }}</p>
+</section>
+
+@for (group of groups(); track group.id; let first = $first) {
+  <section
+    class="card"
+    [attr.aria-labelledby]="'group-' + group.id"
+    [attr.data-tour]="first ? 'materials-list' : null"
+  >
+    <h2 [id]="'group-' + group.id">{{ group.title }}</h2>
+    <ul class="lines">
+      @for (line of group.lines; track line.id) {
+        <li>
+          <div class="what">
+            <h3>
+              {{ line.name }}
+              <span class="qty">{{ line.qty }}</span>
+            </h3>
+            <p class="hint">{{ line.what }}</p>
+          </div>
+          <div class="price">
+            <input
+              class="input"
+              inputmode="decimal"
+              autocomplete="off"
+              [id]="'price-' + line.id"
+              [attr.aria-label]="t.price(line.name)"
+              [attr.aria-describedby]="'price-unit-' + line.id"
+              [value]="line.price ?? ''"
+              (change)="typed.set(line.id, $any($event.target).value)"
+            />
+            <span [id]="'price-unit-' + line.id">{{ line.each }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="card" aria-labelledby="materials-time">
+  <h2 id="materials-time">{{ t.timeTitle }}</h2>
+  <div class="field">
+    <label for="set-up-people">{{ t.people }}</label>
+    <ah-stepper
+      inputId="set-up-people"
+      [min]="2"
+      [max]="20"
+      [value]="people()"
+      (valueChange)="people.set($event)"
+    />
+  </div>
+  <p aria-live="polite">
+    <strong>{{ time() }}</strong>
+  </p>
+  <ah-fold-section [level]="3" [heading]="t.jobsTitle" [open]="false">
+    <ol class="jobs">
+      @for (job of jobs(); track job) {
+        <li>{{ job }}</li>
+      }
+    </ol>
+  </ah-fold-section>
+  <p class="hint">{{ t.timeNote }}</p>
+</section>

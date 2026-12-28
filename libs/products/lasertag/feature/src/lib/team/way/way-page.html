@@ -1,0 +1,148 @@
+@let t = team.t().way;
+@if (way.problem(); as problem) {
+  <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+}
+@if (way.phases()) {
+  <section class="card" aria-labelledby="way-now" data-tour="way-now">
+    <ol class="stages">
+      @for (stage of stages(); track stage.id) {
+        <li>
+          <button
+            type="button"
+            [class.done]="stage.finished"
+            [attr.aria-current]="stage.current ? 'step' : null"
+            [attr.aria-label]="stage.name"
+            (click)="show(stage.id)"
+          >
+            {{ stage.finished ? '✓' : stage.number }}
+          </button>
+        </li>
+      }
+    </ol>
+    @if (now(); as stage) {
+      <div>
+        <p class="hint">
+          {{ t.stage(stage.number, i18n.num(stages().length)) }}
+        </p>
+        <h2 id="way-now">{{ t.phases[stage.id].title }}</h2>
+        <p>{{ stage.goal }}</p>
+      </div>
+    } @else {
+      <h2 id="way-now">{{ t.title }}</h2>
+      <p>{{ t.finished }}</p>
+    }
+    <ah-progress-bar
+      [value]="way.done()"
+      [max]="way.all().length"
+      [label]="t.sum(i18n.num(way.done()), i18n.num(way.all().length))"
+    />
+    @if (next(); as step) {
+      <div class="next">
+        <p class="hint">{{ t.next }}</p>
+        <p>
+          <strong>{{ step.label }}</strong>
+        </p>
+        <p>{{ step.hint }}</p>
+        <ul class="links">
+          @for (link of step.links; track link.path) {
+            <li>
+              <a [routerLink]="link.path" [fragment]="link.fragment">{{
+                link.name
+              }}</a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  @if (!venue.manager()) {
+    <ah-alert variant="info">{{ team.t().venue.managersOnly }}</ah-alert>
+  }
+  @if (venue.problem(); as problem) {
+    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+  }
+
+  <div class="field">
+    <span class="label" aria-hidden="true">{{ t.show }}</span>
+    <ah-segmented-control
+      wrap
+      [options]="kinds()"
+      [(value)]="shown"
+      [label]="t.show"
+    />
+  </div>
+
+  @for (stage of stages(); track stage.id) {
+    @if (stage.lines.length > 0) {
+      <ah-fold-section
+        class="card stage"
+        [id]="'stage-' + stage.id"
+        [heading]="stage.heading"
+        [summary]="stage.sum"
+        [open]="shown() !== 'all' || open().has(stage.id)"
+        (openChange)="fold(stage.id, $event)"
+      >
+        <div class="body">
+          @if (shown() === 'all') {
+            <p>{{ stage.goal }}</p>
+          }
+          @if (stage.law) {
+            <p class="hint">{{ t.law }}</p>
+          }
+          <ul class="checks">
+            @for (line of stage.lines; track line.id) {
+              <li>
+                @if (line.seen) {
+                  <div class="seen">
+                    <span
+                      class="mark"
+                      [class.done]="line.done"
+                      aria-hidden="true"
+                      >{{ line.done ? '✓' : '○' }}</span
+                    >
+                    <div>
+                      <strong>{{ line.label }}</strong>
+                      <p class="hint">
+                        {{
+                          line.done ? team.t().venue.yes : team.t().venue.notYet
+                        }}
+                        {{ line.hint }} {{ t.seen }}
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <ah-check-item
+                    [label]="line.label"
+                    [hint]="line.hint"
+                    [checked]="line.done"
+                    [disabled]="locked()"
+                    (changed)="tick(line.id, $event)"
+                  />
+                }
+                @if (line.links.length > 0) {
+                  <ul class="links">
+                    @for (link of line.links; track link.path) {
+                      <li>
+                        <a
+                          [routerLink]="link.path"
+                          [fragment]="link.fragment"
+                          >{{ link.name }}</a
+                        >
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+          <p class="go-on">
+            <strong>{{ t.goOn }}</strong> {{ stage.goOn }}
+          </p>
+        </div>
+      </ah-fold-section>
+    }
+  }
+} @else if (!way.problem()) {
+  <p class="hint" role="status">…</p>
+}

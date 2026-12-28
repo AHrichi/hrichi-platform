@@ -16,6 +16,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
+import { InstallCard } from '../../ui/install-card';
 import { QrCode } from '../../ui/qr-code';
 
 /**
@@ -25,7 +26,7 @@ import { QrCode } from '../../ui/qr-code';
  */
 @Component({
   selector: 'lt-badge-screen',
-  imports: [QrCode, RouterLink],
+  imports: [InstallCard, QrCode, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './badge-screen.html',
   styleUrls: ['../screen.scss', './badge-screen.scss'],

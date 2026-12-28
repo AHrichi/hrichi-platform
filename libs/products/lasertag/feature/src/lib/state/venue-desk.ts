@@ -9,6 +9,7 @@ import {
   type VenueView,
 } from '@ah/products/lasertag/domain';
 import { BarqSession, type Problem, problemOf } from './barq-session';
+import { VenueToday } from './venue-today';
 
 type BarqApi = Awaited<ReturnType<BarqSession['api']>>;
 
@@ -21,8 +22,15 @@ export type DeskState = 'loading' | 'signed-out' | 'not-staff' | 'ready';
 @Injectable()
 export class VenueDesk {
   private readonly session = inject(BarqSession);
+  private readonly today = inject(VenueToday);
 
   readonly slug = FIRST_VENUE_SLUG;
+  /** Whoever is signed in manages this venue. */
+  readonly manager = computed(() =>
+    this.session
+      .staffVenues()
+      .some((s) => s.venue === this.slug && s.role === 'manager'),
+  );
   readonly state = signal<DeskState>('loading');
   readonly venue = signal<VenueView | null>(null);
   readonly sessions = signal<readonly SessionView[]>([]);
@@ -43,7 +51,10 @@ export class VenueDesk {
       ).length ?? 0,
   );
   readonly allVests = computed(
-    () => this.venue()?.gear.filter((g) => g.kind === 'vest').length ?? 0,
+    () =>
+      this.venue()?.gear.filter(
+        (g) => g.kind === 'vest' && g.status !== 'planned',
+      ).length ?? 0,
   );
 
   private async run<T>(action: () => Promise<T>): Promise<T | null> {
@@ -150,7 +161,11 @@ export class VenueDesk {
     const venue = await this.run(async () =>
       change(await this.session.api(), this.slug),
     );
-    if (venue) this.venue.set(venue);
+    if (venue) {
+      this.venue.set(venue);
+      // The launch steps and the theme show in the manager's app too.
+      void this.today.refresh(true);
+    }
     return venue !== null;
   }
 

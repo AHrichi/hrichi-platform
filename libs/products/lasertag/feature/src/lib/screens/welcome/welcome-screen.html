@@ -8,6 +8,10 @@
       </div>
     </section>
 
+    @if (venue.next(); as next) {
+      <lt-event-card [event]="next" />
+    }
+
     <ul class="places">
       @if (isStaff()) {
         <li class="place">
@@ -28,6 +32,7 @@
         </li>
       }
     </ul>
+    <lt-install-card />
   } @else {
     <section class="hero" aria-labelledby="welcome-title">
       <p class="what">
@@ -53,6 +58,10 @@
 
     @if (problem(); as message) {
       <ah-alert variant="danger">{{ message }}</ah-alert>
+    }
+
+    @if (venue.next(); as next) {
+      <lt-event-card [event]="next" />
     }
 
     <section class="look" aria-labelledby="look-title">

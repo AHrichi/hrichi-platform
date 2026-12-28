@@ -6,7 +6,7 @@ import {
   sendPush,
   toBase64Url,
   vapidAuthorization,
-} from './web-push';
+} from './push-sender';
 
 const encoder = new TextEncoder();
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -189,8 +189,12 @@ describe('web push', () => {
     expect(calls[0].url).toBe(ua.target.endpoint);
     expect(headers['content-encoding']).toBe('aes128gcm');
     expect(headers['topic']).toBe('learning-nudge');
+    expect(headers['urgency']).toBe('normal');
     expect(headers['authorization']).toMatch(/^vapid t=/);
     expect(await decrypt(calls[0].init.body as Uint8Array, ua)).toBe('{"a":1}');
+
+    await sendPush(ua.target, '{}', keys, { now, urgent: true }, fetchFn);
+    expect(calls[1].init.headers).toMatchObject({ urgency: 'high' });
 
     status = 410;
     expect(await sendPush(ua.target, '{}', keys, { now }, fetchFn)).toEqual({

@@ -2,19 +2,22 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-12-27: **P1 to P6 (the proof of concept) are merged (#58) and live since 2026-11-29. P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md)) was merged on 2026-12-27 ([AHrichi/hrichi-platform#168](https://github.com/AHrichi/hrichi-platform/pull/168)). It is live and was checked the same day: the demo from both sides with its tours, the Workshop, the 3D studio and its files, at phone and desktop sizes.**
+Last updated 2026-12-28.
+
+- **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
+- **P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md)): [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172). The owner asked on 2026-12-28 to merge it once its checks pass. Section 6 says what to do once it is live.
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** if #172 is still open, go on with `feat/lasertag-movable-arena`, in `.claude/worktrees/lasertag-p1`. Once it is merged, start a new one from `main`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
    ```bash
-   pnpm nx run-many -t lint test build -p "product-lasertag*" lasertag-edge shared-site-config --output-style=static
+   pnpm nx run-many -t lint test build -p "product-lasertag*" lasertag-edge shared-site-config shared-push-sender learning-edge design-system-tokens --output-style=static
    pnpm exec stylelint "libs/products/lasertag/**/*.scss" "apps/products/lasertag/**/*.scss"
    CI=1 pnpm exec playwright test -c apps/products/lasertag/web-e2e/playwright.config.mts --reporter=line --trace off
    ```
@@ -43,7 +46,40 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
 | P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
 | P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
-| First visit, manager's way in, leaks and speed                  | **Built and tested** (#171)                     |
+| First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28             |
+| P8a Movable arena: draw, check, simulate, light, buy, themes    | **Built and tested** (#172); migration 0009     |
+| P8b Evenings, news on phones, one tournament                    | **Built and tested** (#172); migration 0009     |
+| P8c Start to finish, launch steps, kits "Not built yet"         | **Built and tested** (#172); migration 0010     |
+
+**P8 pieces (2026-12-28):**
+
+- **Domain:** `src/lib/arena/` (drawing, checks, light, trials, filling, what to buy, the way; entry `@ah/products/lasertag/domain/arena`) and `src/lib/events/` (events, launch steps, the sums for an evening; the tournament has its own entry, `…/domain/tournament`, and so do the skill ratings with OpenSkill, `…/domain/rating`). These entries keep the manager's and the service's code out of the players' first download.
+- **Server:** `movable-arena.ts`, `events.ts`, `event-repository.ts`, held to one storage contract on both stores. `PHONES_A_CALL` is 8 because of the free plan: the manager's page repeats the call until `done`.
+- **Web Push:** `libs/shared/push-sender` signs and sends, for this Worker and the learning one. In the app, `state/push-device.ts`, `phone-flag.ts` and `phone-news.ts`; the last one loads only when needed.
+- **Team pages** (`feature/src/lib/team/`): `arena/` (six pages; `ArenaDesk` is one for the whole app), `events/` and `way/`.
+- **Players' pages:** `screens/events/`, `screens/soon/`, the install card (`ui/install-card.ts`), and `state/venue-today.ts`, which knows what is open, the theme and the next evening. The guard `opened(feature)` sends a closed feature to `/soon/<feature>`.
+- **Looks:** `circus`, `neon`, `space`, `jungle` in the design tokens, beside the four of P5.
+- **Where a page opens** (`withInMemoryScrolling` in the app's config, and `shell/keep-place.ts`): at its top; "back" returns to where one was; a link with a section, as `/staff/venue#kits`, shows it. All of it holds for a page that loads late. Before, a page opened as far down as the one before it, on the live site too.
+- **"Skip to content"** moves the focus itself. As a plain `#barq-main` link it led to the home page, because of `<base href="/">`.
+- **Kits:** `gear.built` in the database; the app says "Not built yet" until someone presses "Kit 01 is built". Tests and the demo start from `WORKING_VENUE_SEED`, the real venue from `FIRST_VENUE_SEED`.
+
+**Verified (2026-12-28, P8):**
+
+- Unit and component tests: domain 180, server 121, app 135, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 171 kB compressed.
+- **Page speed**, Lighthouse with devtools throttling: the sign-up page 79 and 3.9 s, the lobby TV 86 and 3.4 s. The branch had pushed both over the budget (72 and 4.7 s; 75 and 4.5 s). `PreferencesStore` no longer brings the portfolio's texts into every app, the ratings have their own entry, and the TV's page loads in one piece instead of two.
+- End to end, 20 of 20, on the production build with a fresh database: the 23-step tour; every team page on a phone in the dark, axe clean; an arena drawn, seen in 3D and played in; an evening from the draft to a player who comes; four kits built before the first session. The leak test now also opens the drawing in 3D and leaves a game half-way.
+- **The same 20 on a slower computer** (the processor held back three times; the team's 11 also in slow motion, 400 ms a step), after GitHub failed a test that always passed here:
+  - A test pressed a "My games" link while the menu and the home both showed one. It now names the one on the home.
+  - A contrast check could read a button half way through its change of colour. `settled()` in `web-e2e/src/support.ts` runs such changes to their end first; use it before every axe check.
+  - A real bug, in the shared `libs/platform/tour`: a tour that ended just as its card came up lost the keyboard focus. It now goes back to the button that started the tour, with a test.
+- **A real notification**, on 2026-12-28, with the built app, a local Worker with throwaway keys, Google's push service and Chrome 159 on Windows: an evening was announced, a player said they are coming, the manager cancelled it. Chrome showed both messages, each within half a second. A new Chrome takes 5 to 8 seconds to register the first time, so the question says so.
+- By eye: every new page on a phone and a desktop, light and dark, the players' pages in Arabic, the tournament board at 320 px, and the install card as an iPhone and an Android phone see it.
+
+**Not checked for P8:**
+
+- **A real phone**: installing the app, a notification that rings, and drawing with a finger.
+- **Apple's push service** (iPhones). Google's works, see above.
+- Anything about the arena itself: nobody has built one. The light and wind numbers are sums on paper.
 
 **First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**
 
@@ -56,7 +92,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **Measured** on the production build: ten pages opened and closed eight times each leave 0 nodes and 0 listeners (before: 439 nodes a visit in the studio, 53 in the lobby). A running match keeps a slow phone (CPU ÷ 4) busy about 3 % of the time. `team.spec.ts` guards the leaks.
 - **Verified:** e2e 14 of 14, app 58 tests, tour 19, 3D engine 22, lint, and the tests of every other project that uses the tour or the 3D engine (shell, Gabes, SerraCalc, the labs). By eye: phone, tablet and desktop, light and dark, in English, French and Arabic.
 - **Not checked:** a real phone, and a real passkey on the new way in (the e2e uses a virtual one).
-- **Seen, not touched:** `autosphere-3d-scene.ts` makes its own `OrbitControls` and may leak the same way.
+- **Seen, not touched:** `autosphere-3d-scene.ts` makes its own `OrbitControls` and may leak the same way. The "Skip to content" link of the portfolio, the Gabes site, the Gabes team app and Study Track is a plain `#…` link too, and leads home from an inner page (seen on the live sites, 2026-12-28; the team app only read, not tried).
 
 **P7 pieces (2026-12-27):**
 
@@ -81,8 +117,9 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 **Open:**
 
+- **The players' words for events, tournaments, notifications and "Not open yet" are in English only**, in `i18n/evening-words.ts`, and marked as English.
 - **The team pages, guides and team tour have no French or Arabic words.** Those readers get English, marked as English. A person should supply the translations: add `team.fr.ts`, `team.ar.ts`, `guides.fr.ts`, `guides.ar.ts` in `team/i18n/` and name them in `team-i18n.ts`; the tour's words are in `tours/tour-words.ts`. An assistant's attempt at the French was stopped by a safety filter, so don't ask one to try again.
-- Question to the owner: pop-up events or the warehouse first? The app works for both.
+- Decided by the owner on 2026-12-28: the movable arena comes first, a building later.
 
 **P1 pieces:**
 
@@ -283,7 +320,22 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-1. The owner becomes the manager on the live site (nobody has yet), then checks the **Venue** page: hours and prices. It needs their passkey and the set-up code.
+**The movable arena (P8) is in [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172).** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time.
+
+After the merge:
+
+1. The deploy applies migrations 0009 and 0010. The live venue's untouched kits then read "Not built yet": that is right, nobody has built one.
+2. **The owner runs `node tools/scripts/lasertag-push.mjs` once**, on the computer signed in to Cloudflare. Phones can't ring before that. It prints no key. Don't run it for them: it makes keys on a live service.
+3. The owner chooses the first step on **Venue → What the app shows**. Until then every feature stays open.
+4. Check the live site as a visitor: `/demo` from both sides, `/staff/arena`, `/events`.
+
+Then the owner's own path is in the app: **Today → From start to finish**. It starts with the two launch blockers above.
+
+New words are in English only. **No price or business figure belongs in this repository.**
+
+**Older next steps**
+
+1. The owner (manager on the live site since 2026-12-28) checks the **Venue** page: hours and prices.
 2. The two launch blockers above, **before** any blaster is built or imported.
 3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 

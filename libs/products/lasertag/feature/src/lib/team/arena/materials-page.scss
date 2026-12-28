@@ -1,0 +1,39 @@
+.lines li {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.qty {
+  color: var(--color-accent-default);
+  white-space: nowrap;
+}
+
+.price {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 5.5rem 5.5rem;
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.jobs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+// On a phone the price goes under its thing.
+@media (width < 36rem) {
+  .lines li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

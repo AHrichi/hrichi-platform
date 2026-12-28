@@ -1,8 +1,15 @@
 import { isId } from './crypto';
 import type { CountryCode } from './age';
+import type { ArenaPlan } from './arena/plan';
 
 export type Lang = 'ar' | 'fr' | 'en';
 export const LANGS: readonly Lang[] = ['ar', 'fr', 'en'];
+/** Dates and numbers; Arabic keeps Latin digits, as elsewhere (ADR-0018). */
+export const LOCALES: Readonly<Record<Lang, string>> = {
+  en: 'en-GB',
+  fr: 'fr-FR',
+  ar: 'ar-u-nu-latn',
+};
 export type Currency = 'TND' | 'EUR' | 'USD';
 
 /** A place where people play. Every row that belongs to a place names it. */
@@ -28,6 +35,8 @@ export interface ArenaMap {
   readonly name: string;
   readonly indoor: boolean;
   readonly size: MapSize | null;
+  /** The drawing it is set up to now, for a removable arena (ADR-0070). */
+  readonly plan: ArenaPlan | null;
 }
 
 /**
@@ -45,7 +54,14 @@ export function mapSize(
 }
 
 export type GearKind = 'vest' | 'blaster';
-export type GearStatus = 'ready' | 'charging' | 'repair';
+/** `planned`: it has its number, but nobody has built it yet. */
+export const GEAR_STATUSES = [
+  'planned',
+  'ready',
+  'charging',
+  'repair',
+] as const;
+export type GearStatus = (typeof GEAR_STATUSES)[number];
 
 /**
  * A vest or a blaster. Its QR sticker carries only its id: the venue knows

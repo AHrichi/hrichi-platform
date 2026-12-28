@@ -1,0 +1,169 @@
+@let all = team.t();
+@let t = all.arena;
+<div class="pair">
+  <section class="card" aria-labelledby="arena-mine" data-tour="arena-mine">
+    <h2 id="arena-mine">{{ t.drawing }}</h2>
+    <lt-arena-map [size]="mine().map" [label]="mine().picture" />
+    <p>
+      <strong dir="auto">{{ mine().name }}</strong>
+      <span class="hint"> {{ mine().size }}</span>
+    </p>
+    @if (desk.team() && !desk.original()) {
+      <p class="hint">{{ t.drawingUnsaved }}</p>
+    }
+    <div class="actions">
+      <a ahButton routerLink="/staff/arena/plan">{{ t.draw }}</a>
+    </div>
+  </section>
+
+  @if (desk.team()) {
+    <section class="card" aria-labelledby="arena-now">
+      <h2 id="arena-now">{{ t.now }}</h2>
+      @if (inUse(); as arena) {
+        <lt-arena-map [size]="arena" [label]="inUseText()" />
+      }
+      <p>{{ inUseText() }}</p>
+    </section>
+  }
+</div>
+
+<ul class="cards" data-tour="arena-cards">
+  @for (card of cards(); track card.key) {
+    <li>
+      <a class="card door" [routerLink]="card.path">
+        <strong>{{ card.title }}</strong>
+        <span class="hint">{{ card.text }}</span>
+      </a>
+    </li>
+  }
+</ul>
+
+@if (desk.team()) {
+  <section class="card" aria-labelledby="arena-saved">
+    <h2 id="arena-saved">{{ t.saved }}</h2>
+    <p class="hint">{{ t.savedTeam }}</p>
+    @if (desk.problem(); as problem) {
+      <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+    }
+    @if (saved()?.length === 0) {
+      <p>{{ t.savedNone }}</p>
+    }
+    <ul class="shelf">
+      @for (one of saved() ?? []; track one.id) {
+        <li>
+          <lt-arena-map [size]="one.map" [label]="one.picture" />
+          <p>
+            <strong dir="auto">{{ one.name }}</strong>
+            <span class="hint"> {{ one.size }}</span>
+            @if (one.used) {
+              <span class="tag">{{ t.inUse }}</span>
+            }
+          </p>
+          @if (leaving() === one.id) {
+            <p>{{ t.deleteAsk(one.name) }}</p>
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                (click)="leaving.set(null)"
+              >
+                {{ t.keep }}
+              </button>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [disabled]="desk.busy()"
+                (click)="remove(one.id)"
+              >
+                {{ t.delete }}
+              </button>
+            </div>
+          } @else {
+            <div class="actions">
+              <button
+                ahButton="secondary"
+                size="sm"
+                type="button"
+                [attr.aria-label]="t.openOf(one.name)"
+                (click)="open(one.plan, one.id)"
+              >
+                {{ t.open }}
+              </button>
+              <button
+                ahButton="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="t.deleteOf(one.name)"
+                (click)="leaving.set(one.id)"
+              >
+                {{ t.delete }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="card" aria-labelledby="arena-start" data-tour="arena-start">
+  <h2 id="arena-start">{{ t.start }}</h2>
+  <p class="hint">{{ t.startNote }}</p>
+  <ul class="shelf">
+    @for (one of ready(); track one.id) {
+      <li>
+        <lt-arena-map [size]="one.map" [label]="one.picture" />
+        <p>
+          <strong>{{ one.name }}</strong>
+          <span class="hint">
+            {{ one.size }}, {{ t.forPlayers(i18n.num(one.players)) }}
+          </span>
+        </p>
+        <p class="hint">{{ one.text }}</p>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            [attr.aria-label]="t.openOf(one.name)"
+            (click)="open(one.plan, null, one.players)"
+          >
+            {{ t.open }}
+          </button>
+        </div>
+      </li>
+    }
+    <li>
+      <p>
+        <strong>{{ t.startEmpty }}</strong>
+      </p>
+      <p class="hint">{{ t.startEmptyNote }}</p>
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          [attr.aria-label]="t.openOf(t.startEmpty)"
+          (click)="openEmpty()"
+        >
+          {{ t.open }}
+        </button>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="arena-guides">
+  <h2 id="arena-guides">{{ t.guides }}</h2>
+  <ul class="links">
+    @for (guide of guides; track guide.id) {
+      <li>
+        <a [routerLink]="['/staff/guides', guide.id]">{{
+          team.guides()[guide.id].title
+        }}</a>
+      </li>
+    }
+  </ul>
+</section>

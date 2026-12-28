@@ -1,9 +1,12 @@
 import * as v from 'valibot';
+import { type ArenaPlan, ArenaPlanSchema } from './arena/plan';
 import type { CheckInProblem, PlaySession, Wearer } from './checkin';
 import type { NameProblem } from './players';
 import type { BookingConfig } from './booking/calendar';
+import { ARENA_THEME_IDS, type ArenaThemeId } from './booking/themes';
+import type { Launch } from './events/launch';
 import type { ArenaMap, Gear, Lang, Venue } from './venue';
-import type { ManualCheck, TeamMember } from './venue-admin';
+import type { TeamMember, VenueCheck } from './venue-admin';
 
 /**
  * What the app and `lasertag-edge` say to each other. Every body is JSON
@@ -164,10 +167,43 @@ export interface VenueView {
   readonly calendar: BookingConfig;
   /** False while the calendar is still the placeholders. */
   readonly calendarSet: boolean;
-  /** The opening list's ticked lines, with their dates. */
-  readonly checks: Readonly<Partial<Record<ManualCheck, string>>>;
+  /** The ticked lines of both lists, with their dates. */
+  readonly checks: Readonly<Partial<Record<VenueCheck, string>>>;
   readonly team: readonly TeamMember[];
+  /** The app's features open to players (ADR-0070). */
+  readonly launch: Launch;
+  /** What the arena is dressed as, until someone says otherwise. */
+  readonly theme: ArenaThemeId | null;
 }
+
+/** Drawings of the removable arena a venue keeps (ADR-0070). */
+export const ARENAS_PER_VENUE = 20;
+export interface SavedArena {
+  readonly id: string;
+  readonly plan: ArenaPlan;
+  readonly updatedAt: string;
+}
+export interface ArenasView {
+  /** The latest change first. */
+  readonly arenas: readonly SavedArena[];
+}
+/** After a save: the list, and which one it was. */
+export interface ArenaSaved extends ArenasView {
+  readonly saved: string;
+}
+/** An `id` saves over that drawing; without one it is a new one. */
+export const ArenaSaveSchema = v.object({
+  id: v.optional(v.nullable(shortText(64))),
+  plan: ArenaPlanSchema,
+});
+/** Sets the arena up for the games to come; null is the plain warehouse. */
+export const ArenaUseSchema = v.object({
+  mapId: shortText(64),
+  plan: v.nullable(ArenaPlanSchema),
+});
+export const ThemeBodySchema = v.object({
+  theme: v.nullable(v.picklist(ARENA_THEME_IDS)),
+});
 
 export interface RosterEntry {
   readonly checkInId: string;
@@ -232,6 +268,26 @@ export const ROUTES = {
     `/v1/clan-requests/${encodeURIComponent(id)}/${answer}`,
   message: (id: string) => `/v1/messages/${encodeURIComponent(id)}`,
   meeting: (id: string) => `/v1/meetings/${encodeURIComponent(id)}`,
+  // The removable arena (ADR-0070): drawings, launch, events, news
+  arenas: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/arenas`,
+  savedArena: (slug: string, id: string) =>
+    `/v1/venues/${encodeURIComponent(slug)}/arenas/${encodeURIComponent(id)}`,
+  arena: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/arena`,
+  launch: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/launch`,
+  theme: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/theme`,
+  now: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/now`,
+  events: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/events`,
+  teamEvents: (slug: string) =>
+    `/v1/venues/${encodeURIComponent(slug)}/team-events`,
+  follow: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/follow`,
+  event: (id: string) => `/v1/events/${encodeURIComponent(id)}`,
+  eventGoing: (id: string) => `/v1/events/${encodeURIComponent(id)}/going`,
+  eventNews: (id: string, kind: 'announce' | 'news' | 'cancel') =>
+    `/v1/events/${encodeURIComponent(id)}/${kind}`,
+  tournament: (id: string) => `/v1/events/${encodeURIComponent(id)}/tournament`,
+  newsSend: (id: string) => `/v1/news/${encodeURIComponent(id)}/send`,
+  push: '/v1/me/push',
+  pushOff: '/v1/me/push/off',
 } as const;
 
 /** The first venue: the warehouse the owner will rent (ADR-0033). */

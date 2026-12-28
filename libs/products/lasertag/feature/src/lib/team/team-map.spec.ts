@@ -2,13 +2,14 @@ import { GUIDES } from '@ah/products/lasertag/domain/gear';
 import { GUIDES_EN } from './i18n/guides.en';
 import { TEAM_EN } from './i18n/team.en';
 import { teamLang } from './team-i18n';
-import { AREAS, pageAt, TEAM_PAGES } from './team-map';
+import { AREAS, insideOf, pageAt, TEAM_PAGES } from './team-map';
 
 describe('the team map', () => {
-  it('has five areas, today first', () => {
+  it('has six areas, today first', () => {
     expect(AREAS.map((a) => a.key)).toEqual([
       'today',
       'counter',
+      'arena',
       'workshop',
       'guides',
       'venue',
@@ -24,11 +25,24 @@ describe('the team map', () => {
     expect(pageAt('/staff/').key).toBe('today');
   });
 
+  it('knows the way back from a guide, an event and its tournament', () => {
+    for (const page of TEAM_PAGES) expect(insideOf(page.path)).toBeNull();
+    expect(insideOf('/staff/guides/build-vest?x=1')).toBe('/staff/guides');
+    expect(insideOf('/staff/venue/events/new')).toBe('/staff/venue/events');
+    expect(insideOf('/staff/venue/events/7#top')).toBe('/staff/venue/events');
+    expect(insideOf('/staff/venue/events/7/tournament')).toBe(
+      '/staff/venue/events/7',
+    );
+  });
+
   it('opens only the pages that show nothing about the venue', () => {
     expect(TEAM_PAGES.filter((p) => !p.open).map((p) => p.key)).toEqual([
       'today',
+      'way',
       'counter',
       'venue',
+      'events',
+      'launch',
     ]);
   });
 });

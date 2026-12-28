@@ -341,6 +341,28 @@ export type SemanticToken = keyof typeof lightTheme;
 
 /** Opt-in looks, applied with data-look="<name>"; each overrides tokens in both themes. */
 export const looks = {
+  "circus": {
+    "light": {
+      "color-accent-default": "#b91c1c",
+      "color-accent-hover": "#991b1b",
+      "color-accent-subtle": "#fffbeb",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#b91c1c",
+      "color-accent-solid-hover": "#991b1b",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#b45309"
+    },
+    "dark": {
+      "color-accent-default": "#fbbf24",
+      "color-accent-hover": "#fcd34d",
+      "color-accent-subtle": "#450a0a",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#b91c1c",
+      "color-accent-solid-hover": "#dc2626",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fcd34d"
+    }
+  },
   "desert": {
     "light": {
       "color-bg-canvas": "#f8f1e6",
@@ -521,6 +543,50 @@ export const looks = {
       "color-accent-solid-hover": "#166534",
       "color-accent-on-solid": "#ffffff",
       "color-focus-ring": "#fcd34d"
+    }
+  },
+  "jungle": {
+    "light": {
+      "color-accent-default": "#255638",
+      "color-accent-hover": "#1d3326",
+      "color-accent-subtle": "#eef6e6",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#255638",
+      "color-accent-solid-hover": "#1d3326",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#c2532a"
+    },
+    "dark": {
+      "color-accent-default": "#a5c66b",
+      "color-accent-hover": "#c2dd9b",
+      "color-accent-subtle": "#12211a",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#2f6e47",
+      "color-accent-solid-hover": "#255638",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#ffb347"
+    }
+  },
+  "neon": {
+    "light": {
+      "color-accent-default": "#6d28d9",
+      "color-accent-hover": "#5b21b6",
+      "color-accent-subtle": "#f0fdfa",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#6d28d9",
+      "color-accent-solid-hover": "#5b21b6",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#be123c"
+    },
+    "dark": {
+      "color-accent-default": "#5eead4",
+      "color-accent-hover": "#99f6e4",
+      "color-accent-subtle": "#2e1065",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#7c3aed",
+      "color-accent-solid-hover": "#6d28d9",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#fda4af"
     }
   },
   "oasis": {
@@ -725,6 +791,28 @@ export const looks = {
       "color-accent-solid-hover": "#6d28d9",
       "color-accent-on-solid": "#ffffff",
       "color-focus-ring": "#fcd34d"
+    }
+  },
+  "space": {
+    "light": {
+      "color-accent-default": "#075985",
+      "color-accent-hover": "#0a5079",
+      "color-accent-subtle": "#f0f9ff",
+      "color-accent-on": "#ffffff",
+      "color-accent-solid": "#075985",
+      "color-accent-solid-hover": "#0a5079",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#6d28d9"
+    },
+    "dark": {
+      "color-accent-default": "#93c5fd",
+      "color-accent-hover": "#bae6fd",
+      "color-accent-subtle": "#182339",
+      "color-accent-on": "#0f0f12",
+      "color-accent-solid": "#075985",
+      "color-accent-solid-hover": "#0369a1",
+      "color-accent-on-solid": "#ffffff",
+      "color-focus-ring": "#c4b5fd"
     }
   },
   "summer": {
