@@ -1,17 +1,20 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { settled } from './support';
 
 // The team's pages (ADR-0069, ADR-0070), in the demo: no account and no
 // server.
 
 async function expectSound(page: Page): Promise<void> {
+  await settled(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
+  // Where, and why: the colours and the ratio, for a contrast.
   expect(
-    violations.map(
-      (v) => `${v.id} @ ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    violations.flatMap((v) =>
+      v.nodes.map((n) => `${n.target.join(' ')}: ${n.failureSummary}`),
     ),
   ).toEqual([]);
   // Nothing wider than the screen.
@@ -329,9 +332,11 @@ test.describe('the team’s pages', () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 640 });
     await page.goto('/demo?as=player');
-    await page.getByText('More', { exact: true }).click();
-    await page.getByRole('link', { name: 'My games' }).click();
-    const games = page.getByRole('main').locator('a[href^="/games/"]');
+    // The menu has the same link: press the one on the home, once it is there.
+    await expect(title(page, 'Welcome back, Nour')).toBeVisible();
+    const main = page.getByRole('main');
+    await main.getByRole('link', { name: 'My games' }).click();
+    const games = main.locator('a[href^="/games/"]');
     await expect(games.last()).toBeVisible();
     const left = await leaveBy(page, games.last());
     await expect(page).toHaveURL(/\/games\/.+/);

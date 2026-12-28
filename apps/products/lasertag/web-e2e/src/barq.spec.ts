@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { E2E_BOOTSTRAP } from './e2e-env';
+import { settled } from './support';
 
 /** A handle no earlier test used: the database lives for the whole run. */
 const fresh = (prefix: string) =>
@@ -37,6 +38,7 @@ function watchCsp(page: Page): string[] {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
