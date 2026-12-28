@@ -1,0 +1,152 @@
+<svg
+  #svg
+  class="arena"
+  role="img"
+  tabindex="-1"
+  dir="ltr"
+  preserveAspectRatio="xMidYMid meet"
+  [class.placing]="tool() !== 'move'"
+  [attr.aria-label]="label()"
+  [attr.viewBox]="viewBox()"
+  (pointerdown)="down($event)"
+  (pointermove)="move($event)"
+  (pointerup)="up($event)"
+  (pointercancel)="cancel()"
+>
+  <rect
+    class="ground"
+    x="-1.4"
+    y="-1.4"
+    [attr.width]="plan().widthM + 2.8"
+    [attr.height]="plan().lengthM + 2.8"
+  />
+  <rect
+    class="floor"
+    x="0"
+    y="0"
+    [attr.width]="plan().widthM"
+    [attr.height]="plan().lengthM"
+  />
+  <path class="grid" [attr.d]="grid()" />
+  <text class="size" [attr.x]="plan().widthM / 2" y="-0.5">
+    {{ plan().widthM }} m
+  </text>
+  <text
+    class="size"
+    [attr.transform]="'translate(-0.5 ' + plan().lengthM / 2 + ') rotate(-90)'"
+  >
+    {{ plan().lengthM }} m
+  </text>
+
+  @for (base of bases(); track base.team) {
+    <g
+      class="thing"
+      [class.picked]="base.picked"
+      [class.red]="base.team === 'red'"
+      [class.blue]="base.team === 'blue'"
+    >
+      <rect
+        class="base"
+        [attr.x]="base.x"
+        [attr.y]="base.y"
+        [attr.width]="baseM"
+        [attr.height]="baseM"
+      />
+      @if (base.team === 'red') {
+        <circle
+          class="mark"
+          [attr.cx]="base.centre.x"
+          [attr.cy]="base.centre.y"
+          r="0.5"
+        />
+      } @else {
+        <rect
+          class="mark"
+          [attr.x]="base.centre.x - 0.45"
+          [attr.y]="base.centre.y - 0.45"
+          width="0.9"
+          height="0.9"
+        />
+      }
+    </g>
+  }
+
+  <rect
+    class="fence"
+    x="0"
+    y="0"
+    [attr.width]="plan().widthM"
+    [attr.height]="plan().lengthM"
+  />
+  @for (door of doors(); track $index) {
+    <line
+      class="door"
+      [attr.x1]="door.a.x"
+      [attr.y1]="door.a.y"
+      [attr.x2]="door.b.x"
+      [attr.y2]="door.b.y"
+    />
+    <path
+      class="way-out"
+      d="M0 0.5V-0.8M-0.4 -0.4L0 -0.8L0.4 -0.4"
+      [attr.transform]="door.arrow"
+    />
+  }
+
+  @for (piece of pieces(); track piece.key) {
+    <g
+      class="thing"
+      [class.picked]="piece.picked"
+      [class.twin]="piece.twin && !piece.picked"
+    >
+      @if (piece.kind === 'wall') {
+        <!-- A thin wall needs a wider place to put a finger. -->
+        <line
+          class="hold"
+          [attr.x1]="piece.x"
+          [attr.y1]="piece.y"
+          [attr.x2]="piece.x + piece.w"
+          [attr.y2]="piece.y + piece.h"
+        />
+        <line
+          class="wall"
+          [attr.x1]="piece.x"
+          [attr.y1]="piece.y"
+          [attr.x2]="piece.x + piece.w"
+          [attr.y2]="piece.y + piece.h"
+        />
+      } @else if (piece.kind === 'tower') {
+        <rect
+          class="tower"
+          [attr.x]="piece.x"
+          [attr.y]="piece.y"
+          width="1"
+          height="1"
+        />
+      } @else {
+        <circle
+          class="low"
+          [attr.cx]="piece.x + 0.5"
+          [attr.cy]="piece.y + 0.5"
+          r="0.46"
+        />
+      }
+    </g>
+  }
+
+  @if (ghost(); as g) {
+    <rect
+      class="ghost"
+      [class.no]="!g.fits"
+      [attr.x]="g.x - 0.15"
+      [attr.y]="g.y - 0.15"
+      [attr.width]="g.w + 0.3"
+      [attr.height]="g.h + 0.3"
+      rx="0.15"
+    />
+  }
+
+  @for (mark of marks(); track mark) {
+    <circle class="ring" [attr.cx]="mark.x" [attr.cy]="mark.y" r="1.1" />
+  }
+</svg>

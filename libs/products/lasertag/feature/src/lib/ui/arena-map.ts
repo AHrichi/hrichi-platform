@@ -5,10 +5,13 @@ import {
   input,
 } from '@angular/core';
 import {
+  BASE_M,
+  doorSegment,
   type Heatmap,
-  type MapSize,
+  layoutFor,
+  type MatchArena,
+  type Point,
   type TeamId,
-  warehouseLayout,
 } from '@ah/products/lasertag/domain';
 
 export interface ArenaDot {
@@ -17,11 +20,14 @@ export interface ArenaDot {
   readonly y: number;
   readonly team: TeamId;
   readonly you?: boolean;
+  /** Tagged, and not back yet. */
+  readonly out?: boolean;
 }
 
 /**
- * The warehouse from above: walls, zones, and either players during a
- * match or one player's heat map after it. Geometry stays left to right in
+ * The arena from above: walls, zones, and either players during a match or
+ * one player's heat map after it. A drawn arena (ADR-0070) also shows its
+ * low cover, its ways out and where each team starts. Geometry stays left to right in
  * every language (ADR-0018); the words around it carry the meaning, so the
  * drawing is one image with a label. Teams differ by shape as well as
  * colour: red circles, blue squares, the infected triangles.
@@ -33,13 +39,21 @@ export interface ArenaDot {
   styleUrl: './arena-map.scss',
 })
 export class ArenaMap {
-  readonly size = input.required<MapSize>();
+  readonly size = input.required<MatchArena>();
   readonly dots = input<readonly ArenaDot[]>([]);
   readonly heatmap = input<Heatmap | null>(null);
+  /** A place to look at, with a ring round it. */
+  readonly ring = input<Point | null>(null);
   /** What the drawing shows, in words. */
   readonly label = input.required<string>();
 
-  protected readonly layout = computed(() => warehouseLayout(this.size()));
+  protected readonly layout = computed(() => layoutFor(this.size()));
+  protected readonly plan = computed(() => this.size().plan ?? null);
+  protected readonly doors = computed(() => {
+    const plan = this.plan();
+    return plan ? plan.doors.map((d) => doorSegment(plan, d)) : [];
+  });
+  protected readonly baseM = BASE_M;
   protected readonly viewBox = computed(
     () => `-0.5 -0.5 ${this.size().widthM + 1} ${this.size().lengthM + 1}`,
   );

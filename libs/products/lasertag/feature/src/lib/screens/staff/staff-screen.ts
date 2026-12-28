@@ -8,7 +8,7 @@ import {
 import {
   FIRST_VENUE_SLUG,
   type GuestCreated,
-  mapSize,
+  arenaOf,
   type RecoveryIssued,
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhFoldSection, AhSegmentedControl } from '@ah/ui';
@@ -70,7 +70,7 @@ export class StaffScreen {
   protected readonly map = computed(() => this.desk.venue()?.maps[0] ?? null);
   protected readonly size = computed(() => {
     const map = this.map();
-    return map ? mapSize(map) : null;
+    return map ? arenaOf(map) : null;
   });
 
   /** Where the guest's QR sends them: the claim page, code filled in. */

@@ -3,11 +3,15 @@
  * to have ready, one step at a time, what to check after. The words live
  * with the app's languages; this is the order and the way through.
  */
-export type GuideKind = 'run' | 'build' | 'care';
+export type GuideKind = 'run' | 'arena' | 'build' | 'care';
 export const GUIDES = [
   { id: 'open-day', kind: 'run' },
   { id: 'run-match', kind: 'run' },
   { id: 'close-day', kind: 'run' },
+  { id: 'run-tournament', kind: 'run' },
+  { id: 'arena-up', kind: 'arena' },
+  { id: 'arena-down', kind: 'arena' },
+  { id: 'measure-light', kind: 'arena' },
   { id: 'build-blaster', kind: 'build' },
   { id: 'build-vest', kind: 'build' },
   { id: 'load-firmware', kind: 'build' },

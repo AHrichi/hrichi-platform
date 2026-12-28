@@ -10,7 +10,7 @@ import { BarqI18n } from '../../i18n/barq-i18n';
 import { GuideMemory } from '../guide-memory';
 import { TeamI18n } from '../team-i18n';
 
-const KINDS: readonly GuideKind[] = ['run', 'build', 'care'];
+const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
 
 /** Every guide, by what someone came to do. */
 @Component({

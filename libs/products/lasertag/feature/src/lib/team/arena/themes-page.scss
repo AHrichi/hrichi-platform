@@ -1,0 +1,58 @@
+.themes {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Inside a card the accent is the theme's own.
+.themes > .card {
+  grid-template-rows: auto auto 1fr auto;
+  border-block-start: 6px solid var(--color-accent-solid);
+}
+
+header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.swatch {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.swatch span {
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-solid);
+}
+
+.swatch span:nth-child(2) {
+  background: var(--color-accent-default);
+}
+
+.swatch span:nth-child(3) {
+  background: var(--color-accent-subtle);
+}
+
+.decor {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+figure {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  margin: 0;
+}

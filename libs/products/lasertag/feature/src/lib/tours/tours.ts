@@ -4,9 +4,9 @@ import type { TourDefinition } from '@ah/platform/tour';
 export type TourSide = 'team' | 'player';
 
 /**
- * The team's side, in the order of ADR-0069: the day first, then how the
- * gear is made and joined up, then the venue. Nothing is pressed for the
- * reader, so it is safe on a real venue too.
+ * The team's side, in the order of ADR-0069: the day first, then the arena,
+ * how the gear is made and joined up, then the venue. Nothing is pressed for
+ * the reader, so it is safe on a real venue too.
  */
 export const TEAM_TOUR = {
   app: 'lasertag',
@@ -24,6 +24,32 @@ export const TEAM_TOUR = {
       id: 'match',
       targets: ['counter-match'],
       route: { path: '/staff/counter' },
+    },
+    { id: 'arena', targets: ['arena-mine'], route: { path: '/staff/arena' } },
+    {
+      id: 'plan',
+      targets: ['arena-tools'],
+      route: { path: '/staff/arena/plan' },
+    },
+    {
+      id: 'simulator',
+      targets: ['sim-play'],
+      route: { path: '/staff/arena/simulator' },
+    },
+    {
+      id: 'light',
+      targets: ['light-answers'],
+      route: { path: '/staff/arena/light' },
+    },
+    {
+      id: 'materials',
+      targets: ['materials-list'],
+      route: { path: '/staff/arena/materials' },
+    },
+    {
+      id: 'themes',
+      targets: ['arena-themes'],
+      route: { path: '/staff/arena/themes' },
     },
     {
       id: 'workshop',

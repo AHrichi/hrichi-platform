@@ -160,8 +160,11 @@ function whole(half: Half): ArenaPlan {
   };
 }
 
-export const READY_MADE_ARENAS: readonly ReadyMade[] = READY_MADE.map((id) => ({
+export const readyMade = (id: ReadyMadeId): ReadyMade => ({
   id,
   players: HALVES[id].players,
   plan: whole(HALVES[id]),
-}));
+});
+
+export const READY_MADE_ARENAS: readonly ReadyMade[] =
+  READY_MADE.map(readyMade);

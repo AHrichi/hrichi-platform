@@ -97,32 +97,6 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
     :host-context([dir='rtl']) .link::after {
       content: ' ←';
     }
-
-    .cards {
-      display: grid;
-      gap: var(--space-4);
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .cards .card {
-      gap: var(--space-2);
-      block-size: 100%;
-      box-sizing: border-box;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .cards .card:hover {
-      border-color: var(--color-accent-default);
-    }
-
-    .cards .card:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
-    }
   `,
 })
 export class WorkshopPage {

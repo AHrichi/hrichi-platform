@@ -109,7 +109,7 @@
     z-index: var(--z-sticky);
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(max-content, 1fr);
     gap: 0;
     padding-inline: 0;
     padding-block-end: env(safe-area-inset-bottom, 0);

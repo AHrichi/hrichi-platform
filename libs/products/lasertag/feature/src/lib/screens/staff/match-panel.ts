@@ -11,7 +11,7 @@ import {
   type Gear,
   FIRST_VENUE_BOOKING,
   localDay,
-  mapSize,
+  arenaOf,
   themeOn,
   type ArenaMap as ArenaMapData,
   MODES,
@@ -113,7 +113,7 @@ export class MatchPanel {
       label: this.i18n.t().weapons[w],
     })),
   );
-  protected readonly size = computed(() => mapSize(this.map()));
+  protected readonly size = computed(() => arenaOf(this.map()));
 
   protected readonly clock = computed(() => {
     const total = Math.floor(this.runner.t() / 1000);

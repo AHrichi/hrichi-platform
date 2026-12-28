@@ -27,7 +27,7 @@ import { TeamI18n } from './team-i18n';
 import { AREAS, pageAt, pageOf } from './team-map';
 
 /**
- * The frame around every team page: five tabs, the page's title and one
+ * The frame around every team page: six tabs, the page's title and one
  * line, the "?" that explains it, and the way back to its area. The venue's
  * desk is loaded once here and shared by the pages.
  */

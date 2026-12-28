@@ -210,11 +210,7 @@ export class MatchRunner {
     roster: readonly RosterEntry[],
     gear: readonly Gear[],
     settings: MatchSettings,
-    arena: {
-      readonly widthM: number;
-      readonly lengthM: number;
-      readonly measured: boolean;
-    },
+    arena: MatchLog['arena'],
   ): void {
     const people = roster.map((r) => ({
       gearId: gear.find((g) => g.label === r.vest)?.id ?? null,

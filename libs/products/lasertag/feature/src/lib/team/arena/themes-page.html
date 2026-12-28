@@ -1,0 +1,70 @@
+@let all = team.t().arena;
+@let t = all.themes;
+<p>{{ t.lead }}</p>
+@if (venue.problem(); as problem) {
+  <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+}
+<ul class="themes" data-tour="arena-themes">
+  @for (theme of themes(); track theme.id) {
+    <li class="card" [attr.data-look]="theme.look">
+      <header>
+        <h2>
+          {{ theme.name }}
+          @if (wearing() === theme.id) {
+            <span class="tag">{{ t.wearing }}</span>
+          }
+        </h2>
+        <p>{{ theme.line }}</p>
+        <div class="swatch" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </header>
+      <div>
+        <h3>{{ t.decor }}</h3>
+        <ul class="decor">
+          @for (idea of theme.decor; track idea) {
+            <li>{{ idea }}</li>
+          }
+        </ul>
+      </div>
+      <figure>
+        <lt-arena-map [size]="theme.map" [label]="theme.picture" />
+        <figcaption class="hint">{{ theme.layout }}</figcaption>
+      </figure>
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          type="button"
+          (click)="openLayout(theme.id)"
+        >
+          {{ t.openLayout }}
+        </button>
+        @if (desk.manager()) {
+          @if (wearing() === theme.id) {
+            <button
+              ahButton="ghost"
+              type="button"
+              [disabled]="venue.busy()"
+              (click)="wear(null)"
+            >
+              {{ t.takeOff }}
+            </button>
+          } @else {
+            <button
+              ahButton
+              type="button"
+              [disabled]="venue.busy()"
+              (click)="wear(theme.id)"
+            >
+              {{ t.wear }}
+            </button>
+          }
+        }
+      </div>
+    </li>
+  }
+</ul>
+<p class="sr" role="status">{{ worn() }}</p>
+<ah-alert variant="warning">{{ t.fire }}</ah-alert>
+<p class="hint">{{ desk.manager() ? t.wearNote : t.managers }}</p>
+<p class="hint">{{ t.onDays }}</p>

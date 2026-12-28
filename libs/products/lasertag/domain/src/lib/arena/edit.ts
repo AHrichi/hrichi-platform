@@ -86,6 +86,27 @@ export function isFair(plan: ArenaPlan): boolean {
   );
 }
 
+const sameThings = <T>(
+  a: readonly T[],
+  b: readonly T[],
+  same: (x: T, y: T) => boolean,
+) => a.length === b.length && a.every((x) => b.some((y) => same(x, y)));
+
+/** Whether two drawings are the same arena, whatever order they were drawn in. */
+export function samePlan(a: ArenaPlan, b: ArenaPlan): boolean {
+  return (
+    a.name.trim() === b.name.trim() &&
+    a.widthM === b.widthM &&
+    a.lengthM === b.lengthM &&
+    a.wallM === b.wallM &&
+    a.roof === b.roof &&
+    samePlace(a.red, b.red) &&
+    samePlace(a.blue, b.blue) &&
+    sameThings(a.doors, b.doors, sameDoor) &&
+    sameThings(a.pieces, b.pieces, samePiece)
+  );
+}
+
 /** Whether two spans share more than an edge; two lines, the same place. */
 function share(a1: number, a2: number, b1: number, b2: number): boolean {
   if (a1 === a2 && b1 === b2) return a1 === b1;
@@ -107,6 +128,11 @@ export const baseBox = (at: Point): Box => ({
   y: at.y,
   w: BASE_M,
   h: BASE_M,
+});
+
+const middleOf = ({ x, y, w, h }: Box): Point => ({
+  x: x + w / 2,
+  y: y + h / 2,
 });
 
 /** A plan is sound when nothing stands outside or in something else. */
@@ -272,6 +298,70 @@ export function resized(plan: ArenaPlan, size: MapSize): ArenaPlan {
   return next;
 }
 
+/**
+ * Blue's half made the same as red's, which stays as it is. What stands on
+ * the line between them counts as red's. Null if the bases then meet.
+ */
+export function evened(plan: ArenaPlan): ArenaPlan | null {
+  const base = middleOf(baseBox(plan.red));
+  const middle = { x: plan.widthM / 2, y: plan.lengthM / 2 };
+  const [dx, dy] = [base.x - middle.x, base.y - middle.y];
+  let next = orNull({
+    ...plan,
+    pieces: [],
+    blue: turnedBase(plan.red, plan),
+  });
+  for (const piece of plan.pieces) {
+    const at = middleOf(pieceBox(piece));
+    const onRedsSide = (at.x - middle.x) * dx + (at.y - middle.y) * dy >= 0;
+    if (next && onRedsSide && indexOf(next, piece) < 0) {
+      next = withPieces(next, piece, true) ?? next;
+    }
+  }
+  return next;
+}
+
+/**
+ * A wall turned a quarter round, on its middle if there is room, or else on
+ * one of its ends. Towers and low cover look the same turned.
+ */
+export function quarterTurn(
+  plan: ArenaPlan,
+  index: number,
+  fair: boolean,
+): { readonly plan: ArenaPlan; readonly piece: Piece } | null {
+  const piece = plan.pieces[index];
+  if (piece?.kind !== 'wall') return null;
+  const across = piece.turn === 'h';
+  // From the corner it starts at: its middle first, then its two ends.
+  const starts = across
+    ? [
+        [1, -1],
+        [0, 0],
+        [WALL_M, 0],
+        [0, -WALL_M],
+        [WALL_M, -WALL_M],
+      ]
+    : [
+        [-1, 1],
+        [0, 0],
+        [0, WALL_M],
+        [-WALL_M, 0],
+        [-WALL_M, WALL_M],
+      ];
+  for (const [dx, dy] of starts) {
+    const next: Piece = {
+      kind: 'wall',
+      turn: across ? 'v' : 'h',
+      x: piece.x + dx,
+      y: piece.y + dy,
+    };
+    const tried = replacePiece(plan, index, next, fair);
+    if (tried) return { plan: tried, piece: next };
+  }
+  return null;
+}
+
 /** The piece under a point, the smallest first, or -1. */
 export function pieceAt(plan: ArenaPlan, p: Point, reachM = 0.45): number {
   let best = -1;
@@ -330,6 +420,60 @@ export function doorUnder(p: Point, size: MapSize): Door {
     side: where,
     at: Math.max(0, Math.min(most, Math.round(along - DOOR_M / 2))),
   };
+}
+
+/** The way out someone pressed, or where a new one would go. */
+export function doorFor(plan: ArenaPlan, p: Point): Door {
+  const door = doorUnder(p, plan);
+  const along = door.side === 'n' || door.side === 's' ? p.x : p.y;
+  return (
+    plan.doors.find(
+      (d) => d.side === door.side && along >= d.at && along <= d.at + DOOR_M,
+    ) ?? door
+  );
+}
+
+/** A copy of a piece, in the nearest free place. */
+export function copyPiece(
+  plan: ArenaPlan,
+  index: number,
+  fair: boolean,
+): { readonly plan: ArenaPlan; readonly piece: Piece } | null {
+  const piece = plan.pieces[index];
+  if (!piece) return null;
+  const around: { x: number; y: number; far: number }[] = [];
+  for (let y = 0; y <= plan.lengthM; y++) {
+    for (let x = 0; x <= plan.widthM; x++) {
+      around.push({ x, y, far: Math.hypot(x - piece.x, y - piece.y) });
+    }
+  }
+  around.sort((a, b) => a.far - b.far);
+  for (const { x, y } of around) {
+    const next = { ...piece, x, y };
+    const tried = addPiece(plan, next, fair);
+    if (tried) return { plan: tried, piece: next };
+  }
+  return null;
+}
+
+/**
+ * A piece one step further, or the first free place beyond what is in the
+ * way: the arrow keys never get stuck behind a wall.
+ */
+export function stepPiece(
+  plan: ArenaPlan,
+  index: number,
+  step: Point,
+  fair: boolean,
+): { readonly plan: ArenaPlan; readonly piece: Piece } | null {
+  const piece = plan.pieces[index];
+  if (!piece || (step.x === 0 && step.y === 0)) return null;
+  for (let n = 1; n <= ARENA_LIMITS.maxSideM; n++) {
+    const next = { ...piece, x: piece.x + n * step.x, y: piece.y + n * step.y };
+    const tried = replacePiece(plan, index, next, fair);
+    if (tried) return { plan: tried, piece: next };
+  }
+  return null;
 }
 
 /** The first free place for a new piece, from the middle outwards. */

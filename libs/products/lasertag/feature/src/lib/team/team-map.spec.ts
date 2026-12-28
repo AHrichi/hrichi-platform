@@ -5,10 +5,11 @@ import { teamLang } from './team-i18n';
 import { AREAS, pageAt, TEAM_PAGES } from './team-map';
 
 describe('the team map', () => {
-  it('has five areas, today first', () => {
+  it('has six areas, today first', () => {
     expect(AREAS.map((a) => a.key)).toEqual([
       'today',
       'counter',
+      'arena',
       'workshop',
       'guides',
       'venue',

@@ -181,7 +181,7 @@ describe('getting into the team’s pages', () => {
     await h.navigateByUrl('/staff');
     await shows(h, 'What needs you now');
     expect(rows()).toEqual([
-      ['Today', 'Counter', 'Workshop', 'Guides', 'Venue'],
+      ['Today', 'Counter', 'Arena', 'Workshop', 'Guides', 'Venue'],
     ]);
     expect(document.querySelector('.sheet')?.textContent).toContain('Book');
   }, 20_000);

@@ -9,8 +9,8 @@ type Words<T extends { readonly steps: readonly { readonly id: string }[] }> =
 /** In English for everyone until the team pages speak more languages. */
 export const TEAM_TOUR_EN: Words<typeof TEAM_TOUR> = {
   areas: {
-    title: 'Five places, by what you came to do',
-    body: 'Today, the counter, the Workshop, the Guides and the Venue. The “?” beside each title explains the page.',
+    title: 'Six places, by what you came to do',
+    body: 'Today, the counter, the Arena, the Workshop, the Guides and the Venue. The “?” beside each title explains the page.',
   },
   today: {
     title: 'Start here every day',
@@ -23,6 +23,30 @@ export const TEAM_TOUR_EN: Words<typeof TEAM_TOUR> = {
   match: {
     title: 'Run a match',
     body: 'Choose the mode and who plays the shots: the simulator, or the real gear. Scores go to every phone and the TV.',
+  },
+  arena: {
+    title: 'An arena you can move',
+    body: 'Draw it here before you buy anything. Start from a ready-made one: it already passed every check.',
+  },
+  plan: {
+    title: 'Draw the walls',
+    body: 'Choose a wall, tap the floor, and the other team gets the same. The checks beside it say if it is safe and fun.',
+  },
+  simulator: {
+    title: 'Watch a game in it',
+    body: 'Computer players try your arena. Play twenty games at once to see if both sides are equal and where nobody goes.',
+  },
+  light: {
+    title: 'The sun, and how to stop it',
+    body: 'By day a shot counts from much closer. This says which cheap shade is enough for your arena.',
+  },
+  materials: {
+    title: 'What to buy for it',
+    body: 'Posts, cloth, weights, lamps: counted from your drawing. Type the prices you find and they add up.',
+  },
+  themes: {
+    title: 'One arena, many evenings',
+    body: 'A theme is its own drawing, cheap things to hang, and new colours on the players’ app.',
   },
   workshop: {
     title: 'How the gear is made',

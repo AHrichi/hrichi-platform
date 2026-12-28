@@ -11,8 +11,11 @@ import {
 } from './checks';
 import {
   addPiece,
+  copyPiece,
+  doorFor,
   doorUnder,
   emptyArena,
+  evened,
   freePlace,
   indexOf,
   isFair,
@@ -20,9 +23,12 @@ import {
   overlap,
   pieceAt,
   pieceUnder,
+  quarterTurn,
   removePiece,
   replacePiece,
   resized,
+  samePlan,
+  stepPiece,
   toggleDoor,
   turnedPlan,
 } from './edit';
@@ -194,6 +200,79 @@ describe('drawing', () => {
       ...plan,
       pieces: expect.arrayContaining([...plan.pieces]),
     });
+  });
+
+  it('turns a wall on its middle, or on an end when there is no room', () => {
+    const plan = addPiece(emptyArena('Turn', SIZE), wall(5, 4), false);
+    const across = plan && quarterTurn(plan, 0, false);
+    expect(across?.piece).toEqual(wall(4, 5, 'h'));
+    // And back to where it was.
+    expect(across && quarterTurn(across.plan, 0, false)?.piece).toEqual(
+      wall(5, 4),
+    );
+    // Along the west fence its middle would stand outside.
+    const edge = addPiece(emptyArena('Edge', SIZE), wall(0, 1), false);
+    expect(edge && quarterTurn(edge, 0, false)?.piece).toEqual(wall(0, 1, 'h'));
+    const drum = addPiece(emptyArena('Drum', SIZE), low(5, 5), false);
+    expect(drum && quarterTurn(drum, 0, false)).toBeNull();
+  });
+
+  it('steps over what is in the way, and stops at the fence', () => {
+    const two = addPiece(emptyArena('Step', SIZE), low(5, 5), false);
+    const plan = two && addPiece(two, low(6, 5), false);
+    if (!plan) throw new Error('no room');
+    const east = stepPiece(plan, 0, { x: 1, y: 0 }, false);
+    expect(east?.piece).toEqual(low(7, 5));
+    const north = addPiece(emptyArena('Top', SIZE), low(5, 0), false);
+    expect(north && stepPiece(north, 0, { x: 0, y: -1 }, false)).toBeNull();
+  });
+
+  it('copies a piece beside itself, for both teams', () => {
+    const plan = addPiece(emptyArena('Copy', SIZE), low(5, 5), true);
+    if (!plan) throw new Error('no room');
+    const copied = copyPiece(plan, 0, true);
+    expect(copied?.plan.pieces).toHaveLength(4);
+    expect(copied && isFair(copied.plan)).toBe(true);
+    expect(copied && Math.hypot(copied.piece.x - 5, copied.piece.y - 5)).toBe(
+      1,
+    );
+  });
+
+  it('makes both sides equal from the red one', () => {
+    const plan: ArenaPlan = {
+      ...emptyArena('Uneven', SIZE),
+      pieces: [low(4, 2), wall(10, 4), low(15, 8), low(12, 1)],
+      blue: { x: 18, y: 0 },
+    };
+    const next = evened(plan);
+    expect(next && isFair(next)).toBe(true);
+    // Red's drum and the middle wall stay, blue's own drums don't.
+    expect(next && indexOf(next, low(4, 2))).toBeGreaterThanOrEqual(0);
+    expect(next && indexOf(next, wall(10, 4))).toBeGreaterThanOrEqual(0);
+    expect(next?.pieces).toHaveLength(3);
+    expect(next?.doors).toEqual(plan.doors);
+  });
+
+  it('knows the same arena whatever order it was drawn in', () => {
+    const [a, b] = [low(4, 2), wall(10, 4)];
+    const base = emptyArena('Same', SIZE);
+    const one: ArenaPlan = { ...base, pieces: [a, b] };
+    const two: ArenaPlan = {
+      ...base,
+      name: ' Same ',
+      pieces: [b, a],
+      doors: [...base.doors].reverse(),
+    };
+    expect(samePlan(one, two)).toBe(true);
+    expect(samePlan(one, { ...two, pieces: [a, a] })).toBe(false);
+    expect(samePlan(one, { ...two, roof: 'net' })).toBe(false);
+  });
+
+  it('finds the way out someone pressed, wherever they press it', () => {
+    const plan = emptyArena('Doors', SIZE);
+    expect(doorFor(plan, { x: 1.2, y: 0.3 })).toEqual({ side: 'n', at: 1 });
+    expect(doorFor(plan, { x: 2.9, y: 0 })).toEqual({ side: 'n', at: 1 });
+    expect(doorFor(plan, { x: 8, y: 0.3 })).toEqual({ side: 'n', at: 7 });
   });
 
   it('turns round and back', () => {

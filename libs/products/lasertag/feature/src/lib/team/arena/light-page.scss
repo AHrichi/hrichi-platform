@@ -1,0 +1,110 @@
+.range {
+  max-inline-size: 24rem;
+}
+
+.answers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answers li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.sign {
+  color: var(--color-success-default);
+  font-weight: var(--font-weight-bold);
+}
+
+.no .sign {
+  color: var(--color-danger-default);
+}
+
+.scroll {
+  // Holds the words that are only read aloud, too.
+  position: relative;
+  overflow-x: auto;
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-200);
+}
+
+th,
+td {
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--color-border-default);
+  text-align: start;
+  vertical-align: top;
+}
+
+th {
+  font-weight: var(--font-weight-semibold);
+}
+
+td {
+  background: var(--color-danger-subtle);
+  color: var(--color-text-default);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+td.enough {
+  background: var(--color-success-subtle);
+}
+
+.mark {
+  color: var(--color-danger-default);
+}
+
+.enough .mark {
+  color: var(--color-success-default);
+}
+
+.ways {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.ways p,
+.lines p {
+  margin-block-start: var(--space-1);
+}
+
+// All four hours fit on a phone.
+@media (width < 36rem) {
+  th,
+  td {
+    padding: var(--space-1);
+  }
+
+  .mark {
+    display: block;
+  }
+}
+
+@media (width < 24rem) {
+  table {
+    font-size: var(--font-size-100);
+  }
+
+  th,
+  td {
+    padding-inline: 2px;
+  }
+}

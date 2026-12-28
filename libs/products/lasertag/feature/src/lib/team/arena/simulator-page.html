@@ -1,0 +1,216 @@
+@let all = team.t().arena;
+@let t = all.sim;
+@let own = i18n.t();
+<div class="builder">
+  <section class="card board" #stage>
+    <div class="bar" data-tour="sim-play">
+      <button
+        ahButton
+        type="button"
+        [disabled]="progress() !== null"
+        (click)="watch()"
+      >
+        {{ replay() ? t.another : t.watch }}
+      </button>
+      @if (progress() !== null) {
+        <button ahButton="secondary" type="button" (click)="reset()">
+          {{ t.stop }}
+        </button>
+      } @else {
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="!byTeams()"
+          (click)="playMany()"
+        >
+          {{ t.many(i18n.num(games)) }}
+        </button>
+      }
+    </div>
+    @if (!byTeams()) {
+      <p class="hint">{{ t.manyTeams }}</p>
+    }
+
+    @if (replay(); as game) {
+      <div class="bar score">
+        <span class="clock" dir="ltr">{{ clock() }}</span>
+        @if (byTeams()) {
+          <span>{{ score() }}</span>
+        }
+      </div>
+      <lt-arena-map
+        [size]="map()"
+        [dots]="dots()"
+        [label]="t.live(i18n.num(game.log.slots.length))"
+      />
+      <p class="hint" role="status">{{ over() ? t.over : t.faded }}</p>
+      @if (!over()) {
+        <div class="bar">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="paused.set(!paused())"
+          >
+            {{ paused() ? own.match.resume : own.match.pause }}
+          </button>
+          <ah-segmented-control
+            [options]="speeds()"
+            [value]="speed()"
+            (valueChange)="speed.set($event)"
+            [label]="t.speed"
+          />
+        </div>
+      }
+    } @else if (report(); as r) {
+      <div class="results" aria-live="polite">
+        <h2>{{ t.result(i18n.num(r.games)) }}</h2>
+        <p>
+          {{
+            t.wins(
+              i18n.num(r.wins.red),
+              i18n.num(r.wins.blue),
+              i18n.num(r.wins.draw)
+            )
+          }}
+          @if (r.tags.red + r.tags.blue > 0) {
+            {{
+              t.pace(i18n.num(round(r.tagEveryS)), i18n.num(round(r.tagFromM)))
+            }}
+          }
+        </p>
+        <ul class="checks">
+          @for (verdict of verdicts(); track verdict.id) {
+            <li
+              [class.stop]="verdict.level === 'stop'"
+              [class.good]="verdict.level === 'good'"
+            >
+              <span class="sign" aria-hidden="true">{{ verdict.sign }}</span>
+              <div>
+                <strong>{{ verdict.label }}</strong>
+                <span class="sr">{{ verdict.levelName }}</span>
+                <p>{{ verdict.text }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <span class="label">{{ t.map }}</span>
+        <ah-segmented-control
+          wrap
+          [options]="maps()"
+          [value]="which()"
+          (valueChange)="which.set($event)"
+          [label]="t.map"
+        />
+      </div>
+      <lt-arena-map
+        [size]="map()"
+        [heatmap]="r.maps[which()]"
+        [ring]="ring()"
+        [label]="t.mapAlt(t.maps[which()])"
+      />
+      <p class="hint">{{ t.honest }}</p>
+    } @else {
+      <lt-arena-map [size]="map()" [label]="pictured()" />
+      @if (progress() !== null) {
+        <ah-progress-bar
+          [value]="(progress() ?? 0) * 100"
+          [label]="t.playing(percent())"
+        />
+      } @else {
+        <p class="hint">{{ t.manyNote }}</p>
+      }
+    }
+  </section>
+
+  <section class="card" data-tour="sim-setup">
+    <div class="field">
+      <span class="label">{{ t.arena }}</span>
+      <ah-select
+        [options]="arenas()"
+        [value]="arenaId()"
+        (valueChange)="arenaId.set($event)"
+        [placeholder]="t.arena"
+      />
+      @if (arenaId() === 'mine') {
+        <p class="hint">
+          <a routerLink="/staff/arena/plan">{{ t.toPlan }}</a>
+        </p>
+      }
+    </div>
+    <div class="field">
+      <span class="label">{{ t.mode }}</span>
+      <ah-segmented-control
+        wrap
+        [options]="modes()"
+        [value]="mode()"
+        (valueChange)="mode.set($event)"
+        [label]="t.mode"
+      />
+      <p class="hint">{{ byTeams() ? own.modeHints[mode()] : t.solo }}</p>
+    </div>
+
+    <fieldset class="squads">
+      <legend class="label">{{ t.teams }}</legend>
+      @for (side of sides; track side) {
+        <div class="squad" [class]="'squad ' + side">
+          <h2>{{ own.teams[side] }}</h2>
+          <div class="field">
+            <label [for]="'sim-players-' + side">{{ t.players }}</label>
+            <ah-stepper
+              [inputId]="'sim-players-' + side"
+              [min]="1"
+              [max]="24"
+              [value]="counts()[side]"
+              (valueChange)="setCount(side, $event)"
+            />
+          </div>
+          <div class="field">
+            <span class="label">{{ t.weapon }}</span>
+            <ah-select
+              [options]="weapons()"
+              [value]="styles()[side].weapon"
+              (valueChange)="setWeapon(side, $event)"
+              [placeholder]="own.teams[side] + ': ' + t.weapon"
+            />
+          </div>
+          @if (byTeams()) {
+            <div class="field">
+              <span class="label">{{ t.tactic }}</span>
+              <ah-select
+                [options]="tactics()"
+                [value]="styles()[side].tactic"
+                (valueChange)="setTactic(side, $event)"
+                [placeholder]="own.teams[side] + ': ' + t.tactic"
+              />
+            </div>
+          }
+        </div>
+      }
+    </fieldset>
+
+    <div class="field">
+      <span class="label">{{ t.light }}</span>
+      <ah-segmented-control
+        wrap
+        [options]="skies()"
+        [value]="sky()"
+        (valueChange)="sky.set($event)"
+        [label]="t.light"
+      />
+      <p class="hint">{{ lightHint() }}</p>
+    </div>
+    <div class="field">
+      <label for="sim-minutes">{{ t.minutes }}</label>
+      <ah-stepper
+        inputId="sim-minutes"
+        [min]="2"
+        [max]="15"
+        [value]="minutes()"
+        (valueChange)="minutes.set($event)"
+      />
+    </div>
+  </section>
+</div>
