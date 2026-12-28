@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 // The team's pages (ADR-0069, ADR-0070), in the demo: no account and no
 // server.
@@ -81,6 +81,22 @@ async function follow(page: Page, path: string) {
 async function goInside(page: Page, path: string, ready: string) {
   await follow(page, path);
   await expect(page.locator(ready).first()).toBeVisible();
+}
+
+const scrolled = (page: Page) =>
+  page.evaluate(() => Math.round(window.scrollY));
+
+/** Presses a link low on its page; how far down the page was then. */
+async function leaveBy(page: Page, link: Locator): Promise<number> {
+  await link.evaluate((a) =>
+    a.addEventListener('click', () => {
+      document.body.dataset['left'] = `${Math.round(window.scrollY)}`;
+    }),
+  );
+  await link.click();
+  const left = Number(await page.locator('body').getAttribute('data-left'));
+  expect(left).toBeGreaterThan(300);
+  return left;
 }
 
 const title = (page: Page, name: string) =>
@@ -274,6 +290,68 @@ test.describe('the team’s pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expectSound(page);
     expect(errors).toEqual([]);
+  });
+
+  test('a link opens a page at its top, or at the section it names', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/demo?as=manager');
+    const main = page.getByRole('main');
+    // Tall even while one page takes another's place: a short one sends the
+    // browser to the top by itself, sometimes, and would hide a mistake.
+    await page.evaluate(() => (document.body.style.minHeight = '400vh'));
+
+    // From low on a long page to the next one's title, and back again: the
+    // same link where the finger left it.
+    const left = await leaveBy(
+      page,
+      main.locator('a[href="/staff/way"]').last(),
+    );
+    await expect(title(page, 'From start to finish')).toBeVisible();
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await page.goBack();
+    await expect(title(page, 'Today')).toBeVisible();
+    await expect.poll(() => scrolled(page)).toBe(left);
+
+    // Straight to the kits, clear of the header.
+    await main.locator('a[href="/staff/venue#kits"]').first().click();
+    await expect(title(page, 'Venue')).toBeVisible();
+    const kits = page.getByRole('heading', { name: 'Kits', exact: true });
+    await expect(kits).toBeInViewport();
+    const header = await page.locator('.header').boundingBox();
+    const heading = await kits.boundingBox();
+    expect(heading?.y).toBeGreaterThan(header?.height ?? 0);
+  });
+
+  test('“back” finds a player’s place again in a list that loads', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 640 });
+    await page.goto('/demo?as=player');
+    await page.getByText('More', { exact: true }).click();
+    await page.getByRole('link', { name: 'My games' }).click();
+    const games = page.getByRole('main').locator('a[href^="/games/"]');
+    await expect(games.last()).toBeVisible();
+    const left = await leaveBy(page, games.last());
+    await expect(page).toHaveURL(/\/games\/.+/);
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await page.goBack();
+    await expect(games.last()).toBeInViewport();
+    await expect.poll(() => scrolled(page)).toBe(left);
+  });
+
+  test('the keyboard skips the header and stays on the page', async ({
+    page,
+  }) => {
+    await page.goto('/staff/workshop');
+    await expect(title(page, 'Workshop')).toBeVisible();
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(page).toHaveURL(/\/staff\/workshop$/);
   });
 
   test('on a phone, an arena is drawn, seen in 3D and played in', async ({

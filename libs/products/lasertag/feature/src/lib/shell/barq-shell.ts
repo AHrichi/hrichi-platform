@@ -38,6 +38,7 @@ import { TourStarter } from '../tours/tour-starter';
 import { BoltMark } from '../ui/bolt-mark';
 import { type IconName, LtIcon } from '../ui/icon';
 import { MenuDetails } from '../ui/menu-details';
+import { KeepPlace } from './keep-place';
 
 interface Place {
   readonly path: string;
@@ -62,6 +63,7 @@ const EVERYDAY = ['/book', '/clan', '/games', '/badge'];
   imports: [
     AhSegmentedControl,
     BoltMark,
+    KeepPlace,
     LtIcon,
     MenuDetails,
     RouterLink,
@@ -183,6 +185,15 @@ export class BarqShell {
         void this.venue.refresh();
       }
     });
+  }
+
+  /**
+   * Past the header, on this page: every link is read from the app's root
+   * (`<base href="/">`), so its address alone would lead home.
+   */
+  protected skip(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
   }
 
   protected setLanguage(lang: Lang): void {

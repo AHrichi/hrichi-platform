@@ -1,5 +1,7 @@
 @let t = i18n.t();
-<a class="skip" href="#barq-main">{{ t.app.skip }}</a>
+<a class="skip" href="#barq-main" (click)="skip($event, main)">{{
+  t.app.skip
+}}</a>
 <header class="header">
   <!-- Named by its visible text (WCAG 2.5.3); the nav has its own Home. -->
   <a class="brand" routerLink="/">
@@ -110,6 +112,8 @@
 }
 
 <main
+  #main
+  ltKeepPlace
   id="barq-main"
   class="main"
   [class.over-bar]="!inTeam() && session.player() !== null"

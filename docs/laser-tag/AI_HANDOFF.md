@@ -59,12 +59,14 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **Team pages** (`feature/src/lib/team/`): `arena/` (six pages; `ArenaDesk` is one for the whole app), `events/` and `way/`.
 - **Players' pages:** `screens/events/`, `screens/soon/`, the install card (`ui/install-card.ts`), and `state/venue-today.ts`, which knows what is open, the theme and the next evening. The guard `opened(feature)` sends a closed feature to `/soon/<feature>`.
 - **Looks:** `circus`, `neon`, `space`, `jungle` in the design tokens, beside the four of P5.
+- **Where a page opens** (`withInMemoryScrolling` in the app's config, and `shell/keep-place.ts`): at its top; "back" returns to where one was; a link with a section, as `/staff/venue#kits`, shows it. All of it holds for a page that loads late. Before, a page opened as far down as the one before it, on the live site too.
+- **"Skip to content"** moves the focus itself. As a plain `#barq-main` link it led to the home page, because of `<base href="/">`.
 - **Kits:** `gear.built` in the database; the app says "Not built yet" until someone presses "Kit 01 is built". Tests and the demo start from `WORKING_VENUE_SEED`, the real venue from `FIRST_VENUE_SEED`.
 
 **Verified (2026-12-28, P8):**
 
-- Unit and component tests: domain 180, server 121, app 126, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 209 kB compressed.
-- End to end, 17 of 17, on the production build with a fresh database: the 23-step tour; every team page on a phone in the dark, axe clean; an arena drawn, seen in 3D and played in; an evening from the draft to a player who comes; four kits built before the first session. The leak test now also opens the drawing in 3D and leaves a game half-way.
+- Unit and component tests: domain 180, server 121, app 135, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 209 kB compressed.
+- End to end, 20 of 20, on the production build with a fresh database: the 23-step tour; every team page on a phone in the dark, axe clean; an arena drawn, seen in 3D and played in; an evening from the draft to a player who comes; four kits built before the first session. The leak test now also opens the drawing in 3D and leaves a game half-way.
 - **A real notification**, on 2026-12-28, with the built app, a local Worker with throwaway keys, Google's push service and Chrome 159 on Windows: an evening was announced, a player said they are coming, the manager cancelled it. Chrome showed both messages, each within half a second. A new Chrome takes 5 to 8 seconds to register the first time, so the question says so.
 - By eye: every new page on a phone and a desktop, light and dark, the players' pages in Arabic, the tournament board at 320 px, and the install card as an iPhone and an Android phone see it.
 
@@ -85,7 +87,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **Measured** on the production build: ten pages opened and closed eight times each leave 0 nodes and 0 listeners (before: 439 nodes a visit in the studio, 53 in the lobby). A running match keeps a slow phone (CPU ÷ 4) busy about 3 % of the time. `team.spec.ts` guards the leaks.
 - **Verified:** e2e 14 of 14, app 58 tests, tour 19, 3D engine 22, lint, and the tests of every other project that uses the tour or the 3D engine (shell, Gabes, SerraCalc, the labs). By eye: phone, tablet and desktop, light and dark, in English, French and Arabic.
 - **Not checked:** a real phone, and a real passkey on the new way in (the e2e uses a virtual one).
-- **Seen, not touched:** `autosphere-3d-scene.ts` makes its own `OrbitControls` and may leak the same way.
+- **Seen, not touched:** `autosphere-3d-scene.ts` makes its own `OrbitControls` and may leak the same way. The "Skip to content" link of the portfolio, the Gabes site, the Gabes team app and Study Track is a plain `#…` link too, and leads home from an inner page (seen on the live sites, 2026-12-28; the team app only read, not tried).
 
 **P7 pieces (2026-12-27):**
 
