@@ -212,7 +212,13 @@ export async function sendPush(
   target: PushTarget,
   payload: string,
   keys: VapidKeys,
-  options: { now: Date; ttlSeconds?: number; topic?: string },
+  options: {
+    now: Date;
+    ttlSeconds?: number;
+    topic?: string;
+    /** Wakes a sleeping phone now, not at its next check. */
+    urgent?: boolean;
+  },
   fetchFn: Fetch = (input, init) => fetch(input, init),
 ): Promise<PushResult> {
   const body = await encryptPayload(target, payload);
@@ -221,7 +227,7 @@ export async function sendPush(
     'content-encoding': 'aes128gcm',
     'content-type': 'application/octet-stream',
     ttl: String(options.ttlSeconds ?? 6 * 60 * 60),
-    urgency: 'normal',
+    urgency: options.urgent ? 'high' : 'normal',
   };
   // A topic collapses an unread message with a newer one of the same kind.
   if (options.topic && /^[A-Za-z0-9_-]{1,32}$/.test(options.topic)) {

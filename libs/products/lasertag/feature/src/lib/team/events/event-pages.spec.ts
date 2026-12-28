@@ -241,13 +241,13 @@ describe('making phones ring', () => {
     await press(h, 'Announce it');
     await shows(h, 'find it in their inbox: 3. Phones that ring: 11.');
     await press(h, 'Announce it');
-    await shows(h, '7 phones rang · 1 didn’t answer');
-    await press(h, 'Wake the other phones');
-    await shows(h, '10 phones rang · 1 didn’t answer');
+    await shows(h, 'Sent to 7 phones · 1 couldn’t be reached');
+    await press(h, 'Send to the other phones');
+    await shows(h, 'Sent to 10 phones · 1 couldn’t be reached');
     expect(new Set(rang).size).toBe(10);
     expect(rang).toHaveLength(10);
     expect(page(h)).toContain('In the inbox of 3 people');
-    expect(pressable(h, 'Wake the other phones')).toBeUndefined();
+    expect(pressable(h, 'Send to the other phones')).toBeUndefined();
   }, 20_000);
 });
 

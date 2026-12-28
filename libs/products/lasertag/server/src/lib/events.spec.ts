@@ -468,6 +468,7 @@ describe('news on phones', () => {
       body: 'samedi 8 mai à 19:00 · The football field',
       url: `/events/${id}`,
       tag: `event-${id}`,
+      urgent: false,
     });
     expect(english.message.body).toContain('Saturday 8 May');
     expect(english.ttl).toBe(2 * 86_400);
@@ -501,7 +502,7 @@ describe('news on phones', () => {
     expect(phones.sent).toMatchObject([
       {
         endpoint: phone(1).endpoint,
-        message: { body: 'Final in ten minutes' },
+        message: { body: 'Final in ten minutes', urgent: true },
         ttl: 2 * 3600,
       },
     ]);

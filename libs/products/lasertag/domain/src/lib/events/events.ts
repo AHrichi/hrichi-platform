@@ -245,11 +245,15 @@ export function newsMessage(
     timeZone: reader.timezone,
   }).format(new Date(event.start));
   return {
-    title: event.title,
+    // The cross says "cancelled" in every language, whatever the words say.
+    title: news.kind === 'cancelled' ? `❌ ${event.title}` : event.title,
     body: news.text || `${when} · ${event.place}`,
     url: `/events/${event.id}`,
     // One line per event on the phone: newer news takes the place of older.
     tag: `event-${event.id}`,
+    // A new date can wait for the phone to wake. A change can't: the people
+    // who hear about it are on their way.
+    urgent: news.kind !== 'announced',
   };
 }
 
@@ -259,6 +263,8 @@ export interface PushMessage {
   /** Opened by a tap, within the app. */
   readonly url: string;
   readonly tag: string;
+  /** Wakes a sleeping phone now, not at its next check. */
+  readonly urgent: boolean;
 }
 
 /** The JSON Angular's service worker reads out of a push. */

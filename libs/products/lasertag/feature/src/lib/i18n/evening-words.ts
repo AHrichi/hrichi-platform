@@ -42,9 +42,9 @@ export const EVENING_EN = {
       'BARQ writes to adults only. A parent can follow the events from their own phone and tell you.',
   },
   phone: {
-    ask: 'Should this phone tell you too, when the app is closed?',
+    ask: 'Should this phone tell you too, when the app is closed? It asks you to allow it, then needs a few seconds.',
     turnOn: 'Yes, on this phone',
-    asking: 'Your phone is asking you…',
+    asking: 'One moment…',
     on: 'This phone tells you when a new evening is announced.',
     turnOff: 'Not on this phone any more',
     blocked:

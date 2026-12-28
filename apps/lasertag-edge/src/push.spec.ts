@@ -11,6 +11,7 @@ const MESSAGE = {
   body: 'Saturday 8 May at 19:00 · The football field',
   url: '/events/1',
   tag: 'event-1',
+  urgent: false,
 };
 
 /** A phone's side of Web Push: real keys, so the encryption really runs. */
@@ -79,6 +80,17 @@ describe('the phone sender', () => {
       'football',
     );
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('wakes a sleeping phone only for news that can’t wait', async () => {
+    const { push, asked } = await sender(() => new Response());
+    const target = await phone();
+    await push.send(target, MESSAGE, 60);
+    await push.send(target, { ...MESSAGE, urgent: true }, 60);
+    const urgency = asked.map(({ init }) =>
+      new Headers(init.headers).get('urgency'),
+    );
+    expect(urgency).toEqual(['normal', 'high']);
   });
 
   it('tells a phone that is gone from one that didn’t answer', async () => {

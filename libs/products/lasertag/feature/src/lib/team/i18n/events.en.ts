@@ -128,11 +128,12 @@ export const EVENTS_EN = {
     cancelled: 'Cancelled',
   } satisfies Record<NewsKind, string>,
   read: (people: string) => `In the inbox of ${people}`,
-  rang: (phones: string) =>
-    phones === '1' ? '1 phone rang' : `${phones} phones rang`,
-  missed: (phones: string) => `${phones} didn’t answer`,
-  waking: 'Waking phones…',
-  goOn: 'Wake the other phones',
+  // Sent, not "rang": a phone that is off gets it later, a silent one quietly.
+  sent: (phones: string) =>
+    phones === '1' ? 'Sent to 1 phone' : `Sent to ${phones} phones`,
+  missed: (phones: string) => `${phones} couldn’t be reached`,
+  waking: 'Sending to the phones…',
+  goOn: 'Send to the other phones',
 
   cancel: 'Cancel the event',
   cancelTitle: 'Cancel this event?',

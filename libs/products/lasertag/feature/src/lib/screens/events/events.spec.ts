@@ -257,6 +257,27 @@ describe('hearing about the next evenings', () => {
     expect(await told(v)).toEqual({ followers: 0, phones: 0 });
   });
 
+  it('waits for a phone that takes its time, and asks it once', async () => {
+    const phone = new FakePhone();
+    const { subscribe } = phone;
+    let ready: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => (ready = resolve));
+    vi.spyOn(phone, 'subscribe').mockImplementation(async (key) => {
+      await slow;
+      return subscribe(key);
+    });
+    await venue({ push: PUSH, phone });
+    await nour();
+    const h = await RouterTestingHarness.create('/events');
+    await press(h, 'Tell me about new events');
+    await press(h, 'Yes, on this phone');
+    await shows(h, 'One moment…');
+    expect(pressable(h, 'One moment…')).toHaveProperty('disabled', true);
+    ready();
+    await shows(h, 'This phone tells you');
+    expect(phone.asked).toBe(1);
+  });
+
   it('takes no for an answer', async () => {
     const phone = new FakePhone();
     phone.answer = 'default';

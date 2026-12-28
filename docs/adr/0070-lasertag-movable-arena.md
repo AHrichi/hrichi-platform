@@ -49,6 +49,7 @@ An event is a demo evening, an open evening or a tournament. It is a **draft** o
 - **The inbox first, phones second.** Every piece of news is written to the inbox at once. A phone rings only if its owner turned that on.
 - **Web Push, by our own Worker.** No service to pay and no account elsewhere. The sender is shared code (`libs/shared/push-sender`). A Worker on the free plan can do little per request, so it wakes eight phones a call and the manager's page asks again until everyone was tried.
 - The Worker only sends to the browsers' own push services, whatever address a request claims to be a phone. A phone that is gone is forgotten.
+- **A change wakes a sleeping phone, a new date waits for it.** Messages and cancellations go to people who said they are coming, so they are sent as urgent. A cancellation has a cross before the event's name: it needs no translation, whatever the manager wrote.
 
 ### 6. One tournament
 

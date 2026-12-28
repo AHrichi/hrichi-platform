@@ -13,6 +13,7 @@ import {
   eventProblem,
   isOver,
   isPushEndpoint,
+  newsMessage,
   PushBodySchema,
   wrongParts,
 } from './events';
@@ -155,6 +156,37 @@ describe('an event', () => {
       v.safeParse(PushBodySchema, { endpoint, keys: { ...keys, auth: '!' } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('what a phone shows', () => {
+  const event = {
+    id: 'e1',
+    title: 'First evening',
+    place: 'The beach car park',
+    start: '2027-05-08T18:00:00Z',
+  };
+  const reader = { language: 'en', timezone: 'Africa/Tunis' } as const;
+
+  it('says when and where, or what the manager wrote', () => {
+    const shown = (text: string) =>
+      newsMessage(event, { kind: 'cancelled', text }, reader).body;
+    expect(shown('Too much wind tonight.')).toBe('Too much wind tonight.');
+    expect(shown('')).toBe('Saturday 8 May at 19:00 · The beach car park');
+  });
+
+  it('shows at a glance that an evening is off', () => {
+    const title = (kind: 'message' | 'cancelled') =>
+      newsMessage(event, { kind, text: 'Sorry!' }, reader).title;
+    expect(title('message')).toBe('First evening');
+    expect(title('cancelled')).toBe('❌ First evening');
+  });
+
+  it('wakes a sleeping phone for a change, not for a new date', () => {
+    const urgent = (['announced', 'message', 'cancelled'] as const).filter(
+      (kind) => newsMessage(event, { kind, text: 'x' }, reader).urgent,
+    );
+    expect(urgent).toEqual(['message', 'cancelled']);
   });
 });
 

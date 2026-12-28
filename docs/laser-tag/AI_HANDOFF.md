@@ -63,14 +63,15 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 **Verified (2026-12-28, P8):**
 
-- Unit and component tests: domain 177, server 121, app 125, Worker 62, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass. The first download is 209 kB compressed.
+- Unit and component tests: domain 180, server 121, app 126, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 209 kB compressed.
 - End to end, 17 of 17, on the production build with a fresh database: the 23-step tour; every team page on a phone in the dark, axe clean; an arena drawn, seen in 3D and played in; an evening from the draft to a player who comes; four kits built before the first session. The leak test now also opens the drawing in 3D and leaves a game half-way.
+- **A real notification**, on 2026-12-28, with the built app, a local Worker with throwaway keys, Google's push service and Chrome 159 on Windows: an evening was announced, a player said they are coming, the manager cancelled it. Chrome showed both messages, each within half a second. A new Chrome takes 5 to 8 seconds to register the first time, so the question says so.
 - By eye: every new page on a phone and a desktop, light and dark, the players' pages in Arabic, the tournament board at 320 px, and the install card as an iPhone and an Android phone see it.
 
 **Not checked for P8:**
 
 - **A real phone**: installing the app, a notification that rings, and drawing with a finger.
-- **Web Push to a real push service.** The sender is tested against its own encryption, not against Google's or Apple's servers.
+- **Apple's push service** (iPhones). Google's works, see above.
 - Anything about the arena itself: nobody has built one. The light and wind numbers are sums on paper.
 
 **First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**

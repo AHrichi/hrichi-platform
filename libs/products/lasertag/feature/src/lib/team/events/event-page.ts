@@ -137,7 +137,7 @@ export class EventPage {
         when: this.i18n.venueDateTime(item.at),
         reach: [
           t.read(t.people(n(item.people))),
-          ...(item.phones > 0 ? [t.rang(n(item.phones))] : []),
+          ...(item.phones > 0 ? [t.sent(n(item.phones))] : []),
           ...(item.missed > 0 ? [t.missed(n(item.missed))] : []),
         ].join(' · '),
       }));

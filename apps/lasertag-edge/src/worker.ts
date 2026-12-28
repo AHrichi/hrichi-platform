@@ -142,7 +142,7 @@ export function pushSender(
           },
           pushPayload(message),
           keys,
-          { now: now(), ttlSeconds },
+          { now: now(), ttlSeconds, urgent: message.urgent },
           (input, init) =>
             fetchFn(input, {
               ...init,
