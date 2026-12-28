@@ -129,6 +129,23 @@ describe('TourHost', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('gives the focus back when it ends as a card comes up', async () => {
+    const { fixture, tour, card, root } = await setup();
+    const opener = root.querySelector('.wand') as HTMLButtonElement;
+    // The last moment before the card takes the focus: the frame it waits for.
+    const frame = window.requestAnimationFrame.bind(window);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((draw) =>
+      frame((time) => {
+        if (card()) tour.close('skipped');
+        draw(time);
+      }),
+    );
+    tour.start({ ...TOUR, steps: TOUR.steps.slice(0, 1) }, opener);
+    await settle(fixture);
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('opens a folded section it points at', async () => {
     const { fixture, tour, root } = await setup();
     const body = root.querySelector('.ah-fold-body');

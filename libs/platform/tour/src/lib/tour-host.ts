@@ -154,10 +154,14 @@ export class TourHost {
     }
     const step = this.tour.step();
     if (!step) return;
+    // Asked of the tour itself: it ends, and gives the focus back, a moment
+    // before this effect hears of it. A card that comes up in between would
+    // take the focus away with it.
+    const over = () => run.signal.aborted || this.tour.step() !== step;
     if (!isOpen(layer)) layer.showPopover?.();
     if (step.route) {
       await this.navigate()?.(step.route);
-      if (run.signal.aborted) return;
+      if (over()) return;
     }
     const target = await waitForTarget(
       this.root() ?? document.body,
@@ -165,20 +169,20 @@ export class TourHost {
       1500,
       run.signal,
     );
-    if (run.signal.aborted) return;
+    if (over()) return;
     this.target = target;
     if (target) {
       // A folded section opens when the tour points at it.
       target.dispatchEvent(new CustomEvent(AH_REVEAL));
       await nextFrame();
-      if (run.signal.aborted) return;
+      if (over()) return;
       target.scrollIntoView({
         block: 'center',
         inline: 'nearest',
         behavior: this.reduced() ? 'auto' : 'smooth',
       });
       await wait(this.reduced() ? 0 : SCROLL_SETTLE_MS);
-      if (run.signal.aborted) return;
+      if (over()) return;
     }
     this.watch(target);
     // A phone's sheet is wider than a card: set the side before measuring.
@@ -189,7 +193,7 @@ export class TourHost {
       arrow: null,
     });
     await nextFrame();
-    if (run.signal.aborted) return;
+    if (over()) return;
     this.measure();
     this.placed.set(true);
     this.cardElement()?.focus({ preventScroll: true });
