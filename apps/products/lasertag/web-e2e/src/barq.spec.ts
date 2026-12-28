@@ -77,6 +77,20 @@ async function newPlayer(browser: Browser) {
   return { context, page };
 }
 
+/** The manager says these kits work: a new venue has none. */
+async function buildKits(page: Page, count: number): Promise<void> {
+  await expect(page.getByText('No kit is ready')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Open a session' }),
+  ).toBeDisabled();
+  await page.getByRole('link', { name: 'See the kits' }).click();
+  for (let n = 1; n <= count; n++) {
+    await page.getByRole('button', { name: `Kit 0${n} is built` }).click();
+    await expect(page.getByText(`Kit 0${n}`, { exact: true })).toBeVisible();
+  }
+  await expectAccessible(page);
+}
+
 test.describe('BARQ', () => {
   test('a player signs up with a passkey and shows a badge', async ({
     page,
@@ -130,7 +144,7 @@ test.describe('BARQ', () => {
     page,
   }) => {
     // The venue's whole day in one story: claim, match, coupon, booking.
-    test.setTimeout(120_000);
+    test.setTimeout(150_000);
     const csp = watchCsp(page);
     // The player, on their own phone.
     const player = await newPlayer(browser);
@@ -142,6 +156,10 @@ test.describe('BARQ', () => {
     await withPasskeys(page);
     await page.goto('/');
     await page.getByRole('link', { name: 'For the venue’s team.' }).click();
+    // The home page has a "Create my badge" of its own: wait for the team's.
+    await expect(
+      page.getByRole('heading', { name: 'This page needs an account' }),
+    ).toBeVisible();
     await expectAccessible(page);
     await page
       .getByRole('main')
@@ -154,8 +172,10 @@ test.describe('BARQ', () => {
     await page.getByRole('button', { name: 'Become manager' }).click();
     await expect(page.getByText('BARQ Warehouse')).toBeVisible();
     await expect(page.getByText('Size not measured yet')).toBeVisible();
+    await buildKits(page, 4);
+    await page.getByRole('link', { name: 'Counter', exact: true }).click();
     await page.getByRole('button', { name: 'Open a session' }).click();
-    await expect(page.getByText('0 of 12 players')).toBeVisible();
+    await expect(page.getByText('0 of 4 players')).toBeVisible();
     await expectAccessible(page);
 
     // No camera at this counter: the player reads out handle and code.
@@ -171,7 +191,7 @@ test.describe('BARQ', () => {
     await expect(
       page.getByRole('listitem').filter({ hasText: `@${playerHandle}` }),
     ).toContainText('V-03 · B-03');
-    await expect(page.getByText('1 of 12 players')).toBeVisible();
+    await expect(page.getByText('1 of 4 players')).toBeVisible();
 
     // A guest: a nickname, a code to keep, and a blaster's label.
     await page.getByRole('radio', { name: 'A guest' }).click();
@@ -185,7 +205,7 @@ test.describe('BARQ', () => {
     ).trim();
     await page.getByLabel('Vest or blaster').fill('b4');
     await page.getByRole('button', { name: 'Check in', exact: true }).click();
-    await expect(page.getByText('2 of 12 players')).toBeVisible();
+    await expect(page.getByText('2 of 4 players')).toBeVisible();
     await expect(
       page.getByRole('listitem').filter({ hasText: 'Rayen junior' }),
     ).toContainText('V-04');
@@ -329,6 +349,33 @@ test.describe('BARQ', () => {
     ).toBeVisible();
     await friend.page.goto('/games');
     await expect(friend.page.getByText('Team match')).toBeVisible();
+
+    // The next evening: a draft, then announced, then someone comes.
+    await page.goto('/staff/venue/events/new');
+    await page.getByLabel('Name', { exact: true }).fill('First evening');
+    await page.getByLabel('Where', { exact: true }).fill('The beach car park');
+    await page.getByRole('button', { name: 'Save the draft' }).click();
+    await page.getByRole('button', { name: 'Announce it' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Announce it' })
+      .click();
+    await expect(page.getByText(/^0 of \d+ places taken$/)).toBeVisible();
+    await player.page.goto('/');
+    await player.page.getByRole('link', { name: /First evening/ }).click();
+    await player.page.getByRole('button', { name: 'I’m coming' }).click();
+    await expect(player.page.getByText('You’re coming')).toBeVisible();
+    await player.page
+      .getByRole('button', { name: 'Tell me about new events' })
+      .click();
+    await expect(
+      player.page.getByText('You follow the events', { exact: false }),
+    ).toBeVisible();
+    await expectAccessible(player.page);
+    await page.reload();
+    await expect(page.getByText(/^1 of \d+ places taken$/)).toBeVisible();
+    await expectAccessible(page);
+
     expect(csp).toEqual([]);
     await player.context.close();
     await friend.context.close();

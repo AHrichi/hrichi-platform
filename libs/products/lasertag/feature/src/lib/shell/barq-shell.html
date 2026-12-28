@@ -29,7 +29,8 @@
             }
             <span [attr.lang]="place.english ? 'en' : null">{{
               place.name
-            }}</span>
+            }}</span
+            >&ngsp;
             @if (place.icon === 'inbox' && inbox.unread() > 0) {
               <span class="count" aria-hidden="true">{{
                 i18n.num(inbox.unread())
