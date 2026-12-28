@@ -276,6 +276,10 @@ const STANDALONE_APP_ORIGINS: Readonly<
     dev: 'http://localhost:4314',
     prod: 'https://product-serracalc.ahmed-hrichi.workers.dev',
   },
+  'code-route': {
+    dev: 'http://localhost:4321',
+    prod: 'https://product-code-route.ahmed-hrichi.workers.dev',
+  },
   studytrack: {
     dev: 'http://localhost:4316',
     prod: 'https://product-studytrack.ahmed-hrichi.workers.dev',
@@ -895,6 +899,35 @@ export class AppsPage {
             'الهندسة في مكتبة TypeScript خالصة مختبرة مقابل حسابات يدوية. النتائج رموز لا جمل، فتتكلم الحسابات نفسها ثلاث لغات، والمشاريع تحفظ المعطيات لا النتائج، فيُعاد حساب النتيجة عند فتحها بالقواعد الحالية.',
         },
         {
+          id: 'code-route',
+          title: 'قانون الطرقات · دروس وتدريب على القيادة',
+          category: 'production',
+          badge: { label: 'تعلّم · محاكاة', variant: 'success' },
+          eyebrow:
+            'القواعد، العلامات، التقاطعات، محاكي قيادة، سيارات قديمة بأعطالها',
+          summary:
+            'قانون الطرقات التونسي في أحد عشر فصلاً مع اختبارات و183 علامة مرسومة، ومحاكي قيادة يقيس دقّة قراراتك: متى تضغط البنزين، ومتى تغيّر السرعة، وهل تمرّ السيارة من المضيق، ومتى تفرمل. ثلاث عشرة سيارة، من الصغيرة إلى الشاحنة، منها أربع قديمة تتأخر في التشغيل أو تنطفئ أو تسخن.',
+          route: '/apps/code-route',
+          icon: '🚗',
+          ctaLabel: 'قانون الطرقات',
+          stack: [
+            'Zoneless Angular 22',
+            'Native Federation',
+            'Three.js',
+            'Pure TypeScript simulation',
+            'Offline',
+            'Arabic RTL · French · English',
+          ],
+          features: [
+            'محاكي ثلاثي الأبعاد: قابض وعلبة سرعات ومنحدرات وإشارات ومواقف',
+            'كل قرار يُحكم عليه ويُشرح بأرقامه: الأمتار والثواني ودورات المحرّك',
+            'عشرة قرارات سريعة: لحظة على الطريق وبضع ثوانٍ واختيار واحد',
+            'سيارات قديمة ببطارية ضعيفة أو محرّك يسخن أو فرامل رخوة',
+          ],
+          architectureNotes:
+            'المحاكاة مكتبة TypeScript صرفة: عزم المحرّك والقابض والتماسك والفرامل، مختبَرة دون متصفّح. وترتيب المرور في التقاطعات يحسبه برنامج واحد للدروس والاختبارات والطريق.',
+        },
+        {
           id: 'studytrack',
           title: 'Study Track · خطة دراسة من 37 أسبوعًا، متزامنة بين أجهزتك',
           category: 'production',
@@ -1327,6 +1360,35 @@ export class AppsPage {
           ],
           architectureNotes:
             'L’ingénierie vit dans une bibliothèque TypeScript pure, testée contre des calculs faits à la main. Les résultats portent des codes, pas des phrases : les mêmes calculs parlent trois langues, et les projets gardent les données, jamais les résultats, pour qu’un calcul rouvert soit refait avec les règles actuelles.',
+        },
+        {
+          id: 'code-route',
+          title: 'Code de la Route · Cours et simulateur de conduite',
+          category: 'production',
+          badge: { label: 'Apprentissage · simulation', variant: 'success' },
+          eyebrow:
+            'Règles, panneaux, carrefours, simulateur, vieilles voitures et leurs pannes',
+          summary:
+            'Le code de la route tunisien en onze chapitres, avec des tests et 183 panneaux dessinés, et un simulateur qui mesure la justesse de vos décisions : quand accélérer, quand changer de vitesse, si la voiture passe dans un passage étroit, quand freiner. Treize véhicules, de la citadine au camion, dont quatre anciens qui démarrent mal, calent au ralenti ou chauffent.',
+          route: '/apps/code-route',
+          icon: '🚗',
+          ctaLabel: 'Code de la Route',
+          stack: [
+            'Zoneless Angular 22',
+            'Native Federation',
+            'Three.js',
+            'Pure TypeScript simulation',
+            'Offline',
+            'Arabic RTL · French · English',
+          ],
+          features: [
+            'Un simulateur 3D : embrayage, boîte, côtes, feux, priorités et stationnement',
+            'Chaque décision est jugée et expliquée avec ses chiffres : mètres, secondes, tours par minute',
+            'Dix décisions rapides : un instant de route, quelques secondes, un choix',
+            'De vieilles voitures à la batterie faible, au moteur qui chauffe ou aux freins mous',
+          ],
+          architectureNotes:
+            'La simulation est une bibliothèque TypeScript pure : couple moteur, embrayage, adhérence et freins, testés sans navigateur. Un seul programme calcule l’ordre de passage aux carrefours, pour le cours, les tests et la route.',
         },
         {
           id: 'studytrack',
@@ -1772,6 +1834,35 @@ export class AppsPage {
             'L’ingegneria vive in una libreria TypeScript pura, testata contro calcoli fatti a mano. I risultati portano codici, non frasi, così gli stessi calcoli parlano tre lingue; i progetti salvano i dati, mai i risultati, quindi un calcolo riaperto si ricalcola con le regole attuali.',
         },
         {
+          id: 'code-route',
+          title: 'Code de la Route · Corso e simulatore di guida',
+          category: 'production',
+          badge: { label: 'Apprendimento · simulazione', variant: 'success' },
+          eyebrow:
+            'Regole, segnali, incroci, simulatore, auto vecchie e i loro guasti',
+          summary:
+            'Il codice della strada tunisino in undici capitoli, con test e 183 segnali disegnati, e un simulatore che misura quanto sono giuste le tue decisioni: quando accelerare, quando cambiare marcia, se l’auto passa in uno spazio stretto, quando frenare. Tredici veicoli, dalla citycar al camion, quattro dei quali vecchi: partono a fatica, si spengono al minimo o si surriscaldano.',
+          route: '/apps/code-route',
+          icon: '🚗',
+          ctaLabel: 'Code de la Route',
+          stack: [
+            'Zoneless Angular 22',
+            'Native Federation',
+            'Three.js',
+            'Pure TypeScript simulation',
+            'Offline',
+            'Arabic RTL · French · English',
+          ],
+          features: [
+            'Un simulatore 3D: frizione, cambio, salite, semafori, precedenze e parcheggio',
+            'Ogni decisione è giudicata e spiegata con i suoi numeri: metri, secondi, giri al minuto',
+            'Dieci decisioni rapide: un attimo di strada, pochi secondi, una scelta',
+            'Auto vecchie con la batteria debole, il motore che scalda o i freni molli',
+          ],
+          architectureNotes:
+            'La simulazione è una libreria TypeScript pura: coppia motore, frizione, aderenza e freni, testati senza browser. Un solo programma calcola l’ordine di passaggio agli incroci, per il corso, i test e la strada.',
+        },
+        {
           id: 'studytrack',
           title:
             'Study Track · Un piano di studio di 37 settimane, sincronizzato',
@@ -2215,6 +2306,35 @@ export class AppsPage {
             'Die Ingenieurrechnung steckt in einer reinen TypeScript-Bibliothek, getestet gegen Handrechnungen. Ergebnisse tragen Codes statt Sätze, damit dieselbe Mathematik drei Sprachen spricht; Projekte speichern Eingaben, nie Ergebnisse, sodass eine wieder geöffnete Rechnung mit den aktuellen Regeln neu rechnet.',
         },
         {
+          id: 'code-route',
+          title: 'Code de la Route · Fahrkurs und Fahrsimulator',
+          category: 'production',
+          badge: { label: 'Lernen · Simulation', variant: 'success' },
+          eyebrow:
+            'Regeln, Schilder, Kreuzungen, Simulator, alte Autos und ihre Macken',
+          summary:
+            'Die tunesische Straßenverkehrsordnung in elf Kapiteln, mit Tests und 183 gezeichneten Schildern, und ein Simulator, der misst, wie gut Sie entscheiden: wann Gas geben, wann schalten, ob das Auto durch die Engstelle passt, wann bremsen. Dreizehn Fahrzeuge vom Kleinwagen bis zum Lkw, davon vier alte, die schlecht anspringen, im Leerlauf ausgehen oder heiß werden.',
+          route: '/apps/code-route',
+          icon: '🚗',
+          ctaLabel: 'Code de la Route',
+          stack: [
+            'Zoneless Angular 22',
+            'Native Federation',
+            'Three.js',
+            'Pure TypeScript simulation',
+            'Offline',
+            'Arabic RTL · French · English',
+          ],
+          features: [
+            'Ein 3D-Simulator: Kupplung, Getriebe, Berge, Ampeln, Vorfahrt und Einparken',
+            'Jede Entscheidung wird bewertet und mit Zahlen erklärt: Meter, Sekunden, Drehzahl',
+            'Zehn schnelle Entscheidungen: ein Moment auf der Straße, wenige Sekunden, eine Wahl',
+            'Alte Autos mit schwacher Batterie, heißem Motor oder weichen Bremsen',
+          ],
+          architectureNotes:
+            'Die Simulation ist eine reine TypeScript-Bibliothek: Motormoment, Kupplung, Haftung und Bremsen, ohne Browser getestet. Ein einziges Programm berechnet die Reihenfolge an Kreuzungen, für Kurs, Tests und Straße.',
+        },
+        {
           id: 'studytrack',
           title: 'Study Track · Ein 37-Wochen-Lernplan, synchronisiert',
           category: 'production',
@@ -2643,6 +2763,35 @@ export class AppsPage {
         ],
         architectureNotes:
           'The engineering lives in a pure TypeScript library tested against hand-worked numbers. Results carry codes, not sentences, so the same maths speaks three languages, and projects store inputs, never results, so a reopened calculation recomputes with the current rules.',
+      },
+      {
+        id: 'code-route',
+        title: 'Code de la Route · Driving Course & Simulator',
+        category: 'production',
+        badge: { label: 'Learning · simulation', variant: 'success' },
+        eyebrow:
+          'Rules, signs, crossroads, a driving simulator, old cars and their faults',
+        summary:
+          'The Tunisian highway code in eleven chapters, with tests and 183 hand-drawn signs, and a simulator that measures how good your decisions are: when to press the gas, when to change gear, whether the car fits a narrow space, when to brake. Thirteen vehicles from a city car to a lorry, four of them old ones that are slow to start, cut out at idle or overheat.',
+        route: '/apps/code-route',
+        icon: '🚗',
+        ctaLabel: 'Code de la Route',
+        stack: [
+          'Zoneless Angular 22',
+          'Native Federation',
+          'Three.js',
+          'Pure TypeScript simulation',
+          'Offline',
+          'Arabic RTL · French · English',
+        ],
+        features: [
+          'A 3D simulator: clutch, gearbox, hills, traffic lights, priority and parking',
+          'Every decision is judged and explained with its figures: metres, seconds, engine revs',
+          'Ten quick decisions: a moment on the road, a few seconds, one choice',
+          'Old cars with a weak battery, an engine that runs hot or soft brakes',
+        ],
+        architectureNotes:
+          'The simulation is a pure TypeScript library: engine torque, clutch, grip and brakes, tested without a browser. One program works out who goes first at a crossroads, for the course, the tests and the road.',
       },
       {
         id: 'studytrack',

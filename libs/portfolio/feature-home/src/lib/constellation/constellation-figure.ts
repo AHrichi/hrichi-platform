@@ -31,6 +31,7 @@ const linkLabels: Record<string, string> = {
   'product-learning': 'Learning Engine · Capture and daily review',
   'product-system-design': 'System Design · Interactive course',
   'product-serracalc': 'SerraCalc · Greenhouse heat, water & climate',
+  'product-code-route': 'Code de la Route · Driving course & simulator',
   'product-studytrack': 'Study Track · A 37-week study plan, synced',
   'lab-rxjs': 'RxJS practice pad',
   'lab-sky': 'Sky lab',

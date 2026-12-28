@@ -51,5 +51,9 @@
   "product-serracalc": {
     "development": "http://localhost:4314",
     "production": "https://product-serracalc.ahmed-hrichi.workers.dev"
+  },
+  "product-code-route": {
+    "development": "http://localhost:4321",
+    "production": "https://product-code-route.ahmed-hrichi.workers.dev"
   }
 }

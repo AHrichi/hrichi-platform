@@ -58,7 +58,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/code-route/web/browser --env development --cors --site-config --headers-only && node tools/scripts/serve-static.mjs dist/apps/products/code-route/web/browser 4321"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/code-route/web/browser --env development --cors --site-config --youtube --headers-only && node tools/scripts/serve-static.mjs dist/apps/products/code-route/web/browser 4321"
       }
     },
     "esbuild": {
@@ -128,7 +128,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/products/code-route/web/browser --env production --app product-code-route --cors --site-config",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/products/code-route/web/browser --env production --app product-code-route --cors --site-config --youtube",
           "wrangler deploy --config apps/products/code-route/web/wrangler.jsonc"
         ],
         "parallel": false

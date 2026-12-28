@@ -300,7 +300,8 @@ const remotes = cspSources(remoteOrigins).join(' ');
 const turnstile = turnstileOrigins.join(' ');
 const self = values['frame-self'] ? "'self'" : '';
 const evaluate = values['allow-eval'] ? "'unsafe-eval'" : '';
-// The Gabes apps play films' trailers in the nocookie player (--youtube).
+// The nocookie player (--youtube): the Gabes apps' film trailers, and the
+// filmed exams of Code de la Route, also inside the shell.
 const youtube = values.youtube ? 'https://www.youtube-nocookie.com' : '';
 // Study Track shows the websites it studies from, and the learner's own links
 // can be any of them (--sites). In development its StudyLM is a localhost one.
