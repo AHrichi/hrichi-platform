@@ -5,14 +5,14 @@ A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier
 Last updated 2026-12-28.
 
 - **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
-- **Built, not merged:** P8, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md)), on branch `feat/lasertag-movable-arena`. Section 6 says what is left.
+- **P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md)): [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172). The owner asked on 2026-12-28 to merge it once its checks pass. Section 6 says what to do once it is live.
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** go on with `feat/lasertag-movable-arena`, in `.claude/worktrees/lasertag-p1`, until it is merged. After that, start a new one from `main`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** if #172 is still open, go on with `feat/lasertag-movable-arena`, in `.claude/worktrees/lasertag-p1`. Once it is merged, start a new one from `main`. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -39,17 +39,17 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 2. Status
 
-| Slice                                                           | State                                            |
-| --------------------------------------------------------------- | ------------------------------------------------ |
-| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                       |
-| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                      |
-| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board**  |
-| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008      |
-| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                      |
-| First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28              |
-| P8a Movable arena: draw, check, simulate, light, buy, themes    | **Built and tested**, not merged; migration 0009 |
-| P8b Evenings, news on phones, one tournament                    | **Built and tested**, not merged; migration 0009 |
-| P8c Start to finish, launch steps, kits "Not built yet"         | **Built and tested**, not merged; migration 0010 |
+| Slice                                                           | State                                           |
+| --------------------------------------------------------------- | ----------------------------------------------- |
+| P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                      |
+| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                     |
+| P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
+| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
+| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
+| First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28             |
+| P8a Movable arena: draw, check, simulate, light, buy, themes    | **Built and tested** (#172); migration 0009     |
+| P8b Evenings, news on phones, one tournament                    | **Built and tested** (#172); migration 0009     |
+| P8c Start to finish, launch steps, kits "Not built yet"         | **Built and tested** (#172); migration 0010     |
 
 **P8 pieces (2026-12-28):**
 
@@ -315,7 +315,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-**The movable arena (P8) is ready to review on `feat/lasertag-movable-arena`.** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time. Don't open a pull request or merge before the owner says so.
+**The movable arena (P8) is in [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172).** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time.
 
 After the merge:
 
