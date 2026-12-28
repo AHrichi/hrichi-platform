@@ -36,7 +36,9 @@
         }
       </section>
       <div class="actions">
-        <button ahButton (click)="start()">{{ t.quick.again }}</button>
+        <button type="button" ahButton (click)="start()">
+          {{ t.quick.again }}
+        </button>
         <a ahButton="secondary" routerLink="..">{{ t.report.other }}</a>
       </div>
     } @else {
@@ -110,7 +112,7 @@
           }
         </section>
         <div class="actions">
-          <button ahButton #nextButton (click)="next()">
+          <button type="button" ahButton #nextButton (click)="next()">
             {{ now.last() ? t.quick.finish : t.quick.next }}
           </button>
         </div>
@@ -151,7 +153,12 @@
       />
     </section>
     <div class="actions">
-      <button ahButton [disabled]="!kinds().length" (click)="start()">
+      <button
+        type="button"
+        ahButton
+        [disabled]="!kinds().length"
+        (click)="start()"
+      >
         {{ t.quick.start }}
       </button>
     </div>

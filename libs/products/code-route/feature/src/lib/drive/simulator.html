@@ -105,7 +105,7 @@
     @if (now.watching() && state === 'running') {
       <div class="watching">
         <p>{{ t.watching }}</p>
-        <button ahButton size="sm" (click)="takeOver()">
+        <button type="button" ahButton size="sm" (click)="takeOver()">
           {{ t.takeOver }}
         </button>
       </div>
@@ -128,27 +128,35 @@
           }
           <div class="actions">
             @if (state === 'ready') {
-              <button ahButton (click)="start(false)">{{ t.start }}</button>
+              <button type="button" ahButton (click)="start(false)">
+                {{ t.start }}
+              </button>
               @if (canWatch()) {
-                <button ahButton="secondary" (click)="start(true)">
+                <button
+                  type="button"
+                  ahButton="secondary"
+                  (click)="start(true)"
+                >
                   {{ t.watch }}
                 </button>
               }
-              <button ahButton="ghost" (click)="left.emit()">
+              <button type="button" ahButton="ghost" (click)="left.emit()">
                 {{ t.leave }}
               </button>
             } @else {
-              <button ahButton (click)="resume()">{{ t.resume }}</button>
-              <button ahButton="secondary" (click)="unstick()">
+              <button type="button" ahButton (click)="resume()">
+                {{ t.resume }}
+              </button>
+              <button type="button" ahButton="secondary" (click)="unstick()">
                 {{ t.unstick }}
               </button>
-              <button ahButton="secondary" (click)="again.emit()">
+              <button type="button" ahButton="secondary" (click)="again.emit()">
                 {{ t.restart }}
               </button>
-              <button ahButton="secondary" (click)="finish()">
+              <button type="button" ahButton="secondary" (click)="finish()">
                 {{ t.finish }}
               </button>
-              <button ahButton="ghost" (click)="left.emit()">
+              <button type="button" ahButton="ghost" (click)="left.emit()">
                 {{ t.leave }}
               </button>
             }

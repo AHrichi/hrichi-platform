@@ -79,7 +79,7 @@
 
   <footer class="actions">
     <p class="quiet">{{ t.progress.where }}</p>
-    <button ahButton="secondary" (click)="asking.set(true)">
+    <button type="button" ahButton="secondary" (click)="asking.set(true)">
       {{ t.progress.clear }}
     </button>
   </footer>
@@ -92,8 +92,10 @@
   >
     <p>{{ t.progress.clearText }}</p>
     <div class="actions">
-      <button ahButton (click)="erase()">{{ t.progress.clearYes }}</button>
-      <button ahButton="secondary" (click)="asking.set(false)">
+      <button type="button" ahButton (click)="erase()">
+        {{ t.progress.clearYes }}
+      </button>
+      <button type="button" ahButton="secondary" (click)="asking.set(false)">
         {{ t.progress.clearNo }}
       </button>
     </div>

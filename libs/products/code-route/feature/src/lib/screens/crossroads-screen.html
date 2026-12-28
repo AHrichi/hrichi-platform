@@ -33,7 +33,11 @@
         <p class="quiet">{{ t.crossroads.streak(i18n.num(streak())) }}</p>
       }
       <div class="actions">
-        <button [ahButton]="done() ? 'primary' : 'secondary'" (click)="next()">
+        <button
+          type="button"
+          [ahButton]="done() ? 'primary' : 'secondary'"
+          (click)="next()"
+        >
           {{ t.crossroads.next }}
         </button>
       </div>

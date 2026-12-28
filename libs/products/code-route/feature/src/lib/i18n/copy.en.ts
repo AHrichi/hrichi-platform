@@ -296,6 +296,7 @@ export const EN = {
         'Pick a post: count two seconds after the car ahead passes it.',
         'Its brake lights are your brake lights.',
         'Rain or a heavy car: three seconds.',
+        'In the exam the least is one second. Two leaves time to react.',
       ],
     },
     'bay-parking': {

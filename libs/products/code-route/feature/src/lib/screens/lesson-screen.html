@@ -10,7 +10,9 @@
       <div class="report">
         <cr-drive-report [driven]="result" />
         <div class="actions">
-          <button ahButton (click)="again()">{{ t.report.again }}</button>
+          <button type="button" ahButton (click)="again()">
+            {{ t.report.again }}
+          </button>
           @if (next(); as after) {
             <a ahButton="secondary" [routerLink]="['..', after.id]">
               {{ t.report.nextLesson(t.lessons[after.id].name) }}

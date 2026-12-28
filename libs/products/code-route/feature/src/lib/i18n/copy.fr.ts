@@ -280,6 +280,7 @@ export const FR: RouteCopy = {
         'Choisir un poteau : compter deux secondes après son passage.',
         'Ses feux stop sont les vôtres.',
         'Pluie ou voiture lourde : trois secondes.',
+        'À l’examen, le minimum est d’une seconde. Deux laissent le temps de réagir.',
       ],
     },
     'bay-parking': {

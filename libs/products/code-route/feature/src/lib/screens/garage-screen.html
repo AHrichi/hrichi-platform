@@ -61,7 +61,11 @@
     </div>
     @if (changed()) {
       <div class="actions">
-        <button ahButton="secondary" (click)="progress.resetFaults()">
+        <button
+          type="button"
+          ahButton="secondary"
+          (click)="progress.resetFaults()"
+        >
           {{ t.garage.reset }}
         </button>
       </div>

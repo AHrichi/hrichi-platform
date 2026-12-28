@@ -34,7 +34,7 @@
       } @else {
         <div class="poster">
           <strong lang="ar">{{ title() }}</strong>
-          <button ahButton (click)="play()">
+          <button type="button" ahButton (click)="play()">
             <cr-icon name="play" />{{ t.videos.play }}
           </button>
           <p>{{ t.videos.playNote }}</p>
@@ -96,10 +96,10 @@
           }
         </ol>
         <div class="actions">
-          <button ahButton (click)="marking.set(!marking())">
+          <button type="button" ahButton (click)="marking.set(!marking())">
             {{ marking() ? t.videos.toAnswer : t.videos.toMark }}
           </button>
-          <button ahButton="secondary" (click)="clear()">
+          <button type="button" ahButton="secondary" (click)="clear()">
             {{ t.videos.clear }}
           </button>
         </div>

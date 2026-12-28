@@ -30,14 +30,18 @@
       </div>
     </ah-flip-card>
     <div class="actions two">
-      <button ahButton (click)="knew()">{{ t.cards.knew }}</button>
-      <button ahButton="secondary" (click)="later()">
+      <button type="button" ahButton (click)="knew()">
+        {{ t.cards.knew }}
+      </button>
+      <button type="button" ahButton="secondary" (click)="later()">
         {{ t.cards.again }}
       </button>
     </div>
   } @else {
     <div class="actions">
-      <button ahButton (click)="restart()">{{ t.cards.restart }}</button>
+      <button type="button" ahButton (click)="restart()">
+        {{ t.cards.restart }}
+      </button>
     </div>
   }
 </div>

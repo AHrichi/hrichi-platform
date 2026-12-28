@@ -19,7 +19,9 @@
       <p class="lead">{{ passed() ? t.exam.passed : t.exam.failed }}</p>
     </header>
     <div class="actions">
-      <button ahButton (click)="again()">{{ t.exam.again }}</button>
+      <button type="button" ahButton (click)="again()">
+        {{ t.exam.again }}
+      </button>
       <a ahButton="secondary" routerLink="..">{{ t.practice.title }}</a>
     </div>
     @if (review().length) {
@@ -131,7 +133,7 @@
     </div>
     <div class="actions">
       @if (now.given() !== null) {
-        <button ahButton #nextButton (click)="now.next()">
+        <button type="button" ahButton #nextButton (click)="now.next()">
           {{
             now.answers().length === now.questions.length
               ? t.exam.finish
@@ -139,7 +141,7 @@
           }}
         </button>
       } @else {
-        <button ahButton="ghost" (click)="now.answer(null)">
+        <button type="button" ahButton="ghost" (click)="now.answer(null)">
           {{ t.exam.skip }}
         </button>
       }
