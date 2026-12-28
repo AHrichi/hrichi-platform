@@ -19,6 +19,7 @@ export interface TeamPage {
 
 export const TEAM_PAGES: readonly TeamPage[] = [
   { key: 'today', path: '/staff', area: 'today', open: false },
+  { key: 'way', path: '/staff/way', area: 'today', open: false },
   { key: 'counter', path: '/staff/counter', area: 'counter', open: false },
   { key: 'arena', path: '/staff/arena', area: 'arena', open: true },
   { key: 'arena-plan', path: '/staff/arena/plan', area: 'arena', open: true },
@@ -54,6 +55,8 @@ export const TEAM_PAGES: readonly TeamPage[] = [
   { key: 'test', path: '/staff/workshop/test', area: 'workshop', open: true },
   { key: 'guides', path: '/staff/guides', area: 'guides', open: true },
   { key: 'venue', path: '/staff/venue', area: 'venue', open: false },
+  { key: 'events', path: '/staff/venue/events', area: 'venue', open: false },
+  { key: 'launch', path: '/staff/venue/launch', area: 'venue', open: false },
 ];
 
 /** The tabs, in the order of a working day. */
@@ -65,6 +68,17 @@ export function pageOf(key: PageKey): TeamPage {
   const page = TEAM_PAGES.find((p) => p.key === key);
   if (!page) throw new Error(`No team page ${key}`);
   return page;
+}
+
+/**
+ * A guide being followed, one event, its tournament: pages that show their
+ * own title. The address above one, or null for a page of the map.
+ */
+export function insideOf(url: string): string | null {
+  const path = url.split(/[?#]/)[0];
+  return /^\/staff\/(guides|venue\/events)\/./.test(path)
+    ? path.slice(0, path.lastIndexOf('/'))
+    : null;
 }
 
 /** The page at an address; a guide being followed belongs to Guides. */

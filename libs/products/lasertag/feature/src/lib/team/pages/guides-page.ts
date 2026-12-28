@@ -26,10 +26,10 @@ const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
         [attr.data-tour]="group.kind === 'run' ? 'guides-list' : null"
       >
         <h2 [id]="'kind-' + group.kind">{{ t.kinds[group.kind] }}</h2>
-        <ul class="guides">
+        <ul class="cards guides">
           @for (guide of group.guides; track guide.id) {
             <li>
-              <a class="card" [routerLink]="['/staff/guides', guide.id]">
+              <a class="card door" [routerLink]="['/staff/guides', guide.id]">
                 <strong>{{ guide.title }}</strong>
                 <span>{{ guide.use }}</span>
                 <span class="hint">{{
@@ -51,31 +51,9 @@ const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
       gap: var(--space-3);
     }
 
+    /* Two guides in a group are as wide as three in the next. */
     .guides {
-      display: grid;
-      gap: var(--space-3);
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .guides .card {
-      align-content: start;
-      gap: var(--space-2);
-      box-sizing: border-box;
-      block-size: 100%;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .guides .card:hover {
-      border-color: var(--color-accent-default);
-    }
-
-    .guides .card:focus-visible {
-      outline: 2px solid var(--color-focus-ring);
-      outline-offset: 2px;
     }
   `,
 })

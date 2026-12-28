@@ -28,8 +28,11 @@ describe('the team map', () => {
   it('opens only the pages that show nothing about the venue', () => {
     expect(TEAM_PAGES.filter((p) => !p.open).map((p) => p.key)).toEqual([
       'today',
+      'way',
       'counter',
       'venue',
+      'events',
+      'launch',
     ]);
   });
 });

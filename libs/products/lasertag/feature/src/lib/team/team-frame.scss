@@ -49,6 +49,11 @@
   font-weight: var(--font-weight-medium);
 }
 
+// Its page comes after it: without this, one more gap would too.
+router-outlet {
+  display: none;
+}
+
 .head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

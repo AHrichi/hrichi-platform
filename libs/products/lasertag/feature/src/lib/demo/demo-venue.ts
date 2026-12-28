@@ -1,4 +1,5 @@
 import {
+  arenaOf,
   badgeToken,
   type BoardOp,
   type ClanSummary,
@@ -8,7 +9,6 @@ import {
   type Lang,
   localDay,
   type ModeId,
-  PLACEHOLDER_MAP_SIZE,
   seasonOf,
   type SignedIn,
   simulate,
@@ -17,9 +17,11 @@ import {
   teamsFor,
   type WeaponId,
 } from '@ah/products/lasertag/domain';
+import { readyMade } from '@ah/products/lasertag/domain/arena';
 import {
   createService,
   FIRST_GEAR,
+  FIRST_MAP,
   inMemoryFetch,
   type LasertagService,
   MemoryRepository,
@@ -27,6 +29,13 @@ import {
   pretendPasskeys,
 } from '@ah/products/lasertag/server/in-browser';
 import type { DemoRole, DemoSide } from '../state/barq-session';
+import {
+  type Cast,
+  cupSoFar,
+  eveningsAhead,
+  firstEvening,
+  PRETEND_PUSH,
+} from './demo-evenings';
 import { LiveRooms } from './live-rooms';
 
 const MIN = 60_000;
@@ -38,6 +47,8 @@ const VENUE = FIRST_VENUE_SLUG;
 /** Who the visitor becomes, by side of the demo. */
 export const DEMO_PLAYER = 'nour_7';
 export const DEMO_MANAGER = 'karim_90';
+/** The manager's second person: keeps the scores. */
+const GAME_MASTER = 'malek_z';
 
 /** Made-up people: nobody here exists. */
 const PEOPLE = [
@@ -101,6 +112,7 @@ export async function buildDemoVenue(
     secret: 'the-demo-runs-in-this-page-and-guards-nothing',
     bootstrapCode: CLAIM,
     now,
+    push: PRETEND_PUSH,
   });
   const rooms = new LiveRooms();
 
@@ -126,6 +138,18 @@ export async function buildDemoVenue(
   }
   const token = (handle: string) => people.get(handle)?.token ?? null;
   await service.staffClaim(token(DEMO_MANAGER), VENUE, { code: CLAIM });
+  // The arena everyone plays in: twelve walls, up in an evening.
+  await service.useArena(token(DEMO_MANAGER), VENUE, {
+    mapId: FIRST_MAP.id,
+    plan: readyMade('zigzag').plan,
+  });
+  const cast: Cast = {
+    service,
+    venue: VENUE,
+    token,
+    manager: DEMO_MANAGER,
+    gameMaster: GAME_MASTER,
+  };
   /** Signs everyone in again: a session lasts 30 days, a season 56. */
   const signInAgain = async () => {
     for (const person of PEOPLE) {
@@ -177,6 +201,15 @@ export async function buildDemoVenue(
   }
   // One request still waits for an answer.
   await service.addFriend(token('rayen_x'), { handle: DEMO_PLAYER });
+  clock += 2 * HOUR;
+  await firstEvening(cast, first, [
+    DEMO_PLAYER,
+    'sami_3',
+    'yasmine_k',
+    'rayen_x',
+    'ines_b',
+    GAME_MASTER,
+  ]);
 
   // Games, from the second day to this afternoon.
   const played = PEOPLE.slice(1);
@@ -201,7 +234,7 @@ export async function buildDemoVenue(
       mode: game.mode,
       durationS: game.minutes * 60,
       seed: 41 + i * 7,
-      arena: { widthM: 30, lengthM: 20, measured: false },
+      arena: arenaOf(map),
       slots: team.map((p, n) => ({
         team: teams[n],
         weapon: game.weapon,
@@ -314,25 +347,28 @@ export async function buildDemoVenue(
     consentVersion: CONSENT_VERSION,
   });
 
-  // The manager's own work: the arena measured, one line ticked, a second
-  // person in the team, and two kits that need someone.
+  // The manager's own work: a second person in the team, the evenings
+  // ahead, and two kits that need someone.
   await service.addStaff(boss, VENUE, {
-    handle: 'malek_z',
+    handle: GAME_MASTER,
     role: 'game-master',
   });
-  await service.setCheck(boss, VENUE, { check: 'insurance', done: true });
+  const cup = await eveningsAhead(cast, today, [
+    DEMO_PLAYER,
+    'sami_3',
+    'yasmine_k',
+    'aziz_11',
+    'skander',
+    'lina_tn',
+  ]);
   const vests = FIRST_GEAR.filter((g) => g.kind === 'vest');
   await service.setGearStatus(boss, vests[10].id, { status: 'charging' });
   await service.setGearStatus(boss, vests[11].id, { status: 'repair' });
 
   // The venue is open now, with four people already wearing gear.
   clock = today.getTime() - 20 * MIN;
-  const maps = (await service.venue(boss, VENUE)).maps;
-  await service.measureMap(boss, VENUE, {
-    mapId: maps[0].id,
-    ...PLACEHOLDER_MAP_SIZE,
-  });
-  const open = await service.openSession(boss, VENUE, { mapId: maps[0].id });
+  await cupSoFar(cast, cup);
+  const open = await service.openSession(boss, VENUE, { mapId: FIRST_MAP.id });
   for (const [n, who] of [
     'sami_3',
     'yasmine_k',

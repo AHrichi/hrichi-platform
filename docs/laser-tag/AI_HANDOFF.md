@@ -43,7 +43,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
 | P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
 | P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
-| First visit, manager's way in, leaks and speed                  | **Built and tested** (#171)                     |
+| First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28             |
 
 **First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**
 
@@ -82,7 +82,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 **Open:**
 
 - **The team pages, guides and team tour have no French or Arabic words.** Those readers get English, marked as English. A person should supply the translations: add `team.fr.ts`, `team.ar.ts`, `guides.fr.ts`, `guides.ar.ts` in `team/i18n/` and name them in `team-i18n.ts`; the tour's words are in `tours/tour-words.ts`. An assistant's attempt at the French was stopped by a safety filter, so don't ask one to try again.
-- Question to the owner: pop-up events or the warehouse first? The app works for both.
+- Decided by the owner on 2026-12-28: the movable arena comes first, a building later.
 
 **P1 pieces:**
 
@@ -283,7 +283,29 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-1. The owner becomes the manager on the live site (nobody has yet), then checks the **Venue** page: hours and prices. It needs their passkey and the set-up code.
+**Movable arena, branch `feat/lasertag-movable-arena` (2026-12-28). In progress: don't merge it yet.** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time.
+
+Built:
+
+- The rules, the server (migration `0009_movable_arena.sql`) and the Arena pages: draw, simulate, light and shade, materials, themes.
+- The team's pages: `/staff/way` (start to finish), `/staff/venue/launch`, `/staff/venue/events`, one event, its tournament, and the sums for an evening (the owner's own numbers, kept on their device).
+- The demo has a drawn arena, a past evening, a cup being played and two evenings ahead.
+
+Left, in this order:
+
+1. Tests for the way, launch, event and tournament pages, the board, `eveningSum`, `localTime`, `momentOf` and `wrongParts`. None has its own test yet.
+2. The players' `/events` and `/events/:id`. **They don't exist: the inbox, the shared link and "See it as a player" already point there.** Then following, and waking the phone (`@ah/platform/web-push`).
+3. The players' app must obey the launch steps and wear the manager's theme. Today both are only saved.
+4. Four looks in the design tokens: circus, neon, space, jungle.
+5. The e2e tour titles in `team.spec.ts` are the old ones, so that test fails. The app build, the e2e and `pnpm check:zoneless` were not run on this branch.
+6. ADR-0070 (the code already names it) and its line in the index, then `demo.md`.
+7. Long team names break in the middle of a word on the tournament board at 320 px.
+
+Phones ring only after the owner runs `tools/scripts/lasertag-push.mjs` once. New words are in English only. No price or business figure belongs in this repository.
+
+**Older next steps**
+
+1. The owner (manager on the live site since 2026-12-28) checks the **Venue** page: hours and prices.
 2. The two launch blockers above, **before** any blaster is built or imported.
 3. Build **one** kit from the Workshop's guides, measure the range, then decide on the rest.
 

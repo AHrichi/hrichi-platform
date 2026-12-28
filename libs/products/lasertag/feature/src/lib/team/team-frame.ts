@@ -22,9 +22,11 @@ import { BarqSession } from '../state/barq-session';
 import { VenueDesk } from '../state/venue-desk';
 import { TourStarter } from '../tours/tour-starter';
 import { LtIcon } from '../ui/icon';
+import { EventDesk } from './events/event-desk';
 import { TeamGate } from './team-gate';
 import { TeamI18n } from './team-i18n';
-import { AREAS, pageAt, pageOf } from './team-map';
+import { AREAS, insideOf, pageAt, pageOf } from './team-map';
+import { WayDesk } from './way/way-desk';
 
 /**
  * The frame around every team page: six tabs, the page's title and one
@@ -34,7 +36,7 @@ import { AREAS, pageAt, pageOf } from './team-map';
 @Component({
   selector: 'lt-team-frame',
   imports: [AhButton, AhModal, LtIcon, RouterLink, RouterOutlet, TeamGate],
-  providers: [VenueDesk],
+  providers: [VenueDesk, EventDesk, WayDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-frame.html',
   styleUrls: ['../screens/screen.scss', './team-frame.scss'],
@@ -60,19 +62,21 @@ export class TeamFrame {
     { initialValue: this.router.url },
   );
   protected readonly page = computed(() => pageAt(this.url()));
-  /** A guide being followed shows its own title. */
-  protected readonly following = computed(() =>
-    /^\/staff\/guides\/./.test(this.url()),
-  );
+  /** A guide being followed, or one event, shows its own title. */
+  protected readonly inside = computed(() => insideOf(this.url()));
   protected readonly words = computed(
     () => this.team.t().pages[this.page().key],
   );
-  /** The area above this page, or null on an area's own page. */
+  /** What is above this page, or null on an area's own page. */
   protected readonly above = computed(() => {
+    const t = this.team.t();
     const page = this.page();
-    return page.key === page.area && !this.following()
+    const path = this.inside();
+    if (path === page.path) return { path, name: t.pages[page.key].title };
+    if (path) return { path, name: t.events.one };
+    return page.key === page.area
       ? null
-      : pageOf(page.area);
+      : { path: pageOf(page.area).path, name: t.areas[page.area] };
   });
   protected readonly allowed = computed(
     () => this.page().open || this.desk.state() === 'ready',

@@ -91,6 +91,17 @@ export const TEAM_TOUR = {
       targets: ['guides-list'],
       route: { path: '/staff/guides' },
     },
+    { id: 'way', targets: ['way-now'], route: { path: '/staff/way' } },
+    {
+      id: 'events',
+      targets: ['events-ahead'],
+      route: { path: '/staff/venue/events' },
+    },
+    {
+      id: 'launch',
+      targets: ['launch-steps'],
+      route: { path: '/staff/venue/launch' },
+    },
     {
       id: 'opening',
       targets: ['venue-opening'],

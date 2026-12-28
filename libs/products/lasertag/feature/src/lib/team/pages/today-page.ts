@@ -9,18 +9,22 @@ import { RouterLink } from '@angular/router';
 import {
   type BookingView,
   FIRST_VENUE_BOOKING,
+  isOver,
   kitsOf,
   localDay,
-  openingList,
 } from '@ah/products/lasertag/domain';
 import { GUIDES } from '@ah/products/lasertag/domain/gear';
 import { AhAlert, AhButton, AhProgressBar } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
+import { EventDesk } from '../events/event-desk';
 import { TeamI18n } from '../team-i18n';
+import { pageOf } from '../team-map';
+import { WayDesk } from '../way/way-desk';
+import { WayWords } from '../way/way-words';
 
-/** What needs someone now: the session, the bookings, the gear, the list. */
+/** What needs someone now: the session, the bookings, the gear, the way. */
 @Component({
   selector: 'lt-today-page',
   imports: [AhAlert, AhButton, AhProgressBar, RouterLink],
@@ -32,6 +36,9 @@ export class TodayPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
   protected readonly desk = inject(VenueDesk);
+  protected readonly way = inject(WayDesk);
+  private readonly events = inject(EventDesk);
+  private readonly words = inject(WayWords);
   private readonly session = inject(BarqSession);
 
   protected readonly bookings = signal<readonly BookingView[] | null>(null);
@@ -49,29 +56,35 @@ export class TodayPage {
       .map((k) => k.number)
       .join(', '),
   );
-  protected readonly opening = computed(() => {
-    const venue = this.desk.venue();
-    return venue
-      ? openingList({
-          maps: venue.maps,
-          gear: venue.gear,
-          calendarSet: venue.calendarSet,
-          teamSize: venue.team.length,
-          checks: venue.checks,
-        })
-      : [];
-  });
-  protected readonly done = computed(
-    () => this.opening().filter((l) => l.done).length,
-  );
   protected readonly next = computed(() => {
-    const line = this.opening().find((l) => !l.done);
-    return line ? this.team.t().venue.checks[line.id][0] : null;
+    const next = this.way.next();
+    return next && this.words.of(next.id).label;
+  });
+  /** The next evening people were told about. */
+  protected readonly event = computed(() => {
+    const now = new Date();
+    const next = (this.events.view()?.events ?? [])
+      .filter((e) => e.status === 'announced' && !isOver(e, now))
+      .sort((a, b) => a.start.localeCompare(b.start))[0];
+    if (!next) return null;
+    const t = this.team.t().events;
+    const n = (value: number) => this.i18n.num(value);
+    const day = localDay(new Date(next.start), FIRST_VENUE_BOOKING);
+    return {
+      title: next.title,
+      when: `${this.i18n.day(day)}, ${this.i18n.venueTime(next.start)}`,
+      place: next.place,
+      going: t.going(n(next.going), n(next.places)),
+      link: [pageOf('events').path, next.id],
+      games: next.kind === 'tournament',
+    };
   });
   protected readonly guides = GUIDES.filter((g) => g.kind === 'run');
 
   constructor() {
     void this.loadBookings();
+    // The way's own look at the events is the one the card shows.
+    void this.way.load();
   }
 
   private async loadBookings(): Promise<void> {

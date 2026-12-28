@@ -23,6 +23,12 @@ export class VenueDesk {
   private readonly session = inject(BarqSession);
 
   readonly slug = FIRST_VENUE_SLUG;
+  /** Whoever is signed in manages this venue. */
+  readonly manager = computed(() =>
+    this.session
+      .staffVenues()
+      .some((s) => s.venue === this.slug && s.role === 'manager'),
+  );
   readonly state = signal<DeskState>('loading');
   readonly venue = signal<VenueView | null>(null);
   readonly sessions = signal<readonly SessionView[]>([]);

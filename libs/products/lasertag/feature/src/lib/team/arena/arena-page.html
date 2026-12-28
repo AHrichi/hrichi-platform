@@ -30,7 +30,7 @@
 <ul class="cards" data-tour="arena-cards">
   @for (card of cards(); track card.key) {
     <li>
-      <a class="card" [routerLink]="card.path">
+      <a class="card door" [routerLink]="card.path">
         <strong>{{ card.title }}</strong>
         <span class="hint">{{ card.text }}</span>
       </a>

@@ -80,6 +80,18 @@ export const TEAM_TOUR_EN: Words<typeof TEAM_TOUR> = {
     title: 'Every task, step by step',
     body: 'Open the venue, build a blaster, repair a kit. One step at a time, and it remembers where you stopped.',
   },
+  way: {
+    title: 'From start to finish',
+    body: 'Six stages, from the first paper to a season of evenings. The first card says what to do next.',
+  },
+  events: {
+    title: 'Evenings and tournaments',
+    body: 'Plan an evening, announce it, and tell the people who come. A tournament draws its own games.',
+  },
+  launch: {
+    title: 'Open the app one step at a time',
+    body: 'Start with games and numbers. Open the heat map, the clans and the rest when people are ready.',
+  },
   opening: {
     title: 'Before the first day',
     body: 'What is left to do. The two law lines come first: they can stop the project.',

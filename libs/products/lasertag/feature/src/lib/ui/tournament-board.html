@@ -1,0 +1,114 @@
+@if (winner(); as line) {
+  <p class="winner" role="status">{{ line }}</p>
+}
+
+@if (tables().length > 0) {
+  <div class="tables">
+    @for (table of tables(); track table.id) {
+      <table>
+        <caption>
+          {{
+            table.name
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="sr">{{ t.columns.place }}</span>
+            </th>
+            <th scope="col" class="team">{{ t.columns.team }}</th>
+            <th scope="col">
+              <abbr [title]="t.columns.played[1]">{{
+                t.columns.played[0]
+              }}</abbr>
+            </th>
+            <th scope="col" class="wide">
+              <abbr [title]="t.columns.won[1]">{{ t.columns.won[0] }}</abbr>
+            </th>
+            <th scope="col" class="wide">
+              <abbr [title]="t.columns.drawn[1]">{{ t.columns.drawn[0] }}</abbr>
+            </th>
+            <th scope="col" class="wide">
+              <abbr [title]="t.columns.lost[1]">{{ t.columns.lost[0] }}</abbr>
+            </th>
+            <th scope="col">
+              <abbr [title]="t.columns.difference[1]">{{
+                t.columns.difference[0]
+              }}</abbr>
+            </th>
+            <th scope="col">
+              <abbr [title]="t.columns.points[1]">{{
+                t.columns.points[0]
+              }}</abbr>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows; track row.team) {
+            <tr>
+              <td>{{ row.place }}</td>
+              <th scope="row" class="team" dir="auto">{{ row.name }}</th>
+              <td>{{ row.played }}</td>
+              <td class="wide">{{ row.won }}</td>
+              <td class="wide">{{ row.drawn }}</td>
+              <td class="wide">{{ row.lost }}</td>
+              <td>{{ row.difference }}</td>
+              <td>
+                <strong>{{ row.points }}</strong>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<h3 id="tournament-games">{{ t.games }}</h3>
+<ol class="games" aria-labelledby="tournament-games">
+  @for (game of games(); track game.id) {
+    <li [class.now]="game.id === picked() || (!picked() && game.next)">
+      <ng-template #inside>
+        <span class="when">
+          <span>{{ game.number }}</span>
+          <span>{{ game.time }}</span>
+          @if (game.stage) {
+            <span>{{ game.stage }}</span>
+          }
+          @if (game.next) {
+            <span class="next">{{ t.next }}</span>
+          }
+        </span>
+        <span class="match" [class.waits]="!game.ready">
+          <span class="side" dir="auto" [class.won]="game.won > 0">{{
+            game.a
+          }}</span>
+          <span class="score">
+            @if (game.score; as score) {
+              {{ score[0] }} – {{ score[1] }}
+            } @else {
+              <span class="sr">{{ t.versus }}</span>
+              <span aria-hidden="true">–</span>
+            }
+          </span>
+          <span class="side" dir="auto" [class.won]="game.won < 0">{{
+            game.b
+          }}</span>
+        </span>
+      </ng-template>
+      @if (keeping()) {
+        <button
+          type="button"
+          class="game"
+          [disabled]="!game.ready"
+          [attr.aria-pressed]="game.id === picked()"
+          (click)="pick.emit(game.id)"
+        >
+          <ng-container [ngTemplateOutlet]="inside" />
+        </button>
+      } @else {
+        <div class="game"><ng-container [ngTemplateOutlet]="inside" /></div>
+      }
+    </li>
+  }
+</ol>

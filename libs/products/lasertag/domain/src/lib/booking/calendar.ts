@@ -106,6 +106,26 @@ export function localClock(
   };
 }
 
+/** A moment's local time, as a time field wants it: "20:30". */
+export function localTime(at: Date, config: BookingConfig): string {
+  return new Date(at.getTime() + config.utcOffsetMin * MIN_MS)
+    .toISOString()
+    .slice(11, 16);
+}
+
+/** The moment a local day and time name, in UTC ISO; null if unreadable. */
+export function momentOf(
+  day: string,
+  time: string,
+  config: BookingConfig,
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) {
+    return null;
+  }
+  const at = Date.parse(`${day}T${time}:00Z`) - config.utcOffsetMin * MIN_MS;
+  return Number.isNaN(at) ? null : new Date(at).toISOString();
+}
+
 /** Every slot start of a local day, in UTC ISO. */
 export function slotStarts(day: string, config: BookingConfig): string[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];

@@ -1,0 +1,330 @@
+@let all = team.t();
+@let t = all.events;
+@if (isNew()) {
+  <h1>{{ t.form.title }}</h1>
+  <p class="lead">{{ t.form.draftNote }}</p>
+  @if (!venue.manager()) {
+    <ah-alert variant="info">{{ all.venue.managersOnly }}</ah-alert>
+  }
+  @if (desk.view()) {
+    <div class="card">
+      <lt-event-form
+        [start]="start()"
+        [locked]="locked()"
+        [action]="t.form.create"
+        (save)="save($event)"
+      />
+      @if (desk.problem(); as problem) {
+        <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+      }
+    </div>
+  } @else if (desk.problem(); as problem) {
+    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+} @else if (event(); as e) {
+  @if (facts(); as f) {
+    <header>
+      <h1 dir="auto">{{ e.title }}</h1>
+      <p class="under">
+        <span class="stands" [class]="e.status">{{ f.state }}</span>
+        <span class="lead">{{ f.kind }}</span>
+      </p>
+    </header>
+    @if (desk.problem(); as problem) {
+      <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+    }
+
+    @if (e.status === 'draft' && !changing()) {
+      <section class="card call">
+        <p>{{ t.draft }}</p>
+        @if (alive()) {
+          <div class="actions">
+            <button
+              ahButton
+              type="button"
+              [disabled]="desk.busy()"
+              (click)="ask('announce')"
+            >
+              {{ t.announce }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="card">
+      @if (changing()) {
+        <lt-event-form
+          [start]="start()"
+          [locked]="locked()"
+          [action]="t.form.save"
+          [canStop]="true"
+          (save)="save($event)"
+          (stop)="changing.set(false)"
+        />
+      } @else {
+        <dl class="facts">
+          <div>
+            <dt>{{ t.when }}</dt>
+            <dd>{{ f.when }}</dd>
+          </div>
+          <div>
+            <dt>{{ t.where }}</dt>
+            <dd>
+              <span dir="auto">{{ e.place }}</span>
+              @if (e.mapUrl; as url) {
+                <a [href]="url" target="_blank" rel="noopener noreferrer">{{
+                  t.map
+                }}</a>
+              }
+            </dd>
+          </div>
+          @if (f.price; as price) {
+            <div>
+              <dt>{{ t.price }}</dt>
+              <dd>{{ price }}</dd>
+            </div>
+          }
+          @if (f.places; as places) {
+            <div>
+              <dt>{{ t.places }}</dt>
+              <dd>{{ places }}</dd>
+            </div>
+          }
+          @if (f.theme; as theme) {
+            <div>
+              <dt>{{ t.theme }}</dt>
+              <dd>{{ theme }}</dd>
+            </div>
+          }
+        </dl>
+        @if (e.note) {
+          <p class="note" dir="auto">{{ e.note }}</p>
+        }
+        @if (e.status === 'announced') {
+          <ah-progress-bar
+            [value]="e.going"
+            [max]="e.places"
+            [label]="t.going(i18n.num(e.going), i18n.num(e.places))"
+          />
+        }
+        @if (alive()) {
+          <div class="actions">
+            <button ahButton="secondary" type="button" (click)="change()">
+              {{ t.change }}
+            </button>
+            @if (e.status === 'draft') {
+              <button
+                ahButton="ghost"
+                type="button"
+                [disabled]="desk.busy()"
+                (click)="ask('delete')"
+              >
+                {{ t.delete }}
+              </button>
+            }
+            <span class="status" role="status">{{
+              saved() ? t.saved : ''
+            }}</span>
+          </div>
+        }
+      }
+    </section>
+
+    @if (e.kind === 'tournament' && e.status !== 'cancelled') {
+      <a class="card door" routerLink="tournament">
+        <strong>{{ t.tournament.open }}</strong>
+        <span class="hint">{{
+          e.drawn ? t.tournament.drawnText : t.tournament.text
+        }}</span>
+      </a>
+    }
+
+    @if (e.status === 'announced' && !over()) {
+      <section class="card" aria-labelledby="event-share">
+        <h2 id="event-share">{{ t.share }}</h2>
+        <p>{{ t.shareText }}</p>
+        <p class="link" dir="ltr">{{ link() }}</p>
+        <div class="actions">
+          <button ahButton="secondary" type="button" (click)="copy()">
+            {{ t.copy }}
+          </button>
+          <a [routerLink]="['/events', e.id]">{{ t.look }}</a>
+          <span class="status" role="status">{{ copied() }}</span>
+        </div>
+      </section>
+
+      @if (venue.manager()) {
+        <section class="card" aria-labelledby="event-tell">
+          <h2 id="event-tell">{{ t.tell }}</h2>
+          @if (e.going === 0) {
+            <p>{{ t.tellNobody }}</p>
+          } @else {
+            <form class="body" (submit)="tell($event)">
+              <div class="field">
+                <label for="event-message">{{ t.tellLabel }}</label>
+                <textarea
+                  id="event-message"
+                  class="input"
+                  dir="auto"
+                  rows="2"
+                  aria-describedby="event-message-hint"
+                  [attr.maxlength]="newsLength"
+                  [value]="message()"
+                  (input)="message.set($any($event.target).value)"
+                ></textarea>
+                <p class="hint" id="event-message-hint">{{ t.tellHint }}</p>
+              </div>
+              <div class="actions">
+                <button
+                  ahButton="secondary"
+                  type="submit"
+                  [disabled]="desk.busy() || message().trim().length < 2"
+                >
+                  {{ t.send(t.people(i18n.num(e.going))) }}
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+    }
+
+    @if (news().length > 0) {
+      <section class="card" aria-labelledby="event-news">
+        <h2 id="event-news">{{ t.news }}</h2>
+        <ul class="lines">
+          @for (item of news(); track item.id) {
+            <li class="news">
+              <p>
+                <strong>{{ item.name }}</strong>
+                <span class="hint">{{ item.when }}</span>
+              </p>
+              @if (item.text) {
+                <p dir="auto">{{ item.text }}</p>
+              }
+              <p class="hint">{{ item.reach }}</p>
+              @if (desk.waking() === item.id) {
+                <p class="hint" role="status">{{ t.waking }}</p>
+              } @else if (
+                !item.done && venue.manager() && !over() && desk.view()?.pushOn
+              ) {
+                <div class="actions">
+                  <button
+                    ahButton="secondary"
+                    size="sm"
+                    type="button"
+                    [disabled]="desk.waking() !== null"
+                    (click)="desk.wake(item.id)"
+                  >
+                    {{ t.goOn }}
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (e.status === 'announced' && alive()) {
+      <div class="actions">
+        <button
+          ahButton="ghost"
+          type="button"
+          [disabled]="desk.busy()"
+          (click)="ask('cancel')"
+        >
+          {{ t.cancel }}
+        </button>
+      </div>
+    }
+
+    <ah-modal
+      size="sm"
+      [open]="asking() !== null"
+      (openChange)="$event || asking.set(null)"
+      [title]="
+        asking() === 'announce'
+          ? t.announceTitle
+          : asking() === 'delete'
+            ? t.deleteTitle
+            : t.cancelTitle
+      "
+      [closeLabel]="all.help.close"
+    >
+      <div class="body" tabindex="-1" data-autofocus>
+        @switch (asking()) {
+          @case ('announce') {
+            <p>
+              {{
+                t.announceBody(
+                  i18n.num(desk.view()?.followers ?? 0),
+                  i18n.num(desk.view()?.pushOn ? desk.view()!.phones : 0)
+                )
+              }}
+            </p>
+            <p class="hint">{{ t.announceNote }}</p>
+            <div class="actions">
+              <button ahButton type="button" (click)="answer('announce')">
+                {{ t.announce }}
+              </button>
+              <button ahButton="ghost" type="button" (click)="asking.set(null)">
+                {{ t.keep }}
+              </button>
+            </div>
+          }
+          @case ('delete') {
+            <p>{{ t.deleteBody }}</p>
+            <div class="actions">
+              <button ahButton type="button" (click)="answer('delete')">
+                {{ t.delete }}
+              </button>
+              <button ahButton="ghost" type="button" (click)="asking.set(null)">
+                {{ t.keep }}
+              </button>
+            </div>
+          }
+          @case ('cancel') {
+            <p>{{ t.cancelBody(i18n.num(e.going)) }}</p>
+            <div class="field">
+              <label for="event-why">{{ t.cancelLabel }}</label>
+              <textarea
+                id="event-why"
+                class="input"
+                dir="auto"
+                rows="2"
+                aria-describedby="event-why-hint"
+                [attr.maxlength]="newsLength"
+                [value]="why()"
+                (input)="why.set($any($event.target).value)"
+              ></textarea>
+              <p class="hint" id="event-why-hint">{{ t.cancelHint }}</p>
+            </div>
+            <div class="actions">
+              <button
+                ahButton
+                type="button"
+                [disabled]="why().trim().length < 2"
+                (click)="answer('cancel')"
+              >
+                {{ t.cancel }}
+              </button>
+              <button ahButton="ghost" type="button" (click)="asking.set(null)">
+                {{ t.keep }}
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </ah-modal>
+  }
+} @else if (desk.view()) {
+  <p>{{ t.gone }}</p>
+} @else if (desk.problem(); as problem) {
+  <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+} @else {
+  <p class="hint" role="status">…</p>
+}

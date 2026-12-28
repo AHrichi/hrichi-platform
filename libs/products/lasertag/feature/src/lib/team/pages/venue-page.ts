@@ -8,9 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
-  type ArenaMap,
+  type ArenaMap as ArenaMapData,
+  arenaOf,
   type CalendarBody,
   calendarBody,
   type CalendarProblem,
@@ -40,9 +41,14 @@ import {
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
+import { ArenaMap } from '../../ui/arena-map';
 import { TeamI18n } from '../team-i18n';
+import { pageOf } from '../team-map';
 
 type Section = 'opening' | 'calendar' | 'map' | 'kits' | 'team';
+
+/** Pages of their own under the Venue. */
+const CARDS = ['events', 'launch'] as const;
 
 /** Monday first, as the week is lived here; the numbers are JavaScript's. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -68,7 +74,9 @@ const USUAL: [number, number] = [14, 22];
     AhSegmentedControl,
     AhStepper,
     AhSwitch,
+    ArenaMap,
     NgTemplateOutlet,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './venue-page.html',
@@ -80,14 +88,18 @@ export class VenuePage {
   protected readonly desk = inject(VenueDesk);
   private readonly session = inject(BarqSession);
 
-  protected readonly manager = computed(() =>
-    this.session
-      .staffVenues()
-      .some((s) => s.venue === this.desk.slug && s.role === 'manager'),
-  );
+  protected readonly manager = this.desk.manager;
   protected readonly locked = computed(
     () => !this.manager() || this.desk.busy(),
   );
+  protected readonly cards = computed(() => {
+    const t = this.team.t();
+    return CARDS.map((key) => ({
+      path: pageOf(key).path,
+      title: t.pages[key].title,
+      text: t.venue.cards[key],
+    }));
+  });
   /** The section someone last changed: its answer shows there. */
   protected readonly touched = signal<Section | null>(null);
   protected readonly said = signal('');
@@ -156,9 +168,14 @@ export class VenuePage {
   protected readonly limits = VENUE_LIMITS;
 
   // The arena
-  protected readonly map = computed<ArenaMap | null>(
+  protected readonly map = computed<ArenaMapData | null>(
     () => this.desk.venue()?.maps[0] ?? null,
   );
+  /** The drawn arena set up here, if there is one: nothing to measure. */
+  protected readonly drawn = computed(() => {
+    const map = this.map();
+    return map?.plan ? { map: arenaOf(map), name: map.plan.name } : null;
+  });
   protected readonly width = linkedSignal(
     () => this.map()?.size?.widthM ?? null,
   );

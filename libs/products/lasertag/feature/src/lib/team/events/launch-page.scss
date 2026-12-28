@@ -1,0 +1,81 @@
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A line joins one step to the next: they open in this order.
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block-end: var(--space-6);
+}
+
+.steps li:last-child {
+  padding-block-end: 0;
+}
+
+.steps li:not(:last-child)::before {
+  position: absolute;
+  inset-block: 2.5rem 0;
+  inset-inline-start: calc(1.25rem - 1px);
+  inline-size: 2px;
+  background: var(--color-border-default);
+  content: '';
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  box-sizing: border-box;
+  border: 2px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+}
+
+.open .mark {
+  border-color: var(--color-success-default);
+  background: var(--color-success-subtle);
+  color: var(--color-success-default);
+}
+
+.next .mark {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-block-size: 2.5rem;
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}
+
+.open .state {
+  color: var(--color-success-default);
+}
+
+.next .state {
+  color: var(--color-accent-default);
+}

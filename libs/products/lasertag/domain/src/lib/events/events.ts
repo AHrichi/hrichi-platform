@@ -72,6 +72,13 @@ export const EventBodySchema = v.object({
 });
 export type EventBody = v.InferOutput<typeof EventBodySchema>;
 
+/** The parts of an event being written that aren't right yet. */
+export function wrongParts(event: unknown): readonly (keyof EventBody)[] {
+  const parsed = v.safeParse(EventBodySchema, event);
+  const parts = parsed.issues?.map((i) => i.path?.[0].key as keyof EventBody);
+  return [...new Set(parts)];
+}
+
 const DAY_MS = 86_400_000;
 
 /** What a well-formed event still gets wrong. */

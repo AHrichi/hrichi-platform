@@ -37,7 +37,7 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
     <ul class="cards" data-tour="workshop-cards">
       @for (card of cards(); track card.key) {
         <li>
-          <a class="card" [routerLink]="card.path">
+          <a class="card door" [routerLink]="card.path">
             <strong>{{ card.title }}</strong>
             <span class="hint">{{ card.text }}</span>
           </a>

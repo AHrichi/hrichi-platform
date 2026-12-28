@@ -3,6 +3,17 @@
   <ah-alert variant="info">{{ t.managersOnly }}</ah-alert>
 }
 
+<ul class="cards">
+  @for (card of cards(); track card.path) {
+    <li>
+      <a class="card door" [routerLink]="card.path">
+        <strong>{{ card.title }}</strong>
+        <span class="hint">{{ card.text }}</span>
+      </a>
+    </li>
+  }
+</ul>
+
 <ng-template #answer let-section>
   @if (touched() === section) {
     @if (desk.problem(); as problem) {
@@ -233,39 +244,54 @@
     [summary]="sums().arena"
     [open]="starts('arena')"
   >
-    <form class="form" (submit)="saveMap($event)">
-      <div class="prices">
-        <ah-number-field
-          [unit]="t.metres"
-          [label]="t.width"
-          [min]="limits.minSideM"
-          [max]="limits.maxSideM"
-          [step]="0.1"
-          [(value)]="width"
+    @if (drawn(); as arena) {
+      <div class="body arena">
+        <lt-arena-map
+          [size]="arena.map"
+          [label]="team.t().arena.nowPlan(arena.name)"
         />
-        <ah-number-field
-          [unit]="t.metres"
-          [label]="t.length"
-          [min]="limits.minSideM"
-          [max]="limits.maxSideM"
-          [step]="0.1"
-          [(value)]="length"
+        <p>{{ team.t().arena.nowPlan(arena.name) }}</p>
+        <ul class="links">
+          <li>
+            <a routerLink="/staff/arena">{{ t.toArena }}</a>
+          </li>
+        </ul>
+      </div>
+    } @else {
+      <form class="form" (submit)="saveMap($event)">
+        <div class="prices">
+          <ah-number-field
+            [unit]="t.metres"
+            [label]="t.width"
+            [min]="limits.minSideM"
+            [max]="limits.maxSideM"
+            [step]="0.1"
+            [(value)]="width"
+          />
+          <ah-number-field
+            [unit]="t.metres"
+            [label]="t.length"
+            [min]="limits.minSideM"
+            [max]="limits.maxSideM"
+            [step]="0.1"
+            [(value)]="length"
+          />
+        </div>
+        <ng-container
+          [ngTemplateOutlet]="answer"
+          [ngTemplateOutletContext]="{ $implicit: 'map' }"
         />
-      </div>
-      <ng-container
-        [ngTemplateOutlet]="answer"
-        [ngTemplateOutletContext]="{ $implicit: 'map' }"
-      />
-      <div class="actions">
-        <button
-          ahButton="secondary"
-          type="submit"
-          [disabled]="locked() || width() === null || length() === null"
-        >
-          {{ t.save }}
-        </button>
-      </div>
-    </form>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            type="submit"
+            [disabled]="locked() || width() === null || length() === null"
+          >
+            {{ t.save }}
+          </button>
+        </div>
+      </form>
+    }
   </ah-fold-section>
 }
 

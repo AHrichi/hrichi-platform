@@ -1,0 +1,64 @@
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teams li {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding-inline-start: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--color-text-default);
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.card:focus {
+  outline: none;
+}
+
+// The colour each team wears, beside its name: said in words too.
+.red,
+.blue {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 4px solid var(--lt-team);
+}
+
+.red {
+  --lt-team: var(--color-danger-default);
+}
+
+.blue {
+  --lt-team: var(--color-info-default);
+}

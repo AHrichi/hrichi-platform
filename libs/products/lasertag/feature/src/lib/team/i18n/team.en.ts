@@ -1,5 +1,8 @@
 import type { PartId, WireUse } from '@ah/products/lasertag/domain/gear';
 import { ARENA_EN } from './arena.en';
+import { EVENTS_EN } from './events.en';
+import { LAUNCH_EN } from './launch.en';
+import { WAY_EN } from './way.en';
 
 /** The team pages' words in English; French and Arabic have this shape. */
 export const TEAM_EN = {
@@ -26,7 +29,16 @@ export const TEAM_EN = {
       steps: [
         'Start at the top: each card says what waits and opens the page for it.',
         'Before the first game, follow the guide “Open the venue”.',
-        'The opening list shows what is left before you can welcome the public.',
+        'At the bottom, the next step of the whole project.',
+      ],
+    },
+    way: {
+      title: 'From start to finish',
+      line: 'Every step, from the first paper to a season of evenings.',
+      steps: [
+        'The circles are six stages. The first card says what to do next.',
+        'Tick a step when it is done. Some, the app sees and ticks itself.',
+        'Choose “Arena” or “Gear” to read only those steps, start to finish.',
       ],
     },
     counter: {
@@ -164,8 +176,29 @@ export const TEAM_EN = {
         'Players see new hours and prices as soon as you save.',
       ],
     },
+    events: {
+      title: 'Events',
+      line: 'Plan an evening, announce it, and tell the people who come.',
+      steps: [
+        'Write a draft first: only the team sees it.',
+        'Announce it: people who follow you hear about it.',
+        'On the day, send a message to everyone who is coming.',
+      ],
+    },
+    launch: {
+      title: 'What the app shows',
+      line: 'Open the players’ app one thing at a time.',
+      steps: [
+        'Start with the games and their numbers.',
+        'When people know what they have, open the next step.',
+        'You can close a step again: nothing is lost.',
+      ],
+    },
   },
   arena: ARENA_EN,
+  way: WAY_EN,
+  launch: LAUNCH_EN,
+  events: EVENTS_EN,
   gate: {
     signedOut: 'This page needs an account of the venue’s team.',
     steps: [
@@ -190,11 +223,7 @@ export const TEAM_EN = {
     gearReady: (ready: string, all: string) => `${ready} of ${all} kits ready`,
     waiting: 'Not ready:',
     toKits: 'See the kits',
-    opening: 'Before opening day',
-    openingLeft: (done: string, all: string) => `${done} of ${all} done`,
-    openingNext: 'Next:',
-    openingDone: 'Everything on the list is done.',
-    toOpening: 'See the list',
+    toEvent: 'Open the event',
     guides: 'Guides for today',
   },
   workshop: {
@@ -567,12 +596,17 @@ My first idea: `,
     missing: 'This guide doesn’t exist.',
   },
   venue: {
+    cards: {
+      events: 'Demo evenings, open evenings and tournaments, and their news.',
+      launch: 'Choose what players find in the app, one step at a time.',
+    },
     opening: 'Before opening day',
     openingSum: (done: string, all: string) => `${done} of ${all} done`,
     calendarSum: (days: string, open: string) =>
       `${days} days a week, ${open} TND a person`,
     unsaved: 'Changed, not saved yet',
     unmeasured: 'Not measured yet',
+    toArena: 'Draw or change the arena',
     kitsSum: (ready: string, all: string) => `${ready} of ${all} ready`,
     teamSum: (n: string) => (n === '1' ? 'Only you so far' : `${n} people`),
     openingNote:
@@ -679,6 +713,27 @@ My first idea: `,
       'SETTINGS_INVALID:arenas-full':
         'That is as many drawings as one venue can keep. Delete one first.',
       'NAME_INVALID:reserved': 'Choose another name.',
+      'SETTINGS_INVALID:event-past': 'This day is over. Choose a later one.',
+      'SETTINGS_INVALID:event-far':
+        'That is more than a year away. Choose a closer day.',
+      'SETTINGS_INVALID:events-full':
+        'That is as many events ahead as one venue can have.',
+      'SETTINGS_INVALID:event-over': 'This event is over or cancelled.',
+      'SETTINGS_INVALID:places-taken':
+        'More people are coming than that. Keep more places.',
+      'SETTINGS_INVALID:announced':
+        'People already know about this event. You can cancel it.',
+      'SETTINGS_INVALID:news-full':
+        'That is as much news as one event can have.',
+      'SETTINGS_INVALID:stale':
+        'Someone saved a score first. Here is the newest: try again.',
+      'SETTINGS_INVALID:team-twice': 'Two teams have the same name.',
+      'SETTINGS_INVALID:too-few-teams':
+        'Groups need six teams or more. Play a league.',
+      'SETTINGS_INVALID:games-wrong':
+        'These games don’t fit the teams. Draw them again.',
+      'SETTINGS_INVALID:cup-draw':
+        'This game needs a winner. Play one more minute.',
     },
   },
 };

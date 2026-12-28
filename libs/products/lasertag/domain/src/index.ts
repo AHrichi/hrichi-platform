@@ -30,6 +30,7 @@ export * from './lib/booking/calendar';
 export * from './lib/booking/coupons';
 export * from './lib/booking/fights';
 export * from './lib/booking/themes';
+export * from './lib/events/evening';
 export * from './lib/events/events';
 export * from './lib/events/launch';
 export * from './lib/venue-screens/guardian';

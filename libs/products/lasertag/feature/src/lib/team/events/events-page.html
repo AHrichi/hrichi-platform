@@ -1,0 +1,109 @@
+@let t = team.t().events;
+@if (desk.problem(); as problem) {
+  <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+}
+
+<ng-template #list let-rows>
+  <ul class="events">
+    @for (event of rows; track event.id) {
+      <li>
+        <a class="event door" [routerLink]="[event.id]">
+          <span class="when">{{ event.when }}</span>
+          <strong dir="auto">{{ event.title }}</strong>
+          <span class="hint">
+            {{ event.kind }} · <bdi>{{ event.place }}</bdi>
+          </span>
+          <span class="foot">
+            <span class="stands" [class]="event.status">{{ event.state }}</span>
+            @if (event.going) {
+              <span>{{ event.going }}</span>
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<section class="card" aria-labelledby="events-ahead" data-tour="events-ahead">
+  <h2 id="events-ahead">{{ t.ahead }}</h2>
+  @if (!desk.view()) {
+    <p class="hint" role="status">…</p>
+  } @else if (rows().ahead.length > 0) {
+    <ng-container
+      [ngTemplateOutlet]="list"
+      [ngTemplateOutletContext]="{ $implicit: rows().ahead }"
+    />
+  } @else {
+    <p>{{ t.none }}</p>
+  }
+  @if (venue.manager()) {
+    <div class="actions">
+      <a ahButton routerLink="new">{{ t.create }}</a>
+    </div>
+  } @else {
+    <p class="hint">{{ team.t().venue.managersOnly }}</p>
+  }
+</section>
+
+@if (desk.view(); as view) {
+  <section class="card" aria-labelledby="events-reach">
+    <h2 id="events-reach">{{ t.reach }}</h2>
+    <dl class="counts">
+      <div>
+        <dt>{{ t.followers }}</dt>
+        <dd>{{ i18n.num(view.followers) }}</dd>
+      </div>
+      <div>
+        <dt>{{ t.phones }}</dt>
+        <dd>{{ i18n.num(view.phones) }}</dd>
+      </div>
+    </dl>
+    <p class="hint">{{ t.reachNote }}</p>
+    @if (!view.pushOn) {
+      <ah-alert variant="info">
+        <p>{{ t.phonesOff }}</p>
+        <p class="command">
+          <code dir="ltr">{{ t.phonesCommand }}</code>
+        </p>
+        <div class="actions">
+          <button
+            ahButton="secondary"
+            size="sm"
+            type="button"
+            (click)="copy(t.phonesCommand)"
+          >
+            {{ team.t().arena.materials.copy }}
+          </button>
+          <span class="status" role="status">{{
+            copied() ? t.copied : ''
+          }}</span>
+        </div>
+      </ah-alert>
+    }
+  </section>
+
+  @if (rows().past.length > 0) {
+    <ah-fold-section
+      class="card"
+      [heading]="t.past"
+      [summary]="t.pastSum(i18n.num(rows().past.length))"
+      [open]="false"
+    >
+      <ng-container
+        [ngTemplateOutlet]="list"
+        [ngTemplateOutletContext]="{ $implicit: rows().past }"
+      />
+    </ah-fold-section>
+  }
+
+  <ah-fold-section
+    class="card"
+    id="money"
+    [heading]="t.money.title"
+    [summary]="t.money.lead"
+    [open]="starts('money')"
+  >
+    <lt-evening-money class="body" [currency]="view.currency" />
+  </ah-fold-section>
+}

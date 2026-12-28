@@ -72,25 +72,53 @@
   </section>
 </div>
 
-<section class="card" aria-labelledby="today-opening">
-  <h2 id="today-opening">{{ t.today.opening }}</h2>
-  <ah-progress-bar
-    [value]="done()"
-    [max]="opening().length"
-    [label]="t.today.openingLeft(i18n.num(done()), i18n.num(opening().length))"
-  />
-  @if (next(); as line) {
+@if (event(); as e) {
+  <section class="card" aria-labelledby="today-event">
+    <h2 id="today-event">{{ t.events.next }}</h2>
     <p>
-      <strong>{{ t.today.openingNext }}</strong> {{ line }}
+      <strong dir="auto">{{ e.title }}</strong
+      ><br />
+      {{ e.when }} · <bdi>{{ e.place }}</bdi>
     </p>
+    <p class="hint">{{ e.going }}</p>
+    <ul class="links">
+      <li>
+        <a [routerLink]="e.link">{{ t.today.toEvent }}</a>
+      </li>
+      @if (e.games) {
+        <li>
+          <a [routerLink]="[e.link[0], e.link[1], 'tournament']">{{
+            t.events.tournament.open
+          }}</a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="card" aria-labelledby="today-way">
+  <h2 id="today-way">{{ t.way.title }}</h2>
+  @if (way.phases()) {
+    <ah-progress-bar
+      [value]="way.done()"
+      [max]="way.all().length"
+      [label]="t.way.sum(i18n.num(way.done()), i18n.num(way.all().length))"
+    />
+    @if (next(); as step) {
+      <p>
+        <strong>{{ t.way.next }}:</strong> {{ step }}
+      </p>
+    } @else {
+      <p class="status">{{ t.way.finished }}</p>
+    }
+  } @else if (way.problem(); as problem) {
+    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
   } @else {
-    <p class="status">{{ t.today.openingDone }}</p>
+    <p class="hint" role="status">…</p>
   }
   <ul class="links">
     <li>
-      <a routerLink="/staff/venue" fragment="opening">{{
-        t.today.toOpening
-      }}</a>
+      <a routerLink="/staff/way">{{ t.way.all }}</a>
     </li>
   </ul>
 </section>
