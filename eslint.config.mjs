@@ -194,6 +194,16 @@ export default [
                 'scope:design-system',
               ],
             },
+            // Code de la Route, the driving course and simulator (ADR-0071).
+            {
+              sourceTag: 'scope:product-code-route',
+              onlyDependOnLibsWithTags: [
+                'scope:product-code-route',
+                'scope:shared',
+                'scope:platform',
+                'scope:design-system',
+              ],
+            },
             // Gabes Adventure, the park ops app (ADR-0035).
             {
               sourceTag: 'scope:product-gabes',

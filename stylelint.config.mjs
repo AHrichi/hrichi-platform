@@ -28,6 +28,8 @@ const STRICT = [
   'apps/products/lasertag/**/*.scss',
   'libs/products/gabes/**/*.scss',
   'apps/products/gabes/**/*.scss',
+  'libs/products/code-route/**/*.scss',
+  'apps/products/code-route/**/*.scss',
   'libs/products/studytrack/**/*.scss',
   'apps/products/studytrack/**/*.scss',
 ];
