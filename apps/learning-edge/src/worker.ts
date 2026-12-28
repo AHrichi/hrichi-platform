@@ -30,7 +30,7 @@ import {
   TELEGRAM_VOICE_MAX_SECONDS,
   verifyDeviceToken,
 } from '@ah/learning/domain';
-import { sendPush, type VapidKeys } from './web-push';
+import { sendPush, type VapidKeys } from '@ah/shared/push-sender';
 
 /** The slice of Workers KV this Worker uses. */
 export interface KvStore {

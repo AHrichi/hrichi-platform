@@ -4,6 +4,12 @@ import type { ArenaPlan } from './arena/plan';
 
 export type Lang = 'ar' | 'fr' | 'en';
 export const LANGS: readonly Lang[] = ['ar', 'fr', 'en'];
+/** Dates and numbers; Arabic keeps Latin digits, as elsewhere (ADR-0018). */
+export const LOCALES: Readonly<Record<Lang, string>> = {
+  en: 'en-GB',
+  fr: 'fr-FR',
+  ar: 'ar-u-nu-latn',
+};
 export type Currency = 'TND' | 'EUR' | 'USD';
 
 /** A place where people play. Every row that belongs to a place names it. */

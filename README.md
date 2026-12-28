@@ -54,6 +54,7 @@ Ahmed Hrichi's portfolio, built as the kind of platform it describes: an Nx mono
 | `three-scene-sky`             | `libs/three/scenes/sky`              | The Sky lab's scene: dot-matrix Earth, the dive, stars, Moon, planets, Milky Way, meteors                               |
 | `lab-sky-domain`              | `libs/labs/sky/domain`               | Sky positions, night summaries, meteor showers and the star catalogue (Astronomy Engine)                                |
 | `lab-sky-feature`             | `libs/labs/sky/feature`              | The Sky lab page and its SignalStore                                                                                    |
+| `shared-push-sender`          | `libs/shared/push-sender`            | Sends a push message from a Worker with Web Crypto only (VAPID, `aes128gcm`)                                            |
 | `shared-site-config`          | `libs/shared/site-config`            | Per-environment backend URLs from `site-config.json`                                                                    |
 
 ## Commands

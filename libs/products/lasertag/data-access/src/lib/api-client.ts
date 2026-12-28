@@ -1,8 +1,19 @@
 import {
   type Answer,
+  type ArenaPlan,
+  type ArenaSaved,
+  type ArenasView,
+  type ArenaThemeId,
   type CalendarBody,
+  type EventBody,
+  type EventsView,
   type GearStatus,
-  type ManualCheck,
+  type LaunchFeature,
+  type NewsView,
+  type PushBody,
+  type TeamEventsView,
+  type VenueCheck,
+  type VenueNow,
   type MapSize,
   type StaffRole,
   type ChildCreate,
@@ -54,6 +65,10 @@ import {
   type SignupStart,
   type VenueView,
 } from '@ah/products/lasertag/domain';
+import type {
+  Tournament,
+  TournamentView,
+} from '@ah/products/lasertag/domain/tournament';
 
 /** Why a call failed: the server's code, or that it couldn't be reached. */
 export type ApiErrorCode = ErrorCode | 'OFFLINE';
@@ -212,10 +227,97 @@ export class LasertagApi {
       { status },
     );
   }
-  setCheck(venue: string, check: ManualCheck, done: boolean) {
+  setCheck(venue: string, check: VenueCheck, done: boolean) {
     return this.call<VenueView>('PUT', `${ROUTES.venue(venue)}/checks`, {
       check,
       done,
+    });
+  }
+  // The removable arena (ADR-0070)
+  arenas(venue: string) {
+    return this.call<ArenasView>('GET', ROUTES.arenas(venue));
+  }
+  /** Saves over the drawing `id`, or a new one without it. */
+  saveArena(venue: string, plan: ArenaPlan, id: string | null = null) {
+    return this.call<ArenaSaved>('POST', ROUTES.arenas(venue), { id, plan });
+  }
+  deleteArena(venue: string, id: string) {
+    return this.call<ArenasView>('DELETE', ROUTES.savedArena(venue, id));
+  }
+  useArena(venue: string, mapId: string, plan: ArenaPlan | null) {
+    return this.call<VenueView>('PUT', ROUTES.arena(venue), { mapId, plan });
+  }
+  setLaunch(venue: string, features: readonly LaunchFeature[] | null) {
+    return this.call<VenueView>('PUT', ROUTES.launch(venue), { features });
+  }
+  setTheme(venue: string, theme: ArenaThemeId | null) {
+    return this.call<VenueView>('PUT', ROUTES.theme(venue), { theme });
+  }
+  // Evenings, for everyone
+  venueNow(venue: string) {
+    return this.call<VenueNow>('GET', ROUTES.now(venue));
+  }
+  events(venue: string) {
+    return this.call<EventsView>('GET', ROUTES.events(venue));
+  }
+  setGoing(eventId: string, on: boolean) {
+    return this.call<EventsView>('PUT', ROUTES.eventGoing(eventId), { on });
+  }
+  follow(venue: string, on: boolean) {
+    return this.call<EventsView>('PUT', ROUTES.follow(venue), { on });
+  }
+  pushOn(phone: PushBody) {
+    return this.call<{ on: true }>('POST', ROUTES.push, phone);
+  }
+  pushOff(endpoint: string) {
+    return this.call<{ on: false }>('POST', ROUTES.pushOff, { endpoint });
+  }
+  tournament(eventId: string) {
+    return this.call<TournamentView>('GET', ROUTES.tournament(eventId));
+  }
+  // Evenings, for the team
+  teamEvents(venue: string) {
+    return this.call<TeamEventsView>('GET', ROUTES.teamEvents(venue));
+  }
+  createEvent(venue: string, event: EventBody) {
+    return this.call<TeamEventsView>('POST', ROUTES.events(venue), event);
+  }
+  changeEvent(eventId: string, event: EventBody) {
+    return this.call<TeamEventsView>('PUT', ROUTES.event(eventId), event);
+  }
+  deleteEvent(eventId: string) {
+    return this.call<TeamEventsView>('DELETE', ROUTES.event(eventId));
+  }
+  announce(eventId: string) {
+    return this.call<TeamEventsView>(
+      'POST',
+      ROUTES.eventNews(eventId, 'announce'),
+      {},
+    );
+  }
+  /** To the people who are coming. */
+  sendNews(eventId: string, text: string) {
+    return this.call<TeamEventsView>(
+      'POST',
+      ROUTES.eventNews(eventId, 'news'),
+      { text },
+    );
+  }
+  cancelEvent(eventId: string, text: string) {
+    return this.call<TeamEventsView>(
+      'POST',
+      ROUTES.eventNews(eventId, 'cancel'),
+      { text },
+    );
+  }
+  /** Wakes the next few phones; again until `done`. */
+  pushNews(newsId: string) {
+    return this.call<NewsView>('POST', ROUTES.newsSend(newsId), {});
+  }
+  saveTournament(eventId: string, rev: number, tournament: Tournament | null) {
+    return this.call<TournamentView>('PUT', ROUTES.tournament(eventId), {
+      rev,
+      tournament,
     });
   }
   addStaff(venue: string, handle: string, role: StaffRole) {

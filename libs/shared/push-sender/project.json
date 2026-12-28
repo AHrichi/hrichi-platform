@@ -1,0 +1,8 @@
+{
+  "name": "shared-push-sender",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/push-sender/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util", "runtime:agnostic"],
+  "targets": {}
+}

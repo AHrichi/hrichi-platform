@@ -12,37 +12,20 @@ import {
   isSlotStart,
   KitsAddSchema,
   kitsOf,
-  type ManualCheck,
-  MANUAL_CHECKS,
   MapSizeSchema,
   newId,
   nextKitNumbers,
   StaffAddSchema,
-  type StaffRole,
   storedCalendar,
-  type TeamMember,
   type Venue,
   VENUE_LIMITS,
   type VenueView,
   withCalendar,
 } from '@ah/products/lasertag/domain';
 import { fail, parse } from './errors';
-import type { LasertagRepository, PlayerRow } from './repository';
+import type { VenueContext, VenueTools } from './venue-tools';
 
 const DAY_MS = 86_400_000;
-
-interface VenueAdminContext {
-  readonly repo: LasertagRepository;
-  readonly now: () => Date;
-  readonly staffVenue: (
-    token: string | null,
-    slug: string,
-  ) => Promise<{
-    readonly player: PlayerRow;
-    readonly venue: Venue;
-    readonly role: StaffRole;
-  }>;
-}
 
 /**
  * Running the place (ADR-0069): the calendar and prices, the measured map,
@@ -50,66 +33,9 @@ interface VenueAdminContext {
  * sees it all; only a manager changes it, except a kit's state, which
  * whoever finds it broken marks on the spot.
  */
-export function venueAdminMethods(ctx: VenueAdminContext) {
+export function venueAdminMethods(ctx: VenueContext, tools: VenueTools) {
   const { repo, now, staffVenue } = ctx;
-  const iso = () => now().toISOString();
-
-  async function managerAt(token: string | null, slug: string) {
-    const at = await staffVenue(token, slug);
-    if (at.role !== 'manager') {
-      fail('FORBIDDEN', 403, 'Only a manager of the venue can do this');
-    }
-    return at;
-  }
-
-  async function teamOf(venue: Venue): Promise<TeamMember[]> {
-    const rows = await repo.staffAt(venue.id);
-    const team = await Promise.all(
-      rows.map(async (row) => ({
-        playerId: row.playerId,
-        handle: (await repo.playerById(row.playerId))?.handle ?? '?',
-        role: row.role,
-        since: row.since,
-      })),
-    );
-    return team;
-  }
-
-  async function view(venue: Venue): Promise<VenueView> {
-    const [maps, gear, json, ticked, team] = await Promise.all([
-      repo.mapsOf(venue.id),
-      repo.gearOf(venue.id),
-      repo.calendarOf(venue.id),
-      repo.checksOf(venue.id),
-      teamOf(venue),
-    ]);
-    const calendar = storedCalendar(json);
-    return {
-      venue,
-      maps,
-      gear,
-      calendar: calendar ?? FIRST_VENUE_BOOKING,
-      calendarSet: calendar !== null,
-      checks: Object.fromEntries(
-        [...ticked].filter(([id]) => MANUAL_CHECKS.includes(id as ManualCheck)),
-      ),
-      team,
-    };
-  }
-
-  const audit = (
-    venue: Venue,
-    actor: PlayerRow,
-    action: string,
-    subjectId: string | null,
-  ) =>
-    repo.audit({
-      at: iso(),
-      venueId: venue.id,
-      actorId: actor.id,
-      action,
-      subjectId,
-    });
+  const { iso, managerAt, view, audit } = tools;
 
   /** Bookings still to come. */
   async function upcoming(venue: Venue, config: BookingConfig) {

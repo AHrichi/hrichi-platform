@@ -7,3 +7,5 @@ LASERTAG_BOOTSTRAP_CODE=local-warehouse-claim
 ALLOWED_ORIGINS=http://localhost:4315
 RP_ID=localhost
 RP_NAME=BARQ (local)
+# News on phones (ADR-0070) also needs VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.
+# Without them everything works and news stays in the app.

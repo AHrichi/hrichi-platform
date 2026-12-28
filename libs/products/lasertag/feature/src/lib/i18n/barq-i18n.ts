@@ -1,5 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
-import type { Lang } from '@ah/products/lasertag/domain';
+import { type Lang, LOCALES } from '@ah/products/lasertag/domain';
 import { PreferencesStore, type SiteLanguage } from '@ah/shared/state';
 import { AR } from './copy.ar';
 import { type BarqCopy, EN } from './copy.en';
@@ -23,15 +23,10 @@ export const BARQ_LANGUAGES: readonly BarqLanguage[] = [
 
 const COPY: Record<Lang, BarqCopy> = { en: EN, fr: FR, ar: AR };
 
-/** Arabic keeps Latin digits, as the platform's other apps do (ADR-0018). */
-const LOCALES: Record<Lang, string> = {
-  en: 'en-GB',
-  fr: 'fr-FR',
-  ar: 'ar-u-nu-latn',
-};
-
 /** Left-to-right isolate and its pop: a handle stays whole in Arabic. */
 const LRI = String.fromCharCode(0x2066);
+/** The same, in the direction of the text's own first letter. */
+const FSI = String.fromCharCode(0x2068);
 const PDI = String.fromCharCode(0x2069);
 
 /** The site's language, or English for the two BARQ doesn't speak yet. */
@@ -59,6 +54,11 @@ export class BarqI18n {
   /** A handle, code or label kept left to right inside any sentence. */
   ltr(text: string): string {
     return `${LRI}${text}${PDI}`;
+  }
+
+  /** Someone's own words, in whatever language, inside any sentence. */
+  own(text: string): string {
+    return `${FSI}${text}${PDI}`;
   }
 
   time(iso: string): string {

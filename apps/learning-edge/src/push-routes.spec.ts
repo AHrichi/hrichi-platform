@@ -5,7 +5,7 @@ import {
   SERVER_TOKEN_SUBJECT,
   signDeviceToken,
 } from '@ah/learning/domain';
-import { generateVapidKeys, toBase64Url } from './web-push';
+import { generateVapidKeys, toBase64Url } from '@ah/shared/push-sender';
 import {
   type Env,
   handleRequest,

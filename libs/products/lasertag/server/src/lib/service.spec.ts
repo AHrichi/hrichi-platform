@@ -9,6 +9,7 @@ import {
   fakePasskeys,
   runRepositoryContract,
   runBookingContract,
+  runEventContract,
   runGuardianContract,
   runVenueContract,
   runSocialContract,
@@ -28,6 +29,11 @@ runVenueContract('memory', () => new MemoryRepository(), {
   expect,
 });
 runGuardianContract('memory', () => new MemoryRepository(), {
+  describe,
+  it,
+  expect,
+});
+runEventContract('memory', () => new MemoryRepository(), {
   describe,
   it,
   expect,

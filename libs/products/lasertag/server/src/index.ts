@@ -7,3 +7,5 @@ export * from './lib/service';
 export * from './lib/social-repository';
 export * from './lib/booking-repository';
 export * from './lib/guardian-repository';
+export * from './lib/event-repository';
+export { PHONES_A_CALL, type PushSender } from './lib/events';

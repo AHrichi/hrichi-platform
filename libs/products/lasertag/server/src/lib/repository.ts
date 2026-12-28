@@ -15,6 +15,7 @@ import type {
 } from '@ah/products/lasertag/domain';
 
 import type { BookingRepository } from './booking-repository';
+import type { EventRepository } from './event-repository';
 import type { GuardianRepository } from './guardian-repository';
 import type { SocialRepository } from './social-repository';
 
@@ -167,7 +168,11 @@ export interface AuditRow {
  * wearer) live in the store, so two staff phones can't both win a race.
  */
 export interface LasertagRepository
-  extends SocialRepository, BookingRepository, GuardianRepository {
+  extends
+    SocialRepository,
+    BookingRepository,
+    GuardianRepository,
+    EventRepository {
   insertPlayer(row: PlayerRow): Promise<'ok' | 'handle-taken'>;
   playerById(id: string): Promise<PlayerRow | null>;
   playerByHandleKey(key: string): Promise<PlayerRow | null>;
@@ -190,6 +195,7 @@ export interface LasertagRepository
   /** 'conflict' when a label is taken: two phones added kits at once. */
   insertGear(rows: readonly Gear[]): Promise<'ok' | 'conflict'>;
   setGearStatus(id: string, status: Gear['status']): Promise<void>;
+  /** A size measured by hand; it takes a drawing off the map. */
   setMapSize(mapId: string, size: MapSize): Promise<void>;
   /** The calendar the manager saved, as JSON; null until they do. */
   calendarOf(venueId: string): Promise<string | null>;

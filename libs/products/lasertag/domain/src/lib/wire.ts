@@ -187,6 +187,10 @@ export interface ArenasView {
   /** The latest change first. */
   readonly arenas: readonly SavedArena[];
 }
+/** After a save: the list, and which one it was. */
+export interface ArenaSaved extends ArenasView {
+  readonly saved: string;
+}
 /** An `id` saves over that drawing; without one it is a new one. */
 export const ArenaSaveSchema = v.object({
   id: v.optional(v.nullable(shortText(64))),

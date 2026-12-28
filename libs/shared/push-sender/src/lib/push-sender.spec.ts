@@ -6,7 +6,7 @@ import {
   sendPush,
   toBase64Url,
   vapidAuthorization,
-} from './web-push';
+} from './push-sender';
 
 const encoder = new TextEncoder();
 type Bytes = Uint8Array<ArrayBuffer>;

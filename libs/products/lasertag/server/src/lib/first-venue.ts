@@ -30,6 +30,7 @@ export const FIRST_MAP: ArenaMap = {
   name: 'Warehouse',
   indoor: true,
   size: null,
+  plan: null,
 };
 
 export const FIRST_GEAR: readonly Gear[] = Array.from(

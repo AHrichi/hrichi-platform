@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import { ARENA_THEME_IDS, type ArenaThemeId } from '../booking/themes';
+import { type Lang, LOCALES } from '../venue';
 import type { Launch } from './launch';
 
 /**
@@ -23,6 +24,8 @@ export const EVENT_LIMITS = {
   /** Events a venue has ahead of it. */
   ahead: 30,
   daysAhead: 400,
+  /** Pieces of news per event: nobody follows a venue that shouts. */
+  newsPerEvent: 8,
 } as const;
 
 const line = (min: number, max: number) =>
@@ -212,3 +215,62 @@ export type PushBody = v.InferOutput<typeof PushBodySchema>;
 export const PushOffSchema = v.object({
   endpoint: v.pipe(v.string(), v.maxLength(1024)),
 });
+
+/** Phones a player keeps: a new one takes the oldest one's place. */
+export const PHONES_PER_PLAYER = 5;
+
+/**
+ * What a phone shows for a piece of news: the event's own name, then the
+ * manager's words, or when and where. No words of the app's, so nothing
+ * needs a translation.
+ */
+export function newsMessage(
+  event: Pick<EventView, 'id' | 'title' | 'place' | 'start'>,
+  news: { readonly kind: NewsKind; readonly text: string },
+  reader: { readonly language: Lang; readonly timezone: string },
+): PushMessage {
+  const when = new Intl.DateTimeFormat(LOCALES[reader.language], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: reader.timezone,
+  }).format(new Date(event.start));
+  return {
+    title: event.title,
+    body: news.text || `${when} · ${event.place}`,
+    url: `/events/${event.id}`,
+    // One line per event on the phone: newer news takes the place of older.
+    tag: `event-${event.id}`,
+  };
+}
+
+export interface PushMessage {
+  readonly title: string;
+  readonly body: string;
+  /** Opened by a tap, within the app. */
+  readonly url: string;
+  readonly tag: string;
+}
+
+/** The JSON Angular's service worker reads out of a push. */
+export function pushPayload(message: PushMessage): string {
+  const { title, body, tag, url } = message;
+  return JSON.stringify({
+    notification: {
+      title,
+      body,
+      tag,
+      icon: 'icons/icon-192x192.png',
+      badge: 'icons/icon-192x192.png',
+      renotify: true,
+      data: {
+        url,
+        onActionClick: {
+          default: { operation: 'navigateLastFocusedOrOpen', url },
+        },
+      },
+    },
+  });
+}

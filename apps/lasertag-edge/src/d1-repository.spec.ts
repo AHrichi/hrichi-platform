@@ -7,6 +7,7 @@ import {
 import {
   runRepositoryContract,
   runBookingContract,
+  runEventContract,
   runGuardianContract,
   runSocialContract,
   runVenueContract,
@@ -35,6 +36,12 @@ runSocialContract('D1', () => new D1LasertagRepository(sqliteD1()), {
   expect,
 });
 runVenueContract('D1', () => new D1LasertagRepository(sqliteD1()), {
+  describe,
+  it,
+  expect,
+});
+
+runEventContract('D1', () => new D1LasertagRepository(sqliteD1()), {
   describe,
   it,
   expect,

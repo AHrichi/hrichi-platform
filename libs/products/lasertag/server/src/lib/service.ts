@@ -91,10 +91,13 @@ import type {
   PlayerRow,
 } from './repository';
 import { bookingMethods } from './bookings';
+import { eventMethods, type PushSender } from './events';
 import { guardianMethods } from './guardian';
+import { movableArenaMethods } from './movable-arena';
 import { inboxWriter } from './notices';
 import { socialMethods } from './social';
 import { venueAdminMethods } from './venue-admin';
+import { venueTools } from './venue-tools';
 
 export { ServiceError };
 
@@ -105,6 +108,8 @@ export interface ServiceDeps {
   readonly secret: string;
   /** Lets the first person claim a venue that has no staff yet; null: off. */
   readonly bootstrapCode: string | null;
+  /** Wakes phones with news; without one, news stays in the app. */
+  readonly push?: PushSender | null;
   readonly now?: () => Date;
 }
 
@@ -393,7 +398,13 @@ export function createService(deps: ServiceDeps) {
     notify,
   });
   const bookings = bookingMethods({ repo, now, caller, notify });
-  const admin = venueAdminMethods({ repo, now, staffVenue });
+  const tools = venueTools({ repo, now, staffVenue });
+  const admin = venueAdminMethods({ repo, now, staffVenue }, tools);
+  const arena = movableArenaMethods({ repo, now, staffVenue }, tools);
+  const events = eventMethods(
+    { repo, now, staffVenue, caller, push: deps.push ?? null },
+    tools,
+  );
 
   return {
     async signupStart(body: unknown): Promise<CeremonyStarted> {
@@ -1107,6 +1118,8 @@ export function createService(deps: ServiceDeps) {
     ...social.methods,
     ...bookings,
     ...admin,
+    ...arena,
+    ...events,
 
     /** The daily sweep: expired guests and abandoned ceremonies. */
     async sweep() {
