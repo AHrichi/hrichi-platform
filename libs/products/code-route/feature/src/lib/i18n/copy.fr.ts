@@ -260,6 +260,7 @@ export const FR: RouteCopy = {
       tips: [
         'Au STOP, les roues s’arrêtent, même sans personne.',
         'Sans panneau, la voiture de droite passe d’abord.',
+        'Regardez d’abord à gauche et à droite : maintenez F ou G, ou les flèches au bord.',
         'Ne partir que si personne ne doit freiner pour vous.',
       ],
     },
@@ -355,10 +356,14 @@ export const FR: RouteCopy = {
       ['1 à 6, N, R', 'Une vitesse, point mort, marche arrière'],
       ['I, maintenue', 'Démarreur'],
       ['Espace', 'Frein à main'],
+      ['F et G, maintenues', 'Regarder à gauche, à droite'],
       ['V', 'Changer de vue'],
       ['P ou Échap', 'Pause'],
     ],
-    gamepad: 'Une manette marche aussi : gâchettes pour gaz et frein.',
+    gamepad:
+      'Une manette marche aussi : gâchettes pour gaz et frein, stick droit pour regarder.',
+    lookLeft: 'Regarder à gauche, maintenir',
+    lookRight: 'Regarder à droite, maintenir',
     gas: 'Gaz',
     brake: 'Frein',
     clutch: 'Embrayage',

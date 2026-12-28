@@ -43,6 +43,19 @@ export function roundOf(
   return round.slice(0, count);
 }
 
+/** Half the width the map needs to show what a drill asks about. */
+export function reachOf({ world, movers }: Drill): number {
+  const { s } = world.start;
+  const ahead = [
+    ...world.lights.map((light) => light.s),
+    ...world.junctions.map((junction) => junction.s),
+    ...world.gates.map((gate) => gate.to),
+    ...movers.map((mover) => mover.s),
+  ].map((at) => (at - s + 6) / 1.25);
+  const beside = movers.map((mover) => (Math.abs(mover.d) + 3) / 0.8);
+  return Math.max(0, ...ahead, ...beside);
+}
+
 /** Ten moments of driving, each with a few seconds and one choice. */
 export class QuickRound {
   readonly index = signal(0);

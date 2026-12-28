@@ -12,6 +12,8 @@ const KEYS = {
   right: ['ArrowRight', 'KeyD'],
   clutch: ['ShiftLeft', 'ShiftRight', 'KeyC'],
   starter: ['KeyI'],
+  lookLeft: ['KeyF'],
+  lookRight: ['KeyG'],
 } as const;
 type Held = keyof typeof KEYS;
 
@@ -32,7 +34,10 @@ export class DriverInput {
   readonly touch: Record<Pedal, number> = { gas: 0, brake: 0, clutch: 0 };
   wheel: number | null = null;
   starter = false;
+  /** A look held on the screen: 1 is left, -1 is right. */
+  glance: -1 | 0 | 1 = 0;
 
+  private padLook = 0;
   private readonly held = new Set<string>();
   private readonly now = { gas: 0, brake: 0, clutch: 0, steer: 0 };
   private pads: readonly boolean[] = [];
@@ -53,6 +58,14 @@ export class DriverInput {
     Object.assign(this.touch, { gas: 0, brake: 0, clutch: 0 });
     this.wheel = null;
     this.starter = false;
+    this.glance = 0;
+  }
+
+  /** Where the driver looks, from 1 for left to -1 for right. */
+  get look(): number {
+    const keys =
+      (this.down('lookLeft') ? 1 : 0) - (this.down('lookRight') ? 1 : 0);
+    return keys || this.glance || this.padLook;
   }
 
   /** True when the key means something here. */
@@ -103,6 +116,7 @@ export class DriverInput {
 
   read(dt: number, speed: number): Controls {
     const pad = this.gamepad();
+    this.padLook = pad?.look ?? 0;
     const want = (pedal: Pedal, analog: number): number =>
       Math.max(this.down(pedal) ? 1 : 0, this.touch[pedal], analog);
     const { now } = this;
@@ -145,12 +159,13 @@ export class DriverInput {
     };
   }
 
-  /** The standard layout: triggers for pedals, bumpers for gears. */
+  /** Triggers for pedals, bumpers for gears, the right stick to look. */
   private gamepad(): {
     gas: number;
     brake: number;
     clutch: number;
     steer: number;
+    look: number;
     starter: boolean;
   } | null {
     const pad = globalThis.navigator?.getGamepads?.().find((p) => p?.connected);
@@ -168,6 +183,7 @@ export class DriverInput {
       brake: buttons[6]?.value ?? 0,
       clutch: on[0] ? 1 : 0,
       steer,
+      look: Math.abs(axes[2] ?? 0) < 0.3 ? 0 : -(axes[2] ?? 0),
       starter: on[3] ?? false,
     };
   }

@@ -9,6 +9,7 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -32,7 +33,7 @@ import {
 } from '@ah/ui';
 import { Dashboard } from '../drive/dashboard';
 import { EngineSound } from '../drive/engine-sound';
-import { QuickRound, roundOf } from '../drive/quick-round';
+import { QuickRound, reachOf, roundOf } from '../drive/quick-round';
 import { RoadMap } from '../drive/road-map';
 import type { DriveSceneParams } from '../drive/scene/drive-scene';
 import { RouteI18n } from '../i18n/route-i18n';
@@ -107,6 +108,7 @@ export class QuickScreen {
       vehicle: drill.vehicle,
       // From above, a gap is measured instead of judged.
       view: view === 'top' ? 'cockpit' : view,
+      look: () => ({ left: 1, right: -1, none: 0 })[drill.look ?? 'none'],
       frame: () => {
         this.seen = true;
         return round.frame();
@@ -115,6 +117,10 @@ export class QuickScreen {
     };
   });
 
+  protected readonly reach = computed(() => {
+    const round = this.round();
+    return round ? reachOf(round.drill()) : 0;
+  });
   protected readonly options = computed(() => {
     const round = this.round();
     if (!round) return [];
@@ -147,6 +153,13 @@ export class QuickScreen {
       cancelAnimationFrame(this.request);
       this.sound.stop();
     });
+    // Without 3D there is only the map, and it can't show half a kilometre.
+    effect(() => {
+      if (!this.flat()) return;
+      untracked(() => {
+        if (this.round()?.kinds.includes('overtake')) this.start();
+      });
+    });
     // After an answer the next step is under the finger or the Enter key.
     effect(() => {
       if (this.round()?.answer()) this.nextButton()?.nativeElement.focus();
@@ -156,9 +169,13 @@ export class QuickScreen {
   protected start(): void {
     const random = seededRandom(Math.floor(Math.random() * 1e9));
     const vehicle = this.vehicle();
+    const near = this.flat()
+      ? this.fitting().filter((kind) => kind !== 'overtake')
+      : this.fitting();
+    const wanted = this.kinds().filter((kind) => near.includes(kind));
     this.round.set(
       new QuickRound(
-        roundOf(this.kinds(), vehicle, random),
+        roundOf(wanted.length ? wanted : near, vehicle, random),
         vehicle,
         random,
         (mark) => this.progress.addMarks([mark]),

@@ -34,12 +34,28 @@ export class RoadMap {
   /** Its name, where it is the only picture of the road. */
   readonly label = input('');
 
+  /** Metres it must show at least, for what is asked about. */
+  readonly reach = input(0);
+
   /** Metres on each side, more at speed: that is what must be seen. */
   protected readonly view = computed(() => {
     const { car } = this.frame();
-    const half = Math.max(12, this.vehicle().length + 6) + Math.abs(car.speed);
+    // On its own it has to show as far as a driver needs to stop.
+    const pace = Math.abs(car.speed) * (this.label() ? 2.2 : 1);
+    const half = Math.max(
+      Math.max(12, this.vehicle().length + 6) + pace,
+      this.reach(),
+      this.label() ? this.sideways() : 0,
+    );
     return `${round(-half * 0.8)} ${round(-half * 1.25)} ${round(half * 1.6)} ${round(half * 1.8)}`;
   });
+  /** Coming up to a side road the map widens, to show who is on it. */
+  private sideways(): number {
+    const { s } = this.frame().place;
+    const next = this.world().junctions.find((j) => j.s > s - 2);
+    if (!next) return 0;
+    return 58 * Math.max(0, Math.min(1, (50 - (next.s - s)) / 30));
+  }
   protected readonly place = computed(() => {
     const { x, y, heading } = this.frame().car;
     return `rotate(${round((heading * 180) / Math.PI - 90)}) scale(1 -1) translate(${round(-x)} ${round(-y)})`;

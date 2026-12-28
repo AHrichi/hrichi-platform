@@ -34,9 +34,14 @@ export interface DriveSceneParams {
   readonly view: CameraView;
   /** Read at each picture: the drive runs outside the scene. */
   readonly frame: () => DriveFrame;
+  /** Where the driver looks: 1 is left, -1 is right, 0 or none ahead. */
+  readonly look?: () => number;
   /** No sway and no rain streaks. */
   readonly calm: boolean;
 }
+
+/** Far enough to see down a side road from its line. */
+const LOOK = 1.2;
 
 const SKY = { dry: '#bfe0f2', wet: '#a9b3bc' } as const;
 
@@ -69,6 +74,8 @@ export async function createScene({
 
   let params = first;
   let shown = build(first);
+  /** How far the head is turned, in radians. */
+  let head = 0;
   let ease: { x: number; y: number; heading: number } | null = null;
 
   function build(from: DriveSceneParams) {
@@ -153,12 +160,17 @@ export async function createScene({
     shown.car.position.copy(inScene(car.x, car.y, up));
     shown.car.rotation.set(0, car.heading, pitch + nod);
 
-    const inside = view === 'cockpit';
+    const turned = (params.look?.() ?? 0) * LOOK;
+    head += (turned - head) * (calm ? 1 : 1 - Math.exp(-delta * 9));
+    if (turned === 0 && Math.abs(head) < 0.01) head = 0;
+    // From behind, a look to the side is still the driver's own.
+    const seen = view === 'chase' && head !== 0 ? 'cockpit' : view;
+    const inside = seen === 'cockpit';
     shown.own.group.visible = !inside;
     shown.cabin.group.visible = inside;
     shown.cabin.wheel.rotation.x = car.wheelAngle * 9;
-    const turned = car.speed * delta * (1 / vehicle.wheelRadius);
-    for (const wheel of shown.own.wheels) wheel.rotation.z -= turned;
+    const rolled = car.speed * delta * (1 / vehicle.wheelRadius);
+    for (const wheel of shown.own.wheels) wheel.rotation.z -= rolled;
     for (const mount of shown.own.frontWheels)
       mount.rotation.y = -car.wheelAngle;
     shown.own.brakeLamps.color.set(
@@ -175,7 +187,7 @@ export async function createScene({
       };
     });
 
-    look(view, frame, vehicle, up, pitch, delta, calm);
+    look(seen, frame, vehicle, up, pitch, delta, calm);
     const here = inScene(car.x, car.y, up);
     sun.position.copy(here).add(new Vector3(34, 62, 26));
     sun.target.position.copy(here);
@@ -207,7 +219,7 @@ export async function createScene({
       const eye = shown.cabin.eye;
       camera.position.copy(at(eye.x, eye.left, eye.up));
       // The eyes go into the bend a little before the car does.
-      const lead = calm ? 0 : -car.wheelAngle * 0.5;
+      const lead = head + (calm ? 0 : -car.wheelAngle * 0.5);
       camera.lookAt(
         at(
           eye.x + 14 * Math.cos(lead),

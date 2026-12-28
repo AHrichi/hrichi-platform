@@ -88,6 +88,20 @@ describe('quick decisions', () => {
     }
   });
 
+  it('put the car at a STOP where the driver can see it coming', () => {
+    for (const vehicle of VEHICLES) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const { look, movers } = makeDrill(
+          'cross',
+          vehicle,
+          seededRandom(seed),
+        );
+        expect(look).toBe(movers[0].d > 0 ? 'left' : 'right');
+        expect(Math.abs(movers[0].d)).toBeLessThanOrEqual(82.01);
+      }
+    }
+  });
+
   it('show the moment that is asked about', () => {
     const drill = makeDrill('react', vehicleOf('suv'), seededRandom(3));
     const play = new DrillPlay(drill);

@@ -101,11 +101,16 @@ export class Simulator {
       vehicle: session.vehicle,
       view: this.progress.view(),
       frame: () => session.drive.frame(),
+      look: () => session.input.look,
       calm: this.calm(),
     };
   });
   protected readonly load = (): Promise<SceneModule<DriveSceneParams>> =>
     import('./scene/drive-scene');
+  protected readonly sides = [
+    { look: 1, name: 'lookLeft', icon: 'left' },
+    { look: -1, name: 'lookRight', icon: 'right' },
+  ] as const;
   /** From the start to the end the road takes the whole screen. */
   protected readonly whole = computed(() =>
     ['running', 'paused'].includes(this.session().state()),
@@ -149,6 +154,11 @@ export class Simulator {
   protected unstick(): void {
     this.session().drive.recover();
     this.resume();
+  }
+
+  /** Held like a key, so the eyes come back by themselves. */
+  protected glance(side: -1 | 0 | 1): void {
+    this.session().input.glance = side;
   }
 
   protected nextView(): void {

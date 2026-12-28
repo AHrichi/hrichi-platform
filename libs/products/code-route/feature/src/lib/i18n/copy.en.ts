@@ -276,6 +276,7 @@ export const EN = {
       tips: [
         'At a STOP sign the wheels stand still, even with nobody there.',
         'No sign: the car from the right goes first.',
+        'Look left and right first: hold F or G, or the arrows at the edges.',
         'Go only if nobody has to brake for you.',
       ],
     },
@@ -374,10 +375,14 @@ export const EN = {
       ['1 to 6, N, R', 'A gear, neutral, reverse'],
       ['I, held down', 'Starter'],
       ['Space', 'Handbrake'],
+      ['F and G, held down', 'Look left, look right'],
       ['V', 'Change the view'],
       ['P or Esc', 'Pause'],
     ],
-    gamepad: 'A game controller works too: triggers for gas and brake.',
+    gamepad:
+      'A game controller works too: triggers for gas and brake, right stick to look.',
+    lookLeft: 'Look left, held down',
+    lookRight: 'Look right, held down',
     gas: 'Gas',
     brake: 'Brake',
     clutch: 'Clutch',

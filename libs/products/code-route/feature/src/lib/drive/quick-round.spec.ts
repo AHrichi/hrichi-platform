@@ -1,9 +1,10 @@
 import {
+  makeDrill,
   type Mark,
   seededRandom,
   vehicleOf,
 } from '@ah/products/code-route/domain';
-import { QuickRound, ROUND, roundOf } from './quick-round';
+import { QuickRound, ROUND, reachOf, roundOf } from './quick-round';
 
 const hatch = vehicleOf('hatch');
 
@@ -50,5 +51,13 @@ describe('a round of quick decisions', () => {
     for (let i = 0; i < 1000; i++) round.advance(0.05);
     expect(round.answer()?.right).toBe(false);
     expect(marks).toEqual([{ skill: 'gaps', right: false }]);
+  });
+
+  it('has a map that reaches the car a STOP is about', () => {
+    const vehicle = vehicleOf('hatch');
+    for (let seed = 1; seed <= 20; seed++) {
+      const drill = makeDrill('cross', vehicle, seededRandom(seed));
+      expect(reachOf(drill) * 0.8).toBeGreaterThan(Math.abs(drill.movers[0].d));
+    }
   });
 });

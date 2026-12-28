@@ -74,6 +74,34 @@
       </div>
     </div>
 
+    @if (
+      state === 'running' &&
+      !now.watching() &&
+      !flat() &&
+      progress.view() !== 'top'
+    ) {
+      <!-- Left is left, whatever way the page reads. -->
+      <div class="eyes" dir="ltr">
+        @for (side of sides; track side.look) {
+          <button
+            type="button"
+            class="tool"
+            [attr.aria-label]="t[side.name]"
+            (pointerdown)="glance(side.look)"
+            (pointerup)="glance(0)"
+            (pointercancel)="glance(0)"
+            (pointerleave)="glance(0)"
+            (keydown.space)="glance(side.look)"
+            (keyup.space)="glance(0)"
+            (blur)="glance(0)"
+            (contextmenu)="$event.preventDefault()"
+          >
+            <cr-icon [name]="side.icon" />
+          </button>
+        }
+      </div>
+    }
+
     @if (now.watching() && state === 'running') {
       <div class="watching">
         <p>{{ t.watching }}</p>

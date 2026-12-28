@@ -141,6 +141,24 @@
   color: var(--color-green-400);
 }
 
+.eyes {
+  position: absolute;
+  inset-block-start: 45%;
+  inset-inline: var(--space-2);
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.eyes .tool {
+  min-inline-size: 2.75rem;
+  justify-content: center;
+  padding-inline: 0;
+  touch-action: none;
+  user-select: none;
+}
+
 .watching {
   position: absolute;
   inset-block-end: var(--space-3);
@@ -303,8 +321,8 @@
   .whole-screen .panel {
     z-index: 1;
     grid-template-columns: 1fr;
-    gap: var(--space-1);
-    align-self: end;
+    grid-template-rows: auto 1fr;
+    align-items: end;
     padding: var(--space-2);
     border: 0;
     pointer-events: none;
@@ -315,7 +333,7 @@
   }
 
   .panel cr-dashboard {
-    justify-self: center;
+    justify-self: end;
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--color-stage-bg) 80%, transparent);
@@ -329,7 +347,24 @@
     inset-block: calc(var(--space-3) * 2 + 2.75rem) auto;
   }
 
+  // The dashboard has the other top corner.
+  .bar {
+    max-inline-size: calc(100% - 19rem);
+  }
+
+  .count {
+    margin-inline-start: 0;
+  }
+
   .said {
-    justify-items: end;
+    justify-items: start;
+  }
+
+  .said p {
+    max-inline-size: calc(100% - 19rem);
+  }
+
+  .eyes {
+    inset-block-start: 38%;
   }
 }

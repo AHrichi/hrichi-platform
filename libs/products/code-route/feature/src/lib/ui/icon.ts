@@ -25,6 +25,8 @@ const ICONS = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   back: 'M4 12h16M10 6l-6 6 6 6',
+  left: 'M14.5 5l-7 7 7 7',
+  right: 'M9.5 5l7 7-7 7',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   key: 'M8 8.5a4 4 0 1 1 0 7 4 4 0 0 1 0-7zM11.5 12H21v3M17 12v2.5',
   brake:

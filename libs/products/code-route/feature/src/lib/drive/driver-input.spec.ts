@@ -46,6 +46,18 @@ describe('the driver’s input', () => {
     expect(automatic.gear).toBe(-1);
   });
 
+  it('looks to a side for as long as it is held', () => {
+    const input = new DriverInput(vehicleOf('hatch'));
+    expect(input.look).toBe(0);
+    input.press('KeyF');
+    expect(input.look).toBe(1);
+    input.lift('KeyF');
+    input.glance = -1;
+    expect(input.look).toBe(-1);
+    input.release();
+    expect(input.look).toBe(0);
+  });
+
   // The keys must be enough to drive with: clutch, gas, and let go.
   for (const car of ['city', 'hatch', 'louage', 'lorry', 'old-saloon']) {
     it(`pulls away on the keyboard in the ${car}`, () => {

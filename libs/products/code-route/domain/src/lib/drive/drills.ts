@@ -113,6 +113,8 @@ export interface Drill {
   /** Seconds to answer. */
   readonly limit: number;
   readonly fault?: Fault;
+  /** Where the driver's eyes are, when what matters isn't ahead. */
+  readonly look?: 'left' | 'right';
   /** The figures of the question, in the order its explanation uses. */
   readonly facts: readonly Fact[];
 }
@@ -512,14 +514,21 @@ function overtakeDrill(vehicle: Vehicle, random: Random): Made {
   };
 }
 
+/** As far down a side road as the picture shows. */
+const SIDE_SIGHT = 82;
+
 function crossDrill(vehicle: Vehicle, random: Random): Made {
   const need = secondsToCross(vehicle, 2 * SIDE_HALF_WIDTH) + CROSS_SPARE;
   const best = pick(random, ['go', 'wait'] as const);
-  const speed = ms(between(random, 38, 68));
   const seconds =
     best === 'go'
       ? need + between(random, 1, 2.6)
       : need - between(random, 1.2, need - 1.2);
+  // Far and slow leaves time, far and fast doesn't: never the distance alone.
+  const speed = Math.min(
+    ms(between(random, 38, 68)),
+    (SIDE_SIGHT - 3) / seconds,
+  );
   const from = pick(random, ['left', 'right'] as const);
   const side = from === 'left' ? 1 : -1;
   const s = 40;
@@ -548,6 +557,7 @@ function crossDrill(vehicle: Vehicle, random: Random): Made {
     gear: 1,
     choices: ['go', 'wait'],
     best,
+    look: from,
     limit: 4,
     facts: [fact(seconds, 's'), fact(need, 's')],
   };
