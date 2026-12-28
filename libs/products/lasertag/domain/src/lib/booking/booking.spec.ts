@@ -5,6 +5,8 @@ import {
   FIRST_VENUE_BOOKING as CONFIG,
   isSlotStart,
   localDay,
+  localTime,
+  momentOf,
   quote,
   slotStarts,
   slotView,
@@ -43,6 +45,27 @@ describe('the calendar', () => {
     expect(localDay(new Date('2026-11-30T23:30:00Z'), CONFIG)).toBe(
       '2026-12-01',
     );
+  });
+
+  it('goes from a day and a time to a moment, and back', () => {
+    const at = momentOf('2027-05-01', '00:30', CONFIG);
+    // Half past midnight at the venue is still the day before in London.
+    expect(at).toBe('2027-04-30T23:30:00.000Z');
+    const back = new Date(at ?? '');
+    expect(localDay(back, CONFIG)).toBe('2027-05-01');
+    expect(localTime(back, CONFIG)).toBe('00:30');
+  });
+
+  it('has no moment for a half-typed or impossible day', () => {
+    for (const [day, time] of [
+      ['', '19:00'],
+      ['2027-05-01', ''],
+      ['1/5/2027', '19:00'],
+      ['2027-13-01', '19:00'],
+      ['2027-05-01', '25:00'],
+    ]) {
+      expect(momentOf(day, time, CONFIG)).toBeNull();
+    }
   });
 
   it('shows seats left, and closes private and past slots', () => {

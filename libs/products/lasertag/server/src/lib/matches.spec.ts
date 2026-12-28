@@ -7,7 +7,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { fakeCredential, fakePasskeys } from '../testing';
 import { FIRST_GEAR, FIRST_MAP } from './first-venue';
-import { MemoryRepository } from './memory-repository';
+import { MemoryRepository, WORKING_VENUE_SEED } from './memory-repository';
 import { createService, ServiceError } from './service';
 
 const BOOTSTRAP = 'open-sesame-warehouse';
@@ -28,7 +28,7 @@ async function refusal(promise: Promise<unknown>) {
 /** A venue with a session where Nour wears V-01 and a guest V-02. */
 async function venueWithPlayers() {
   const clock = new Date('2026-11-29T10:00:00Z');
-  const repo = new MemoryRepository();
+  const repo = new MemoryRepository(WORKING_VENUE_SEED);
   const passkeys = fakePasskeys();
   const service = createService({
     repo,

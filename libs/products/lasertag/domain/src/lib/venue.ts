@@ -54,7 +54,14 @@ export function mapSize(
 }
 
 export type GearKind = 'vest' | 'blaster';
-export type GearStatus = 'ready' | 'charging' | 'repair';
+/** `planned`: it has its number, but nobody has built it yet. */
+export const GEAR_STATUSES = [
+  'planned',
+  'ready',
+  'charging',
+  'repair',
+] as const;
+export type GearStatus = (typeof GEAR_STATUSES)[number];
 
 /**
  * A vest or a blaster. Its QR sticker carries only its id: the venue knows

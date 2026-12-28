@@ -150,7 +150,7 @@ export function venueAdminMethods(ctx: VenueContext, tools: VenueTools) {
       return view(venue);
     },
 
-    /** Marks one vest or blaster ready, charging or in repair. */
+    /** Marks one vest or blaster ready, charging, in repair or not built. */
     async setGearStatus(
       token: string | null,
       gearId: string,

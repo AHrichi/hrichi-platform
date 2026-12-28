@@ -25,6 +25,7 @@ import {
   inMemoryFetch,
   type LasertagService,
   MemoryRepository,
+  WORKING_VENUE_SEED,
   pretendCredential,
   pretendPasskeys,
 } from '@ah/products/lasertag/server/in-browser';
@@ -107,7 +108,7 @@ export async function buildDemoVenue(
 
   const passkeys = pretendPasskeys();
   const service = createService({
-    repo: new MemoryRepository(),
+    repo: new MemoryRepository(WORKING_VENUE_SEED),
     passkeys,
     secret: 'the-demo-runs-in-this-page-and-guards-nothing',
     bootstrapCode: CLAIM,

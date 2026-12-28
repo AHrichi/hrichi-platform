@@ -151,7 +151,7 @@ export const EVENTS_EN = {
     teamHint: 'Press Enter after each one. You can paste a whole list.',
     add: 'Add',
     remove: (team: string) => `Remove ${team}`,
-    count: (n: string) => `${n} teams`,
+    count: (n: string) => (n === '1' ? '1 team' : `${n} teams`),
     few: 'Three teams at least.',
     full: 'Sixteen teams at most.',
     twice: 'This team is already on the list.',
@@ -213,10 +213,13 @@ export const EVENTS_EN = {
     leaves: (money: string) => `An evening like this leaves you ${money}.`,
     short: (money: string) =>
       `An evening like this costs ${money} more than it brings.`,
-    even: (players: string) => `It pays for itself from ${players} players.`,
+    even: (players: string) =>
+      players === '1'
+        ? 'It pays for itself from the first player.'
+        : `It pays for itself from ${players} players.`,
     never: 'It never pays for itself: a player costs more than they pay.',
     back: (evenings: string) =>
-      `What you spent is back after ${evenings} evenings like this.`,
+      `What you spent is back after ${evenings === '1' ? '1 evening' : `${evenings} evenings`} like this.`,
     note: 'Your own pay and taxes are not in it. These numbers stay on this device.',
   },
 };

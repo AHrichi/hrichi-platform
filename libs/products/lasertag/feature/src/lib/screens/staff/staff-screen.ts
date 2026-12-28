@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   FIRST_VENUE_SLUG,
   type GuestCreated,
@@ -15,6 +16,7 @@ import { AhAlert, AhButton, AhFoldSection, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, type DemoSide } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
+import { TeamI18n } from '../../team/team-i18n';
 import { QrCode } from '../../ui/qr-code';
 import { ScanField } from '../../ui/scan-field';
 import { CounterPanel } from './counter-panel';
@@ -38,6 +40,7 @@ type Who = 'player' | 'guest';
     AhFoldSection,
     AhSegmentedControl,
     QrCode,
+    RouterLink,
     ScanField,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +49,7 @@ type Who = 'player' | 'guest';
 })
 export class StaffScreen {
   protected readonly i18n = inject(BarqI18n);
+  protected readonly team = inject(TeamI18n);
   protected readonly desk = inject(VenueDesk);
 
   protected readonly who = signal<Who>('player');

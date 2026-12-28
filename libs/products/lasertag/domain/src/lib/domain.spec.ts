@@ -23,11 +23,13 @@ import {
 } from './session-token';
 import {
   type Gear,
+  type GearStatus,
   gearQr,
   mapSize,
   normalizeGearLabel,
   parseGearScan,
 } from './venue';
+import { kitsOf } from './venue-admin';
 import { CheckInSchema, SignupStartSchema } from './wire';
 
 const SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
@@ -246,6 +248,44 @@ describe('venue and gear', () => {
     expect(normalizeGearLabel('X-07')).toBeNull();
     expect(normalizeGearLabel('V-0')).toBeNull();
   });
+
+  it('counts a kit as ready once both halves are, and as planned before', () => {
+    const kit = (n: number, vest: GearStatus, blaster: GearStatus): Gear[] => {
+      const [vestId, blasterId] = [newId(), newId()];
+      const shared = { venueId: 'v', pairedWith: null };
+      return [
+        {
+          ...shared,
+          id: vestId,
+          kind: 'vest',
+          label: `V-0${n}`,
+          pairedWith: blasterId,
+          status: vest,
+        },
+        {
+          ...shared,
+          id: blasterId,
+          kind: 'blaster',
+          label: `B-0${n}`,
+          pairedWith: vestId,
+          status: blaster,
+        },
+      ];
+    };
+    const kits = kitsOf([
+      ...kit(1, 'ready', 'ready'),
+      ...kit(2, 'planned', 'planned'),
+      // The vest works; its blaster is still to build.
+      ...kit(3, 'ready', 'planned'),
+      ...kit(4, 'charging', 'ready'),
+    ]);
+    expect(kits.map((k) => [k.number, k.ready, k.planned])).toEqual([
+      ['01', true, false],
+      ['02', false, true],
+      ['03', false, false],
+      ['04', false, false],
+    ]);
+  });
 });
 
 describe('check-in rules', () => {
@@ -308,7 +348,7 @@ describe('check-in rules', () => {
     expect(checkInProblem(session, [released], nour, v1)).toBeNull();
   });
 
-  it('refuses a closed session, a blaster, and gear on charge', () => {
+  it('refuses a closed session, a blaster, and gear that isn’t ready', () => {
     expect(
       checkInProblem(
         { ...session, closedAt: NOW.toISOString() },
@@ -320,9 +360,11 @@ describe('check-in rules', () => {
     expect(
       checkInProblem(session, [], nour, { ...vest(), kind: 'blaster' }),
     ).toBe('not-a-vest');
-    expect(checkInProblem(session, [], nour, vest('charging'))).toBe(
-      'gear-not-ready',
-    );
+    for (const status of ['charging', 'repair', 'planned'] as const) {
+      expect(checkInProblem(session, [], nour, vest(status))).toBe(
+        'gear-not-ready',
+      );
+    }
   });
 });
 

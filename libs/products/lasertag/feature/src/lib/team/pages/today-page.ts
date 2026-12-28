@@ -44,8 +44,9 @@ export class TodayPage {
   protected readonly bookings = signal<readonly BookingView[] | null>(null);
   protected readonly problem = signal<string | null>(null);
 
+  /** The kits that exist. */
   protected readonly kits = computed(() =>
-    kitsOf(this.desk.venue()?.gear ?? []),
+    kitsOf(this.desk.venue()?.gear ?? []).filter((k) => !k.planned),
   );
   protected readonly ready = computed(
     () => this.kits().filter((k) => k.ready).length,

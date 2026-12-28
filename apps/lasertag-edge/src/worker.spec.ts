@@ -80,6 +80,26 @@ function setup(now?: () => Date) {
   return { env, call, passkeys, lines, stored };
 }
 
+/** A manager says these kits are built: a new venue has none. */
+async function built(
+  call: ReturnType<typeof setup>['call'],
+  token: string,
+  ...numbers: readonly string[]
+) {
+  const venue = await call(
+    'GET',
+    `/v1/venues/${FIRST_VENUE_SLUG}`,
+    undefined,
+    token,
+  );
+  const gear = venue.json.data?.['gear'] as { id: string; label: string }[];
+  for (const { id, label } of gear) {
+    if (numbers.includes(label.slice(2))) {
+      await call('PATCH', `/v1/gear/${id}`, { status: 'ready' }, token);
+    }
+  }
+}
+
 describe('lasertag-edge', () => {
   it('answers health without an origin and says when it is ready', async () => {
     const { env } = setup();
@@ -227,6 +247,7 @@ describe('lasertag-edge', () => {
       boss.token,
     );
     const mapId = (venue.json.data?.['maps'] as { id: string }[])[0].id;
+    await built(call, boss.token, '03', '04');
     const opened = await call(
       'POST',
       `/v1/venues/${FIRST_VENUE_SLUG}/sessions`,
@@ -302,6 +323,7 @@ describe('lasertag-edge', () => {
     );
     const maps = venue.json.data?.['maps'] as { id: string }[];
     const gear = venue.json.data?.['gear'] as { id: string; label: string }[];
+    await built(call, boss.token, '01');
     const opened = await call(
       'POST',
       `/v1/venues/${FIRST_VENUE_SLUG}/sessions`,

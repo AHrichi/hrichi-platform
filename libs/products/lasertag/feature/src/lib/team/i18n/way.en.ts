@@ -87,7 +87,7 @@ export const WAY_EN = {
     ],
     'two-kits': [
       'Two kits ready',
-      'Build one and measure it, then build the second. Mark them ready on the Venue page.',
+      'Build one and measure it, then build the second. Say so on the Venue page each time one works.',
     ],
     'shell-printed': [
       'A shell printed and held',

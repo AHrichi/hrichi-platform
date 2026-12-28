@@ -304,37 +304,62 @@
   [open]="starts('kits')"
 >
   <div class="body">
-    <ul class="kits">
-      @for (kit of kits(); track kit.number) {
-        <li [class.out]="!kit.ready">
-          <strong>{{ t.kit(kit.number) }}</strong>
-          @for (gear of [kit.vest, kit.blaster]; track $index) {
-            @if (gear) {
-              <label>
-                <bdi>{{ gear.label }}</bdi>
-                <select
-                  class="input"
-                  [attr.aria-label]="t.statusOf(gear.label)"
-                  [disabled]="desk.busy()"
-                  (change)="setStatus(gear.id, $any($event.target).value)"
-                >
-                  @for (s of statuses; track s) {
-                    <option [value]="s" [selected]="s === gear.status">
-                      {{ t.status[s] }}
-                    </option>
-                  }
-                </select>
-              </label>
+    @if (kits().length > 0) {
+      <ul class="kits">
+        @for (kit of kits(); track kit.number) {
+          <li [class.out]="!kit.ready">
+            <strong>{{ t.kit(kit.number) }}</strong>
+            @for (gear of [kit.vest, kit.blaster]; track $index) {
+              @if (gear) {
+                <label>
+                  <bdi>{{ gear.label }}</bdi>
+                  <select
+                    class="input"
+                    [attr.aria-label]="t.statusOf(gear.label)"
+                    [disabled]="desk.busy()"
+                    (change)="setStatus(gear.id, $any($event.target).value)"
+                  >
+                    @for (s of statuses; track s) {
+                      <option [value]="s" [selected]="s === gear.status">
+                        {{ t.status[s] }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
             }
-          }
-        </li>
-      }
-    </ul>
+          </li>
+        }
+      </ul>
+    }
+    @if (planned()[0]; as next) {
+      <p>{{ t.planned(i18n.num(planned().length)) }}</p>
+      <p class="hint">{{ t.plannedHint }}</p>
+      <div class="actions">
+        <button
+          ahButton="secondary"
+          type="button"
+          [disabled]="desk.busy()"
+          (click)="build(next)"
+        >
+          {{ t.built(next.number) }}
+        </button>
+      </div>
+      <ul class="links">
+        @for (id of guides; track id) {
+          <li>
+            <a [routerLink]="['/staff/guides', id]">{{
+              team.guides()[id].title
+            }}</a>
+          </li>
+        }
+      </ul>
+    }
     <ng-container
       [ngTemplateOutlet]="answer"
       [ngTemplateOutletContext]="{ $implicit: 'kits' }"
     />
-    @if (manager()) {
+    @if (manager() && planned().length === 0) {
       <div class="field">
         <label for="venue-more">{{ t.addKits }}</label>
         <div class="actions">

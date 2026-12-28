@@ -101,7 +101,8 @@ interface GearSql {
   kind: GearKind;
   label: string;
   paired_with: string | null;
-  status: GearStatus;
+  status: Exclude<GearStatus, 'planned'>;
+  built: number;
 }
 interface GuestSql {
   id: string;
@@ -186,8 +187,11 @@ const gearRow = (r: GearSql): Gear => ({
   kind: r.kind,
   label: r.label,
   pairedWith: r.paired_with,
-  status: r.status,
+  status: r.built ? r.status : 'planned',
 });
+/** How a state is stored: what isn't built keeps a status it doesn't have. */
+const gearState = (status: GearStatus) =>
+  status === 'planned' ? (['ready', 0] as const) : ([status, 1] as const);
 const guest = (r: GuestSql): GuestRow => ({
   id: r.id,
   venueId: r.venue_id,
@@ -498,9 +502,16 @@ export class D1LasertagRepository
         rows.map((g) =>
           this.db
             .prepare(
-              'INSERT INTO gear (id, venue_id, kind, label, paired_with, status) VALUES (?, ?, ?, ?, ?, ?)',
+              'INSERT INTO gear (id, venue_id, kind, label, paired_with, status, built) VALUES (?, ?, ?, ?, ?, ?, ?)',
             )
-            .bind(g.id, g.venueId, g.kind, g.label, g.pairedWith, g.status),
+            .bind(
+              g.id,
+              g.venueId,
+              g.kind,
+              g.label,
+              g.pairedWith,
+              ...gearState(g.status),
+            ),
         ),
       );
       return 'ok' as const;
@@ -510,7 +521,11 @@ export class D1LasertagRepository
     }
   }
   async setGearStatus(id: string, status: GearStatus) {
-    await this.changes('UPDATE gear SET status = ? WHERE id = ?', status, id);
+    await this.changes(
+      'UPDATE gear SET status = ?, built = ? WHERE id = ?',
+      ...gearState(status),
+      id,
+    );
   }
   async setMapSize(mapId: string, size: MapSize) {
     await this.changes(

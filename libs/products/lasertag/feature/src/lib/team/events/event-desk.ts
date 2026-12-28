@@ -98,7 +98,7 @@ export class EventDesk {
 
   private async wakeNewest(eventId: string): Promise<void> {
     const event = this.view()?.events.find((e) => e.id === eventId);
-    const newest = event?.news.reduce((a, b) => (b.at > a.at ? b : a));
+    const newest = event?.news.reduce((a, b) => (b.at >= a.at ? b : a));
     if (newest && this.view()?.pushOn) await this.wake(newest.id);
   }
 

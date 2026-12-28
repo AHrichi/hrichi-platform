@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
-import { BarqSession } from '../../state/barq-session';
-import { BOOTSTRAP, setupBarq } from '../../testing/fake-backend';
+import { asManager, setupBarq } from '../../testing/fake-backend';
 import { ArenaDesk } from './arena-desk';
 
 const root = (h: RouterTestingHarness) => h.routeNativeElement as HTMLElement;
@@ -36,24 +35,6 @@ async function shows(h: RouterTestingHarness, words: string) {
     },
     { timeout: 10_000 },
   );
-}
-
-async function asManager() {
-  const backend = setupBarq();
-  const session = TestBed.inject(BarqSession);
-  await session.signUp({
-    handle: 'boss_1',
-    displayName: 'Boss',
-    birthYear: 1990,
-    language: 'en',
-    country: 'TN',
-  });
-  const token = session.session()?.token ?? '';
-  await backend.service.staffClaim(token, FIRST_VENUE_SLUG, {
-    code: BOOTSTRAP,
-  });
-  await session.refresh();
-  return { ...backend, token };
 }
 
 beforeEach(() => localStorage.clear());

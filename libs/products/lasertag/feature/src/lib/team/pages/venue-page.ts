@@ -17,7 +17,9 @@ import {
   type CalendarProblem,
   calendarProblem,
   FIRST_VENUE_BOOKING,
+  GEAR_STATUSES,
   type GearStatus,
+  type Kit,
   kitsOf,
   type ManualCheck,
   type OpeningCheck,
@@ -53,7 +55,6 @@ const CARDS = ['events', 'launch'] as const;
 /** Monday first, as the week is lived here; the numbers are JavaScript's. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
-const STATUSES: readonly GearStatus[] = ['ready', 'charging', 'repair'];
 /** What a day gets when it is switched on. */
 const USUAL: [number, number] = [14, 22];
 
@@ -184,10 +185,19 @@ export class VenuePage {
   );
 
   // Kits
-  protected readonly kits = computed(() =>
+  private readonly allKits = computed(() =>
     kitsOf(this.desk.venue()?.gear ?? []),
   );
-  protected readonly statuses = STATUSES;
+  /** The kits that exist, and the numbers waiting for one. */
+  protected readonly kits = computed(() =>
+    this.allKits().filter((k) => !k.planned),
+  );
+  protected readonly planned = computed(() =>
+    this.allKits().filter((k) => k.planned),
+  );
+  protected readonly statuses = GEAR_STATUSES;
+  /** How a kit is made. */
+  protected readonly guides = ['build-blaster', 'build-vest'] as const;
   protected readonly more = signal(2);
 
   // The team
@@ -227,7 +237,9 @@ export class VenuePage {
       arena: size
         ? `${n(size.widthM)} × ${n(size.lengthM)} ${t.metres}`
         : t.unmeasured,
-      kits: t.kitsSum(n(kits.filter((k) => k.ready).length), n(kits.length)),
+      kits: kits.length
+        ? t.kitsSum(n(kits.filter((k) => k.ready).length), n(kits.length))
+        : t.kitsNone,
       team: t.teamSum(n(venue?.team.length ?? 0)),
     };
   });
@@ -323,6 +335,17 @@ export class VenuePage {
     this.begin('kits');
     this.end(
       await this.desk.manage((api, slug) => api.addKits(slug, this.more())),
+    );
+  }
+
+  /** Both halves work: the kit joins the others. */
+  protected async build({ vest, blaster }: Kit): Promise<void> {
+    this.begin('kits');
+    this.end(
+      await this.desk.manage(async (api) => {
+        if (blaster) await api.setGearStatus(blaster.id, 'ready');
+        return api.setGearStatus(vest.id, 'ready');
+      }),
     );
   }
 

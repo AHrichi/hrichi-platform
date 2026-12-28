@@ -16,11 +16,48 @@ export const seen = (node: Element | null | undefined) =>
 
 export const page = (h: RouterTestingHarness) => seen(h.routeNativeElement);
 
-/** The buttons and links that say exactly this. */
-export const pressable = (h: RouterTestingHarness, name: string) =>
-  [
-    ...(h.routeNativeElement?.querySelectorAll<HTMLElement>('button, a') ?? []),
-  ].find((b) => seen(b) === name);
+/**
+ * The button or link that says exactly this, or the card with this title.
+ * While a question is open, only what is inside it: a browser lets nobody
+ * press the page behind it.
+ */
+export function pressable(h: RouterTestingHarness, name: string) {
+  const root = h.routeNativeElement;
+  const within = root?.querySelector('dialog[open]') ?? root;
+  const all = within?.querySelectorAll<HTMLElement>('button, a') ?? [];
+  return [...all].find((b) =>
+    [b, b.querySelector('strong')].some((words) => seen(words) === name),
+  );
+}
+
+/** A field of the page; it must be there. */
+export function field(h: RouterTestingHarness, selector: string) {
+  const found = h.routeNativeElement?.querySelector<HTMLInputElement>(selector);
+  if (!found) throw new Error(`No field ${selector}`);
+  return found;
+}
+
+/** Types over what a field holds, and stays in it. */
+export function type(h: RouterTestingHarness, selector: string, words: string) {
+  const found = field(h, selector);
+  found.value = words;
+  found.dispatchEvent(new Event('input', { bubbles: true }));
+  h.detectChanges();
+  return found;
+}
+
+/** Types over what a field holds, then leaves it. */
+export function write(
+  h: RouterTestingHarness,
+  selector: string,
+  words: string,
+) {
+  const found = type(h, selector, words);
+  for (const event of ['change', 'blur']) {
+    found.dispatchEvent(new Event(event, { bubbles: true }));
+  }
+  h.detectChanges();
+}
 
 export async function shows(h: RouterTestingHarness, words: string) {
   await vi.waitFor(

@@ -13,6 +13,13 @@
     <div class="actions">
       <a ahButton routerLink="/staff/counter">{{ t.today.toCounter }}</a>
     </div>
+  } @else if (desk.readyVests() === 0) {
+    <p>{{ t.today.noneReady }}</p>
+    <div class="actions">
+      <a ahButton="secondary" routerLink="/staff/venue" fragment="kits">{{
+        t.today.toKits
+      }}</a>
+    </div>
   } @else {
     <p>{{ t.today.noSession }}</p>
     <div class="actions">
@@ -58,7 +65,13 @@
 
   <section class="card" aria-labelledby="today-gear">
     <h2 id="today-gear">{{ t.today.gear }}</h2>
-    <p>{{ t.today.gearReady(i18n.num(ready()), i18n.num(kits().length)) }}</p>
+    <p>
+      {{
+        kits().length
+          ? t.today.gearReady(i18n.num(ready()), i18n.num(kits().length))
+          : t.today.noKits
+      }}
+    </p>
     @if (waiting()) {
       <p class="hint">
         {{ t.today.waiting }} <span dir="ltr">{{ waiting() }}</span>

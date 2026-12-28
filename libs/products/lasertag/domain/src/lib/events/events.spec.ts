@@ -14,7 +14,9 @@ import {
   isOver,
   isPushEndpoint,
   PushBodySchema,
+  wrongParts,
 } from './events';
+import { eveningSum } from './evening';
 import {
   featuresAt,
   isOpen,
@@ -106,6 +108,16 @@ describe('an event', () => {
     );
   });
 
+  it('names each part that is not right yet, once', () => {
+    expect(wrongParts(body)).toEqual([]);
+    expect(
+      wrongParts({ ...body, title: ' a ', place: '', price: -1, hours: 0.7 }),
+    ).toEqual(['title', 'place', 'hours', 'price']);
+    // Half an address and no "https": one part, two reasons.
+    expect(wrongParts({ ...body, mapUrl: 'maps.example' })).toEqual(['mapUrl']);
+    expect(wrongParts({ ...body, start: '' })).toEqual(['start']);
+  });
+
   it('is over when it ended, unless it never happened', () => {
     const end = '2027-05-01T11:00:00Z';
     expect(isOver({ end, status: 'announced' }, NOW)).toBe(true);
@@ -143,6 +155,60 @@ describe('an event', () => {
       v.safeParse(PushBodySchema, { endpoint, keys: { ...keys, auth: '!' } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('what an evening leaves', () => {
+  it('waits for a price and a number of players', () => {
+    expect(eveningSum({})).toBeNull();
+    expect(eveningSum({ price: 10, place: 50 })).toBeNull();
+    expect(eveningSum({ price: 0, players: 0 })).toEqual({
+      cost: 0,
+      income: 0,
+      left: 0,
+      even: null,
+      back: null,
+    });
+  });
+
+  it('adds up what it costs and brings, and when it pays', () => {
+    const evening = {
+      price: 10,
+      players: 20,
+      each: 2,
+      place: 30,
+      people: 20,
+      transport: 4,
+      power: 1,
+      other: 1,
+    };
+    expect(eveningSum({ ...evening, spent: 1000 })).toEqual({
+      cost: 96,
+      income: 200,
+      left: 104,
+      even: 7,
+      back: 10,
+    });
+    // Nothing spent, or nothing left: there is nothing to count back.
+    expect(eveningSum(evening)?.back).toBeNull();
+    expect(eveningSum({ ...evening, players: 3, spent: 1000 })).toMatchObject({
+      left: -32,
+      even: 7,
+      back: null,
+    });
+  });
+
+  it('knows when no number of players is enough', () => {
+    expect(
+      eveningSum({ price: 5, players: 30, each: 5, place: 1 })?.even,
+    ).toBeNull();
+    // Nothing to pay for: the first player already brings something.
+    expect(eveningSum({ price: 5, players: 1 })?.even).toBe(1);
+  });
+
+  it('does not ask for one more because of how computers count', () => {
+    // To a computer 2.1 / 0.7 is a little more than 3.
+    expect(eveningSum({ price: 0.7, players: 9, place: 2.1 })?.even).toBe(3);
   });
 });
 

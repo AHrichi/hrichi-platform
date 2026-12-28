@@ -1,3 +1,4 @@
+import type { GearStatus } from '@ah/products/lasertag/domain';
 import type { PartId, WireUse } from '@ah/products/lasertag/domain/gear';
 import { ARENA_EN } from './arena.en';
 import { EVENTS_EN } from './events.en';
@@ -221,6 +222,10 @@ export const TEAM_EN = {
     private: 'private',
     gear: 'Gear',
     gearReady: (ready: string, all: string) => `${ready} of ${all} kits ready`,
+    noKits: 'No kit is built yet.',
+    /** In place of "Open a session". */
+    noneReady:
+      'No kit is ready, so there is nothing to hand out. Say on the Venue page which kits work.',
     waiting: 'Not ready:',
     toKits: 'See the kits',
     toEvent: 'Open the event',
@@ -608,6 +613,7 @@ My first idea: `,
     unmeasured: 'Not measured yet',
     toArena: 'Draw or change the arena',
     kitsSum: (ready: string, all: string) => `${ready} of ${all} ready`,
+    kitsNone: 'None built yet',
     teamSum: (n: string) => (n === '1' ? 'Only you so far' : `${n} people`),
     openingNote:
       'The two law lines come from our own reading. A lawyer must confirm them before you open.',
@@ -677,7 +683,18 @@ My first idea: `,
     metres: 'm',
     kits: 'Kits',
     kit: (n: string) => `Kit ${n}`,
-    status: { ready: 'Ready', charging: 'Charging', repair: 'Repair' },
+    status: {
+      planned: 'Not built yet',
+      ready: 'Ready',
+      charging: 'Charging',
+      repair: 'Repair',
+    } satisfies Record<GearStatus, string>,
+    planned: (n: string) =>
+      n === '1'
+        ? 'One kit is still to build.'
+        : `${n} kits are still to build.`,
+    plannedHint: 'When its blaster and its vest both work, say so here.',
+    built: (kit: string) => `Kit ${kit} is built`,
     statusOf: (what: string) => `State of ${what}`,
     addKits: 'New kits',
     addKitsDo: (n: string) => `Add ${n}`,

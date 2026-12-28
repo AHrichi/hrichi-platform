@@ -288,7 +288,7 @@
             </div>
           }
           @case ('cancel') {
-            <p>{{ t.cancelBody(i18n.num(e.going)) }}</p>
+            <p>{{ t.cancelBody(t.people(i18n.num(e.going))) }}</p>
             <div class="field">
               <label for="event-why">{{ t.cancelLabel }}</label>
               <textarea

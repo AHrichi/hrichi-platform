@@ -59,6 +59,12 @@ export const FIRST_VENUE_SEED: MemorySeed = {
   gear: FIRST_GEAR,
 };
 
+/** The first venue once its twelve kits work: people can check in. */
+export const WORKING_VENUE_SEED: MemorySeed = {
+  ...FIRST_VENUE_SEED,
+  gear: FIRST_GEAR.map((g) => ({ ...g, status: 'ready' })),
+};
+
 /** A store in memory, for tests and local tools. Same rules as D1's. */
 export class MemoryRepository
   extends MemoryEventStore

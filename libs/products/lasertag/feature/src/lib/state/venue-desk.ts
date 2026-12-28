@@ -51,7 +51,10 @@ export class VenueDesk {
       ).length ?? 0,
   );
   readonly allVests = computed(
-    () => this.venue()?.gear.filter((g) => g.kind === 'vest').length ?? 0,
+    () =>
+      this.venue()?.gear.filter(
+        (g) => g.kind === 'vest' && g.status !== 'planned',
+      ).length ?? 0,
   );
 
   private async run<T>(action: () => Promise<T>): Promise<T | null> {
