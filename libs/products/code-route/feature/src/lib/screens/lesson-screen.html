@@ -1,0 +1,48 @@
+@let t = i18n.t();
+@let words = t.lessons[lesson().id];
+<div class="screen wide">
+  <header class="head">
+    <a class="back" routerLink=".."><cr-icon name="back" />{{ t.app.drive }}</a>
+    <h1>{{ words.name }}</h1>
+  </header>
+  @for (outing of outings(); track outing) {
+    @if (driven(); as result) {
+      <div class="report">
+        <cr-drive-report [driven]="result" />
+        <div class="actions">
+          <button ahButton (click)="again()">{{ t.report.again }}</button>
+          @if (next(); as after) {
+            <a ahButton="secondary" [routerLink]="['..', after.id]">
+              {{ t.report.nextLesson(t.lessons[after.id].name) }}
+            </a>
+          }
+          <a ahButton="ghost" routerLink="..">{{ t.report.other }}</a>
+        </div>
+      </div>
+    } @else {
+      <p class="car">
+        <cr-icon name="garage" />{{ t.vehicles[outing.vehicle.id][0] }}
+      </p>
+      @if (faults().length) {
+        <ul class="faults" [attr.aria-label]="t.garage.faults">
+          @for (fault of faults(); track fault.name) {
+            <li>
+              <strong>{{ fault.name }}</strong> {{ fault.care }}
+            </li>
+          }
+        </ul>
+      }
+      <cr-simulator
+        [world]="outing.world"
+        [vehicle]="outing.vehicle"
+        [title]="words.name"
+        [goal]="words.goal"
+        [tips]="words.tips"
+        [canWatch]="canWatch()"
+        (driven)="finished($event)"
+        (again)="again()"
+        (left)="leave()"
+      />
+    }
+  }
+</div>

@@ -1,0 +1,191 @@
+:host {
+  display: block;
+  min-block-size: 100dvh;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  inset-block-start: -10rem;
+  z-index: var(--z-sticky);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+}
+
+.skip:focus {
+  inset-block-start: var(--space-3);
+}
+
+.header {
+  display: flex;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.brand {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.brand svg {
+  inline-size: 1.75rem;
+}
+
+.plate {
+  fill: var(--color-neutral-0);
+  stroke: var(--color-red-600);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.road {
+  fill: var(--color-neutral-950);
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.nav a,
+.langs summary {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav a:hover,
+.langs summary:hover {
+  color: var(--color-text-default);
+}
+
+.nav .active {
+  background: var(--color-accent-subtle);
+  color: var(--color-text-default);
+}
+
+.brand:focus-visible,
+.nav a:focus-visible,
+.langs summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.langs {
+  position: relative;
+}
+
+.langs summary {
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.langs summary::-webkit-details-marker {
+  display: none;
+}
+
+.sheet {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: var(--z-sticky);
+  min-inline-size: max-content;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+main:focus {
+  outline: none;
+}
+
+// A phone or a small tablet: the places go under the thumb.
+@media (width < 52rem) {
+  .header {
+    justify-content: space-between;
+  }
+
+  .nav {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: var(--z-sticky);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    margin: 0;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-block-start: 1px solid var(--color-border-default);
+    background: var(--color-bg-surface);
+  }
+
+  .nav a {
+    display: grid;
+    gap: 0;
+    justify-items: center;
+    align-content: center;
+    min-block-size: 3.5rem;
+    padding-inline: 0;
+    border-radius: 0;
+    font-size: var(--font-size-100);
+  }
+
+  main {
+    padding-block-end: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+// On its side a phone has no height to spare: the row goes back on top.
+@media (height < 30rem) and (width >= 34rem) {
+  .nav {
+    position: static;
+    display: flex;
+    padding: 0;
+    border: 0;
+  }
+
+  .nav a {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-2);
+  }
+
+  .nav cr-icon {
+    display: none;
+  }
+
+  main {
+    padding-block-end: 0;
+  }
+}

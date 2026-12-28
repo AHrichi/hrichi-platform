@@ -1,0 +1,159 @@
+@let t = i18n.t();
+<div class="screen">
+  <a class="back" routerLink=".."><cr-icon name="back" />{{ t.app.drive }}</a>
+  @if (round(); as now) {
+    @if (now.over()) {
+      <header class="head">
+        <h1>
+          {{
+            t.quick.result(i18n.num(now.right()), i18n.num(now.kinds.length))
+          }}
+        </h1>
+        <p class="lead">
+          {{
+            t.quick.middle(i18n.fact({ value: now.middle() / 1000, unit: 's' }))
+          }}
+        </p>
+      </header>
+      <section class="section">
+        @if (missed().length) {
+          <h2>{{ t.quick.review }}</h2>
+          <ul class="missed">
+            @for (miss of missed(); track $index) {
+              <li class="card">
+                <strong
+                  >{{ miss.ask }}
+                  @if (miss.fault) {
+                    {{ miss.fault }}
+                  }
+                </strong>
+                {{ miss.note }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>{{ t.quick.none }}</p>
+        }
+      </section>
+      <div class="actions">
+        <button ahButton (click)="start()">{{ t.quick.again }}</button>
+        <a ahButton="secondary" routerLink="..">{{ t.report.other }}</a>
+      </div>
+    } @else {
+      @let drill = now.drill();
+      @let answer = now.answer();
+      <header class="ask">
+        <p class="quiet">
+          {{
+            t.quick.count(i18n.num(now.index() + 1), i18n.num(now.kinds.length))
+          }}
+          · {{ t.vehicles[drill.vehicle.id][0] }}
+        </p>
+        <h1>
+          @if (drill.fault; as fault) {
+            {{ t.faults[fault].name }}: {{ t.faults[fault].notice }}
+          }
+          {{ t.asks[drill.kind] }}
+        </h1>
+      </header>
+      <div class="board">
+        <div class="stage">
+          @if (params(); as params) {
+            <ah-scene
+              class="scene"
+              [load]="load"
+              [params]="params"
+              essential
+              [allowFullscreen]="false"
+            >
+              @if (now.hud(); as frame) {
+                <cr-road-map
+                  class="whole"
+                  [world]="drill.world"
+                  [vehicle]="drill.vehicle"
+                  [frame]="frame"
+                  [label]="t.play.map"
+                />
+              }
+            </ah-scene>
+          }
+        </div>
+        @if (now.hud(); as frame) {
+          <cr-dashboard
+            class="dash"
+            [vehicle]="drill.vehicle"
+            [frame]="frame"
+            [showBand]="answer !== null"
+          />
+        }
+      </div>
+      <ah-progress-bar
+        [value]="now.left() * 100"
+        [label]="t.quick.timeLeft"
+        [hideLabel]="true"
+        size="sm"
+      />
+      @if (answer) {
+        <section
+          class="verdict card"
+          [class.right]="answer.right"
+          role="status"
+        >
+          <h2>
+            <cr-icon [name]="answer.right ? 'check' : 'close'" />
+            {{ answer.right ? t.quick.right : t.quick.wrong }}
+          </h2>
+          <p>{{ i18n.note(drill, answer) }}</p>
+          @if (!answer.right && drill.choices.length > 1 && !drill.fault) {
+            <p>{{ t.quick.answerWas(i18n.choice(drill, drill.best)) }}</p>
+          }
+        </section>
+        <div class="actions">
+          <button ahButton #nextButton (click)="next()">
+            {{ now.last() ? t.quick.finish : t.quick.next }}
+          </button>
+        </div>
+      } @else {
+        <div
+          class="choices"
+          [class.long]="drill.fault"
+          [class.single]="drill.choices.length === 1"
+        >
+          @for (option of options(); track option.choice) {
+            <button type="button" (click)="choose(option.choice)">
+              @if (drill.choices.length > 1) {
+                <span class="number" aria-hidden="true">{{
+                  i18n.num($index + 1)
+                }}</span>
+              }
+              {{ option.text }}
+            </button>
+          }
+        </div>
+      }
+    }
+  } @else {
+    <header class="head">
+      <h1>{{ t.quick.title }}</h1>
+      <p class="lead">{{ t.quick.lead }}</p>
+    </header>
+    <p>
+      <strong>{{ t.vehicles[vehicle().id][0] }}</strong> · {{ size() }}
+      <a routerLink="../../garage">{{ t.drive.change }}</a>
+    </p>
+    <section class="section">
+      <h2>{{ t.quick.kinds }}</h2>
+      <ah-filter-chips
+        [chips]="chips()"
+        [(value)]="kinds"
+        [label]="t.quick.kinds"
+      />
+    </section>
+    <div class="actions">
+      <button ahButton [disabled]="!kinds().length" (click)="start()">
+        {{ t.quick.start }}
+      </button>
+    </div>
+    <p class="quiet keys">{{ t.quick.keysHint }}</p>
+  }
+</div>

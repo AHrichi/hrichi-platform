@@ -1,0 +1,335 @@
+:host {
+  display: block;
+}
+
+.sim {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-stage-bg);
+  color: var(--color-stage-text);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-block-size: 22rem;
+  block-size: min(62dvh, 40rem);
+}
+
+// Driving: the road fills what the dashboard leaves of the screen.
+.whole-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.whole-screen .stage {
+  min-block-size: 0;
+  block-size: auto;
+}
+
+.stage:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+}
+
+.scene {
+  display: block;
+  min-block-size: 0;
+  block-size: 100%;
+}
+
+.whole {
+  block-size: 100%;
+}
+
+.mini {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  inline-size: clamp(5.5rem, 18%, 9rem);
+  aspect-ratio: 0.85;
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-md);
+}
+
+.over {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline: var(--space-3);
+  z-index: 2;
+  display: grid;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tool,
+.count {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2.75rem;
+  margin: 0;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-stage-bg) 86%, transparent);
+  color: var(--color-stage-text);
+  font: inherit;
+  font-size: var(--font-size-200);
+  pointer-events: auto;
+}
+
+.tool {
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--color-stage-border);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.said {
+  display: grid;
+  justify-items: center;
+}
+
+.said p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-inline-size: 34rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-amber-400);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-stage-bg) 92%, transparent);
+  font-weight: var(--font-weight-medium);
+}
+
+.said cr-icon {
+  color: var(--color-amber-400);
+}
+
+.said .right {
+  border-color: var(--color-green-400);
+}
+
+.said .right cr-icon {
+  color: var(--color-green-400);
+}
+
+.watching {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-start: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: 60%;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-stage-bg) 88%, transparent);
+  font-size: var(--font-size-200);
+}
+
+.watching p {
+  margin: 0;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  overflow: auto;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-stage-bg) 45%, transparent);
+}
+
+.sheet {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 32rem;
+  margin: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: var(--font-size-500);
+}
+
+.sheet p,
+.sheet ul {
+  margin: 0;
+}
+
+.sheet ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.keys summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+.keys summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+}
+
+.keys dl {
+  display: grid;
+  gap: var(--space-1) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-200);
+}
+
+.keys dl div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.keys dt {
+  font-weight: var(--font-weight-semibold);
+}
+
+.keys dd {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-block-start: 1px solid var(--color-stage-border);
+}
+
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Before the start the advice may be taller than the road behind it.
+.sim:not(.whole-screen) .stage {
+  block-size: auto;
+}
+
+.sim:not(.whole-screen) .cover {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+.sim:not(.whole-screen) .scene {
+  position: absolute;
+  inset: 0;
+}
+
+@media (width < 40rem) {
+  .sheet {
+    padding: var(--space-4);
+  }
+
+  .panel {
+    padding: var(--space-3);
+  }
+}
+
+@media (width >= 64rem) {
+  .panel {
+    grid-template-columns: 1fr minmax(26rem, 1.2fr);
+    align-items: center;
+  }
+}
+
+// A phone on its side: the road behind everything, the hands over it.
+@media (height < 30rem) and (orientation: landscape) {
+  .whole-screen {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .whole-screen .stage,
+  .whole-screen .panel {
+    grid-area: 1 / 1;
+  }
+
+  .whole-screen .panel {
+    z-index: 1;
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+    align-self: end;
+    padding: var(--space-2);
+    border: 0;
+    pointer-events: none;
+  }
+
+  .whole-screen .stage:has(.cover) {
+    z-index: 2;
+  }
+
+  .panel cr-dashboard {
+    justify-self: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-stage-bg) 80%, transparent);
+  }
+
+  .mini {
+    display: none;
+  }
+
+  .watching {
+    inset-block: calc(var(--space-3) * 2 + 2.75rem) auto;
+  }
+
+  .said {
+    justify-items: end;
+  }
+}

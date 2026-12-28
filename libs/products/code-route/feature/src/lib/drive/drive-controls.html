@@ -1,0 +1,108 @@
+@let t = i18n.t().play;
+<!-- A car's controls are where they are, whatever way the page reads. -->
+<div class="controls" dir="ltr">
+  <div
+    class="wheel"
+    aria-hidden="true"
+    data-control="wheel"
+    (pointerdown)="turn($event)"
+    (pointermove)="turn($event)"
+    (pointerup)="letGo()"
+    (pointercancel)="letGo()"
+    (lostpointercapture)="letGo()"
+  >
+    <svg
+      viewBox="0 0 100 100"
+      focusable="false"
+      [style.transform]="wheelTurn()"
+    >
+      <circle cx="50" cy="50" r="42" />
+      <path d="M8 50H38M62 50H92M50 62V92" />
+      <circle class="hub" cx="50" cy="50" r="12" />
+    </svg>
+  </div>
+
+  <div class="hands" [attr.dir]="i18n.lang() === 'ar' ? 'rtl' : 'ltr'">
+    @if (automatic()) {
+      <div class="row" role="group" [attr.aria-label]="t.gear" dir="ltr">
+        @for (option of gears(); track option.gear) {
+          <button
+            type="button"
+            [attr.aria-label]="option.name"
+            [attr.aria-pressed]="gear() === option.gear"
+            (click)="choose(option.gear)"
+          >
+            {{ option.face }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="row" role="group" [attr.aria-label]="t.gear" dir="ltr">
+        <button
+          type="button"
+          [attr.aria-label]="t.gearDown"
+          [attr.aria-disabled]="gear() === -1"
+          (click)="shift(-1)"
+        >
+          <cr-icon name="down" />
+        </button>
+        <output class="lever" [attr.aria-label]="t.gear">{{
+          gear() === 0 ? 'N' : gear() < 0 ? 'R' : gear()
+        }}</output>
+        <button
+          type="button"
+          [attr.aria-label]="t.gearUp"
+          [attr.aria-disabled]="gear() === vehicle().ratios.length"
+          (click)="shift(1)"
+        >
+          <cr-icon name="up" />
+        </button>
+      </div>
+    }
+    <div class="row">
+      <button
+        type="button"
+        class="wide"
+        [attr.aria-pressed]="frame().controls.handbrake"
+        (click)="handbrake()"
+      >
+        <cr-icon name="brake" />{{ t.handbrake }}
+      </button>
+      @if (!frame().car.running) {
+        <button
+          type="button"
+          class="wide key"
+          (pointerdown)="starter(true)"
+          (pointerup)="starter(false)"
+          (pointercancel)="starter(false)"
+          (pointerleave)="starter(false)"
+          (keydown.space)="starter(true)"
+          (keyup.space)="starter(false)"
+        >
+          <cr-icon name="key" />{{ t.holdStarter }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="pedals" aria-hidden="true">
+    @for (pedal of pedals(); track pedal) {
+      <div
+        class="pedal"
+        [attr.data-pedal]="pedal"
+        (pointerdown)="press(pedal, $event)"
+        (pointermove)="press(pedal, $event)"
+        (pointerup)="release(pedal)"
+        (pointercancel)="release(pedal)"
+        (lostpointercapture)="release(pedal)"
+        (contextmenu)="$event.preventDefault()"
+      >
+        <span
+          class="down"
+          [style.block-size.%]="frame().controls[pedal] * 100"
+        ></span>
+        <span class="name" [attr.lang]="i18n.lang()">{{ t[pedal] }}</span>
+      </div>
+    }
+  </div>
+</div>

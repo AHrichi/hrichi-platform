@@ -1,0 +1,157 @@
+@let t = i18n.t().play;
+@let now = session();
+@let state = now.state();
+<section class="sim" [class.whole-screen]="whole()" [attr.aria-label]="title()">
+  <div
+    class="stage"
+    #stage
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="t.scene"
+  >
+    <ah-scene
+      class="scene"
+      [load]="load"
+      [params]="params()"
+      essential
+      [allowFullscreen]="false"
+    >
+      @if (now.hud(); as frame) {
+        <cr-road-map
+          class="whole"
+          [world]="now.world"
+          [vehicle]="now.vehicle"
+          [frame]="frame"
+          [label]="t.map"
+        />
+      }
+    </ah-scene>
+
+    @if (now.hud(); as frame) {
+      @if (!flat() && progress.view() !== 'top') {
+        <cr-road-map
+          class="mini"
+          [world]="now.world"
+          [vehicle]="now.vehicle"
+          [frame]="frame"
+        />
+      }
+    }
+
+    <div class="over">
+      <div class="bar">
+        @if (state === 'running') {
+          <button type="button" class="tool" (click)="pause()">
+            <cr-icon name="pause" />{{ t.pause }}
+          </button>
+        }
+        @if (!flat()) {
+          <button type="button" class="tool" (click)="nextView()">
+            <cr-icon name="view" /><span class="unseen">{{ t.view }}: </span
+            >{{ t.views[progress.view()] }}
+          </button>
+        }
+        <button type="button" class="tool" (click)="toggleSound()">
+          <cr-icon [name]="progress.sound() ? 'sound' : 'mute'" />
+          <span class="unseen">{{
+            progress.sound() ? t.soundOff : t.soundOn
+          }}</span>
+        </button>
+        @if (now.total() > 0) {
+          <p class="count">
+            {{ t.accuracy(i18n.num(now.right()), i18n.num(now.total())) }}
+          </p>
+        }
+      </div>
+
+      <div class="said" role="status">
+        @if (now.said(); as said) {
+          <p [class.right]="said.right">
+            <cr-icon [name]="said.right ? 'check' : 'close'" />
+            {{ i18n.decision(said) }}
+          </p>
+        }
+      </div>
+    </div>
+
+    @if (now.watching() && state === 'running') {
+      <div class="watching">
+        <p>{{ t.watching }}</p>
+        <button ahButton size="sm" (click)="takeOver()">
+          {{ t.takeOver }}
+        </button>
+      </div>
+    }
+
+    @if (state === 'ready' || state === 'paused') {
+      <div class="cover">
+        <div class="sheet">
+          <h2>{{ state === 'ready' ? title() : t.paused }}</h2>
+          <p>{{ goal() }}</p>
+          @if (state === 'ready' && tips().length) {
+            <ul>
+              @for (tip of tips(); track tip) {
+                <li>{{ tip }}</li>
+              }
+            </ul>
+          }
+          @if (flat()) {
+            <p class="note">{{ t.flat }}</p>
+          }
+          <div class="actions">
+            @if (state === 'ready') {
+              <button ahButton (click)="start(false)">{{ t.start }}</button>
+              @if (canWatch()) {
+                <button ahButton="secondary" (click)="start(true)">
+                  {{ t.watch }}
+                </button>
+              }
+              <button ahButton="ghost" (click)="left.emit()">
+                {{ t.leave }}
+              </button>
+            } @else {
+              <button ahButton (click)="resume()">{{ t.resume }}</button>
+              <button ahButton="secondary" (click)="unstick()">
+                {{ t.unstick }}
+              </button>
+              <button ahButton="secondary" (click)="again.emit()">
+                {{ t.restart }}
+              </button>
+              <button ahButton="secondary" (click)="finish()">
+                {{ t.finish }}
+              </button>
+              <button ahButton="ghost" (click)="left.emit()">
+                {{ t.leave }}
+              </button>
+            }
+          </div>
+          <details class="keys" [open]="state === 'paused'">
+            <summary>{{ t.keys }}</summary>
+            <dl>
+              @for (key of t.keyList; track key[0]) {
+                <div>
+                  <dt>{{ key[0] }}</dt>
+                  <dd>{{ key[1] }}</dd>
+                </div>
+              }
+            </dl>
+            <p class="note">{{ t.gamepad }}</p>
+          </details>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (state !== 'ready' && now.hud(); as frame) {
+    <div class="panel">
+      <cr-dashboard [vehicle]="now.vehicle" [frame]="frame" />
+      <cr-drive-controls
+        [input]="now.input"
+        [vehicle]="now.vehicle"
+        [frame]="frame"
+        [easyClutch]="progress.easyClutch()"
+        (pressed)="focusRoad()"
+      />
+    </div>
+  }
+</section>

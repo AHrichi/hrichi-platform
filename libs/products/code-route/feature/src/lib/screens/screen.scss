@@ -1,0 +1,110 @@
+// What every screen shares: a readable column, cards and rows of actions.
+// Tokens and logical properties only, so Arabic mirrors by itself.
+:host {
+  display: block;
+}
+
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  inline-size: 100%;
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding-block: var(--space-5) var(--space-9);
+  padding-inline: var(--space-4);
+}
+
+.narrow {
+  max-inline-size: 44rem;
+}
+
+.wide {
+  max-inline-size: 76rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--font-size-600);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--font-size-400);
+}
+
+p {
+  margin: 0;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lead {
+  max-inline-size: 65ch;
+  color: var(--color-text-muted);
+}
+
+.quiet {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.back {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-self: start;
+  min-block-size: 2.75rem;
+  color: var(--color-accent-default);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+:host-context([dir='rtl']) .back cr-icon {
+  transform: scaleX(-1);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

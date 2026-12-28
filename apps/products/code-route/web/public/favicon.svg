@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Code de la Route</title>
+  <rect width="64" height="64" rx="14" fill="#b91c1c"/>
+  <path d="M32 10 56 52H8z" fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M28.5 48 31 24h2l2.5 24z" fill="#b91c1c"/>
+  <path d="M32 27v4M32 35v5M32 43v5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

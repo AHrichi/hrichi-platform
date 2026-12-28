@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  color: var(--color-stage-text);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  user-select: none;
+}
+
+.wheel,
+.row,
+.pedals {
+  pointer-events: auto;
+}
+
+.wheel {
+  inline-size: clamp(6rem, 24vw, 8.5rem);
+  cursor: grab;
+  touch-action: none;
+}
+
+.wheel svg {
+  display: block;
+  pointer-events: none;
+}
+
+.wheel circle,
+.wheel path {
+  fill: none;
+  stroke: var(--color-stage-muted);
+  stroke-width: 8;
+}
+
+.wheel .hub {
+  fill: var(--color-stage-border);
+}
+
+.hands {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+button,
+.lever {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+  place-content: center;
+  place-items: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-stage-muted);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-stage-bg) 75%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.lever {
+  border-color: transparent;
+  font-size: var(--font-size-500);
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:hover {
+  background: var(--color-stage-border);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+button[aria-pressed='true'] {
+  background: var(--color-stage-text);
+  color: var(--color-stage-bg);
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.key {
+  border-color: var(--color-amber-400);
+  color: var(--color-amber-400);
+}
+
+.wide {
+  font-size: var(--font-size-200);
+}
+
+.pedals {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.pedal {
+  background: color-mix(in srgb, var(--color-stage-bg) 60%, transparent);
+  position: relative;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  inline-size: clamp(3.25rem, 15vw, 4.25rem);
+  block-size: 7rem;
+  border: 1px solid var(--color-stage-muted);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.down {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  background: color-mix(in srgb, var(--color-stage-text) 28%, transparent);
+}
+
+.name {
+  position: relative;
+  padding: var(--space-1);
+  font-size: var(--font-size-100);
+  text-align: center;
+}
+
+// A phone: the wheel and the pedals under the thumbs, the rest above them.
+@media (width < 40rem) {
+  .controls {
+    grid-template-columns: 1fr auto;
+  }
+
+  .hands {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-auto-flow: column;
+    justify-content: center;
+  }
+
+  .row {
+    flex-wrap: nowrap;
+  }
+}

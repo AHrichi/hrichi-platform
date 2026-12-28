@@ -1,0 +1,43 @@
+@let t = i18n.t();
+<div class="screen narrow">
+  <header class="head">
+    <a class="back" routerLink=".."
+      ><cr-icon name="back" />{{ t.practice.title }}</a
+    >
+    <h1>{{ t.cards.title }}</h1>
+  </header>
+  <ah-select
+    [label]="t.cards.family"
+    [options]="families()"
+    [(value)]="family"
+  />
+  <p class="quiet" role="status">
+    {{ card() ? t.cards.left(i18n.num(pile().length)) : t.cards.done }}
+  </p>
+  @if (card(); as sign) {
+    <ah-flip-card
+      [(flipped)]="flipped"
+      [flipLabel]="t.cards.turn"
+      [ariaLabel]="t.practice.cardsAbout"
+    >
+      <div slot="front" class="face">
+        <cr-sign [code]="sign.code" />
+      </div>
+      <div slot="back" class="face" lang="ar" dir="rtl">
+        <cr-sign class="small" [code]="sign.code" />
+        <strong>{{ sign.name }}</strong>
+        <p>{{ sign.text }}</p>
+      </div>
+    </ah-flip-card>
+    <div class="actions two">
+      <button ahButton (click)="knew()">{{ t.cards.knew }}</button>
+      <button ahButton="secondary" (click)="later()">
+        {{ t.cards.again }}
+      </button>
+    </div>
+  } @else {
+    <div class="actions">
+      <button ahButton (click)="restart()">{{ t.cards.restart }}</button>
+    </div>
+  }
+</div>

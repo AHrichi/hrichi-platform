@@ -1,0 +1,116 @@
+.choose {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 28rem;
+}
+
+.split {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.film {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-stage-bg);
+  color: var(--color-stage-text);
+  aspect-ratio: 16 / 9;
+}
+
+iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.poster {
+  display: grid;
+  gap: var(--space-3);
+  place-content: center;
+  justify-items: center;
+  block-size: 100%;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.poster p {
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-200);
+}
+
+.sheet {
+  display: grid;
+  gap: var(--space-1) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet div {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.number {
+  min-inline-size: 1.75rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet button {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-default);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheet div button[aria-pressed='true'] {
+  border-color: var(--color-accent-solid);
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+}
+
+.wrong .number {
+  color: var(--color-danger-default);
+  font-weight: var(--font-weight-bold);
+}
+
+.mark {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  inline-size: 100%;
+  padding-inline: var(--space-3);
+}
+
+.wrong .mark {
+  border-color: var(--color-danger-default);
+  background: var(--color-danger-subtle);
+}
+
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+@media (width >= 56rem) {
+  .split:not(.alone) {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .split:not(.alone) .film {
+    position: sticky;
+    inset-block-start: var(--space-4);
+  }
+}

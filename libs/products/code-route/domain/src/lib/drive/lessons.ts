@@ -1,7 +1,7 @@
 import { between, pick, type Random, shuffled } from '../random';
 import { ms, spareRoom } from './judgement';
 import { bend, buildRoad, type RoadPiece, type Slope, straight } from './road';
-import { fullWidth, type Vehicle } from './vehicles';
+import { fullWidth, type Vehicle, vehicleOf } from './vehicles';
 import {
   type Bay,
   type CrossTraffic,
@@ -698,6 +698,18 @@ export const lessonFor = (skill: Skill): Lesson =>
   LESSONS.find((lesson) => lesson.skills[0] === skill) ??
   LESSONS.find((lesson) => lesson.skills.includes(skill)) ??
   LESSONS[0];
+
+/**
+ * The car a lesson is driven in: the chosen one, unless there is nothing to
+ * learn in it. An automatic changes its own gears, and an errand in an old
+ * car takes a car with something wrong.
+ */
+export function carForLesson(lesson: Lesson, chosen: Vehicle): Vehicle {
+  const pointless =
+    (lesson.id === 'gears' && chosen.gearbox === 'automatic') ||
+    (lesson.id === 'old-car' && chosen.faults.length === 0);
+  return pointless ? vehicleOf(lesson.vehicle) : chosen;
+}
 
 /** How a gate's openings suit a car, widest first. */
 export const gateRooms = (vehicle: Vehicle, gate: Gate): readonly number[] =>

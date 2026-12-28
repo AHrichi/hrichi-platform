@@ -1,0 +1,18 @@
+@let t = i18n.t().practice;
+<div class="screen">
+  <header class="head">
+    <h1>{{ t.title }}</h1>
+    <p class="lead">{{ t.lead }}</p>
+  </header>
+  <ul class="grid">
+    @for (way of ways(); track way.path) {
+      <li>
+        <a class="card way" [routerLink]="way.path">
+          <cr-icon [name]="way.icon" />
+          <strong>{{ way.name }}</strong>
+          <span>{{ way.about }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</div>

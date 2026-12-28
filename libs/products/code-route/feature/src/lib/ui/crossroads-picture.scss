@@ -1,0 +1,156 @@
+:host {
+  display: block;
+}
+
+.picture {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.land {
+  fill: color-mix(
+    in srgb,
+    var(--color-green-600) 30%,
+    var(--color-neutral-200)
+  );
+}
+
+.road {
+  fill: var(--color-neutral-600);
+}
+
+.track {
+  fill: color-mix(
+    in srgb,
+    var(--color-amber-700) 45%,
+    var(--color-neutral-300)
+  );
+}
+
+.island {
+  fill: color-mix(
+    in srgb,
+    var(--color-green-600) 45%,
+    var(--color-neutral-200)
+  );
+}
+
+.dashes {
+  fill: none;
+  stroke: var(--color-neutral-0);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 6;
+}
+
+.car {
+  fill: var(--paint);
+  stroke: var(--color-neutral-950);
+  stroke-width: 1;
+}
+
+.way {
+  fill: none;
+  stroke: var(--paint);
+  stroke-width: 4;
+  stroke-dasharray: 5 3;
+}
+
+.glass {
+  fill: var(--color-neutral-900);
+  stroke: none;
+}
+
+.siren {
+  fill: var(--color-blue-600);
+  stroke: none;
+}
+
+[data-colour='green'] {
+  --paint: var(--color-green-400);
+}
+
+[data-colour='blue'] {
+  --paint: var(--color-blue-400);
+}
+
+[data-colour='red'] {
+  --paint: var(--color-red-500);
+}
+
+[data-colour='white'] {
+  --paint: var(--color-neutral-0);
+}
+
+[data-colour='orange'] {
+  --paint: var(--color-amber-500);
+}
+
+.light {
+  fill: var(--color-green-400);
+  stroke: var(--color-neutral-950);
+  stroke-width: 2;
+}
+
+[data-light='flashing'] {
+  fill: var(--color-amber-400);
+}
+
+[data-light='red'] {
+  fill: var(--color-red-600);
+}
+
+.sign,
+.pick,
+.place {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.sign {
+  inline-size: 13%;
+}
+
+.pick {
+  inline-size: max(2.75rem, 17%);
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-neutral-0);
+  font: inherit;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--color-neutral-0);
+}
+
+.pick:focus-visible {
+  outline: 3px solid var(--color-neutral-0);
+  box-shadow: 0 0 0 6px var(--color-neutral-950);
+}
+
+.pick[aria-disabled='true'],
+.place {
+  background: var(--color-neutral-950);
+}
+
+.place {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--color-neutral-0);
+  font-weight: var(--font-weight-bold);
+}

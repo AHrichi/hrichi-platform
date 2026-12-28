@@ -1,0 +1,47 @@
+@let t = i18n.t();
+<p class="verdict" role="status">{{ verdict() }}</p>
+@if (total() > 0) {
+  <div class="figures">
+    <ah-metric-card
+      [label]="t.report.accuracy"
+      [value]="i18n.percent(right() / total())"
+    />
+    <ah-metric-card
+      [label]="t.report.decisions"
+      [value]="t.play.accuracy(i18n.num(right()), i18n.num(total()))"
+    />
+    <ah-metric-card
+      [label]="t.report.time"
+      [value]="i18n.fact({ value: driven().seconds, unit: 's' })"
+    />
+  </div>
+}
+@for (
+  part of [
+    { name: t.report.wrongFirst, lines: wrong(), right: false },
+    { name: t.report.rightOnes, lines: good(), right: true },
+  ];
+  track part.right
+) {
+  @if (part.lines.length) {
+    <section>
+      <h2>{{ part.name }}</h2>
+      <ul [class.right]="part.right">
+        @for (line of part.lines; track line.outcome) {
+          <li>
+            <cr-icon [name]="part.right ? 'check' : 'close'" />
+            <span class="text">
+              {{ line.text }}
+              <span class="skill"
+                >{{ t.skills[line.skill] }}
+                @if (line.times > 1) {
+                  · {{ t.report.times(i18n.num(line.times)) }}
+                }
+              </span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

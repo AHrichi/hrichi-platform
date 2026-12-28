@@ -1,0 +1,71 @@
+<div class="picture" dir="ltr">
+  <svg
+    viewBox="0 0 200 200"
+    role="img"
+    [attr.aria-label]="i18n.t().crossroads.picture"
+  >
+    <rect class="land" width="200" height="200" />
+    <path class="road" d="M74 0H126V200H74Z" />
+    <path
+      [attr.class]="layout() === 'track' ? 'track' : 'road'"
+      d="M0 74H74V126H0ZM126 74H200V126H126Z"
+    />
+    <path class="dashes" d="M100 0V70M100 130V200M0 100H70M130 100H200" />
+    @if (layout() === 'roundabout') {
+      <circle class="road" cx="100" cy="100" r="48" />
+      <circle class="island" cx="100" cy="100" r="20" />
+    }
+    @for (item of drawn(); track item.car.id) {
+      <g [attr.transform]="item.place" [attr.data-colour]="item.car.colour">
+        <path class="way" [attr.d]="item.way" pathLength="100" />
+        <g class="car" [attr.transform]="item.body">
+          <rect x="-9" y="-17" width="18" height="34" rx="5" />
+          <rect class="glass" x="-6" y="-10" width="12" height="7" rx="2" />
+          <rect class="glass" x="-6" y="6" width="12" height="5" rx="2" />
+          @if (item.car.control === 'emergency') {
+            <rect class="siren" x="-6" y="-1" width="12" height="4" rx="1" />
+          }
+        </g>
+        @if (item.light) {
+          <circle
+            class="light"
+            [attr.data-light]="item.light"
+            cx="135"
+            cy="136"
+            r="6"
+          />
+        }
+      </g>
+    }
+  </svg>
+  @for (item of drawn(); track item.car.id) {
+    @if (item.car.sign; as sign) {
+      <cr-sign
+        class="sign"
+        [code]="sign"
+        [style.left.%]="item.sign.x"
+        [style.top.%]="item.sign.y"
+      />
+    }
+    @if (live()) {
+      <button
+        type="button"
+        class="pick"
+        [attr.aria-label]="item.name"
+        [attr.aria-disabled]="item.at !== undefined"
+        [style.left.%]="item.spot.x"
+        [style.top.%]="item.spot.y"
+        (click)="picked.emit(item.car.id)"
+      >
+        {{ item.at === undefined ? '' : i18n.num(item.at) }}
+      </button>
+    } @else if (item.at !== undefined) {
+      <span
+        class="place"
+        [style.left.%]="item.spot.x"
+        [style.top.%]="item.spot.y"
+        >{{ i18n.num(item.at) }}</span
+      >
+    }
+  }
+</div>

@@ -1,0 +1,109 @@
+@let t = i18n.t();
+<div class="screen">
+  <header class="head">
+    <a class="back" routerLink=".."
+      ><cr-icon name="back" />{{ t.practice.title }}</a
+    >
+    <h1>{{ t.videos.title }}</h1>
+    <p class="lead">{{ t.videos.lead }}</p>
+  </header>
+  <div class="choose">
+    <ah-select [label]="t.videos.exam" [options]="films()" [(value)]="chosen" />
+    @if (exam(); as film) {
+      @if (film.correction) {
+        <ah-switch
+          [label]="t.videos.correction"
+          [checked]="correcting()"
+          (changed)="correcting.set($event)"
+        />
+      } @else {
+        <p class="quiet">{{ t.videos.noCorrection }}</p>
+      }
+    }
+  </div>
+  <div class="split" [class.alone]="!exam()">
+    <div class="film">
+      @if (player(); as src) {
+        <iframe
+          [src]="src"
+          [title]="title()"
+          allow="fullscreen; encrypted-media; picture-in-picture"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      } @else {
+        <div class="poster">
+          <strong lang="ar">{{ title() }}</strong>
+          <button ahButton (click)="play()">
+            <cr-icon name="play" />{{ t.videos.play }}
+          </button>
+          <p>{{ t.videos.playNote }}</p>
+        </div>
+      }
+    </div>
+    @if (exam()) {
+      <section class="section" aria-labelledby="sheet">
+        <h2 id="sheet">{{ t.videos.sheet }}</h2>
+        <p class="quiet" role="status">
+          {{
+            t.videos.answered(i18n.num(answered()), i18n.num(questions.length))
+          }}
+          @if (sheet().wrong.length) {
+            · {{ t.videos.wrongs(i18n.num(sheet().wrong.length)) }}
+          }
+        </p>
+        <ol class="sheet">
+          @for (question of questions; track question) {
+            @let wrong = sheet().wrong.includes(question);
+            <li [class.wrong]="wrong">
+              @if (marking()) {
+                <button
+                  type="button"
+                  class="mark"
+                  [attr.aria-pressed]="wrong"
+                  (click)="toggleWrong(question)"
+                >
+                  <span class="unseen">{{ t.videos.marking }}: </span>
+                  {{ i18n.num(question) }}
+                  <bdi lang="ar">{{
+                    choices[sheet().answers[question]] ?? '–'
+                  }}</bdi>
+                  @if (wrong) {
+                    <cr-icon name="close" />
+                  }
+                </button>
+              } @else {
+                <div
+                  role="group"
+                  [attr.aria-label]="t.videos.sheetQuestion(i18n.num(question))"
+                >
+                  <span class="number" aria-hidden="true">{{
+                    i18n.num(question)
+                  }}</span>
+                  @for (choice of choices; track choice) {
+                    <button
+                      type="button"
+                      lang="ar"
+                      [attr.aria-pressed]="sheet().answers[question] === $index"
+                      (click)="answer(question, $index)"
+                    >
+                      {{ choice }}
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+        <div class="actions">
+          <button ahButton (click)="marking.set(!marking())">
+            {{ marking() ? t.videos.toAnswer : t.videos.toMark }}
+          </button>
+          <button ahButton="secondary" (click)="clear()">
+            {{ t.videos.clear }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

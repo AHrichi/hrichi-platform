@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../random';
 import { CarefulDriver } from './careful-driver';
 import { Drive, driveResult } from './drive';
-import { gateRooms, LESSONS, lessonFor } from './lessons';
+import {
+  carForLesson,
+  gateRooms,
+  LESSONS,
+  lessonFor,
+  lessonOf,
+} from './lessons';
 import { SKILLS } from './decisions';
 import { VEHICLES, vehicleOf } from './vehicles';
 
@@ -59,5 +65,24 @@ describe('the lessons', () => {
   it('has a lesson for every skill', () => {
     for (const skill of SKILLS)
       expect(lessonFor(skill).skills).toContain(skill);
+  });
+});
+
+describe('the car a lesson is driven in', () => {
+  const car = (lesson: string, chosen: string): string => {
+    const found = lessonOf(lesson);
+    if (!found) throw new Error(`no lesson ${lesson}`);
+    return carForLesson(found, vehicleOf(chosen)).id;
+  };
+
+  it('is the chosen one, big or small', () => {
+    expect(car('narrow', 'lorry')).toBe('lorry');
+    expect(car('hazards', 'suv')).toBe('suv');
+  });
+
+  it('is one with something to learn', () => {
+    expect(car('gears', 'suv')).toBe('hatch');
+    expect(vehicleOf(car('old-car', 'hatch')).faults).not.toEqual([]);
+    expect(car('old-car', 'old-van')).toBe('old-van');
   });
 });

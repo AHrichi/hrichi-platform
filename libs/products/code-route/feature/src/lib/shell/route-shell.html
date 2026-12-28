@@ -1,0 +1,42 @@
+@let t = i18n.t();
+<a class="skip" href="#code-route-main">{{ t.app.skip }}</a>
+<header class="header" [attr.inert]="covered() ? '' : null">
+  <a class="brand" routerLink="./">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path class="plate" d="M12 3 22 20.5H2z" />
+      <path class="road" d="M10.5 18.5 11.6 9h.8l1.1 9.5z" />
+    </svg>
+    <span>{{ t.app.name }}</span>
+  </a>
+  <nav class="nav" [attr.aria-label]="t.app.nav">
+    @for (place of places(); track place.path) {
+      <a
+        [routerLink]="place.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: place.path === './' }"
+      >
+        <cr-icon [name]="place.icon" />
+        {{ place.name }}
+      </a>
+    }
+  </nav>
+  <details class="langs" crMenu #langs>
+    <summary>
+      <cr-icon name="language" />
+      <span class="unseen">{{ t.app.language }}</span>
+      {{ i18n.lang() }}
+    </summary>
+    <div class="sheet">
+      <ah-segmented-control
+        [options]="languages"
+        [value]="i18n.lang()"
+        (valueChange)="setLanguage($event)"
+        [label]="t.app.language"
+      />
+    </div>
+  </details>
+</header>
+<main id="code-route-main" tabindex="-1">
+  <router-outlet />
+</main>
