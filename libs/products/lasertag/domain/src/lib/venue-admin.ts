@@ -192,13 +192,31 @@ export const MANUAL_CHECKS = [
   'rehearsal',
 ] as const;
 export type ManualCheck = (typeof MANUAL_CHECKS)[number];
+/** The removable arena's own steps (ADR-0070), ticked the same way. */
+export const WAY_CHECKS = [
+  'land',
+  'safety-asked',
+  'shell-printed',
+  'range-night',
+  'range-day',
+  'stats-tried',
+  'materials',
+  'set-up-timed',
+  'wind-tried',
+  'full-arena',
+  'gear-care',
+  'numbers-read',
+  'winter-chosen',
+] as const;
+export const VENUE_CHECKS = [...MANUAL_CHECKS, ...WAY_CHECKS] as const;
+export type VenueCheck = (typeof VENUE_CHECKS)[number];
 /** Things the app can see for itself. */
 export const SEEN_CHECKS = ['map', 'calendar', 'kits', 'team'] as const;
 export type SeenCheck = (typeof SEEN_CHECKS)[number];
 export type OpeningCheck = SeenCheck | ManualCheck;
 
 export const CheckBodySchema = v.object({
-  check: v.picklist(MANUAL_CHECKS),
+  check: v.picklist(VENUE_CHECKS),
   done: v.boolean(),
 });
 

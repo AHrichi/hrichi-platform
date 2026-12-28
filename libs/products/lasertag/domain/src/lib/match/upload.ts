@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { type ArenaPlan, ArenaPlanSchema, planProblem } from '../arena/plan';
 import { MATCH_LIMITS, MODES } from './log';
 import type { SlotStats } from './summary';
 
@@ -90,6 +91,7 @@ export const MatchUploadSchema = v.object({
     widthM: v.pipe(v.number(), v.minValue(1), v.maxValue(500)),
     lengthM: v.pipe(v.number(), v.minValue(1), v.maxValue(500)),
     measured: v.boolean(),
+    plan: v.optional(v.nullable(ArenaPlanSchema)),
   }),
   slots: v.pipe(
     v.array(
@@ -119,6 +121,15 @@ export type MatchUpload = v.InferOutput<typeof MatchUploadSchema>;
 export function uploadProblem(upload: MatchUpload): string | null {
   const n = upload.slots.length;
   const { summary } = upload;
+  const { plan } = upload.arena;
+  if (
+    plan &&
+    (planProblem(plan) ||
+      plan.widthM !== upload.arena.widthM ||
+      plan.lengthM !== upload.arena.lengthM)
+  ) {
+    return 'arena';
+  }
   if (summary.mode !== upload.mode) return 'mode';
   if (summary.slots.length !== n || summary.heatmaps.length !== n)
     return 'slots';
@@ -175,6 +186,7 @@ export interface MatchView {
     readonly widthM: number;
     readonly lengthM: number;
     readonly measured: boolean;
+    readonly plan?: ArenaPlan | null | undefined;
   };
   readonly players: readonly MatchPlayerView[];
   /** The caller's own line in full, with where they went; private. */

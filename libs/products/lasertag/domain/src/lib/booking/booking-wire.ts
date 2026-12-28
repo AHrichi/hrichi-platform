@@ -155,9 +155,23 @@ export type NoticeKind =
   | 'booking-reminder'
   | 'fight-challenge'
   | 'fight-accepted'
-  | 'fight-result';
+  | 'fight-result'
+  | EventNoticeKind;
 
-/** One line in the inbox. `data` holds names and ids, never free text. */
+/** The venue's news about an evening (ADR-0070). */
+export const EVENT_NOTICES = [
+  'event-announced',
+  'event-message',
+  'event-cancelled',
+] as const;
+export type EventNoticeKind = (typeof EVENT_NOTICES)[number];
+export const isEventNotice = (kind: NoticeKind): kind is EventNoticeKind =>
+  (EVENT_NOTICES as readonly string[]).includes(kind);
+
+/**
+ * One line in the inbox. `data` holds names, ids and times; only the
+ * venue's own news carries a text, typed by its manager.
+ */
 export interface NoticeView {
   readonly id: string;
   readonly kind: NoticeKind;

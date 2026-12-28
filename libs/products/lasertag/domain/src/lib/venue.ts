@@ -1,5 +1,6 @@
 import { isId } from './crypto';
 import type { CountryCode } from './age';
+import type { ArenaPlan } from './arena/plan';
 
 export type Lang = 'ar' | 'fr' | 'en';
 export const LANGS: readonly Lang[] = ['ar', 'fr', 'en'];
@@ -28,6 +29,8 @@ export interface ArenaMap {
   readonly name: string;
   readonly indoor: boolean;
   readonly size: MapSize | null;
+  /** The drawing it is set up to now, for a removable arena (ADR-0070). */
+  readonly plan: ArenaPlan | null;
 }
 
 /**

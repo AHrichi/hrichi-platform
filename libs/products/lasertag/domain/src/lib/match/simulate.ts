@@ -1,5 +1,7 @@
+import { layoutFor, type MatchArena } from '../arena/plan';
 import {
   type ArenaLayout,
+  behindLowCover,
   distance,
   lineOfSight,
   type NavGraph,
@@ -7,10 +9,9 @@ import {
   nearestNode,
   type Point,
   route,
-  warehouseLayout,
 } from './arena';
 import type { MatchEvent, MatchLog, ModeId, Slot, TeamId } from './log';
-import { hitChance, WEAPONS, type WeaponId } from './weapons';
+import { hitChance, type Weapon, WEAPONS, type WeaponId } from './weapons';
 
 /** A seeded random number generator (mulberry32): the same seed, the same match. */
 export function seededRandom(seed: number): () => number {
@@ -26,6 +27,12 @@ export function seededRandom(seed: number): () => number {
 
 export type BotStyle = 'rusher' | 'camper' | 'flanker';
 
+/**
+ * What a team asks of a player (ADR-0070): go for the other base, stay near
+ * their own, or go round by the sides. Without one, a player just roams.
+ */
+export type Tactic = 'attack' | 'defend' | 'flank';
+
 export interface SimSlot {
   readonly team: TeamId;
   readonly weapon: WeaponId;
@@ -34,23 +41,40 @@ export interface SimSlot {
   /** 0.3 (new) to 1 (expert); the simulator picks one if left out. */
   readonly skill?: number;
   readonly style?: BotStyle;
+  readonly tactic?: Tactic | undefined;
 }
 
 export interface SimulateOptions {
   readonly mode: ModeId;
   readonly durationS: number;
   readonly seed: number;
-  readonly arena: {
-    readonly widthM: number;
-    readonly lengthM: number;
-    readonly measured: boolean;
-  };
+  readonly arena: MatchLog['arena'];
   readonly slots: readonly SimSlot[];
   readonly respawnS?: number;
+  /** The share of a weapon's range this light leaves (`light.ts`); 1: all. */
+  readonly reach?: number;
+}
+
+/** The walls and the ways between them: made once, played on many times. */
+export interface Field {
+  readonly layout: ArenaLayout;
+  readonly graph: NavGraph;
+}
+
+export function fieldOf(arena: MatchArena): Field {
+  const layout = layoutFor(arena);
+  // A drawing's passages are two metres wide, the warehouse's wider.
+  return { layout, graph: navGraph(layout, arena.plan ? 1 : undefined) };
 }
 
 const TICK_MS = 200;
 const POSITION_MS = 1000;
+/** How much of a match is played between two pauses of `playMatch`. */
+const SLICE_MS = 5000;
+/** Low cover hides half of whoever crouches behind it. */
+const LOW_COVER = 0.5;
+/** How near a base "going for it" or "staying near it" means. */
+const BASE_REACH_M = 5;
 /** The rules both the simulator and the live referee play by. */
 export const MATCH_RULES = {
   health: 100,
@@ -75,6 +99,9 @@ interface Bot {
   weapon: WeaponId;
   readonly skill: number;
   readonly style: BotStyle;
+  readonly tactic: Tactic | null;
+  /** Going round by the side: on the way out, or already turned in. */
+  wide: boolean;
   pos: Point;
   path: number[];
   health: number;
@@ -106,10 +133,25 @@ export function teamsFor(mode: ModeId, count: number): TeamId[] {
  * gear will. Bots walk a navigation graph, shoot what they can see within
  * range, and follow each mode's rules. Deterministic for a seed.
  */
-export function simulate(options: SimulateOptions): MatchLog {
+export function simulate(options: SimulateOptions, field?: Field): MatchLog {
+  const match = playMatch(options, field);
+  let step = match.next();
+  while (!step.done) step = match.next();
+  return step.value;
+}
+
+/** The same match a slice at a time, so a page can stay awake meanwhile. */
+export function* playMatch(
+  options: SimulateOptions,
+  field: Field = fieldOf(options.arena),
+): Generator<void, MatchLog> {
   const random = seededRandom(options.seed);
-  const layout: ArenaLayout = warehouseLayout(options.arena);
-  const graph: NavGraph = navGraph(layout);
+  const { layout, graph } = field;
+  const reach = options.reach ?? 1;
+  const armed = (id: WeaponId): Weapon =>
+    reach === 1 || id === 'claw'
+      ? WEAPONS[id]
+      : { ...WEAPONS[id], rangeM: WEAPONS[id].rangeM * reach };
   const respawnMs = (options.respawnS ?? MATCH_RULES.respawnS) * 1000;
   const endMs = options.durationS * 1000;
   const events: MatchEvent[] = [];
@@ -135,6 +177,8 @@ export function simulate(options: SimulateOptions): MatchLog {
     weapon: s.weapon,
     skill: s.skill ?? 0.35 + random() * 0.6,
     style: s.style ?? styles[Math.floor(random() * styles.length)],
+    tactic: s.tactic ?? null,
+    wide: false,
     pos: spawnFor(s.team, slot),
     path: [],
     health: HEALTH,
@@ -172,10 +216,44 @@ export function simulate(options: SimulateOptions): MatchLog {
   const enemies = (a: Bot, b: Bot) =>
     a.slot !== b.slot && (a.team === 'solo' || a.team !== b.team);
 
+  const pick = (nodes: readonly number[], otherwise: number) =>
+    nodes[Math.floor(random() * nodes.length)] ?? otherwise;
+  const around = (at: readonly Point[]) =>
+    graph.nodes.flatMap((n, i) =>
+      at.some((p) => distance(p, n) <= BASE_REACH_M) ? [i] : [],
+    );
+  const planned = options.slots.some((s) => s.tactic);
+  const posts = planned
+    ? { red: around(layout.spawns.red), blue: around(layout.spawns.blue) }
+    : { red: [], blue: [] };
+  /** The strips along both sides, halfway between the bases. */
+  const sides = planned
+    ? graph.nodes.flatMap((n, i) =>
+        Math.min(n.y, layout.lengthM - n.y) < 3 &&
+        Math.abs(n.x - layout.widthM / 2) <= layout.widthM / 5
+          ? [i]
+          : [],
+      )
+    : [];
+
+  /** Where a team's plan sends someone next. */
+  const orders = (bot: Bot, from: number): number => {
+    const mine = bot.team === 'blue' ? posts.blue : posts.red;
+    const theirs = bot.team === 'blue' ? posts.red : posts.blue;
+    if (bot.tactic === 'defend') return pick(mine, from);
+    if (bot.tactic === 'flank') {
+      bot.wide = !bot.wide;
+      if (bot.wide) return pick(sides, from);
+    }
+    return pick(theirs, from);
+  };
+
   const pickGoal = (bot: Bot) => {
     const from = nearestNode(graph, bot.pos);
     let target: number;
-    if (bot.style === 'flanker') {
+    if (bot.tactic) {
+      target = orders(bot, from);
+    } else if (bot.style === 'flanker') {
       // Edges of the arena, away from the middle.
       const edge = graph.nodes
         .map((n, i) => ({ i, edge: Math.min(n.y, layout.lengthM - n.y) }))
@@ -189,6 +267,7 @@ export function simulate(options: SimulateOptions): MatchLog {
 
   let ended: string | null = null;
   for (let t = 0; t <= endMs && !ended; t += TICK_MS) {
+    if (t > 0 && t % SLICE_MS === 0) yield;
     for (const bot of bots) {
       if (!bot.alive) {
         if (t >= bot.respawnAt) {
@@ -196,12 +275,13 @@ export function simulate(options: SimulateOptions): MatchLog {
           bot.health = HEALTH;
           bot.pos = spawnFor(bot.team, bot.slot);
           bot.path = [];
+          bot.wide = false;
           bot.damagers = [];
           events.push(['r', t, bot.slot]);
         }
         continue;
       }
-      const weapon = WEAPONS[bot.weapon];
+      const weapon = armed(bot.weapon);
       const visible = bots
         .filter(
           (other) =>
@@ -224,7 +304,9 @@ export function simulate(options: SimulateOptions): MatchLog {
         }
         const d = distance(bot.pos, target.pos);
         const chance =
-          hitChance(weapon, d, target.moving) * (0.55 + bot.skill * 0.5);
+          hitChance(weapon, d, target.moving) *
+          (0.55 + bot.skill * 0.5) *
+          (behindLowCover(layout, bot.pos, target.pos) ? LOW_COVER : 1);
         if (random() < chance) {
           const roll = random();
           const zone = roll < 0.1 ? 0 : roll < 0.55 ? 1 : roll < 0.8 ? 2 : 3;
