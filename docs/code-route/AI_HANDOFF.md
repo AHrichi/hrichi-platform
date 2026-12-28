@@ -47,6 +47,8 @@ Done: the course, tests (practice, exam, against the clock, mistakes, crossroads
 - `shell-e2e/src/code-route.spec.ts` (12 tests) under the production security policy: axe on 16 screens (English light at 1280 px, Arabic dark at 390 px), a drive with the keyboard, a test, a crossroads (repeated on 40 random ones), YouTube asked for nothing before play, and the app inside the portfolio. It also passes with the processor held back three times, and the six that click also pass with every action delayed by half a second.
 - 103 unit tests (70 domain, 33 feature); the first page downloads 527 kB, and Three.js comes only when driving.
 
+**Page speed, not settled:** `shell:lighthouse` fails on the owner's computer (2026-12-28): phone performance 0.71 to 0.80 against 0.90, everything else passes, and the desktop part doesn't run after that failure. `main` at `058534d6` fails there too, measured in turn with this branch: `/contact` 0.70 to 0.73 on both (5 runs each), `/` 0.68 to 0.70 on `main` and 0.64 to 0.69 here (3 runs each). The same `main` passed on GitHub, so the pull request's checks decide.
+
 **Not verified:** a real phone, a real graphics card (only software 3D), a real game controller, the sound by ear, a screen reader, and the Arabic and French words by a native speaker.
 
 ## 3. Things that will bite
