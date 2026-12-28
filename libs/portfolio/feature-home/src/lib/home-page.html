@@ -1,14 +1,11 @@
 <section class="hero ah-container" aria-labelledby="hero-heading">
   <div class="ah-stack hero__text" style="--gap: var(--space-5)">
     <p class="ah-badge ah-badge--success">{{ profile().availability }}</p>
-    <h1 id="hero-heading">{{ preferences.copy().headline }}</h1>
-    <p class="ah-lead ah-prose">{{ preferences.copy().intro }}</p>
+    <h1 id="hero-heading">{{ intro().headline }}</h1>
+    <p class="ah-lead ah-prose">{{ intro().intro }}</p>
     <div class="ah-cluster hero__actions">
-      <ah-action-link [link]="preferences.copy().primaryCta" />
-      <ah-action-link
-        [link]="preferences.copy().secondaryCta"
-        variant="secondary"
-      />
+      <ah-action-link [link]="intro().primaryCta" />
+      <ah-action-link [link]="intro().secondaryCta" variant="secondary" />
     </div>
     <div class="ah-cluster audience">
       <span class="ah-muted" aria-hidden="true">{{ copy().viewAs }}</span>
@@ -41,7 +38,7 @@
   <ah-constellation-figure class="hero__figure" />
 </section>
 
-@for (section of preferences.copy().sections; track section) {
+@for (section of intro().sections; track section) {
   @switch (section) {
     @case ('work') {
       <section class="ah-section ah-container" aria-labelledby="work-heading">

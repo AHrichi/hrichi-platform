@@ -10,7 +10,8 @@ import {
 } from '@ah/products/lasertag/domain';
 import { fakeCredential } from '@ah/products/lasertag/server/testing';
 import { BarqSession } from '../state/barq-session';
-import { LOBBY_NAME, LobbyLink } from '../state/lobby-link';
+import { LobbyLink } from '../state/lobby-link';
+import { LOBBY_NAME } from '../state/lobby-name';
 import { VenueToday } from '../state/venue-today';
 import { BOOTSTRAP, fakeBackend, setupBarq } from '../testing/fake-backend';
 

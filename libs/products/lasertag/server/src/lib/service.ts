@@ -8,15 +8,12 @@ import {
   type BoardScope,
   type BoardView,
   familyOf,
-  NEW_SKILL,
   playerCard,
   progression,
   type ProgressEntry,
   type ProgressView,
-  rateMatch,
   type RosterSkill,
   seasonOf,
-  skillPoints,
   type TeamId,
   weekOf,
   career,
@@ -80,6 +77,11 @@ import {
   verifySession,
   type Wearer,
 } from '@ah/products/lasertag/domain';
+import {
+  NEW_SKILL,
+  rateMatch,
+  skillPoints,
+} from '@ah/products/lasertag/domain/rating';
 import { fail, parse, ServiceError } from './errors';
 import type { PasskeyVerifier } from './passkeys';
 import type {

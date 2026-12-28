@@ -8,13 +8,6 @@ export const audiences: readonly Audience[] = [
   'client',
 ];
 
-/** Prerendered pages use this; `?for=` and the switch change it in the browser. */
-export const defaultAudience: Audience = 'recruiter';
-
-export function isAudience(value: unknown): value is Audience {
-  return audiences.includes(value as Audience);
-}
-
 export function mailto(subject: string): string {
   return `mailto:${profile.email}?subject=${encodeURIComponent(subject)}`;
 }

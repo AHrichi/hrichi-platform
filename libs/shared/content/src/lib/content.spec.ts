@@ -1,4 +1,4 @@
-import { audienceCopy, audiences, isAudience, mailto } from './audiences';
+import { audienceCopy, audiences, mailto } from './audiences';
 import { caseStudies, caseStudyBySlug } from './case-studies';
 import { getEnergyProfile } from './energy';
 import { experience, formatMonth, rolePeriod } from './experience';
@@ -72,9 +72,7 @@ describe('content', () => {
     }
   });
 
-  it('recognizes audiences and builds encoded mailto links', () => {
-    expect(isAudience('client')).toBe(true);
-    expect(isAudience('hacker')).toBe(false);
+  it('builds encoded mailto links', () => {
     expect(mailto('Project & idea')).toBe(
       'mailto:ahmed.hrichi.web@gmail.com?subject=Project%20%26%20idea',
     );

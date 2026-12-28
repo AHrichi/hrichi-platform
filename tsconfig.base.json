@@ -84,6 +84,9 @@
       "@ah/products/lasertag/domain/gear": [
         "./libs/products/lasertag/domain/src/gear.ts"
       ],
+      "@ah/products/lasertag/domain/rating": [
+        "./libs/products/lasertag/domain/src/rating.ts"
+      ],
       "@ah/products/lasertag/domain/tournament": [
         "./libs/products/lasertag/domain/src/tournament.ts"
       ],

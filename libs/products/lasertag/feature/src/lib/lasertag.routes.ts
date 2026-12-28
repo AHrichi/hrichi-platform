@@ -3,6 +3,9 @@ import { resumeDemo } from './demo/demo-mode';
 import { ClaimScreen } from './screens/claim/claim-screen';
 import { WelcomeScreen } from './screens/welcome/welcome-screen';
 import { BarqShell } from './shell/barq-shell';
+// In the first download: the TV's page and the counter share it, and as a
+// piece of its own it made the TV wait for one more round trip.
+import './state/lobby-name';
 import { opened } from './state/venue-today';
 
 /**

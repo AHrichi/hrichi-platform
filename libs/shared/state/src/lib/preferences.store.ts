@@ -7,19 +7,26 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import {
-  type Audience,
-  defaultAudience,
-  getAudienceCopy,
-  isAudience,
-} from '@ah/shared/content';
+import type { Audience } from '@ah/shared/content';
 
 const audienceStorageKey = 'ah.audience';
 const themeStorageKey = 'ah.theme';
 export const languageStorageKey = 'preferred_language';
 
+/** Prerendered pages use this; `?for=` and the switch change it in the browser. */
+const defaultAudience: Audience = 'recruiter';
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type SiteLanguage = 'fr' | 'ar' | 'en' | 'it' | 'de';
+
+/**
+ * Written out, like the languages below. This store runs in every app, so it
+ * takes only types from `@ah/shared/content`: anything more would bring the
+ * portfolio's texts, in five languages, into each app's first download.
+ */
+export function isAudience(value: unknown): value is Audience {
+  return value === 'recruiter' || value === 'engineer' || value === 'client';
+}
 
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'system' || value === 'light' || value === 'dark';
@@ -74,8 +81,7 @@ export const PreferencesStore = signalStore(
     /** The OS colour scheme, followed while the theme is 'system'. */
     systemDark: false,
   }),
-  withComputed(({ audience, theme, language, systemDark }) => ({
-    copy: computed(() => getAudienceCopy(audience(), language())),
+  withComputed(({ theme, language, systemDark }) => ({
     isRtl: computed(() => language() === 'ar'),
     isDark: computed(() => {
       const pref = theme();

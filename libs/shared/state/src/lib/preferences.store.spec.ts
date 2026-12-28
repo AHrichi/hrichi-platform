@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PreferencesStore } from './preferences.store';
+import { audiences } from '@ah/shared/content';
+import { isAudience, PreferencesStore } from './preferences.store';
 
 function setup(
   url: string,
@@ -66,7 +67,6 @@ describe('PreferencesStore', () => {
     const { store } = setup('https://site.test/?for=client');
 
     expect(store.audience()).toBe('recruiter');
-    expect(store.copy().label).toBe('Recruiter');
   });
 
   it('restores ?for= from a shared link and remembers it', () => {
@@ -88,13 +88,17 @@ describe('PreferencesStore', () => {
     expect(store.audience()).toBe('engineer');
   });
 
+  it('knows every audience the site speaks to, and no other', () => {
+    expect(audiences.filter(isAudience)).toEqual(audiences);
+    expect(isAudience('hacker')).toBe(false);
+  });
+
   it('persists a choice made with the switch', () => {
     const { store, storage } = setup('https://site.test/');
 
     store.setAudience('engineer');
 
     expect(store.audience()).toBe('engineer');
-    expect(store.copy().headline).toContain('Angular platforms');
     expect(storage.get('ah.audience')).toBe('engineer');
   });
 

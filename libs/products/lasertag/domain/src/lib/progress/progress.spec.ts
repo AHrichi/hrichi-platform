@@ -9,13 +9,8 @@ import {
   type ProgressEntry,
   xpFor,
 } from './progression';
-import {
-  balanceTeams,
-  NEW_SKILL,
-  playerCard,
-  rateMatch,
-  skillPoints,
-} from './rating';
+import { balanceTeams, playerCard } from './player-card';
+import { NEW_SKILL, rateMatch, skillPoints } from './rating';
 
 const stats = (over: Partial<SlotStats> = {}): SlotStats => ({
   slot: 0,

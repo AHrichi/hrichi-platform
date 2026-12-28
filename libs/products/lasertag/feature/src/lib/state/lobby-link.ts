@@ -2,25 +2,13 @@ import {
   effect,
   inject,
   Injectable,
-  InjectionToken,
   type OnDestroy,
   untracked,
 } from '@angular/core';
-import {
-  LOBBY_CHANNEL,
-  type LobbyMessage,
-  type LobbyNews,
-} from '@ah/products/lasertag/domain';
+import type { LobbyMessage, LobbyNews } from '@ah/products/lasertag/domain';
 import { BarqSession } from './barq-session';
+import { demoLobby, LOBBY_NAME } from './lobby-name';
 import { VenueToday } from './venue-today';
-
-/** The channel's name; tests give each run its own. */
-export const LOBBY_NAME = new InjectionToken<string>('barq lobby channel', {
-  factory: () => LOBBY_CHANNEL,
-});
-
-/** The demo's own channel, so it never shows on a real venue's TV. */
-export const demoLobby = (name: string) => `${name}-demo`;
 
 /**
  * The counter's side of the lobby screen: messages go to the lobby window

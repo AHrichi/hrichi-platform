@@ -53,7 +53,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 **P8 pieces (2026-12-28):**
 
-- **Domain:** `src/lib/arena/` (drawing, checks, light, trials, filling, what to buy, the way; entry `@ah/products/lasertag/domain/arena`) and `src/lib/events/` (events, launch steps, the sums for an evening; the tournament has its own entry, `…/domain/tournament`). These entries keep the manager's code out of the players' first download.
+- **Domain:** `src/lib/arena/` (drawing, checks, light, trials, filling, what to buy, the way; entry `@ah/products/lasertag/domain/arena`) and `src/lib/events/` (events, launch steps, the sums for an evening; the tournament has its own entry, `…/domain/tournament`, and so do the skill ratings with OpenSkill, `…/domain/rating`). These entries keep the manager's and the service's code out of the players' first download.
 - **Server:** `movable-arena.ts`, `events.ts`, `event-repository.ts`, held to one storage contract on both stores. `PHONES_A_CALL` is 8 because of the free plan: the manager's page repeats the call until `done`.
 - **Web Push:** `libs/shared/push-sender` signs and sends, for this Worker and the learning one. In the app, `state/push-device.ts`, `phone-flag.ts` and `phone-news.ts`; the last one loads only when needed.
 - **Team pages** (`feature/src/lib/team/`): `arena/` (six pages; `ArenaDesk` is one for the whole app), `events/` and `way/`.
@@ -65,7 +65,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 **Verified (2026-12-28, P8):**
 
-- Unit and component tests: domain 180, server 121, app 135, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 209 kB compressed.
+- Unit and component tests: domain 180, server 121, app 135, Worker 63, learning Worker 22, push sender 3, data-access and site config 4 each. Lint, stylelint, zoneless and the production build pass, and so do lint and tests of all 72 projects the branch can affect. The first download is 171 kB compressed.
+- **Page speed**, Lighthouse with devtools throttling: the sign-up page 79 and 3.9 s, the lobby TV 86 and 3.4 s. The branch had pushed both over the budget (72 and 4.7 s; 75 and 4.5 s). `PreferencesStore` no longer brings the portfolio's texts into every app, the ratings have their own entry, and the TV's page loads in one piece instead of two.
 - End to end, 20 of 20, on the production build with a fresh database: the 23-step tour; every team page on a phone in the dark, axe clean; an arena drawn, seen in 3D and played in; an evening from the draft to a player who comes; four kits built before the first session. The leak test now also opens the drawing in 3D and leaves a game half-way.
 - **A real notification**, on 2026-12-28, with the built app, a local Worker with throwaway keys, Google's push service and Chrome 159 on Windows: an evening was announced, a player said they are coming, the manager cancelled it. Chrome showed both messages, each within half a second. A new Chrome takes 5 to 8 seconds to register the first time, so the question says so.
 - By eye: every new page on a phone and a desktop, light and dark, the players' pages in Arabic, the tournament board at 320 px, and the install card as an iPhone and an Android phone see it.
