@@ -24,8 +24,12 @@
                 : null
             "
           >
-            <lt-icon class="icon" [name]="place.icon" />
-            {{ place.name }}
+            @if (place.icon; as icon) {
+              <lt-icon class="icon" [name]="icon" />
+            }
+            <span [attr.lang]="place.english ? 'en' : null">{{
+              place.name
+            }}</span>
             @if (place.icon === 'inbox' && inbox.unread() > 0) {
               <span class="count" aria-hidden="true">{{
                 i18n.num(inbox.unread())
@@ -43,6 +47,7 @@
             [routerLink]="place.path"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: place.path === '/' }"
+            [attr.lang]="place.english ? 'en' : null"
             >{{ place.name }}</a
           >
         }
@@ -96,11 +101,10 @@
 @if (!session.serviceOn()) {
   <p class="banner" role="status">{{ t.app.unavailable }}</p>
 }
-@if (themeHere(); as th) {
-  @let name = t.themes.banner(t.themes.names[themeName(th.id)]);
-  <aside class="theme-banner" [attr.aria-label]="name">
-    <strong>{{ name }}</strong>
-    · {{ t.themes.featured(featured()) }}
+@if (banner(); as b) {
+  <aside class="theme-banner" [attr.aria-label]="b.name">
+    <strong [attr.lang]="b.english ? 'en' : null">{{ b.name }}</strong>
+    · {{ b.featured }}
   </aside>
 }
 

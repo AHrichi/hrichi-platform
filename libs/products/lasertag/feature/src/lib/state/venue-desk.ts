@@ -9,6 +9,7 @@ import {
   type VenueView,
 } from '@ah/products/lasertag/domain';
 import { BarqSession, type Problem, problemOf } from './barq-session';
+import { VenueToday } from './venue-today';
 
 type BarqApi = Awaited<ReturnType<BarqSession['api']>>;
 
@@ -21,6 +22,7 @@ export type DeskState = 'loading' | 'signed-out' | 'not-staff' | 'ready';
 @Injectable()
 export class VenueDesk {
   private readonly session = inject(BarqSession);
+  private readonly today = inject(VenueToday);
 
   readonly slug = FIRST_VENUE_SLUG;
   /** Whoever is signed in manages this venue. */
@@ -156,7 +158,11 @@ export class VenueDesk {
     const venue = await this.run(async () =>
       change(await this.session.api(), this.slug),
     );
-    if (venue) this.venue.set(venue);
+    if (venue) {
+      this.venue.set(venue);
+      // The launch steps and the theme show in the manager's app too.
+      void this.today.refresh(true);
+    }
     return venue !== null;
   }
 

@@ -13,7 +13,7 @@ import {
 } from '@ah/products/lasertag/domain/gear';
 import { AhButton, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { copyText } from '../kept';
+import { copyText } from '../../ui/copy-text';
 import { keptPrices } from '../prices';
 import { TeamI18n } from '../team-i18n';
 

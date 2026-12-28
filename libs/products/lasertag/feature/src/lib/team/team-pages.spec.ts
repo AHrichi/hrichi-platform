@@ -177,13 +177,16 @@ describe('getting into the team’s pages', () => {
         [...bar.querySelectorAll('a')].map((a) => a.textContent?.trim()),
       );
     await shows(h, 'Welcome back, Boss');
-    expect(rows()).toEqual([['Home', 'Book', 'Clan', 'Inbox', 'Venue']]);
+    expect(rows()).toEqual([['Home', 'Events', 'Book', 'Inbox', 'Venue']]);
     await h.navigateByUrl('/staff');
     await shows(h, 'What needs you now');
     expect(rows()).toEqual([
       ['Today', 'Counter', 'Arena', 'Workshop', 'Guides', 'Venue'],
     ]);
-    expect(document.querySelector('.sheet')?.textContent).toContain('Book');
+    const more = document.querySelector('.sheet')?.textContent;
+    for (const place of ['Events', 'Book', 'Clan']) {
+      expect(more).toContain(place);
+    }
   }, 20_000);
 });
 

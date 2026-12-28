@@ -16,7 +16,7 @@ import {
 import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
-import { copyText } from '../kept';
+import { copyText } from '../../ui/copy-text';
 import { TeamI18n } from '../team-i18n';
 import { EventDesk } from './event-desk';
 import { EveningMoney } from './evening-money';

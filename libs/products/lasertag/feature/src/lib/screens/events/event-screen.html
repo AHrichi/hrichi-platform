@@ -1,0 +1,144 @@
+@let t = i18n.t();
+<div class="screen">
+  <p class="back">
+    <a routerLink="/events"
+      ><span ltEnglish>{{ words.all }}</span></a
+    >
+  </p>
+  @if (event(); as e) {
+    <header class="poster" [attr.data-look]="look()">
+      <p class="kind">
+        <span ltEnglish>{{ words.kinds[e.kind] }}</span>
+        @if (e.theme; as theme) {
+          <span class="theme" ltEnglish>{{ words.themes[theme] }}</span>
+        }
+      </p>
+      <h1>
+        <span dir="auto">{{ e.title }}</span>
+      </h1>
+      <p class="when">
+        <time [attr.datetime]="e.start">{{ i18n.venueDateTime(e.start) }}</time>
+        –
+        <time [attr.datetime]="e.end">{{ i18n.venueTime(e.end) }}</time>
+      </p>
+      <p>
+        <span dir="auto">{{ e.place }}</span>
+        @if (e.mapUrl; as url) {
+          ·
+          <a [href]="url" target="_blank" rel="noopener noreferrer"
+            ><span ltEnglish>{{ words.map }}</span></a
+          >
+        }
+      </p>
+    </header>
+
+    @if (e.status === 'cancelled') {
+      <ah-alert variant="warning">{{ t.bookings.cancelled }}</ah-alert>
+    } @else if (over()) {
+      <p class="lead">
+        <span ltEnglish>{{ words.over }}</span>
+      </p>
+    } @else {
+      <section class="card" [attr.aria-label]="t.bookings.coming">
+        <p class="facts">
+          @if (left() > 0) {
+            <span>{{ t.book.seats(i18n.num(left())) }}</span>
+          }
+          @if (e.price === 0) {
+            <span ltEnglish>{{ words.free }}</span>
+          } @else if (price(); as amount) {
+            <span
+              >{{ t.book.price }}: <span dir="ltr">{{ amount }}</span></span
+            >
+          }
+        </p>
+        <div aria-live="polite">
+          @if (going()) {
+            <p class="status">
+              <span ltEnglish>{{ words.coming }}</span>
+            </p>
+          } @else if (left() === 0) {
+            <p>
+              <span ltEnglish>{{ words.full }}</span>
+            </p>
+          }
+        </div>
+        @if (!session.player()) {
+          @if (left() > 0) {
+            <p>
+              <span ltEnglish>{{ words.needsBadge }}</span>
+            </p>
+          }
+          <div class="actions">
+            <a ahButton routerLink="/join" [queryParams]="{ next: here }">{{
+              t.welcome.create
+            }}</a>
+            <button
+              ahButton="secondary"
+              type="button"
+              [disabled]="signing()"
+              (click)="signIn()"
+            >
+              {{ signing() ? t.welcome.signingIn : t.welcome.signIn }}
+            </button>
+          </div>
+        } @else if (going() || left() > 0) {
+          <!-- One button whose word changes: it keeps the focus. -->
+          <div class="actions">
+            <button
+              [ahButton]="going() ? 'secondary' : 'primary'"
+              type="button"
+              [disabled]="evenings.busy()"
+              (click)="answer(!going())"
+            >
+              {{ going() ? t.bookings.notComing : t.bookings.coming }}
+            </button>
+          </div>
+          <p class="hint">
+            <span ltEnglish>{{ words.keeps }}</span>
+          </p>
+        }
+        @if (problem(); as message) {
+          <ah-alert variant="danger">{{ message }}</ah-alert>
+        }
+      </section>
+    }
+
+    @if (e.note) {
+      <p class="note" dir="auto">{{ e.note }}</p>
+    }
+    @if (e.status !== 'cancelled' && !over()) {
+      <div class="actions">
+        <button ahButton="ghost" type="button" (click)="share()">
+          <span ltEnglish>{{ words.share }}</span>
+        </button>
+        <p class="hint" role="status">
+          @if (shared() === 'copied') {
+            <span ltEnglish>{{ words.copied }}</span>
+          } @else if (shared() === 'by-hand') {
+            <span ltEnglish
+              >{{ words.copyFailed }} <span class="link">{{ link }}</span></span
+            >
+          }
+        </p>
+      </div>
+    }
+    @if (e.drawn) {
+      <lt-event-cup [event]="e" />
+    }
+    <lt-follow-card />
+  } @else if (evenings.view()) {
+    <p class="lead">
+      <span ltEnglish>{{ words.gone }}</span>
+    </p>
+  } @else if (evenings.problem(); as unread) {
+    <ah-alert variant="danger">{{ i18n.problem(unread) }}</ah-alert>
+    <div class="actions">
+      <button ahButton="secondary" type="button" (click)="retry()">
+        <span ltEnglish>{{ words.retry }}</span>
+      </button>
+    </div>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</div>

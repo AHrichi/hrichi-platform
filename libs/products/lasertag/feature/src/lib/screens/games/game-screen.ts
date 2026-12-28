@@ -16,6 +16,7 @@ import {
 import { AhAlert } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
+import { VenueToday } from '../../state/venue-today';
 import { ArenaMap } from '../../ui/arena-map';
 import { MatchRecap } from '../../ui/match-recap';
 
@@ -33,6 +34,7 @@ import { MatchRecap } from '../../ui/match-recap';
 export class GameScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
+  private readonly venue = inject(VenueToday);
 
   /** From the route (`/games/:id`). */
   private readonly id =
@@ -71,6 +73,10 @@ export class GameScreen {
   /** Real gear doesn't know where players are: no map, no distance then. */
   protected readonly placed = computed(
     () => this.game()?.mine?.heatmap.counts.some((n) => n > 0) ?? false,
+  );
+
+  protected readonly mapped = computed(
+    () => this.placed() && this.venue.opens('heatmap'),
   );
 
   /** The heat map in words: where the reader spent most of the game. */

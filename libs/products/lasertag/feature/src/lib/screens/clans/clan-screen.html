@@ -18,15 +18,17 @@
           {{ t.clans.members(i18n.num(v.clan.members)) }} ·
           {{ t.clans.points(i18n.num(v.clan.points)) }}
         </p>
-        <p class="hint">
-          {{
-            t.fights.record(
-              i18n.num(v.clan.record.wins),
-              i18n.num(v.clan.record.losses),
-              i18n.num(v.clan.record.draws)
-            )
-          }}
-        </p>
+        @if (canFight()) {
+          <p class="hint">
+            {{
+              t.fights.record(
+                i18n.num(v.clan.record.wins),
+                i18n.num(v.clan.record.losses),
+                i18n.num(v.clan.record.draws)
+              )
+            }}
+          </p>
+        }
       </div>
     </header>
 

@@ -19,7 +19,8 @@ import {
 } from '@ah/products/lasertag/domain/arena';
 import { AhAlert, AhButton, AhFoldSection, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { copyText, kept } from '../kept';
+import { copyText } from '../../ui/copy-text';
+import { kept } from '../kept';
 import { keptPrices } from '../prices';
 import { TeamI18n } from '../team-i18n';
 import { ArenaDesk } from './arena-desk';

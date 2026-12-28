@@ -20,7 +20,7 @@ export const LAUNCH_EN = {
     },
     teams: {
       title: 'Friends and clans',
-      text: 'Players find each other, make a clan, draw their tactics and challenge another clan.',
+      text: 'Players find each other, make a clan, talk, and draw their tactics together.',
       when: 'When the same faces come back.',
     },
     season: {
@@ -30,7 +30,7 @@ export const LAUNCH_EN = {
     },
     booking: {
       title: 'Booking in the app',
-      text: 'Players keep a place by themselves, alone or as a group.',
+      text: 'Players keep a place by themselves, alone or as a group, and a clan can challenge another one.',
       when: 'When you open on fixed days. Until then, events are enough.',
     },
   } satisfies Record<

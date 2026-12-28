@@ -22,6 +22,7 @@ import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { LobbyLink } from '../../state/lobby-link';
+import { VenueToday } from '../../state/venue-today';
 
 type Api = Awaited<ReturnType<BarqSession['api']>>;
 
@@ -41,6 +42,7 @@ export class CounterPanel {
   protected readonly i18n = inject(BarqI18n);
   private readonly session = inject(BarqSession);
   private readonly lobby = inject(LobbyLink);
+  private readonly venue = inject(VenueToday);
 
   readonly manager = input(false);
 
@@ -65,7 +67,10 @@ export class CounterPanel {
   protected readonly stacks = signal(false);
 
   protected readonly gear = computed(() => {
-    const theme = themeOn(this.day());
+    // The arena's theme is today's; other days go by the calendar.
+    const today = localDay(new Date(), FIRST_VENUE_BOOKING);
+    const theme =
+      this.day() === today ? this.venue.theme() : themeOn(this.day());
     if (!theme) return null;
     const names = this.i18n.t().themes.leds;
     return theme.leds.map((l) => names[l]).join(', ');

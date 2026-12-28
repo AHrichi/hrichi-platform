@@ -1,11 +1,18 @@
 import {
+  effect,
   inject,
   Injectable,
   InjectionToken,
   type OnDestroy,
+  untracked,
 } from '@angular/core';
-import { LOBBY_CHANNEL, type LobbyMessage } from '@ah/products/lasertag/domain';
+import {
+  LOBBY_CHANNEL,
+  type LobbyMessage,
+  type LobbyNews,
+} from '@ah/products/lasertag/domain';
 import { BarqSession } from './barq-session';
+import { VenueToday } from './venue-today';
 
 /** The channel's name; tests give each run its own. */
 export const LOBBY_NAME = new InjectionToken<string>('barq lobby channel', {
@@ -23,9 +30,21 @@ export const demoLobby = (name: string) => `${name}-demo`;
 @Injectable({ providedIn: 'root' })
 export class LobbyLink implements OnDestroy {
   private readonly session = inject(BarqSession);
+  private readonly venue = inject(VenueToday);
   private readonly name = inject(LOBBY_NAME);
   private readonly real = this.listen(this.name);
   private demo: Line | null = null;
+
+  constructor() {
+    // A theme picked while the counter is open reaches the TV at once.
+    effect(() => {
+      const worn = this.venue.theme()?.id;
+      untracked(() => {
+        const last = this.line.last;
+        if (last && last.theme?.id !== worn) this.send(last);
+      });
+    });
+  }
 
   private get line(): Line {
     if (!this.session.demo()) return this.real;
@@ -51,8 +70,12 @@ export class LobbyLink implements OnDestroy {
 
   send(message: LobbyMessage): void {
     const line = this.line;
-    line.last = message;
-    line.channel?.postMessage(message);
+    const theme = untracked(this.venue.theme);
+    line.last = {
+      ...message,
+      theme: theme && { id: theme.id, look: theme.look },
+    };
+    line.channel?.postMessage(line.last);
   }
 
   /** Opens the lobby screen in its own window, for the second screen. */
@@ -74,5 +97,5 @@ export class LobbyLink implements OnDestroy {
 interface Line {
   readonly channel: BroadcastChannel | null;
   /** The last message, for a lobby that opens in the middle of a game. */
-  last: LobbyMessage | null;
+  last: LobbyNews | null;
 }

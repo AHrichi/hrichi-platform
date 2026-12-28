@@ -153,7 +153,7 @@ async function nourWithAGame() {
     slots: log.slots,
     summary: summarize(log),
   });
-  return { backend, saved };
+  return { backend, boss, saved };
 }
 
 describe('my games', () => {
@@ -177,6 +177,24 @@ describe('my games', () => {
     expect(map?.getAttribute('aria-label')).toMatch(
       /^You spent \d+ % of the game in the /,
     );
+  });
+});
+
+describe('before the heat map opens', () => {
+  it('shows the game and how far I walked, not where', async () => {
+    const { backend, boss, saved } = await nourWithAGame();
+    await backend.service.setLaunch(boss.token, FIRST_VENUE_SLUG, {
+      features: [],
+    });
+    const harness = await RouterTestingHarness.create(
+      `/games/${saved.matchId}`,
+    );
+    await settle(harness, 12);
+    const page = text(harness);
+    expect(page).toContain('Your game');
+    expect(page).toContain('Distance');
+    expect(page).not.toContain('Where you went');
+    expect(page).not.toMatch(/% of the game in the/);
   });
 });
 

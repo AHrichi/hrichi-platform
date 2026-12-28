@@ -11,11 +11,19 @@ import {
   type BoardScope,
   type BoardView,
   FIRST_VENUE_SLUG,
+  type LaunchFeature,
 } from '@ah/products/lasertag/domain';
 import { ActivatedRoute } from '@angular/router';
 import { AhAlert, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
+import { VenueToday } from '../../state/venue-today';
+
+/** Boards of people who can only find each other once their feature is open. */
+const NEEDS: Partial<Record<BoardScope, LaunchFeature>> = {
+  friends: 'friends',
+  clan: 'clans',
+};
 
 /**
  * Who is on top: this venue or the whole country, this week, season or
@@ -31,6 +39,7 @@ import { BarqSession, problemOf } from '../../state/barq-session';
 export class BoardScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
+  private readonly venue = inject(VenueToday);
 
   /** `?scope=friends` from a link opens that board. */
   protected readonly scope = signal<BoardScope>(
@@ -43,12 +52,10 @@ export class BoardScreen {
 
   protected readonly scopes = computed(() => {
     const s = this.i18n.t().board.scopes;
-    return [
-      { value: 'venue' as const, label: s.venue },
-      { value: 'country' as const, label: s.country },
-      { value: 'friends' as const, label: s.friends },
-      { value: 'clan' as const, label: s.clan },
-    ];
+    return BOARD_SCOPES.filter((value) => {
+      const needs = NEEDS[value];
+      return !needs || this.venue.opens(needs);
+    }).map((value) => ({ value, label: s[value] }));
   });
   protected readonly periods = computed(() => {
     const p = this.i18n.t().board.periods;

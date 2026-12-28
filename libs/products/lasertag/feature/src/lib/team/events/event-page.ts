@@ -20,7 +20,7 @@ import { AhAlert, AhButton, AhModal, AhProgressBar } from '@ah/ui';
 import { map } from 'rxjs';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
-import { copyText } from '../kept';
+import { copyText } from '../../ui/copy-text';
 import { TeamI18n } from '../team-i18n';
 import { pageOf } from '../team-map';
 import { EventDesk } from './event-desk';

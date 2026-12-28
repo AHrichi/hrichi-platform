@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -16,18 +17,22 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import {
-  FIRST_VENUE_BOOKING,
-  type Lang,
-  localDay,
-  type Theme,
-  themeOn,
-} from '@ah/products/lasertag/domain';
+import type { Lang, LaunchFeature } from '@ah/products/lasertag/domain';
 import { AhSegmentedControl } from '@ah/ui';
 import { DemoMode } from '../demo/demo-mode';
 import { BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
-import { BarqSession, type DemoRole } from '../state/barq-session';
+import { EVENING_EN } from '../i18n/evening-words';
+import { themeLine } from '../i18n/theme-line';
+import { AppInstall } from '../state/app-install';
+import {
+  BarqSession,
+  type DemoRole,
+  SESSION_STORAGE,
+} from '../state/barq-session';
 import { InboxCount } from '../state/inbox-count';
+import { phoneFlag } from '../state/phone-flag';
+import type { PhoneNews } from '../state/phone-news';
+import { VenueToday } from '../state/venue-today';
 import { TourLayer } from '../tours/tour-layer';
 import { TourStarter } from '../tours/tour-starter';
 import { BoltMark } from '../ui/bolt-mark';
@@ -37,7 +42,15 @@ import { MenuDetails } from '../ui/menu-details';
 interface Place {
   readonly path: string;
   readonly name: string;
+  readonly icon?: IconName;
+  /** Its name has no translation yet: read out as the English it is. */
+  readonly english?: boolean;
+  /** What must be open first; places without one are always there. */
+  readonly feature?: LaunchFeature;
 }
+
+/** Kept on screen; the others wait behind "More". */
+const EVERYDAY = ['/book', '/clan', '/games', '/badge'];
 
 /**
  * BARQ's frame: the brand, the places to go, the language, the page. In the
@@ -59,8 +72,8 @@ interface Place {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './barq-shell.html',
   styleUrl: './barq-shell.scss',
-  // A theme by date recolours everything under the shell (ADR-0033).
-  host: { '[attr.data-look]': 'theme()?.look ?? null' },
+  // The theme of the day recolours everything under the shell (ADR-0033).
+  host: { '[attr.data-look]': 'venue.theme()?.look ?? null' },
 })
 export class BarqShell {
   protected readonly i18n = inject(BarqI18n);
@@ -68,67 +81,83 @@ export class BarqShell {
   protected readonly demo = inject(DemoMode);
   protected readonly tour = inject(TourStarter);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly storage = inject(SESSION_STORAGE);
   protected readonly inbox = inject(InboxCount);
+  protected readonly venue = inject(VenueToday);
   private readonly more = viewChild('more', { read: MenuDetails });
   private readonly langs = viewChild('langs', { read: MenuDetails });
   private readonly url = signal(this.router.url);
   protected readonly inTeam = computed(() => /^\/staff\b/.test(this.url()));
 
-  /** Today's theme at the venue, worked out here: no server needed. */
-  protected readonly theme = computed<Theme | null>(() =>
-    themeOn(localDay(new Date(), FIRST_VENUE_BOOKING)),
-  );
   /** Said where it matters: at the door and when choosing a day. */
-  protected readonly themeHere = computed(() =>
-    /^\/(book)?(\?|$)/.test(this.url()) ? this.theme() : null,
-  );
-  protected readonly featured = computed(() => {
+  protected readonly banner = computed(() => {
+    const theme = this.venue.theme();
+    if (!theme || !/^\/(book|events)?(\?|$)/.test(this.url())) return null;
     const t = this.i18n.t();
-    return (this.theme()?.modes ?? []).map((m) => t.modes[m]).join(', ');
+    return {
+      ...themeLine(t, theme.id),
+      featured: t.themes.featured(
+        theme.modes.map((m) => t.modes[m]).join(', '),
+      ),
+    };
   });
 
   protected readonly languages = BARQ_LANGUAGES.map((l) => ({
     value: l.id,
     label: l.nativeName,
   }));
-  /** The places of every day. */
-  protected readonly places = computed<
-    readonly (Place & { readonly icon: IconName })[]
-  >(() => {
+  private readonly events: Place = {
+    path: '/events',
+    name: EVENING_EN.title,
+    icon: 'events',
+    english: true,
+  };
+  /** What a player can go to: everything that is open (ADR-0070). */
+  private readonly mine = computed<readonly Place[]>(() => {
     const t = this.i18n.t().app;
-    const home = { path: '/', name: t.home, icon: 'home' } as const;
+    const player = this.session.player();
+    if (!player) return [];
+    const all: readonly Place[] = [
+      { path: '/book', name: t.book, icon: 'book', feature: 'booking' },
+      { path: '/clan', name: t.clan, icon: 'clan', feature: 'clans' },
+      { path: '/games', name: t.games, icon: 'games' },
+      { path: '/badge', name: t.badge, icon: 'badge' },
+      { path: '/progress', name: t.progress, feature: 'progress' },
+      { path: '/leaderboard', name: t.board, feature: 'leaderboard' },
+      { path: '/friends', name: t.friends, feature: 'friends' },
+      { path: '/bookings', name: t.bookings, feature: 'booking' },
+      ...(player.minor ? [] : [{ path: '/family', name: t.family }]),
+    ];
+    return all.filter((p) => !p.feature || this.venue.opens(p.feature));
+  });
+  /** The places of every day: never more than a phone has room for. */
+  protected readonly places = computed<readonly Place[]>(() => {
+    const t = this.i18n.t().app;
+    const home: Place = { path: '/', name: t.home, icon: 'home' };
     if (!this.session.player()) return [home];
+    const team = this.session.staffVenues().length > 0;
     return [
       home,
-      { path: '/book', name: t.book, icon: 'book' },
-      { path: '/clan', name: t.clan, icon: 'clan' },
+      this.events,
+      ...this.mine()
+        .filter((p) => EVERYDAY.includes(p.path))
+        .slice(0, team ? 1 : 2),
       { path: '/inbox', name: t.inbox, icon: 'inbox' },
-      ...(this.session.staffVenues().length > 0
+      ...(team
         ? [{ path: '/staff', name: t.staff, icon: 'venue' } as const]
         : []),
     ];
   });
   /** The rest, behind one button; all of them while the team's tabs show. */
   protected readonly rest = computed<readonly Place[]>(() => {
-    const t = this.i18n.t().app;
-    const player = this.session.player();
-    const everyday = this.inTeam()
-      ? this.places().filter((p) => p.path !== '/staff')
-      : [];
+    const shown = this.places();
+    const claim = { path: '/claim', name: this.i18n.t().app.claim };
+    if (!this.session.player()) return [this.events, claim];
     return [
-      ...everyday,
-      ...(player
-        ? [
-            { path: '/badge', name: t.badge },
-            { path: '/games', name: t.games },
-            { path: '/progress', name: t.progress },
-            { path: '/leaderboard', name: t.board },
-            { path: '/friends', name: t.friends },
-            { path: '/bookings', name: t.bookings },
-            ...(player.minor ? [] : [{ path: '/family', name: t.family }]),
-          ]
-        : []),
-      { path: '/claim', name: t.claim },
+      ...(this.inTeam() ? shown.filter((p) => p.path !== '/staff') : []),
+      ...this.mine().filter((p) => !shown.some((s) => s.path === p.path)),
+      claim,
     ];
   });
 
@@ -140,19 +169,20 @@ export class BarqShell {
     });
     // Learn early whether the service is on, so the banner can say so.
     void this.session.api();
+    // The browser offers to install the app once, early.
+    inject(AppInstall);
+    void this.phone().then((phone) => phone?.keepUp());
     // The lobby replaces this frame: without this, each old one stayed.
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       this.url.set(event.urlAfterRedirects);
       this.more()?.close();
       void this.inbox.refresh(event.urlAfterRedirects.startsWith('/inbox'));
+      // The demo's door asks nobody anything.
+      if (!/^\/demo\b/.test(event.urlAfterRedirects)) {
+        void this.venue.refresh();
+      }
     });
-  }
-
-  protected themeName(
-    id: string,
-  ): keyof ReturnType<BarqI18n['t']>['themes']['names'] {
-    return id as keyof ReturnType<BarqI18n['t']>['themes']['names'];
   }
 
   protected setLanguage(lang: Lang): void {
@@ -160,10 +190,25 @@ export class BarqShell {
     this.langs()?.close();
   }
 
-  protected signOut(): void {
+  protected async signOut(): Promise<void> {
     if (this.session.demo()) this.demo.leave();
-    else this.session.signOut();
+    else {
+      await (await this.phone())?.forget();
+      this.session.signOut();
+    }
     void this.router.navigateByUrl('/');
+  }
+
+  /** Loaded only on a phone that was asked to ring for the news. */
+  private async phone(): Promise<PhoneNews | null> {
+    if (!phoneFlag(this.storage)) return null;
+    try {
+      const { PhoneNews } = await import('../state/phone-news');
+      return this.injector.get(PhoneNews);
+    } catch {
+      // No connection to load it with: the next visit does.
+      return null;
+    }
   }
 
   /** The other side of the demo, at that side's first page. */

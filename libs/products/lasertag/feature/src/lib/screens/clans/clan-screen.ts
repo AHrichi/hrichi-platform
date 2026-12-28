@@ -37,6 +37,7 @@ import {
 } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
+import { VenueToday } from '../../state/venue-today';
 
 type Section = 'members' | 'chat' | 'meetings' | 'fights';
 type Api = Awaited<ReturnType<BarqSession['api']>>;
@@ -62,6 +63,7 @@ export class ClanScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
   private readonly router = inject(Router);
+  private readonly venue = inject(VenueToday);
 
   /** The clan's tag, from the route (`/clans/:tag`). */
   private readonly tag = toSignal(
@@ -104,13 +106,15 @@ export class ClanScreen {
     return role ? can(role, 'invite') : false;
   });
   protected readonly chatOpen = computed(() => !this.session.player()?.minor);
+  /** A fight takes a slot of the arena, so it opens with booking. */
+  protected readonly canFight = computed(() => this.venue.opens('booking'));
   protected readonly tabs = computed<AhTabItem<Section>[]>(() => {
     const t = this.i18n.t().clan.tabs;
     return [
       { id: 'members', label: t.members },
       { id: 'chat', label: t.chat },
       { id: 'meetings', label: t.meetings },
-      { id: 'fights', label: t.fights },
+      ...(this.canFight() ? [{ id: 'fights' as const, label: t.fights }] : []),
     ];
   });
   protected readonly answers = computed(() => {

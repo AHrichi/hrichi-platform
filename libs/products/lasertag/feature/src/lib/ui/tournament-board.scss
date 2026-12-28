@@ -167,6 +167,22 @@ button.game:focus-visible {
   white-space: nowrap;
 }
 
+// The narrowest phones: the names keep the room, or their words break.
+@container (width < 17rem) {
+  .game {
+    padding: var(--space-2);
+  }
+
+  .match {
+    gap: var(--space-1);
+    font-size: var(--font-size-200);
+  }
+
+  .score {
+    min-inline-size: 2.75rem;
+  }
+}
+
 @container (width >= 30rem) {
   .wide {
     display: table-cell;

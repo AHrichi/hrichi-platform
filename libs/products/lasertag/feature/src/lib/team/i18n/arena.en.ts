@@ -15,6 +15,7 @@ import type {
   VerdictId,
   WallCloth,
 } from '@ah/products/lasertag/domain/arena';
+import { EVENING_EN } from '../../i18n/evening-words';
 
 type Pair = readonly [string, string];
 
@@ -495,12 +496,7 @@ export const ARENA_EN = {
 
   themes: {
     lead: 'One arena, a new evening each month: a theme costs little and gives people a reason to come back.',
-    names: {
-      circus: 'Circus',
-      neon: 'Neon',
-      space: 'Space',
-      jungle: 'Jungle',
-    } satisfies Record<ArenaThemeId, string>,
+    names: EVENING_EN.themes,
     lines: {
       circus: 'Red and white stripes, light bulbs, a ringmaster.',
       neon: 'Everything dark, tape and shirts that glow.',

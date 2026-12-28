@@ -6,7 +6,11 @@ import {
   type PasskeyDevice,
   PasskeyError,
 } from '@ah/products/lasertag/data-access';
-import { createService, MemoryRepository } from '@ah/products/lasertag/server';
+import {
+  createService,
+  MemoryRepository,
+  type PushSender,
+} from '@ah/products/lasertag/server';
 import {
   fakeCredential,
   fakePasskeys,
@@ -16,6 +20,8 @@ import { SiteConfigService } from '@ah/shared/site-config';
 import { LiveRooms } from '../demo/live-rooms';
 import { LASERTAG_ROUTES } from '../lasertag.routes';
 import { OPEN_SOCKET, PASSKEYS, SESSION_STORAGE } from '../state/barq-session';
+import { PUSH_DEVICE } from '../state/push-device';
+import { FakePhone } from './fake-phone';
 
 export const BOOTSTRAP = 'test-warehouse-claim';
 const BASE = 'http://edge.test';
@@ -26,7 +32,7 @@ const BASE = 'http://edge.test';
  * against the same rules as production, without a network or a browser
  * authenticator.
  */
-export function fakeBackend(now?: () => Date) {
+export function fakeBackend(now?: () => Date, push: PushSender | null = null) {
   const passkeys = fakePasskeys();
   const service = createService({
     repo: new MemoryRepository(),
@@ -34,6 +40,7 @@ export function fakeBackend(now?: () => Date) {
     secret: 'a-test-secret-that-is-long-enough-for-hmac',
     bootstrapCode: BOOTSTRAP,
     now,
+    push,
   });
   let credentialCount = 0;
   const device: PasskeyDevice & { cancelNext: boolean } = {
@@ -70,9 +77,18 @@ export function fakeBackend(now?: () => Date) {
   };
 }
 
-/** TestBed with BARQ's routes, the fake backend and a site config naming it. */
-export function setupBarq(now?: () => Date) {
-  const backend = fakeBackend(now);
+/**
+ * TestBed with BARQ's routes, the fake backend and a site config naming it.
+ * `push` lets news reach phones; `phone` is what this one can do.
+ */
+export function setupBarq(
+  now?: () => Date,
+  {
+    push,
+    phone = new FakePhone(),
+  }: { push?: PushSender; phone?: FakePhone } = {},
+) {
+  const backend = fakeBackend(now, push);
   vi.stubGlobal('fetch', backend.fetcher);
   TestBed.configureTestingModule({
     providers: [
@@ -80,6 +96,7 @@ export function setupBarq(now?: () => Date) {
       provideRouter(LASERTAG_ROUTES),
       { provide: PASSKEYS, useValue: backend.device },
       { provide: SESSION_STORAGE, useValue: backend.storage },
+      { provide: PUSH_DEVICE, useValue: phone },
       {
         provide: OPEN_SOCKET,
         useValue: (url: string) => backend.rooms.open(url),
@@ -90,5 +107,5 @@ export function setupBarq(now?: () => Date) {
       },
     ],
   });
-  return backend;
+  return { ...backend, phone };
 }

@@ -6,6 +6,7 @@ import {
   type TeamEventsView,
 } from '@ah/products/lasertag/domain';
 import { BarqSession, type Problem, problemOf } from '../../state/barq-session';
+import { VenueToday } from '../../state/venue-today';
 
 type BarqApi = Awaited<ReturnType<BarqSession['api']>>;
 
@@ -16,6 +17,7 @@ type BarqApi = Awaited<ReturnType<BarqSession['api']>>;
 @Injectable()
 export class EventDesk {
   private readonly session = inject(BarqSession);
+  private readonly today = inject(VenueToday);
 
   readonly slug = FIRST_VENUE_SLUG;
   readonly view = signal<TeamEventsView | null>(null);
@@ -41,7 +43,11 @@ export class EventDesk {
     action: (api: BarqApi) => Promise<TeamEventsView>,
   ): Promise<boolean> {
     const view = await this.run(action);
-    if (view) this.view.set(view);
+    if (view) {
+      this.view.set(view);
+      // The next event and its theme show in the manager's app too.
+      void this.today.refresh(true);
+    }
     return view !== null;
   }
 

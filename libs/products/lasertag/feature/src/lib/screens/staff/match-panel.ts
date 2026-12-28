@@ -9,10 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   type Gear,
-  FIRST_VENUE_BOOKING,
-  localDay,
   arenaOf,
-  themeOn,
   type ArenaMap as ArenaMapData,
   MODES,
   type ModeId,
@@ -23,6 +20,7 @@ import {
 import { AhAlert, AhButton, AhSegmentedControl, AhStepper } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
+import { VenueToday } from '../../state/venue-today';
 import { GearLink } from '../../state/gear-link';
 import {
   kitNumber,
@@ -61,8 +59,7 @@ export class MatchPanel {
 
   /** A theme's featured mode first (infection night at Halloween). */
   protected readonly mode = signal<ModeId>(
-    themeOn(localDay(new Date(), FIRST_VENUE_BOOKING))?.modes[0] ??
-      'team-deathmatch',
+    inject(VenueToday).theme()?.modes[0] ?? 'team-deathmatch',
   );
   protected readonly minutes = signal(5);
   protected readonly bots = signal(6);
