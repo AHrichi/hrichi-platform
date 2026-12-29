@@ -200,6 +200,8 @@ export const EVENTS_EN = {
     players: 'Players that evening',
     each: 'What each player costs you',
     eachHint: 'Water, a small prize.',
+    share: 'What the place keeps of each ticket',
+    shareHint: 'When a partner lends you the place.',
     costs: 'What the evening costs',
     cost: {
       place: 'The place',
@@ -209,7 +211,7 @@ export const EVENTS_EN = {
       other: 'Anything else',
     } satisfies Record<EveningCost, string>,
     before: 'Before the first evening',
-    spent: 'Spent on the arena and the kits',
+    spent: 'Spent so far: kits, papers, arena',
     ask: 'Type a price and a number of players.',
     leaves: (money: string) => `An evening like this leaves you ${money}.`,
     short: (money: string) =>

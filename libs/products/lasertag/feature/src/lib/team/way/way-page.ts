@@ -31,9 +31,11 @@ import { WayDesk } from './way-desk';
 import { WayWords } from './way-words';
 
 type Shown = Aspect | 'all';
+/** The steps that say what the law asks. */
+const LAW: readonly WayId[] = ['law-asked', 'toy-law', 'minors-law'];
 
 /**
- * From the first paper to a season, in one place (ADR-0070): six stages,
+ * From one kit on a table to a company, in one place (ADR-0073): seven stages,
  * what shows that each one is finished, and for every step the page or the
  * guide where it is done. One kind of step can be read alone, from its
  * start to its finish.
@@ -101,7 +103,7 @@ export class WayPage {
         ),
         goal,
         goOn,
-        law: lines.some((l) => l.id === 'minors-law'),
+        law: lines.some((l) => LAW.includes(l.id)),
         finished: phase.left === 0,
         current: phase.id === this.way.now()?.id,
         sum:

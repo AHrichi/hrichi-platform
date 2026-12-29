@@ -67,7 +67,7 @@ describe('from start to finish', () => {
   it('says the next step, and goes on once it is ticked', async () => {
     const { service, token } = await asManager();
     const h = await RouterTestingHarness.create('/way');
-    await shows(h, 'Stage 1 of 6');
+    await shows(h, 'Stage 1 of 7');
     const before = done(h);
     const first = seen(all(h, '.next strong')[0]);
     expect(step(h, first).querySelector('input')?.checked).toBe(false);
@@ -93,7 +93,7 @@ describe('from start to finish', () => {
   it('ticks by itself what it can see', async () => {
     const v = await asManager(undefined, { venue: FIRST_VENUE_SEED });
     const h = await RouterTestingHarness.create('/way');
-    await shows(h, 'Stage 1 of 6');
+    await shows(h, 'Stage 1 of 7');
     const mark = (label: string) => seen(step(h, label).querySelector('.mark'));
     const plan = 'A first arena, drawn and saved';
     expect(mark(plan)).toBe('○');
@@ -126,7 +126,7 @@ describe('from start to finish', () => {
   it('follows one kind of step from its start to its finish', async () => {
     await asManager();
     const h = await RouterTestingHarness.create('/way');
-    await shows(h, 'Stage 1 of 6');
+    await shows(h, 'Stage 1 of 7');
     // Only the stage to work on is unfolded.
     const unfolded = () =>
       all(h, '.stage .ah-fold-toggle').filter(
@@ -155,7 +155,7 @@ describe('from start to finish', () => {
     h.detectChanges();
     await shows(
       h,
-      'A small arena, six kits, and people who tell you the truth.',
+      'A place somebody lends you, six kits, and people who tell you the truth.',
     );
     expect(seen(document.activeElement)).toContain('Evenings with friends');
     expect(all(h, '#stage-friends .checks > li')).toHaveLength(
@@ -173,7 +173,7 @@ describe('from start to finish', () => {
     });
     await TestBed.inject(BarqSession).refresh();
     const h = await RouterTestingHarness.create('/way');
-    await shows(h, 'Stage 1 of 6');
+    await shows(h, 'Stage 1 of 7');
     const boxes = all(h, '.checks input') as HTMLInputElement[];
     expect(boxes.length).toBeGreaterThan(0);
     expect(boxes.every((b) => b.disabled)).toBe(true);

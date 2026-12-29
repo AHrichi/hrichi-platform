@@ -13,6 +13,7 @@ export * from './lib/arena/plan';
 export * from './lib/match/arena';
 export * from './lib/match/career';
 export * from './lib/match/log';
+export * from './lib/match/first-games';
 export * from './lib/match/simulate';
 export * from './lib/match/summary';
 export * from './lib/match/upload';

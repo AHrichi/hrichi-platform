@@ -203,7 +203,7 @@ export async function buildDemoVenue(
   // One request still waits for an answer.
   await service.addFriend(token('rayen_x'), { handle: DEMO_PLAYER });
   clock += 2 * HOUR;
-  await firstEvening(cast, first, [
+  await firstEvening(cast, first, today, [
     DEMO_PLAYER,
     'sami_3',
     'yasmine_k',

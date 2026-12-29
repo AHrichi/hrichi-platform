@@ -7,15 +7,16 @@ Last updated 2026-12-29.
 - **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
 - **Live too: P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md), [#172](https://github.com/AHrichi/hrichi-platform/pull/172)), since 2026-12-28. Notifications are on, and players see the first step only, "Games and their numbers", since 2026-12-29.
 - **Live too:** a role given on another device ([#174](https://github.com/AHrichi/hrichi-platform/pull/174)), since 2026-12-29.
-- **Next to merge: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), branch `claude/lasertag-two-apps`), see section 2.
+- **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
+- **Merged with [#176](https://github.com/AHrichi/hrichi-platform/pull/176): start small** ([ADR-0073](../adr/0073-lasertag-start-small.md)), not checked live unless a line here says so: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
-- Team's app, once merged: https://product-lasertag-team.ahmed-hrichi.workers.dev
+- Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `claude/lasertag-two-apps` is still open. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `claude/lasertag-start-small` is still open. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -53,7 +54,17 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P8a Movable arena: draw, check, simulate, light, buy, themes    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8b Evenings, news on phones, one tournament                    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
-| P9 Two apps, players and team                                   | **Built and tested**, not merged; no migration  |
+| P9 Two apps, players and team                                   | **Live** (#175), checked 2026-12-29             |
+| P10 Start small: seven stages, two games first                  | **Merged** (#176); no migration                 |
+
+**Start small (2026-12-29, [ADR-0073](../adr/0073-lasertag-start-small.md)):** there is no budget for an arena yet. The owner wants a prototype first, then evenings with friends at a partner's place, then paid ones, and the arena once people have shown that they want to play.
+
+- `domain/arena/way.ts` has seven stages: `table`, `prototypes`, `friends`, `paid`, `regular`, `arena`, `company`. Steps kept their names, so ticks already given stay. New ones are in `WAY_CHECKS` (`venue-admin.ts`); the table has no list of its own, so there is no migration. **Never reuse a step's name for something else.**
+- "Four evenings done" and "A first paid evening" count events with a price that are over.
+- `domain/events/launch.ts` has seven steps: numbers, leaderboard, **`modes`** (new), friends and clans, progress, heat map, booking. Until `modes` opens, the counter offers two games and one blaster (`domain/match/first-games.ts`, `match-panel.ts`), and a theme that puts Infection first shows Team match. The server refuses nothing.
+- **The heat map comes late because real gear writes no positions.** It needs beacons on the arena's walls: not designed, not in the firmware.
+- `EveningNumbers.share` is what the place keeps of each ticket, in percent.
+- The plan behind this, with its figures, is private: ask the owner. Never write a partner's name or an amount in this repository.
 
 **Two apps (2026-12-29, [ADR-0072](../adr/0072-lasertag-two-apps.md)):** the owner asked for the team's app and the players' app to be separate.
 

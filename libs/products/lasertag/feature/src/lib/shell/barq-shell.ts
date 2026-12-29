@@ -16,7 +16,10 @@ import {
   RouterLink,
   RouterLinkActive,
 } from '@angular/router';
-import type { LaunchFeature } from '@ah/products/lasertag/domain';
+import {
+  featuredModes,
+  type LaunchFeature,
+} from '@ah/products/lasertag/domain';
 import { DemoMode } from '../demo/demo-mode';
 import { BarqI18n } from '../i18n/barq-i18n';
 import { EVENING_EN } from '../i18n/evening-words';
@@ -73,7 +76,9 @@ export class BarqShell {
     return {
       ...themeLine(t, theme.id),
       featured: t.themes.featured(
-        theme.modes.map((m) => t.modes[m]).join(', '),
+        featuredModes(theme.modes, this.venue.opens('modes'))
+          .map((m) => t.modes[m])
+          .join(', '),
       ),
     };
   });

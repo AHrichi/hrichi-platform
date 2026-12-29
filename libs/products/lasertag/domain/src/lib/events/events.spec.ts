@@ -26,6 +26,8 @@ import {
   launchStep,
   storedLaunch,
 } from './launch';
+import { featuredModes, modesFor } from '../match/first-games';
+import { MODES } from '../match/log';
 import {
   champion,
   drawGames,
@@ -58,15 +60,31 @@ describe('launching step by step', () => {
     expect(launchStep(null)).toBe(LAUNCH_STEPS.length - 1);
   });
 
-  it('starts with the numbers, then maps, teams, season and booking', () => {
+  it('starts with two games, and keeps the map and booking for an own arena', () => {
     expect(featuresAt(0)).toEqual([]);
-    expect(featuresAt(1)).toEqual(['heatmap', 'leaderboard']);
-    expect(featuresAt(4).sort()).toEqual([...LAUNCH_FEATURES].sort());
+    expect(featuresAt(1)).toEqual(['leaderboard']);
+    expect(featuresAt(2)).toEqual(['leaderboard', 'modes']);
+    expect(featuresAt(LAUNCH_STEPS.length - 1)).toEqual([...LAUNCH_FEATURES]);
+    expect(LAUNCH_FEATURES.slice(-2)).toEqual(['heatmap', 'booking']);
     for (let step = 0; step < LAUNCH_STEPS.length; step++) {
       expect(launchStep(featuresAt(step))).toBe(step);
     }
     // Friends without the leaderboard: still at the first step.
     expect(launchStep(['friends', 'clans'])).toBe(0);
+    // Opened when the map came second: the leaderboard stays open.
+    expect(launchStep(['heatmap', 'leaderboard'])).toBe(1);
+  });
+
+  it('plays two games until the others are open', () => {
+    expect(modesFor(false)).toEqual(['team-deathmatch', 'free-for-all']);
+    expect(modesFor(true)).toEqual(MODES);
+    // A theme never puts forward a game that nobody can play yet.
+    expect(featuredModes(['infection'], true)).toEqual(['infection']);
+    expect(featuredModes(['infection'], false)).toEqual(['team-deathmatch']);
+    expect(featuredModes(['infection', 'free-for-all'], false)).toEqual([
+      'free-for-all',
+    ]);
+    expect(featuredModes([], true)).toEqual(['team-deathmatch']);
   });
 });
 
@@ -227,6 +245,22 @@ describe('what an evening leaves', () => {
       left: -32,
       even: 7,
       back: null,
+    });
+  });
+
+  it('gives the place its part of each ticket', () => {
+    const evening = { price: 10, players: 40, share: 30, transport: 100 };
+    expect(eveningSum(evening)).toEqual({
+      cost: 220,
+      income: 400,
+      left: 180,
+      even: 15,
+      back: null,
+    });
+    // It can't keep more than the whole ticket.
+    expect(eveningSum({ ...evening, share: 250 })).toMatchObject({
+      left: -100,
+      even: null,
     });
   });
 
@@ -440,21 +474,23 @@ describe('from start to finish', () => {
     expect(MANUAL_CHECKS.length + WAY_CHECKS.length).toBe(VENUE_CHECKS.length);
   });
 
-  it('starts with the answers and ends with nothing left', () => {
+  it('starts on a table and ends with a company', () => {
     const phases = wayPhases(nothing);
     expect(phases.map((p) => p.id)).toEqual([
-      'answers',
+      'table',
       'prototypes',
       'friends',
-      'tournament',
-      'season',
-      'next',
+      'paid',
+      'regular',
+      'arena',
+      'company',
     ]);
     expect(phases.every((p) => p.left === p.lines.length)).toBe(true);
-    expect(phaseNow(phases)?.id).toBe('answers');
+    expect(phaseNow(phases)?.id).toBe('table');
 
     const event = {
       kind: 'open',
+      price: 10_000,
       theme: null,
       announced: true,
       over: true,
@@ -465,11 +501,12 @@ describe('from start to finish', () => {
       ),
       kits: 12,
       plans: 2,
-      launch: featuresAt(2),
+      launch: featuresAt(LAUNCH_STEPS.length - 1),
       phonesOn: true,
       events: [
-        { ...event, kind: 'demo' },
+        { ...event, kind: 'demo', price: 0 },
         { ...event, kind: 'tournament', theme: 'circus' },
+        event,
         event,
         event,
       ],
@@ -485,7 +522,13 @@ describe('from start to finish', () => {
       plans: 1,
       launch: [],
       events: [
-        { kind: 'tournament', theme: null, announced: true, over: false },
+        {
+          kind: 'tournament',
+          price: 5000,
+          theme: null,
+          announced: true,
+          over: false,
+        },
       ],
     });
     const done = phases
@@ -493,11 +536,44 @@ describe('from start to finish', () => {
       .filter((l) => l.done)
       .map((l) => l.id);
     expect(done).toEqual([
-      'first-plan',
       'two-kits',
       'six-kits',
       'launch-chosen',
       'tournament-announced',
+      'first-plan',
+    ]);
+  });
+
+  it('asks for no arena before people have paid to play', () => {
+    const before = WAY.slice(
+      0,
+      WAY.findIndex((p) => p.id === 'arena'),
+    );
+    const steps = before.flatMap((p) => p.steps.map((s): string => s.id));
+    for (const later of ['first-plan', 'land', 'materials', 'maps-open']) {
+      expect(steps).not.toContain(later);
+    }
+    expect(steps).toContain('four-events');
+  });
+
+  it('counts the evenings people paid for, not the free ones', () => {
+    const free = {
+      kind: 'open',
+      price: 0,
+      theme: null,
+      announced: true,
+      over: true,
+    } as const;
+    const seen = (events: WayInput['events']) =>
+      wayPhases({ ...nothing, events })
+        .flatMap((p) => p.lines)
+        .filter((l) => l.done)
+        .map((l) => l.id);
+    expect(seen([free, free, free, { ...free, price: null }])).toEqual([]);
+    expect(seen([free, { ...free, price: 8000 }])).toEqual(['paid-evening']);
+    expect(seen(Array(4).fill({ ...free, price: 8000 }))).toEqual([
+      'paid-evening',
+      'four-events',
     ]);
   });
 

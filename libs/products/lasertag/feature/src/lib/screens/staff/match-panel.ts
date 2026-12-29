@@ -4,15 +4,18 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   type Gear,
   arenaOf,
   type ArenaMap as ArenaMapData,
-  MODES,
+  featuredModes,
   type ModeId,
+  modesFor,
   PLAYABLE_WEAPONS,
   type SessionView,
   type WeaponId,
@@ -57,13 +60,23 @@ export class MatchPanel {
   readonly gear = input.required<readonly Gear[]>();
   readonly map = input.required<ArenaMapData>();
 
+  private readonly venue = inject(VenueToday);
+  /** All the games and blasters, or the first two games with one (ADR-0073). */
+  protected readonly allGames = computed(() => this.venue.opens('modes'));
   /** A theme's featured mode first (infection night at Halloween). */
-  protected readonly mode = signal<ModeId>(
-    inject(VenueToday).theme()?.modes[0] ?? 'team-deathmatch',
-  );
+  protected readonly mode = linkedSignal<boolean, ModeId>({
+    source: this.allGames,
+    computation: (open, before) =>
+      before && modesFor(open).includes(before.value)
+        ? before.value
+        : featuredModes(untracked(this.venue.theme)?.modes ?? [], open)[0],
+  });
   protected readonly minutes = signal(5);
   protected readonly bots = signal(6);
-  protected readonly weapon = signal<WeaponId>('rifle');
+  protected readonly weapon = linkedSignal<boolean, WeaponId>({
+    source: this.allGames,
+    computation: (open, before) => (open && before?.value) || 'rifle',
+  });
   protected readonly balanced = signal(true);
   protected readonly starting = signal(false);
 
@@ -102,7 +115,10 @@ export class MatchPanel {
   });
 
   protected readonly modes = computed(() =>
-    MODES.map((m) => ({ value: m, label: this.i18n.t().modes[m] })),
+    modesFor(this.allGames()).map((value) => ({
+      value,
+      label: this.i18n.t().modes[value],
+    })),
   );
   protected readonly weapons = computed(() =>
     PLAYABLE_WEAPONS.map((w) => ({

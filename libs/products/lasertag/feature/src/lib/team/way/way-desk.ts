@@ -10,7 +10,7 @@ import { VenueDesk } from '../../state/venue-desk';
 import { EventDesk } from '../events/event-desk';
 
 /**
- * How far the project is on its way (ADR-0070): what the team ticked, and
+ * How far the project is on its way (ADR-0073): what the team ticked, and
  * what the app sees by itself in the kits, the drawings and the events.
  */
 @Injectable()
@@ -38,6 +38,7 @@ export class WayDesk {
       phonesOn: view.pushOn,
       events: view.events.map((e) => ({
         kind: e.kind,
+        price: e.price,
         theme: e.theme,
         announced: e.status === 'announced',
         over: isOver(e, now),

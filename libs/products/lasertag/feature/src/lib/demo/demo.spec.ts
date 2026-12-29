@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
+import { FIRST_VENUE_SLUG, isOver } from '@ah/products/lasertag/domain';
 import { BarqSession } from '../state/barq-session';
 import { setupBarq, setupTeam } from '../testing/fake-backend';
 import { DemoMode } from './demo-mode';
@@ -20,12 +20,12 @@ async function until(done: () => boolean): Promise<void> {
 describe('the made-up venue', () => {
   // A season's third day, a day in its middle, late at night, a new year.
   it.each([
-    '2026-12-30T10:00:00Z',
-    '2027-01-23T15:30:00Z',
-    '2027-02-18T22:50:00Z',
-    '2026-12-31T23:30:00Z',
-    '2027-05-09T06:00:00Z',
-  ])('has a history and a full day on %s', async (at) => {
+    ['2026-12-30T10:00:00Z', 4],
+    ['2027-01-23T15:30:00Z', 4],
+    ['2027-02-18T22:50:00Z', 4],
+    ['2026-12-31T23:30:00Z', 0],
+    ['2027-05-09T06:00:00Z', 4],
+  ])('has a history and a full day on %s', async (at, evenings) => {
     const now = new Date(at);
     const venue = await buildDemoVenue('en', () => now);
     const player = venue.side('player').signed;
@@ -51,6 +51,17 @@ describe('the made-up venue', () => {
     expect(await service.myBookings(player.token)).toHaveLength(1);
     expect((await service.fights(player.token))[0]?.status).toBe('proposed');
     expect(await service.children(player.token)).toHaveLength(1);
+
+    // The evenings people paid for are behind us, and fill no inbox.
+    const { events } = await service.teamEvents(
+      manager.token,
+      FIRST_VENUE_SLUG,
+    );
+    const paid = events.filter((e) => / open evening$/.test(e.title));
+    expect(paid.every((e) => isOver(e, now))).toBe(true);
+    expect(paid).toHaveLength(evenings);
+    const { items } = await service.inbox(player.token);
+    expect(JSON.stringify(items)).not.toContain(' open evening"');
 
     const today = await service.venueBookings(
       manager.token,
