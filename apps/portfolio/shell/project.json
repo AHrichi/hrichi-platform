@@ -64,7 +64,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env development --federation --site-config --headers-only && node tools/scripts/serve-static.mjs dist/apps/portfolio/shell/browser 4200"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env development --federation --site-config --youtube --headers-only && node tools/scripts/serve-static.mjs dist/apps/portfolio/shell/browser 4200"
       }
     },
     "esbuild": {
@@ -142,7 +142,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env development --app shell --federation --not-found index.csr.html --sitemap --site-config",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env development --app shell --federation --not-found index.csr.html --sitemap --site-config --youtube",
           "node tools/scripts/cv-pdf.mjs dist/apps/portfolio/shell/browser",
           "wrangler dev --config apps/portfolio/shell/wrangler.jsonc --port 4200"
         ],
@@ -154,7 +154,7 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env production --app shell --federation --not-found index.csr.html --sitemap --site-config --framed-by https://product-studytrack.ahmed-hrichi.workers.dev",
+          "node tools/scripts/prepare-hosting.mjs dist/apps/portfolio/shell/browser --env production --app shell --federation --not-found index.csr.html --sitemap --site-config --youtube --framed-by https://product-studytrack.ahmed-hrichi.workers.dev",
           "node tools/scripts/cv-pdf.mjs dist/apps/portfolio/shell/browser",
           "wrangler deploy --config apps/portfolio/shell/wrangler.jsonc"
         ],

@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.ground {
+  stroke: var(--color-border-default);
+  stroke-width: 0.04;
+}
+
+.body {
+  fill: var(--color-data-1);
+  stroke: var(--color-data-1);
+  stroke-width: 0.1;
+  stroke-linejoin: round;
+}
+
+.old {
+  fill: var(--color-data-3);
+  stroke: var(--color-data-3);
+}
+
+.glass {
+  fill: var(--color-bg-surface);
+  opacity: 0.75;
+}
+
+.tyre {
+  fill: var(--color-neutral-900);
+  stroke: var(--color-bg-surface);
+  stroke-width: 0.06;
+}
+
+.rim {
+  fill: var(--color-neutral-300);
+}

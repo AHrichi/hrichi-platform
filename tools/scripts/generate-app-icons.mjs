@@ -223,6 +223,17 @@ const APPS = {
     theme: '#6d28d9',
     glyph: `<path d="M47 25 A16 16 0 0 0 17.5 25.5"/><path d="M16 16 V26 H26"/><path d="M17 39 A16 16 0 0 0 46.5 38.5"/><path d="M48 48 V38 H38"/><circle cx="32" cy="32" r="4.5" fill="currentColor" stroke="none"/>`,
   },
+  'code-route': {
+    dir: 'apps/products/code-route/web',
+    name: 'Code de la Route · learn the rules, train your decisions',
+    shortName: 'Code Route',
+    description:
+      'The Tunisian highway code, and a driving simulator that trains your decisions.',
+    bg: '#b91c1c',
+    fg: '#ffffff',
+    theme: '#b91c1c',
+    glyph: `<path d="M32 12 55 51H9z" fill="currentColor"/><path d="M28.5 48 31 25h2l2.5 23z" fill="#b91c1c" stroke="none"/><path d="M32 28v3.5M32 36v4M32 44.5v3" stroke-width="1.8"/>`,
+  },
 };
 
 /** The icon as SVG. rounded: app-icon corners; inset: glyph scale (maskable safe zone). */

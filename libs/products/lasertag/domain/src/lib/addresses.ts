@@ -13,7 +13,7 @@ export const BARQ_ORIGINS: Readonly<Record<AppSide, string>> = {
 /** The same two on a developer's computer. */
 export const LOCAL_ORIGINS: Readonly<Record<AppSide, string>> = {
   players: 'http://localhost:4315',
-  team: 'http://localhost:4321',
+  team: 'http://localhost:4322',
 };
 
 /**

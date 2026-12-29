@@ -1,0 +1,9 @@
+{
+  "name": "product-code-route-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/code-route/feature/src",
+  "prefix": "cr",
+  "projectType": "library",
+  "tags": ["scope:product-code-route", "type:feature", "runtime:browser"],
+  "targets": {}
+}

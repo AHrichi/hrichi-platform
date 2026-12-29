@@ -25,12 +25,12 @@ Last updated 2026-12-29.
    CI=1 pnpm exec playwright test -c apps/products/lasertag/web-e2e/playwright.config.mts --reporter=line --trace off
    ```
 
-   The e2e starts its own Worker (fresh local D1, test-only secrets) on :8790 and the production builds on :4315 (players) and :4321 (team). Free the three ports first. On Windows, stopping `wrangler dev` can leave `workerd.exe` holding :8790: stop it by its process id.
+   The e2e starts its own Worker (fresh local D1, test-only secrets) on :8790 and the production builds on :4315 (players) and :4322 (team). Free the three ports first. On Windows, stopping `wrangler dev` can leave `workerd.exe` holding :8790: stop it by its process id.
 
 4. **See it:**
    1. Copy `apps/lasertag-edge/.dev.vars.example` to `.dev.vars`.
    2. Run `pnpm nx serve lasertag-edge` (migrations, then wrangler dev on :8790).
-   3. Run `pnpm nx run product-lasertag:serve-static` for the players' app (`http://localhost:4315`), or `product-lasertag-team:serve-static` for the team's (`http://localhost:4321`).
+   3. Run `pnpm nx run product-lasertag:serve-static` for the players' app (`http://localhost:4315`), or `product-lasertag-team:serve-static` for the team's (`http://localhost:4322`).
 
    Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue in the team's app, on **Venue**, with the code in `.dev.vars`. **Quicker: `/demo` needs no Worker and no account.**
 
@@ -65,6 +65,9 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - The demo's two sides are two apps with a venue each: a booking on one doesn't show on the other.
 - `VenueDesk.recheck()` runs at each page change, so someone added to or removed from the team sees it without reloading.
 - The players' app went from 81 script files (2.39 MB) to 37 (1.14 MB), before compression.
+- **Speed:** the Arena's first page is in the team app's own code, because loading it on demand took a slow phone three trips (Lighthouse 0.69, the limit is 0.75). `import()`-ing its shared pieces together didn't help: the build wraps them, so the trip stays. Its ready-made arenas are drawn once the first view shows. `/join` is the next closest to the limit, in both apps.
+- `headStart` (`shell/head-start.ts`, called in both apps' `bootstrap.ts`) asks for the opened page's code before Angular starts, about 0.4 s earlier on a slow phone.
+- Dates, numbers and money go through `dateFormat` and `numberFormat` (`i18n/barq-i18n.ts`), which keep one formatter per language and shape. Making one for each number took a slowed-down phone 100 ms on the Arena page.
 
 **A role given on another device (2026-12-29):** the app kept the roles it learned at sign-in, and only "My badge" asked again. The owner, manager since the day before, read "Only a manager can change this page" on a browser that had signed in earlier; someone added to the team saw no "Venue" tab.
 
@@ -153,7 +156,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | `product-lasertag-data-access` | API client, passkey wrapper (`@simplewebauthn/browser`), session storage                                                                                                                                                               |
 | `product-lasertag-feature`     | Shell, welcome, sign-up (Signal Forms), badge, claim, recovery, staff counter; copy in Arabic, French and English                                                                                                                      |
 | `product-lasertag`             | The players' app, a PWA on :4315. Deployed by CI from `main`                                                                                                                                                                           |
-| `product-lasertag-team`        | The team's app, a PWA on :4321 with its own icon and Worker. Deployed by CI from `main`                                                                                                                                                |
+| `product-lasertag-team`        | The team's app, a PWA on :4322 with its own icon and Worker. Deployed by CI from `main`                                                                                                                                                |
 | `product-lasertag-e2e`         | Playwright with a virtual passkey authenticator                                                                                                                                                                                        |
 
 **P2 pieces (2026-11-29):**

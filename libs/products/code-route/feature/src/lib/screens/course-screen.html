@@ -1,0 +1,76 @@
+@let t = i18n.t().code;
+<div class="screen">
+  <header class="head">
+    <h1>{{ t.title }}</h1>
+    <p class="lead">{{ t.lead }}</p>
+  </header>
+
+  <div class="search">
+    <label for="course-search">{{ t.search }}</label>
+    <input
+      id="course-search"
+      type="search"
+      dir="auto"
+      autocomplete="off"
+      aria-describedby="course-search-hint"
+      [value]="query()"
+      (input)="search($event)"
+    />
+    <p id="course-search-hint" class="quiet">{{ t.searchHint }}</p>
+  </div>
+
+  <p class="quiet" role="status">
+    @if (query().trim()) {
+      {{ hits().length ? t.results(i18n.num(hits().length)) : t.none }}
+    }
+  </p>
+  @if (query().trim()) {
+    <ul class="hits">
+      @for (hit of hits(); track hit.anchor) {
+        <li>
+          <a
+            class="card hit"
+            lang="ar"
+            dir="rtl"
+            [routerLink]="hit.chapter.id"
+            [fragment]="hit.anchor"
+          >
+            @if (hit.sign; as sign) {
+              <cr-sign [code]="sign.code" />
+            }
+            <span>
+              <strong>{{ hit.title }}</strong>
+              <span class="text">{{ hit.text }}</span>
+              <span class="quiet">{{ hit.chapter.title }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else {
+    <ol class="grid">
+      @for (chapter of chapters(); track chapter.id) {
+        <li>
+          <a class="card chapter" [routerLink]="chapter.id">
+            <span class="quiet">{{ t.chapter(i18n.num(chapter.number)) }}</span>
+            <strong lang="ar" dir="rtl">{{ chapter.title }}</strong>
+            @if (chapter.rules) {
+              <span class="known">
+                <ah-progress-bar
+                  [value]="chapter.known"
+                  [max]="chapter.rules"
+                  [label]="
+                    t.known(i18n.num(chapter.known), i18n.num(chapter.rules))
+                  "
+                  size="sm"
+                />
+              </span>
+            } @else {
+              <span class="quiet">{{ t.signs(i18n.num(chapter.signs)) }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ol>
+  }
+</div>

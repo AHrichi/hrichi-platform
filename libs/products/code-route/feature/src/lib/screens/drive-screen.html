@@ -1,0 +1,57 @@
+@let t = i18n.t();
+<div class="screen">
+  <header class="head">
+    <h1>{{ t.drive.title }}</h1>
+    <p class="lead">{{ t.drive.lead }}</p>
+  </header>
+
+  <div class="top">
+    <section class="card" aria-labelledby="your-car">
+      <h2 id="your-car">{{ t.drive.car }}</h2>
+      <cr-car [vehicle]="vehicle()" />
+      <p>
+        <strong>{{ t.vehicles[vehicle().id][0] }}</strong
+        ><br />
+        <span class="quiet">{{ t.vehicles[vehicle().id][1] }}</span>
+      </p>
+      <div class="actions">
+        <a ahButton="secondary" routerLink="../garage">
+          <cr-icon name="garage" />{{ t.drive.change }}
+        </a>
+      </div>
+    </section>
+    <section class="card quick" aria-labelledby="quick">
+      <h2 id="quick">{{ t.drive.quickTitle }}</h2>
+      <p>{{ t.drive.quickLead }}</p>
+      <div class="actions">
+        <a ahButton routerLink="quick">
+          <cr-icon name="bolt" />{{ t.drive.quickGo }}
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="lessons">
+    <h2 id="lessons">{{ t.drive.lessons }}</h2>
+    <ul class="grid">
+      @for (lesson of lessons(); track lesson.id) {
+        <li>
+          <a class="card lesson" [routerLink]="lesson.id">
+            <strong>{{ lesson.name }}</strong>
+            <span>{{ lesson.goal }}</span>
+            <span class="foot">
+              <span class="quiet">{{ lesson.minutes }}</span>
+              @if (lesson.best !== null) {
+                <ah-badge
+                  [variant]="lesson.best >= 0.8 ? 'success' : 'warning'"
+                >
+                  {{ t.drive.best(i18n.percent(lesson.best)) }}
+                </ah-badge>
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+</div>

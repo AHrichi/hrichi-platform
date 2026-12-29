@@ -117,15 +117,15 @@ describe('the demo mode', () => {
     const backend = setupBarq();
     const harness = await RouterTestingHarness.create('/demo?as=manager');
     await harness.fixture.whenStable();
-    expect(backend.left).toEqual(['http://localhost:4321/demo?as=manager']);
+    expect(backend.left).toEqual(['http://localhost:4322/demo?as=manager']);
     expect(TestBed.inject(BarqSession).demo()).toBeNull();
     // Both ways in are there for someone who stayed.
     const links = [
       ...harness.fixture.nativeElement.querySelectorAll('.sides a'),
     ].map((a) => (a as HTMLAnchorElement).href);
     expect(links).toEqual([
-      'http://localhost:4321/demo?as=manager',
-      'http://localhost:4321/workshop',
+      'http://localhost:4322/demo?as=manager',
+      'http://localhost:4322/workshop',
     ]);
   });
 

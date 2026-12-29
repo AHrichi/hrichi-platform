@@ -18,7 +18,7 @@ The owner asked for two apps.
 | ---------- | ------------------------------------------------- | ------------------------------------------------------- |
 | App        | `apps/products/lasertag/web` (`product-lasertag`) | `apps/products/lasertag/team` (`product-lasertag-team`) |
 | Address    | https://product-lasertag.ahmed-hrichi.workers.dev | https://product-lasertag-team.ahmed-hrichi.workers.dev  |
-| Local port | 4315                                              | 4321                                                    |
+| Local port | 4315                                              | 4322                                                    |
 | Entry      | `@ah/products/lasertag/feature`                   | `@ah/products/lasertag/feature/team`                    |
 | Icon       | Yellow bolt on dark                               | Dark bolt on yellow, "BARQ Team"                        |
 | Demo       | Nour, a player                                    | Karim, the manager                                      |

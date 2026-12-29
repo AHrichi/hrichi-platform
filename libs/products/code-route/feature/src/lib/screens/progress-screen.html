@@ -1,0 +1,103 @@
+@let t = i18n.t();
+<div class="screen">
+  <header class="head">
+    <h1>{{ t.progress.title }}</h1>
+    <p class="lead">{{ t.progress.lead }}</p>
+  </header>
+
+  <div class="figures">
+    <ah-metric-card
+      [label]="t.progress.rules"
+      [value]="i18n.num(progress.known().size)"
+      [unit]="'/ ' + i18n.num(rules)"
+    />
+    <ah-metric-card
+      [label]="t.progress.drives"
+      [value]="i18n.num(progress.drives())"
+    />
+    <ah-metric-card
+      [label]="t.progress.days"
+      [value]="i18n.num(progress.streak())"
+    />
+  </div>
+
+  <section class="section" aria-labelledby="wheel">
+    <h2 id="wheel">{{ t.progress.wheel }}</h2>
+    <ul class="skills">
+      @for (skill of skills(); track skill.skill) {
+        <li>
+          <div class="line">
+            <strong>{{ skill.name }}</strong>
+            @if (skill.accuracy !== null) {
+              <span class="share">{{ i18n.percent(skill.accuracy) }}</span>
+            }
+          </div>
+          @if (skill.accuracy !== null) {
+            <ah-progress-bar
+              [value]="skill.accuracy * 100"
+              [label]="skill.name"
+              [hideLabel]="true"
+              [variant]="skill.variant"
+            />
+          }
+          <div class="line">
+            <span class="quiet">{{
+              skill.accuracy === null ? t.progress.none : skill.about
+            }}</span>
+            <a
+              routerLink="../drive/quick"
+              [queryParams]="{ skill: skill.skill }"
+              [attr.aria-label]="t.progress.trainThis(skill.name)"
+              >{{ t.progress.train }}</a
+            >
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="exams">
+    <h2 id="exams">{{ t.progress.exams }}</h2>
+    @if (exams().length) {
+      <ul class="exams">
+        @for (exam of exams(); track exam.at) {
+          <li>
+            <span
+              >{{ t.progress.modes[exam.mode] }}
+              <span class="quiet">{{ i18n.date(exam.at) }}</span></span
+            >
+            <ah-badge [variant]="exam.passed ? 'success' : 'warning'">{{
+              t.exam.score(i18n.num(exam.right), i18n.num(exam.total))
+            }}</ah-badge>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="quiet">{{ t.progress.noExams }}</p>
+    }
+  </section>
+
+  <footer class="actions">
+    <p class="quiet">{{ t.progress.where }}</p>
+    <button type="button" ahButton="secondary" (click)="asking.set(true)">
+      {{ t.progress.clear }}
+    </button>
+  </footer>
+
+  <ah-modal
+    [(open)]="asking"
+    [title]="t.progress.clearAsk"
+    [closeLabel]="t.app.close"
+    size="sm"
+  >
+    <p>{{ t.progress.clearText }}</p>
+    <div class="actions">
+      <button type="button" ahButton (click)="erase()">
+        {{ t.progress.clearYes }}
+      </button>
+      <button type="button" ahButton="secondary" (click)="asking.set(false)">
+        {{ t.progress.clearNo }}
+      </button>
+    </div>
+  </ah-modal>
+</div>

@@ -34,7 +34,7 @@
       },
       "defaultConfiguration": "development",
       "options": {
-        "port": 4321
+        "port": 4322
       }
     },
     "serve-static": {
@@ -45,7 +45,7 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/team/browser --env development --cors --site-config && node tools/scripts/serve-static.mjs dist/apps/products/lasertag/team/browser 4321"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/team/browser --env development --cors --site-config && node tools/scripts/serve-static.mjs dist/apps/products/lasertag/team/browser 4322"
       }
     },
     "esbuild": {

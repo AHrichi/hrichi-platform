@@ -2,14 +2,14 @@
   "ci": {
     "collect": {
       "startServerCommand": "pnpm exec nx run product-lasertag-team:serve-static --output-style=stream",
-      "startServerReadyPattern": "Serving .*4321",
+      "startServerReadyPattern": "Serving .*4322",
       "startServerReadyTimeout": 600000,
       "url": [
-        "http://localhost:4321/",
-        "http://localhost:4321/join",
-        "http://localhost:4321/recover",
-        "http://localhost:4321/arena",
-        "http://localhost:4321/lobby"
+        "http://localhost:4322/",
+        "http://localhost:4322/join",
+        "http://localhost:4322/recover",
+        "http://localhost:4322/arena",
+        "http://localhost:4322/lobby"
       ],
       "numberOfRuns": 3,
       "settings": {

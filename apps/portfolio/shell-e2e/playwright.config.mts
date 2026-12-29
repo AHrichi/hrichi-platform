@@ -101,6 +101,13 @@ export default defineConfig({
       cwd: workspaceRoot,
     },
     {
+      // Code de la Route (ADR-0071): static, everything on the device.
+      command: 'pnpm exec nx run product-code-route:serve-static',
+      url: 'http://localhost:4321/remoteEntry.json',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+    },
+    {
       command: isCI
         ? 'pnpm exec nx run shell:serve-static'
         : 'pnpm exec nx run shell:serve',

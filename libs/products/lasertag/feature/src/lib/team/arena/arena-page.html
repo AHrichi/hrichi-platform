@@ -111,48 +111,51 @@
 <section class="card" aria-labelledby="arena-start" data-tour="arena-start">
   <h2 id="arena-start">{{ t.start }}</h2>
   <p class="hint">{{ t.startNote }}</p>
-  <ul class="shelf">
-    @for (one of ready(); track one.id) {
+  <!-- Below the first view: drawn once that shows, or it all waits. -->
+  @defer (on idle) {
+    <ul class="shelf">
+      @for (one of ready(); track one.id) {
+        <li>
+          <lt-arena-map [size]="one.map" [label]="one.picture" />
+          <p>
+            <strong>{{ one.name }}</strong>
+            <span class="hint">
+              {{ one.size }}, {{ t.forPlayers(i18n.num(one.players)) }}
+            </span>
+          </p>
+          <p class="hint">{{ one.text }}</p>
+          <div class="actions">
+            <button
+              ahButton="secondary"
+              size="sm"
+              type="button"
+              [attr.aria-label]="t.openOf(one.name)"
+              (click)="open(one.plan, null, one.players)"
+            >
+              {{ t.open }}
+            </button>
+          </div>
+        </li>
+      }
       <li>
-        <lt-arena-map [size]="one.map" [label]="one.picture" />
         <p>
-          <strong>{{ one.name }}</strong>
-          <span class="hint">
-            {{ one.size }}, {{ t.forPlayers(i18n.num(one.players)) }}
-          </span>
+          <strong>{{ t.startEmpty }}</strong>
         </p>
-        <p class="hint">{{ one.text }}</p>
+        <p class="hint">{{ t.startEmptyNote }}</p>
         <div class="actions">
           <button
             ahButton="secondary"
             size="sm"
             type="button"
-            [attr.aria-label]="t.openOf(one.name)"
-            (click)="open(one.plan, null, one.players)"
+            [attr.aria-label]="t.openOf(t.startEmpty)"
+            (click)="openEmpty()"
           >
             {{ t.open }}
           </button>
         </div>
       </li>
-    }
-    <li>
-      <p>
-        <strong>{{ t.startEmpty }}</strong>
-      </p>
-      <p class="hint">{{ t.startEmptyNote }}</p>
-      <div class="actions">
-        <button
-          ahButton="secondary"
-          size="sm"
-          type="button"
-          [attr.aria-label]="t.openOf(t.startEmpty)"
-          (click)="openEmpty()"
-        >
-          {{ t.open }}
-        </button>
-      </div>
-    </li>
-  </ul>
+    </ul>
+  }
 </section>
 
 <section class="card" aria-labelledby="arena-guides">

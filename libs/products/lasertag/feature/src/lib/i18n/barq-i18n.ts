@@ -30,6 +30,34 @@ const LRI = String.fromCharCode(0x2066);
 const FSI = String.fromCharCode(0x2068);
 const PDI = String.fromCharCode(0x2069);
 
+const dates = new Map<string, Intl.DateTimeFormat>();
+const numbers = new Map<string, Intl.NumberFormat>();
+
+/**
+ * One formatter per language and shape, kept while the app is open: making
+ * one costs a slow phone several milliseconds, and a page shows dozens.
+ */
+export function dateFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  const kept = dates.get(key) ?? new Intl.DateTimeFormat(locale, options);
+  dates.set(key, kept);
+  return kept;
+}
+
+/** The same for numbers and money. */
+export function numberFormat(
+  locale: string,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  const kept = numbers.get(key) ?? new Intl.NumberFormat(locale, options);
+  numbers.set(key, kept);
+  return kept;
+}
+
 /** The site's language, or English for the two BARQ doesn't speak yet. */
 export function barqLang(language: SiteLanguage): Lang {
   return language === 'ar' || language === 'fr' ? language : 'en';
@@ -66,16 +94,14 @@ export class BarqI18n {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())
       ? iso
-      : new Intl.DateTimeFormat(this.locale(), { timeStyle: 'short' }).format(
-          date,
-        );
+      : dateFormat(this.locale(), { timeStyle: 'short' }).format(date);
   }
 
   dateTime(iso: string): string {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())
       ? iso
-      : new Intl.DateTimeFormat(this.locale(), {
+      : dateFormat(this.locale(), {
           dateStyle: 'medium',
           timeStyle: 'short',
         }).format(date);
@@ -86,7 +112,7 @@ export class BarqI18n {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())
       ? iso
-      : new Intl.DateTimeFormat(this.locale(), {
+      : dateFormat(this.locale(), {
           timeStyle: 'short',
           timeZone,
         }).format(date);
@@ -97,7 +123,7 @@ export class BarqI18n {
     const date = new Date(`${day}T12:00:00Z`);
     return Number.isNaN(date.getTime())
       ? day
-      : new Intl.DateTimeFormat(this.locale(), {
+      : dateFormat(this.locale(), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
@@ -110,7 +136,7 @@ export class BarqI18n {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())
       ? iso
-      : new Intl.DateTimeFormat(this.locale(), {
+      : dateFormat(this.locale(), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
@@ -123,14 +149,14 @@ export class BarqI18n {
   /** Money in the smallest unit (millimes for TND, cents otherwise). */
   money(amount: number, currency: string): string {
     const divisor = currency === 'TND' ? 1000 : 100;
-    return new Intl.NumberFormat(this.locale(), {
+    return numberFormat(this.locale(), {
       style: 'currency',
       currency,
     }).format(amount / divisor);
   }
 
   num(value: number): string {
-    return new Intl.NumberFormat(this.locale(), {
+    return numberFormat(this.locale(), {
       maximumFractionDigits: 1,
     }).format(value);
   }

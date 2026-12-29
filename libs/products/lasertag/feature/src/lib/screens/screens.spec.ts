@@ -146,7 +146,7 @@ describe('the frame', () => {
     const harness = await RouterTestingHarness.create('/');
     const team = () =>
       [...document.querySelectorAll<HTMLAnchorElement>('.sheet a')].find(
-        (a) => a.href === 'http://localhost:4321/',
+        (a) => a.href === 'http://localhost:4322/',
       );
     await settle(harness, 8);
     expect(team()).toBeUndefined();
@@ -174,7 +174,7 @@ describe('the frame', () => {
     const v = setupBarq();
     const harness = await RouterTestingHarness.create(old);
     await settle(harness, 4);
-    const there = `http://localhost:4321${page}`;
+    const there = `http://localhost:4322${page}`;
     expect(v.left).toEqual([there]);
     // And for a browser that didn't go there:
     expect(
@@ -189,7 +189,7 @@ describe('the frame', () => {
     await settle(harness, 4);
     localStorage.clear();
     expect(v.left[0]).toMatch(
-      /^http:\/\/localhost:4321\/workshop\/parts#kept=/,
+      /^http:\/\/localhost:4322\/workshop\/parts#kept=/,
     );
     expect(unpackKept(new URL(v.left[0]).hash, localStorage)).toBe('');
     expect(localStorage.getItem('barq.team.prices.v1')).toBe('{"esp32":30}');

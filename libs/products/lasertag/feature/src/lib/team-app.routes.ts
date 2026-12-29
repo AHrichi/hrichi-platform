@@ -8,6 +8,7 @@ import { deviceStorage, unpackKept } from './state/carry';
 // piece of its own it made the TV wait for one more round trip.
 import './state/lobby-name';
 import { TodayPage } from './team/pages/today-page';
+import { ArenaPage } from './team/arena/arena-page';
 import { TeamFrame } from './team/team-frame';
 import { insideOf, TEAM_PAGES } from './team/team-map';
 
@@ -83,11 +84,8 @@ export const TEAM_APP_ROUTES: Routes = [
             loadComponent: () =>
               import('./screens/staff/staff-screen').then((m) => m.StaffScreen),
           },
-          {
-            path: 'arena',
-            loadComponent: () =>
-              import('./team/arena/arena-page').then((m) => m.ArenaPage),
-          },
+          // A tab people open first, and what its pages share: no second trip.
+          { path: 'arena', component: ArenaPage },
           {
             path: 'arena/plan',
             loadComponent: () =>
