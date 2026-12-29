@@ -189,7 +189,7 @@ const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
   },
   way: {
     title: 'From start to finish',
-    body: 'Six stages, from the first paper to a season of evenings. The first card says what to do next.',
+    body: 'Seven stages, from one kit on a table to a company. The first card says what to do next.',
   },
   events: {
     title: 'Evenings and tournaments',
@@ -197,7 +197,7 @@ const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
   },
   launch: {
     title: 'Open the app one step at a time',
-    body: 'Start with games and numbers. Open the heat map, the clans and the rest when people are ready.',
+    body: 'Start with two games and their numbers. Open the leaderboard, the clans and the rest when people are ready.',
   },
   opening: {
     title: 'Before the first day',

@@ -1,18 +1,20 @@
 import * as v from 'valibot';
 
 /**
- * Opening the app's features one by one (ADR-0070), so the first players
- * learn one thing at a time: the competition and their stats first, then
- * the heat map and the leaderboard, then friends and clans, and so on.
+ * Opening the app's features one by one (ADR-0070, ADR-0073), so the first
+ * players learn one thing at a time: two games and their numbers first, then
+ * who leads, then more ways to play, then friends and clans, and so on.
  * What isn't open yet only hides in the app: nothing is lost, and the games
  * played meanwhile count from the first day.
  */
 export const LAUNCH_FEATURES = [
-  'heatmap',
   'leaderboard',
+  /** Infection, and the blasters beyond the first (`FIRST_MODES`). */
+  'modes',
   'friends',
   'clans',
   'progress',
+  'heatmap',
   'booking',
 ] as const;
 export type LaunchFeature = (typeof LAUNCH_FEATURES)[number];
@@ -20,9 +22,12 @@ export type LaunchFeature = (typeof LAUNCH_FEATURES)[number];
 export const LAUNCH_STEPS = [
   /** Games, their numbers, the badge, the events: always there. */
   { id: 'stats', adds: [] },
-  { id: 'maps', adds: ['heatmap', 'leaderboard'] },
+  { id: 'board', adds: ['leaderboard'] },
+  { id: 'modes', adds: ['modes'] },
   { id: 'teams', adds: ['friends', 'clans'] },
   { id: 'season', adds: ['progress'] },
+  /** Real gear only knows where a player is once an arena has beacons. */
+  { id: 'maps', adds: ['heatmap'] },
   { id: 'booking', adds: ['booking'] },
 ] as const satisfies readonly {
   readonly id: string;

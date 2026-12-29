@@ -20,6 +20,13 @@
     [value]="n.each ?? null"
     (valueChange)="set('each', $event)"
   />
+  <ah-number-field
+    unit="%"
+    [label]="t.share"
+    [hint]="t.shareHint"
+    [value]="n.share ?? null"
+    (valueChange)="set('share', $event)"
+  />
 </div>
 <h3>{{ t.costs }}</h3>
 <div class="pair">

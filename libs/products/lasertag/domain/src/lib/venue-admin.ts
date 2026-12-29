@@ -201,8 +201,22 @@ export const MANUAL_CHECKS = [
   'rehearsal',
 ] as const;
 export type ManualCheck = (typeof MANUAL_CHECKS)[number];
-/** The removable arena's own steps (ADR-0070), ticked the same way. */
+/**
+ * The project's own steps (ADR-0070, ADR-0073), ticked the same way. A name
+ * once used keeps its meaning: the ticks people gave are stored under it.
+ */
 export const WAY_CHECKS = [
+  'partners-page',
+  'law-asked',
+  'parts-bought',
+  'first-hit',
+  'place-lent',
+  'place-walked',
+  'players-asked',
+  'place-agreed',
+  'own-company',
+  'people-paid',
+  'second-place',
   'land',
   'safety-asked',
   'shell-printed',

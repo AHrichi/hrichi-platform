@@ -20,6 +20,7 @@ const IDS: readonly NumberId[] = [
   'price',
   'players',
   'each',
+  'share',
   ...EVENING_COSTS,
   'spent',
 ];

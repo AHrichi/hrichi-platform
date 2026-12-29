@@ -4,8 +4,9 @@ import type { Launch, LaunchFeature } from '../events/launch';
 import type { VenueCheck } from '../venue-admin';
 
 /**
- * From the first question to a season (ADR-0070): every step of the
- * removable arena, in the order that risks the least. Each phase ends with
+ * From one kit on a table to a company (ADR-0073): every step, in the order
+ * that costs the least. The first evenings borrow a place, so an arena comes
+ * once the evenings have shown that people want to play. Each phase ends with
  * something to see before going on. What the app can see for itself, it
  * ticks; the rest is ticked by the manager, who alone knows.
  */
@@ -14,66 +15,87 @@ export type Aspect = (typeof ASPECTS)[number];
 
 export const WAY = [
   {
-    id: 'answers',
+    id: 'table',
     steps: [
-      { id: 'minors-law', aspect: 'paper' },
-      { id: 'toy-law', aspect: 'paper' },
-      { id: 'land', aspect: 'paper' },
-      { id: 'safety-asked', aspect: 'paper' },
-      { id: 'first-plan', aspect: 'arena', seen: true },
+      { id: 'partners-page', aspect: 'paper' },
+      { id: 'law-asked', aspect: 'paper' },
+      { id: 'parts-bought', aspect: 'gear' },
+      { id: 'first-hit', aspect: 'gear' },
+      { id: 'range-night', aspect: 'gear' },
     ],
   },
   {
     id: 'prototypes',
     steps: [
-      { id: 'two-kits', aspect: 'gear', seen: true },
+      { id: 'toy-law', aspect: 'paper' },
       { id: 'shell-printed', aspect: 'gear' },
-      { id: 'range-night', aspect: 'gear' },
-      { id: 'range-day', aspect: 'gear' },
+      { id: 'two-kits', aspect: 'gear', seen: true },
       { id: 'stats-tried', aspect: 'app' },
     ],
   },
   {
     id: 'friends',
     steps: [
+      { id: 'place-lent', aspect: 'paper' },
+      { id: 'place-walked', aspect: 'arena' },
       { id: 'six-kits', aspect: 'gear', seen: true },
-      { id: 'materials', aspect: 'arena' },
-      { id: 'set-up-timed', aspect: 'arena' },
-      { id: 'wind-tried', aspect: 'arena' },
       { id: 'launch-chosen', aspect: 'app', seen: true },
       { id: 'demo-done', aspect: 'events', seen: true },
+      { id: 'players-asked', aspect: 'events' },
     ],
   },
   {
-    id: 'tournament',
+    id: 'paid',
     steps: [
+      { id: 'minors-law', aspect: 'paper' },
+      { id: 'place-agreed', aspect: 'paper' },
       { id: 'insurance', aspect: 'paper' },
       { id: 'fire-safety', aspect: 'paper' },
-      { id: 'full-arena', aspect: 'arena' },
-      { id: 'twelve-kits', aspect: 'gear', seen: true },
       { id: 'gear-test', aspect: 'gear' },
       { id: 'phones-on', aspect: 'app', seen: true },
-      { id: 'tournament-announced', aspect: 'events', seen: true },
-      { id: 'rehearsal', aspect: 'events' },
-      { id: 'tournament-done', aspect: 'events', seen: true },
-    ],
-  },
-  {
-    id: 'season',
-    steps: [
-      { id: 'maps-open', aspect: 'app', seen: true },
-      { id: 'teams-open', aspect: 'app', seen: true },
-      { id: 'second-plan', aspect: 'arena', seen: true },
-      { id: 'theme-tried', aspect: 'arena', seen: true },
-      { id: 'gear-care', aspect: 'gear' },
+      { id: 'paid-evening', aspect: 'events', seen: true },
+      { id: 'board-open', aspect: 'app', seen: true },
       { id: 'four-events', aspect: 'events', seen: true },
     ],
   },
   {
-    id: 'next',
+    id: 'regular',
     steps: [
+      { id: 'twelve-kits', aspect: 'gear', seen: true },
+      { id: 'gear-care', aspect: 'gear' },
+      { id: 'own-company', aspect: 'paper' },
+      { id: 'modes-open', aspect: 'app', seen: true },
+      { id: 'tournament-announced', aspect: 'events', seen: true },
+      { id: 'rehearsal', aspect: 'events' },
+      { id: 'tournament-done', aspect: 'events', seen: true },
+      { id: 'teams-open', aspect: 'app', seen: true },
+      { id: 'season-open', aspect: 'app', seen: true },
       { id: 'numbers-read', aspect: 'paper' },
+    ],
+  },
+  {
+    id: 'arena',
+    steps: [
+      { id: 'first-plan', aspect: 'arena', seen: true },
+      { id: 'land', aspect: 'paper' },
+      { id: 'safety-asked', aspect: 'paper' },
+      { id: 'range-day', aspect: 'gear' },
+      { id: 'materials', aspect: 'arena' },
+      { id: 'set-up-timed', aspect: 'arena' },
+      { id: 'wind-tried', aspect: 'arena' },
+      { id: 'full-arena', aspect: 'arena' },
+      { id: 'maps-open', aspect: 'app', seen: true },
+      { id: 'theme-tried', aspect: 'arena', seen: true },
+      { id: 'second-plan', aspect: 'arena', seen: true },
+    ],
+  },
+  {
+    id: 'company',
+    steps: [
       { id: 'winter-chosen', aspect: 'arena' },
+      { id: 'booking-open', aspect: 'app', seen: true },
+      { id: 'people-paid', aspect: 'paper' },
+      { id: 'second-place', aspect: 'events' },
     ],
   },
 ] as const satisfies readonly {
@@ -101,6 +123,8 @@ export interface WayInput {
   readonly phonesOn: boolean;
   readonly events: readonly {
     readonly kind: EventKind;
+    /** Per player; null when it isn't said, 0 when it's free. */
+    readonly price: number | null;
     readonly theme: ArenaThemeId | null;
     readonly announced: boolean;
     readonly over: boolean;
@@ -125,6 +149,7 @@ export interface WayPhase {
 export function wayPhases(input: WayInput): WayPhase[] {
   const { kits, plans, launch, events } = input;
   const over = events.filter((e) => e.over);
+  const paid = over.filter((e) => (e.price ?? 0) > 0);
   // Opened on purpose: a venue that never chose has everything open.
   const opened = (...features: LaunchFeature[]) =>
     launch !== null && features.every((f) => launch.includes(f));
@@ -140,11 +165,16 @@ export function wayPhases(input: WayInput): WayPhase[] {
       (e) => e.kind === 'tournament' && e.announced,
     ),
     'tournament-done': over.some((e) => e.kind === 'tournament'),
-    'maps-open': opened('heatmap', 'leaderboard'),
+    'paid-evening': paid.length >= 1,
+    'four-events': paid.length >= 4,
+    'board-open': opened('leaderboard'),
+    'modes-open': opened('modes'),
     'teams-open': opened('friends', 'clans'),
+    'season-open': opened('progress'),
+    'maps-open': opened('heatmap'),
+    'booking-open': opened('booking'),
     'second-plan': plans >= 2,
     'theme-tried': over.some((e) => e.theme !== null),
-    'four-events': over.length >= 4,
   };
   return WAY.map((phase) => {
     const lines = phase.steps.map((step): WayLine => {

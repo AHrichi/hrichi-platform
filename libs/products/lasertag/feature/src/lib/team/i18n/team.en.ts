@@ -39,11 +39,11 @@ export const TEAM_EN = {
     },
     way: {
       title: 'From start to finish',
-      line: 'Every step, from the first paper to a season of evenings.',
+      line: 'Every step, from one kit on a table to a company.',
       steps: [
-        'The circles are six stages. The first card says what to do next.',
+        'The circles are seven stages. The first card says what to do next.',
         'Tick a step when it is done. Some, the app sees and ticks itself.',
-        'Choose “Arena” or “Gear” to read only those steps, start to finish.',
+        'Choose “Gear” or “Papers” to read only those steps, start to finish.',
       ],
     },
     counter: {
@@ -194,7 +194,7 @@ export const TEAM_EN = {
       title: 'What the app shows',
       line: 'Open the players’ app one thing at a time.',
       steps: [
-        'Start with the games and their numbers.',
+        'Start with two games and their numbers.',
         'When people know what they have, open the next step.',
         'You can close a step again: nothing is lost.',
       ],
@@ -645,7 +645,7 @@ My first idea: `,
       kits: ['At least two kits ready', 'A match needs two players.'],
       team: ['At least two people in the team', 'Someone always watches.'],
       'gear-test': [
-        'Every kit tested in the arena',
+        'Every kit tested where you play',
         'Lights, sound, range from the far corners.',
       ],
       rehearsal: [

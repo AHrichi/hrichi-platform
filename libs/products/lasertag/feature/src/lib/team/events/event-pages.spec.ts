@@ -275,8 +275,12 @@ describe('does an evening pay?', () => {
     await shows(h, 'An evening like this leaves you');
     expect(page(h)).toMatch(/leaves you TND\s?110\.000/);
     expect(page(h)).toContain('It pays for itself from 7 players.');
-    type(h, 'Spent on the arena and the kits', '100');
+    type(h, 'Spent so far', '100');
     await shows(h, 'What you spent is back after 1 evening like this.');
+    // A partner who lends the place keeps a part of each ticket.
+    type(h, 'What the place keeps of each ticket', '30');
+    await shows(h, 'It pays for itself from 10 players.');
+    expect(page(h)).toMatch(/leaves you TND\s?50\.000/);
     type(h, 'The place', '500');
     await shows(h, 'more than it brings.');
 
@@ -285,6 +289,13 @@ describe('does an evening pay?', () => {
     await shows(h, 'more than it brings.');
     expect(
       JSON.parse(localStorage.getItem('barq.team.evening.v1') ?? ''),
-    ).toEqual({ price: 10, players: 20, each: 2, place: 500, spent: 100 });
+    ).toEqual({
+      price: 10,
+      players: 20,
+      each: 2,
+      share: 30,
+      place: 500,
+      spent: 100,
+    });
   }, 20_000);
 });

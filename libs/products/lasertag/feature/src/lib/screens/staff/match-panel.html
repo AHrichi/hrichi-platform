@@ -74,15 +74,19 @@
           </div>
         }
       </div>
-      <div class="field">
-        <span>{{ t.match.weapon }}</span>
-        <ah-segmented-control
-          [options]="weapons()"
-          [value]="weapon()"
-          (valueChange)="weapon.set($event)"
-          [label]="t.match.weapon"
-        />
-      </div>
+      @if (allGames()) {
+        <div class="field">
+          <span>{{ t.match.weapon }}</span>
+          <ah-segmented-control
+            [options]="weapons()"
+            [value]="weapon()"
+            (valueChange)="weapon.set($event)"
+            [label]="t.match.weapon"
+          />
+        </div>
+      } @else {
+        <p class="hint">{{ own.launch.counter }}</p>
+      }
       @if (session().roster.length === 0) {
         <p class="hint">{{ t.match.needPlayers }}</p>
       }
