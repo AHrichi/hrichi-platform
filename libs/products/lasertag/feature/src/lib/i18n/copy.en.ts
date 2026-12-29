@@ -1,17 +1,20 @@
+import { EVENING_EN } from './evening-words';
+
 /**
- * BARQ's words in English. French and Arabic follow this shape exactly
+ * BARQ's words in English. The other languages follow this shape exactly
  * (`BarqCopy`), so a missing string fails the build; `copy.spec.ts` checks
  * that every function takes the same arguments.
  */
 export const EN = {
+  evening: EVENING_EN,
   app: {
     name: 'BARQ',
     tagline: 'Strike like lightning',
     skip: 'Skip to content',
     nav: 'Main',
     home: 'Home',
-    badge: 'My badge',
-    games: 'My games',
+    badge: 'Badge',
+    games: 'Games',
     friends: 'Friends',
     family: 'Family',
     clan: 'Clan',
@@ -43,17 +46,19 @@ export const EN = {
     current: 'You’re here now',
     starting: 'Building the venue…',
     failed: 'The demo didn’t start. Try again.',
-    banner: 'Demo: this venue and its people are made up.',
+    short: 'Demo',
+    banner: 'This venue and its people are made up.',
     tour: 'Show me around',
-    toPlayer: 'See the player’s side',
-    toManager: 'See the manager’s side',
+    toPlayer: 'Player’s side',
+    toManager: 'Manager’s side',
     leave: 'Leave the demo',
     tryBadge: 'Use Nour’s badge',
     fresh: 'Reloading the page starts the venue again.',
   },
   welcome: {
-    title: 'One badge for every game',
-    lead: 'Make your badge in a minute. Show it at the counter when you take your gear, and every shot, tag and win counts for you.',
+    what: 'Laser tag',
+    title: 'Play laser tag, keep every score',
+    lead: 'Put on a vest, play with your friends, and find your shots, tags and wins on your phone.',
     create: 'Create my badge',
     signIn: 'Sign in with a passkey',
     signingIn: 'Waiting for your passkey…',
@@ -63,6 +68,33 @@ export const EN = {
       'No password: your phone unlocks your badge with your fingerprint, face or PIN.',
     hello: (name: string) => `Welcome back, ${name}`,
     toBadge: 'Show my badge',
+    how: 'How it goes',
+    steps: [
+      {
+        title: 'Make your badge',
+        text: 'It takes a minute, it’s free, and there is no password.',
+      },
+      {
+        title: 'Show it when you arrive',
+        text: 'We scan it and hand you a vest and a blaster.',
+      },
+      {
+        title: 'Play, then look',
+        text: 'When the game ends, your result is already on your phone.',
+      },
+    ],
+    team: 'For the venue’s team.',
+    teamLead: 'Open the day, run the counter, set hours and prices.',
+    last: 'Your last game',
+    first: 'Your first game is waiting',
+    firstText:
+      'Come to an evening and show your badge: your result is here when the game ends.',
+    more: 'Everything else',
+  },
+  moved: {
+    title: 'The team has its own app now',
+    text: 'This page moved there. Your account is the same.',
+    open: 'Open the team’s app',
   },
   join: {
     guardianHint:
@@ -70,12 +102,11 @@ export const EN = {
     title: 'Create your badge',
     handle: 'Username',
     handleHint:
-      '3 to 20 letters, digits or _, starting with a letter. Latin or Arabic, not both. Shown on leaderboards.',
+      '3 to 20 letters, digits or _. Others see it on the scoreboards.',
     displayName: 'Your name',
     displayNameHint: 'How your friends know you.',
     birthYear: 'Birth year',
     birthYearHint: 'Only the year, so the rules for young players apply.',
-    language: 'Language of the app',
     submit: 'Create with a passkey',
     creating: 'Waiting for your passkey…',
     guardian:
@@ -131,6 +162,8 @@ export const EN = {
     unsupported:
       'This browser can’t use passkeys. Try Chrome, Safari or Samsung Internet on your phone.',
     failed: 'The passkey didn’t work. Try again.',
+    elsewhere:
+      'This browser can’t use your BARQ passkey in the team’s app. Try a recent Chrome, Edge or Safari.',
     generic: 'Something went wrong. Try again.',
   },
   details: {
@@ -349,6 +382,8 @@ export const EN = {
     saved: 'Match saved. Players see it in My games.',
     open: 'Open the match',
     again: 'New match',
+    saveAgain: 'Save again',
+    unsaved: 'The scores are still here. Save them once the internet is back.',
     logFailed: 'The match is saved, but its raw log isn’t.',
     balance: 'Balance the teams by skill',
     balanceHint: 'Spreads the strongest players across red and blue.',
@@ -364,6 +399,8 @@ export const EN = {
   games: {
     title: 'My games',
     none: 'No games yet. They show up here after you play.',
+    see: 'See the next evenings',
+    more: 'More numbers',
     career: 'Career',
     matches: 'Games',
     wins: 'Wins',
@@ -377,7 +414,6 @@ export const EN = {
     lost: 'Lost',
     place: (place: number, of: number) => `Place ${place} of ${of}`,
     minutes: (minutes: string) => `${minutes} min`,
-    open: (when: string) => `Game of ${when}`,
   },
   game: {
     title: 'Game',
@@ -397,7 +433,14 @@ export const EN = {
       accuracy: 'Accuracy',
       score: 'Score',
     },
-    mine: 'Your game',
+    won: 'You won',
+    lost: 'You lost',
+    drawn: 'A draw',
+    share: 'Share my result',
+    shared: 'The picture is on your device: send it to your friends.',
+    shareText: (place: string, of: string) =>
+      `I finished ${place} of ${of} at laser tag. Come and beat me.`,
+    mine: 'All my numbers',
     stats: {
       shots: 'Shots',
       hits: 'Hits',
@@ -910,7 +953,6 @@ export const EN = {
     handle: 'Their username',
     name: 'Their first name',
     birthYear: 'Birth year',
-    language: 'Language',
     consentTitle: 'Your consent',
     consentText:
       'I am this child’s parent or legal guardian. I agree that BARQ keeps their handle, first name, birth year and game statistics to run their account, with a private profile and no chat. I can see their games, and erase the account at any time.',

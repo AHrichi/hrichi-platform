@@ -12,6 +12,7 @@ import type {
   StaffRole,
   Venue,
   MapSize,
+  StoreNumbers,
 } from '@ah/products/lasertag/domain';
 
 import type { BookingRepository } from './booking-repository';
@@ -47,6 +48,14 @@ export interface PasskeyRow {
 }
 
 export type ChallengeKind = 'signup' | 'signin' | 'recovery';
+
+/** What the managers wrote about the project (ADR-0074). */
+export interface NotesRow {
+  readonly text: string;
+  readonly rev: number;
+  readonly updatedAt: string;
+  readonly updatedBy: string;
+}
 
 /** A passkey ceremony under way: used once, then gone. */
 export interface ChallengeRow {
@@ -209,6 +218,21 @@ export interface LasertagRepository
     at: string | null,
     by: string,
   ): Promise<void>;
+  /** The managers' notes; null until someone writes. */
+  notesOf(venueId: string): Promise<NotesRow | null>;
+  /**
+   * Saves over version `rev` (0: the first one). False if someone else
+   * saved since, and nothing changes.
+   */
+  saveNotes(
+    venueId: string,
+    text: string,
+    rev: number,
+    at: string,
+    by: string,
+  ): Promise<boolean>;
+  /** How much is kept: the venue's games, everyone's accounts. */
+  numbersOf(venueId: string): Promise<StoreNumbers>;
 
   staffRole(venueId: string, playerId: string): Promise<StaffRole | null>;
   staffOf(
@@ -255,6 +279,12 @@ export interface LasertagRepository
     players: readonly MatchPlayerRow[],
   ): Promise<void>;
   matchById(id: string): Promise<MatchRow | null>;
+  /** The match a session already has from that start, with that seed. */
+  sameMatch(
+    sessionId: string,
+    startedAt: string,
+    seed: number,
+  ): Promise<string | null>;
   matchPlayers(matchId: string): Promise<readonly MatchPlayerRow[]>;
   /** A wearer's matches, newest first. */
   matchesOf(

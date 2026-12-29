@@ -25,6 +25,7 @@ import { AhAlert, AhButton, AhCheckItem, AhProgressBar } from '@ah/ui';
 import { map } from 'rxjs';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { GuideMemory } from '../guide-memory';
+import { GuideBook } from '../guide-words';
 import { TeamI18n } from '../team-i18n';
 
 /** The page a guide is about, if the app has one. */
@@ -58,6 +59,7 @@ export class GuideRunPage {
   protected readonly team = inject(TeamI18n);
   private readonly memory = inject(GuideMemory);
   private readonly injector = inject(Injector);
+  private readonly book = inject(GuideBook);
 
   private readonly param = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id'))),
@@ -67,7 +69,7 @@ export class GuideRunPage {
   );
   protected readonly guide = computed(() => {
     const id = this.id();
-    return id ? this.team.guides()[id] : null;
+    return id ? this.book.guides()[id] : null;
   });
   protected readonly page = computed(() => {
     const id = this.id();

@@ -127,6 +127,23 @@ describe('matches', () => {
     expect(view.mine?.heatmap.counts.length).toBe(30 * 20);
   });
 
+  it('counts a match once when the counter sends it again', async () => {
+    const { service, boss, nour, sessionId, clock } = await venueWithPlayers();
+    const { body } = upload(clock.toISOString());
+    const first = await service.uploadMatch(boss.token, sessionId, body);
+    const skill = async () => (await service.career(nour.token)).games;
+    const before = await skill();
+    expect(await service.uploadMatch(boss.token, sessionId, body)).toEqual(
+      first,
+    );
+    expect(await service.myMatches(nour.token)).toHaveLength(1);
+    expect(await skill()).toEqual(before);
+    // The next match of the evening is another one.
+    const next = upload(new Date(clock.getTime() + 60_000).toISOString());
+    const second = await service.uploadMatch(boss.token, sessionId, next.body);
+    expect(second.matchId).not.toBe(first.matchId);
+  });
+
   it('lists my games and sums my career', async () => {
     const { service, boss, nour, sessionId, clock } = await venueWithPlayers();
     const at = (min: number) =>

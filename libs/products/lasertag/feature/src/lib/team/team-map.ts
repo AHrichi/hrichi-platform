@@ -54,15 +54,29 @@ export const TEAM_PAGES: readonly TeamPage[] = [
   { key: 'shell', path: '/workshop/shell', area: 'workshop', open: true },
   { key: 'test', path: '/workshop/test', area: 'workshop', open: true },
   { key: 'guides', path: '/guides', area: 'guides', open: true },
+  { key: 'words', path: '/guides/words', area: 'guides', open: true },
   { key: 'venue', path: '/venue', area: 'venue', open: false },
   { key: 'events', path: '/venue/events', area: 'venue', open: false },
   { key: 'launch', path: '/venue/launch', area: 'venue', open: false },
+  { key: 'project', path: '/venue/project', area: 'venue', open: false },
+  { key: 'app', path: '/venue/app', area: 'venue', open: false },
 ];
 
 /** The tabs, in the order of a working day. */
 export const AREAS: readonly TeamPage[] = TEAM_PAGES.filter(
   (p) => p.key === p.area,
 );
+
+/**
+ * A phone has room for four tabs and "All pages" (ADR-0074): the areas of
+ * a working day. The Arena and the Workshop are one press further.
+ */
+export const ON_PHONES: readonly AreaKey[] = [
+  'today',
+  'counter',
+  'guides',
+  'venue',
+];
 
 export function pageOf(key: PageKey): TeamPage {
   const page = TEAM_PAGES.find((p) => p.key === key);
@@ -76,6 +90,7 @@ export function pageOf(key: PageKey): TeamPage {
  */
 export function insideOf(url: string): string | null {
   const path = url.split(/[?#]/)[0];
+  if (TEAM_PAGES.some((page) => page.path === path)) return null;
   return /^\/(guides|venue\/events)\/./.test(path)
     ? path.slice(0, path.lastIndexOf('/'))
     : null;

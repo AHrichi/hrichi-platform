@@ -8,7 +8,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { LaunchFeature } from '@ah/products/lasertag/domain';
 import { AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { EVENING_EN } from '../../i18n/evening-words';
 
 /**
  * In place of a page whose feature isn't open yet (ADR-0070): what it will
@@ -20,9 +19,10 @@ import { EVENING_EN } from '../../i18n/evening-words';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
+    @let words = t.evening.soon;
     <div class="screen">
       <h1>{{ name() }}</h1>
-      <div class="card" lang="en" dir="ltr">
+      <div class="card">
         <h2>{{ words.title }}</h2>
         <p>{{ words.text }}</p>
         <div class="actions">
@@ -48,7 +48,6 @@ import { EVENING_EN } from '../../i18n/evening-words';
 })
 export class SoonScreen {
   protected readonly i18n = inject(BarqI18n);
-  protected readonly words = EVENING_EN.soon;
   private readonly feature =
     inject(ActivatedRoute).snapshot.paramMap.get('feature');
 

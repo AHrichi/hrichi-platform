@@ -20,6 +20,7 @@ import { BarqI18n } from '../../i18n/barq-i18n';
 import { kept } from '../kept';
 import { goodRange, keptRange } from '../range-results';
 import { TeamI18n } from '../team-i18n';
+import { ArenaWords } from './arena-words';
 import { ArenaDesk } from './arena-desk';
 
 /** What this kind of gear is expected to do, until someone measures it. */
@@ -45,6 +46,7 @@ const GUESS_M = 30;
 export class LightPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly words = inject(ArenaWords);
   private readonly desk = inject(ArenaDesk);
 
   protected readonly skies = SKIES;
@@ -60,7 +62,7 @@ export class LightPage {
     () => this.typed.value() ?? this.measured ?? GUESS_M,
   );
   protected readonly rangeHint = computed(() => {
-    const t = this.team.t().arena.light;
+    const t = this.words.t().light;
     return this.measured === null
       ? t.rangeGuess
       : t.rangeMeasured(this.i18n.num(this.measured));
@@ -70,14 +72,14 @@ export class LightPage {
     () => longestLine(layoutOf(this.desk.plan()))?.m ?? 0,
   );
   protected readonly need = computed(() =>
-    this.team
+    this.words
       .t()
-      .arena.light.need(this.i18n.num(this.needM()), this.desk.plan().name),
+      .light.need(this.i18n.num(this.needM()), this.desk.plan().name),
   );
 
   /** For each hour, the least that is enough. */
   protected readonly answers = computed(() => {
-    const t = this.team.t().arena.light;
+    const t = this.words.t().light;
     return SKIES.map(({ id, lux }) => {
       const cover = coverFor(lux, this.needM(), this.range());
       return {

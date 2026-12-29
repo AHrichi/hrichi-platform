@@ -20,6 +20,7 @@ import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
 import { ArenaMap } from '../../ui/arena-map';
 import { TeamI18n } from '../team-i18n';
+import { ArenaWords } from './arena-words';
 import { pageOf } from '../team-map';
 import { ArenaDesk } from './arena-desk';
 
@@ -42,6 +43,7 @@ import { ArenaDesk } from './arena-desk';
 export class ThemesPage {
   private readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly words = inject(ArenaWords);
   protected readonly desk = inject(ArenaDesk);
   protected readonly venue = inject(VenueDesk);
   private readonly router = inject(Router);
@@ -51,14 +53,14 @@ export class ThemesPage {
   );
   /** Said out loud when it changes: the badge is on one card among four. */
   protected readonly worn = computed(() => {
-    const t = this.team.t().arena.themes;
+    const t = this.words.t().themes;
     const theme = this.wearing();
     return theme && theme in t.names
       ? t.wearingNow(t.names[theme as ArenaThemeId])
       : '';
   });
   protected readonly themes = computed(() => {
-    const t = this.team.t().arena;
+    const t = this.words.t();
     return ARENA_THEME_IDS.map((id) => {
       const { plan } = readyMade(THEME_ARENA[id]);
       const { name, widthM, lengthM } = plan;

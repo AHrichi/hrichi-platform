@@ -1,16 +1,15 @@
 @let t = i18n.t();
+@let words = t.evening;
 <div class="screen">
   <p class="back">
-    <a routerLink="/events"
-      ><span ltEnglish>{{ words.all }}</span></a
-    >
+    <a routerLink="/events">{{ words.all }}</a>
   </p>
   @if (event(); as e) {
     <header class="poster" [attr.data-look]="look()">
       <p class="kind">
-        <span ltEnglish>{{ words.kinds[e.kind] }}</span>
+        {{ words.kinds[e.kind] }}
         @if (e.theme; as theme) {
-          <span class="theme" ltEnglish>{{ words.themes[theme] }}</span>
+          <span class="theme">{{ words.themes[theme] }}</span>
         }
       </p>
       <h1>
@@ -25,9 +24,9 @@
         <span dir="auto">{{ e.place }}</span>
         @if (e.mapUrl; as url) {
           ·
-          <a [href]="url" target="_blank" rel="noopener noreferrer"
-            ><span ltEnglish>{{ words.map }}</span></a
-          >
+          <a [href]="url" target="_blank" rel="noopener noreferrer">{{
+            words.map
+          }}</a>
         }
       </p>
     </header>
@@ -36,7 +35,7 @@
       <ah-alert variant="warning">{{ t.bookings.cancelled }}</ah-alert>
     } @else if (over()) {
       <p class="lead">
-        <span ltEnglish>{{ words.over }}</span>
+        {{ words.over }}
       </p>
     } @else {
       <section class="card" [attr.aria-label]="t.bookings.coming">
@@ -45,7 +44,7 @@
             <span>{{ t.book.seats(i18n.num(left())) }}</span>
           }
           @if (e.price === 0) {
-            <span ltEnglish>{{ words.free }}</span>
+            {{ words.free }}
           } @else if (price(); as amount) {
             <span
               >{{ t.book.price }}: <span dir="ltr">{{ amount }}</span></span
@@ -55,18 +54,18 @@
         <div aria-live="polite">
           @if (going()) {
             <p class="status">
-              <span ltEnglish>{{ words.coming }}</span>
+              {{ words.coming }}
             </p>
           } @else if (left() === 0) {
             <p>
-              <span ltEnglish>{{ words.full }}</span>
+              {{ words.full }}
             </p>
           }
         </div>
         @if (!session.player()) {
           @if (left() > 0) {
             <p>
-              <span ltEnglish>{{ words.needsBadge }}</span>
+              {{ words.needsBadge }}
             </p>
           }
           <div class="actions">
@@ -95,7 +94,7 @@
             </button>
           </div>
           <p class="hint">
-            <span ltEnglish>{{ words.keeps }}</span>
+            {{ words.keeps }}
           </p>
         }
         @if (problem(); as message) {
@@ -110,13 +109,13 @@
     @if (e.status !== 'cancelled' && !over()) {
       <div class="actions">
         <button ahButton="ghost" type="button" (click)="share()">
-          <span ltEnglish>{{ words.share }}</span>
+          {{ words.share }}
         </button>
         <p class="hint" role="status">
           @if (shared() === 'copied') {
-            <span ltEnglish>{{ words.copied }}</span>
+            {{ words.copied }}
           } @else if (shared() === 'by-hand') {
-            <span ltEnglish
+            <span
               >{{ words.copyFailed }} <span class="link">{{ link }}</span></span
             >
           }
@@ -129,13 +128,13 @@
     <lt-follow-card />
   } @else if (evenings.view()) {
     <p class="lead">
-      <span ltEnglish>{{ words.gone }}</span>
+      {{ words.gone }}
     </p>
   } @else if (evenings.problem(); as unread) {
     <ah-alert variant="danger">{{ i18n.problem(unread) }}</ah-alert>
     <div class="actions">
       <button ahButton="secondary" type="button" (click)="retry()">
-        <span ltEnglish>{{ words.retry }}</span>
+        {{ words.retry }}
       </button>
     </div>
   } @else {

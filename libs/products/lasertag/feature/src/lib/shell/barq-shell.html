@@ -18,7 +18,7 @@
           @if (place.icon; as icon) {
             <lt-icon class="icon" [name]="icon" />
           }
-          <span [attr.lang]="place.english ? 'en' : null">{{ place.name }}</span
+          <span>{{ place.name }}</span
           >&ngsp;
           @if (place.icon === 'inbox' && inbox.unread() > 0) {
             <span class="count" aria-hidden="true">{{
@@ -32,13 +32,9 @@
       <summary><lt-icon class="icon" name="menu" />{{ t.app.more }}</summary>
       <div class="sheet">
         @for (place of rest(); track place.path) {
-          <a
-            [routerLink]="place.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: place.path === '/' }"
-            [attr.lang]="place.english ? 'en' : null"
-            >{{ place.name }}</a
-          >
+          <a [routerLink]="place.path" routerLinkActive="active">{{
+            place.name
+          }}</a>
         }
         @if (teamApp(); as address) {
           <a [href]="address">{{ t.app.staff }}</a>
@@ -54,7 +50,7 @@
 
   @if (banner(); as b) {
     <aside class="theme-banner" [attr.aria-label]="b.name">
-      <strong [attr.lang]="b.english ? 'en' : null">{{ b.name }}</strong>
+      <strong>{{ b.name }}</strong>
       · {{ b.featured }}
     </aside>
   }

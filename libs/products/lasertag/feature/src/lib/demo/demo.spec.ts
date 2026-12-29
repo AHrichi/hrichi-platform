@@ -112,7 +112,7 @@ describe('the demo mode', () => {
     await shows('V-04');
     expect(session.player()?.handle).toBe(DEMO_MANAGER);
     expect(harness.fixture.nativeElement.textContent).toContain(
-      'Demo: this venue and its people are made up.',
+      'This venue and its people are made up.',
     );
     expect(backend.storage.getItem('barq.session.v1')).toBeNull();
     expect(network).not.toHaveBeenCalled();

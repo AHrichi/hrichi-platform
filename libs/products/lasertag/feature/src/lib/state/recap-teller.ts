@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BARQ_RECAP, type RecapFacts } from '@ah/products/lasertag/domain';
 import type { ChatRequest, ChatResponse } from '@ah/shared/assistant';
+import type { AppLang } from '../i18n/barq-i18n';
 import { SiteConfigService } from '@ah/shared/site-config';
 import { BarqSession } from './barq-session';
 
@@ -24,10 +25,7 @@ export class RecapTeller {
     return Boolean((await this.config.load()).assistantUrl);
   }
 
-  async tell(
-    facts: RecapFacts,
-    locale: 'ar' | 'fr' | 'en',
-  ): Promise<TellResult> {
+  async tell(facts: RecapFacts, locale: AppLang): Promise<TellResult> {
     const base = (await this.config.load()).assistantUrl;
     if (!base) return { ok: false, reason: 'off' };
     const request: ChatRequest = {

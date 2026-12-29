@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,10 +13,8 @@ import {
   RouterLink,
   RouterOutlet,
 } from '@angular/router';
-import type { Lang } from '@ah/products/lasertag/domain';
-import { AhSegmentedControl } from '@ah/ui';
 import { DemoMode } from '../demo/demo-mode';
-import { BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
+import { type AppLang, BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
 import { BARQ_APP, DEMO_ADDRESS } from '../state/barq-app';
 import { BarqSession } from '../state/barq-session';
 import { VenueToday } from '../state/venue-today';
@@ -35,7 +34,6 @@ import { KeepPlace } from './keep-place';
 @Component({
   selector: 'lt-app-frame',
   imports: [
-    AhSegmentedControl,
     BoltMark,
     KeepPlace,
     LtIcon,
@@ -66,10 +64,9 @@ export class AppFrame {
   protected readonly otherSide = inject(DEMO_ADDRESS)(
     inject(BARQ_APP).demo === 'player' ? 'manager' : 'player',
   );
-  protected readonly languages = BARQ_LANGUAGES.map((l) => ({
-    value: l.id,
-    label: l.nativeName,
-  }));
+  protected readonly languages = BARQ_LANGUAGES;
+  /** The language asked for couldn't be fetched: no connection. */
+  protected readonly notRead = signal(false);
 
   constructor() {
     // Learn early whether the service is on, so the banner can say so.
@@ -97,9 +94,10 @@ export class AppFrame {
     main.focus();
   }
 
-  protected setLanguage(lang: Lang): void {
-    this.i18n.setLanguage(lang);
-    this.langs()?.close();
+  protected async setLanguage(lang: AppLang): Promise<void> {
+    this.notRead.set(false);
+    if (await this.i18n.setLanguage(lang)) this.langs()?.close();
+    else this.notRead.set(true);
   }
 
   protected leaveDemo(): void {

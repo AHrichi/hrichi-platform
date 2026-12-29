@@ -68,7 +68,7 @@ async function signUp(page: Page, handle: string, birthYear?: string) {
 async function readInArabic(page: Page) {
   await page.locator('summary', { hasText: 'Language' }).click();
   await expectAccessible(page);
-  await page.getByRole('radio', { name: 'العربية' }).click();
+  await page.getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 
@@ -101,7 +101,7 @@ test.describe('BARQ', () => {
     await withPasskeys(page);
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: 'One badge for every game' }),
+      page.getByRole('heading', { name: 'Play laser tag, keep every score' }),
     ).toBeVisible();
     await expectAccessible(page);
 
@@ -245,19 +245,26 @@ test.describe('BARQ', () => {
     await expect(lobby.getByText(/^MVP: /)).toBeVisible();
     await lobby.close();
 
-    // The player finds it in My games, with their own stats and heat map.
+    // The player finds it in Games, with their own stats and heat map.
     await player.page.goto('/games');
     await expect(player.page.getByText('Team match')).toBeVisible();
-    await player.page.getByRole('link', { name: /^Game of / }).click();
+    await player.page.getByRole('link', { name: /Place \d+ of/ }).click();
     await expect(
-      player.page.getByRole('heading', { name: 'Your game' }),
+      player.page.getByRole('button', { name: 'Share my result' }),
     ).toBeVisible();
     await expect(
       player.page.getByRole('img', { name: /^You spent \d+ % of the game/ }),
     ).toBeVisible();
+    // Their own result first, then what the recap adds to it.
+    await expect(
+      player.page.getByRole('heading', {
+        level: 1,
+        name: /You won|You lost|A draw/,
+      }),
+    ).toBeVisible();
     await expect(
       player.page.getByRole('region', { name: 'Your recap' }),
-    ).toContainText('Up for the rematch?');
+    ).toContainText(/\d+ % of the game/);
     await expectAccessible(player.page);
 
     // The game moved them up: XP, a first badge, and a place on the board.

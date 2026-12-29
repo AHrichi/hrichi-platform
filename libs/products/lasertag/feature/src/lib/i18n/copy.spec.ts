@@ -1,6 +1,8 @@
 import { AR } from './copy.ar';
+import { DE } from './copy.de';
 import { EN } from './copy.en';
 import { FR } from './copy.fr';
+import { IT } from './copy.it';
 
 type Leaf = string | ((...args: never[]) => string);
 
@@ -24,6 +26,8 @@ const english = leaves(EN);
 describe.each([
   ['French', FR],
   ['Arabic', AR],
+  ['Italian', IT],
+  ['German', DE],
 ])('%s copy', (_name, copy) => {
   const translated = leaves(copy);
 

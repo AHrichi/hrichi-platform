@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AhButton } from '@ah/ui';
-import { EVENING_EN } from '../i18n/evening-words';
+import { BarqI18n } from '../i18n/barq-i18n';
 import { AppInstall } from '../state/app-install';
 
 /** Offers to put the app on the phone, once, where it can be done. */
@@ -9,8 +9,9 @@ import { AppInstall } from '../state/app-install';
   imports: [AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let words = i18n.t().evening.install;
     @if (install.way(); as way) {
-      <section aria-labelledby="install-title" lang="en" dir="ltr">
+      <section aria-labelledby="install-title">
         <h2 id="install-title">{{ words.title }}</h2>
         <p>{{ words.text }}</p>
         @if (way === 'by-hand') {
@@ -61,5 +62,5 @@ import { AppInstall } from '../state/app-install';
 })
 export class InstallCard {
   protected readonly install = inject(AppInstall);
-  protected readonly words = EVENING_EN.install;
+  protected readonly i18n = inject(BarqI18n);
 }

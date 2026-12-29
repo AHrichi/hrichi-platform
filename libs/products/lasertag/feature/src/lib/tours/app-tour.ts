@@ -1,16 +1,16 @@
 import type { TourDefinition, TourStepText } from '@ah/platform/tour';
-import type { Lang } from '@ah/products/lasertag/domain';
+import type { AppLang } from '../i18n/barq-i18n';
 
 /** A step's words by id, and the language they are in. */
 export interface TourWords {
-  readonly lang: Lang;
+  readonly lang: AppLang;
   readonly text: (id: string) => TourStepText;
 }
 
 /** One app's guided tour (ADR-0072): its steps and their words. */
 export interface AppTour {
   readonly definition: TourDefinition;
-  readonly words: (lang: Lang) => TourWords;
+  readonly words: (lang: AppLang) => TourWords;
 }
 
 /** Words for every step of a tour. */
@@ -19,7 +19,7 @@ export type WordsOf<
 > = Readonly<Record<T['steps'][number]['id'], TourStepText>>;
 
 export const wordsIn = (
-  lang: Lang,
+  lang: AppLang,
   words: Readonly<Record<string, TourStepText>>,
 ): TourWords => ({
   lang,

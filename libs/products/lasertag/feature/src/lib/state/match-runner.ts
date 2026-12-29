@@ -441,6 +441,21 @@ export class MatchRunner {
     if (!log) return;
     const summary = this.summary() ?? summarize(log);
     this.summary.set(summary);
+    await this.save(log, summary);
+  }
+
+  /**
+   * The internet was gone when the match ended: the same match is sent
+   * again. The service knows one it already has, so it counts once.
+   */
+  async saveAgain(): Promise<void> {
+    const log = this.log();
+    const summary = this.summary();
+    if (this.state() !== 'failed' || !log || !summary) return;
+    await this.save(log, summary);
+  }
+
+  private async save(log: MatchLog, summary: MatchSummary): Promise<void> {
     this.state.set('saving');
     try {
       const api = await this.session.api();

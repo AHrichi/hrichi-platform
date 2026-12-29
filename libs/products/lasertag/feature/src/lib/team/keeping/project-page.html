@@ -1,0 +1,115 @@
+@let t = words();
+<section class="card" aria-labelledby="project-short" data-tour="project-short">
+  <h2 id="project-short">{{ t.short.title }}</h2>
+  @for (line of t.short.lines; track $index) {
+    <p>{{ line }}</p>
+  }
+</section>
+
+<section class="card" aria-labelledby="project-now">
+  <h2 id="project-now">{{ t.now.title }}</h2>
+  @if (way.phases()) {
+    @if (stage(); as stage) {
+      <div>
+        <p class="hint">{{ stage.number }}</p>
+        <p>
+          <strong>{{ stage.title }}</strong>
+        </p>
+        <p>{{ stage.goal }}</p>
+      </div>
+    }
+    <ah-progress-bar
+      [value]="way.done()"
+      [max]="way.all().length"
+      [label]="
+        team.t().way.sum(i18n.num(way.done()), i18n.num(way.all().length))
+      "
+    />
+    @if (next(); as step) {
+      <p>
+        <strong>{{ team.t().way.next }}:</strong> {{ step }}
+      </p>
+    }
+  } @else if (way.problem(); as problem) {
+    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+  <ul class="links">
+    <li>
+      <a routerLink="/way">{{ t.now.all }}</a>
+    </li>
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="project-how">
+  <div>
+    <h2 id="project-how">{{ t.how.title }}</h2>
+    <p class="hint">{{ t.how.lead }}</p>
+  </div>
+  <ol class="points">
+    @for (rule of t.how.list; track rule[0]) {
+      <li>
+        <strong>{{ rule[0] }}</strong>
+        {{ rule[1] }}
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="project-risks">
+  <div>
+    <h2 id="project-risks">{{ t.risks.title }}</h2>
+    <p class="hint">{{ t.risks.lead }}</p>
+  </div>
+  <ul class="lines">
+    @for (risk of risks(); track risk.check) {
+      <li class="risk">
+        <span class="stands" [class.announced]="risk.settled">{{
+          risk.settled ? t.risks.done : t.risks.waiting
+        }}</span>
+        <strong>{{ risk.ask }}</strong>
+        <span>{{ risk.why }}</span>
+        <span class="hint">{{ t.risks.who }} {{ risk.who }}</span>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="project-ready">
+  <h2 id="project-ready">{{ t.ready.title }}</h2>
+  <ul class="lines">
+    @for (part of t.ready.list; track part.name) {
+      <li>
+        <h3>{{ part.name }}</h3>
+        <dl class="tried">
+          <div>
+            <dt>{{ t.ready.done }}</dt>
+            <dd>{{ part.done }}</dd>
+          </div>
+          <div>
+            <dt>{{ t.ready.open }}</dt>
+            <dd>{{ part.open }}</dd>
+          </div>
+        </dl>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="project-story">
+  <h2 id="project-story">{{ t.story.title }}</h2>
+  <ol class="lines">
+    @for (line of story(); track line.day) {
+      <li>
+        <span class="hint">{{ line.day }}</span
+        ><br />
+        {{ line.what }}
+      </li>
+    }
+  </ol>
+</section>
+
+@if (desk.manager()) {
+  <lt-notes-card />
+}

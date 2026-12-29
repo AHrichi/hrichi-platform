@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AhButton } from '@ah/ui';
+import { BarqI18n } from '../../i18n/barq-i18n';
 import { ADDRESS_IN, LEAVE_FOR } from '../../state/barq-app';
 import { deviceStorage, withKept } from '../../state/carry';
-import { InEnglish } from '../../ui/in-english';
 
 /**
  * The team's pages were here, under `/staff`, before they had an app of
@@ -12,24 +12,22 @@ import { InEnglish } from '../../ui/in-english';
  */
 @Component({
   selector: 'lt-moved-screen',
-  imports: [AhButton, InEnglish],
+  imports: [AhButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let t = i18n.t().moved;
     <div class="screen">
-      <h1><span ltEnglish>The team has its own app now</span></h1>
-      <p class="lead">
-        <span ltEnglish>This page moved there. Your account is the same.</span>
-      </p>
+      <h1>{{ t.title }}</h1>
+      <p class="lead">{{ t.text }}</p>
       <div class="actions">
-        <a ahButton [href]="address"
-          ><span ltEnglish>Open the team’s app</span></a
-        >
+        <a ahButton [href]="address">{{ t.open }}</a>
       </div>
     </div>
   `,
   styleUrl: '../screen.scss',
 })
 export class MovedScreen {
+  protected readonly i18n = inject(BarqI18n);
   protected readonly address = this.sameThere();
 
   constructor() {

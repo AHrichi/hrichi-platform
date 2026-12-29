@@ -51,6 +51,7 @@ import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
 import { ArenaMap } from '../../ui/arena-map';
 import { TeamI18n } from '../team-i18n';
+import { ArenaWords } from './arena-words';
 import { ArenaDesk } from './arena-desk';
 import { LEVEL_SIGNS } from './check-lines';
 import { Replay } from './replay';
@@ -103,6 +104,7 @@ interface Choice {
 export class SimulatorPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly words = inject(ArenaWords);
   protected readonly desk = inject(ArenaDesk);
   private readonly venue = inject(VenueDesk);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
@@ -112,7 +114,7 @@ export class SimulatorPage {
 
   /** Your drawing, the one in use, the saved ones, then the ready-made. */
   private readonly choices = computed<readonly Choice[]>(() => {
-    const t = this.team.t().arena;
+    const t = this.words.t();
     const mine = this.desk.plan();
     const others = this.desk.saved() ?? [];
     const players = this.desk.players();
@@ -170,7 +172,7 @@ export class SimulatorPage {
   protected readonly minutes = signal(5);
   protected readonly sky = signal<Sky>('night');
   protected readonly skies = computed(() => {
-    const t = this.team.t().arena.light.sky;
+    const t = this.words.t().light.sky;
     return SKIES.map(({ id }) => ({ value: id, label: t[id] }));
   });
   protected readonly reach = computed(() => {
@@ -178,7 +180,7 @@ export class SimulatorPage {
     return reachIn(lightInside(lux, COVER_OF[this.arena().plan.roof]));
   });
   protected readonly lightHint = computed(() => {
-    const t = this.team.t().arena;
+    const t = this.words.t();
     const roof = t.plan.roofs[this.arena().plan.roof];
     const share = t.sim.lightHint(
       this.i18n.num(Math.round(this.reach() * 100)),
@@ -208,7 +210,7 @@ export class SimulatorPage {
     })),
   );
   protected readonly tactics = computed(() => {
-    const t = this.team.t().arena.sim.tactics;
+    const t = this.words.t().sim.tactics;
     return SQUAD_TACTICS.map((value) => ({
       value,
       label: t[value][0],
@@ -231,7 +233,7 @@ export class SimulatorPage {
   protected readonly paused = signal(false);
   protected readonly speed = signal<Speed>('4');
   protected readonly speeds = computed(() => {
-    const t = this.team.t().arena.sim.speeds;
+    const t = this.words.t().sim.speeds;
     return SPEEDS.map((value) => ({ value, label: t[value] }));
   });
   protected readonly dots = computed(() => this.replay()?.dots(this.t()) ?? []);
@@ -247,7 +249,7 @@ export class SimulatorPage {
     const [red, blue] = SIDES.map((side) =>
       this.i18n.num(this.replay()?.tagsOf(side, this.t()) ?? 0),
     );
-    return this.team.t().arena.sim.tags(red, blue);
+    return this.words.t().sim.tags(red, blue);
   });
   private seed = 0;
   private frame: ReturnType<typeof setInterval> | null = null;
@@ -260,13 +262,13 @@ export class SimulatorPage {
   protected readonly report = signal<TrialReport | null>(null);
   protected readonly which = signal<TrialMap>('red');
   protected readonly maps = computed(() => {
-    const t = this.team.t().arena.sim.maps;
+    const t = this.words.t().sim.maps;
     return TRIAL_MAPS.map((value) => ({ value, label: t[value] }));
   });
   protected readonly verdicts = computed(() => {
     const report = this.report();
     if (!report) return [];
-    const t = this.team.t().arena;
+    const t = this.words.t();
     return verdictsOf(report).map(({ id, level }) => ({
       id,
       level,
@@ -284,9 +286,9 @@ export class SimulatorPage {
   );
   protected readonly pictured = computed(() => {
     const { name, widthM, lengthM } = this.arena().plan;
-    return this.team
+    return this.words
       .t()
-      .arena.picture(name, this.i18n.num(widthM), this.i18n.num(lengthM));
+      .picture(name, this.i18n.num(widthM), this.i18n.num(lengthM));
   });
   protected readonly round = Math.round;
   /** One more, and whatever is being worked out stops. */

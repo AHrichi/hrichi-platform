@@ -14,7 +14,8 @@ import {
 import { AhAlert, AhButton, AhFlipCard, AhProgressBar } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
-import { drawShareCard } from './share-card';
+import { drawShareCard } from '../../ui/share-card';
+import { sharePicture } from '../../ui/share-picture';
 
 type Attribute = keyof ProgressView['card'];
 const ATTRIBUTES: readonly Exclude<Attribute, 'overall'>[] = [
@@ -101,11 +102,11 @@ export class ProgressScreen {
     const blob = await drawShareCard({
       handle,
       level: t.progress.level(this.i18n.num(view.level)),
-      overall: view.card.overall,
+      overall: this.i18n.num(view.card.overall),
       overallLabel: t.progress.attributes.overall,
       attributes: ATTRIBUTES.map((a) => ({
         label: t.progress.attributes[a],
-        value: view.card[a],
+        value: this.i18n.num(view.card[a]),
       })),
       badges: t.progress.earned(
         this.i18n.num(this.earnedCount()),
@@ -114,26 +115,13 @@ export class ProgressScreen {
       rtl: this.i18n.isRtl(),
     });
     if (!blob) return;
-    const file = new File([blob], 'barq-card.png', { type: 'image/png' });
-    const text = t.progress.shareText(
-      this.i18n.num(view.level),
-      this.i18n.num(view.card.overall),
-    );
-    const data = { files: [file], title: t.progress.shareTitle(handle), text };
-    if (navigator.canShare?.(data)) {
-      try {
-        await navigator.share(data);
-        return;
-      } catch {
-        // Closed without sharing: fall back to saving the picture.
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.shareNote.set(t.progress.shared);
+    const how = await sharePicture(blob, 'barq-card.png', {
+      title: t.progress.shareTitle(handle),
+      text: t.progress.shareText(
+        this.i18n.num(view.level),
+        this.i18n.num(view.card.overall),
+      ),
+    });
+    if (how === 'saved') this.shareNote.set(t.progress.shared);
   }
 }

@@ -63,6 +63,51 @@ export function runVenueContract(
       expect([...(await repo.checksOf(venueId))]).toEqual([['rehearsal', T0]]);
     });
 
+    it('keeps the notes, and refuses to save over ones not read', async () => {
+      const repo = await make();
+      const [boss, friend] = [
+        await person(repo, 'boss'),
+        await person(repo, 'friend'),
+      ];
+      expect(await repo.notesOf(venueId)).toBeNull();
+      expect(await repo.saveNotes(venueId, 'too soon', 1, T0, boss)).toBe(
+        false,
+      );
+      expect(await repo.saveNotes(venueId, 'one', 0, T0, boss)).toBe(true);
+      // Both read the empty page; the second to save must read again.
+      expect(await repo.saveNotes(venueId, 'mine', 0, T1, friend)).toBe(false);
+      expect(await repo.notesOf(venueId)).toEqual({
+        text: 'one',
+        rev: 1,
+        updatedAt: T0,
+        updatedBy: boss,
+      });
+      expect(await repo.saveNotes(venueId, 'two', 1, T1, friend)).toBe(true);
+      expect(await repo.saveNotes(venueId, 'old', 1, T1, boss)).toBe(false);
+      expect(await repo.notesOf(venueId)).toEqual({
+        text: 'two',
+        rev: 2,
+        updatedAt: T1,
+        updatedBy: friend,
+      });
+    });
+
+    it('counts what is kept', async () => {
+      const repo = await make();
+      await person(repo, 'boss');
+      await person(repo, 'friend');
+      const { bytes, ...counted } = await repo.numbersOf(venueId);
+      expect(counted).toEqual({
+        players: 2,
+        matches: 0,
+        events: 0,
+        bookings: 0,
+        phones: 0,
+      });
+      // The size only comes from Cloudflare itself.
+      expect(bytes).toBeNull();
+    });
+
     it('measures a map', async () => {
       const repo = await make();
       await repo.setMapSize(FIRST_MAP.id, { widthM: 24.5, lengthM: 18 });

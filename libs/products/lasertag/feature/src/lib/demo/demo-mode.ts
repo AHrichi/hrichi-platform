@@ -1,7 +1,7 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import type { CanActivateFn } from '@angular/router';
 import type { KeyValueStore } from '@ah/products/lasertag/data-access';
-import { BarqI18n } from '../i18n/barq-i18n';
+import { accountLang, BarqI18n } from '../i18n/barq-i18n';
 import { BARQ_APP } from '../state/barq-app';
 import { BarqSession } from '../state/barq-session';
 import type { DemoVenue } from './demo-venue';
@@ -45,7 +45,7 @@ export class DemoMode {
     this.failed.set(false);
     try {
       this.venue ??= import('./demo-venue').then((m) =>
-        m.buildDemoVenue(this.i18n.lang()),
+        m.buildDemoVenue(accountLang(this.i18n.lang())),
       );
       this.session.enterDemo((await this.venue).side(this.as));
       this.remember(true);

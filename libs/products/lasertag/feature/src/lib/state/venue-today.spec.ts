@@ -54,21 +54,31 @@ describe('features that open one by one', () => {
     expect(menu()).toEqual([
       'Home',
       'Events',
-      'My games',
-      'My badge',
+      'Games',
+      'Badge',
       'Inbox',
       'Family',
       'Claim stats',
     ]);
-    const cards = () => [...document.querySelectorAll('.place-link')].map(seen);
-    h.detectChanges();
-    expect(cards()).toEqual(['My games']);
+    const cards = () => [...document.querySelectorAll('.tile')].map(seen);
+    await vi.waitFor(() => {
+      h.detectChanges();
+      expect(cards()).toEqual(['Family']);
+    });
 
     await v.open(null);
     await TestBed.inject(VenueToday).refresh(true);
     h.detectChanges();
     expect(menu()).toContain('Clan');
-    expect(cards()).toEqual(['Book', 'My games', 'My progress', 'Clan']);
+    expect(cards()).toEqual([
+      'Book',
+      'My bookings',
+      'My progress',
+      'Leaderboard',
+      'Friends',
+      'Clan',
+      'Family',
+    ]);
   });
 
   it('answers a link to one with a page that says so, at the same address', async () => {
@@ -123,7 +133,7 @@ describe('what the venue says today', () => {
     backend.storage.setItem(VENUE_TODAY_KEY, JSON.stringify(said));
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')));
     const h = await RouterTestingHarness.create('/');
-    await shows(h, 'One badge for every game');
+    await shows(h, 'Play laser tag, keep every score');
     const venue = TestBed.inject(VenueToday);
     await venue.refresh(true);
     expect(venue.opens('clans')).toBe(false);

@@ -13,6 +13,7 @@ import type {
   MapSize,
   PlaySession,
   StaffRole,
+  StoreNumbers,
   Venue,
 } from '@ah/products/lasertag/domain';
 import type {
@@ -42,7 +43,11 @@ interface GuardianSql {
 /** The part of Cloudflare's D1 binding this store uses. */
 export interface D1Result<T = Record<string, unknown>> {
   readonly results?: T[];
-  readonly meta?: { readonly changes?: number };
+  readonly meta?: {
+    readonly changes?: number;
+    /** The database's size in bytes, after the query. */
+    readonly size_after?: number;
+  };
 }
 export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -564,6 +569,68 @@ export class D1LasertagRepository
       at,
     );
   }
+  async notesOf(venueId: string) {
+    const r = await this.first<{
+      text: string;
+      rev: number;
+      updated_at: string;
+      updated_by: string;
+    }>(
+      'SELECT text, rev, updated_at, updated_by FROM venue_notes WHERE venue_id = ?',
+      venueId,
+    );
+    return (
+      r && {
+        text: r.text,
+        rev: r.rev,
+        updatedAt: r.updated_at,
+        updatedBy: r.updated_by,
+      }
+    );
+  }
+  async saveNotes(
+    venueId: string,
+    text: string,
+    rev: number,
+    at: string,
+    by: string,
+  ) {
+    const changed =
+      rev === 0
+        ? await this.changes(
+            `INSERT INTO venue_notes (venue_id, text, rev, updated_at, updated_by) VALUES (?, ?, 1, ?, ?)
+             ON CONFLICT (venue_id) DO NOTHING`,
+            venueId,
+            text,
+            at,
+            by,
+          )
+        : await this.changes(
+            `UPDATE venue_notes SET text = ?, rev = rev + 1, updated_at = ?, updated_by = ?
+             WHERE venue_id = ? AND rev = ?`,
+            text,
+            at,
+            by,
+            venueId,
+            rev,
+          );
+    return changed > 0;
+  }
+  async numbersOf(venueId: string) {
+    const { results, meta } = await this.db
+      .prepare(
+        `SELECT
+           (SELECT COUNT(*) FROM players) AS players,
+           (SELECT COUNT(*) FROM matches WHERE venue_id = ?1) AS matches,
+           (SELECT COUNT(*) FROM events WHERE venue_id = ?1) AS events,
+           (SELECT COUNT(*) FROM bookings WHERE venue_id = ?1) AS bookings,
+           (SELECT COUNT(*) FROM phones) AS phones`,
+      )
+      .bind(venueId)
+      .all<Omit<StoreNumbers, 'bytes'>>();
+    const none = { players: 0, matches: 0, events: 0, bookings: 0, phones: 0 };
+    return { ...none, ...results?.[0], bytes: meta?.size_after ?? null };
+  }
   async checksOf(venueId: string) {
     const rows = await this.all<{ check_id: string; done_at: string }>(
       'SELECT check_id, done_at FROM venue_checks WHERE venue_id = ?',
@@ -925,6 +992,15 @@ export class D1LasertagRepository
       id,
     );
     return r ? matchRow(r) : null;
+  }
+  async sameMatch(sessionId: string, startedAt: string, seed: number) {
+    const r = await this.first<{ id: string }>(
+      'SELECT id FROM matches WHERE session_id = ? AND started_at = ? AND seed = ?',
+      sessionId,
+      startedAt,
+      seed,
+    );
+    return r?.id ?? null;
   }
   async matchPlayers(matchId: string) {
     return (

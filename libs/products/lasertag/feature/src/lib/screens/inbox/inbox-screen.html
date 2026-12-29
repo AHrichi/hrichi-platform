@@ -28,7 +28,12 @@
           </a>
         </li>
       } @empty {
-        <li class="lead">{{ t.inbox.none }}</li>
+        <li class="card">
+          <p class="lead">{{ t.inbox.none }}</p>
+          <div class="actions">
+            <a ahButton="secondary" routerLink="/events">{{ t.games.see }}</a>
+          </div>
+        </li>
       }
     </ul>
   } @else if (problem(); as message) {

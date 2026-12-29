@@ -26,6 +26,7 @@ import {
   AhSelect,
   AhStepper,
 } from '@ah/ui';
+import { ArenaWords } from '../arena/arena-words';
 import { TeamI18n } from '../team-i18n';
 import { bodyOf, type EventDraft } from './event-draft';
 
@@ -42,6 +43,7 @@ import { bodyOf, type EventDraft } from './event-draft';
 })
 export class EventForm {
   protected readonly team = inject(TeamI18n);
+  protected readonly arena = inject(ArenaWords);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -86,7 +88,7 @@ export class EventForm {
       { value: 'none' as const, label: t.events.form.themeNone },
       ...ARENA_THEME_IDS.map((value) => ({
         value,
-        label: t.arena.themes.names[value],
+        label: this.arena.t().themes.names[value],
       })),
     ];
   });

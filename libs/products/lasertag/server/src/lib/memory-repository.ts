@@ -20,6 +20,7 @@ import type {
   BoardTotals,
   MatchPlayerRow,
   MatchRow,
+  NotesRow,
   SkillRow,
   PasskeyRow,
   PlayerRow,
@@ -78,6 +79,7 @@ export class MemoryRepository
   private readonly gear: Gear[];
   private readonly calendars = new Map<string, string>();
   private readonly checks = new Map<string, Map<string, string>>();
+  private readonly notes = new Map<string, NotesRow>();
   private staff: StaffRow[] = [];
   private readonly guests = new Map<string, GuestRow>();
   private readonly recoveries = new Map<string, RecoveryRow>();
@@ -221,6 +223,32 @@ export class MemoryRepository
     if (at) ticked.set(check, at);
     else ticked.delete(check);
     this.checks.set(venueId, ticked);
+  }
+  async notesOf(venueId: string) {
+    return this.notes.get(venueId) ?? null;
+  }
+  async saveNotes(
+    venueId: string,
+    text: string,
+    rev: number,
+    updatedAt: string,
+    updatedBy: string,
+  ) {
+    if ((this.notes.get(venueId)?.rev ?? 0) !== rev) return false;
+    this.notes.set(venueId, { text, rev: rev + 1, updatedAt, updatedBy });
+    return true;
+  }
+  async numbersOf(venueId: string) {
+    const here = (rows: Iterable<{ readonly venueId: string }>) =>
+      [...rows].filter((row) => row.venueId === venueId).length;
+    return {
+      players: this.players.size,
+      matches: here(this.matches.values()),
+      events: this.eventCount(venueId),
+      bookings: here(this.bookings.values()),
+      phones: this.phoneCount(),
+      bytes: null,
+    };
   }
 
   async staffRole(
@@ -386,6 +414,16 @@ export class MemoryRepository
   }
   async matchById(id: string) {
     return this.matches.get(id) ?? null;
+  }
+  async sameMatch(sessionId: string, startedAt: string, seed: number) {
+    return (
+      [...this.matches.values()].find(
+        (m) =>
+          m.sessionId === sessionId &&
+          m.startedAt === startedAt &&
+          m.seed === seed,
+      )?.id ?? null
+    );
   }
   async matchPlayers(matchId: string) {
     return this.matchLines

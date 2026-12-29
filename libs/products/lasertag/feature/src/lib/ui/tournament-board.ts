@@ -17,13 +17,14 @@ import {
   type Tournament,
 } from '@ah/products/lasertag/domain/tournament';
 import { BarqI18n } from '../i18n/barq-i18n';
-import { EVENING_EN } from '../i18n/evening-words';
+import type { EveningCopy } from '../i18n/evening-words';
+
+type Words = EveningCopy['tournament'];
 
 const letterOf = (group: number) => String.fromCharCode(65 + group);
 
 /** Who sits here: a team, or the place it will come from. */
-export function seatName(t: Tournament, seat: Seat): string {
-  const words = EVENING_EN.tournament;
+export function seatName(words: Words, t: Tournament, seat: Seat): string {
   const team = teamIn(t, seat);
   if (team !== null) return t.teams[team];
   if (seat.from === 'group') {
@@ -36,8 +37,10 @@ export function seatName(t: Tournament, seat: Seat): string {
 }
 
 /** "Group A", "Semi-final"; nothing for a league, where all are the same. */
-export function stageName(game: Tournament['games'][number]): string {
-  const words = EVENING_EN.tournament;
+export function stageName(
+  words: Words,
+  game: Tournament['games'][number],
+): string {
   if (game.stage === 'league') return '';
   return game.group === null
     ? words.stages[game.stage]
@@ -54,8 +57,6 @@ export function stageName(game: Tournament['games'][number]): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tournament-board.html',
   styleUrl: './tournament-board.scss',
-  // Only English words exist for it so far (`EVENING_EN`).
-  host: { lang: 'en', dir: 'ltr' },
 })
 export class TournamentBoard {
   private readonly i18n = inject(BarqI18n);
@@ -66,15 +67,16 @@ export class TournamentBoard {
   readonly picked = input<string | null>(null);
   readonly pick = output<string>();
 
-  protected readonly t = EVENING_EN.tournament;
+  protected readonly words = computed(() => this.i18n.t().evening.tournament);
   protected readonly winner = computed(() => {
     const t = this.tournament();
     const team = champion(t);
-    return team === null ? null : this.t.champion(t.teams[team]);
+    return team === null ? null : this.words().champion(t.teams[team]);
   });
 
   protected readonly tables = computed(() => {
     const t = this.tournament();
+    const words = this.words();
     if (t.format === 'knockout') return [];
     const n = (value: number) => this.i18n.num(value);
     const groups =
@@ -83,7 +85,7 @@ export class TournamentBoard {
         : [...new Set(t.games.flatMap((g) => g.group ?? []))].sort();
     return groups.map((group) => ({
       id: group ?? 0,
-      name: group === null ? this.t.table : this.t.group(letterOf(group)),
+      name: group === null ? words.table : words.group(letterOf(group)),
       rows: tableOf(t, group).map((row, i) => {
         const difference = row.scored - row.against;
         return {
@@ -103,14 +105,15 @@ export class TournamentBoard {
 
   protected readonly games = computed(() => {
     const t = this.tournament();
+    const words = this.words();
     const next = nextGame(t)?.id;
     return t.games.map((g, i) => ({
       id: g.id,
       number: this.i18n.num(i + 1),
       time: this.i18n.venueTime(startOf(t, i)),
-      stage: stageName(g),
-      a: seatName(t, g.a),
-      b: seatName(t, g.b),
+      stage: stageName(words, g),
+      a: seatName(words, t, g.a),
+      b: seatName(words, t, g.b),
       ready: teamIn(t, g.a) !== null && teamIn(t, g.b) !== null,
       score: g.score && g.score.map((s) => this.i18n.num(s)),
       /** 1 when the first team won, -1 the second, 0 neither. */

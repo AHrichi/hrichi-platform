@@ -52,6 +52,18 @@
   text-align: center;
 }
 
+// On a tablet the words alone: with their icons, five places and the menu
+// don't fit in French.
+@media (48rem <= width < 64rem) {
+  .places {
+    gap: 0;
+  }
+
+  .places .icon {
+    display: none;
+  }
+}
+
 @media (width < 48rem) {
   // Home alone needs no row: the brand goes there.
   .places:not(.bar) {

@@ -16,13 +16,12 @@
           {{
             t.progress.season(
               i18n.num(v.season.number),
-              i18n.dateTime(v.season.end)
+              i18n.date(v.season.end)
             )
           }}
         </span>
       </div>
       <ah-progress-bar
-        variant="accent"
         size="lg"
         [value]="v.xp - v.levelStartXp"
         [max]="v.nextLevelXp - v.levelStartXp"
@@ -97,7 +96,7 @@
     <section class="card" aria-labelledby="week-title">
       <h2 id="week-title">{{ t.progress.week }}</h2>
       <p class="hint">
-        {{ t.progress.weekEnds(i18n.dateTime(v.week.end)) }}
+        {{ t.progress.weekEnds(i18n.date(v.week.end)) }}
       </p>
       <ul class="challenges">
         @for (c of v.week.challenges; track c.id) {
@@ -118,6 +117,7 @@
               [value]="c.progress"
               [max]="c.target"
               [label]="challenge(c.id, c.target)"
+              [hideLabel]="true"
             />
             <span class="hint" dir="ltr">
               {{ i18n.num(c.progress) }} / {{ i18n.num(c.target) }}
@@ -142,7 +142,7 @@
                   t.themes.badge(themeName(b.themeId), i18n.num(b.year))
                 }}</strong>
                 <span class="badge-state">{{
-                  t.progress.earnedOn(i18n.dateTime(b.earnedAt))
+                  t.progress.earnedOn(i18n.date(b.earnedAt))
                 }}</span>
               </span>
             </li>
@@ -178,7 +178,7 @@
               <span class="badge-state">
                 {{ tier(b.tier) }} ·
                 @if (b.earned; as earned) {
-                  {{ t.progress.earnedOn(i18n.dateTime(earned.earnedAt)) }}
+                  {{ t.progress.earnedOn(i18n.date(earned.earnedAt)) }}
                 } @else {
                   {{ t.progress.locked }}
                 }

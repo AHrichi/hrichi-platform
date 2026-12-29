@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,20 +14,34 @@ import {
   type ModeId,
   topZone,
 } from '@ah/products/lasertag/domain';
-import { AhAlert } from '@ah/ui';
+import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
 import { VenueToday } from '../../state/venue-today';
 import { ArenaMap } from '../../ui/arena-map';
+import { EventCard } from '../../ui/event-card';
 import { MatchRecap } from '../../ui/match-recap';
+import { drawShareCard } from '../../ui/share-card';
+import { sharePicture } from '../../ui/share-picture';
 
 /**
- * One game: the result, the scoreboard, and the reader's own game in full,
- * with where they went. The heat map is the reader's alone (ADR-0033).
+ * One game. The end is what people remember, so the reader's own result
+ * comes first, big, with a picture of it to send (ADR-0074); then what they
+ * did well, where they went, everyone's scores, and all the numbers for who
+ * wants them. The heat map is the reader's alone (ADR-0033).
  */
 @Component({
   selector: 'lt-game-screen',
-  imports: [AhAlert, ArenaMap, MatchRecap, RouterLink],
+  imports: [
+    AhAlert,
+    AhButton,
+    AhFoldSection,
+    ArenaMap,
+    EventCard,
+    MatchRecap,
+    NgTemplateOutlet,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './game-screen.html',
   styleUrls: ['../screen.scss', './game-screen.scss'],
@@ -34,7 +49,7 @@ import { MatchRecap } from '../../ui/match-recap';
 export class GameScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
-  private readonly venue = inject(VenueToday);
+  protected readonly venue = inject(VenueToday);
 
   /** From the route (`/games/:id`). */
   private readonly id =
@@ -69,6 +84,61 @@ export class GameScreen {
       (results as unknown as Record<string, string>)[game.winner] ?? game.winner
     );
   });
+
+  /** Best first, as people read a scoreboard. */
+  protected readonly ranked = computed(() =>
+    [...(this.game()?.players ?? [])].sort((a, b) => a.placement - b.placement),
+  );
+
+  /** How it ended for the reader. */
+  protected readonly verdict = computed(() => {
+    const game = this.game();
+    const t = this.i18n.t().game;
+    if (game?.winner === 'draw') return t.drawn;
+    return game?.mine?.won ? t.won : t.lost;
+  });
+
+  protected readonly drawing = signal(false);
+  protected readonly shareNote = signal('');
+
+  /** A picture of the reader's own numbers: nobody else is on it. */
+  protected async share(): Promise<void> {
+    const game = this.game();
+    const player = this.session.player();
+    const stats = game?.mine?.stats;
+    if (!game || !player || !stats) return;
+    this.drawing.set(true);
+    this.shareNote.set('');
+    try {
+      const t = this.i18n.t();
+      const n = (value: number) => this.i18n.num(value);
+      const picture = await drawShareCard({
+        handle: `@${player.handle}`,
+        level: t.games.place(stats.placement, game.players.length),
+        overall: n(stats.tags),
+        overallLabel: t.game.columns.tags,
+        attributes: [
+          { label: t.game.columns.deaths, value: n(stats.deaths) },
+          {
+            label: t.game.stats.accuracy,
+            value: this.wholePercent(stats.accuracy),
+          },
+          { label: t.game.stats.streak, value: n(stats.longestStreak) },
+          { label: t.game.stats.score, value: n(stats.score) },
+        ],
+        badges: `${this.mode(game.mode)} · ${this.i18n.day(game.startedAt.slice(0, 10))}`,
+        rtl: this.i18n.isRtl(),
+      });
+      if (!picture) return;
+      const how = await sharePicture(picture, 'barq-result.png', {
+        title: t.app.name,
+        text: t.game.shareText(n(stats.placement), n(game.players.length)),
+      });
+      if (how === 'saved') this.shareNote.set(t.game.shared);
+    } finally {
+      this.drawing.set(false);
+    }
+  }
 
   /** Real gear doesn't know where players are: no map, no distance then. */
   protected readonly placed = computed(
@@ -112,6 +182,10 @@ export class GameScreen {
 
   protected team(id: string): string {
     return (this.i18n.t().teams as Record<string, string>)[id] ?? id;
+  }
+
+  protected wholePercent(share: number): string {
+    return `${this.i18n.num(Math.round(share * 100))} %`;
   }
 
   protected percent(share: number): string {

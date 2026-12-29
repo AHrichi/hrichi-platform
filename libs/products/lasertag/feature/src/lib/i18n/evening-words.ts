@@ -1,11 +1,13 @@
 import type { ArenaThemeId, EventKind } from '@ah/products/lasertag/domain';
 import type { Stage } from '@ah/products/lasertag/domain/tournament';
 
+/** A column's short name and what it stands for. */
+type Column = readonly [short: string, name: string];
+
 /**
  * The players' words for events, tournaments and what isn't open yet
- * (ADR-0070). Only English exists so far: whoever shows them marks them as
- * English (`ltEnglish`), whatever the reader's language, so they are read out
- * and laid out properly.
+ * (ADR-0070), in English: `copy.en.ts` holds them as `evening`. The team's
+ * English pages take a few names from here too.
  */
 export const EVENING_EN = {
   title: 'Events',
@@ -56,10 +58,6 @@ export const EVENING_EN = {
     demo: 'In the demo no phone rings. In the real app this is where your phone asks you.',
     failed: 'That didn’t work. Check your connection and try again.',
   },
-  errors: {
-    elsewhere:
-      'This browser can’t use your BARQ passkey in the team’s app. Try a recent Chrome, Edge or Safari.',
-  },
   install: {
     title: 'Put BARQ on your phone',
     text: 'It opens like any other app, and your badge works without a connection.',
@@ -99,13 +97,13 @@ export const EVENING_EN = {
     columns: {
       place: 'Place',
       team: 'Team',
-      played: ['P', 'Played'],
-      won: ['W', 'Won'],
-      drawn: ['D', 'Drawn'],
-      lost: ['L', 'Lost'],
-      difference: ['+/−', 'Difference'],
-      points: ['Pts', 'Points'],
-    } as const,
+      played: ['P', 'Played'] as Column,
+      won: ['W', 'Won'] as Column,
+      drawn: ['D', 'Drawn'] as Column,
+      lost: ['L', 'Lost'] as Column,
+      difference: ['+/−', 'Difference'] as Column,
+      points: ['Pts', 'Points'] as Column,
+    },
     games: 'The games',
     next: 'Next',
     versus: 'against',
@@ -116,3 +114,5 @@ export const EVENING_EN = {
     champion: (team: string) => `${team} won the tournament`,
   },
 };
+
+export type EveningCopy = typeof EVENING_EN;

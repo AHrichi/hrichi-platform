@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { EVENING_EN } from '../../i18n/evening-words';
 import { Evenings } from '../../state/evenings';
 import { EventCard } from '../../ui/event-card';
-import { InEnglish } from '../../ui/in-english';
 import { FollowCard } from './follow-card';
 
 /**
@@ -13,12 +11,13 @@ import { FollowCard } from './follow-card';
  */
 @Component({
   selector: 'lt-events-screen',
-  imports: [AhAlert, AhButton, EventCard, FollowCard, InEnglish],
+  imports: [AhAlert, AhButton, EventCard, FollowCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let words = i18n.t().evening;
     <div class="screen">
       <h1>
-        <span ltEnglish>{{ words.title }}</span>
+        {{ words.title }}
       </h1>
       @if (evenings.view()) {
         @if (evenings.ahead().length > 0) {
@@ -31,14 +30,14 @@ import { FollowCard } from './follow-card';
           </ul>
         } @else {
           <p class="lead">
-            <span ltEnglish>{{ words.none }}</span>
+            {{ words.none }}
           </p>
         }
         <lt-follow-card />
         @if (evenings.past().length > 0) {
           <section class="past" aria-labelledby="past-title">
             <h2 id="past-title">
-              <span ltEnglish>{{ words.past }}</span>
+              {{ words.past }}
             </h2>
             <ul class="cards">
               @for (e of evenings.past(); track e.id) {
@@ -51,7 +50,7 @@ import { FollowCard } from './follow-card';
         <ah-alert variant="danger">{{ i18n.problem(problem) }}</ah-alert>
         <div class="actions">
           <button ahButton="secondary" type="button" (click)="load()">
-            <span ltEnglish>{{ words.retry }}</span>
+            {{ words.retry }}
           </button>
         </div>
       } @else {
@@ -78,7 +77,6 @@ import { FollowCard } from './follow-card';
 export class EventsScreen {
   protected readonly i18n = inject(BarqI18n);
   protected readonly evenings = inject(Evenings);
-  protected readonly words = EVENING_EN;
 
   constructor() {
     this.evenings.show();

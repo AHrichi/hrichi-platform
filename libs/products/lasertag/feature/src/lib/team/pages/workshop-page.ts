@@ -7,6 +7,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { GUIDES } from '@ah/products/lasertag/domain/gear';
 import { AhAlert } from '@ah/ui';
+import { LtFlow } from '../keeping/flow';
 import { TeamI18n } from '../team-i18n';
 import { pageOf } from '../team-map';
 
@@ -15,22 +16,13 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
 /** The Workshop's door: the way of a shot, then a card for each page. */
 @Component({
   selector: 'lt-workshop-page',
-  imports: [AhAlert, RouterLink],
+  imports: [AhAlert, LtFlow, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = team.t();
     <section class="card" aria-labelledby="path-title">
       <h2 id="path-title">{{ t.workshop.path }}</h2>
-      <ol class="path">
-        @for (step of t.workshop.pathSteps; track $index) {
-          <li>
-            <span class="stop">{{ step }}</span>
-            @if (t.workshop.pathLinks[$index]; as link) {
-              <span class="link">{{ link }}</span>
-            }
-          </li>
-        }
-      </ol>
+      <lt-flow [stops]="t.workshop.pathSteps" [links]="t.workshop.pathLinks" />
       <p class="hint">{{ t.workshop.pathNote }}</p>
     </section>
 
@@ -60,44 +52,6 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
     <ah-alert variant="info">{{ t.workshop.honest }}</ah-alert>
   `,
   styleUrls: ['../../screens/screen.scss', './pages.scss'],
-  styles: `
-    .path {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .path li {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      align-items: center;
-    }
-
-    .stop {
-      padding-block: var(--space-2);
-      padding-inline: var(--space-3);
-      border-radius: var(--radius-md);
-      background: var(--color-accent-subtle);
-      font-weight: var(--font-weight-semibold);
-    }
-
-    .link {
-      color: var(--color-text-muted);
-      font-size: var(--font-size-200);
-    }
-
-    .link::after {
-      content: ' →';
-    }
-
-    :host-context([dir='rtl']) .link::after {
-      content: ' ←';
-    }
-  `,
 })
 export class WorkshopPage {
   protected readonly team = inject(TeamI18n);

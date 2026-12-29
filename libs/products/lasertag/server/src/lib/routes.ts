@@ -210,6 +210,11 @@ export async function dispatch(
       return s.setLaunch(token, slug, await body());
     if (put && rest === '/theme') return s.setTheme(token, slug, await body());
     if (get && rest === '/now') return s.venueNow(slug);
+    if (rest === '/notes') {
+      if (get) return s.notes(token, slug);
+      if (put) return s.saveNotes(token, slug, await body());
+    }
+    if (get && rest === '/numbers') return s.numbers(token, slug);
     if (rest === '/events') {
       if (get) return s.events(token, slug);
       if (post) return s.createEvent(token, slug, await body());

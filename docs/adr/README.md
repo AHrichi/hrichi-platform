@@ -79,6 +79,7 @@ Each ADR records one decision, why it was made, and what a spike proved. New ADR
 | [0071](0071-code-route-driving-simulator.md)      | Code de la Route: the driving course, and a simulator that judges each decision with its figures                                             |
 | [0072](0072-lasertag-two-apps.md)                 | BARQ is two apps, one for the players and one for the team: one library, one service, one passkey                                            |
 | [0073](0073-lasertag-start-small.md)              | BARQ starts small: a prototype, then evenings at a partner’s place, an arena later; two games first                                          |
+| [0074](0074-lasertag-clear-apps.md)               | BARQ in five languages for players; the team app finds any page, explains its words, and says how the app and the project run                |
 
 ## Proposed (written when the area is built)
 

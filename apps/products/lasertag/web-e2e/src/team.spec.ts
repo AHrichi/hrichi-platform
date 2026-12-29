@@ -130,6 +130,9 @@ const TEAM_PAGES = [
   ['/workshop/wiring', 'Wiring'],
   ['/venue', 'Venue'],
   ['/venue/launch', 'What the app shows'],
+  ['/venue/project', 'Our project'],
+  ['/venue/app', 'How the app runs'],
+  ['/guides/words', 'Words we use'],
   ['/venue/events/new', 'New event'],
   ['/venue/events', 'Events'],
 ] as const;
@@ -156,13 +159,13 @@ test.describe('the first visit', () => {
     await expect(places.getByRole('link')).toHaveText([
       'Home',
       'Events',
-      'Book',
-      'Clan',
+      'Games',
+      'Badge',
       /^\s*Inbox/,
     ]);
     await expectSound(page);
     // The manager's side of the demo is in the team's app.
-    await page.getByRole('link', { name: 'See the manager’s side' }).click();
+    await page.getByRole('link', { name: 'Manager’s side' }).click();
     await expect(
       page.getByRole('link', { name: 'Counter', exact: true }),
     ).toBeVisible();
@@ -188,7 +191,7 @@ test.describe('the first visit', () => {
     await expect(more).toBeFocused();
 
     // And back to the other side.
-    await page.getByRole('link', { name: 'See the player’s side' }).click();
+    await page.getByRole('link', { name: 'Player’s side' }).click();
     await expect(title(page, 'Welcome back, Nour')).toBeVisible();
     await expect(page).toHaveURL(`${APP_URL}/`);
     expect(errors).toEqual([]);
@@ -254,7 +257,8 @@ test.describe('the team’s pages', () => {
     await around.click();
     const card = page.getByRole('dialog');
     for (const title of [
-      'Six places, by what you came to do',
+      'Places, by what you came to do',
+      'Lost? Say what you want to do',
       'Start here every day',
       'A player arrives',
       'Run a match',
@@ -272,9 +276,12 @@ test.describe('the team’s pages', () => {
       'Go further with Blender and Claude',
       'Try the gear, even without any',
       'Every task, step by step',
+      'What does that word mean?',
       'From start to finish',
       'Evenings and tournaments',
       'Open the app one step at a time',
+      'The project, explained',
+      'How the app itself runs',
       'Before the first day',
       'Your hours and prices',
     ]) {
@@ -343,10 +350,9 @@ test.describe('the team’s pages', () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 640 });
     await page.goto(`${APP_URL}/demo?as=player`);
-    // The menu has the same link: press the one on the home, once it is there.
     await expect(title(page, 'Welcome back, Nour')).toBeVisible();
     const main = page.getByRole('main');
-    await main.getByRole('link', { name: 'My games' }).click();
+    await page.getByRole('link', { name: 'Games', exact: true }).click();
     const games = main.locator('a[href^="/games/"]');
     await expect(games.last()).toBeVisible();
     const left = await leaveBy(page, games.last());

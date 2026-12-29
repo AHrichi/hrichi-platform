@@ -1,12 +1,15 @@
 export interface ShareCardData {
   readonly handle: string;
+  /** Under the name: a level, or a place in a game. */
   readonly level: string;
-  readonly overall: number;
+  /** The big number, and what it counts. */
+  readonly overall: string;
   readonly overallLabel: string;
   readonly attributes: readonly {
     readonly label: string;
-    readonly value: number;
+    readonly value: string;
   }[];
+  /** The last line, at the bottom. */
   readonly badges: string;
   readonly rtl: boolean;
 }
@@ -23,7 +26,7 @@ function token(name: string, fallback: string): string {
 }
 
 /**
- * The player card as a PNG for stories and chats: drawn on a canvas, from
+ * A player's numbers as a PNG for stories and chats: drawn on a canvas, from
  * the player's own numbers only, never another player's. Null where the
  * browser can't draw (tests, very old phones).
  */
@@ -76,7 +79,7 @@ export async function drawShareCard(data: ShareCardData): Promise<Blob | null> {
 
   ctx.fillStyle = accent;
   ctx.font = `700 300px ${mono}`;
-  ctx.fillText(String(data.overall), start, 720);
+  ctx.fillText(data.overall, start, 720);
   ctx.fillStyle = text;
   ctx.font = `600 48px ${font}`;
   ctx.fillText(data.overallLabel, start, 790);
@@ -90,7 +93,7 @@ export async function drawShareCard(data: ShareCardData): Promise<Blob | null> {
     ctx.fillStyle = text;
     ctx.font = `700 44px ${mono}`;
     ctx.textAlign = 'end';
-    ctx.fillText(String(a.value), end, y);
+    ctx.fillText(a.value, end, y);
     y += 70;
   }
   ctx.textAlign = 'start';

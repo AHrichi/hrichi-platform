@@ -17,6 +17,7 @@ import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
 import { copyText } from '../../ui/copy-text';
+import { ArenaWords } from '../arena/arena-words';
 import { TeamI18n } from '../team-i18n';
 import { EventDesk } from './event-desk';
 import { EveningMoney } from './evening-money';
@@ -46,6 +47,7 @@ import { EveningMoney } from './evening-money';
 export class EventsPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly arena = inject(ArenaWords);
   protected readonly venue = inject(VenueDesk);
   protected readonly desk = inject(EventDesk);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);

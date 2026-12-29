@@ -36,7 +36,7 @@
         <div class="board-head">
           <h2 id="board-table-title">{{ t.board.table }}</h2>
           @if (board.since; as since) {
-            <span class="hint">{{ t.board.since(i18n.dateTime(since)) }}</span>
+            <span class="hint">{{ t.board.since(i18n.date(since)) }}</span>
           }
         </div>
         @if (board.rows.length === 0) {

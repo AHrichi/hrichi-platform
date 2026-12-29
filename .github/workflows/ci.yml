@@ -221,6 +221,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           # The n8n tunnel for StudyLM and ChatPulse, kept out of the repo.
           N8N_URL: ${{ secrets.N8N_URL }}
+          # Reads the Gabes how-to videos from this repository's release.
+          GITHUB_TOKEN: ${{ github.token }}
       # Remotes deploy independently; fail the deploy that introduces skew (ADR-0012).
       - name: Shared dependencies match across the live shell and remotes
         run: node tools/scripts/check-skew.mjs

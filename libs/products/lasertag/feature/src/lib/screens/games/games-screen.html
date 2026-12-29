@@ -7,75 +7,68 @@
   } @else if (problem(); as message) {
     <ah-alert variant="danger">{{ message }}</ah-alert>
   } @else if (games(); as games) {
-    @if (career(); as c) {
-      <section class="card" aria-labelledby="career-title">
-        <h2 id="career-title">{{ t.games.career }}</h2>
-        <dl class="tiles">
-          <div class="tile">
-            <dt>{{ t.games.matches }}</dt>
-            <dd>{{ c.matches }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.wins }}</dt>
-            <dd>{{ c.wins }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.winRate }}</dt>
-            <dd dir="ltr">{{ percent(c.winRate) }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.kd }}</dt>
-            <dd dir="ltr">{{ i18n.num(c.kd) }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.accuracy }}</dt>
-            <dd dir="ltr">{{ percent(c.accuracy) }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.bestStreak }}</dt>
-            <dd>{{ c.bestStreak }}</dd>
-          </div>
-          <div class="tile">
-            <dt>{{ t.games.timePlayed }}</dt>
-            <dd dir="ltr">{{ hours(c.timePlayedS) }}</dd>
-          </div>
-          @if (c.favouriteWeapon; as weapon) {
-            <div class="tile">
-              <dt>{{ t.games.favourite }}</dt>
-              <dd>{{ t.weapons[weapon] }}</dd>
-            </div>
-          }
-        </dl>
-      </section>
-    }
-
     @if (games.length === 0) {
-      <p class="lead">{{ t.games.none }}</p>
+      <div class="card">
+        <p class="lead">{{ t.games.none }}</p>
+        <div class="actions">
+          <a ahButton routerLink="/events">{{ t.games.see }}</a>
+        </div>
+      </div>
     } @else {
+      @if (career(); as c) {
+        <section class="card" aria-labelledby="career-title">
+          <h2 id="career-title">{{ t.games.career }}</h2>
+          <dl class="tiles">
+            <div class="tile">
+              <dt>{{ t.games.matches }}</dt>
+              <dd>{{ i18n.num(c.matches) }}</dd>
+            </div>
+            <div class="tile">
+              <dt>{{ t.games.wins }}</dt>
+              <dd>{{ i18n.num(c.wins) }}</dd>
+            </div>
+            <div class="tile">
+              <dt>{{ t.games.accuracy }}</dt>
+              <dd dir="ltr">{{ percent(c.accuracy) }}</dd>
+            </div>
+            <div class="tile">
+              <dt>{{ t.games.bestStreak }}</dt>
+              <dd>{{ i18n.num(c.bestStreak) }}</dd>
+            </div>
+          </dl>
+          <ah-fold-section
+            key="barq-career"
+            [level]="3"
+            [heading]="t.games.more"
+            [open]="false"
+          >
+            <dl class="tiles">
+              <div class="tile">
+                <dt>{{ t.games.winRate }}</dt>
+                <dd dir="ltr">{{ percent(c.winRate) }}</dd>
+              </div>
+              <div class="tile">
+                <dt>{{ t.games.kd }}</dt>
+                <dd dir="ltr">{{ i18n.num(c.kd) }}</dd>
+              </div>
+              <div class="tile">
+                <dt>{{ t.games.timePlayed }}</dt>
+                <dd dir="ltr">{{ hours(c.timePlayedS) }}</dd>
+              </div>
+              @if (c.favouriteWeapon; as weapon) {
+                <div class="tile">
+                  <dt>{{ t.games.favourite }}</dt>
+                  <dd>{{ t.weapons[weapon] }}</dd>
+                </div>
+              }
+            </dl>
+          </ah-fold-section>
+        </section>
+      }
+
       <ul class="games">
         @for (game of games; track game.id) {
-          <li>
-            <a
-              class="game"
-              [routerLink]="['/games', game.id]"
-              [attr.aria-label]="t.games.open(i18n.dateTime(game.startedAt))"
-            >
-              <span class="outcome" [class.won]="game.won">
-                {{ game.won ? t.games.won : t.games.lost }}
-              </span>
-              <span class="what">
-                <strong>{{ mode(game.mode) }}</strong>
-                <span class="hint">
-                  {{ i18n.dateTime(game.startedAt) }} ·
-                  {{ minutes(game.durationS) }}
-                </span>
-              </span>
-              <span class="numbers">
-                <span>{{ t.games.place(game.placement, game.players) }}</span>
-                <span dir="ltr">{{ game.tags }} / {{ game.deaths }}</span>
-              </span>
-            </a>
-          </li>
+          <li><lt-game-card [game]="game" /></li>
         }
       </ul>
     }

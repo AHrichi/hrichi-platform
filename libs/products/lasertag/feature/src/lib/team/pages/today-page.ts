@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,7 +19,9 @@ import { AhAlert, AhButton, AhProgressBar } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
+import { LtIcon } from '../../ui/icon';
 import { EventDesk } from '../events/event-desk';
+import { Finder } from '../find/finder';
 import { TeamI18n } from '../team-i18n';
 import { pageOf } from '../team-map';
 import { WayDesk } from '../way/way-desk';
@@ -27,16 +30,24 @@ import { WayWords } from '../way/way-words';
 /** What needs someone now: the session, the bookings, the gear, the way. */
 @Component({
   selector: 'lt-today-page',
-  imports: [AhAlert, AhButton, AhProgressBar, RouterLink],
+  imports: [
+    AhAlert,
+    AhButton,
+    AhProgressBar,
+    LtIcon,
+    NgTemplateOutlet,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today-page.html',
-  styleUrls: ['../../screens/screen.scss', './pages.scss'],
+  styleUrls: ['../../screens/screen.scss', './pages.scss', './today-page.scss'],
 })
 export class TodayPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
   protected readonly desk = inject(VenueDesk);
   protected readonly way = inject(WayDesk);
+  protected readonly finder = inject(Finder);
   private readonly events = inject(EventDesk);
   private readonly words = inject(WayWords);
   private readonly session = inject(BarqSession);
@@ -59,8 +70,12 @@ export class TodayPage {
   );
   protected readonly next = computed(() => {
     const next = this.way.next();
-    return next && this.words.of(next.id).label;
+    return next && this.words.of(next.id);
   });
+  /** No kit to hand out yet: the project itself comes first. */
+  protected readonly building = computed(
+    () => !this.desk.current() && this.desk.readyVests() === 0,
+  );
   /** The next evening people were told about. */
   protected readonly event = computed(() => {
     const now = new Date();
