@@ -191,7 +191,7 @@ test.describe('the first visit', () => {
     await expect(more).toBeFocused();
 
     // And back to the other side.
-    await page.getByRole('link', { name: 'See the player’s side' }).click();
+    await page.getByRole('link', { name: 'Player’s side' }).click();
     await expect(title(page, 'Welcome back, Nour')).toBeVisible();
     await expect(page).toHaveURL(`${APP_URL}/`);
     expect(errors).toEqual([]);
