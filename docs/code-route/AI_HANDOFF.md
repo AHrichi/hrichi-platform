@@ -2,11 +2,11 @@
 
 A briefing for whichever AI agent or IDE picks up the driving course and simulator. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0071](../adr/0071-code-route-driving-simulator.md) the decisions.
 
-Last updated 2026-12-28.
+Last updated 2026-12-29.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** `feat/driving-school`, from `main` at `058534d6`. No pull request yet: the owner decides.
+1. **Branch:** `feat/driving-school`, from `main` at `058534d6`. The owner asked for a pull request to `main` on 2026-12-29; merging it is their decision, and puts the app live.
 2. `pnpm install --frozen-lockfile`
 3. **Check that it's green:**
 
