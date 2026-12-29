@@ -101,7 +101,7 @@ def lights():
     made, shape = [], k.bolt(0.8, BOLT_AT)
     for side, name in ((1, "bolt-left"), (-1, "bolt-right")):
         front = k.prism(name, k.shift(shape, 0.25), side * (IN - 0.5), side * (HALF + RAISED))
-        lip = k.prism("lip", k.shift(shape, -2), side * (IN - 1.4), side * (IN - 0.1))
+        lip = k.rim(shape, 2, *sorted((side * (IN - 1.4), side * (IN - 0.1))))
         made.append(plus(front, lip))
     return made
 
@@ -260,7 +260,7 @@ def build(out, quality):
     down = 0.0218
     k.root("Open", rest, k.spot(0.02, -0.01, down, turn=8) @ k.Matrix.Rotation(-pi / 2, 4, "X"))
     k.root("Left half", away, k.spot(-0.05, 0.02, down, turn=-6) @ k.Matrix.Rotation(-pi / 2, 4, "X") @ k.Matrix.Rotation(pi, 4, "Z"))
-    k.camera((0.0, -0.46, 0.76), (0.003, 0.0, 0.0), lens=74, name="Open")
+    k.camera((-0.022, -0.46, 0.76), (-0.022, 0.0, 0.0), lens=62, name="Open")
     k.render(out / "blaster-open.png", *quality)
     k.keep(out / "2-blaster.blend")
 

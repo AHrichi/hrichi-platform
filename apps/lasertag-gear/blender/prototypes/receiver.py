@@ -41,7 +41,7 @@ def printed():
     hole = k.bolt(0.42, (-14, 0))
     minus(top, k.prism("light", hole, TALL, TALL + 8))
     light = k.prism("receiver-light", k.shift(hole, 0.25), TALL + 2.4, TALL + 5)
-    plus(light, k.prism("lip", k.shift(hole, -1.8), TALL + 1.4, TALL + 2.7))
+    plus(light, k.rim(hole, 1.8, TALL + 1.4, TALL + 2.7))
     face = at(20, 0, TALL + 5)
     minus(top, k.logo("name", 7, 1.0, face))
     ink = k.paint(k.logo("ink", 7, 0.2, at(20, 0, TALL + 4.62)), k.dark())

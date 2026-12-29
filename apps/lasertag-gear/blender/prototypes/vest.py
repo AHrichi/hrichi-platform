@@ -85,7 +85,7 @@ def box():
     minus(tray, block("cables", (0, 37, 10), (26, 12, 6), r=1))
     minus(lid, k.prism("light", k.bolt(0.58), low - 1, low + 10))
     window = k.prism("box-light", k.shift(k.bolt(0.58), 0.25), low + 3.6, low + 6.6)
-    plus(window, k.prism("lip", k.shift(k.bolt(0.58), -2), low + 2.6, low + 3.9))
+    plus(window, k.rim(k.bolt(0.58), 2, low + 2.6, low + 3.9))
     return tray, lid, window
 
 

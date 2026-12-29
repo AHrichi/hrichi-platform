@@ -205,6 +205,15 @@ def tube(name, outer, inner, start, end, axis="z", centre=(0, 0), steps=64):
     return move(made, at(*{"x": (0, a, b), "y": (a, 0, b), "z": (a, b, 0)}[axis]))
 
 
+def rim(points, wide, z0, z1):
+    """A hidden edge `wide` mm round a shape. A sharp corner would grow into a
+    long spike, so the edge ends where the shape's own box plus `wide` ends.
+    """
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    box = rect_path(min(xs) - wide, min(ys) - wide, max(xs) + wide, max(ys) + wide)
+    return both(prism("rim", shift(points, -wide), z0, z1), prism("box", box, z0 - 1, z1 + 1))
+
+
 def plain(made):
     """A part's own name, without the number Blender adds to a second one."""
     return made.name.split(".")[0]
