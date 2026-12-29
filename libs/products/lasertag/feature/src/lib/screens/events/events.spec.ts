@@ -43,12 +43,12 @@ async function venue(more: Parameters<typeof setupBarq>[1] = {}) {
 }
 
 /** Nour, signed in on this phone. */
-async function nour() {
+async function nour(birthYear = 2001) {
   const session = TestBed.inject(BarqSession);
   await session.signUp({
     handle: 'nour_7',
     displayName: 'Nour',
-    birthYear: 2001,
+    birthYear,
     language: 'en',
     country: 'TN',
   });
@@ -315,10 +315,8 @@ describe('hearing about the next evenings', () => {
 
   it('leaves children to their parents', async () => {
     await venue({ push: PUSH });
-    const { session } = await nour();
-    session.session.update(
-      (s) => s && { ...s, player: { ...s.player, minor: true } },
-    );
+    // Sixteen at most: the app asks the server who they are when it opens.
+    await nour(2011);
     const h = await RouterTestingHarness.create('/events');
     await shows(h, 'BARQ writes to adults only.');
     expect(pressable(h, 'Tell me about new events')).toBeUndefined();

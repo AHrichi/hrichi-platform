@@ -2,17 +2,18 @@
 
 A briefing for whichever AI agent picks up BARQ. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0033](../adr/0033-barq-laser-tag.md) the decisions, [poc-plan.md](poc-plan.md) the plan.
 
-Last updated 2026-12-28.
+Last updated 2026-12-29.
 
 - **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
-- **P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md)): [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172). The owner asked on 2026-12-28 to merge it once its checks pass. Section 6 says what to do once it is live.
+- **Live too: P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md), [#172](https://github.com/AHrichi/hrichi-platform/pull/172)), since 2026-12-28. Notifications are on, and players see the first step only, "Games and their numbers", since 2026-12-29.
+- **Next to merge:** a role given on another device (branch `fix/lasertag-fresh-role`), see section 2.
 
 - App: https://product-lasertag.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** if #172 is still open, go on with `feat/lasertag-movable-arena`, in `.claude/worktrees/lasertag-p1`. Once it is merged, start a new one from `main`. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `fix/lasertag-fresh-role` is still open. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -47,9 +48,16 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
 | P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
 | First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28             |
-| P8a Movable arena: draw, check, simulate, light, buy, themes    | **Built and tested** (#172); migration 0009     |
-| P8b Evenings, news on phones, one tournament                    | **Built and tested** (#172); migration 0009     |
-| P8c Start to finish, launch steps, kits "Not built yet"         | **Built and tested** (#172); migration 0010     |
+| P8a Movable arena: draw, check, simulate, light, buy, themes    | **Live** (#172, 2026-12-28); migration 0009     |
+| P8b Evenings, news on phones, one tournament                    | **Live** (#172, 2026-12-28); migration 0009     |
+| P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
+
+**A role given on another device (2026-12-29):** the app kept the roles it learned at sign-in, and only "My badge" asked again. The owner, manager since the day before, read "Only a manager can change this page" on a browser that had signed in earlier; someone added to the team saw no "Venue" tab.
+
+- `BarqSession.refresh()` runs when the app opens (`barq-shell.ts`) and each time the team's desk loads (`VenueDesk.load()`), together with the venue, so no page shows an old role first.
+- An answer that comes after a sign-out, or after the demo began, is dropped. Before, it signed the person back in on that device.
+- A session that ended shows the sign-in on the team's pages, not the form for the set-up code.
+- Tests: `state/barq-session.spec.ts` and "getting into the team's pages" in `team-pages.spec.ts`. The client keeps the `fetch` it starts with: a test that delays answers must stub it before anyone signs in. A test can no longer pretend a role or an age on the phone alone; make it true on the service.
 
 **P8 pieces (2026-12-28):**
 
@@ -320,16 +328,15 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 
 ## 6. Next step
 
-**The movable arena (P8) is in [AHrichi/hrichi-platform#172](https://github.com/AHrichi/hrichi-platform/pull/172).** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time.
+**The movable arena (P8) is live.** The owner wants a removable arena first, then demo evenings, then one tournament, with the app's features opened one at a time.
 
-After the merge:
+Done on the live site: migrations 0009 and 0010, the notification keys (`tools/scripts/lasertag-push.mjs`, run by the owner; running it again changes nothing), and the first launch step. Checked as a visitor on 2026-12-28 and 2026-12-29.
 
-1. The deploy applies migrations 0009 and 0010. The live venue's untouched kits then read "Not built yet": that is right, nobody has built one.
-2. **The owner runs `node tools/scripts/lasertag-push.mjs` once**, on the computer signed in to Cloudflare. Phones can't ring before that. It prints no key. Don't run it for them: it makes keys on a live service.
-3. The owner chooses the first step on **Venue → What the app shows**. Until then every feature stays open.
-4. Check the live site as a visitor: `/demo` from both sides, `/staff/arena`, `/events`.
+1. The owner tries it on a real phone: install, sign in, turn news on.
+2. The owner creates the first evening in **Venue → Events** and announces it. Don't announce for them: it reaches people.
+3. After some evenings, the next step on **Venue → What the app shows**.
 
-Then the owner's own path is in the app: **Today → From start to finish**. It starts with the two launch blockers above.
+The owner's own path is in the app: **Today → From start to finish**. It starts with the two launch blockers above.
 
 New words are in English only. **No price or business figure belongs in this repository.**
 

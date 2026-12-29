@@ -188,14 +188,22 @@ export class BarqSession {
     this.keep(await api.recoveryFinish(started.challengeId, credential));
   }
 
-  /** The player and their staff roles, fresh from the server. */
+  /**
+   * The player and their staff roles, fresh from the server: someone may have
+   * joined or left the team on another device since they signed in here.
+   */
   async refresh(): Promise<void> {
     const current = this.session();
     if (!current) return;
+    // Signed out, or in the demo, before the answer came: it's about someone
+    // who isn't here any more, and must not bring them back.
+    const gone = () => this.session()?.token !== current.token;
     try {
       const me = await (await this.api()).me();
+      if (gone()) return;
       this.keep({ ...current, player: me.player, badgeKey: me.badgeKey });
     } catch (error) {
+      if (gone()) return;
       // A session the server no longer accepts ends here; offline keeps it.
       if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
         this.signOut();
