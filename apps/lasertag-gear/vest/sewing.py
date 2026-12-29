@@ -44,20 +44,38 @@ def hint(pen, p, words, colour=GREY, where="left", size=6.6, font=PLAIN):
 # ----------------------------------------------------- one picture for a step
 
 
+def flip(places):
+    """The front from its inside: the wearer's left is on the left."""
+    return [((-x, y), -angle) for (x, y), angle in places]
+
+
+def inside_of(pen, panel, style):
+    """A panel from its inside, with all that is sewn there."""
+    if panel is s.FRONT:
+        pods = [((0, s.CHEST), 0)] + both([(s.SHOULDER_POD, s.SLOPE)])
+        tabs, places = s.FRONT_TABS, flip([s.CHEST_LOOP]) + both(s.SIDE_LOOPS)
+        x, y = s.OPENING_AT
+        openings = [(x, y), (-x, y)]
+    else:
+        pods, tabs = [((0, s.BACK), 0)], s.BACK_TABS
+        places, openings = s.BACK_LOOPS, []
+    pen.path(whole(panel), "cut", True, SHINY, 0.8)
+    for middle, angle in pods:
+        pen.strip(middle, (s.PATCH, s.PATCH), angle, style, PATCH)
+    for middle, angle in both(tabs):
+        pen.strip(middle, s.TAB, angle, "lining", SOFT)
+    for middle in openings:
+        pen.strip(middle, s.OPENING_PATCH, 0, style, PATCH)
+        pen.strip(middle, s.OPENING, 0, None, INK)
+    return places
+
+
 def strips(c, left, top):
-    front = [((0, s.CHEST), 0)] + both([(s.SHOULDER_POD, s.SLOPE)])
-    for x, panel, tabs, pods in (
-        (19, s.FRONT, s.FRONT_TABS, front),
-        (61, s.BACK_PANEL, s.BACK_TABS, [((0, s.BACK), 0)]),
-    ):
+    for x, panel, letter, y in ((19, s.FRONT, "A", 11), (61, s.BACK_PANEL, "B", 31)):
         pen = Pen(c, left + x, top + 3.8, 0.08)
-        pen.path(whole(panel), "cut", True, SHINY, 0.8)
-        for middle, angle in pods:
-            pen.strip(middle, (s.PATCH, s.PATCH), angle, "now", PATCH)
-        for middle, angle in both(tabs):
-            pen.strip(middle, s.TAB, angle, "lining", SOFT)
-    for x, letter in ((19, "A"), (61, "B")):
-        hint(Pen(c, left, top), (x, 33), letter, INK, "centre", 11, BOLD)
+        for middle, angle in inside_of(pen, panel, "now"):
+            pen.strip(middle, s.LOOP_ELASTIC, angle, None, WEB)
+        hint(Pen(c, left, top), (x, y), letter, INK, "centre", 11, BOLD)
 
 
 def bolt(c, left, top):
@@ -298,7 +316,7 @@ def inside(p, shape):
 
 STEPS = [
     (strips, "Strips and patches",
-     "Work on the inside of A and B, the shiny side. Sew the 26 hook strips on the blue boxes, each all round. Sew a patch E behind each pod's place. At the shoulders, cut the patch level with the cloth's edge."),
+     "Work on the inside of A and B, the shiny side. Sew the 26 hook strips on the blue boxes, each all round. Sew a patch E behind each pod's place and a patch G behind each pocket. At the shoulders, cut the patch level with the cloth's edge. Sew the elastic loops, only at both ends: the last page shows what they hold."),
     (bolt, "The yellow bolt, F",
      "Cut it from yellow cloth that doesn't fray. Lay its cross on the chest pod's cross, on the outside of A. Hold it with a glue stick and sew round it with a close zigzag."),
     (pocket, "Two pockets, C",
@@ -314,7 +332,7 @@ STEPS = [
     (straps, "The straps",
      "Back: sew the end of each long strap on with a box and a cross. Front: pull each short loop through its buckle or slider and sew it the same way, over the tape. Buckles go on the wearer's left, sliders on the right. Fold each strap's loose end twice and sew it, so it can't slip out."),
     (pods, "The four pods",
-     "Lay the printed ring on the mark, on the inside. With a hot tip, by an open window, melt the big hole and the four small ones through cloth and patch. Put the pod outside and the ring inside. Turn the four screws until the cloth can't move, and no further."),
+     "Lay the printed ring on its mark, inside, and draw its five holes. Take it away. Melt the holes through cloth and patch with a hot tip, by an open window. Push the pod's cable through from outside and thread the ring on it. Turn the four screws, with washers, until the cloth can't move. On the shoulders, the foam's gap runs from front to back."),
     (lining, "The lining",
      "Join its two shoulders and sew a zigzag round its edge. Press a soft strip on each hook strip, put a dot of cloth glue on it and press the lining on. When it's dry, peel it off and sew the strips."),
 ]
@@ -342,3 +360,114 @@ def sewing_pages(c):
             pen.text((x + 4, y), title, 11.5, BOLD)
             paragraph(c, x - 4, y + 7, text, 90, 9.3)
         c.showPage()
+
+
+# --------------------------------------------------------------- the cables
+
+WIRES = [
+    ("chest", "Chest pod", ("chest",), RED),
+    ("left", "Wearer's left shoulder", ("left",), HexColor("#0a7f45")),
+    ("right", "Wearer's right shoulder", ("right",), HexColor("#6a42c8")),
+    ("over", "Back pod, over the left shoulder", ("over", "back"), HexColor("#c56a00")),
+    ("power", "Power bank, with its own USB cable", (), INK),
+]
+
+
+def cable_page(c):
+    """The way of every cable, with the vest opened like a book."""
+    c.setPageSize(A4)
+    c.setFillColor(INK)
+    c.setFont(BOLD, 14)
+    c.drawString(15 * mm, 277 * mm, "Where the cables run")
+    paragraph(
+        c, 15, 26.5,
+        "The vest from the inside, opened like a book, without its lining. Every cable starts at the box in the wearer's left pocket.",
+        178, 9, PLAIN, GREY,
+    )
+    k, top = 0.2, 48
+    back, front = Pen(c, 53, top, k), Pen(c, 149, top, k)
+    held = [(pen, inside_of(pen, panel, "mark")) for pen, panel in ((back, s.BACK_PANEL), (front, s.FRONT))]
+    for middle, across in (((0, s.CHEST), s.POD), ((0, s.BACK), s.POD)):
+        (front if middle[1] == s.CHEST else back).circle(middle, across, "mark", GLOW)
+    for side in (-1, 1):
+        front.circle((side * s.SHOULDER_POD[0], s.SHOULDER_POD[1]), s.POD, "mark", GLOW)
+    # What lies in the pockets, on the other side of the cloth.
+    low = s.POCKET_FROM + s.POCKET_H
+    for x, wide, high, words in ((-150, 100, 66, "box"), (40, 110, 70, "power\nbank")):
+        front.path([(x, low - high), (x + wide, low - high), (x + wide, low), (x, low)], "sew", True)
+        front.text((x + wide / 2 + (8 if words == "box" else 12), low - high / 2), words, 7.5, BOLD, INK, 0, "centre")
+
+    def mirrored(points):
+        return [(-x, y) for x, y in points]
+
+    for name, _, _, colour in WIRES:
+        front.path(mirrored(s.smooth(s.CABLES[name])), "cut", colour=colour, width=1.9)
+    orange = WIRES[3][3]
+    back.path(s.smooth(s.CABLES["back"]), "cut", colour=orange, width=1.9)
+    for pen, places in held:
+        for middle, angle in places:
+            pen.strip(middle, s.LOOP_ELASTIC, angle, None, WEB)
+    # From the front's seam to the back's.
+    a, b = front.at(mirrored(s.CABLES["over"])[-1]), back.at(s.CABLES["back"][0])
+    c.saveState()
+    c.setStrokeColor(orange)
+    c.setLineWidth(1.4)
+    c.setDash([3, 2.4])
+    c.bezier(a[0], a[1], a[0] - 14 * mm, a[1] + 7 * mm, b[0] + 12 * mm, b[1] + 16 * mm, b[0], b[1])
+    c.restoreState()
+    for i, p in enumerate(((0, s.CHEST), (-s.SHOULDER_POD[0], s.SHOULDER_POD[1]), s.SHOULDER_POD)):
+        dot(c, *front.at(p), str(i + 1))
+    dot(c, *back.at((0, s.BACK)), "4")
+    dot(c, *front.at((0, 437)), "5")
+    hint(back, (0, 330), "B  back", INK, "centre", 11, BOLD)
+    hint(front, (0, 60), "A  front", INK, "centre", 11, BOLD)
+    page = Pen(c, 0, 0)
+    hint(page, (102, 104), "wearer's\nleft side", GREY, "centre", 7.5, BOLD)
+
+    # How long each cable is.
+    y = 164
+    page.text((15, y), "Cut them this long", 11.5, BOLD)
+    for i, (_, words, names, colour) in enumerate(WIRES):
+        y += 7.2
+        dot(c, 18 * mm, (297 - y + 1.2) * mm, str(i + 1))
+        page.path([(23, y - 1.2), (31, y - 1.2)], "cut", colour=colour, width=2.4)
+        page.text((34, y), words, 9.3)
+        if names:
+            page.text((104, y), f"{s.cable_to_cut(*names)} mm", 9.3, BOLD, INK, 0, "right")
+    paragraph(c, 15, y + 7, "20 cm of each is for the pod, a loose bend and the plug in the box.", 92, 8.5, PLAIN, GREY)
+
+    # The opening and a loop, close up.
+    pen = Pen(c, 135, 184, 0.72)
+    page.text((113, 164), "An opening, from the inside", 11.5, BOLD)
+    pen.strip((0, 0), s.OPENING_PATCH, 0, "cut", PATCH)
+    for more in (4, 8):
+        pen.strip((0, 0), (s.OPENING[0] + more, s.OPENING[1] + more), 0, "now")
+    pen.strip((0, 0), s.OPENING, 0, None, INK)
+    page.text((157, 176), "Patch G. Sew round the\nopening twice, cut it out\ninside the stitches and\nseal its edge with the\nhot tip.", 8.5)
+    page.text((113, 208), "A loop, from its side", 11.5, BOLD)
+    pen = Pen(c, 135, 217, 0.72)
+    pen.path([(-32, 5), (32, 5)], "cut", colour=MATT, width=3)
+    pen.path([(-25, 2.6), (-14, 2.6), (-9, -4.6), (9, -4.6), (14, 2.6), (25, 2.6)], "cut", colour=GREY, width=2)
+    for x, colour in ((-4, WIRES[1][3]), (4, orange)):
+        pen.circle((x, -0.4), 6, None, colour)
+    for x in (-20, 20):
+        pen.path([(x, -2), (x, 8)], "now")
+    page.text((162, 215), "50 mm of elastic,\nsewn at both ends", 8.5)
+
+    y = 236
+    for i, words in enumerate((
+        "The openings and the loops belong to step 1 of the sewing, while the cloth is still flat.",
+        "Each pod comes with its cable soldered on. Lead the free end through the loops and the left opening into the pocket.",
+        "Fix each cable to its pod's ring with a cable tie, and leave a loose bend of 3 cm below each shoulder. Then a pull never reaches the solder.",
+        "Write 1 to 4 on the plugs: they look the same, and they sit side by side in the box.",
+        "Switch on and test all four pods before you press the lining on.",
+    ), 1):
+        page.text((15, y), str(i), 9.5, BOLD)
+        y = paragraph(c, 20, y, words, 172) + 1.6
+    page.text((15, y + 4), "To change a pod later", 9.5, BOLD)
+    paragraph(
+        c, 15, y + 9,
+        "Press the lining off. Open the box and pull that pod's plug. Undo the pod's four screws and pull its cable out: the plug passes through every hole on the way.",
+        178,
+    )
+    c.showPage()

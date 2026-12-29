@@ -31,7 +31,7 @@ from draw import (
     paragraph,
     turned,
 )
-from sewing import sewing_pages
+from sewing import cable_page, sewing_pages
 
 EDGE = 10  # a printer's blank margin
 WIDE, TALL = 297 - 2 * EDGE, 210 - 2 * EDGE  # what a page on its side shows
@@ -61,6 +61,15 @@ def hooks(pen, places):
         pen.strip(middle, s.TAB, angle, "lining", HexColor("#eefbfd"))
 
 
+def elastic(pen, place, words, only=""):
+    """A loop that holds the cables, on the inside."""
+    middle, angle = place
+    pen.strip(middle, s.LOOP_ELASTIC, angle, "mark", HexColor("#f4f2fb"))
+    if words:
+        pen.text(s.add(middle, (0, -0.5 if only else 1)), "elastic loop", 7, BOLD, GREY, 0, "centre")
+        pen.text(s.add(middle, (0, 3)), only, 6.5, PLAIN, GREY, 0, "centre")
+
+
 def panel_lines(pen, panel, words):
     """What both panels share."""
     pen.path(s.outline(panel), "cut")
@@ -82,7 +91,12 @@ def front(pen, words=True):
     pen.rect(s.POCKET_IN, s.POCKET_FROM, s.POCKET_W, s.POCKET_H, "sew", pocket_fill)
     flap = s.POCKET_IN - (s.FLAP_W - s.POCKET_W) / 2
     pen.path([(flap, s.FLAP_AT), (flap + s.FLAP_W, s.FLAP_AT)], "sew")
+    pen.strip(s.OPENING_AT, s.OPENING_PATCH, 0, "sew")
+    pen.strip(s.OPENING_AT, s.OPENING, 0, "cut", white)
     hooks(pen, s.FRONT_TABS)
+    for place in s.SIDE_LOOPS:
+        elastic(pen, place, words)
+    elastic(pen, s.CHEST_LOOP, words, "wearer's left only")
     pod(pen, (0, s.CHEST), words and "Chest pod")
     pod(pen, s.SHOULDER_POD, words and "Shoulder pod", s.SLOPE, True)
     for y in s.STRAPS:
@@ -91,24 +105,28 @@ def front(pen, words=True):
     panel_lines(pen, s.FRONT, words)
     if not words:
         return
-    pen.text((30, 400), "C  Pocket, one on each side", 9, BOLD)
-    pen.text((30, 405), "Sew round three sides, twice.", 7, PLAIN, GREY)
+    pen.text((30, 394), "C  Pocket, one on each side", 9, BOLD)
+    pen.text((30, 399), "Sew round three sides, twice.", 7, PLAIN, GREY)
+    pen.text((60, 420), "Opening for the cables", 7.5, BOLD)
+    pen.text((60, 424), "Sew patch G behind it, on the inside.\nSew twice round the opening, then cut it out.", 7, PLAIN, GREY)
     pen.text((20, s.FLAP_AT - 2), "D  Flap: sew its raw edge along this line", 7.5, BOLD)
     for y in s.STRAPS:
         pen.text((s.SIDE - 30, y - 5), "short loop,", 7, BOLD, INK, 0, "right")
         pen.text((s.SIDE - 30, y - 1.6), "on the inside.", 7, PLAIN, GREY, 0, "right")
         pen.text((s.SIDE - 30, y + 1.8), "Wearer's left: buckle", 7, PLAIN, GREY, 0, "right")
         pen.text((s.SIDE - 30, y + 5.2), "Wearer's right: slider", 7, PLAIN, GREY, 0, "right")
-    pen.text((14, 301), "A  FRONT", 20, BOLD)
-    pen.text((14, 307), "Strong cloth: cut 1 whole panel. Lining: cut 1 along the blue line.", 7, PLAIN, GREY)
-    pen.arrow((70, 215), (70, 275))
-    pen.text((74, 246), "threads of the cloth\nrun this way", 7, PLAIN, GREY)
+    pen.text((8, 292), "A  FRONT", 20, BOLD)
+    pen.text((8, 297.5), "Strong cloth: cut 1 whole panel.\nLining: cut 1 along the blue line.", 7, PLAIN, GREY)
+    pen.arrow((122, 196), (122, 240))
+    pen.text((119, 214), "threads of the cloth\nrun this way", 7, PLAIN, GREY, 0, "right")
     top = s.add(s.TIP, s.ALONG, 6)
     pen.text(top, "top of the\nshoulder", 7, BOLD, GREY)
 
 
 def back(pen, words=True):
     hooks(pen, s.BACK_TABS)
+    for place in s.BACK_LOOPS:
+        elastic(pen, place, words, "wearer's left only")
     pod(pen, (0, s.BACK), words and "Back pod")
     fill = HexColor("#fff7da")
     for y in s.STRAPS:
@@ -181,6 +199,14 @@ def patch(pen, words=True):
     if words:
         pen.text((0, -14), "E  PATCH", 14, BOLD, INK, 0, "centre")
         pen.text((0, 12), "Strong cloth: cut 4,\none behind each pod", 7, PLAIN, GREY, 0, "centre")
+
+
+def opening_patch(pen, words=True):
+    pen.strip((0, 0), s.OPENING_PATCH, 0, "cut")
+    pen.strip((0, 0), s.OPENING, 0, "sew")
+    if words:
+        pen.text((0, 1.6), "G", 14, BOLD, INK, 0, "centre")
+        pen.text((0, 22), "Strong cloth: cut 2, one\nbehind each cable opening", 7, PLAIN, GREY, 0, "centre")
 
 
 def bolt(pen, words=True):
@@ -282,6 +308,8 @@ def cover(c):
     c.setFont(BOLD, 9)
     c.drawCentredString(56 * mm, (297 - 137) * mm, "Front")
     c.drawCentredString(154 * mm, (297 - 137) * mm, "Back")
+    c.setFont(PLAIN, 8)
+    c.drawCentredString(154 * mm, (297 - 141) * mm, "E and G are patches on the inside.")
     tag(front_pen, (-262, 215), "A", (-120, 215))
     tag(front_pen, (-262, 330), "C", (-120, 430))
     tag(front_pen, (262, 350), "D", (120, 385))
@@ -300,8 +328,9 @@ def cover(c):
     y = steps(
         c, 15, y, "Cut the cloth",
         [
-            "Cut the paper out along the thick lines. Each panel is one half of the vest.",
-            "Draw round it on the cloth with chalk, turn it over along the middle line, and draw round it again. Copy the marks too.",
+            "Cut the paper out along the thick lines. For A and B it shows one half.",
+            "Draw round it on the cloth with chalk, turn it over along the middle line, and draw round it again.",
+            "Copy the marks. Tape and cable loops go on the shiny inside; pockets, flaps, bolt and long straps on the matt outside.",
             "The outside edges need no extra cloth: yellow tape wraps them. The seams' extra cloth is already drawn.",
         ],
         118,
@@ -372,16 +401,16 @@ def cut_list(c):
             c.setStrokeColor(PALE)
             c.setLineWidth(0.8)
             c.line(15 * mm, (height - y) * mm, 195 * mm, (height - y) * mm)
-            y += 4.6
+            y += 4.1
         return y
 
     x0, y0, x1, y1 = s.box(s.outline(s.FRONT))
     b0, a0, b1, a1 = s.box(s.outline(s.BACK_PANEL))
     left, high, right, low = s.box(s.BOLT)
     bolt_size = f"{right - left:.0f} x {low - high:.0f}"
-    title(20, "What to cut for one vest")
+    title(16, "What to cut for one vest")
     y = table(
-        28,
+        23.5,
         (32, 47, 17, 32, 52),
         [
             ("Piece", "From", "Pieces", "Size, mm", "Good to know"),
@@ -391,26 +420,30 @@ def cut_list(c):
             ("D Flap", "strong cloth", "2", "176 x 160", "Folded double"),
             ("E Patch", "strong cloth", "4", f"{s.PATCH} x {s.PATCH}", "Behind each pod, so its screws can't tear out"),
             ("F Bolt", "yellow cloth that doesn't fray", "1", bolt_size, "Thin imitation leather or felt. Lay the paper on its good side"),
+            ("G Opening", "strong cloth", "2", "{} x {}".format(*s.OPENING_PATCH), "Behind each pocket, where the cables pass"),
             ("Lining", "soft mesh, 3 to 4 mm thick", "1 + 1", "blue lines on A and B", "Front and back. Make two sets: one on, one in the wash"),
         ],
     )
-    title(y + 5, "What to cut to length for one vest")
+    title(y + 4.5, "What to cut to length for one vest")
     hooks_total = 2 * (len(s.FRONT_TABS) + len(s.BACK_TABS))
+    cables = [s.cable_to_cut(*names) for names in (("chest",), ("left",), ("right",), ("over", "back"))]
     y = table(
-        y + 13,
+        y + 12,
         (45, 40, 27, 68),
         [
             ("What", "Which", "Cut", "Where it goes"),
             ("Long strap", "webbing, 25 mm", f"4 x {s.STRAP}", "On the back panel, two on each side"),
             ("Short loop", "webbing, 25 mm", f"4 x {s.LOOP}", "On the front: buckles on the wearer's left, sliders on the right"),
             ("Strap keeper", "elastic, 25 mm", f"4 x {s.KEEPER}", "A ring round each strap that holds its loose end"),
+            ("Cable loop", "elastic, 25 mm", f"{s.LOOPS} x {s.LOOP_ELASTIC[0]}", "On the vest's inside, sewn only at both ends"),
+            ("Cable", "thin, with 5 wires", "{}, {}, {}, {}".format(*cables), "Chest, left shoulder, right shoulder, back. The last page shows their way"),
             ("Edge tape, neck", "stretchy bias tape, 40 mm", f"1 x {ceil(s.NECK_ROUND / 50) * 50 + 50}", "Folded over the neck's edge, 10 mm on each side"),
             ("Edge tape, outside", "the same", f"1 x {ceil(s.OUTER_ROUND / 50) * 50 + 50}", "Folded over the whole outside edge, in one round"),
             ("Hook tape (rough)", "20 mm wide", f"{hooks_total} x {s.TAB[0]}, 2 x {s.CLOSER[0]}", "On the vest's inside, and one under each flap"),
             ("Soft tape", "20 mm wide", f"{hooks_total} x {s.TAB[0]}, 4 x {s.CLOSER[0]}", "On each lining, and two rows on each pocket"),
         ],
     )
-    title(y + 5, "What to buy, with two linings for each vest")
+    title(y + 4.5, "What to buy, with two linings for each vest")
     short, wide = hooks_total * s.TAB[0] / 1000, s.CLOSER[0] / 1000
     webbing = (4 * s.STRAP + 4 * s.LOOP) / 1000
     binding = (ceil(s.NECK_ROUND / 50) * 50 + ceil(s.OUTER_ROUND / 50) * 50 + 100) / 1000
@@ -420,7 +453,7 @@ def cut_list(c):
         return (name, *(f"{ceil(value * n * 1.05 * 10 - 1e-9) / 10:.1f} m" for n in (1, 4, 6)))
 
     y = table(
-        y + 13,
+        y + 12,
         (75, 35, 35, 35),
         [
             ("What", "1 vest", "4 vests", "6 vests"),
@@ -431,7 +464,8 @@ def cut_list(c):
             metres("Edge tape, 40 mm, stretchy", binding),
             metres("Hook tape, 20 mm", short + 2 * wide),
             metres("Soft tape, 20 mm", 2 * short + 4 * wide),
-            metres("Elastic, 25 mm", 4 * s.KEEPER / 1000),
+            metres("Elastic, 25 mm", (4 * s.KEEPER + s.LOOPS * s.LOOP_ELASTIC[0]) / 1000),
+            metres("Thin cable with 5 wires", sum(cables) / 1000),
             ("Buckles and sliders, 25 mm", "2 and 2", "8 and 8", "12 and 12"),
             ("Yellow cloth for the bolt", "25 x 20 cm", "50 x 40 cm", "75 x 40 cm"),
             ("Strong polyester thread, 200 m", "1 spool", "3 spools", "5 spools"),
@@ -486,6 +520,7 @@ def small_pages(c):
     c.setPageSize(landscape(A4))
     flap(Pen(c, 105, 100))
     patch(Pen(c, 244, 90))
+    opening_patch(Pen(c, 244, 158))
     c.showPage()
     c.setPageSize(landscape(A4))
     # As high as a printer can print, so it sits exactly between the margins.
@@ -517,9 +552,12 @@ def layout(c):
     def piece(points, left, top, pen, letter):
         x0, y0, x1, y1 = s.box(points)
         pen.path([(left - x0 + x, top - y0 + y) for x, y in points], "cut", True, HexColor("#fff0bf"), 0.6)
-        pen.text((left + (x1 - x0) / 2, top + (y1 - y0) / 2 + 18), letter, 8, BOLD, INK, 0, "centre")
+        size = 8 if y1 - y0 > 60 else 6
+        pen.text((left + (x1 - x0) / 2, top + (y1 - y0) / 2 + size * 2), letter, size, BOLD, INK, 0, "centre")
 
     square = [(0, 0), (s.PATCH, 0), (s.PATCH, s.PATCH), (0, s.PATCH)]
+    wide, high = s.OPENING_PATCH
+    small_patch = [(0, 0), (wide, 0), (wide, high), (0, high)]
     front_wide = 2 * s.box(s.outline(s.FRONT))[2]
     back_wide = 2 * s.box(s.outline(s.BACK_PANEL))[2]
 
@@ -545,6 +583,7 @@ def layout(c):
     small = [(s.pocket(), x, gap, "C"), (s.pocket(), x + 235, gap, "C")]
     small += [(s.flap(), x, 185, "D"), (s.flap(), x + 190, 185, "D")]
     small += [(square, x + i * 95, 365, "E") for i in range(4)]
+    small += [(small_patch, x + 380, 365 + i * 45, "G") for i in range(2)]
     draw(46, "One vest", 600, [("A", "B")], small)
 
     rows = [("A", "A", "A"), ("A", "B", "B"), ("B", "B")]
@@ -565,7 +604,7 @@ def layout(c):
     draw(118, "Four vests", 1700, rows, small)
     paragraph(
         c, 15, 280,
-        "The other patches (E) come from the neck holes too, two from each front. The lining lies the same way on the mesh.",
+        "The other patches (E) and the small ones (G) come from the neck holes too. The lining lies the same way on the mesh.",
         178, 9, PLAIN, GREY,
     )
     c.showPage()
@@ -580,6 +619,7 @@ def big_sheet(path):
     pocket(Pen(c, 712, 38))
     flap(Pen(c, 602, 258))
     patch(Pen(c, 776, 240))
+    opening_patch(Pen(c, 776, 306))
     bolt(Pen(c, 632, 414))
     pen = Pen(c, 625, 474)
     pen.text((0, 0), "BARQ vest", 40, BOLD)
@@ -606,6 +646,7 @@ def main(folder):
     small_pages(c)
     layout(c)
     sewing_pages(c)
+    cable_page(c)
     c.save()
     big_sheet(folder / "barq-vest-pattern-a1.pdf")
     print("written to", folder)
