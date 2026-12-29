@@ -422,7 +422,6 @@ export const IT: BarqCopy = {
     lost: 'Persa',
     place: (place: number, of: number) => `Posto ${place} su ${of}`,
     minutes: (minutes: string) => `${minutes} min`,
-    open: (when: string) => `Partita del ${when}`,
   },
   game: {
     title: 'Partita',

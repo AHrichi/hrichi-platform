@@ -398,7 +398,8 @@ export const DE: BarqCopy = {
     open: 'Spiel öffnen',
     again: 'Neues Spiel',
     saveAgain: 'Noch einmal speichern',
-    unsaved: 'Die Punkte sind noch da. Speichere sie, sobald das Internet wieder geht.',
+    unsaved:
+      'Die Punkte sind noch da. Speichere sie, sobald das Internet wieder geht.',
     logFailed: 'Das Spiel ist gespeichert, sein Rohprotokoll aber nicht.',
     balance: 'Teams nach Können ausgleichen',
     balanceHint: 'Verteilt die Stärksten auf Rot und Blau.',
@@ -429,7 +430,6 @@ export const DE: BarqCopy = {
     lost: 'Niederlage',
     place: (place: number, of: number) => `Platz ${place} von ${of}`,
     minutes: (minutes: string) => `${minutes} Min.`,
-    open: (when: string) => `Spiel vom ${when}`,
   },
   game: {
     title: 'Spiel',

@@ -414,7 +414,6 @@ export const EN = {
     lost: 'Lost',
     place: (place: number, of: number) => `Place ${place} of ${of}`,
     minutes: (minutes: string) => `${minutes} min`,
-    open: (when: string) => `Game of ${when}`,
   },
   game: {
     title: 'Game',

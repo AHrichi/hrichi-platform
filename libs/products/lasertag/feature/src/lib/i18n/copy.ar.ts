@@ -393,7 +393,6 @@ export const AR: BarqCopy = {
     lost: 'خسارة',
     place: (place: number, of: number) => `المركز ${place} من ${of}`,
     minutes: (minutes: string) => `${minutes} د`,
-    open: (when: string) => `مباراة ${when}`,
   },
   game: {
     title: 'المباراة',

@@ -38,10 +38,12 @@
           </button>
         </li>
       }
-      <li class="not-read" role="status">
-        @if (notRead()) {
-          {{ t.errors.OFFLINE }}
-        }
+      <li>
+        <p class="not-read" role="status">
+          @if (notRead()) {
+            {{ t.errors.OFFLINE }}
+          }
+        </p>
       </li>
     </ul>
   </details>

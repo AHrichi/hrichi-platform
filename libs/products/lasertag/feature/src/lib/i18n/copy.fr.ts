@@ -395,7 +395,8 @@ export const FR: BarqCopy = {
     open: 'Ouvrir la partie',
     again: 'Nouvelle partie',
     saveAgain: 'Enregistrer à nouveau',
-    unsaved: 'Les scores sont toujours là. Enregistrez-les quand Internet revient.',
+    unsaved:
+      'Les scores sont toujours là. Enregistrez-les quand Internet revient.',
     logFailed: 'La partie est enregistrée, mais pas son journal brut.',
     balance: 'Équilibrer les équipes selon le niveau',
     balanceHint: 'Répartit les meilleurs joueurs entre rouge et bleu.',
@@ -426,7 +427,6 @@ export const FR: BarqCopy = {
     lost: 'Perdue',
     place: (place: number, of: number) => `Place ${place} sur ${of}`,
     minutes: (minutes: string) => `${minutes} min`,
-    open: (when: string) => `Partie du ${when}`,
   },
   game: {
     title: 'Partie',

@@ -159,8 +159,8 @@ test.describe('the first visit', () => {
     await expect(places.getByRole('link')).toHaveText([
       'Home',
       'Events',
-      'Book',
-      'Clan',
+      'Games',
+      'Badge',
       /^\s*Inbox/,
     ]);
     await expectSound(page);
@@ -257,7 +257,8 @@ test.describe('the team’s pages', () => {
     await around.click();
     const card = page.getByRole('dialog');
     for (const title of [
-      'Six places, by what you came to do',
+      'Places, by what you came to do',
+      'Lost? Say what you want to do',
       'Start here every day',
       'A player arrives',
       'Run a match',
@@ -275,9 +276,12 @@ test.describe('the team’s pages', () => {
       'Go further with Blender and Claude',
       'Try the gear, even without any',
       'Every task, step by step',
+      'What does that word mean?',
       'From start to finish',
       'Evenings and tournaments',
       'Open the app one step at a time',
+      'The project, explained',
+      'How the app itself runs',
       'Before the first day',
       'Your hours and prices',
     ]) {

@@ -17,11 +17,7 @@ import { BarqI18n } from '../i18n/barq-i18n';
   template: `
     @let t = i18n.t().games;
     @let g = game();
-    <a
-      class="game"
-      [routerLink]="['/games', g.id]"
-      [attr.aria-label]="t.open(i18n.dateTime(g.startedAt))"
-    >
+    <a class="game" [routerLink]="['/games', g.id]">
       <span class="outcome" [class.won]="g.won">{{
         g.won ? t.won : t.lost
       }}</span>
