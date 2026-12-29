@@ -9,7 +9,7 @@ Last updated 2026-12-29.
 - **Live too:** a role given on another device ([#174](https://github.com/AHrichi/hrichi-platform/pull/174)), since 2026-12-29.
 - **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
 - **Live too: start small** ([ADR-0073](../adr/0073-lasertag-start-small.md), [#176](https://github.com/AHrichi/hrichi-platform/pull/176), `c8326af3`), since 2026-12-29 and checked that day as a visitor: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
-- **[AHrichi/hrichi-platform#177](https://github.com/AHrichi/hrichi-platform/pull/177), opened 2026-12-29 with the owner's yes to merge once the checks pass: five languages and clearer apps** ([ADR-0074](../adr/0074-lasertag-clear-apps.md)). Migration `0011`, applied by the deploy. See section 2.
+- **[AHrichi/hrichi-platform#177](https://github.com/AHrichi/hrichi-platform/pull/177), merged 2026-12-29 (`f8cd6de4`), live and checked the same day: five languages and clearer apps** ([ADR-0074](../adr/0074-lasertag-clear-apps.md)). Migration `0011`, applied by the deploy. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
 - Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
@@ -57,7 +57,7 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
 | P9 Two apps, players and team                                   | **Live** (#175), checked 2026-12-29             |
 | P10 Start small: seven stages, two games first                  | **Live** (#176), checked 2026-12-29             |
-| P11 Five languages, clearer apps, how it all runs               | **#177**, auto-merge on; migration 0011         |
+| P11 Five languages, clearer apps, how it all runs               | **Live** (#177), checked 2026-12-29             |
 
 **Five languages and clearer apps (2026-12-29, [ADR-0074](../adr/0074-lasertag-clear-apps.md)):** the owner asked for all languages, one round of UX based on research, a team app that explains itself, and pages about the app and the project.
 
@@ -70,6 +70,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **"Save again"** on the counter: `MatchRunner.saveAgain`, and `sameMatch` in the repository, so a match sent twice counts once.
 - **One kit alone:** a vest ignores the blaster with its own number (`vest.cpp`), so the first test on a table needs two different numbers. The range guide and the "Gear test" page say so.
 - **Checked on 2026-12-29, before the pull request:** unit tests of the five projects, all 22 end-to-end tests, lint, format, project map, and Lighthouse alone (lowest: team `/arena` at 0.78).
+- **Checked live on 2026-12-29:** players' pages in the five languages, the team's new pages through the demo, phone and desktop sizes, no errors; migration 0011 applied; the notes answer 401 without signing in; the 30 Gabes how-to files are served. Not tried: saving notes as a manager, a real phone.
+- **Accounts keep three languages:** `accountLang` stores German and Italian as English, so the date in their phone notifications is in English.
 - **The Gabes how-to videos** are now asked for with the deploy's own token (`tools/gabes-demo-videos/host.mjs`), so that this repository could become private. The owner wants that; it isn't done. It would also end free unlimited checks and branch protection, and close the field app's download link: ask the owner first.
 
 **Start small (2026-12-29, [ADR-0073](../adr/0073-lasertag-start-small.md)):** there is no budget for an arena yet. The owner wants a prototype first, then evenings with friends at a partner's place, then paid ones, and the arena once people have shown that they want to play.
