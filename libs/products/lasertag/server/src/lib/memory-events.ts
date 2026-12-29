@@ -37,6 +37,14 @@ export abstract class MemoryEventStore implements Omit<
   protected abstract languageOf(playerId: string): Lang;
   abstract insertNotices(rows: readonly NoticeRow[]): Promise<void>;
 
+  protected eventCount(venueId: string): number {
+    return [...this.events.values()].filter((e) => e.venueId === venueId)
+      .length;
+  }
+  protected phoneCount(): number {
+    return this.phones.size;
+  }
+
   async arenasOf(venueId: string) {
     return [...this.arenas.values()]
       .filter((a) => a.venueId === venueId)

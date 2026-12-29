@@ -276,6 +276,9 @@ export const ROUTES = {
   launch: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/launch`,
   theme: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/theme`,
   now: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/now`,
+  // Looking after the project and the app (ADR-0074)
+  notes: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/notes`,
+  numbers: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/numbers`,
   events: (slug: string) => `/v1/venues/${encodeURIComponent(slug)}/events`,
   teamEvents: (slug: string) =>
     `/v1/venues/${encodeURIComponent(slug)}/team-events`,

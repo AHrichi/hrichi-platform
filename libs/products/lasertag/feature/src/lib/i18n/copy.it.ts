@@ -390,6 +390,8 @@ export const IT: BarqCopy = {
     saved: 'Partita salvata. I giocatori la trovano in Le mie partite.',
     open: 'Apri la partita',
     again: 'Nuova partita',
+    saveAgain: 'Salva di nuovo',
+    unsaved: 'I punteggi sono ancora qui. Salvali quando torna Internet.',
     logFailed: 'La partita è salvata, ma non il suo registro grezzo.',
     balance: 'Equilibra le squadre per abilità',
     balanceHint: 'Divide i più forti tra rossi e blu.',

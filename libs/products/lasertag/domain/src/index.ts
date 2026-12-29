@@ -4,6 +4,7 @@ export * from './lib/badge';
 export * from './lib/checkin';
 export * from './lib/codes';
 export * from './lib/crypto';
+export * from './lib/keeping';
 export * from './lib/players';
 export * from './lib/session-token';
 export * from './lib/venue';

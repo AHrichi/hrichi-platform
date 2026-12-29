@@ -253,6 +253,49 @@ describe('the removable arena', () => {
     expect((await service.venueNow(SLUG)).launch).toBeNull();
   });
 
+  it('keeps the project’s notes between managers', async () => {
+    const { service, boss, helper } = await world();
+    const empty = await service.notes(boss.token, SLUG);
+    expect(empty).toEqual({ text: '', rev: 0, updatedAt: null, by: null });
+    const saved = await service.saveNotes(boss.token, SLUG, {
+      rev: empty.rev,
+      text: '  # The money\n- parts  ',
+    });
+    expect(saved).toMatchObject({
+      text: '# The money\n- parts',
+      rev: 1,
+      by: 'boss_1',
+    });
+    // A tab left open since before would erase it.
+    expect(
+      await refusal(
+        service.saveNotes(boss.token, SLUG, { rev: 0, text: 'old' }),
+      ),
+    ).toBe('SETTINGS_INVALID:notes-moved');
+    for (const token of [helper.token, null]) {
+      expect(await refusal(service.notes(token, SLUG))).toBe(
+        token ? 'FORBIDDEN' : 'UNAUTHORIZED',
+      );
+    }
+    expect(
+      await refusal(
+        service.saveNotes(helper.token, SLUG, { rev: 1, text: 'x' }),
+      ),
+    ).toBe('FORBIDDEN');
+    expect(await service.notes(boss.token, SLUG)).toEqual(saved);
+  });
+
+  it('tells the whole team how much is kept, and nobody else', async () => {
+    const w = await world();
+    await announced(w, {});
+    expect(await w.service.numbers(w.helper.token, SLUG)).toMatchObject({
+      events: 1,
+      matches: 0,
+      bytes: null,
+    });
+    expect(await refusal(w.service.numbers(null, SLUG))).toBe('UNAUTHORIZED');
+  });
+
   it('wears an event’s theme that evening, the arena’s own otherwise', async () => {
     const w = await world();
     const { service, boss, at } = w;

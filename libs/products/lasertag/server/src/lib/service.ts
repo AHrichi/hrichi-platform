@@ -98,6 +98,7 @@ import { guardianMethods } from './guardian';
 import { movableArenaMethods } from './movable-arena';
 import { inboxWriter } from './notices';
 import { socialMethods } from './social';
+import { keepingMethods } from './keeping';
 import { venueAdminMethods } from './venue-admin';
 import { venueTools } from './venue-tools';
 
@@ -403,6 +404,10 @@ export function createService(deps: ServiceDeps) {
   const tools = venueTools({ repo, now, staffVenue });
   const admin = venueAdminMethods({ repo, now, staffVenue }, tools);
   const arena = movableArenaMethods({ repo, now, staffVenue }, tools);
+  const keeping = keepingMethods(
+    { repo, now, staffVenue, newsOn: Boolean(deps.push) },
+    tools,
+  );
   const events = eventMethods(
     { repo, now, staffVenue, caller, push: deps.push ?? null },
     tools,
@@ -820,6 +825,13 @@ export function createService(deps: ServiceDeps) {
       const problem = uploadProblem(upload);
       if (problem)
         fail('MATCH_INVALID', 422, 'The match doesn’t add up', problem);
+      // Saved before, but the answer never reached the counter.
+      const kept = await repo.sameMatch(
+        session.id,
+        upload.startedAt,
+        upload.seed,
+      );
+      if (kept) return { matchId: kept, logPath: ROUTES.matchLog(kept) };
       const gear = await repo.gearOf(session.venueId);
       const checkIns = await repo.checkInsOf(session.id);
       const startedAt = upload.startedAt;
@@ -1122,6 +1134,7 @@ export function createService(deps: ServiceDeps) {
     ...admin,
     ...arena,
     ...events,
+    ...keeping,
 
     /** The daily sweep: expired guests and abandoned ceremonies. */
     async sweep() {

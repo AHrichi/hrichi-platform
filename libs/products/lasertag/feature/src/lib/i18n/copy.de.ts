@@ -397,6 +397,8 @@ export const DE: BarqCopy = {
     saved: 'Spiel gespeichert. Die Spieler sehen es unter Meine Spiele.',
     open: 'Spiel öffnen',
     again: 'Neues Spiel',
+    saveAgain: 'Noch einmal speichern',
+    unsaved: 'Die Punkte sind noch da. Speichere sie, sobald das Internet wieder geht.',
     logFailed: 'Das Spiel ist gespeichert, sein Rohprotokoll aber nicht.',
     balance: 'Teams nach Können ausgleichen',
     balanceHint: 'Verteilt die Stärksten auf Rot und Blau.',

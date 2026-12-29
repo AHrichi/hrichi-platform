@@ -203,7 +203,11 @@
       <ah-alert variant="danger">{{
         i18n.error(runner.problem()?.code)
       }}</ah-alert>
+      <p>{{ t.match.unsaved }}</p>
       <div class="actions">
+        <button ahButton type="button" (click)="runner.saveAgain()">
+          {{ t.match.saveAgain }}
+        </button>
         <button ahButton="ghost" type="button" (click)="runner.reset()">
           {{ t.match.again }}
         </button>

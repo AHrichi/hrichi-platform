@@ -382,6 +382,8 @@ export const EN = {
     saved: 'Match saved. Players see it in My games.',
     open: 'Open the match',
     again: 'New match',
+    saveAgain: 'Save again',
+    unsaved: 'The scores are still here. Save them once the internet is back.',
     logFailed: 'The match is saved, but its raw log isn’t.',
     balance: 'Balance the teams by skill',
     balanceHint: 'Spreads the strongest players across red and blue.',

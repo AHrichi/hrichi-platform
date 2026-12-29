@@ -1,5 +1,6 @@
 import {
   type Answer,
+  type AppNumbers,
   type ArenaPlan,
   type ArenaSaved,
   type ArenasView,
@@ -10,6 +11,7 @@ import {
   type GearStatus,
   type LaunchFeature,
   type NewsView,
+  type NotesView,
   type PushBody,
   type TeamEventsView,
   type VenueCheck,
@@ -249,6 +251,16 @@ export class LasertagApi {
   }
   setLaunch(venue: string, features: readonly LaunchFeature[] | null) {
     return this.call<VenueView>('PUT', ROUTES.launch(venue), { features });
+  }
+  // Looking after the project and the app (ADR-0074)
+  notes(venue: string) {
+    return this.call<NotesView>('GET', ROUTES.notes(venue));
+  }
+  saveNotes(venue: string, rev: number, text: string) {
+    return this.call<NotesView>('PUT', ROUTES.notes(venue), { rev, text });
+  }
+  numbers(venue: string) {
+    return this.call<AppNumbers>('GET', ROUTES.numbers(venue));
   }
   setTheme(venue: string, theme: ArenaThemeId | null) {
     return this.call<VenueView>('PUT', ROUTES.theme(venue), { theme });
