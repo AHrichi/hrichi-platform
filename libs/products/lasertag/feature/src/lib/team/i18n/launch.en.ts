@@ -54,6 +54,6 @@ export const LAUNCH_EN = {
   close: 'Close it again',
   closeOf: (what: string) => `Close it again: ${what}`,
   counter:
-    'Two games and one blaster for now. Open the others on “What the app shows”, when players know these.',
+    'Two games and one blaster for now. Open the others when players know these:',
   saved: 'Saved. Players see it the next time they open the app.',
 };

@@ -85,7 +85,10 @@
           />
         </div>
       } @else {
-        <p class="hint">{{ own.launch.counter }}</p>
+        <p class="hint">
+          {{ own.launch.counter }}
+          <a routerLink="/venue/launch">{{ own.pages.launch.title }}</a>
+        </p>
       }
       @if (session().roster.length === 0) {
         <p class="hint">{{ t.match.needPlayers }}</p>

@@ -34,6 +34,9 @@ describe('the counter’s match', () => {
     expect(choices(h)).not.toContain('Infection');
     expect(choices(h)).not.toContain('Sniper');
     expect(page(h)).toContain('Red against blue');
+    expect(
+      h.routeNativeElement?.querySelector('a[href="/venue/launch"]'),
+    ).not.toBeNull();
 
     await v.service.setLaunch(v.token, FIRST_VENUE_SLUG, {
       features: ['leaderboard', 'modes'],
