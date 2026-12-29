@@ -37,7 +37,6 @@ import {
   AhStepper,
 } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { EVENING_EN } from '../../i18n/evening-words';
 import { BarqSession, type Problem, problemOf } from '../../state/barq-session';
 import {
   seatName,
@@ -191,16 +190,17 @@ export class TournamentPage {
     if (!t || !game) return null;
     const words = this.team.t().events.tournament;
     const colours = this.i18n.t().teams;
+    const board = this.i18n.t().evening.tournament;
     const [a, b] = this.score();
     const number = this.i18n.num(t.games.indexOf(game) + 1);
     const whole = { min: 0, max: TOURNAMENT_LIMITS.score };
     return {
       title: words.scoreOf(
         number,
-        stageName(game) || EVENING_EN.tournament.stages[game.stage],
+        stageName(board, game) || board.stages[game.stage],
       ),
-      a: words.wears(seatName(t, game.a), colours.red),
-      b: words.wears(seatName(t, game.b), colours.blue),
+      a: words.wears(seatName(board, t, game.a), colours.red),
+      b: words.wears(seatName(board, t, game.b), colours.blue),
       written: game.score !== null,
       /** A cup game can't end level. */
       level: !mayDraw(game.stage) && a === b,

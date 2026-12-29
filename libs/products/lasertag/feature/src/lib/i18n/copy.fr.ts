@@ -1,6 +1,8 @@
 import type { BarqCopy } from './copy.en';
+import { EVENING_FR } from './evening.fr';
 
 export const FR: BarqCopy = {
+  evening: EVENING_FR,
   app: {
     name: 'BARQ',
     tagline: 'Rapide comme l’éclair',
@@ -40,17 +42,19 @@ export const FR: BarqCopy = {
     current: 'Vous y êtes',
     starting: 'La salle se prépare…',
     failed: 'La démo n’a pas démarré. Réessayez.',
-    banner: 'Démo : cette salle et ces personnes sont inventées.',
-    tour: 'Suivre la visite guidée',
-    toPlayer: 'Voir le côté joueur',
-    toManager: 'Voir le côté responsable',
+    short: 'Démo',
+    banner: 'Cette salle et ces personnes sont inventées.',
+    tour: 'Visite guidée',
+    toPlayer: 'Côté joueur',
+    toManager: 'Côté responsable',
     leave: 'Quitter la démo',
     tryBadge: 'Utiliser le badge de Nour',
     fresh: 'Recharger la page remet la salle à zéro.',
   },
   welcome: {
-    title: 'Un badge pour toutes vos parties',
-    lead: 'Créez votre badge en une minute. Montrez-le à l’accueil quand vous prenez votre équipement : chaque tir, chaque touche et chaque victoire comptent pour vous.',
+    what: 'Laser game',
+    title: 'Jouez au laser game, gardez tous vos scores',
+    lead: 'Enfilez un gilet, jouez avec vos amis et retrouvez vos tirs, vos touches et vos victoires sur votre téléphone.',
     create: 'Créer mon badge',
     signIn: 'Se connecter avec une clé d’accès',
     signingIn: 'En attente de votre clé d’accès…',
@@ -60,6 +64,34 @@ export const FR: BarqCopy = {
       'Pas de mot de passe : votre téléphone ouvre votre badge avec votre empreinte, votre visage ou votre code.',
     hello: (name: string) => `Bon retour, ${name}`,
     toBadge: 'Afficher mon badge',
+    how: 'Comment ça se passe',
+    steps: [
+      {
+        title: 'Créez votre badge',
+        text: 'Une minute, gratuit et sans mot de passe.',
+      },
+      {
+        title: 'Montrez-le en arrivant',
+        text: 'On le scanne et on vous donne un gilet et un blaster.',
+      },
+      {
+        title: 'Jouez, puis regardez',
+        text: 'À la fin de la partie, votre résultat est déjà sur votre téléphone.',
+      },
+    ],
+    team: 'Pour l’équipe de la salle.',
+    teamLead:
+      'Ouvrir la journée, tenir l’accueil, régler les heures et les prix.',
+    last: 'Votre dernière partie',
+    first: 'Votre première partie vous attend',
+    firstText:
+      'Venez à une soirée et montrez votre badge : votre résultat s’affiche ici à la fin de la partie.',
+    more: 'Tout le reste',
+  },
+  moved: {
+    title: 'L’équipe a maintenant sa propre application',
+    text: 'Cette page s’y trouve désormais. Votre compte reste le même.',
+    open: 'Ouvrir l’application de l’équipe',
   },
   join: {
     guardianHint:
@@ -67,13 +99,12 @@ export const FR: BarqCopy = {
     title: 'Créez votre badge',
     handle: 'Pseudo',
     handleHint:
-      'De 3 à 20 lettres, chiffres ou _, en commençant par une lettre. Latin ou arabe, pas les deux. Affiché dans les classements.',
+      'De 3 à 20 lettres, chiffres ou _. Les autres le voient dans les scores.',
     displayName: 'Votre nom',
     displayNameHint: 'Le nom que vos amis connaissent.',
     birthYear: 'Année de naissance',
     birthYearHint:
       'Seulement l’année, pour appliquer les règles des jeunes joueurs.',
-    language: 'Langue de l’application',
     submit: 'Créer avec une clé d’accès',
     creating: 'En attente de votre clé d’accès…',
     guardian:
@@ -130,6 +161,8 @@ export const FR: BarqCopy = {
     unsupported:
       'Ce navigateur ne gère pas les clés d’accès. Essayez Chrome, Safari ou Samsung Internet sur votre téléphone.',
     failed: 'La clé d’accès n’a pas marché. Réessayez.',
+    elsewhere:
+      'Ce navigateur ne peut pas utiliser votre clé d’accès BARQ dans l’application de l’équipe. Essayez une version récente de Chrome, Edge ou Safari.',
     generic: 'Un problème est survenu. Réessayez.',
   },
   details: {
@@ -376,6 +409,10 @@ export const FR: BarqCopy = {
   games: {
     title: 'Mes parties',
     none: 'Pas encore de partie. Elles apparaissent ici après avoir joué.',
+    see: 'Voir les prochaines soirées',
+    more: 'Plus de chiffres',
+    tally: (tags: string, deaths: string) =>
+      `${tags} touches, touché ${deaths} fois`,
     career: 'Carrière',
     matches: 'Parties',
     wins: 'Victoires',
@@ -409,7 +446,14 @@ export const FR: BarqCopy = {
       accuracy: 'Précision',
       score: 'Score',
     },
-    mine: 'Votre partie',
+    won: 'Gagné',
+    lost: 'Perdu',
+    drawn: 'Égalité',
+    share: 'Partager mon résultat',
+    shared: 'L’image est sur votre appareil : envoyez-la à vos amis.',
+    shareText: (place: string, of: string) =>
+      `J’ai fini ${place} sur ${of} au laser game. Venez me battre.`,
+    mine: 'Tous mes chiffres',
     stats: {
       shots: 'Tirs',
       hits: 'Touches',
@@ -950,7 +994,6 @@ export const FR: BarqCopy = {
     handle: 'Son pseudo',
     name: 'Son prénom',
     birthYear: 'Année de naissance',
-    language: 'Langue',
     consentTitle: 'Votre consentement',
     consentText:
       'Je suis le parent ou le responsable légal de cet enfant. J’accepte que BARQ conserve son pseudo, son prénom, son année de naissance et ses statistiques de jeu pour faire fonctionner son compte, avec un profil privé et sans chat. Je peux voir ses parties et effacer le compte à tout moment.',

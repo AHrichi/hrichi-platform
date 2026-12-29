@@ -3,9 +3,72 @@
   font-weight: var(--font-weight-medium);
 }
 
-.head {
+.head,
+.again {
   display: grid;
   gap: var(--space-2);
+}
+
+// The arena at night again: the end of a game is a moment, not a table.
+.result {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 85% 0%,
+      color-mix(in srgb, var(--color-accent-default) 35%, transparent),
+      transparent 60%
+    ),
+    var(--color-stage-bg);
+  color: var(--color-stage-text);
+}
+
+.result h1 {
+  font-size: var(--font-size-700);
+}
+
+.result .place {
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+}
+
+.facts {
+  margin: 0;
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-200);
+}
+
+.facts:empty {
+  display: none;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.three div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.three dt {
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-200);
+}
+
+.three dd {
+  margin: 0;
+  font-size: var(--font-size-600);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
 }
 
 h3 {
@@ -122,21 +185,22 @@ tr.you {
 }
 
 .rating {
-  justify-self: start;
-  margin: 0;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
+  border: 1px solid var(--color-stage-border);
   border-radius: var(--radius-pill);
-  background: var(--color-bg-raised);
   font-weight: var(--font-weight-semibold);
 }
 
-.rating.up {
-  background: var(--color-success-subtle);
-  color: var(--color-success-default);
-}
+// On a phone: who, which team, how many tags and points. The rest is one
+// turn of the phone away, and the reader's own is under "All my numbers".
+@media (width < 40rem) {
+  .wide {
+    display: none;
+  }
 
-.rating.down {
-  background: var(--color-danger-subtle);
-  color: var(--color-danger-default);
+  tbody th {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }

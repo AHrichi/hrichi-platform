@@ -1,12 +1,12 @@
 import type { TourStepText } from '@ah/platform/tour';
-import type { Lang } from '@ah/products/lasertag/domain';
+import type { AppLang } from '../i18n/barq-i18n';
 import type { PLAYER_TOUR } from './player-tour';
 
 /** What a player can do here: the tour's steps, and the home page's cards. */
 export type PlayerPlace = (typeof PLAYER_TOUR)['steps'][number]['id'];
 
 export const PLAYER_WORDS: Readonly<
-  Record<Lang, Readonly<Record<PlayerPlace, TourStepText>>>
+  Record<AppLang, Readonly<Record<PlayerPlace, TourStepText>>>
 > = {
   en: {
     badge: {
@@ -84,6 +84,58 @@ export const PLAYER_WORDS: Readonly<
     'other-side': {
       title: 'شاهد الجهة الأخرى',
       body: 'هذا الزر يعرض القاعة نفسها كما يراها مسؤولها. انتهت الجولة.',
+    },
+  },
+  it: {
+    badge: {
+      title: 'Un pass per tutte le partite',
+      body: 'Mostralo al banco quando prendi il gilet. Il codice cambia di continuo: una foto non serve a niente.',
+    },
+    book: {
+      title: 'Prenota un orario',
+      body: 'Scegli giorno e ora, vieni da solo o con un gruppo privato e invita gli amici.',
+    },
+    games: {
+      title: 'Tutte le tue partite',
+      body: 'Aprine una per vedere i tuoi colpi, i tuoi centri e dove sono avvenuti.',
+    },
+    progress: {
+      title: 'Quanto valgono le tue partite',
+      body: 'Il tuo livello, gli obiettivi della settimana e le medaglie. Qui non si compra nulla.',
+    },
+    clan: {
+      title: 'Gioca con un clan',
+      body: 'Recluta, parla, disegnate un piano insieme e sfidate un altro clan.',
+    },
+    'other-side': {
+      title: 'Ora guarda l’altro lato',
+      body: 'Questo pulsante mostra la stessa sala come la vede il responsabile. Il giro finisce qui.',
+    },
+  },
+  de: {
+    badge: {
+      title: 'Ein Pass für jedes Spiel',
+      body: 'Zeig ihn am Empfang, wenn du deine Weste holst. Der Code wechselt ständig, ein Foto davon nützt niemandem.',
+    },
+    book: {
+      title: 'Buch eine Zeit',
+      body: 'Wähl Tag und Uhrzeit, komm allein oder als private Gruppe und lad deine Freunde ein.',
+    },
+    games: {
+      title: 'Alle deine Spiele',
+      body: 'Öffne eins und sieh deine Schüsse, deine Treffer und wo sie passiert sind.',
+    },
+    progress: {
+      title: 'Was deine Spiele wert sind',
+      body: 'Dein Level, die Ziele der Woche und deine Abzeichen. Kaufen kann man hier nichts.',
+    },
+    clan: {
+      title: 'Spielt als Clan',
+      body: 'Sucht Mitspieler, redet, zeichnet zusammen einen Plan und fordert einen anderen Clan heraus.',
+    },
+    'other-side': {
+      title: 'Jetzt die andere Seite',
+      body: 'Dieser Knopf zeigt denselben Spielort so, wie die Leitung ihn sieht. Das war der Rundgang.',
     },
   },
 };

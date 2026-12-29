@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { AhAlert, AhButton } from '@ah/ui';
-import { EVENING_EN } from '../../i18n/evening-words';
+import { BarqI18n } from '../../i18n/barq-i18n';
 import { PhoneNews } from '../../state/phone-news';
 
 /**
@@ -18,6 +18,7 @@ import { PhoneNews } from '../../state/phone-news';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let state = phone.state();
+    @let words = i18n.t().evening.phone;
     @switch (state) {
       @case ('checking') {}
       @case ('on') {
@@ -66,7 +67,7 @@ import { PhoneNews } from '../../state/phone-news';
 })
 export class PhoneAsk {
   protected readonly phone = inject(PhoneNews);
-  protected readonly words = EVENING_EN.phone;
+  protected readonly i18n = inject(BarqI18n);
   readonly pushKey = input.required<string>();
 
   constructor() {

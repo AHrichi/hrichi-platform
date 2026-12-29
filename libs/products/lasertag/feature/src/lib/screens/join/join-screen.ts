@@ -18,12 +18,11 @@ import {
   AGE_POLICIES,
   DISPLAY_NAME_MAX,
   handleProblem,
-  type Lang,
   nameProblem,
   signupAge,
 } from '@ah/products/lasertag/domain';
-import { AhAlert, AhButton, AhSegmentedControl } from '@ah/ui';
-import { BARQ_LANGUAGES, BarqI18n } from '../../i18n/barq-i18n';
+import { AhAlert, AhButton } from '@ah/ui';
+import { accountLang, BarqI18n } from '../../i18n/barq-i18n';
 import { BARQ_APP, nextPage } from '../../state/barq-app';
 import { BarqSession, problemOf } from '../../state/barq-session';
 
@@ -40,14 +39,7 @@ interface JoinModel {
  */
 @Component({
   selector: 'lt-join-screen',
-  imports: [
-    AhAlert,
-    AhButton,
-    AhSegmentedControl,
-    FormField,
-    FormRoot,
-    RouterLink,
-  ],
+  imports: [AhAlert, AhButton, FormField, FormRoot, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join-screen.html',
   styleUrls: ['../screen.scss'],
@@ -65,10 +57,6 @@ export class JoinScreen {
   /** Where "I already have one" leads: that page signs people in itself. */
   protected readonly signInAt = this.next === this.app.home ? '/' : this.next;
 
-  protected readonly languages = computed(() =>
-    BARQ_LANGUAGES.map((l) => ({ value: l.id, label: l.nativeName })),
-  );
-  protected readonly language = signal<Lang>(this.i18n.lang());
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
 
@@ -110,11 +98,6 @@ export class JoinScreen {
       : null;
   });
 
-  protected setLanguage(lang: Lang): void {
-    this.language.set(lang);
-    this.i18n.setLanguage(lang);
-  }
-
   /** The words for a field's first error. */
   protected message(errors: readonly { kind: string }[]): string {
     const kind = errors[0]?.kind ?? '';
@@ -132,7 +115,7 @@ export class JoinScreen {
         handle: value.handle.trim(),
         displayName: value.displayName,
         birthYear: Number(value.birthYear),
-        language: this.language(),
+        language: accountLang(this.i18n.lang()),
         country: 'TN',
       });
       await this.router.navigateByUrl(this.next);

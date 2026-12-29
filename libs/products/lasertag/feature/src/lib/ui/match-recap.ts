@@ -92,11 +92,11 @@ export class MatchRecap {
   private readonly facts = computed(() => recapFacts(this.view()));
   protected readonly lines = computed(() => {
     const f = this.facts();
-    const lines = f ? recapLines(f) : [];
-    // Where they went is the heat map's news: it waits for its day too.
-    return this.venue.opens('heatmap')
-      ? lines
-      : lines.filter((line) => line.key !== 'zone');
+    // The page says the result above, and asks them back below. Where they
+    // went is the heat map's news: it waits for its day.
+    const said = ['won', 'lost', 'draw', 'next'];
+    if (!this.venue.opens('heatmap')) said.push('zone');
+    return (f ? recapLines(f) : []).filter((line) => !said.includes(line.key));
   });
   protected readonly available = signal(false);
   protected readonly canTell = computed(

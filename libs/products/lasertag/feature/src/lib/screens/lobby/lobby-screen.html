@@ -8,9 +8,7 @@
       <span class="wordmark-ar" lang="ar">برق</span>
     </span>
     @if (banner(); as b) {
-      <span class="theme" [attr.lang]="b.english ? 'en' : null">{{
-        b.name
-      }}</span>
+      <span class="theme">{{ b }}</span>
     }
   </header>
 

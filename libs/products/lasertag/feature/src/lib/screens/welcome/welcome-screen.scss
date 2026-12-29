@@ -53,89 +53,83 @@
   inline-size: 2.75rem;
 }
 
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+}
+
+// The words stay readable over the drawing: it fades out under them.
+.hero:not(.small)::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--color-stage-bg) 88%, transparent) 45%
+  );
+  content: '';
+}
+
+.hero > :not(.scene) {
+  position: relative;
+  z-index: 1;
+}
+
+// The drawing shows above the words, not behind them.
+.hero:not(.small) {
+  padding-block-start: 7.5rem;
+}
+
+// Kept for the last game, so what is under it doesn't jump.
+.room {
+  min-block-size: 9rem;
+}
+
+.how,
 .look {
   display: grid;
   gap: var(--space-3);
 }
 
-.places,
-.sides {
+.steps {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (width >= 40rem) {
-  .places,
-  .sides {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.place {
-  position: relative;
+.steps li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
 }
 
-.place lt-icon,
+.steps h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+.steps p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  font-weight: var(--font-weight-bold);
+}
+
 .door lt-icon {
   color: var(--color-accent-default);
-}
-
-.place h2 {
-  font-size: var(--font-size-300);
-}
-
-.place .hint {
-  margin-block-start: var(--space-1);
-}
-
-// What the place is for, not a place to press: no box, so it reads as text.
-.plain {
-  gap: var(--space-5) var(--space-6);
-}
-
-.plain .place {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.place-link {
-  color: var(--color-text-default);
-  font-size: var(--font-size-300);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
-}
-
-// The whole card answers; a screen reader hears one short link.
-.place-link::after {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-lg);
-  content: '';
-}
-
-.place-link:focus-visible {
-  outline: none;
-}
-
-.place-link:focus-visible::after {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-.place:has(.place-link:hover) {
-  border-color: var(--color-accent-default);
 }
 
 .door {

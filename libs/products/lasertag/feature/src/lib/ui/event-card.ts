@@ -8,17 +8,18 @@ import {
 import { RouterLink } from '@angular/router';
 import type { EventView } from '@ah/products/lasertag/domain';
 import { BarqI18n, dateFormat, VENUE_ZONE } from '../i18n/barq-i18n';
-import { EVENING_EN } from '../i18n/evening-words';
-import { InEnglish } from './in-english';
+
+const DAY_MS = 86_400_000;
 
 /** One evening at a glance; the whole card leads to it (ADR-0070). */
 @Component({
   selector: 'lt-event-card',
-  imports: [InEnglish, RouterLink],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let e = event();
     @let d = date();
+    @let words = i18n.t().evening;
     <article class="event" [class.quiet]="quiet()">
       <time class="date" [attr.datetime]="e.start">
         <span>{{ d.weekday }}</span>
@@ -27,7 +28,7 @@ import { InEnglish } from './in-english';
       </time>
       <div class="what">
         <p class="kind">
-          <span ltEnglish>{{ words.kinds[e.kind] }}</span>
+          {{ words.kinds[e.kind] }}
         </p>
         <p>
           <a class="title" dir="auto" [routerLink]="['/events', e.id]">{{
@@ -35,6 +36,10 @@ import { InEnglish } from './in-english';
           }}</a>
         </p>
         <p>
+          @if (inDays(); as days) {
+            <span class="hour">{{ days }}</span>
+            ·
+          }
           <span class="hour">{{ i18n.venueTime(e.start) }}</span>
           ·
           <span dir="auto">{{ e.place }}</span>
@@ -46,17 +51,17 @@ import { InEnglish } from './in-english';
           }
           @case ('on') {
             <p class="state good">
-              <span ltEnglish>{{ words.on }}</span>
+              {{ words.on }}
             </p>
           }
           @case ('results') {
             <p class="state">
-              <span ltEnglish>{{ words.results }}</span>
+              {{ words.results }}
             </p>
           }
           @case ('coming') {
             <p class="state good">
-              <span ltEnglish>{{ words.coming }}</span>
+              {{ words.coming }}
             </p>
           }
           @case ('open') {
@@ -70,7 +75,6 @@ import { InEnglish } from './in-english';
 })
 export class EventCard {
   protected readonly i18n = inject(BarqI18n);
-  protected readonly words = EVENING_EN;
 
   readonly event = input.required<EventView>();
   /** Whether the reader said they are coming. */
@@ -89,6 +93,14 @@ export class EventCard {
       day: part({ day: 'numeric' }),
       month: part({ month: 'short' }),
     };
+  });
+  /** "tomorrow", "in 7 days": closer than a date for the coming weeks. */
+  protected readonly inDays = computed(() => {
+    const day = (at: Date) => Date.parse(`${this.i18n.venueDay(at)}T12:00:00Z`);
+    const days = Math.round(
+      (day(new Date(this.event().start)) - day(new Date())) / DAY_MS,
+    );
+    return days >= 0 && days <= 14 ? this.i18n.inDays(days) : null;
   });
   protected readonly left = computed(() =>
     Math.max(0, this.event().places - this.event().going),

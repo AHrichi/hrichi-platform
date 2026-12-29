@@ -1,11 +1,5 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { PreferencesStore } from '@ah/shared/state';
 
 @Component({
   selector: 'ah-root',
@@ -14,11 +8,4 @@ import { PreferencesStore } from '@ah/shared/state';
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  constructor() {
-    const preferences = inject(PreferencesStore);
-    afterNextRender(() => {
-      preferences.restore();
-    });
-  }
-}
+export class App {}

@@ -12,32 +12,28 @@
       <lt-event-card [event]="next" />
     }
 
-    <ul class="places">
-      @if (isStaff()) {
-        <li class="place">
-          <lt-icon name="venue" />
-          <div>
-            <a class="place-link" [href]="door.address">{{ t.app.staff }}</a>
-            <p class="hint" lang="en" dir="ltr">{{ door.lead }}</p>
-          </div>
-        </li>
-      }
-      @for (place of places(); track place.id) {
-        <li class="place">
-          <lt-icon [name]="place.id" />
-          <div>
-            <a class="place-link" [routerLink]="place.path">{{ place.name }}</a>
-            <p class="hint">{{ place.body }}</p>
-          </div>
-        </li>
-      }
-    </ul>
+    @defer (on immediate) {
+      <lt-player-home />
+    } @placeholder {
+      <div class="room"></div>
+    }
+
+    @if (isStaff()) {
+      <p class="door">
+        <lt-icon name="venue" />
+        <span>
+          <a [href]="team">{{ t.welcome.team }}</a>
+          {{ t.welcome.teamLead }}
+        </span>
+      </p>
+    }
     <lt-install-card />
   } @else {
     <section class="hero" aria-labelledby="welcome-title">
+      <lt-arena-night class="scene" />
       <p class="what">
         <lt-bolt-mark class="mark" />
-        <span lang="en">Laser tag</span>
+        <span>{{ t.welcome.what }}</span>
       </p>
       <h1 id="welcome-title">{{ t.welcome.title }}</h1>
       <p class="lead">{{ t.welcome.lead }}</p>
@@ -64,51 +60,42 @@
       <lt-event-card [event]="next" />
     }
 
-    <section class="look" aria-labelledby="look-title">
-      <div>
-        <h2 id="look-title">{{ t.demo.title }}</h2>
-        <p class="hint">{{ t.demo.lead }}</p>
-      </div>
-      <ul class="sides">
-        @for (side of sides(); track side.as) {
-          <li class="place">
-            <lt-icon [name]="side.icon" />
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">{{ t.welcome.how }}</h2>
+      <ol class="steps">
+        @for (step of t.welcome.steps; track $index) {
+          <li>
+            <span class="number" aria-hidden="true">{{
+              i18n.num($index + 1)
+            }}</span>
             <div>
-              @if (side.as === 'manager') {
-                <a class="place-link" [href]="managerDemo">{{ side.title }}</a>
-              } @else {
-                <a
-                  class="place-link"
-                  routerLink="/demo"
-                  [queryParams]="{ as: side.as }"
-                  >{{ side.title }}</a
-                >
-              }
-              <p class="hint">{{ side.lead }}</p>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.text }}</p>
             </div>
           </li>
         }
-      </ul>
+      </ol>
     </section>
 
-    <ul class="places plain">
-      @for (place of places(); track place.id) {
-        <li class="place">
-          <lt-icon [name]="place.id" />
-          <div>
-            <h2>{{ place.title }}</h2>
-            <p class="hint">{{ place.body }}</p>
-          </div>
-        </li>
-      }
-    </ul>
+    <section class="look" aria-labelledby="look-title">
+      <h2 id="look-title">{{ t.demo.title }}</h2>
+      <p class="hint">{{ t.demo.lead }}</p>
+      <div class="actions">
+        <a
+          ahButton="secondary"
+          routerLink="/demo"
+          [queryParams]="{ as: 'player' }"
+          >{{ t.demo.asPlayer }}</a
+        >
+        <a ahButton="secondary" [href]="managerDemo">{{ t.demo.asManager }}</a>
+      </div>
+    </section>
 
-    <!-- The team's pages are in English for everyone, and so is their door. -->
-    <p class="door" lang="en" dir="ltr">
+    <p class="door">
       <lt-icon name="venue" />
       <span>
-        <a [href]="door.address">{{ door.title }}</a>
-        {{ door.lead }}
+        <a [href]="team">{{ t.welcome.team }}</a>
+        {{ t.welcome.teamLead }}
       </span>
     </p>
   }

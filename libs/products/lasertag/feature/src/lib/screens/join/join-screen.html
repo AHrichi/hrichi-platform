@@ -76,16 +76,6 @@
       </div>
     </div>
 
-    <div class="field">
-      <span id="join-lang">{{ t.join.language }}</span>
-      <ah-segmented-control
-        [options]="languages()"
-        [value]="language()"
-        (valueChange)="setLanguage($event)"
-        [label]="t.join.language"
-      />
-    </div>
-
     @if (problem(); as message) {
       <ah-alert variant="danger">{{ message }}</ah-alert>
     }

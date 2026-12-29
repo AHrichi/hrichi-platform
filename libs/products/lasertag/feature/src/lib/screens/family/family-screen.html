@@ -109,32 +109,16 @@
           (input)="name.set($any($event.target).value)"
         />
       </div>
-      <div class="row-fields">
-        <div class="field">
-          <label for="child-year">{{ t.family.birthYear }}</label>
-          <input
-            id="child-year"
-            class="input"
-            type="number"
-            inputmode="numeric"
-            [value]="birthYear()"
-            (input)="birthYear.set($any($event.target).value)"
-          />
-        </div>
-        <div class="field">
-          <label for="child-language">{{ t.family.language }}</label>
-          <select
-            id="child-language"
-            class="select"
-            (change)="language.set($any($event.target).value)"
-          >
-            @for (l of languages; track l.id) {
-              <option [value]="l.id" [selected]="l.id === language()">
-                {{ l.nativeName }}
-              </option>
-            }
-          </select>
-        </div>
+      <div class="field">
+        <label for="child-year">{{ t.family.birthYear }}</label>
+        <input
+          id="child-year"
+          class="input"
+          type="number"
+          inputmode="numeric"
+          [value]="birthYear()"
+          (input)="birthYear.set($any($event.target).value)"
+        />
       </div>
       <fieldset class="invites">
         <legend>{{ t.family.consentTitle }}</legend>

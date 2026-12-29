@@ -1,6 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
-import type { Lang } from '@ah/products/lasertag/domain';
-import { BarqI18n } from '../i18n/barq-i18n';
+import { type AppLang, BarqI18n } from '../i18n/barq-i18n';
 import type { Problem } from '../state/barq-session';
 import { GUIDES_EN, type GuidesCopy } from './i18n/guides.en';
 import { TEAM_EN, type TeamCopy } from './i18n/team.en';
@@ -10,14 +9,15 @@ import { TEAM_EN, type TeamCopy } from './i18n/team.en';
  * the frame marks it as English so it is read and laid out properly. Add a
  * language by adding its file; nothing else changes.
  */
-const TEAM: Partial<Record<Lang, TeamCopy>> & { readonly en: TeamCopy } = {
+const TEAM: Partial<Record<AppLang, TeamCopy>> & { readonly en: TeamCopy } = {
   en: TEAM_EN,
 };
-const GUIDES: Partial<Record<Lang, GuidesCopy>> & { readonly en: GuidesCopy } =
-  { en: GUIDES_EN };
+const GUIDES: Partial<Record<AppLang, GuidesCopy>> & {
+  readonly en: GuidesCopy;
+} = { en: GUIDES_EN };
 
 /** The language the team pages really speak for a reader of `lang`. */
-export function teamLang(lang: Lang): Lang {
+export function teamLang(lang: AppLang): AppLang {
   return TEAM[lang] && GUIDES[lang] ? lang : 'en';
 }
 

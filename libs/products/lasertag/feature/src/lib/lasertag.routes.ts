@@ -1,6 +1,6 @@
-import type { Provider } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { resumeDemo } from './demo/demo-mode';
+import { provideBarqWords } from './i18n/barq-i18n';
 import { ClaimScreen } from './screens/claim/claim-screen';
 import { WelcomeScreen } from './screens/welcome/welcome-screen';
 import { BarqShell } from './shell/barq-shell';
@@ -16,10 +16,10 @@ export const PLAYERS_APP: BarqApp = {
   tour: () => import('./tours/player-tour').then((m) => m.PLAYER),
 };
 
-export const providePlayersApp = (): Provider => ({
-  provide: BARQ_APP,
-  useValue: PLAYERS_APP,
-});
+export const providePlayersApp = () => [
+  { provide: BARQ_APP, useValue: PLAYERS_APP },
+  provideBarqWords(),
+];
 
 /** The team's pages were here once: their links go on to the team's app. */
 const moved = () =>

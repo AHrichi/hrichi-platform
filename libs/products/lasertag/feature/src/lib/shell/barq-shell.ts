@@ -16,13 +16,9 @@ import {
   RouterLink,
   RouterLinkActive,
 } from '@angular/router';
-import {
-  featuredModes,
-  type LaunchFeature,
-} from '@ah/products/lasertag/domain';
+import { featuredModes } from '@ah/products/lasertag/domain';
 import { DemoMode } from '../demo/demo-mode';
 import { BarqI18n } from '../i18n/barq-i18n';
-import { EVENING_EN } from '../i18n/evening-words';
 import { themeLine } from '../i18n/theme-line';
 import { AppInstall } from '../state/app-install';
 import { ADDRESS_IN } from '../state/barq-app';
@@ -31,22 +27,10 @@ import { InboxCount } from '../state/inbox-count';
 import { phoneFlag } from '../state/phone-flag';
 import type { PhoneNews } from '../state/phone-news';
 import { VenueToday } from '../state/venue-today';
-import { type IconName, LtIcon } from '../ui/icon';
+import { LtIcon } from '../ui/icon';
 import { MenuDetails } from '../ui/menu-details';
 import { AppFrame } from './app-frame';
-
-interface Place {
-  readonly path: string;
-  readonly name: string;
-  readonly icon?: IconName;
-  /** Its name has no translation yet: read out as the English it is. */
-  readonly english?: boolean;
-  /** What must be open first; places without one are always there. */
-  readonly feature?: LaunchFeature;
-}
-
-/** Kept on screen; the others wait behind "More". */
-const EVERYDAY = ['/book', '/clan', '/games', '/badge'];
+import { OpenPlaces, type Place } from './open-places';
 
 /** The players' app: the places to go, and the theme the arena wears. */
 @Component({
@@ -65,6 +49,7 @@ export class BarqShell {
   private readonly storage = inject(SESSION_STORAGE);
   protected readonly inbox = inject(InboxCount);
   private readonly venue = inject(VenueToday);
+  private readonly open = inject(OpenPlaces);
   private readonly more = viewChild('more', { read: MenuDetails });
   private readonly url = signal(this.router.url);
 
@@ -74,7 +59,7 @@ export class BarqShell {
     if (!theme || !/^\/(book|events)?(\?|$)/.test(this.url())) return null;
     const t = this.i18n.t();
     return {
-      ...themeLine(t, theme.id),
+      name: themeLine(t, theme.id),
       featured: t.themes.featured(
         featuredModes(theme.modes, this.venue.opens('modes'))
           .map((m) => t.modes[m])
@@ -88,53 +73,31 @@ export class BarqShell {
   protected readonly teamApp = computed(() =>
     this.session.staffVenues().length > 0 ? this.teamAddress : null,
   );
-  private readonly events: Place = {
-    path: '/events',
-    name: EVENING_EN.title,
-    icon: 'events',
-    english: true,
-  };
-  /** What a player can go to: everything that is open (ADR-0070). */
-  private readonly mine = computed<readonly Place[]>(() => {
-    const t = this.i18n.t().app;
-    const player = this.session.player();
-    if (!player) return [];
-    const all: readonly Place[] = [
-      { path: '/book', name: t.book, icon: 'book', feature: 'booking' },
-      { path: '/clan', name: t.clan, icon: 'clan', feature: 'clans' },
-      { path: '/games', name: t.games, icon: 'games' },
-      { path: '/badge', name: t.badge, icon: 'badge' },
-      { path: '/progress', name: t.progress, feature: 'progress' },
-      { path: '/leaderboard', name: t.board, feature: 'leaderboard' },
-      { path: '/friends', name: t.friends, feature: 'friends' },
-      { path: '/bookings', name: t.bookings, feature: 'booking' },
-      ...(player.minor ? [] : [{ path: '/family', name: t.family }]),
-    ];
-    return all.filter((p) => !p.feature || this.venue.opens(p.feature));
-  });
-  /** The places of every day: never more than a phone has room for. */
+  /**
+   * The same five places for every player, whatever opens later: a tab that
+   * moves is one people press by mistake (ADR-0074).
+   */
   protected readonly places = computed<readonly Place[]>(() => {
-    const t = this.i18n.t().app;
-    const home: Place = { path: '/', name: t.home, icon: 'home' };
-    if (!this.session.player()) return [home];
+    const t = this.i18n.t();
+    const home: Place = { path: '/', name: t.app.home, icon: 'home' };
+    const events: Place = {
+      path: '/events',
+      name: t.evening.title,
+      icon: 'events',
+    };
+    if (!this.session.player()) return [home, events];
     return [
       home,
-      this.events,
-      ...this.mine()
-        .filter((p) => EVERYDAY.includes(p.path))
-        .slice(0, 2),
-      { path: '/inbox', name: t.inbox, icon: 'inbox' },
+      events,
+      { path: '/games', name: t.app.games, icon: 'games' },
+      { path: '/badge', name: t.app.badge, icon: 'badge' },
+      { path: '/inbox', name: t.app.inbox, icon: 'inbox' },
     ];
   });
-  /** The rest, behind one button. */
+  /** The rest, behind one button and on the home page. */
   protected readonly rest = computed<readonly Place[]>(() => {
-    const shown = this.places();
     const claim = { path: '/claim', name: this.i18n.t().app.claim };
-    if (!this.session.player()) return [this.events, claim];
-    return [
-      ...this.mine().filter((p) => !shown.some((s) => s.path === p.path)),
-      claim,
-    ];
+    return [...this.open.places(), claim];
   });
 
   constructor() {

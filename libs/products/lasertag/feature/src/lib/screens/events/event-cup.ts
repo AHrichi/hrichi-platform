@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import type { EventView } from '@ah/products/lasertag/domain';
 import type { Tournament } from '@ah/products/lasertag/domain/tournament';
-import { EVENING_EN } from '../../i18n/evening-words';
+import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession } from '../../state/barq-session';
 import { TournamentBoard } from '../../ui/tournament-board';
 
@@ -28,10 +28,10 @@ const AROUND_MS = 60 * MINUTE_MS;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (tournament(); as t) {
-      <section aria-labelledby="cup-title" lang="en" dir="ltr">
-        <h2 id="cup-title">{{ words.cup }}</h2>
+      <section aria-labelledby="cup-title">
+        <h2 id="cup-title">{{ i18n.t().evening.cup }}</h2>
         @if (live()) {
-          <p class="hint">{{ words.cupLive }}</p>
+          <p class="hint">{{ i18n.t().evening.cupLive }}</p>
         }
         <lt-tournament-board [tournament]="t" />
       </section>
@@ -47,11 +47,11 @@ const AROUND_MS = 60 * MINUTE_MS;
   host: { '(document:visibilitychange)': 'look()' },
 })
 export class EventCup {
+  protected readonly i18n = inject(BarqI18n);
   private readonly session = inject(BarqSession);
   readonly event =
     input.required<Pick<EventView, 'id' | 'start' | 'end' | 'status'>>();
 
-  protected readonly words = EVENING_EN;
   protected readonly tournament = signal<Tournament | null>(null);
   protected readonly live = signal(false);
   private readAt = 0;

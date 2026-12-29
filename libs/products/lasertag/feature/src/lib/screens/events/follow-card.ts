@@ -8,7 +8,6 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { EVENING_EN } from '../../i18n/evening-words';
 import { BarqSession } from '../../state/barq-session';
 import { Evenings } from '../../state/evenings';
 import { PhoneAsk } from './phone-ask';
@@ -23,8 +22,9 @@ import { PhoneAsk } from './phone-ask';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t();
+    @let words = t.evening.follow;
     @if (evenings.view(); as view) {
-      <section class="card" aria-labelledby="follow-title" lang="en" dir="ltr">
+      <section class="card" aria-labelledby="follow-title">
         <h2 id="follow-title">{{ words.title }}</h2>
         @if (!view.mine) {
           <p>{{ words.visitor }}</p>
@@ -33,8 +33,6 @@ import { PhoneAsk } from './phone-ask';
               ahButton="secondary"
               routerLink="/join"
               [queryParams]="{ next: here }"
-              [attr.lang]="i18n.lang()"
-              [attr.dir]="i18n.isRtl() ? 'rtl' : 'ltr'"
               >{{ t.welcome.create }}</a
             >
           </div>
@@ -70,12 +68,7 @@ import { PhoneAsk } from './phone-ask';
           </div>
         }
         @if (failed() && evenings.problem(); as problem) {
-          <ah-alert
-            variant="danger"
-            [attr.lang]="i18n.lang()"
-            [attr.dir]="i18n.isRtl() ? 'rtl' : 'ltr'"
-            >{{ i18n.problem(problem) }}</ah-alert
-          >
+          <ah-alert variant="danger">{{ i18n.problem(problem) }}</ah-alert>
         }
       </section>
     }
@@ -91,7 +84,6 @@ export class FollowCard {
   protected readonly i18n = inject(BarqI18n);
   protected readonly evenings = inject(Evenings);
   private readonly session = inject(BarqSession);
-  protected readonly words = EVENING_EN.follow;
   /** The page to come back to with a badge. */
   protected readonly here = inject(Router).url.split(/[?#]/)[0];
   protected readonly minor = computed(

@@ -7,12 +7,11 @@ import {
 import {
   type ChildView,
   CONSENT_VERSION,
-  type Lang,
   type ProgressView,
   type RecoveryIssued,
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton } from '@ah/ui';
-import { BARQ_LANGUAGES, BarqI18n } from '../../i18n/barq-i18n';
+import { accountLang, BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { LiveBadge } from '../../ui/live-badge';
 
@@ -41,12 +40,10 @@ export class FamilyScreen {
   protected readonly problem = signal<string | null>(null);
   protected readonly status = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly languages = BARQ_LANGUAGES;
 
   protected readonly handle = signal('');
   protected readonly name = signal('');
   protected readonly birthYear = signal('');
-  protected readonly language = signal<Lang>(this.i18n.lang());
   protected readonly consent = signal(false);
 
   constructor() {
@@ -60,7 +57,7 @@ export class FamilyScreen {
         handle: this.handle(),
         displayName: this.name(),
         birthYear: Number(this.birthYear()),
-        language: this.language(),
+        language: accountLang(this.i18n.lang()),
         consent: this.consent(),
         consentVersion: CONSENT_VERSION,
       });

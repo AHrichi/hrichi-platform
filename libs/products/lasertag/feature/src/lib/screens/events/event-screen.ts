@@ -10,11 +10,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ARENA_THEMES } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
-import { EVENING_EN } from '../../i18n/evening-words';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { Evenings } from '../../state/evenings';
 import { copyText } from '../../ui/copy-text';
-import { InEnglish } from '../../ui/in-english';
 import { EventCup } from './event-cup';
 import { FollowCard } from './follow-card';
 
@@ -25,7 +23,7 @@ import { FollowCard } from './follow-card';
  */
 @Component({
   selector: 'lt-event-screen',
-  imports: [AhAlert, AhButton, EventCup, FollowCard, InEnglish, RouterLink],
+  imports: [AhAlert, AhButton, EventCup, FollowCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './event-screen.html',
   styleUrls: ['../screen.scss', './event-screen.scss'],
@@ -35,7 +33,6 @@ export class EventScreen {
   protected readonly evenings = inject(Evenings);
   protected readonly session = inject(BarqSession);
   private readonly document = inject(DOCUMENT);
-  protected readonly words = EVENING_EN;
 
   /** From the route (`/events/:id`); another event makes the page again. */
   private readonly id =

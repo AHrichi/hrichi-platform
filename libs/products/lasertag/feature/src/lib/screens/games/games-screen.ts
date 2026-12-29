@@ -5,19 +5,16 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type {
-  Career,
-  MatchListItem,
-  ModeId,
-} from '@ah/products/lasertag/domain';
-import { AhAlert } from '@ah/ui';
+import type { Career, MatchListItem } from '@ah/products/lasertag/domain';
+import { AhAlert, AhButton, AhFoldSection } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { BarqSession, problemOf } from '../../state/barq-session';
+import { GameCard } from '../../ui/game-card';
 
 /** The player's career at a glance, then every game, newest first. */
 @Component({
   selector: 'lt-games-screen',
-  imports: [AhAlert, RouterLink],
+  imports: [AhAlert, AhButton, AhFoldSection, GameCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './games-screen.html',
   styleUrls: ['../screen.scss', './games-screen.scss'],
@@ -47,14 +44,6 @@ export class GamesScreen {
     } catch (error) {
       this.problem.set(this.i18n.error(problemOf(error).code));
     }
-  }
-
-  protected mode(id: string): string {
-    return this.i18n.t().modes[id as ModeId] ?? id;
-  }
-
-  protected minutes(seconds: number): string {
-    return this.i18n.t().games.minutes(this.i18n.num(seconds / 60));
   }
 
   protected percent(share: number): string {

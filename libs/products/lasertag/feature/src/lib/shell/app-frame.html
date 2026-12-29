@@ -20,20 +20,39 @@
       <span class="unseen">{{ t.app.language }}</span>
       {{ i18n.lang() }}
     </summary>
-    <div class="sheet end">
-      <ah-segmented-control
-        [options]="languages"
-        [value]="i18n.lang()"
-        (valueChange)="setLanguage($event)"
-        [label]="t.app.language"
-      />
-    </div>
+    <!-- Each name in its own language: whoever is lost still finds it. -->
+    <ul class="sheet end" [attr.aria-label]="t.app.language">
+      @for (l of languages; track l.id) {
+        <li>
+          <button
+            type="button"
+            class="language"
+            [lang]="l.id"
+            [attr.aria-current]="l.id === i18n.lang() ? 'true' : null"
+            (click)="setLanguage(l.id)"
+          >
+            {{ l.nativeName }}
+            @if (l.id === i18n.lang()) {
+              <lt-icon class="icon" name="check" />
+            }
+          </button>
+        </li>
+      }
+      <li class="not-read" role="status">
+        @if (notRead()) {
+          {{ t.errors.OFFLINE }}
+        }
+      </li>
+    </ul>
   </details>
 </header>
 
 @if (session.demo(); as side) {
   <aside class="demo-banner" [attr.aria-label]="t.demo.banner">
-    <p>{{ t.demo.banner }}</p>
+    <p>
+      <strong>{{ t.demo.short }}</strong>
+      <span class="made-up">{{ t.demo.banner }}</span>
+    </p>
     <div class="demo-actions">
       <button type="button" #around (click)="tour.start(around)">
         {{ t.demo.tour }}
