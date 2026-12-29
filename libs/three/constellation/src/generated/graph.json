@@ -7,9 +7,9 @@
       "scope": "api",
       "layer": "app",
       "runtime": "node",
-      "x": -0.169,
-      "y": 0.897,
-      "z": 0.241
+      "x": 0.118,
+      "y": 0.867,
+      "z": 0.402
     },
     {
       "id": "api-ai",
@@ -17,9 +17,9 @@
       "scope": "api",
       "layer": "util",
       "runtime": "node",
-      "x": -0.151,
-      "y": 0.839,
-      "z": 0.523
+      "x": -0.478,
+      "y": 0.856,
+      "z": 0.117
     },
     {
       "id": "api-dispatch",
@@ -27,9 +27,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": -0.572,
-      "y": 0.653,
-      "z": 0.432
+      "x": -0.326,
+      "y": 0.589,
+      "z": 0.69
     },
     {
       "id": "api-leads",
@@ -37,9 +37,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": -0.005,
-      "y": 0.98,
-      "z": -0.144
+      "x": 0.128,
+      "y": 0.961,
+      "z": -0.119
     },
     {
       "id": "api-learning",
@@ -47,9 +47,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": -0.392,
-      "y": 0.829,
-      "z": 0.303
+      "x": -0.14,
+      "y": 0.913,
+      "z": 0.339
     },
     {
       "id": "api-studylm",
@@ -57,9 +57,9 @@
       "scope": "api",
       "layer": "feature",
       "runtime": "node",
-      "x": 0.064,
-      "y": 0.958,
-      "z": 0.219
+      "x": 0.129,
+      "y": 0.74,
+      "z": 0.637
     },
     {
       "id": "assistant-edge",
@@ -67,9 +67,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.891,
-      "y": -0.282,
-      "z": -0.147
+      "x": -0.916,
+      "y": -0.206,
+      "z": -0.108
     },
     {
       "id": "design-system",
@@ -77,9 +77,9 @@
       "scope": "design-system",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.079,
-      "y": 0.691,
-      "z": -0.161
+      "x": 0.105,
+      "y": 0.592,
+      "z": -0.382
     },
     {
       "id": "design-system-e2e",
@@ -87,9 +87,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": 0.371,
-      "y": 0.883,
-      "z": -0.151
+      "x": 0.322,
+      "y": 0.489,
+      "z": -0.775
     },
     {
       "id": "design-system-tokens",
@@ -97,9 +97,9 @@
       "scope": "design-system",
       "layer": "tokens",
       "runtime": "agnostic",
-      "x": -0.157,
-      "y": 0.732,
-      "z": -0.469
+      "x": -0.147,
+      "y": 0.651,
+      "z": -0.592
     },
     {
       "id": "design-system-ui",
@@ -107,9 +107,9 @@
       "scope": "design-system",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.128,
-      "y": 0.019,
-      "z": -0.105
+      "x": 0.134,
+      "y": 0.027,
+      "z": -0.11
     },
     {
       "id": "lab-ngrx",
@@ -117,9 +117,9 @@
       "scope": "lab-ngrx",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.926,
-      "y": -0.018,
-      "z": 0.075
+      "x": 0.869,
+      "y": -0.285,
+      "z": -0.261
     },
     {
       "id": "lab-ngrx-feature",
@@ -127,9 +127,9 @@
       "scope": "lab-ngrx",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.79,
-      "y": 0.353,
-      "z": 0.023
+      "x": 0.778,
+      "y": 0.182,
+      "z": -0.323
     },
     {
       "id": "lab-rxjs",
@@ -137,9 +137,9 @@
       "scope": "lab-rxjs",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.909,
-      "y": 0.047,
-      "z": -0.184
+      "x": 0.776,
+      "y": -0.099,
+      "z": -0.483
     },
     {
       "id": "lab-rxjs-feature",
@@ -147,9 +147,9 @@
       "scope": "lab-rxjs",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.701,
-      "y": 0.364,
-      "z": -0.304
+      "x": 0.593,
+      "y": 0.307,
+      "z": -0.534
     },
     {
       "id": "lab-sky",
@@ -157,9 +157,9 @@
       "scope": "lab-sky",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.844,
-      "y": -0.198,
-      "z": -0.171
+      "x": 0.795,
+      "y": -0.105,
+      "z": -0.178
     },
     {
       "id": "lab-sky-domain",
@@ -167,9 +167,9 @@
       "scope": "lab-sky",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.556,
-      "y": 0.56,
-      "z": -0.547
+      "x": 0.691,
+      "y": 0.624,
+      "z": 0.121
     },
     {
       "id": "lab-sky-feature",
@@ -177,9 +177,9 @@
       "scope": "lab-sky",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.156,
-      "y": 0.524,
-      "z": -0.388
+      "x": 0.222,
+      "y": 0.616,
+      "z": -0.162
     },
     {
       "id": "lasertag-edge",
@@ -187,9 +187,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.946,
-      "y": 0.16,
-      "z": -0.191
+      "x": -0.941,
+      "y": 0.176,
+      "z": -0.182
     },
     {
       "id": "learning-client",
@@ -197,9 +197,9 @@
       "scope": "learning-client",
       "layer": "client",
       "runtime": "browser",
-      "x": 0.677,
-      "y": 0.193,
-      "z": 0.169
+      "x": 0.713,
+      "y": 0.119,
+      "z": 0.029
     },
     {
       "id": "learning-contracts",
@@ -207,9 +207,9 @@
       "scope": "learning",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": 0.104,
-      "y": 0.657,
-      "z": 0.589
+      "x": 0.305,
+      "y": 0.606,
+      "z": 0.584
     },
     {
       "id": "learning-data-access",
@@ -217,9 +217,9 @@
       "scope": "learning",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.222,
-      "y": 0.438,
-      "z": 0.829
+      "x": -0.051,
+      "y": 0.53,
+      "z": 0.807
     },
     {
       "id": "learning-domain",
@@ -227,9 +227,9 @@
       "scope": "learning",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.254,
-      "y": 0.66,
-      "z": 0.597
+      "x": -0.202,
+      "y": 0.73,
+      "z": 0.542
     },
     {
       "id": "learning-edge",
@@ -237,9 +237,9 @@
       "scope": "learning",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.651,
-      "y": 0.407,
-      "z": 0.617
+      "x": -0.603,
+      "y": 0.541,
+      "z": 0.558
     },
     {
       "id": "learning-feature",
@@ -247,9 +247,9 @@
       "scope": "learning",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.068,
-      "y": 0.196,
-      "z": 0.656
+      "x": 0.108,
+      "y": 0.268,
+      "z": 0.623
     },
     {
       "id": "learning-ui",
@@ -257,9 +257,9 @@
       "scope": "learning",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.07,
-      "y": 0.714,
-      "z": 0.36
+      "x": 0.036,
+      "y": 0.76,
+      "z": 0.208
     },
     {
       "id": "orbit-api",
@@ -267,9 +267,9 @@
       "scope": "orbit",
       "layer": "app",
       "runtime": "jvm",
-      "x": 0.22,
-      "y": 0.603,
-      "z": -0.758
+      "x": 0.411,
+      "y": 0.827,
+      "z": -0.384
     },
     {
       "id": "platform-app-mode",
@@ -277,9 +277,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.248,
-      "y": -0.478,
-      "z": 0.139
+      "x": 0.215,
+      "y": -0.469,
+      "z": 0.168
     },
     {
       "id": "platform-assistant",
@@ -287,9 +287,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.673,
-      "y": -0.296,
-      "z": 0.29
+      "x": -0.691,
+      "y": -0.134,
+      "z": 0.373
     },
     {
       "id": "platform-federation",
@@ -297,9 +297,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.608,
-      "y": -0.495,
-      "z": 0.135
+      "x": 0.499,
+      "y": -0.575,
+      "z": 0.032
     },
     {
       "id": "platform-inspector",
@@ -307,9 +307,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.899,
-      "y": -0.323,
-      "z": 0.179
+      "x": 0,
+      "y": -0.914,
+      "z": -0.14
     },
     {
       "id": "platform-maps",
@@ -317,9 +317,9 @@
       "scope": "platform",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.242,
-      "y": -0.124,
-      "z": -0.802
+      "x": 0.815,
+      "y": 0.268,
+      "z": 0.249
     },
     {
       "id": "platform-storage",
@@ -327,9 +327,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": 0.409,
-      "y": -0.405,
-      "z": 0.31
+      "x": 0.39,
+      "y": -0.277,
+      "z": 0.493
     },
     {
       "id": "platform-sync",
@@ -337,9 +337,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.444,
-      "y": -0.308,
-      "z": 0.753
+      "x": -0.451,
+      "y": -0.179,
+      "z": 0.79
     },
     {
       "id": "platform-tour",
@@ -347,9 +347,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.594,
-      "y": -0.082,
-      "z": 0.401
+      "x": -0.569,
+      "y": 0.065,
+      "z": 0.435
     },
     {
       "id": "platform-web-push",
@@ -357,9 +357,9 @@
       "scope": "platform",
       "layer": "platform",
       "runtime": "browser",
-      "x": -0.409,
-      "y": 0.415,
-      "z": 0.403
+      "x": -0.378,
+      "y": 0.542,
+      "z": 0.278
     },
     {
       "id": "portfolio-feature-apps",
@@ -367,9 +367,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.578,
-      "y": -0.138,
-      "z": -0.636
+      "x": 0.458,
+      "y": -0.242,
+      "z": -0.703
     },
     {
       "id": "portfolio-feature-cv",
@@ -377,9 +377,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.411,
-      "y": -0.293,
-      "z": -0.7
+      "x": 0.224,
+      "y": -0.266,
+      "z": -0.744
     },
     {
       "id": "portfolio-feature-experience",
@@ -387,9 +387,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.591,
-      "y": -0.359,
-      "z": -0.571
+      "x": 0.343,
+      "y": -0.436,
+      "z": -0.678
     },
     {
       "id": "portfolio-feature-home",
@@ -397,9 +397,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.206,
-      "y": 0.271,
-      "z": -0.643
+      "x": 0.111,
+      "y": 0.185,
+      "z": -0.709
     },
     {
       "id": "portfolio-feature-services",
@@ -407,9 +407,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.492,
-      "y": 0.23,
-      "z": -0.449
+      "x": 0.391,
+      "y": 0.15,
+      "z": -0.553
     },
     {
       "id": "portfolio-feature-work",
@@ -417,9 +417,9 @@
       "scope": "portfolio",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.686,
-      "y": 0.044,
-      "z": -0.544
+      "x": 0.562,
+      "y": -0.032,
+      "z": -0.648
     },
     {
       "id": "portfolio-util-seo",
@@ -427,9 +427,9 @@
       "scope": "portfolio",
       "layer": "util",
       "runtime": "browser",
-      "x": 0.505,
-      "y": 0.084,
-      "z": -0.805
+      "x": 0.355,
+      "y": -0.003,
+      "z": -0.89
     },
     {
       "id": "product-alarm-engine",
@@ -437,9 +437,9 @@
       "scope": "product-alarm-engine",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.269,
-      "y": -0.397,
-      "z": 0.842
+      "x": 0.33,
+      "y": -0.464,
+      "z": 0.791
     },
     {
       "id": "product-alarm-engine-domain",
@@ -447,9 +447,9 @@
       "scope": "product-alarm-engine",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.061,
-      "y": -0.192,
-      "z": 0.957
+      "x": 0.001,
+      "y": -0.142,
+      "z": 0.967
     },
     {
       "id": "product-alarm-engine-feature",
@@ -457,9 +457,9 @@
       "scope": "product-alarm-engine",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.214,
-      "y": -0.441,
-      "z": 0.588
+      "x": 0.194,
+      "y": -0.473,
+      "z": 0.571
     },
     {
       "id": "product-autosphere-domain",
@@ -467,9 +467,9 @@
       "scope": "product-autosphere",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.35,
-      "y": -0.546,
-      "z": -0.712
+      "x": -0.41,
+      "y": -0.326,
+      "z": -0.805
     },
     {
       "id": "product-autosphere-feature",
@@ -477,9 +477,9 @@
       "scope": "product-autosphere",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.046,
-      "y": -0.625,
-      "z": -0.465
+      "x": -0.038,
+      "y": -0.587,
+      "z": -0.498
     },
     {
       "id": "product-basecamp",
@@ -487,9 +487,9 @@
       "scope": "product-basecamp",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.763,
-      "y": -0.513,
-      "z": -0.129
+      "x": 0.736,
+      "y": -0.541,
+      "z": 0.13
     },
     {
       "id": "product-basecamp-domain",
@@ -497,9 +497,9 @@
       "scope": "product-basecamp",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.726,
-      "y": 0.609,
-      "z": -0.224
+      "x": 0.936,
+      "y": 0.337,
+      "z": -0.024
     },
     {
       "id": "product-basecamp-feature",
@@ -507,9 +507,9 @@
       "scope": "product-basecamp",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.682,
-      "y": 0.026,
-      "z": -0.276
+      "x": 0.786,
+      "y": -0.028,
+      "z": 0.197
     },
     {
       "id": "product-dispatch",
@@ -517,9 +517,9 @@
       "scope": "product-dispatch",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.212,
-      "y": -0.684,
-      "z": 0.54
+      "x": 0.214,
+      "y": -0.726,
+      "z": 0.487
     },
     {
       "id": "product-dispatch-domain",
@@ -527,9 +527,9 @@
       "scope": "product-dispatch",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.529,
-      "y": 0.173,
-      "z": 0.777
+      "x": -0.407,
+      "y": 0.217,
+      "z": 0.847
     },
     {
       "id": "product-dispatch-feature",
@@ -537,9 +537,9 @@
       "scope": "product-dispatch",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.136,
-      "y": -0.241,
-      "z": 0.717
+      "x": -0.082,
+      "y": -0.195,
+      "z": 0.739
     },
     {
       "id": "product-gabes-data-access",
@@ -547,9 +547,9 @@
       "scope": "product-gabes",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.722,
-      "y": -0.067,
-      "z": -0.638
+      "x": -0.75,
+      "y": -0.066,
+      "z": -0.608
     },
     {
       "id": "product-gabes-domain",
@@ -557,9 +557,9 @@
       "scope": "product-gabes",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.816,
-      "y": 0.12,
-      "z": -0.453
+      "x": -0.81,
+      "y": 0.145,
+      "z": -0.461
     },
     {
       "id": "product-gabes-e2e",
@@ -567,9 +567,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.462,
-      "y": -0.021,
-      "z": -0.832
+      "x": -0.399,
+      "y": -0.049,
+      "z": -0.87
     },
     {
       "id": "product-gabes-feature",
@@ -577,9 +577,9 @@
       "scope": "product-gabes",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.628,
-      "y": 0.084,
-      "z": -0.194
+      "x": -0.614,
+      "y": 0.159,
+      "z": -0.212
     },
     {
       "id": "product-gabes-ops",
@@ -587,9 +587,9 @@
       "scope": "product-gabes",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.511,
-      "y": -0.35,
-      "z": -0.562
+      "x": -0.542,
+      "y": -0.306,
+      "z": -0.551
     },
     {
       "id": "product-gabes-site",
@@ -597,9 +597,9 @@
       "scope": "product-gabes",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.404,
-      "y": 0.314,
-      "z": -0.702
+      "x": -0.375,
+      "y": 0.267,
+      "z": -0.744
     },
     {
       "id": "product-gabes-site-ui",
@@ -607,9 +607,9 @@
       "scope": "product-gabes",
       "layer": "ui",
       "runtime": "browser",
-      "x": -0.618,
-      "y": 0.49,
-      "z": -0.458
+      "x": -0.588,
+      "y": 0.463,
+      "z": -0.542
     },
     {
       "id": "product-gabes-supabase",
@@ -617,9 +617,9 @@
       "scope": "product-gabes",
       "layer": "schema",
       "runtime": "node",
-      "x": -0.651,
-      "y": 0.239,
-      "z": -0.717
+      "x": -0.627,
+      "y": 0.166,
+      "z": -0.753
     },
     {
       "id": "product-greenhouse",
@@ -627,9 +627,9 @@
       "scope": "product-greenhouse",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.661,
-      "y": -0.303,
-      "z": 0.48
+      "x": 0.668,
+      "y": -0.354,
+      "z": 0.414
     },
     {
       "id": "product-greenhouse-data-access",
@@ -637,9 +637,9 @@
       "scope": "product-greenhouse",
       "layer": "data-access",
       "runtime": "browser",
-      "x": 0.537,
-      "y": 0.12,
-      "z": 0.815
+      "x": 0.603,
+      "y": 0.1,
+      "z": 0.771
     },
     {
       "id": "product-greenhouse-domain",
@@ -647,9 +647,9 @@
       "scope": "product-greenhouse",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.239,
-      "y": 0.111,
-      "z": 0.928
+      "x": 0.338,
+      "y": 0.228,
+      "z": 0.874
     },
     {
       "id": "product-greenhouse-feature-dashboard",
@@ -657,9 +657,9 @@
       "scope": "product-greenhouse",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.476,
-      "y": -0.022,
-      "z": 0.6
+      "x": 0.6,
+      "y": -0.001,
+      "z": 0.508
     },
     {
       "id": "product-greenhouse-feature-field",
@@ -667,9 +667,9 @@
       "scope": "product-greenhouse",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.465,
-      "y": -0.186,
-      "z": 0.712
+      "x": 0.383,
+      "y": -0.102,
+      "z": 0.756
     },
     {
       "id": "product-greenhouse-field",
@@ -677,9 +677,9 @@
       "scope": "product-greenhouse",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.723,
-      "y": -0.03,
-      "z": 0.534
+      "x": 0.629,
+      "y": -0.189,
+      "z": 0.627
     },
     {
       "id": "product-greenhouse-supabase",
@@ -687,9 +687,9 @@
       "scope": "product-greenhouse",
       "layer": "schema",
       "runtime": "node",
-      "x": -0.13,
-      "y": 0.145,
-      "z": 0.96
+      "x": -0.02,
+      "y": 0.226,
+      "z": 0.953
     },
     {
       "id": "product-greenhouse-ui",
@@ -697,9 +697,9 @@
       "scope": "product-greenhouse",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.609,
-      "y": 0.318,
-      "z": 0.569
+      "x": 0.63,
+      "y": 0.297,
+      "z": 0.52
     },
     {
       "id": "product-lasertag",
@@ -707,9 +707,9 @@
       "scope": "product-lasertag",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.516,
-      "y": -0.518,
-      "z": -0.225
+      "x": -0.545,
+      "y": -0.5,
+      "z": -0.24
     },
     {
       "id": "product-lasertag-data-access",
@@ -717,9 +717,9 @@
       "scope": "product-lasertag",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.835,
-      "y": 0.48,
-      "z": 0.193
+      "x": -0.789,
+      "y": 0.544,
+      "z": 0.164
     },
     {
       "id": "product-lasertag-domain",
@@ -727,9 +727,9 @@
       "scope": "product-lasertag",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.973,
-      "y": 0.126,
-      "z": 0.082
+      "x": -0.957,
+      "y": 0.211,
+      "z": 0.099
     },
     {
       "id": "product-lasertag-e2e",
@@ -737,9 +737,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.817,
-      "y": -0.293,
-      "z": -0.412
+      "x": -0.821,
+      "y": -0.349,
+      "z": -0.337
     },
     {
       "id": "product-lasertag-feature",
@@ -747,9 +747,9 @@
       "scope": "product-lasertag",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.643,
-      "y": 0.199,
-      "z": 0.043
+      "x": -0.639,
+      "y": 0.161,
+      "z": 0.007
     },
     {
       "id": "product-lasertag-server",
@@ -757,9 +757,19 @@
       "scope": "product-lasertag",
       "layer": "data-access",
       "runtime": "agnostic",
-      "x": -0.878,
-      "y": 0.448,
-      "z": -0.079
+      "x": -0.856,
+      "y": 0.475,
+      "z": -0.104
+    },
+    {
+      "id": "product-lasertag-team",
+      "kind": "app",
+      "scope": "product-lasertag",
+      "layer": "app",
+      "runtime": "browser",
+      "x": -0.51,
+      "y": -0.61,
+      "z": -0.085
     },
     {
       "id": "product-learning",
@@ -767,9 +777,9 @@
       "scope": "learning",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.477,
-      "y": -0.491,
-      "z": 0.517
+      "x": 0.466,
+      "y": -0.536,
+      "z": 0.449
     },
     {
       "id": "product-lighting",
@@ -777,9 +787,9 @@
       "scope": "product-lighting",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.531,
-      "y": -0.759,
-      "z": -0.121
+      "x": 0.604,
+      "y": -0.709,
+      "z": -0.139
     },
     {
       "id": "product-lighting-domain",
@@ -787,9 +797,9 @@
       "scope": "product-lighting",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.012,
-      "y": -0.632,
-      "z": -0.748
+      "x": 0.732,
+      "y": -0.488,
+      "z": -0.474
     },
     {
       "id": "product-lighting-feature",
@@ -797,9 +807,9 @@
       "scope": "product-lighting",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.309,
-      "y": -0.599,
-      "z": -0.437
+      "x": 0.756,
+      "y": -0.313,
+      "z": 0.008
     },
     {
       "id": "product-serracalc",
@@ -807,9 +817,9 @@
       "scope": "product-serracalc",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.248,
-      "y": -0.797,
-      "z": 0.306
+      "x": 0.118,
+      "y": -0.821,
+      "z": 0.257
     },
     {
       "id": "product-serracalc-domain",
@@ -817,9 +827,9 @@
       "scope": "product-serracalc",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.578,
-      "y": -0.602,
-      "z": 0.242
+      "x": -0.627,
+      "y": -0.515,
+      "z": 0.324
     },
     {
       "id": "product-serracalc-feature",
@@ -827,9 +837,9 @@
       "scope": "product-serracalc",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.168,
-      "y": -0.527,
-      "z": 0.471
+      "x": -0.215,
+      "y": -0.409,
+      "z": 0.547
     },
     {
       "id": "product-strategy",
@@ -837,9 +847,9 @@
       "scope": "product-strategy",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.197,
-      "y": -0.866,
-      "z": -0.203
+      "x": 0.148,
+      "y": -0.83,
+      "z": -0.347
     },
     {
       "id": "product-studylm",
@@ -847,9 +857,9 @@
       "scope": "product-studylm",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.694,
-      "y": -0.209,
-      "z": 0.314
+      "x": 0.68,
+      "y": -0.267,
+      "z": 0.254
     },
     {
       "id": "product-studylm-domain",
@@ -857,9 +867,9 @@
       "scope": "product-studylm",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.348,
-      "y": 0.819,
-      "z": 0.301
+      "x": 0.488,
+      "y": 0.696,
+      "z": 0.431
     },
     {
       "id": "product-studylm-feature",
@@ -867,9 +877,9 @@
       "scope": "product-studylm",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.467,
-      "y": 0.238,
-      "z": 0.333
+      "x": 0.497,
+      "y": 0.29,
+      "z": 0.196
     },
     {
       "id": "product-studylm-learn",
@@ -877,9 +887,9 @@
       "scope": "product-studylm",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.506,
-      "y": 0.675,
-      "z": 0.12
+      "x": 0.526,
+      "y": 0.658,
+      "z": -0.18
     },
     {
       "id": "product-studylm-lessons",
@@ -887,9 +897,9 @@
       "scope": "product-studylm",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": 0.445,
-      "y": 0.611,
-      "z": 0.57
+      "x": 0.386,
+      "y": 0.842,
+      "z": 0.109
     },
     {
       "id": "product-studylm-tracer",
@@ -897,9 +907,9 @@
       "scope": "product-studylm",
       "layer": "engine",
       "runtime": "agnostic",
-      "x": 0.711,
-      "y": 0.583,
-      "z": 0.317
+      "x": 0.77,
+      "y": 0.561,
+      "z": -0.156
     },
     {
       "id": "product-studytrack",
@@ -907,9 +917,9 @@
       "scope": "product-studytrack",
       "layer": "app",
       "runtime": "browser",
-      "x": -0.131,
-      "y": -0.854,
-      "z": 0.262
+      "x": -0.264,
+      "y": -0.826,
+      "z": 0.158
     },
     {
       "id": "product-studytrack-domain",
@@ -917,9 +927,9 @@
       "scope": "product-studytrack",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.818,
-      "y": -0.478,
-      "z": 0.248
+      "x": -0.853,
+      "y": -0.356,
+      "z": 0.309
     },
     {
       "id": "product-studytrack-e2e",
@@ -927,9 +937,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": -0.482,
-      "y": -0.829,
-      "z": 0.205
+      "x": -0.582,
+      "y": -0.762,
+      "z": 0.204
     },
     {
       "id": "product-studytrack-feature",
@@ -937,9 +947,9 @@
       "scope": "product-studytrack",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.389,
-      "y": -0.514,
-      "z": 0.38
+      "x": -0.444,
+      "y": -0.41,
+      "z": 0.412
     },
     {
       "id": "product-system-design",
@@ -947,9 +957,9 @@
       "scope": "product-system-design",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.461,
-      "y": -0.711,
-      "z": -0.291
+      "x": 0.352,
+      "y": -0.798,
+      "z": -0.237
     },
     {
       "id": "product-system-design-data-access",
@@ -957,9 +967,9 @@
       "scope": "product-system-design",
       "layer": "data-access",
       "runtime": "browser",
-      "x": 0,
-      "y": -0.372,
-      "z": -0.887
+      "x": -0.018,
+      "y": -0.58,
+      "z": -0.787
     },
     {
       "id": "product-system-design-domain",
@@ -967,9 +977,9 @@
       "scope": "product-system-design",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.056,
-      "y": -0.1,
-      "z": -0.941
+      "x": -0.087,
+      "y": -0.31,
+      "z": -0.892
     },
     {
       "id": "product-system-design-feature",
@@ -977,9 +987,9 @@
       "scope": "product-system-design",
       "layer": "feature",
       "runtime": "browser",
-      "x": 0.324,
-      "y": -0.336,
-      "z": -0.505
+      "x": 0.291,
+      "y": -0.455,
+      "z": -0.453
     },
     {
       "id": "product-system-design-ui",
@@ -987,9 +997,9 @@
       "scope": "product-system-design",
       "layer": "ui",
       "runtime": "browser",
-      "x": 0.071,
-      "y": 0.187,
-      "z": -0.816
+      "x": 0.022,
+      "y": 0.047,
+      "z": -0.855
     },
     {
       "id": "product-whatsapp",
@@ -997,9 +1007,9 @@
       "scope": "product-whatsapp",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.275,
-      "y": -0.858,
-      "z": 0.045
+      "x": 0.199,
+      "y": -0.874,
+      "z": 0.048
     },
     {
       "id": "product-whatsapp-domain",
@@ -1007,9 +1017,9 @@
       "scope": "product-whatsapp",
       "layer": "domain",
       "runtime": "agnostic",
-      "x": -0.369,
-      "y": -0.887,
-      "z": -0.155
+      "x": -0.131,
+      "y": -0.664,
+      "z": 0.727
     },
     {
       "id": "product-whatsapp-feature",
@@ -1017,9 +1027,9 @@
       "scope": "product-whatsapp",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.111,
-      "y": -0.717,
-      "z": 0.063
+      "x": -0.118,
+      "y": -0.634,
+      "z": 0.341
     },
     {
       "id": "shared-ai-schema",
@@ -1027,9 +1037,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": 0.043,
-      "y": 0.563,
-      "z": 0.781
+      "x": -0.188,
+      "y": 0.927,
+      "z": 0.093
     },
     {
       "id": "shared-api-client",
@@ -1037,9 +1047,9 @@
       "scope": "shared",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": -0.08,
-      "y": 0.429,
-      "z": -0.856
+      "x": 0.041,
+      "y": 0.884,
+      "z": -0.411
     },
     {
       "id": "shared-assistant",
@@ -1047,9 +1057,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.895,
-      "y": -0.183,
-      "z": 0.037
+      "x": -0.907,
+      "y": -0.102,
+      "z": 0.072
     },
     {
       "id": "shared-assistant-engine",
@@ -1057,9 +1067,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.736,
-      "y": -0.582,
-      "z": -0.064
+      "x": -0.788,
+      "y": -0.491,
+      "z": 0.071
     },
     {
       "id": "shared-content",
@@ -1067,9 +1077,9 @@
       "scope": "shared",
       "layer": "content",
       "runtime": "agnostic",
-      "x": 0.662,
-      "y": -0.18,
-      "z": -0.346
+      "x": 0.544,
+      "y": -0.25,
+      "z": -0.445
     },
     {
       "id": "shared-contracts",
@@ -1077,9 +1087,9 @@
       "scope": "shared",
       "layer": "contracts",
       "runtime": "agnostic",
-      "x": 0.276,
-      "y": 0.792,
-      "z": -0.452
+      "x": 0.225,
+      "y": 0.674,
+      "z": -0.628
     },
     {
       "id": "shared-push-sender",
@@ -1087,9 +1097,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.885,
-      "y": 0.206,
-      "z": 0.359
+      "x": -0.844,
+      "y": 0.334,
+      "z": 0.353
     },
     {
       "id": "shared-site-config",
@@ -1097,9 +1107,9 @@
       "scope": "shared",
       "layer": "data-access",
       "runtime": "browser",
-      "x": -0.185,
-      "y": -0.04,
-      "z": 0.346
+      "x": -0.182,
+      "y": 0.065,
+      "z": 0.406
     },
     {
       "id": "shared-state",
@@ -1107,9 +1117,9 @@
       "scope": "shared",
       "layer": "data-access",
       "runtime": "browser",
-      "x": 0.285,
-      "y": -0.292,
-      "z": -0.041
+      "x": 0.221,
+      "y": -0.309,
+      "z": -0.045
     },
     {
       "id": "shared-steps",
@@ -1117,9 +1127,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.36,
-      "y": -0.245,
-      "z": -0.871
+      "x": -0.379,
+      "y": -0.554,
+      "z": -0.711
     },
     {
       "id": "shared-sync",
@@ -1127,9 +1137,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.587,
-      "y": -0.537,
-      "z": 0.578
+      "x": -0.618,
+      "y": -0.402,
+      "z": 0.647
     },
     {
       "id": "shared-sync-server",
@@ -1137,9 +1147,9 @@
       "scope": "shared",
       "layer": "util",
       "runtime": "agnostic",
-      "x": -0.296,
-      "y": -0.688,
-      "z": 0.583
+      "x": -0.4,
+      "y": -0.632,
+      "z": 0.566
     },
     {
       "id": "shell",
@@ -1147,9 +1157,9 @@
       "scope": "portfolio",
       "layer": "app",
       "runtime": "browser",
-      "x": 0.548,
-      "y": -0.393,
-      "z": -0.118
+      "x": 0.439,
+      "y": -0.471,
+      "z": -0.204
     },
     {
       "id": "shell-e2e",
@@ -1157,9 +1167,9 @@
       "scope": "test",
       "layer": "e2e",
       "runtime": "node",
-      "x": 0.452,
-      "y": -0.667,
-      "z": 0.169
+      "x": 0.375,
+      "y": -0.689,
+      "z": 0.164
     },
     {
       "id": "strategy-domain",
@@ -1167,9 +1177,9 @@
       "scope": "product-strategy",
       "layer": "domain",
       "runtime": "browser",
-      "x": -0.472,
-      "y": -0.706,
-      "z": -0.488
+      "x": -0.504,
+      "y": -0.721,
+      "z": -0.448
     },
     {
       "id": "strategy-feature",
@@ -1177,9 +1187,9 @@
       "scope": "product-strategy",
       "layer": "feature",
       "runtime": "browser",
-      "x": -0.105,
-      "y": -0.748,
-      "z": -0.314
+      "x": -0.17,
+      "y": -0.736,
+      "z": -0.293
     },
     {
       "id": "sync-edge",
@@ -1187,9 +1197,9 @@
       "scope": "edge",
       "layer": "app",
       "runtime": "agnostic",
-      "x": -0.723,
-      "y": -0.295,
-      "z": 0.569
+      "x": -0.74,
+      "y": -0.161,
+      "z": 0.606
     },
     {
       "id": "three-angular",
@@ -1197,9 +1207,9 @@
       "scope": "platform",
       "layer": "ui",
       "runtime": "browser",
-      "x": -0.357,
-      "y": 0.676,
-      "z": -0.363
+      "x": -0.33,
+      "y": 0.644,
+      "z": -0.433
     },
     {
       "id": "three-constellation",
@@ -1207,9 +1217,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.145,
-      "y": 0.653,
-      "z": -0.697
+      "x": -0.166,
+      "y": 0.466,
+      "z": -0.828
     },
     {
       "id": "three-engine",
@@ -1217,9 +1227,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.653,
-      "y": 0.635,
-      "z": -0.194
+      "x": -0.631,
+      "y": 0.632,
+      "z": -0.264
     },
     {
       "id": "three-scene-constellation",
@@ -1227,9 +1237,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.415,
-      "y": 0.599,
-      "z": -0.613
+      "x": -0.406,
+      "y": 0.554,
+      "z": -0.674
     },
     {
       "id": "three-scene-sky",
@@ -1237,9 +1247,9 @@
       "scope": "platform",
       "layer": "engine",
       "runtime": "browser",
-      "x": -0.295,
-      "y": 0.857,
-      "z": -0.224
+      "x": -0.258,
+      "y": 0.856,
+      "z": -0.25
     }
   ],
   "edges": [
@@ -1275,12 +1285,12 @@
     ],
     [
       0,
-      85,
+      86,
       "static"
     ],
     [
       1,
-      102,
+      103,
       "static"
     ],
     [
@@ -1290,7 +1300,7 @@
     ],
     [
       3,
-      107,
+      108,
       "static"
     ],
     [
@@ -1315,7 +1325,7 @@
     ],
     [
       5,
-      85,
+      86,
       "static"
     ],
     [
@@ -1330,22 +1340,22 @@
     ],
     [
       6,
-      81,
+      82,
       "static"
     ],
     [
       6,
-      91,
-      "static"
-    ],
-    [
-      6,
-      104,
+      92,
       "static"
     ],
     [
       6,
       105,
+      "static"
+    ],
+    [
+      6,
+      106,
       "static"
     ],
     [
@@ -1380,17 +1390,17 @@
     ],
     [
       7,
-      87,
+      88,
       "implicit"
     ],
     [
       7,
-      98,
+      99,
       "implicit"
     ],
     [
       7,
-      119,
+      120,
       "implicit"
     ],
     [
@@ -1415,7 +1425,7 @@
     ],
     [
       11,
-      106,
+      107,
       "static"
     ],
     [
@@ -1425,7 +1435,7 @@
     ],
     [
       12,
-      110,
+      111,
       "static"
     ],
     [
@@ -1440,7 +1450,7 @@
     ],
     [
       13,
-      106,
+      107,
       "static"
     ],
     [
@@ -1450,7 +1460,7 @@
     ],
     [
       14,
-      110,
+      111,
       "static"
     ],
     [
@@ -1465,7 +1475,7 @@
     ],
     [
       15,
-      106,
+      107,
       "static"
     ],
     [
@@ -1480,12 +1490,7 @@
     ],
     [
       17,
-      103,
-      "static"
-    ],
-    [
-      17,
-      109,
+      104,
       "static"
     ],
     [
@@ -1495,17 +1500,22 @@
     ],
     [
       17,
-      119,
+      111,
       "static"
     ],
     [
       17,
-      123,
+      120,
       "static"
     ],
     [
       17,
-      123,
+      124,
+      "static"
+    ],
+    [
+      17,
+      124,
       "dynamic"
     ],
     [
@@ -1520,7 +1530,7 @@
     ],
     [
       18,
-      108,
+      109,
       "static"
     ],
     [
@@ -1550,7 +1560,7 @@
     ],
     [
       22,
-      102,
+      103,
       "static"
     ],
     [
@@ -1560,7 +1570,7 @@
     ],
     [
       23,
-      108,
+      109,
       "static"
     ],
     [
@@ -1605,7 +1615,7 @@
     ],
     [
       24,
-      109,
+      110,
       "static"
     ],
     [
@@ -1625,17 +1635,17 @@
     ],
     [
       28,
-      104,
-      "static"
-    ],
-    [
-      28,
       105,
       "static"
     ],
     [
       28,
-      109,
+      106,
+      "static"
+    ],
+    [
+      28,
+      110,
       "static"
     ],
     [
@@ -1645,12 +1655,12 @@
     ],
     [
       29,
-      106,
+      107,
       "static"
     ],
     [
       29,
-      110,
+      111,
       "static"
     ],
     [
@@ -1670,17 +1680,17 @@
     ],
     [
       33,
-      109,
-      "static"
-    ],
-    [
-      33,
-      112,
+      110,
       "static"
     ],
     [
       33,
       113,
+      "static"
+    ],
+    [
+      33,
+      114,
       "static"
     ],
     [
@@ -1710,12 +1720,12 @@
     ],
     [
       36,
-      106,
+      107,
       "static"
     ],
     [
       36,
-      110,
+      111,
       "static"
     ],
     [
@@ -1730,12 +1740,12 @@
     ],
     [
       37,
-      106,
+      107,
       "static"
     ],
     [
       37,
-      110,
+      111,
       "static"
     ],
     [
@@ -1750,12 +1760,12 @@
     ],
     [
       38,
-      106,
+      107,
       "static"
     ],
     [
       38,
-      110,
+      111,
       "static"
     ],
     [
@@ -1770,17 +1780,12 @@
     ],
     [
       39,
-      106,
+      107,
       "static"
     ],
     [
       39,
-      110,
-      "static"
-    ],
-    [
-      39,
-      119,
+      111,
       "static"
     ],
     [
@@ -1790,7 +1795,12 @@
     ],
     [
       39,
-      122,
+      121,
+      "static"
+    ],
+    [
+      39,
+      123,
       "dynamic"
     ],
     [
@@ -1805,22 +1815,22 @@
     ],
     [
       40,
-      106,
-      "static"
-    ],
-    [
-      40,
       107,
       "static"
     ],
     [
       40,
-      109,
+      108,
       "static"
     ],
     [
       40,
       110,
+      "static"
+    ],
+    [
+      40,
+      111,
       "static"
     ],
     [
@@ -1835,17 +1845,17 @@
     ],
     [
       41,
-      106,
+      107,
       "static"
     ],
     [
       41,
-      110,
+      111,
       "static"
     ],
     [
       42,
-      106,
+      107,
       "static"
     ],
     [
@@ -1875,7 +1885,7 @@
     ],
     [
       45,
-      110,
+      111,
       "static"
     ],
     [
@@ -1895,7 +1905,7 @@
     ],
     [
       47,
-      110,
+      111,
       "static"
     ],
     [
@@ -1915,7 +1925,7 @@
     ],
     [
       48,
-      110,
+      111,
       "static"
     ],
     [
@@ -1950,7 +1960,7 @@
     ],
     [
       50,
-      110,
+      111,
       "static"
     ],
     [
@@ -1980,12 +1990,12 @@
     ],
     [
       53,
-      109,
+      110,
       "static"
     ],
     [
       53,
-      110,
+      111,
       "static"
     ],
     [
@@ -1995,7 +2005,7 @@
     ],
     [
       55,
-      104,
+      105,
       "static"
     ],
     [
@@ -2040,12 +2050,7 @@
     ],
     [
       57,
-      104,
-      "static"
-    ],
-    [
-      57,
-      109,
+      105,
       "static"
     ],
     [
@@ -2055,7 +2060,12 @@
     ],
     [
       57,
-      121,
+      111,
+      "static"
+    ],
+    [
+      57,
+      122,
       "static"
     ],
     [
@@ -2125,7 +2135,7 @@
     ],
     [
       62,
-      110,
+      111,
       "static"
     ],
     [
@@ -2160,7 +2170,7 @@
     ],
     [
       65,
-      110,
+      111,
       "static"
     ],
     [
@@ -2190,7 +2200,7 @@
     ],
     [
       66,
-      110,
+      111,
       "static"
     ],
     [
@@ -2215,7 +2225,7 @@
     ],
     [
       67,
-      110,
+      111,
       "static"
     ],
     [
@@ -2235,7 +2245,7 @@
     ],
     [
       70,
-      110,
+      111,
       "static"
     ],
     [
@@ -2245,7 +2255,7 @@
     ],
     [
       72,
-      104,
+      105,
       "static"
     ],
     [
@@ -2259,6 +2269,11 @@
       "implicit"
     ],
     [
+      73,
+      76,
+      "implicit"
+    ],
+    [
       74,
       10,
       "static"
@@ -2290,12 +2305,7 @@
     ],
     [
       74,
-      104,
-      "static"
-    ],
-    [
-      74,
-      109,
+      105,
       "static"
     ],
     [
@@ -2305,12 +2315,17 @@
     ],
     [
       74,
-      119,
+      111,
       "static"
     ],
     [
       74,
-      121,
+      120,
+      "static"
+    ],
+    [
+      74,
+      122,
       "static"
     ],
     [
@@ -2320,780 +2335,780 @@
     ],
     [
       76,
-      24,
-      "dynamic"
-    ],
-    [
-      76,
       27,
       "static"
     ],
     [
       76,
-      29,
+      74,
       "static"
     ],
     [
       76,
-      110,
-      "static"
-    ],
-    [
-      77,
-      27,
-      "static"
-    ],
-    [
-      77,
-      29,
-      "static"
-    ],
-    [
-      77,
-      79,
-      "dynamic"
-    ],
-    [
-      77,
-      110,
-      "static"
-    ],
-    [
-      79,
-      10,
-      "static"
-    ],
-    [
-      79,
-      27,
-      "static"
-    ],
-    [
-      79,
-      31,
-      "static"
-    ],
-    [
-      79,
-      32,
-      "static"
-    ],
-    [
-      79,
-      78,
-      "static"
-    ],
-    [
-      79,
-      110,
-      "static"
-    ],
-    [
-      80,
-      27,
-      "static"
-    ],
-    [
-      80,
-      29,
-      "static"
-    ],
-    [
-      80,
-      82,
-      "dynamic"
-    ],
-    [
-      80,
-      110,
-      "static"
-    ],
-    [
-      81,
-      104,
-      "static"
-    ],
-    [
-      81,
-      112,
-      "static"
-    ],
-    [
-      82,
-      10,
-      "static"
-    ],
-    [
-      82,
-      27,
-      "static"
-    ],
-    [
-      82,
-      28,
-      "static"
-    ],
-    [
-      82,
-      32,
-      "static"
-    ],
-    [
-      82,
-      33,
-      "static"
-    ],
-    [
-      82,
-      34,
-      "static"
-    ],
-    [
-      82,
-      81,
-      "static"
-    ],
-    [
-      82,
-      110,
-      "static"
-    ],
-    [
-      82,
-      112,
-      "static"
-    ],
-    [
-      83,
-      27,
-      "static"
-    ],
-    [
-      83,
-      29,
-      "static"
-    ],
-    [
-      83,
-      117,
-      "dynamic"
-    ],
-    [
-      84,
-      19,
-      "static"
-    ],
-    [
-      84,
-      27,
-      "static"
-    ],
-    [
-      84,
-      29,
-      "static"
-    ],
-    [
-      84,
-      86,
-      "dynamic"
-    ],
-    [
-      84,
-      109,
-      "static"
-    ],
-    [
-      86,
-      10,
-      "static"
-    ],
-    [
-      86,
-      19,
-      "static"
-    ],
-    [
-      86,
-      27,
-      "static"
-    ],
-    [
-      86,
-      32,
-      "static"
-    ],
-    [
-      86,
-      35,
-      "static"
-    ],
-    [
-      86,
-      85,
-      "static"
-    ],
-    [
-      86,
-      87,
-      "static"
-    ],
-    [
-      86,
-      88,
-      "static"
-    ],
-    [
-      86,
-      89,
-      "dynamic"
-    ],
-    [
-      86,
-      106,
-      "static"
-    ],
-    [
-      86,
-      109,
-      "static"
-    ],
-    [
-      86,
-      110,
-      "static"
-    ],
-    [
-      87,
-      10,
-      "static"
-    ],
-    [
-      87,
-      88,
-      "static"
-    ],
-    [
-      87,
-      89,
-      "static"
-    ],
-    [
-      88,
-      102,
-      "static"
-    ],
-    [
-      90,
-      27,
-      "static"
-    ],
-    [
-      90,
-      93,
-      "static"
-    ],
-    [
-      90,
-      110,
-      "static"
-    ],
-    [
-      91,
-      104,
-      "static"
-    ],
-    [
-      91,
-      112,
-      "static"
-    ],
-    [
-      92,
-      90,
-      "implicit"
-    ],
-    [
-      92,
-      91,
-      "static"
-    ],
-    [
-      92,
-      113,
-      "static"
-    ],
-    [
-      93,
-      10,
-      "static"
-    ],
-    [
-      93,
-      28,
-      "static"
-    ],
-    [
-      93,
-      33,
-      "static"
-    ],
-    [
-      93,
-      91,
-      "static"
-    ],
-    [
-      93,
-      109,
-      "static"
-    ],
-    [
-      93,
-      110,
-      "static"
-    ],
-    [
-      93,
-      112,
-      "static"
-    ],
-    [
-      93,
-      113,
-      "static"
-    ],
-    [
-      94,
-      27,
-      "static"
-    ],
-    [
-      94,
-      29,
-      "static"
-    ],
-    [
-      94,
-      97,
-      "dynamic"
-    ],
-    [
-      94,
-      110,
-      "static"
-    ],
-    [
-      95,
-      96,
-      "static"
-    ],
-    [
-      96,
       111,
       "static"
     ],
     [
-      97,
+      77,
+      24,
+      "dynamic"
+    ],
+    [
+      77,
+      27,
+      "static"
+    ],
+    [
+      77,
+      29,
+      "static"
+    ],
+    [
+      77,
+      111,
+      "static"
+    ],
+    [
+      78,
+      27,
+      "static"
+    ],
+    [
+      78,
+      29,
+      "static"
+    ],
+    [
+      78,
+      80,
+      "dynamic"
+    ],
+    [
+      78,
+      111,
+      "static"
+    ],
+    [
+      80,
       10,
       "static"
     ],
     [
-      97,
+      80,
+      27,
+      "static"
+    ],
+    [
+      80,
+      31,
+      "static"
+    ],
+    [
+      80,
+      32,
+      "static"
+    ],
+    [
+      80,
+      79,
+      "static"
+    ],
+    [
+      80,
+      111,
+      "static"
+    ],
+    [
+      81,
+      27,
+      "static"
+    ],
+    [
+      81,
+      29,
+      "static"
+    ],
+    [
+      81,
+      83,
+      "dynamic"
+    ],
+    [
+      81,
+      111,
+      "static"
+    ],
+    [
+      82,
+      105,
+      "static"
+    ],
+    [
+      82,
+      113,
+      "static"
+    ],
+    [
+      83,
+      10,
+      "static"
+    ],
+    [
+      83,
+      27,
+      "static"
+    ],
+    [
+      83,
+      28,
+      "static"
+    ],
+    [
+      83,
+      32,
+      "static"
+    ],
+    [
+      83,
+      33,
+      "static"
+    ],
+    [
+      83,
+      34,
+      "static"
+    ],
+    [
+      83,
+      82,
+      "static"
+    ],
+    [
+      83,
+      111,
+      "static"
+    ],
+    [
+      83,
+      113,
+      "static"
+    ],
+    [
+      84,
+      27,
+      "static"
+    ],
+    [
+      84,
+      29,
+      "static"
+    ],
+    [
+      84,
+      118,
+      "dynamic"
+    ],
+    [
+      85,
       19,
       "static"
     ],
     [
-      97,
+      85,
       27,
       "static"
     ],
     [
-      97,
-      32,
-      "static"
-    ],
-    [
-      97,
-      95,
-      "static"
-    ],
-    [
-      97,
-      96,
-      "static"
-    ],
-    [
-      97,
-      98,
-      "static"
-    ],
-    [
-      97,
-      106,
-      "static"
-    ],
-    [
-      97,
-      110,
-      "static"
-    ],
-    [
-      98,
-      10,
-      "static"
-    ],
-    [
-      98,
-      96,
-      "static"
-    ],
-    [
-      99,
-      27,
-      "static"
-    ],
-    [
-      99,
+      85,
       29,
       "static"
     ],
     [
-      99,
-      101,
+      85,
+      87,
       "dynamic"
     ],
     [
-      99,
+      85,
       110,
       "static"
     ],
     [
-      101,
+      87,
       10,
       "static"
     ],
     [
-      101,
+      87,
+      19,
+      "static"
+    ],
+    [
+      87,
       27,
       "static"
     ],
     [
-      101,
+      87,
       32,
       "static"
     ],
     [
-      101,
-      100,
+      87,
+      35,
       "static"
     ],
     [
-      101,
-      105,
+      87,
+      86,
       "static"
     ],
     [
-      101,
-      109,
+      87,
+      88,
       "static"
     ],
     [
-      101,
+      87,
+      89,
+      "static"
+    ],
+    [
+      87,
+      90,
+      "dynamic"
+    ],
+    [
+      87,
+      107,
+      "static"
+    ],
+    [
+      87,
       110,
       "static"
     ],
     [
+      87,
+      111,
+      "static"
+    ],
+    [
+      88,
+      10,
+      "static"
+    ],
+    [
+      88,
+      89,
+      "static"
+    ],
+    [
+      88,
+      90,
+      "static"
+    ],
+    [
+      89,
       103,
+      "static"
+    ],
+    [
+      91,
+      27,
+      "static"
+    ],
+    [
+      91,
+      94,
+      "static"
+    ],
+    [
+      91,
+      111,
+      "static"
+    ],
+    [
+      92,
+      105,
+      "static"
+    ],
+    [
+      92,
+      113,
+      "static"
+    ],
+    [
+      93,
+      91,
+      "implicit"
+    ],
+    [
+      93,
+      92,
+      "static"
+    ],
+    [
+      93,
+      114,
+      "static"
+    ],
+    [
+      94,
+      10,
+      "static"
+    ],
+    [
+      94,
+      28,
+      "static"
+    ],
+    [
+      94,
+      33,
+      "static"
+    ],
+    [
+      94,
+      92,
+      "static"
+    ],
+    [
+      94,
+      110,
+      "static"
+    ],
+    [
+      94,
+      111,
+      "static"
+    ],
+    [
+      94,
+      113,
+      "static"
+    ],
+    [
+      94,
+      114,
+      "static"
+    ],
+    [
+      95,
+      27,
+      "static"
+    ],
+    [
+      95,
+      29,
+      "static"
+    ],
+    [
+      95,
+      98,
+      "dynamic"
+    ],
+    [
+      95,
+      111,
+      "static"
+    ],
+    [
+      96,
+      97,
+      "static"
+    ],
+    [
+      97,
+      112,
+      "static"
+    ],
+    [
+      98,
+      10,
+      "static"
+    ],
+    [
+      98,
+      19,
+      "static"
+    ],
+    [
+      98,
+      27,
+      "static"
+    ],
+    [
+      98,
+      32,
+      "static"
+    ],
+    [
+      98,
+      96,
+      "static"
+    ],
+    [
+      98,
+      97,
+      "static"
+    ],
+    [
+      98,
+      99,
+      "static"
+    ],
+    [
+      98,
+      107,
+      "static"
+    ],
+    [
+      98,
+      111,
+      "static"
+    ],
+    [
+      99,
+      10,
+      "static"
+    ],
+    [
+      99,
+      97,
+      "static"
+    ],
+    [
+      100,
+      27,
+      "static"
+    ],
+    [
+      100,
+      29,
+      "static"
+    ],
+    [
+      100,
+      102,
+      "dynamic"
+    ],
+    [
+      100,
+      111,
+      "static"
+    ],
+    [
+      102,
+      10,
+      "static"
+    ],
+    [
+      102,
+      27,
+      "static"
+    ],
+    [
+      102,
+      32,
+      "static"
+    ],
+    [
+      102,
+      101,
+      "static"
+    ],
+    [
+      102,
+      106,
+      "static"
+    ],
+    [
+      102,
+      110,
+      "static"
+    ],
+    [
+      102,
+      111,
+      "static"
+    ],
+    [
+      104,
       26,
       "implicit"
     ],
     [
-      105,
-      104,
-      "static"
-    ],
-    [
-      110,
       106,
+      105,
       "static"
     ],
     [
-      113,
-      112,
+      111,
+      107,
       "static"
     ],
     [
       114,
+      113,
+      "static"
+    ],
+    [
+      115,
       10,
       "static"
     ],
     [
-      114,
+      115,
       11,
       "federated"
     ],
     [
-      114,
+      115,
       13,
       "federated"
     ],
     [
-      114,
+      115,
       15,
       "federated"
     ],
     [
-      114,
+      115,
       27,
       "static"
     ],
     [
-      114,
+      115,
       29,
       "static"
     ],
     [
-      114,
+      115,
       30,
       "static"
     ],
     [
-      114,
+      115,
       36,
       "dynamic"
     ],
     [
-      114,
+      115,
       37,
       "dynamic"
     ],
     [
-      114,
+      115,
       38,
       "dynamic"
     ],
     [
-      114,
+      115,
       39,
       "dynamic"
     ],
     [
-      114,
+      115,
       40,
       "dynamic"
     ],
     [
-      114,
+      115,
       41,
       "dynamic"
     ],
     [
-      114,
+      115,
       45,
       "dynamic"
     ],
     [
-      114,
+      115,
       47,
       "dynamic"
     ],
     [
-      114,
+      115,
       48,
       "federated"
     ],
     [
-      114,
+      115,
       51,
       "federated"
     ],
     [
-      114,
+      115,
       62,
       "federated"
     ],
     [
-      114,
-      76,
-      "federated"
-    ],
-    [
-      114,
+      115,
       77,
       "federated"
     ],
     [
-      114,
-      80,
+      115,
+      78,
       "federated"
     ],
     [
-      114,
-      83,
+      115,
+      81,
       "federated"
     ],
     [
-      114,
+      115,
       84,
       "federated"
     ],
     [
-      114,
-      94,
+      115,
+      85,
       "federated"
     ],
     [
-      114,
-      99,
+      115,
+      95,
       "federated"
     ],
     [
-      114,
-      106,
-      "static"
+      115,
+      100,
+      "federated"
     ],
     [
-      114,
-      110,
+      115,
+      107,
       "static"
     ],
     [
       115,
+      111,
+      "static"
+    ],
+    [
+      116,
       15,
       "implicit"
     ],
     [
-      115,
+      116,
       48,
       "implicit"
     ],
     [
-      115,
+      116,
       62,
       "implicit"
     ],
     [
-      115,
-      76,
-      "implicit"
-    ],
-    [
-      115,
+      116,
       77,
       "implicit"
     ],
     [
-      115,
-      80,
+      116,
+      78,
       "implicit"
     ],
     [
-      115,
+      116,
       81,
-      "static"
-    ],
-    [
-      115,
-      84,
       "implicit"
     ],
     [
-      115,
-      94,
-      "implicit"
-    ],
-    [
-      115,
-      99,
-      "implicit"
-    ],
-    [
-      115,
-      106,
+      116,
+      82,
       "static"
     ],
     [
-      115,
-      113,
+      116,
+      85,
+      "implicit"
+    ],
+    [
+      116,
+      95,
+      "implicit"
+    ],
+    [
+      116,
+      100,
+      "implicit"
+    ],
+    [
+      116,
+      107,
       "static"
     ],
     [
-      115,
+      116,
       114,
+      "static"
+    ],
+    [
+      116,
+      115,
       "implicit"
     ],
     [
-      117,
+      118,
       10,
       "static"
     ],
     [
-      117,
+      118,
       27,
       "static"
     ],
     [
+      118,
+      111,
+      "static"
+    ],
+    [
+      118,
       117,
-      110,
       "static"
     ],
     [
-      117,
-      116,
+      119,
+      82,
       "static"
     ],
     [
-      118,
-      81,
+      119,
+      92,
       "static"
     ],
     [
-      118,
-      91,
-      "static"
-    ],
-    [
-      118,
-      112,
-      "static"
-    ],
-    [
-      118,
+      119,
       113,
       "static"
     ],
     [
       119,
-      120,
+      114,
       "static"
     ],
     [
-      119,
+      120,
       121,
       "static"
     ],
     [
-      119,
+      120,
       122,
+      "static"
+    ],
+    [
+      120,
+      123,
       "dynamic"
     ],
     [
-      122,
-      9,
-      "static"
-    ],
-    [
-      122,
-      120,
-      "static"
-    ],
-    [
-      122,
-      121,
-      "static"
-    ],
-    [
       123,
       9,
       "static"
@@ -3101,6 +3116,21 @@
     [
       123,
       121,
+      "static"
+    ],
+    [
+      123,
+      122,
+      "static"
+    ],
+    [
+      124,
+      9,
+      "static"
+    ],
+    [
+      124,
+      122,
       "static"
     ]
   ]

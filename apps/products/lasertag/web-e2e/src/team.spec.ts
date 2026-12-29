@@ -76,6 +76,12 @@ function triangleGlb(): Buffer {
   return Buffer.concat([head, body]);
 }
 
+/** The manager's side. The demo goes to its first page by itself: wait. */
+async function openDemo(page: Page) {
+  await page.goto('/demo?as=manager');
+  await expect(page).toHaveURL(`${TEAM_URL}/`);
+}
+
 /** Opens a page as a link would, without loading the app again. */
 async function follow(page: Page, path: string) {
   await page.evaluate((to) => {
@@ -287,7 +293,7 @@ test.describe('the team’s pages', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ colorScheme: 'dark' });
     const errors = watchErrors(page);
-    await page.goto('/demo?as=manager');
+    await openDemo(page);
     for (const [path, name] of TEAM_PAGES) {
       await follow(page, path);
       await expect(title(page, name)).toBeVisible();
@@ -307,7 +313,7 @@ test.describe('the team’s pages', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/demo?as=manager');
+    await openDemo(page);
     const main = page.getByRole('main');
     // Tall even while one page takes another's place: a short one sends the
     // browser to the top by itself, sometimes, and would hide a mistake.
@@ -412,7 +418,7 @@ test.describe('the team’s pages', () => {
     page,
   }) => {
     const errors = watchErrors(page);
-    await page.goto('/demo?as=manager');
+    await openDemo(page);
     const today = page.getByRole('link', { name: 'Today', exact: true });
     await expect(today).toBeVisible();
     await follow(page, '/venue/events/new');
