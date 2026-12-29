@@ -170,7 +170,9 @@ describe('getting into the team’s pages', () => {
     await h.navigateByUrl('/venue/launch');
     await shows(h, 'What players see');
     expect(text(h)).not.toContain('Only a manager can change this page');
-    expect(button(h, 'Show only two games and their numbers').disabled).toBe(false);
+    expect(button(h, 'Show only two games and their numbers').disabled).toBe(
+      false,
+    );
   }, 20_000);
 
   it('closes to someone who left the team since', async () => {
