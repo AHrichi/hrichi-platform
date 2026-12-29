@@ -8,7 +8,8 @@ Last updated 2026-12-29.
 - **Live too: P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md), [#172](https://github.com/AHrichi/hrichi-platform/pull/172)), since 2026-12-28. Notifications are on, and players see the first step only, "Games and their numbers", since 2026-12-29.
 - **Live too:** a role given on another device ([#174](https://github.com/AHrichi/hrichi-platform/pull/174)), since 2026-12-29.
 - **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
-- **Merged with [#176](https://github.com/AHrichi/hrichi-platform/pull/176): start small** ([ADR-0073](../adr/0073-lasertag-start-small.md)), not checked live unless a line here says so: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
+- **Live too: start small** ([ADR-0073](../adr/0073-lasertag-start-small.md), [#176](https://github.com/AHrichi/hrichi-platform/pull/176), `c8326af3`), since 2026-12-29 and checked that day as a visitor: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
+- **On the branch `claude/lasertag-clear-app`, no pull request yet: five languages and clearer apps** ([ADR-0074](../adr/0074-lasertag-clear-apps.md)). Migration `0011`, applied by the deploy. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
 - Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
@@ -16,7 +17,7 @@ Last updated 2026-12-29.
 
 ## 0. Resume in five minutes
 
-1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `claude/lasertag-start-small` is still open. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `claude/lasertag-clear-app` is still open. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -55,7 +56,19 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P8b Evenings, news on phones, one tournament                    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
 | P9 Two apps, players and team                                   | **Live** (#175), checked 2026-12-29             |
-| P10 Start small: seven stages, two games first                  | **Merged** (#176); no migration                 |
+| P10 Start small: seven stages, two games first                  | **Live** (#176), checked 2026-12-29             |
+| P11 Five languages, clearer apps, how it all runs               | **On the branch**; migration 0011               |
+
+**Five languages and clearer apps (2026-12-29, [ADR-0074](../adr/0074-lasertag-clear-apps.md)):** the owner asked for all languages, one round of UX based on research, a team app that explains itself, and pages about the app and the project.
+
+- **Players:** `i18n/copy.{en,fr,ar,it,de}.ts` and `evening.*.ts`. English is in the app; the others load when chosen. A game's page starts with the reader's own result (`screens/games/game-screen`), the home with what a player comes back for (`welcome/player-home.ts`), and the five places never move (`shell/open-places.ts`).
+- **The team's app is in English only, and a human translator has to change that.** Don't write its words in another language as an agent: the guides are about building and using the gear. `node tools/scripts/lasertag-words.mjs` writes the table to fill in. Each piece is a `Spoken` beside its English file; `team-map.spec.ts` fails if a language lacks one.
+- **Words load with their page:** `TeamI18n` holds what every page needs, `GuideBook` the guides' steps, `ArenaWords` the arena tools, `team.pick(…)` a page's own. Don't import `guides.en` or `arena-tools.en` from Today, the frame or the Arena's first page: that puts them back in the first download.
+- **Finder** (`team/find/`): `find.en.ts` has `also`, the words people would type, for each page. A new page needs a line there.
+- **`/venue/app` and `/venue/project`** (`team/keeping/`). When the free limits are read again, change `CHECKED` in `app-facts.ts`. When something is finished or a new choice is made, change `project.en.ts`.
+- **Private notes** (`venue_notes`, `server/src/lib/keeping.ts`): managers only. Amounts, agreements and partners' names go there, never in the code.
+- **"Save again"** on the counter: `MatchRunner.saveAgain`, and `sameMatch` in the repository, so a match sent twice counts once.
+- **The Gabes how-to videos** are now asked for with the deploy's own token (`tools/gabes-demo-videos/host.mjs`), so that this repository could become private. The owner wants that; it isn't done. It would also end free unlimited checks and branch protection, and close the field app's download link: ask the owner first.
 
 **Start small (2026-12-29, [ADR-0073](../adr/0073-lasertag-start-small.md)):** there is no budget for an arena yet. The owner wants a prototype first, then evenings with friends at a partner's place, then paid ones, and the arena once people have shown that they want to play.
 
@@ -367,7 +380,7 @@ Done on the live site: migrations 0009 and 0010, the notification keys (`tools/s
 
 The owner's own path is in the app: **Today → From start to finish**. It starts with the two launch blockers above.
 
-New words are in English only. **No price or business figure belongs in this repository.**
+New words for players go in five languages, the team's in English. **No price or business figure belongs in this repository.**
 
 **Older next steps**
 
