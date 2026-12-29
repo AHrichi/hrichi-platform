@@ -89,6 +89,7 @@ export class TodayPage {
   }
 
   private async loadBookings(): Promise<void> {
+    if (!this.session.player()) return;
     try {
       const api = await this.session.api();
       const day = localDay(new Date(), FIRST_VENUE_BOOKING);

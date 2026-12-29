@@ -1,13 +1,120 @@
-import type { TourStepText } from '@ah/platform/tour';
-import type { Lang } from '@ah/products/lasertag/domain';
-import { PLAYER_WORDS } from './player-words';
-import type { TEAM_TOUR } from './tours';
+import type { TourDefinition } from '@ah/platform/tour';
+import { type AppTour, wordsIn, type WordsOf } from './app-tour';
 
-type Words<T extends { readonly steps: readonly { readonly id: string }[] }> =
-  Readonly<Record<T['steps'][number]['id'], TourStepText>>;
+/**
+ * The team's side, in the order of ADR-0069: the day first, then the arena,
+ * how the gear is made and joined up, then the venue. Nothing is pressed for
+ * the reader, so it is safe on a real venue too.
+ */
+export const TEAM_TOUR = {
+  app: 'lasertag',
+  id: 'team',
+  version: 1,
+  steps: [
+    { id: 'areas', targets: ['team-tabs'], route: { path: '/' } },
+    { id: 'today', targets: ['today-now'], route: { path: '/' } },
+    {
+      id: 'counter',
+      targets: ['counter-checkin'],
+      route: { path: '/counter' },
+    },
+    {
+      id: 'match',
+      targets: ['counter-match'],
+      route: { path: '/counter' },
+    },
+    { id: 'arena', targets: ['arena-mine'], route: { path: '/arena' } },
+    {
+      id: 'plan',
+      targets: ['arena-tools'],
+      route: { path: '/arena/plan' },
+    },
+    {
+      id: 'simulator',
+      targets: ['sim-play'],
+      route: { path: '/arena/simulator' },
+    },
+    {
+      id: 'light',
+      targets: ['light-answers'],
+      route: { path: '/arena/light' },
+    },
+    {
+      id: 'materials',
+      targets: ['materials-list'],
+      route: { path: '/arena/materials' },
+    },
+    {
+      id: 'themes',
+      targets: ['arena-themes'],
+      route: { path: '/arena/themes' },
+    },
+    {
+      id: 'workshop',
+      targets: ['workshop-cards'],
+      route: { path: '/workshop' },
+    },
+    {
+      id: 'shot',
+      targets: ['shot-journey'],
+      route: { path: '/workshop/shot' },
+    },
+    {
+      id: 'parts',
+      targets: ['parts-list'],
+      route: { path: '/workshop/parts' },
+    },
+    {
+      id: 'wiring',
+      targets: ['wiring-board'],
+      route: { path: '/workshop/wiring' },
+    },
+    {
+      id: 'shell',
+      targets: ['shell-view'],
+      route: { path: '/workshop/shell' },
+    },
+    {
+      id: 'blender',
+      targets: ['shell-blender'],
+      route: { path: '/workshop/shell' },
+    },
+    {
+      id: 'test',
+      targets: ['test-connect'],
+      route: { path: '/workshop/test' },
+    },
+    {
+      id: 'guides',
+      targets: ['guides-list'],
+      route: { path: '/guides' },
+    },
+    { id: 'way', targets: ['way-now'], route: { path: '/way' } },
+    {
+      id: 'events',
+      targets: ['events-ahead'],
+      route: { path: '/venue/events' },
+    },
+    {
+      id: 'launch',
+      targets: ['launch-steps'],
+      route: { path: '/venue/launch' },
+    },
+    {
+      id: 'opening',
+      targets: ['venue-opening'],
+      route: { path: '/venue' },
+    },
+    {
+      id: 'hours',
+      targets: ['venue-hours'],
+      route: { path: '/venue' },
+    },
+  ],
+} as const satisfies TourDefinition;
 
 /** In English for everyone until the team pages speak more languages. */
-export const TEAM_TOUR_EN: Words<typeof TEAM_TOUR> = {
+const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
   areas: {
     title: 'Six places, by what you came to do',
     body: 'Today, the counter, the Arena, the Workshop, the Guides and the Venue. The “?” beside each title explains the page.',
@@ -102,15 +209,7 @@ export const TEAM_TOUR_EN: Words<typeof TEAM_TOUR> = {
   },
 };
 
-/** A step's words by id, and the language they are in. */
-export function tourWords(
-  side: string,
-  lang: Lang,
-): { readonly lang: Lang; readonly text: (id: string) => TourStepText } {
-  const [spoken, words]: [Lang, Readonly<Record<string, TourStepText>>] =
-    side === 'player' ? [lang, PLAYER_WORDS[lang]] : ['en', TEAM_TOUR_EN];
-  return {
-    lang: spoken,
-    text: (id) => words[id] ?? { title: id, body: '' },
-  };
-}
+export const TEAM: AppTour = {
+  definition: TEAM_TOUR,
+  words: () => wordsIn('en', TEAM_TOUR_EN),
+};

@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EventView } from '@ah/products/lasertag/domain';
-import { BarqI18n, VENUE_ZONE } from '../i18n/barq-i18n';
+import { BarqI18n, dateFormat, VENUE_ZONE } from '../i18n/barq-i18n';
 import { EVENING_EN } from '../i18n/evening-words';
 import { InEnglish } from './in-english';
 
@@ -80,7 +80,7 @@ export class EventCard {
   protected readonly date = computed(() => {
     const start = new Date(this.event().start);
     const part = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(this.i18n.locale(), {
+      dateFormat(this.i18n.locale(), {
         ...options,
         timeZone: VENUE_ZONE,
       }).format(start);

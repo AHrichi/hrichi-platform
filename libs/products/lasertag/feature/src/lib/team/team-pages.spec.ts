@@ -9,7 +9,7 @@ import { announced, managerElsewhere } from '../testing/evenings';
 import {
   asManager,
   BOOTSTRAP,
-  setupBarq,
+  setupTeam,
   signUpHere,
 } from '../testing/fake-backend';
 
@@ -43,8 +43,8 @@ beforeEach(() => localStorage.clear());
 
 describe('the Workshop, open to everyone', () => {
   it('refuses a shot with a damaged flash, and takes it once repaired', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/workshop/shot');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/workshop/shot');
     await shows(h, 'The vest reads: kit 7');
     root(h).querySelector<HTMLButtonElement>('.flash')?.click();
     h.detectChanges();
@@ -57,8 +57,8 @@ describe('the Workshop, open to everyone', () => {
   }, 20_000);
 
   it('adds up the prices someone types, and keeps them here', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/workshop/parts');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/workshop/parts');
     await shows(h, 'Total');
     const price = root(h).querySelector<HTMLInputElement>('.price input');
     if (!price) throw new Error('No price field');
@@ -71,8 +71,8 @@ describe('the Workshop, open to everyone', () => {
   }, 20_000);
 
   it('says so when 3D can’t be shown, and offers nothing to turn', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/workshop/shell');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/workshop/shell');
     // jsdom has no WebGL, like a device without 3D.
     await shows(h, 'This device can’t show the 3D view');
     expect(text(h)).not.toContain('Drag to turn it');
@@ -81,8 +81,8 @@ describe('the Workshop, open to everyone', () => {
   }, 20_000);
 
   it('measures a range with pretend gear', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/workshop/test');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/workshop/test');
     await shows(h, 'Not connected');
     button(h, 'Use pretend gear').click();
     await shows(h, 'Vest 4');
@@ -106,8 +106,8 @@ describe('the Workshop, open to everyone', () => {
 
 describe('a guide', () => {
   it('goes one step at a time and remembers where someone stopped', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/guides/battery-care');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/guides/battery-care');
     await shows(h, 'Start');
     expect(button(h, 'Start').disabled).toBe(true);
     for (const box of root(h).querySelectorAll<HTMLInputElement>(
@@ -120,13 +120,13 @@ describe('a guide', () => {
     await shows(h, 'Step 1 of');
     button(h, 'Next').click();
     await shows(h, 'Step 2 of');
-    await h.navigateByUrl('/staff/guides');
+    await h.navigateByUrl('/guides');
     await shows(h, 'step 2');
   }, 20_000);
 
   it('says so when there is no such guide', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/guides/nope');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/guides/nope');
     await shows(h, 'All the guides');
   }, 20_000);
 });
@@ -141,13 +141,13 @@ describe('getting into the team’s pages', () => {
   } as const;
 
   it('notices a sign-in while the page is open, then takes the set-up code', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/venue');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/venue');
     await shows(h, 'This page needs an account of the venue’s team');
     const create = [...root(h).querySelectorAll('a')].find((a) =>
       a.textContent?.includes('Create my badge'),
     );
-    expect(create?.getAttribute('href')).toBe('/join?next=%2Fstaff%2Fvenue');
+    expect(create?.getAttribute('href')).toBe('/join?next=%2Fvenue');
 
     await TestBed.inject(BarqSession).signUp(who);
     await shows(h, 'Set up this venue');
@@ -159,35 +159,22 @@ describe('getting into the team’s pages', () => {
     await shows(h, 'Before opening day');
   }, 20_000);
 
-  const bar = () =>
-    [...document.querySelectorAll('.bar a')].map((a) => a.textContent?.trim());
-
   it('knows someone became the manager since they signed in here', async () => {
-    const v = setupBarq();
+    const v = setupTeam();
     const token = await signUpHere('boss_1', 'Boss');
-    const h = await RouterTestingHarness.create('/');
-    await shows(h, 'Welcome back, Boss');
+    // A page that is open to everyone.
+    const h = await RouterTestingHarness.create('/guides');
+    await shows(h, 'Build a vest');
     // On another device, with this page still open.
     await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
-    await h.navigateByUrl('/staff/venue/launch');
+    await h.navigateByUrl('/venue/launch');
     await shows(h, 'What players see');
     expect(text(h)).not.toContain('Only a manager can change this page');
     expect(button(h, 'Show only games and numbers').disabled).toBe(false);
   }, 20_000);
 
-  it('shows the way in to someone added to the team since', async () => {
-    const v = setupBarq();
-    const token = await signUpHere('boss_1', 'Boss');
-    await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
-    const h = await RouterTestingHarness.create('/');
-    await vi.waitFor(() => {
-      h.detectChanges();
-      expect(bar()).toContain('Venue');
-    });
-  }, 20_000);
-
   it('closes to someone who left the team since', async () => {
-    const v = setupBarq();
+    const v = setupTeam();
     const boss = await managerElsewhere(v);
     await signUpHere('helper_1');
     const id = TestBed.inject(BarqSession).player()?.id ?? '';
@@ -195,18 +182,14 @@ describe('getting into the team’s pages', () => {
       handle: 'helper_1',
       role: 'game-master',
     });
-    const h = await RouterTestingHarness.create('/staff/venue');
+    const h = await RouterTestingHarness.create('/venue');
     await shows(h, 'Before opening day');
     expect(TestBed.inject(BarqSession).staffVenues()).toHaveLength(1);
     await v.service.removeStaff(boss, FIRST_VENUE_SLUG, id);
+    await h.navigateByUrl('/guides');
     await h.navigateByUrl('/');
-    await h.navigateByUrl('/staff');
     await shows(h, 'Set up this venue');
-    await h.navigateByUrl('/');
-    await vi.waitFor(() => {
-      h.detectChanges();
-      expect(bar()).not.toContain('Venue');
-    });
+    expect(TestBed.inject(BarqSession).staffVenues()).toEqual([]);
   }, 20_000);
 
   it.each([
@@ -215,7 +198,7 @@ describe('getting into the team’s pages', () => {
   ])(
     'asks to sign in again once a session ended, when %s is answered last',
     async (_, last) => {
-      const v = setupBarq();
+      const v = setupTeam();
       let slow = false;
       // Before anyone signs in: the app keeps the `fetch` it starts with.
       vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
@@ -227,12 +210,12 @@ describe('getting into the team’s pages', () => {
       const token = await signUpHere('boss_1', 'Boss');
       await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
       const session = TestBed.inject(BarqSession);
-      const h = await RouterTestingHarness.create('/');
-      await shows(h, 'Welcome back, Boss');
+      const h = await RouterTestingHarness.create('/guides');
+      await shows(h, 'Build a vest');
       const good = session.session();
       session.session.update((s) => s && { ...s, token: 'ended' });
       slow = true;
-      await h.navigateByUrl('/staff/venue/launch');
+      await h.navigateByUrl('/venue/launch');
       await shows(h, 'This page needs an account of the venue’s team');
       await new Promise((resolve) => setTimeout(resolve, 120));
       await shows(h, 'This page needs an account of the venue’s team');
@@ -244,24 +227,20 @@ describe('getting into the team’s pages', () => {
     20_000,
   );
 
-  it('shows one row of places: the player’s wait in the menu', async () => {
+  it('shows one row of places, and the way to the players’ app', async () => {
     await asManager();
     const h = await RouterTestingHarness.create('/');
     const rows = () =>
       [...document.querySelectorAll('.bar')].map((bar) =>
         [...bar.querySelectorAll('a')].map((a) => a.textContent?.trim()),
       );
-    await shows(h, 'Welcome back, Boss');
-    expect(rows()).toEqual([['Home', 'Events', 'Book', 'Inbox', 'Venue']]);
-    await h.navigateByUrl('/staff');
     await shows(h, 'What needs you now');
     expect(rows()).toEqual([
       ['Today', 'Counter', 'Arena', 'Workshop', 'Guides', 'Venue'],
     ]);
-    const more = document.querySelector('.sheet')?.textContent;
-    for (const place of ['Events', 'Book', 'Clan']) {
-      expect(more).toContain(place);
-    }
+    const players = document.querySelector<HTMLAnchorElement>('.sheet a');
+    expect(players?.textContent).toBe('Open the players’ app');
+    expect(players?.href).toBe('http://localhost:4315/');
   }, 20_000);
 });
 
@@ -271,7 +250,7 @@ describe('the Today page', () => {
     const start = (days: number) =>
       new Date(Date.now() + days * 86_400_000).toISOString();
     await announced(v, v.token, { title: 'Later on', start: start(9) });
-    const h = await RouterTestingHarness.create('/staff');
+    const h = await RouterTestingHarness.create('/');
     await shows(h, 'Later on');
     expect(text(h)).toContain('0 of 12 places taken');
     expect(text(h)).not.toContain('Open the tournament');
@@ -294,16 +273,16 @@ describe('the Today page', () => {
       theme: null,
       note: '',
     });
-    await h.navigateByUrl('/staff/venue');
-    await h.navigateByUrl('/staff');
+    await h.navigateByUrl('/venue');
+    await h.navigateByUrl('/');
     await shows(h, 'Cup night');
     expect(text(h)).not.toContain('Later on');
     expect(text(h)).not.toContain('Only an idea');
     const links = [...root(h).querySelectorAll('a')].map((a) =>
       a.getAttribute('href'),
     );
-    expect(links).toContain(`/staff/venue/events/${cup}`);
-    expect(links).toContain(`/staff/venue/events/${cup}/tournament`);
+    expect(links).toContain(`/venue/events/${cup}`);
+    expect(links).toContain(`/venue/events/${cup}/tournament`);
     expect(text(h)).toMatch(/\d+ of \d+ steps done/);
   }, 20_000);
 });
@@ -311,7 +290,7 @@ describe('the Today page', () => {
 describe('the Venue page', () => {
   it('folds each part behind a line, and opens the one a link asks for', async () => {
     await asManager();
-    const h = await RouterTestingHarness.create('/staff/venue#kits');
+    const h = await RouterTestingHarness.create('/venue#kits');
     await shows(h, 'Before opening day');
     const open = () =>
       [...root(h).querySelectorAll('.ah-fold-toggle')]
@@ -325,16 +304,16 @@ describe('the Venue page', () => {
 
   it('starts with no kit, and counts each one as it is built', async () => {
     const v = await asManager(undefined, { venue: FIRST_VENUE_SEED });
-    const h = await RouterTestingHarness.create('/staff');
+    const h = await RouterTestingHarness.create('/');
     // Nothing to hand out: no session to open, here or at the counter.
     await shows(h, 'No kit is built yet.');
     expect(text(h)).toContain('No kit is ready, so there is nothing');
     expect(() => button(h, 'Open a session')).toThrow();
-    await h.navigateByUrl('/staff/counter');
+    await h.navigateByUrl('/counter');
     await shows(h, 'No kit is ready, so there is nothing');
     expect(button(h, 'Open a session').disabled).toBe(true);
 
-    await h.navigateByUrl('/staff/venue#kits');
+    await h.navigateByUrl('/venue#kits');
     await shows(h, '12 kits are still to build.');
     const listed = () => [...root(h).querySelectorAll('.kits li')];
     expect(listed()).toHaveLength(0);
@@ -363,10 +342,10 @@ describe('the Venue page', () => {
     }
     await shows(h, '12 kits are still to build.');
 
-    await h.navigateByUrl('/staff/venue#kits');
+    await h.navigateByUrl('/venue#kits');
     button(h, 'Kit 01 is built').click();
     await shows(h, '11 kits are still to build.');
-    await h.navigateByUrl('/staff');
+    await h.navigateByUrl('/');
     await shows(h, '1 of 1 kits ready');
     button(h, 'Open a session').click();
     await shows(h, 'Go to the counter');
@@ -380,21 +359,21 @@ describe('the Venue page', () => {
       mapId: maps[0].id,
       plan,
     });
-    const h = await RouterTestingHarness.create('/staff/venue#arena');
+    const h = await RouterTestingHarness.create('/venue#arena');
     await shows(h, `Set up as “${plan.name}”.`);
     expect(root(h).querySelector('lt-arena-map svg')).not.toBeNull();
     expect(root(h).querySelector('#arena input')).toBeNull();
   }, 20_000);
 
   it('keeps the venue’s pages for its team', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/venue');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/venue');
     await shows(h, 'This page needs an account of the venue’s team.');
   }, 20_000);
 
   it('saves hours, ticks the list, repairs a kit and refuses with a reason', async () => {
     const { service, token } = await asManager();
-    const h = await RouterTestingHarness.create('/staff/venue');
+    const h = await RouterTestingHarness.create('/venue');
     await shows(h, 'These are examples. Save your own.');
 
     // Close Monday, then save.

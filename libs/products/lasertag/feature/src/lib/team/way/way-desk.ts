@@ -54,6 +54,7 @@ export class WayDesk {
 
   async load(): Promise<void> {
     this.failed.set(null);
+    if (!this.session.player()) return;
     try {
       const api = await this.session.api();
       const [saved] = await Promise.all([

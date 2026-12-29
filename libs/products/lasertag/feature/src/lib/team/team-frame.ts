@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
   Router,
@@ -17,7 +17,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { AhButton, AhModal } from '@ah/ui';
-import { filter, map } from 'rxjs';
+import { distinctUntilChanged, filter, map, skip, startWith } from 'rxjs';
 import { BarqSession } from '../state/barq-session';
 import { VenueDesk } from '../state/venue-desk';
 import { TourStarter } from '../tours/tour-starter';
@@ -85,11 +85,7 @@ export class TeamFrame {
   /** The tour, from this page on. */
   protected showMe(): void {
     this.helpOpen.set(false);
-    void this.tour.start(
-      'team',
-      this.help()?.nativeElement ?? null,
-      this.page().path,
-    );
+    void this.tour.start(this.help()?.nativeElement ?? null, this.page().path);
   }
 
   constructor() {
@@ -99,5 +95,16 @@ export class TeamFrame {
       who();
       untracked(() => void this.desk.load());
     });
+    // Not for the page they came in by: that has just loaded it all.
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects),
+        startWith(this.router.url),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.desk.recheck());
   }
 }

@@ -45,8 +45,6 @@ export const FR: BarqCopy = {
     toPlayer: 'Voir le côté joueur',
     toManager: 'Voir le côté responsable',
     leave: 'Quitter la démo',
-    shared:
-      'Les deux côtés partagent la salle : ce que Nour réserve apparaît à l’accueil de Karim.',
     tryBadge: 'Utiliser le badge de Nour',
     fresh: 'Recharger la page remet la salle à zéro.',
   },

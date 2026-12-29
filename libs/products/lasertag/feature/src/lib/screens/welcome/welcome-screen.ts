@@ -9,6 +9,7 @@ import { Router, RouterLink } from '@angular/router';
 import type { LaunchFeature } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
+import { ADDRESS_IN, DEMO_ADDRESS } from '../../state/barq-app';
 import { BarqSession, problemOf } from '../../state/barq-session';
 import { VenueToday } from '../../state/venue-today';
 import { PLAYER_WORDS } from '../../tours/player-words';
@@ -29,7 +30,7 @@ const PLACES: readonly {
 
 /**
  * The front door. A visitor reads what this is, makes a badge or tries the
- * demo; the venue's team has its own door. A player finds every place that
+ * demo; the venue's team finds the way to its own app (ADR-0072). A player finds every place that
  * is open from here, with a line on what it is for. The next evening comes
  * first for both: it is why most people open the app.
  */
@@ -62,6 +63,7 @@ export class WelcomeScreen {
   protected readonly door = {
     title: 'For the venue’s team.',
     lead: 'Open the day, run the counter, set hours and prices.',
+    address: inject(ADDRESS_IN)('team', '/'),
   };
   protected readonly places = computed(() => {
     const names = this.i18n.t().app;
@@ -75,6 +77,8 @@ export class WelcomeScreen {
       }),
     );
   });
+  /** The manager's side of the demo is in the team's app. */
+  protected readonly managerDemo = inject(DEMO_ADDRESS)('manager');
   protected readonly sides = computed(() => {
     const t = this.i18n.t().demo;
     return [
@@ -98,7 +102,7 @@ export class WelcomeScreen {
     this.problem.set(null);
     try {
       await this.session.signIn();
-      await this.router.navigateByUrl(this.isStaff() ? '/staff' : '/badge');
+      await this.router.navigateByUrl('/badge');
     } catch (error) {
       this.problem.set(this.i18n.error(problemOf(error).code));
     } finally {

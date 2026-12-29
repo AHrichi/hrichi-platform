@@ -5,9 +5,10 @@ import { workspaceRoot } from '@nx/devkit';
 const isCI = !!process.env['CI'];
 
 /**
- * BARQ end to end (ADR-0033): the production build under its real CSP on
- * :4315, and lasertag-edge on :8790 with a fresh local D1. Passkeys come
- * from Chromium's virtual authenticator, so no real device is needed.
+ * BARQ end to end (ADR-0033): the production builds under their real CSP,
+ * the players' app on :4315 and the team's on :4322 (ADR-0072), and
+ * lasertag-edge on :8790 with a fresh local D1. Passkeys come from
+ * Chromium's virtual authenticator, so no real device is needed.
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),
@@ -29,6 +30,13 @@ export default defineConfig({
     {
       command: 'pnpm exec nx run product-lasertag:serve-static',
       url: 'http://localhost:4315/manifest.webmanifest',
+      reuseExistingServer: true,
+      cwd: workspaceRoot,
+      timeout: 600_000,
+    },
+    {
+      command: 'pnpm exec nx run product-lasertag-team:serve-static',
+      url: 'http://localhost:4322/manifest.webmanifest',
       reuseExistingServer: true,
       cwd: workspaceRoot,
       timeout: 600_000,

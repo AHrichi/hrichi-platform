@@ -6,37 +6,39 @@ import {
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { TourHost, type TourRoute, TourService } from '@ah/platform/tour';
+import { TourHost, type TourRoute } from '@ah/platform/tour';
 import { BarqI18n } from '../i18n/barq-i18n';
-import { tourWords } from './tour-words';
+import { TourStarter } from './tour-starter';
 
-/** What a running tour puts on screen; the shell loads it with the first one. */
+/** What a running tour puts on screen; the frame loads it with the first one. */
 @Component({
   selector: 'lt-tour-layer',
   imports: [TourHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ah-tour-host
-      [text]="words().text"
-      [lang]="words().lang"
-      [dir]="words().lang === 'ar' ? 'rtl' : 'ltr'"
-      [insets]="insets"
-      [navigate]="navigate"
-    />
+    @if (words(); as own) {
+      <ah-tour-host
+        [text]="own.text"
+        [lang]="own.lang"
+        [dir]="own.lang === 'ar' ? 'rtl' : 'ltr'"
+        [insets]="insets"
+        [navigate]="navigate"
+      />
+    }
   `,
 })
 export class TourLayer {
   private readonly i18n = inject(BarqI18n);
-  private readonly tour = inject(TourService);
+  private readonly starter = inject(TourStarter);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly words = computed(() =>
-    tourWords(this.tour.active()?.definition.id ?? 'team', this.i18n.lang()),
+  protected readonly words = computed(
+    () => this.starter.tour()?.words(this.i18n.lang()) ?? null,
   );
   /** The header stays on top; on a phone, the places stay at the bottom. */
   protected readonly insets = () => ({
-    top: this.height('lt-shell > .header'),
+    top: this.height('lt-app-frame > .header'),
     bottom: this.height('.bar'),
   });
   protected readonly navigate = (route: TourRoute) =>

@@ -1,0 +1,70 @@
+@let t = i18n.t();
+<a class="skip" href="#barq-main" (click)="skip($event, main)">{{
+  t.app.skip
+}}</a>
+<header class="header">
+  <!-- Named by its visible text (WCAG 2.5.3); the nav has its own Home. -->
+  <a class="brand" routerLink="/">
+    <lt-bolt-mark class="bolt" />
+    <span class="wordmark">BARQ</span>
+    @if (part(); as own) {
+      <span class="part" lang="en">{{ own }}</span>
+    } @else {
+      <span class="wordmark-ar" lang="ar">برق</span>
+    }
+  </a>
+  <ng-content select="nav" />
+  <details class="menu langs" name="barq-menu" ltMenu #langs>
+    <summary>
+      <lt-icon class="icon" name="language" />
+      <span class="unseen">{{ t.app.language }}</span>
+      {{ i18n.lang() }}
+    </summary>
+    <div class="sheet end">
+      <ah-segmented-control
+        [options]="languages"
+        [value]="i18n.lang()"
+        (valueChange)="setLanguage($event)"
+        [label]="t.app.language"
+      />
+    </div>
+  </details>
+</header>
+
+@if (session.demo(); as side) {
+  <aside class="demo-banner" [attr.aria-label]="t.demo.banner">
+    <p>{{ t.demo.banner }}</p>
+    <div class="demo-actions">
+      <button type="button" #around (click)="tour.start(around)">
+        {{ t.demo.tour }}
+      </button>
+      <!-- The other side of the demo is in the other app (ADR-0072). -->
+      <a data-tour="demo-switch" [href]="otherSide">{{
+        side.as === 'player' ? t.demo.toManager : t.demo.toPlayer
+      }}</a>
+      <button type="button" class="leave" (click)="leaveDemo()">
+        <lt-icon class="icon" name="close" />
+        <span>{{ t.demo.leave }}</span>
+      </button>
+    </div>
+  </aside>
+}
+@if (!session.serviceOn()) {
+  <p class="banner" role="status">{{ t.app.unavailable }}</p>
+}
+<ng-content select="aside" />
+
+<main
+  #main
+  ltKeepPlace
+  id="barq-main"
+  class="main"
+  [class.over-bar]="overBar()"
+  tabindex="-1"
+>
+  <router-outlet />
+</main>
+
+@defer (when tour.tour() !== null) {
+  <lt-tour-layer />
+}

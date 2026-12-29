@@ -13,7 +13,12 @@ import { BarqSession } from '../state/barq-session';
 import { LobbyLink } from '../state/lobby-link';
 import { LOBBY_NAME } from '../state/lobby-name';
 import { VenueToday } from '../state/venue-today';
-import { BOOTSTRAP, fakeBackend, setupBarq } from '../testing/fake-backend';
+import {
+  BOOTSTRAP,
+  fakeBackend,
+  setupBarq,
+  setupTeam,
+} from '../testing/fake-backend';
 
 type Backend = ReturnType<typeof fakeBackend>;
 
@@ -181,7 +186,7 @@ describe('the recap', () => {
 
 describe('the lobby screen', () => {
   it('shows what the counter sends: next game, live calls, the result', async () => {
-    setupBarq();
+    setupTeam();
     // Its own channel: BroadcastChannel reaches other test files' workers.
     const name = `lobby-test-${Math.random()}`;
     TestBed.overrideProvider(LOBBY_NAME, { useValue: name });
@@ -216,7 +221,7 @@ describe('the lobby screen', () => {
     expect(text(harness)).toContain('Nour wins');
     expect(text(harness)).toContain('MVP: Nour');
     // No sign-in and no app frame on the TV.
-    expect(document.querySelector('lt-shell')).toBeNull();
+    expect(document.querySelector('lt-app-frame')).toBeNull();
     counter.close();
   });
 
@@ -226,7 +231,7 @@ describe('the lobby screen', () => {
       toFake: ['Date'],
       now: new Date('2027-05-01T10:00:00Z'),
     });
-    setupBarq();
+    setupTeam();
     TestBed.overrideProvider(LOBBY_NAME, {
       useValue: `lobby-test-${Math.random()}`,
     });

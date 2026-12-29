@@ -1,7 +1,7 @@
 import type { TeamCopy } from './i18n/team.en';
 
 /**
- * The team's part of BARQ in one place (as ADR-0039 does for Gabes): six
+ * The team's app in one place (as ADR-0039 does for Gabes): six
  * areas by what someone came to do, and the pages under them. The tabs, the
  * titles, the "?" and the way back all come from here.
  */
@@ -18,45 +18,45 @@ export interface TeamPage {
 }
 
 export const TEAM_PAGES: readonly TeamPage[] = [
-  { key: 'today', path: '/staff', area: 'today', open: false },
-  { key: 'way', path: '/staff/way', area: 'today', open: false },
-  { key: 'counter', path: '/staff/counter', area: 'counter', open: false },
-  { key: 'arena', path: '/staff/arena', area: 'arena', open: true },
-  { key: 'arena-plan', path: '/staff/arena/plan', area: 'arena', open: true },
+  { key: 'today', path: '/', area: 'today', open: false },
+  { key: 'way', path: '/way', area: 'today', open: false },
+  { key: 'counter', path: '/counter', area: 'counter', open: false },
+  { key: 'arena', path: '/arena', area: 'arena', open: true },
+  { key: 'arena-plan', path: '/arena/plan', area: 'arena', open: true },
   {
     key: 'arena-simulator',
-    path: '/staff/arena/simulator',
+    path: '/arena/simulator',
     area: 'arena',
     open: true,
   },
-  { key: 'arena-light', path: '/staff/arena/light', area: 'arena', open: true },
+  { key: 'arena-light', path: '/arena/light', area: 'arena', open: true },
   {
     key: 'arena-materials',
-    path: '/staff/arena/materials',
+    path: '/arena/materials',
     area: 'arena',
     open: true,
   },
   {
     key: 'arena-themes',
-    path: '/staff/arena/themes',
+    path: '/arena/themes',
     area: 'arena',
     open: true,
   },
-  { key: 'workshop', path: '/staff/workshop', area: 'workshop', open: true },
-  { key: 'shot', path: '/staff/workshop/shot', area: 'workshop', open: true },
-  { key: 'parts', path: '/staff/workshop/parts', area: 'workshop', open: true },
+  { key: 'workshop', path: '/workshop', area: 'workshop', open: true },
+  { key: 'shot', path: '/workshop/shot', area: 'workshop', open: true },
+  { key: 'parts', path: '/workshop/parts', area: 'workshop', open: true },
   {
     key: 'wiring',
-    path: '/staff/workshop/wiring',
+    path: '/workshop/wiring',
     area: 'workshop',
     open: true,
   },
-  { key: 'shell', path: '/staff/workshop/shell', area: 'workshop', open: true },
-  { key: 'test', path: '/staff/workshop/test', area: 'workshop', open: true },
-  { key: 'guides', path: '/staff/guides', area: 'guides', open: true },
-  { key: 'venue', path: '/staff/venue', area: 'venue', open: false },
-  { key: 'events', path: '/staff/venue/events', area: 'venue', open: false },
-  { key: 'launch', path: '/staff/venue/launch', area: 'venue', open: false },
+  { key: 'shell', path: '/workshop/shell', area: 'workshop', open: true },
+  { key: 'test', path: '/workshop/test', area: 'workshop', open: true },
+  { key: 'guides', path: '/guides', area: 'guides', open: true },
+  { key: 'venue', path: '/venue', area: 'venue', open: false },
+  { key: 'events', path: '/venue/events', area: 'venue', open: false },
+  { key: 'launch', path: '/venue/launch', area: 'venue', open: false },
 ];
 
 /** The tabs, in the order of a working day. */
@@ -76,7 +76,7 @@ export function pageOf(key: PageKey): TeamPage {
  */
 export function insideOf(url: string): string | null {
   const path = url.split(/[?#]/)[0];
-  return /^\/staff\/(guides|venue\/events)\/./.test(path)
+  return /^\/(guides|venue\/events)\/./.test(path)
     ? path.slice(0, path.lastIndexOf('/'))
     : null;
 }
@@ -87,7 +87,7 @@ export function pageAt(url: string): TeamPage {
   const under = TEAM_PAGES.filter(
     (p) => path === p.path || path.startsWith(`${p.path}/`),
   );
-  // The longest address wins: every page is under /staff.
+  // The longest address wins; Today is the one with nothing under it.
   return under.reduce(
     (best, p) => (p.path.length > best.path.length ? p : best),
     TEAM_PAGES[0],

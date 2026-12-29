@@ -28,7 +28,7 @@ export class WayWords {
             name: this.team.t().pages[link.page].title,
           }
         : {
-            path: `/staff/guides/${link.guide}`,
+            path: `/guides/${link.guide}`,
             fragment: undefined,
             name: this.team.guides()[link.guide].title,
           },

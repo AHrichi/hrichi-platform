@@ -17,7 +17,7 @@
         <li class="place">
           <lt-icon name="venue" />
           <div>
-            <a class="place-link" routerLink="/staff">{{ t.app.staff }}</a>
+            <a class="place-link" [href]="door.address">{{ t.app.staff }}</a>
             <p class="hint" lang="en" dir="ltr">{{ door.lead }}</p>
           </div>
         </li>
@@ -74,12 +74,16 @@
           <li class="place">
             <lt-icon [name]="side.icon" />
             <div>
-              <a
-                class="place-link"
-                routerLink="/demo"
-                [queryParams]="{ as: side.as }"
-                >{{ side.title }}</a
-              >
+              @if (side.as === 'manager') {
+                <a class="place-link" [href]="managerDemo">{{ side.title }}</a>
+              } @else {
+                <a
+                  class="place-link"
+                  routerLink="/demo"
+                  [queryParams]="{ as: side.as }"
+                  >{{ side.title }}</a
+                >
+              }
               <p class="hint">{{ side.lead }}</p>
             </div>
           </li>
@@ -103,7 +107,7 @@
     <p class="door" lang="en" dir="ltr">
       <lt-icon name="venue" />
       <span>
-        <a routerLink="/staff">{{ door.title }}</a>
+        <a [href]="door.address">{{ door.title }}</a>
         {{ door.lead }}
       </span>
     </p>

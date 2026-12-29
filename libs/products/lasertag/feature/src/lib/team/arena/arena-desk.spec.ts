@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { isFair } from '@ah/products/lasertag/domain/arena';
-import { setupBarq } from '../../testing/fake-backend';
+import { setupTeam } from '../../testing/fake-backend';
 import { ArenaDesk } from './arena-desk';
 
 const low = (x: number, y: number) =>
@@ -9,7 +9,7 @@ const low = (x: number, y: number) =>
 describe('the arena being drawn', () => {
   beforeEach(() => {
     localStorage.clear();
-    setupBarq();
+    setupTeam();
   });
   const desk = () => TestBed.inject(ArenaDesk);
 
@@ -82,7 +82,7 @@ describe('the arena being drawn', () => {
     d.add(low(4, 1));
     d.setPlayers(8);
     TestBed.resetTestingModule();
-    setupBarq();
+    setupTeam();
     expect(desk().plan().pieces).toHaveLength(2);
     expect(desk().players()).toBe(8);
   });

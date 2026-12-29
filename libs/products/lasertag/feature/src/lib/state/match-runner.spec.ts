@@ -3,7 +3,7 @@ import {
   PLACEHOLDER_MAP_SIZE,
   type RosterEntry,
 } from '@ah/products/lasertag/domain';
-import { setupBarq } from '../testing/fake-backend';
+import { setupTeam } from '../testing/fake-backend';
 import { GearLink } from './gear-link';
 import { kitNumber, MatchRunner, type MatchSettings } from './match-runner';
 
@@ -31,7 +31,7 @@ describe('a match played by the gear', () => {
   });
 
   it('starts only with a gateway and two players', async () => {
-    setupBarq();
+    setupTeam();
     const runner = TestBed.runInInjectionContext(() => new MatchRunner());
     const link = TestBed.inject(GearLink);
     const start = (n: number) =>

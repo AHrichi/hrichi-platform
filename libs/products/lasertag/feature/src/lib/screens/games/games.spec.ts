@@ -9,7 +9,12 @@ import {
 } from '@ah/products/lasertag/domain';
 import { fakeCredential } from '@ah/products/lasertag/server/testing';
 import { BarqSession } from '../../state/barq-session';
-import { BOOTSTRAP, fakeBackend, setupBarq } from '../../testing/fake-backend';
+import {
+  BOOTSTRAP,
+  fakeBackend,
+  setupBarq,
+  setupTeam,
+} from '../../testing/fake-backend';
 
 type Backend = ReturnType<typeof fakeBackend>;
 
@@ -81,7 +86,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('a match at the counter', () => {
   it('plays, skips to the end and is saved for its players', async () => {
-    const backend = setupBarq();
+    const backend = setupTeam();
     const session = TestBed.inject(BarqSession);
     const player = await phoneSignUp(backend, 'rayen_9');
     await session.signUp({
@@ -94,7 +99,7 @@ describe('a match at the counter', () => {
     await sessionWith(backend, session.session()?.token ?? '', player);
     await session.refresh();
 
-    const harness = await RouterTestingHarness.create('/staff/counter');
+    const harness = await RouterTestingHarness.create('/counter');
     await settle(harness, 12);
     expect(text(harness)).toContain('Play a match');
     button(harness, 'Start the match')?.click();

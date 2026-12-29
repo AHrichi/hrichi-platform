@@ -29,16 +29,16 @@ import { TeamI18n } from '../team-i18n';
 
 /** The page a guide is about, if the app has one. */
 const PAGE_OF: Partial<Record<GuideId, string>> = {
-  'open-day': '/staff/workshop/test',
-  'run-match': '/staff/counter',
-  'close-day': '/staff/counter',
-  'build-blaster': '/staff/workshop/wiring',
-  'build-vest': '/staff/workshop/wiring',
-  'connect-gateway': '/staff/workshop/test',
-  'print-shell': '/staff/workshop/shell',
-  'blender-claude': '/staff/workshop/shell',
-  'range-test': '/staff/workshop/test',
-  'broken-kit': '/staff/venue',
+  'open-day': '/workshop/test',
+  'run-match': '/counter',
+  'close-day': '/counter',
+  'build-blaster': '/workshop/wiring',
+  'build-vest': '/workshop/wiring',
+  'connect-gateway': '/workshop/test',
+  'print-shell': '/workshop/shell',
+  'blender-claude': '/workshop/shell',
+  'range-test': '/workshop/test',
+  'broken-kit': '/venue',
 };
 
 /**

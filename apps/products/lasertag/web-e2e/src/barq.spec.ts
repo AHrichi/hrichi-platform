@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { E2E_BOOTSTRAP } from './e2e-env';
+import { APP_URL, E2E_BOOTSTRAP, TEAM_URL } from './e2e-env';
 import { settled } from './support';
 
 /** A handle no earlier test used: the database lives for the whole run. */
@@ -153,8 +153,8 @@ test.describe('BARQ', () => {
     const playerHandle = fresh('rayen');
     await signUp(player.page, playerHandle);
 
-    // The first manager: from the home page's door to a badge and back, then
-    // the set-up code, once.
+    // The first manager: from the home page's door to the team's app, a badge
+    // made there, then the set-up code, once.
     await withPasskeys(page);
     await page.goto('/');
     await page.getByRole('link', { name: 'For the venue’s team.' }).click();
@@ -168,7 +168,7 @@ test.describe('BARQ', () => {
       .getByRole('link', { name: 'Create my badge' })
       .click();
     await fillSignUp(page, fresh('boss'), '1990');
-    await expect(page).toHaveURL(/\/staff$/);
+    await expect(page).toHaveURL(`${TEAM_URL}/`);
     await page.getByRole('link', { name: 'Counter', exact: true }).click();
     await page.getByLabel('Set-up code').fill(E2E_BOOTSTRAP);
     await page.getByRole('button', { name: 'Become manager' }).click();
@@ -223,7 +223,7 @@ test.describe('BARQ', () => {
 
     // The lobby TV: a second window of the counter's browser.
     const lobby = await page.context().newPage();
-    await lobby.goto('/lobby');
+    await lobby.goto(`${TEAM_URL}/lobby`);
     await expect(
       lobby.getByRole('heading', { name: 'BARQ lobby' }),
     ).toBeVisible();
@@ -353,7 +353,7 @@ test.describe('BARQ', () => {
     await expect(friend.page.getByText('Team match')).toBeVisible();
 
     // The next evening: a draft, then announced, then someone comes.
-    await page.goto('/staff/venue/events/new');
+    await page.goto(`${TEAM_URL}/venue/events/new`);
     await page.getByLabel('Name', { exact: true }).fill('First evening');
     await page.getByLabel('Where', { exact: true }).fill('The beach car park');
     await page.getByRole('button', { name: 'Save the draft' }).click();
@@ -377,6 +377,25 @@ test.describe('BARQ', () => {
     await page.reload();
     await expect(page.getByText(/^1 of \d+ places taken$/)).toBeVisible();
     await expectAccessible(page);
+
+    // What the manager closes says "not open yet", even to an old link; then
+    // it opens again, as the other tests need it.
+    await page.goto(`${TEAM_URL}/venue/launch`);
+    await page.getByRole('button', { name: 'Close it again' }).click();
+    const again = page.getByRole('button', { name: 'Open it now' });
+    await expect(again).toBeVisible();
+    // A phone opens with the last answer it had, then hears the new one.
+    await player.page.goto('/');
+    await expect(
+      player.page.getByRole('link', { name: 'Book', exact: true }),
+    ).toHaveCount(0);
+    await player.page.goto('/book');
+    await expect(
+      player.page.getByRole('heading', { name: 'Not open yet' }),
+    ).toBeVisible();
+    await expectAccessible(player.page);
+    await again.click();
+    await expect(again).toBeHidden();
 
     expect(csp).toEqual([]);
     await player.context.close();
@@ -520,6 +539,19 @@ test.describe('BARQ', () => {
     const csp = watchCsp(page);
     await signUp(page, fresh('arabi'));
     await readInArabic(page);
+    const holdsUp = async (path: string) => {
+      await page.goto(path);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      // Nothing wider than the phone: no sideways scroll.
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBeLessThanOrEqual(1);
+      await expectAccessible(page);
+    };
     for (const path of [
       '/',
       '/badge',
@@ -533,19 +565,14 @@ test.describe('BARQ', () => {
       '/inbox',
       '/family',
       '/claim',
-      '/lobby',
     ]) {
-      await page.goto(path);
-      await expect(page.locator('h1').first()).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-      // Nothing wider than the phone: no sideways scroll.
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow, path).toBeLessThanOrEqual(1);
-      await expectAccessible(page);
+      await holdsUp(path);
+    }
+    // The team's app has its own settings; its pages borrow English words.
+    await page.goto(TEAM_URL);
+    await readInArabic(page);
+    for (const path of ['/', '/demo', '/join', '/lobby']) {
+      await holdsUp(TEAM_URL + path);
     }
     expect(csp).toEqual([]);
     await phone.close();
@@ -574,15 +601,57 @@ test.describe('BARQ', () => {
     await phone.close();
   });
 
-  test('the app registers its service worker', async ({ page }) => {
-    await page.goto('/');
-    const scope = await page.evaluate(async () => {
-      const registration = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 40_000)),
-      ]);
-      return registration?.scope ?? null;
-    });
-    expect(scope).toBe('http://localhost:4315/');
+  test('one passkey opens both apps, and old links find their page', async ({
+    page,
+  }) => {
+    const csp = watchCsp(page);
+    await withPasskeys(page);
+    await signUp(page, fresh('two'));
+
+    // Prices typed when the team's pages were still in this app.
+    const prices = () =>
+      page.evaluate(() => localStorage.getItem('barq.team.prices.v1'));
+    await page.evaluate(() =>
+      localStorage.setItem('barq.team.prices.v1', '{"esp32":77}'),
+    );
+    await page.goto('/staff/workshop/parts');
+    await expect(page).toHaveURL(`${TEAM_URL}/workshop/parts`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Parts and cost' }),
+    ).toBeVisible();
+    expect(await prices()).toBe('{"esp32":77}');
+
+    // Each app has its own session, for the same account.
+    await page.goto(`${TEAM_URL}/venue`);
+    await expect(
+      page.getByRole('heading', { name: 'This page needs an account' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'This page needs an account' }),
+    ).toBeHidden();
+    await expect(page.getByLabel('Set-up code')).toBeVisible();
+    await page.goto(`${APP_URL}/badge`);
+    await expect(page.getByText(/@two_/)).toBeVisible();
+    expect(csp).toEqual([]);
   });
+
+  for (const [app, url] of [
+    ['players’', APP_URL],
+    ['team’s', TEAM_URL],
+  ]) {
+    test(`the ${app} app registers its service worker`, async ({ page }) => {
+      await page.goto(url);
+      const scope = await page.evaluate(async () => {
+        const registration = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<null>((resolve) =>
+            setTimeout(() => resolve(null), 40_000),
+          ),
+        ]);
+        return registration?.scope ?? null;
+      });
+      expect(scope).toBe(`${url}/`);
+    });
+  }
 });

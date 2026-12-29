@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DOCUMENT,
   inject,
   linkedSignal,
   signal,
@@ -19,6 +18,8 @@ import {
 import { AhAlert, AhButton, AhModal, AhProgressBar } from '@ah/ui';
 import { map } from 'rxjs';
 import { BarqI18n } from '../../i18n/barq-i18n';
+import { ADDRESS_IN } from '../../state/barq-app';
+import { BarqSession } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { copyText } from '../../ui/copy-text';
 import { TeamI18n } from '../team-i18n';
@@ -51,7 +52,6 @@ export class EventPage {
   protected readonly venue = inject(VenueDesk);
   protected readonly desk = inject(EventDesk);
   private readonly router = inject(Router);
-  private readonly document = inject(DOCUMENT);
 
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')),
@@ -120,9 +120,12 @@ export class EventPage {
           : t.events.statuses[event.status],
     };
   });
-  /** Everyone can open it, without an account. */
-  protected readonly link = computed(
-    () => `${this.document.location.origin}/events/${this.id()}`,
+  /** The demo's evenings are in this page only: nobody else can look. */
+  protected readonly inDemo = inject(BarqSession).demo() !== null;
+  private readonly address = inject(ADDRESS_IN);
+  /** In the players' app; everyone can open it, without an account. */
+  protected readonly link = computed(() =>
+    this.address('players', `/events/${this.id()}`),
   );
   protected readonly news = computed(() => {
     const t = this.team.t().events;

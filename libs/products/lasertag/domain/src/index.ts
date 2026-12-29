@@ -1,3 +1,4 @@
+export * from './lib/addresses';
 export * from './lib/age';
 export * from './lib/badge';
 export * from './lib/checkin';

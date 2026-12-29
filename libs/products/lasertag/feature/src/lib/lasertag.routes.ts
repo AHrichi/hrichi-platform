@@ -1,25 +1,36 @@
+import type { Provider } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { resumeDemo } from './demo/demo-mode';
 import { ClaimScreen } from './screens/claim/claim-screen';
 import { WelcomeScreen } from './screens/welcome/welcome-screen';
 import { BarqShell } from './shell/barq-shell';
-// In the first download: the TV's page and the counter share it, and as a
-// piece of its own it made the TV wait for one more round trip.
-import './state/lobby-name';
+import { BARQ_APP, type BarqApp } from './state/barq-app';
 import { opened } from './state/venue-today';
 
+/** The players' app (ADR-0072). */
+export const PLAYERS_APP: BarqApp = {
+  side: 'players',
+  demo: 'player',
+  home: '/badge',
+  asks: (path) => /^\/events(\/[0-9a-f-]{36})?$/.test(path),
+  tour: () => import('./tours/player-tour').then((m) => m.PLAYER),
+};
+
+export const providePlayersApp = (): Provider => ({
+  provide: BARQ_APP,
+  useValue: PLAYERS_APP,
+});
+
+/** The team's pages were here once: their links go on to the team's app. */
+const moved = () =>
+  import('./screens/moved/moved-screen').then((m) => m.MovedScreen);
+
 /**
- * BARQ's screens. The badge opens without a connection, so it isn't lazy;
- * sign-up, recovery and the staff counter load on demand. Pages of a
- * feature that the manager hasn't opened yet say so (ADR-0070).
+ * The players' screens. The badge opens without a connection; sign-up and
+ * recovery load on demand. Pages of a feature that the manager hasn't
+ * opened yet say so (ADR-0070).
  */
 export const LASERTAG_ROUTES: Routes = [
-  // The lobby TV: full screen, outside the app's frame, no sign-in.
-  {
-    path: 'lobby',
-    loadComponent: () =>
-      import('./screens/lobby/lobby-screen').then((m) => m.LobbyScreen),
-  },
   {
     path: '',
     component: BarqShell,
@@ -52,11 +63,8 @@ export const LASERTAG_ROUTES: Routes = [
             (m) => m.RecoverScreen,
           ),
       },
-      {
-        path: 'staff',
-        loadChildren: () =>
-          import('./team/team.routes').then((m) => m.TEAM_ROUTES),
-      },
+      { path: 'staff', children: [{ path: '**', loadComponent: moved }] },
+      { path: 'lobby', loadComponent: moved },
       {
         path: 'games',
         loadComponent: () =>

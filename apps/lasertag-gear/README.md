@@ -1,7 +1,7 @@
 # BARQ's gear
 
 The real blaster, vest and gateway: their programs and the printed shell. The
-app's **Workshop** (`/staff/workshop`, or the demo) explains the same things
+team app's **Workshop** (`/workshop`, or the demo) explains the same things
 with pictures and step-by-step guides; start there. The choices behind it are
 in [ADR-0069](../../docs/adr/0069-lasertag-gear-and-team-areas.md).
 

@@ -45,16 +45,12 @@
       "dependsOn": ["build"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/web/browser --env development --cors --site-config && node tools/scripts/serve-static.mjs dist/apps/products/lasertag/web/browser 4315"
+        "command": "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/web/browser --env development --cors --site-config && node apps/products/lasertag/web/passkey-origins.mjs dist/apps/products/lasertag/web/browser && node tools/scripts/serve-static.mjs dist/apps/products/lasertag/web/browser 4315"
       }
     },
     "esbuild": {
       "executor": "@angular/build:application",
-      "inputs": [
-        "production",
-        "^production",
-        "{workspaceRoot}/apps/lasertag-gear/blender/barq_shell.py"
-      ],
+      "inputs": ["production", "^production"],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
@@ -66,11 +62,6 @@
           {
             "glob": "**/*",
             "input": "apps/products/lasertag/web/public"
-          },
-          {
-            "glob": "barq_shell.py",
-            "input": "apps/lasertag-gear/blender",
-            "output": "gear"
           }
         ],
         "styles": [
@@ -123,6 +114,7 @@
       "options": {
         "commands": [
           "node tools/scripts/prepare-hosting.mjs dist/apps/products/lasertag/web/browser --env production --app product-lasertag --site-config",
+          "node apps/products/lasertag/web/passkey-origins.mjs dist/apps/products/lasertag/web/browser",
           "wrangler deploy --config apps/products/lasertag/web/wrangler.jsonc"
         ],
         "parallel": false

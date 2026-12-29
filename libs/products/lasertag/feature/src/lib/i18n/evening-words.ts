@@ -56,6 +56,10 @@ export const EVENING_EN = {
     demo: 'In the demo no phone rings. In the real app this is where your phone asks you.',
     failed: 'That didn’t work. Check your connection and try again.',
   },
+  errors: {
+    elsewhere:
+      'This browser can’t use your BARQ passkey in the team’s app. Try a recent Chrome, Edge or Safari.',
+  },
   install: {
     title: 'Put BARQ on your phone',
     text: 'It opens like any other app, and your badge works without a connection.',

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import {
   badgeToken,
+  BARQ_ORIGINS,
   FIRST_VENUE_SLUG,
+  LOCAL_ORIGINS,
   simulate,
   summarize,
   teamsFor,
@@ -12,7 +15,7 @@ import {
 } from '@ah/products/lasertag/server/testing';
 import { sqliteD1 } from '../tests/sqlite-d1';
 import { D1LasertagRepository } from './d1-repository';
-import { type Env, handleRequest } from './worker';
+import { type Env, handleRequest, passkeyOrigins } from './worker';
 
 const ORIGIN = 'http://localhost:4315';
 const SECRET = 'a-test-secret-that-is-long-enough-for-hmac';
@@ -792,5 +795,51 @@ describe('lasertag-edge guardian routes', () => {
     expect(erased.json.data).toEqual({ erased: true });
     const list = await call('GET', '/v1/me/children', undefined, token);
     expect(list.json.data).toEqual([]);
+  });
+});
+
+describe('the two apps', () => {
+  /** The live settings: `wrangler.jsonc` holds them, with comments. */
+  const read = (path: string) =>
+    readFileSync(new URL(path, import.meta.url), 'utf8');
+  const setting = (name: string) =>
+    new RegExp(`"${name}": "([^"]*)"`).exec(read('../wrangler.jsonc'))?.[1] ??
+    '';
+  const live = {
+    ALLOWED_ORIGINS: setting('ALLOWED_ORIGINS'),
+    RELATED_ORIGINS: setting('RELATED_ORIGINS'),
+    RP_ID: setting('RP_ID'),
+  } as Env;
+
+  it('may both call, live and on a computer', async () => {
+    for (const origin of [
+      ...Object.values(BARQ_ORIGINS),
+      ...Object.values(LOCAL_ORIGINS),
+    ]) {
+      const { env } = setup();
+      const answer = await handleRequest(
+        new Request('https://edge.test/v1/none', { headers: { origin } }),
+        { ...env, ALLOWED_ORIGINS: live.ALLOWED_ORIGINS },
+        { log: () => undefined },
+      );
+      expect(answer.headers.get('access-control-allow-origin')).toBe(origin);
+    }
+  });
+
+  it('share the passkeys, and nothing else may use them', () => {
+    expect(passkeyOrigins(live)).toEqual(Object.values(BARQ_ORIGINS));
+    expect(
+      passkeyOrigins({
+        ...live,
+        ALLOWED_ORIGINS: `${live.ALLOWED_ORIGINS},https://evil.example`,
+      }),
+    ).toEqual(Object.values(BARQ_ORIGINS));
+  });
+
+  it('agree with what the players’ app tells browsers', () => {
+    const file = '../../products/lasertag/web/public/.well-known/webauthn';
+    expect(JSON.parse(read(file))).toEqual({
+      origins: live.RELATED_ORIGINS?.split(','),
+    });
   });
 });

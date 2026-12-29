@@ -51,8 +51,13 @@ export class EventDesk {
     return view !== null;
   }
 
-  /** What is known stays on screen while it is read again. */
+  /**
+   * What is known stays on screen while it is read again. A page of the
+   * team starts for a moment before the sign-in takes its place: nothing is
+   * asked for a visitor then.
+   */
   async load(): Promise<void> {
+    if (!this.session.player()) return;
     try {
       const api = await this.session.api();
       this.view.set(await api.teamEvents(this.slug));

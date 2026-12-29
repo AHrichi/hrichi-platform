@@ -29,7 +29,7 @@ const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
         <ul class="cards guides">
           @for (guide of group.guides; track guide.id) {
             <li>
-              <a class="card door" [routerLink]="['/staff/guides', guide.id]">
+              <a class="card door" [routerLink]="['/guides', guide.id]">
                 <strong>{{ guide.title }}</strong>
                 <span>{{ guide.use }}</span>
                 <span class="hint">{{

@@ -33,7 +33,7 @@ async function cupNight() {
     kind: 'tournament',
     title: 'Cup night',
   });
-  return { ...v, id, url: `/staff/venue/events/${id}/tournament` };
+  return { ...v, id, url: `/venue/events/${id}/tournament` };
 }
 
 const cup = (
@@ -66,7 +66,7 @@ describe('the tournament', () => {
   it('takes the teams, draws the games and keeps the scores', async () => {
     const { service, id, url } = await cupNight();
     const stored = async () => (await service.tournament(null, id)).tournament;
-    const h = await RouterTestingHarness.create(`/staff/venue/events/${id}`);
+    const h = await RouterTestingHarness.create(`/venue/events/${id}`);
     await press(h, 'Open the tournament');
     await shows(h, 'Three teams at least.');
     expect(pressable(h, 'Draw the games')).toHaveProperty('disabled', true);
@@ -83,7 +83,7 @@ describe('the tournament', () => {
     expect(page(h)).toMatch(/3 games, one after another\..*(19|7):32/);
 
     // The names wait on this device for whoever comes back later.
-    await h.navigateByUrl('/staff/venue');
+    await h.navigateByUrl('/venue');
     await h.navigateByUrl(url);
     await shows(h, '3 teams');
 

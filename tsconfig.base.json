@@ -108,6 +108,9 @@
       "@ah/products/lasertag/feature": [
         "./libs/products/lasertag/feature/src/index.ts"
       ],
+      "@ah/products/lasertag/feature/team": [
+        "./libs/products/lasertag/feature/src/team.ts"
+      ],
       "@ah/products/lighting/domain": [
         "./libs/products/lighting/domain/src/index.ts"
       ],

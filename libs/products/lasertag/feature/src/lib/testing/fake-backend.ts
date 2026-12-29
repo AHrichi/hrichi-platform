@@ -1,4 +1,8 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import {
+  type EnvironmentProviders,
+  type Provider,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
@@ -21,7 +25,8 @@ import {
 } from '@ah/products/lasertag/server/testing';
 import { SiteConfigService } from '@ah/shared/site-config';
 import { LiveRooms } from '../demo/live-rooms';
-import { LASERTAG_ROUTES } from '../lasertag.routes';
+import { LASERTAG_ROUTES, providePlayersApp } from '../lasertag.routes';
+import { LEAVE_FOR } from '../state/barq-app';
 import {
   BarqSession,
   OPEN_SOCKET,
@@ -29,6 +34,7 @@ import {
   SESSION_STORAGE,
 } from '../state/barq-session';
 import { PUSH_DEVICE } from '../state/push-device';
+import { provideTeamApp, TEAM_APP_ROUTES } from '../team-app.routes';
 import { FakePhone } from './fake-phone';
 
 export const BOOTSTRAP = 'test-warehouse-claim';
@@ -89,25 +95,38 @@ export function fakeBackend(
   };
 }
 
+interface Setup {
+  readonly push?: PushSender;
+  readonly phone?: FakePhone;
+  readonly venue?: MemorySeed;
+}
+
 /**
- * TestBed with BARQ's routes, the fake backend and a site config naming it.
- * `push` lets news reach phones; `phone` is what this one can do; `venue` is
- * what the venue starts with.
+ * TestBed with the players' app, the fake backend and a site config naming
+ * it. `push` lets news reach phones; `phone` is what this one can do;
+ * `venue` is what the venue starts with. `left` lists the addresses the app
+ * left for.
  */
-export function setupBarq(
-  now?: () => Date,
-  {
-    push,
-    phone = new FakePhone(),
-    venue,
-  }: { push?: PushSender; phone?: FakePhone; venue?: MemorySeed } = {},
+export const setupBarq = (now?: () => Date, more: Setup = {}) =>
+  setup(now, more, [provideRouter(LASERTAG_ROUTES), providePlayersApp()]);
+
+/** The same, with the team's app (ADR-0072). */
+export const setupTeam = (now?: () => Date, more: Setup = {}) =>
+  setup(now, more, [provideRouter(TEAM_APP_ROUTES), provideTeamApp()]);
+
+function setup(
+  now: (() => Date) | undefined,
+  { push, phone = new FakePhone(), venue }: Setup,
+  app: (Provider | EnvironmentProviders)[],
 ) {
+  const left: string[] = [];
   const backend = fakeBackend(now, push, venue);
   vi.stubGlobal('fetch', backend.fetcher);
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
-      provideRouter(LASERTAG_ROUTES),
+      ...app,
+      { provide: LEAVE_FOR, useValue: (to: string) => left.push(to) },
       { provide: PASSKEYS, useValue: backend.device },
       { provide: SESSION_STORAGE, useValue: backend.storage },
       { provide: PUSH_DEVICE, useValue: phone },
@@ -121,7 +140,7 @@ export function setupBarq(
       },
     ],
   });
-  return { ...backend, phone };
+  return { ...backend, phone, left };
 }
 
 /** Someone new, signed in on this phone; their token. */
@@ -140,9 +159,9 @@ export async function signUpHere(
   return session.session()?.token ?? '';
 }
 
-/** `setupBarq`, with the venue's manager signed in on this phone. */
-export async function asManager(...setup: Parameters<typeof setupBarq>) {
-  const backend = setupBarq(...setup);
+/** The team's app, with the venue's manager signed in on this phone. */
+export async function asManager(...how: Parameters<typeof setupTeam>) {
+  const backend = setupTeam(...how);
   const token = await signUpHere('boss_1', 'Boss');
   await backend.service.staffClaim(token, FIRST_VENUE_SLUG, {
     code: BOOTSTRAP,

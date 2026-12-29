@@ -16,7 +16,7 @@ import {
   seen,
   shows,
 } from '../../testing/evenings';
-import { asManager, setupBarq, signUpHere } from '../../testing/fake-backend';
+import { asManager, setupTeam, signUpHere } from '../../testing/fake-backend';
 
 /** Saturday 1 May 2027, eleven in the morning at the venue. */
 beforeEach(() => {
@@ -66,7 +66,7 @@ const tick = (h: RouterTestingHarness, label: string) => {
 describe('from start to finish', () => {
   it('says the next step, and goes on once it is ticked', async () => {
     const { service, token } = await asManager();
-    const h = await RouterTestingHarness.create('/staff/way');
+    const h = await RouterTestingHarness.create('/way');
     await shows(h, 'Stage 1 of 6');
     const before = done(h);
     const first = seen(all(h, '.next strong')[0]);
@@ -92,7 +92,7 @@ describe('from start to finish', () => {
 
   it('ticks by itself what it can see', async () => {
     const v = await asManager(undefined, { venue: FIRST_VENUE_SEED });
-    const h = await RouterTestingHarness.create('/staff/way');
+    const h = await RouterTestingHarness.create('/way');
     await shows(h, 'Stage 1 of 6');
     const mark = (label: string) => seen(step(h, label).querySelector('.mark'));
     const plan = 'A first arena, drawn and saved';
@@ -102,7 +102,7 @@ describe('from start to finish', () => {
     expect(done(h)).toBe(0);
 
     // Two kits say they work, one evening is played, one arena is saved.
-    await h.navigateByUrl('/staff/venue#kits');
+    await h.navigateByUrl('/venue#kits');
     await press(h, 'Kit 01 is built');
     await press(h, 'Kit 02 is built');
     await shows(h, '10 kits are still to build.');
@@ -112,7 +112,7 @@ describe('from start to finish', () => {
     await v.service.setLaunch(v.token, FIRST_VENUE_SLUG, { features: [] });
     await announced(v, v.token, { kind: 'demo' });
     vi.setSystemTime(new Date('2027-05-09T10:00:00Z'));
-    await h.navigateByUrl('/staff/way');
+    await h.navigateByUrl('/way');
     await shows(h, `3 of ${STEPS} steps done`);
     expect(mark(plan)).toBe('✓');
     expect(page(h)).toContain('The app ticks this one.');
@@ -125,7 +125,7 @@ describe('from start to finish', () => {
 
   it('follows one kind of step from its start to its finish', async () => {
     await asManager();
-    const h = await RouterTestingHarness.create('/staff/way');
+    const h = await RouterTestingHarness.create('/way');
     await shows(h, 'Stage 1 of 6');
     // Only the stage to work on is unfolded.
     const unfolded = () =>
@@ -145,7 +145,7 @@ describe('from start to finish', () => {
     expect(unfolded()).toBe(all(h, '.stage').length);
     // Each step says where it is done.
     const guide = all(h, '.checks a').find((a) =>
-      a.getAttribute('href')?.startsWith('/staff/guides/'),
+      a.getAttribute('href')?.startsWith('/guides/'),
     );
     expect(guide).toBeTruthy();
 
@@ -164,7 +164,7 @@ describe('from start to finish', () => {
   }, 20_000);
 
   it('is read by the whole team, and ticked by its managers', async () => {
-    const v = setupBarq();
+    const v = setupTeam();
     const boss = await managerElsewhere(v);
     await signUpHere('helper_1');
     await v.service.addStaff(boss, FIRST_VENUE_SLUG, {
@@ -172,7 +172,7 @@ describe('from start to finish', () => {
       role: 'game-master',
     });
     await TestBed.inject(BarqSession).refresh();
-    const h = await RouterTestingHarness.create('/staff/way');
+    const h = await RouterTestingHarness.create('/way');
     await shows(h, 'Stage 1 of 6');
     const boxes = all(h, '.checks input') as HTMLInputElement[];
     expect(boxes.length).toBeGreaterThan(0);

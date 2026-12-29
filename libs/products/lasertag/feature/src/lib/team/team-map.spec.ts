@@ -21,18 +21,16 @@ describe('the team map', () => {
       expect(pageAt(page.path).key).toBe(page.key);
       expect(pageAt(`${page.path}?x=1#y`).key).toBe(page.key);
     }
-    expect(pageAt('/staff/guides/build-vest').key).toBe('guides');
-    expect(pageAt('/staff/').key).toBe('today');
+    expect(pageAt('/guides/build-vest').key).toBe('guides');
+    expect(pageAt('/').key).toBe('today');
   });
 
   it('knows the way back from a guide, an event and its tournament', () => {
     for (const page of TEAM_PAGES) expect(insideOf(page.path)).toBeNull();
-    expect(insideOf('/staff/guides/build-vest?x=1')).toBe('/staff/guides');
-    expect(insideOf('/staff/venue/events/new')).toBe('/staff/venue/events');
-    expect(insideOf('/staff/venue/events/7#top')).toBe('/staff/venue/events');
-    expect(insideOf('/staff/venue/events/7/tournament')).toBe(
-      '/staff/venue/events/7',
-    );
+    expect(insideOf('/guides/build-vest?x=1')).toBe('/guides');
+    expect(insideOf('/venue/events/new')).toBe('/venue/events');
+    expect(insideOf('/venue/events/7#top')).toBe('/venue/events');
+    expect(insideOf('/venue/events/7/tournament')).toBe('/venue/events/7');
   });
 
   it('opens only the pages that show nothing about the venue', () => {

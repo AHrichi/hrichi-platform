@@ -98,7 +98,7 @@
         <h2 #heading tabindex="-1">{{ t.done }}</h2>
         <p>{{ t.doneText }}</p>
         <div class="actions">
-          <a ahButton routerLink="/staff/guides">{{ t.all }}</a>
+          <a ahButton routerLink="/guides">{{ t.all }}</a>
           <button ahButton="secondary" type="button" (click)="again()">
             {{ t.again }}
           </button>
@@ -118,7 +118,7 @@
   <h1>{{ t.missing }}</h1>
   <ul class="links">
     <li>
-      <a routerLink="/staff/guides">{{ t.all }}</a>
+      <a routerLink="/guides">{{ t.all }}</a>
     </li>
   </ul>
 }

@@ -1,0 +1,202 @@
+:host {
+  display: block;
+  min-block-size: 100dvh;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-default);
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  inset-block-start: -10rem;
+  z-index: var(--z-sticky);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  color: var(--color-text-default);
+}
+
+.skip:focus {
+  inset-block-start: var(--space-3);
+}
+
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-stage-border);
+  background: var(--color-stage-bg);
+  color: var(--color-stage-text);
+}
+
+.brand {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.bolt {
+  inline-size: 1.75rem;
+}
+
+.wordmark {
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.12em;
+}
+
+.part {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wordmark-ar {
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-400);
+  font-weight: var(--font-weight-semibold);
+}
+
+// Read out, not shown.
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.langs summary {
+  text-transform: uppercase;
+}
+
+.banner {
+  margin: 0;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  background: var(--color-warning-subtle);
+  color: var(--color-text-default);
+  text-align: center;
+}
+
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border-default);
+  background: var(--color-bg-raised);
+}
+
+.demo-banner p {
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.demo-actions a,
+.demo-actions button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-default);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.leave {
+  position: relative;
+}
+
+.leave .icon {
+  display: none;
+}
+
+.demo-actions a:focus-visible,
+.demo-actions button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (width < 48rem) {
+  .wordmark-ar {
+    display: none;
+  }
+
+  .over-bar {
+    padding-block-end: calc(3.5rem + env(safe-area-inset-bottom, 0));
+  }
+
+  // Two lines: what this is, then what to do and the way out.
+  .demo-banner {
+    gap: 0;
+    padding-block: var(--space-1) 0;
+    font-size: var(--font-size-200);
+  }
+
+  .demo-banner p {
+    inline-size: 100%;
+  }
+
+  .demo-actions {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    justify-content: space-between;
+    inline-size: 100%;
+  }
+
+  .demo-actions a,
+  .demo-actions button {
+    text-align: start;
+  }
+
+  .demo-actions .leave {
+    justify-content: center;
+    min-inline-size: 2.75rem;
+  }
+
+  .leave .icon {
+    display: block;
+  }
+  .leave span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

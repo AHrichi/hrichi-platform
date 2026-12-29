@@ -1,26 +1,27 @@
 import { inject, Injectable, Injector, signal } from '@angular/core';
-import type { TourSide } from './tours';
+import { BARQ_APP } from '../state/barq-app';
+import { type AppTour, stepAt } from './app-tour';
 
-/** Starts a tour, loading what tours need the first time. */
+/** Starts this app's tour, loading what it needs the first time. */
 @Injectable({ providedIn: 'root' })
 export class TourStarter {
   private readonly injector = inject(Injector);
-  /** Someone asked for a tour: the shell may load the card that shows it. */
-  readonly asked = signal(false);
+  private readonly app = inject(BARQ_APP);
+  /** Set once someone asked for it: the frame may load the card. */
+  readonly tour = signal<AppTour | null>(null);
 
   /**
    * From the start, or from the page at `path`. `opener` gets the focus
    * back at the end.
    */
-  async start(
-    side: TourSide,
-    opener: HTMLElement | null,
-    path?: string,
-  ): Promise<void> {
-    const { stepAt, TOURS, TourService } = await import('./tour-kit');
-    this.asked.set(true);
+  async start(opener: HTMLElement | null, path?: string): Promise<void> {
+    const [{ TourService }, tour] = await Promise.all([
+      import('./tour-kit'),
+      this.app.tour(),
+    ]);
+    this.tour.set(tour);
     this.injector
       .get(TourService)
-      .start(TOURS[side], opener, path ? stepAt(side, path) : 0);
+      .start(tour.definition, opener, path ? stepAt(tour.definition, path) : 0);
   }
 }

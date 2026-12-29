@@ -52,9 +52,7 @@
   @if (desk.venue() && !desk.current() && desk.readyVests() === 0) {
     <p lang="en" dir="ltr">
       {{ team.t().today.noneReady }}
-      <a routerLink="/staff/venue" fragment="kits">{{
-        team.t().today.toKits
-      }}</a>
+      <a routerLink="/venue" fragment="kits">{{ team.t().today.toKits }}</a>
     </p>
   }
 

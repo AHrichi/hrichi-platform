@@ -151,7 +151,9 @@
           <button ahButton="secondary" type="button" (click)="copy()">
             {{ t.copy }}
           </button>
-          <a [routerLink]="['/events', e.id]">{{ t.look }}</a>
+          @if (!inDemo) {
+            <a [href]="link()">{{ t.look }}</a>
+          }
           <span class="status" role="status">{{ copied() }}</span>
         </div>
       </section>

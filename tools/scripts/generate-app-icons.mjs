@@ -57,6 +57,18 @@ const APPS = {
     theme: '#0b1020',
     glyph: `<path d="M36 6 L14 36 H29 L24 58 L50 26 H34 Z" fill="currentColor" stroke-linejoin="round"/>`,
   },
+  // The players' icon with its colours swapped: both can be on one phone.
+  'lasertag-team': {
+    dir: 'apps/products/lasertag/team',
+    name: 'BARQ Team',
+    shortName: 'BARQ Team',
+    description:
+      'The team’s side of BARQ laser tag: the day, the counter, the arena.',
+    bg: '#facc15',
+    fg: '#0b1020',
+    theme: '#0b1020',
+    glyph: `<path d="M36 6 L14 36 H29 L24 58 L50 26 H34 Z" fill="currentColor" stroke-linejoin="round"/>`,
+  },
   studytrack: {
     dir: 'apps/products/studytrack/web',
     name: 'Study Track · Plan, log and sync your study',
