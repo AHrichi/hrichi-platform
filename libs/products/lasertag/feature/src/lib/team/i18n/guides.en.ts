@@ -313,7 +313,7 @@ const GUIDES_EN: GuideStepsCopy = {
     before: ['One blaster, one vest, the gateway', 'A tape measure'],
     steps: [
       'Hang the vest on a chair at chest height, in the arena’s own light.',
-      'In the app: Workshop, Gear test, Measure the range. Choose the two numbers.',
+      'In the app: Workshop, Gear test, Measure the range. Choose the two numbers. With only one kit, first give its vest another number: a vest ignores the blaster with its own number.',
       'At 5 metres press Start and fire twenty times. Keep the result.',
       'Do it again at 10, 15, 20 metres, as far as the arena goes.',
       'Do it with the vest turned away: there should be no hits.',

@@ -579,7 +579,7 @@ My first idea: `,
     testOf: (what: string) => `Test ${what}`,
     range: 'Measure the range',
     rangeLead:
-      'Hang a vest on a chair, stand at a known distance, fire twenty times.',
+      'Hang a vest on a chair, stand at a known distance, fire twenty times. The blaster and the vest need two different numbers: a vest ignores its own blaster.',
     shooter: 'Blaster number',
     target: 'Vest number',
     distance: 'Distance',

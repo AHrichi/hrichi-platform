@@ -68,6 +68,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **`/venue/app` and `/venue/project`** (`team/keeping/`). When the free limits are read again, change `CHECKED` in `app-facts.ts`. When something is finished or a new choice is made, change `project.en.ts`.
 - **Private notes** (`venue_notes`, `server/src/lib/keeping.ts`): managers only. Amounts, agreements and partners' names go there, never in the code.
 - **"Save again"** on the counter: `MatchRunner.saveAgain`, and `sameMatch` in the repository, so a match sent twice counts once.
+- **One kit alone:** a vest ignores the blaster with its own number (`vest.cpp`), so the first test on a table needs two different numbers. The range guide and the "Gear test" page say so.
+- **Checked on 2026-12-29, before any pull request:** unit tests of the five projects, all 22 end-to-end tests, lint, format, project map, and Lighthouse alone (lowest: team `/arena` at 0.78).
 - **The Gabes how-to videos** are now asked for with the deploy's own token (`tools/gabes-demo-videos/host.mjs`), so that this repository could become private. The owner wants that; it isn't done. It would also end free unlimited checks and branch protection, and close the field app's download link: ask the owner first.
 
 **Start small (2026-12-29, [ADR-0073](../adr/0073-lasertag-start-small.md)):** there is no budget for an arena yet. The owner wants a prototype first, then evenings with friends at a partner's place, then paid ones, and the arena once people have shown that they want to play.
