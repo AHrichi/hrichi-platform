@@ -20,6 +20,7 @@ weapon and the battery life need a first kit on a table.
 | `blender/barq-shell.json`    | The starting sizes, written by the app's tests                      |
 | `blender/prototypes`         | Pictures and shapes of everything a first evening needs             |
 | `vest`                       | The vest's sewing pattern at full size, with the steps to sew it    |
+| `board`                      | The vest's circuit board in KiCad, with the files for a board maker |
 
 The pins, the infrared timings and the weapons are in
 `libs/products/lasertag/domain/gear/barq_shared.h`. The app's tests read that

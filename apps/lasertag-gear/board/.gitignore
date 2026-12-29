@@ -1,0 +1,6 @@
+# KiCad writes these for itself
+*.kicad_prl
+*-backups/
+fp-info-cache
+_autosave-*
+*.lck
