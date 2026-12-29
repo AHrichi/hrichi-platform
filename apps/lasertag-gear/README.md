@@ -18,6 +18,8 @@ weapon and the battery life need a first kit on a table.
 | `blender/barq_shell.py`      | Builds the shell from the file the app saves: STL per part, one GLB |
 | `blender/check_shell.py`     | Checks the Blender file it saves: the parts alone, all in view      |
 | `blender/barq-shell.json`    | The starting sizes, written by the app's tests                      |
+| `blender/prototypes`         | Pictures and shapes of everything a first evening needs             |
+| `vest`                       | The vest's sewing pattern at full size, with the steps to sew it    |
 
 The pins, the infrared timings and the weapons are in
 `libs/products/lasertag/domain/gear/barq_shared.h`. The app's tests read that
