@@ -5,8 +5,13 @@ import { readyMade } from '@ah/products/lasertag/domain/arena';
 import { FIRST_VENUE_SEED } from '@ah/products/lasertag/server';
 import { BarqSession } from '../state/barq-session';
 import { GearLink } from '../state/gear-link';
-import { announced } from '../testing/evenings';
-import { asManager, BOOTSTRAP, setupBarq } from '../testing/fake-backend';
+import { announced, managerElsewhere } from '../testing/evenings';
+import {
+  asManager,
+  BOOTSTRAP,
+  setupBarq,
+  signUpHere,
+} from '../testing/fake-backend';
 
 const ISOLATES = new RegExp(
   `[${String.fromCharCode(0x2066)}-${String.fromCharCode(0x2069)}]`,
@@ -153,6 +158,91 @@ describe('getting into the team’s pages', () => {
     button(h, 'Become manager').click();
     await shows(h, 'Before opening day');
   }, 20_000);
+
+  const bar = () =>
+    [...document.querySelectorAll('.bar a')].map((a) => a.textContent?.trim());
+
+  it('knows someone became the manager since they signed in here', async () => {
+    const v = setupBarq();
+    const token = await signUpHere('boss_1', 'Boss');
+    const h = await RouterTestingHarness.create('/');
+    await shows(h, 'Welcome back, Boss');
+    // On another device, with this page still open.
+    await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
+    await h.navigateByUrl('/staff/venue/launch');
+    await shows(h, 'What players see');
+    expect(text(h)).not.toContain('Only a manager can change this page');
+    expect(button(h, 'Show only games and numbers').disabled).toBe(false);
+  }, 20_000);
+
+  it('shows the way in to someone added to the team since', async () => {
+    const v = setupBarq();
+    const token = await signUpHere('boss_1', 'Boss');
+    await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
+    const h = await RouterTestingHarness.create('/');
+    await vi.waitFor(() => {
+      h.detectChanges();
+      expect(bar()).toContain('Venue');
+    });
+  }, 20_000);
+
+  it('closes to someone who left the team since', async () => {
+    const v = setupBarq();
+    const boss = await managerElsewhere(v);
+    await signUpHere('helper_1');
+    const id = TestBed.inject(BarqSession).player()?.id ?? '';
+    await v.service.addStaff(boss, FIRST_VENUE_SLUG, {
+      handle: 'helper_1',
+      role: 'game-master',
+    });
+    const h = await RouterTestingHarness.create('/staff/venue');
+    await shows(h, 'Before opening day');
+    expect(TestBed.inject(BarqSession).staffVenues()).toHaveLength(1);
+    await v.service.removeStaff(boss, FIRST_VENUE_SLUG, id);
+    await h.navigateByUrl('/');
+    await h.navigateByUrl('/staff');
+    await shows(h, 'Set up this venue');
+    await h.navigateByUrl('/');
+    await vi.waitFor(() => {
+      h.detectChanges();
+      expect(bar()).not.toContain('Venue');
+    });
+  }, 20_000);
+
+  it.each([
+    ['who they are', /\/me$/],
+    ['the venue', /\/venues\//],
+  ])(
+    'asks to sign in again once a session ended, when %s is answered last',
+    async (_, last) => {
+      const v = setupBarq();
+      let slow = false;
+      // Before anyone signs in: the app keeps the `fetch` it starts with.
+      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+        if (slow && last.test(String(args[0]))) {
+          await new Promise((resolve) => setTimeout(resolve, 60));
+        }
+        return v.fetcher(...args);
+      });
+      const token = await signUpHere('boss_1', 'Boss');
+      await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
+      const session = TestBed.inject(BarqSession);
+      const h = await RouterTestingHarness.create('/');
+      await shows(h, 'Welcome back, Boss');
+      const good = session.session();
+      session.session.update((s) => s && { ...s, token: 'ended' });
+      slow = true;
+      await h.navigateByUrl('/staff/venue/launch');
+      await shows(h, 'This page needs an account of the venue’s team');
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      await shows(h, 'This page needs an account of the venue’s team');
+      // Back in, with nothing left over from before.
+      session.session.set(good);
+      await shows(h, 'What players see');
+      expect(root(h).querySelector('ah-alert')).toBeNull();
+    },
+    20_000,
+  );
 
   it('shows one row of places: the player’s wait in the menu', async () => {
     await asManager();

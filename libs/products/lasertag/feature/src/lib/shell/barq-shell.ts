@@ -171,6 +171,8 @@ export class BarqShell {
     });
     // Learn early whether the service is on, so the banner can say so.
     void this.session.api();
+    // And whether they joined the team since, for the way in to its pages.
+    void this.session.refresh();
     // The browser offers to install the app once, early.
     inject(AppInstall);
     void this.phone().then((phone) => phone?.keepUp());

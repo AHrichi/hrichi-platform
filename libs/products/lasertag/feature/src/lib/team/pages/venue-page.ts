@@ -375,9 +375,6 @@ export class VenuePage {
       api.removeStaff(slug, playerId),
     );
     this.end(done);
-    if (done && playerId === this.me()) {
-      await this.session.refresh();
-      await this.desk.load();
-    }
+    if (done && playerId === this.me()) await this.desk.load();
   }
 }

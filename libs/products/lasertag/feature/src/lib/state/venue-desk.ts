@@ -70,7 +70,9 @@ export class VenueDesk {
     }
   }
 
+  /** The venue, and who is asking: their role may have changed elsewhere. */
   async load(): Promise<void> {
+    this.problem.set(null);
     if (!this.session.player()) {
       this.state.set('signed-out');
       return;
@@ -80,12 +82,15 @@ export class VenueDesk {
       const [venue, sessions] = await Promise.all([
         api.venue(this.slug),
         api.openSessions(this.slug),
+        this.session.refresh(),
       ]);
       this.venue.set(venue);
       this.sessions.set(sessions);
       this.state.set('ready');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'FORBIDDEN') {
+      // Their session ended: asking who they are has signed them out.
+      if (!this.session.player()) this.state.set('signed-out');
+      else if (error instanceof ApiError && error.code === 'FORBIDDEN') {
         this.state.set('not-staff');
       } else {
         this.problem.set(problemOf(error));
@@ -98,10 +103,7 @@ export class VenueDesk {
     const done = await this.run(async () =>
       (await this.session.api()).staffClaim(this.slug, code),
     );
-    if (done) {
-      await this.session.refresh();
-      await this.load();
-    }
+    if (done) await this.load();
   }
 
   private replace(view: SessionView): void {
