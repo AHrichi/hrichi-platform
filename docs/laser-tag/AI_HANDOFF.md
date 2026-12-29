@@ -10,7 +10,7 @@ Last updated 2026-12-29.
 - **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
 - **Live too: start small** ([ADR-0073](../adr/0073-lasertag-start-small.md), [#176](https://github.com/AHrichi/hrichi-platform/pull/176), `c8326af3`), since 2026-12-29 and checked that day as a visitor: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
 - **[AHrichi/hrichi-platform#177](https://github.com/AHrichi/hrichi-platform/pull/177), merged 2026-12-29 (`f8cd6de4`), live and checked the same day: five languages and clearer apps** ([ADR-0074](../adr/0074-lasertag-clear-apps.md)). Migration `0011`, applied by the deploy. See section 2.
-- **On the branch `claude/lasertag-blender-prototypes`, no pull request yet: prototypes in Blender** for everything a first evening needs. See section 2.
+- **On the branch `claude/lasertag-blender-prototypes`, no pull request yet: prototypes in Blender** for everything a first evening needs, and the arena's shopping list with the right number of posts. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
 - Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
@@ -66,7 +66,9 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 - **They are pictures and printable shapes, not tried things.** Nothing has been printed, wired or worn. The scripts check closed surfaces, the printer's size, parts that touch, and the table's wiring.
 - **The app doesn't know them.** Its 3D studio still uses `barq_shell.py`. If the owner likes the new blaster, its sizes have to move into `domain/src/lib/gear/shell.ts`.
 - `starter-arena.json` is written by `arena.spec.ts`, so the arena drawn in Blender is the app's Starter arena.
-- **Found, not fixed: the arena's shopping list is short of posts.** `postsOf` in `domain/src/lib/arena/kit.ts` counts a fence with no doors. A door needs a post on each side: the Starter arena takes 18 posts, and the app says 16 (so 2 braces and 6 weights are missing too).
+- **Fixed on this branch: the arena's shopping list was short of posts.** `postsOf` in `domain/src/lib/arena/kit.ts` now puts a post on each side of every door; doors in a corner or side by side share one. Starter takes 18 posts (the app said 16), Zigzag 26 (24). Braces, weights, cost and set-up time follow.
+- **Now (2026-12-29): the vest comes first.** The owner asked for real building steps, the fabric, how every piece attaches, and budgets (low cost, suitable, comfort), clear enough for them and their partner. Prices stay in the private papers, never in this repository or the apps.
+- **The hand piece waits for the owner's answer.** Claude doesn't take the gun-shaped blaster further: no new shape, grip, trigger or print files. Suggested instead: a hand tagger that doesn't look like a gun, for example a round lamp with a ring handle and a thumb button, with the same electronics.
 
 **Five languages and clearer apps (2026-12-29, [ADR-0074](../adr/0074-lasertag-clear-apps.md)):** the owner asked for all languages, one round of UX based on research, a team app that explains itself, and pages about the app and the project.
 

@@ -431,15 +431,33 @@ describe('what it takes to build', () => {
     expect(weightsPerPost(plan, ANCHORING_START)).toBe(3);
   });
 
+  it('puts a post on each side of a door', () => {
+    const { plan: starter } = ready('starter');
+    expect(postsOf(starter)).toBe(18);
+    expect(postsOf({ ...starter, doors: [] })).toBe(16);
+    // In a corner, or beside another door, it shares a post.
+    expect(postsOf({ ...starter, doors: [{ side: 'n', at: 0 }] })).toBe(17);
+    expect(
+      postsOf({
+        ...starter,
+        doors: [
+          { side: 'n', at: 4 },
+          { side: 'n', at: 6 },
+        ],
+      }),
+    ).toBe(17);
+  });
+
   it('counts the pieces', () => {
-    expect(postsOf(plan)).toBe(24);
+    // Four corners, eight on each long side with its door, three on each short.
+    expect(postsOf(plan)).toBe(26);
     const lines = Object.fromEntries(
       suppliesFor(plan, ANCHORING_START).map((l) => [l.id, l.qty]),
     );
     expect(lines).toMatchObject({
-      post: 24,
-      brace: 24,
-      weight: 24 * 3 + 2 * 14,
+      post: 26,
+      brace: 26,
+      weight: 26 * 3 + 2 * 14,
       'fence-cloth': 146,
       'wall-frame': 12,
       'tower-frame': 2,
@@ -458,7 +476,7 @@ describe('what it takes to build', () => {
   it('adds up the prices someone typed', () => {
     const lines = suppliesFor(plan, ANCHORING_START);
     expect(supplyCost(lines, { post: 2, brace: 1 })).toEqual({
-      total: 72,
+      total: 78,
       missing: lines.length - 2,
     });
   });

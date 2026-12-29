@@ -1,5 +1,5 @@
 import type { MapSize } from '../venue';
-import { type ArenaPlan, WALL_M } from './plan';
+import { type ArenaPlan, DOOR_M, SIDES, sideLength, WALL_M } from './plan';
 
 /**
  * What to buy for a drawing, and what holds it in the wind (ADR-0070).
@@ -51,8 +51,34 @@ const clothM2 = (m2: number) => Math.ceil(m2 * HEMS - 1e-6);
 
 export const fenceLength = (size: MapSize) => 2 * (size.widthM + size.lengthM);
 
-export function postsOf(size: MapSize): number {
-  return 2 * (Math.ceil(size.widthM / BAY_M) + Math.ceil(size.lengthM / BAY_M));
+/**
+ * A post in each corner, one on each side of every door, and enough between
+ * them that no cloth is wider than a bay.
+ */
+export function postsOf(
+  plan: Pick<ArenaPlan, 'widthM' | 'lengthM' | 'doors'>,
+): number {
+  let posts = 4;
+  for (const side of SIDES) {
+    const length = sideLength(plan, side);
+    const doors = plan.doors
+      .filter((door) => door.side === side)
+      .map((door) => door.at)
+      .sort((a, b) => a - b);
+    // A door in a corner, or beside another door, shares its post.
+    const ends = new Set([
+      0,
+      length,
+      ...doors.flatMap((at) => [at, at + DOOR_M]),
+    ]);
+    posts += ends.size - 2;
+    let from = 0;
+    for (const to of [...doors, length]) {
+      posts += Math.max(0, Math.ceil((to - from) / BAY_M) - 1);
+      from = to + DOOR_M;
+    }
+  }
+  return posts;
 }
 
 export interface Anchoring {

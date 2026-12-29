@@ -196,8 +196,8 @@ describe('the light, the materials and the themes', () => {
     price.value = '10';
     price.dispatchEvent(new Event('change'));
     h.detectChanges();
-    // Sixteen posts round ten metres by ten.
-    expect(text(h)).toContain('160.0');
+    // Eighteen posts round ten metres by ten with two doors.
+    expect(text(h)).toContain('180.0');
   }, 20_000);
 
   it('dress the players’ app in a theme, and take it off again', async () => {
