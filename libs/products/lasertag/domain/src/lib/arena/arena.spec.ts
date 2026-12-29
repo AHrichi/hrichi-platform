@@ -295,6 +295,15 @@ describe('the ready-made arenas', () => {
     }
     expect(built?.pieces).toHaveLength(plan.pieces.length);
   });
+
+  it('gives Blender the plan it draws', async () => {
+    // Update it with `vitest -u` when the Starter arena changes.
+    await expect(
+      `${JSON.stringify(ready('starter').plan)}\n`,
+    ).toMatchFileSnapshot(
+      '../../../../../../../apps/lasertag-gear/blender/prototypes/starter-arena.json',
+    );
+  });
 });
 
 describe('the checks', () => {

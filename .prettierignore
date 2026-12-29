@@ -38,3 +38,4 @@ apps/products/greenhouse/field/android
 
 # Written by the gear specs (a Vitest file snapshot) for the Blender script
 apps/lasertag-gear/blender/barq-shell.json
+apps/lasertag-gear/blender/prototypes/starter-arena.json

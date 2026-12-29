@@ -10,6 +10,7 @@ Last updated 2026-12-29.
 - **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
 - **Live too: start small** ([ADR-0073](../adr/0073-lasertag-start-small.md), [#176](https://github.com/AHrichi/hrichi-platform/pull/176), `c8326af3`), since 2026-12-29 and checked that day as a visitor: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
 - **[AHrichi/hrichi-platform#177](https://github.com/AHrichi/hrichi-platform/pull/177), merged 2026-12-29 (`f8cd6de4`), live and checked the same day: five languages and clearer apps** ([ADR-0074](../adr/0074-lasertag-clear-apps.md)). Migration `0011`, applied by the deploy. See section 2.
+- **On the branch `claude/lasertag-blender-prototypes`, no pull request yet: prototypes in Blender** for everything a first evening needs. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
 - Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
@@ -58,6 +59,14 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P9 Two apps, players and team                                   | **Live** (#175), checked 2026-12-29             |
 | P10 Start small: seven stages, two games first                  | **Live** (#176), checked 2026-12-29             |
 | P11 Five languages, clearer apps, how it all runs               | **Live** (#177), checked 2026-12-29             |
+| P12 Prototypes in Blender                                       | **Built on a branch. Never printed or tried**   |
+
+**Prototypes in Blender (2026-12-29):** the owner asked for "new prototypes for everything". Seven scripts in `apps/lasertag-gear/blender/prototypes/` draw, at real size, the first set on a table, a new blaster, the vest, the receiver's box, a charging stand, the arena and an evening. Its [README](../../apps/lasertag-gear/blender/prototypes/README.md) says how to build them; the results go to `apps/lasertag-gear/blender/out/prototypes/`, which git leaves out.
+
+- **They are pictures and printable shapes, not tried things.** Nothing has been printed, wired or worn. The scripts check closed surfaces, the printer's size, parts that touch, and the table's wiring.
+- **The app doesn't know them.** Its 3D studio still uses `barq_shell.py`. If the owner likes the new blaster, its sizes have to move into `domain/src/lib/gear/shell.ts`.
+- `starter-arena.json` is written by `arena.spec.ts`, so the arena drawn in Blender is the app's Starter arena.
+- **Found, not fixed: the arena's shopping list is short of posts.** `postsOf` in `domain/src/lib/arena/kit.ts` counts a fence with no doors. A door needs a post on each side: the Starter arena takes 18 posts, and the app says 16 (so 2 braces and 6 weights are missing too).
 
 **Five languages and clearer apps (2026-12-29, [ADR-0074](../adr/0074-lasertag-clear-apps.md)):** the owner asked for all languages, one round of UX based on research, a team app that explains itself, and pages about the app and the project.
 
