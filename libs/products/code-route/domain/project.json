@@ -1,0 +1,9 @@
+{
+  "name": "product-code-route-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/products/code-route/domain/src",
+  "prefix": "cr",
+  "projectType": "library",
+  "tags": ["scope:product-code-route", "type:domain", "runtime:agnostic"],
+  "targets": {}
+}

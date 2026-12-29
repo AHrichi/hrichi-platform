@@ -1,0 +1,26 @@
+.face {
+  display: grid;
+  gap: var(--space-3);
+  place-content: center;
+  justify-items: center;
+  min-block-size: 18rem;
+  padding: var(--space-4);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.face cr-sign {
+  inline-size: 11rem;
+}
+
+.face .small {
+  inline-size: 5rem;
+}
+
+.face strong {
+  font-size: var(--font-size-500);
+}
+
+.two {
+  justify-content: center;
+}

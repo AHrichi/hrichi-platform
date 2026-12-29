@@ -1,0 +1,89 @@
+@let t = i18n.t().code;
+@let it = rule();
+<div class="words" lang="ar" dir="rtl">
+  <div class="title">
+    @if (it.sign; as sign) {
+      <cr-sign [code]="sign" />
+    }
+    <h3 [id]="it.id + '-title'">{{ it.title }}</h3>
+  </div>
+  @if (it.text) {
+    <p>{{ it.text }}</p>
+  }
+  @if (it.list; as list) {
+    <ul>
+      @for (line of list; track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  }
+  @if (it.example) {
+    <p class="example">{{ it.example }}</p>
+  }
+</div>
+@if (it.speeds; as speeds) {
+  <div class="scroll" tabindex="0" role="group" [attr.aria-label]="t.speeds">
+    <table>
+      <caption>
+        {{
+          t.speeds
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t.place }}</th>
+          <th scope="col">{{ t.dry }}</th>
+          <th scope="col">{{ t.rain }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of speeds; track row.place) {
+          <tr>
+            <th scope="row" lang="ar" dir="rtl">{{ row.place }}</th>
+            <td>{{ i18n.num(row.dry) }}</td>
+            <td>{{ i18n.num(row.rain) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+@if (it.distances; as distances) {
+  <div class="scroll" tabindex="0" role="group" [attr.aria-label]="t.distances">
+    <table>
+      <caption>
+        {{
+          t.distances
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t.place }}</th>
+          <th scope="col">{{ t.inTown }}</th>
+          <th scope="col">{{ t.outOfTown }}</th>
+        </tr>
+      </thead>
+      <tbody lang="ar" dir="rtl">
+        @for (row of distances; track row.place) {
+          <tr>
+            <th scope="row">{{ row.place }}</th>
+            <td>{{ row.inTown }}</td>
+            <td>{{ row.outOfTown }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+@if (drawing(); as src) {
+  <img [src]="src" [alt]="t.drawing" loading="lazy" />
+}
+<label class="known">
+  <input
+    type="checkbox"
+    [checked]="known()"
+    [attr.aria-describedby]="it.id + '-title'"
+    (change)="toggle($event)"
+  />
+  {{ t.markKnown }}
+</label>

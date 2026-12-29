@@ -139,6 +139,12 @@ export const appRoutes: Route[] = [
     pathMatch: 'full',
   },
   {
+    path: 'apps/code-route',
+    canMatch: [appAvailableGuard('code-route')],
+    loadChildren: federatedRoutes('product-code-route'),
+    title: 'Code de la Route · Driving Course & Simulator · Ahmed Hrichi',
+  },
+  {
     path: 'apps/alarm-engine',
     canMatch: [appAvailableGuard('alarm-engine')],
     loadChildren: () =>

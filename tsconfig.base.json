@@ -120,6 +120,12 @@
       "@ah/products/serracalc/feature": [
         "./libs/products/serracalc/feature/src/index.ts"
       ],
+      "@ah/products/code-route/domain": [
+        "./libs/products/code-route/domain/src/index.ts"
+      ],
+      "@ah/products/code-route/feature": [
+        "./libs/products/code-route/feature/src/index.ts"
+      ],
       "@ah/products/studytrack/domain": [
         "./libs/products/studytrack/domain/src/index.ts"
       ],

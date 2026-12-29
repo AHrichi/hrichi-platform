@@ -1,0 +1,89 @@
+:host {
+  display: block;
+  overflow: hidden;
+  background: var(--color-stage-bg);
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.road {
+  fill: color-mix(in srgb, var(--color-stage-text) 22%, var(--color-stage-bg));
+}
+
+.middle {
+  fill: none;
+  stroke: var(--color-stage-muted);
+  stroke-width: 0.15;
+  stroke-dasharray: 3 6;
+}
+
+.crossing {
+  fill: color-mix(in srgb, var(--color-stage-text) 45%, var(--color-stage-bg));
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-stage-text);
+  stroke-width: 0.6;
+}
+
+.dashed {
+  stroke-dasharray: 0.6 0.5;
+}
+
+.line[data-light='red'] {
+  stroke: var(--color-red-600);
+}
+
+.line[data-light='amber'] {
+  stroke: var(--color-amber-400);
+}
+
+.line[data-light='green'] {
+  stroke: var(--color-green-600);
+}
+
+.bay {
+  fill: color-mix(in srgb, var(--color-amber-400) 18%, transparent);
+  stroke: var(--color-amber-400);
+  stroke-width: 0.12;
+}
+
+.thing {
+  fill: var(--color-stage-muted);
+}
+
+.thing[data-kind='cone'],
+.thing[data-kind='skip'] {
+  fill: var(--color-amber-600);
+}
+
+.actor {
+  fill: var(--color-stage-text);
+}
+
+.actor.alive {
+  fill: var(--color-amber-400);
+}
+
+.actor.braking {
+  stroke: var(--color-red-600);
+  stroke-width: 0.35;
+}
+
+.own,
+.mirrors {
+  fill: var(--color-blue-400);
+}
+
+.nose {
+  fill: none;
+  stroke: var(--color-stage-bg);
+  stroke-width: 0.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

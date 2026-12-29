@@ -1,0 +1,42 @@
+@let t = i18n.t().play;
+<div class="revs">
+  <svg viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+    <path class="track" [attr.d]="face().track" />
+    @if (showBand() && !electric()) {
+      <path class="band" [attr.d]="face().band" />
+    }
+    <path class="red" [attr.d]="face().red" />
+    <path
+      class="needle"
+      d="M60 58V20"
+      [attr.transform]="'rotate(' + needle() + ' 60 58)'"
+    />
+    <circle class="hub" cx="60" cy="58" r="4" />
+  </svg>
+  <p class="small">
+    <span class="unseen">{{ t.revs }}: </span>{{ revs() }}
+  </p>
+</div>
+<p class="speed" [class.over]="over()">
+  <span class="unseen">{{ t.speed }}: </span>
+  <strong>{{ i18n.num(speed()) }}</strong>
+  <span class="small">km/h</span>
+</p>
+<p class="limit">
+  <span class="unseen">{{ t.limit(i18n.num(frame().limit)) }}</span>
+  <span class="roundel" aria-hidden="true">{{ i18n.num(frame().limit) }}</span>
+</p>
+<p class="gear">
+  <span class="unseen">{{ gearName() }}</span>
+  <strong aria-hidden="true">{{ gear() }}</strong>
+</p>
+<ul class="lamps">
+  @for (lamp of lamps(); track lamp.text) {
+    <li [class.alarm]="lamp.alarm">
+      <cr-icon [name]="lamp.icon" />{{ lamp.text }}
+    </li>
+  }
+  @if (behind(); as gap) {
+    <li>{{ gap }}</li>
+  }
+</ul>

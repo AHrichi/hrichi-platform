@@ -1,0 +1,51 @@
+.rules {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-300);
+}
+
+[data-anchor] {
+  scroll-margin-block: var(--space-6);
+}
+
+[data-anchor]:focus-visible,
+[data-anchor]:focus {
+  outline: 2px solid var(--color-accent-default);
+  outline-offset: 2px;
+}
+
+.signs .card {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.signs cr-sign {
+  inline-size: 5rem;
+}
+
+.signs p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-200);
+}
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.turn a {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  color: var(--color-accent-default);
+}
+
+.after {
+  margin-inline-start: auto;
+  text-align: end;
+}

@@ -1,0 +1,57 @@
+@let t = i18n.t();
+<div class="screen">
+  <header class="head">
+    <h1>{{ t.home.title }}</h1>
+    <p class="lead">{{ t.home.lead }}</p>
+  </header>
+
+  <section class="card next" aria-labelledby="next">
+    <p class="quiet">{{ t.home.next }}</p>
+    <h2 id="next">{{ next().name }}</h2>
+    <p>{{ next().goal }}</p>
+    <p class="quiet">{{ next().why }}</p>
+    <div class="actions">
+      <a ahButton [routerLink]="['drive', next().id]">
+        <cr-icon name="wheel" />{{ t.home.startLesson }}
+      </a>
+    </div>
+  </section>
+
+  <div class="grid">
+    <a class="card way" routerLink="drive/quick">
+      <cr-icon name="bolt" />
+      <h2>{{ t.home.quick }}</h2>
+      <p>{{ t.home.quickAbout }}</p>
+    </a>
+    <a class="card way" routerLink="course">
+      <cr-icon name="book" />
+      <h2>{{ t.home.course }}</h2>
+      <p>
+        {{
+          t.home.courseAbout(i18n.num(progress.known().size), i18n.num(rules))
+        }}
+      </p>
+    </a>
+    <a class="card way" routerLink="tests/exam">
+      <cr-icon name="test" />
+      <h2>{{ t.home.exam }}</h2>
+      <p>{{ t.home.examAbout }}</p>
+    </a>
+  </div>
+
+  <section class="section" aria-labelledby="accuracy">
+    <h2 id="accuracy">{{ t.home.accuracy }}</h2>
+    @let share = progress.accuracy();
+    @if (share !== null) {
+      <ah-progress-bar
+        [value]="share * 100"
+        [label]="t.home.accuracy"
+        [hideLabel]="true"
+        [showValue]="true"
+      />
+      <a class="more" routerLink="progress">{{ t.home.allProgress }}</a>
+    } @else {
+      <p class="quiet">{{ t.home.noAccuracy }}</p>
+    }
+  </section>
+</div>

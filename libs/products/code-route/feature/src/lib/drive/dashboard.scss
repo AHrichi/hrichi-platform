@@ -1,0 +1,143 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  color: var(--color-stage-text);
+}
+
+p {
+  margin: 0;
+}
+
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.small {
+  color: var(--color-stage-muted);
+  font-size: var(--font-size-100);
+  font-variant-numeric: tabular-nums;
+}
+
+.revs {
+  display: grid;
+  justify-items: center;
+  inline-size: 6.5rem;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.track,
+.band,
+.red {
+  fill: none;
+  stroke-width: 7;
+}
+
+.track {
+  stroke: var(--color-stage-border);
+}
+
+.band {
+  stroke: var(--color-green-600);
+}
+
+.red {
+  stroke: var(--color-red-600);
+}
+
+.needle {
+  stroke: var(--color-stage-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.hub {
+  fill: var(--color-stage-text);
+}
+
+.speed {
+  display: grid;
+  justify-items: center;
+  min-inline-size: 3.75rem;
+}
+
+.speed strong {
+  font-size: var(--font-size-700);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.over strong {
+  color: var(--color-amber-400);
+}
+
+.roundel {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0.3rem solid var(--color-red-600);
+  border-radius: 50%;
+  background: var(--color-neutral-0);
+  color: var(--color-neutral-950);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-bold);
+}
+
+.gear strong {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--color-stage-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-600);
+  line-height: 1;
+}
+
+.lamps {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-200);
+  list-style: none;
+}
+
+.lamps li {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.alarm {
+  color: var(--color-amber-400);
+}
+
+@media (height < 30rem) and (orientation: landscape) {
+  :host {
+    flex-wrap: nowrap;
+  }
+
+  .revs {
+    inline-size: 5rem;
+  }
+
+  .lamps {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+  }
+}

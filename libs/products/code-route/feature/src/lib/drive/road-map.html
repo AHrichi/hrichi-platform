@@ -1,0 +1,121 @@
+<svg
+  [attr.viewBox]="view()"
+  preserveAspectRatio="xMidYMid meet"
+  [attr.role]="label() ? 'img' : null"
+  [attr.aria-label]="label() || null"
+  [attr.aria-hidden]="label() ? null : 'true'"
+  focusable="false"
+>
+  <g [attr.transform]="place()">
+    @for (side of sides(); track $index) {
+      <rect
+        class="road"
+        [attr.transform]="spot(side)"
+        [attr.x]="-side.length / 2"
+        [attr.y]="-side.width / 2"
+        [attr.width]="side.length"
+        [attr.height]="side.width"
+      />
+    }
+    <path class="road" [attr.d]="road().body" />
+    @if (road().middle; as middle) {
+      <path class="middle" [attr.d]="middle" />
+    }
+    @for (crossing of crossings(); track $index) {
+      <rect
+        class="crossing"
+        [attr.transform]="spot(crossing)"
+        [attr.x]="-crossing.length / 2"
+        [attr.y]="-crossing.width / 2"
+        [attr.width]="crossing.length"
+        [attr.height]="crossing.width"
+      />
+    }
+    @for (line of lines(); track $index) {
+      <path
+        class="line"
+        [class.dashed]="line.dashed"
+        [attr.transform]="spot(line)"
+        [attr.d]="'M0 ' + -line.width / 2 + 'V' + line.width / 2"
+      />
+    }
+    @for (light of lights(); track $index) {
+      <path
+        class="line"
+        [attr.data-light]="frame().lights[$index]"
+        [attr.transform]="spot(light)"
+        [attr.d]="'M0 ' + -light.width / 2 + 'V' + light.width / 2"
+      />
+    }
+    @if (bay(); as at) {
+      <rect
+        class="bay"
+        [attr.transform]="spot(at)"
+        [attr.x]="-at.length / 2"
+        [attr.y]="-at.width / 2"
+        [attr.width]="at.length"
+        [attr.height]="at.width"
+      />
+    }
+    @for (thing of things(); track $index) {
+      <rect
+        class="thing"
+        [attr.data-kind]="thing.kind"
+        [attr.transform]="spot(thing)"
+        [attr.x]="-thing.length / 2"
+        [attr.y]="-thing.width / 2"
+        [attr.width]="thing.length"
+        [attr.height]="thing.width"
+        rx="0.15"
+      />
+    }
+    @for (actor of frame().actors; track actor.id) {
+      <rect
+        class="actor"
+        [class.alive]="
+          actor.kind !== 'car' && actor.kind !== 'van' && actor.kind !== 'lorry'
+        "
+        [class.braking]="actor.braking"
+        [attr.transform]="spot(actor)"
+        [attr.x]="-actor.length / 2"
+        [attr.y]="-actor.width / 2"
+        [attr.width]="actor.length"
+        [attr.height]="actor.width"
+        rx="0.25"
+      />
+    }
+    @let own = body();
+    <g [attr.transform]="spot(own)">
+      <rect
+        class="mirrors"
+        [attr.x]="own.length * 0.12"
+        [attr.y]="-own.mirrors / 2"
+        width="0.25"
+        [attr.height]="own.mirrors"
+      />
+      <rect
+        class="own"
+        [attr.x]="-own.length / 2"
+        [attr.y]="-own.width / 2"
+        [attr.width]="own.length"
+        [attr.height]="own.width"
+        rx="0.35"
+      />
+      <path
+        class="nose"
+        [attr.d]="
+          'M' +
+          own.length * 0.18 +
+          ' ' +
+          -own.width * 0.32 +
+          'L' +
+          own.length * 0.36 +
+          ' 0L' +
+          own.length * 0.18 +
+          ' ' +
+          own.width * 0.32
+        "
+      />
+    </g>
+  </g>
+</svg>

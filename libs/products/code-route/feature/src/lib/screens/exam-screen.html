@@ -1,0 +1,150 @@
+@let t = i18n.t();
+@let now = run();
+<div class="screen narrow">
+  <a class="back" routerLink=".."
+    ><cr-icon name="back" />{{ t.practice.title }}</a
+  >
+  @if (!now.questions.length) {
+    <h1>{{ title() }}</h1>
+    <ah-empty-state icon="" [title]="t.exam.cleared">
+      <a ahButton routerLink="../practice" empty-actions>{{
+        t.practice.practise
+      }}</a>
+    </ah-empty-state>
+  } @else if (now.done()) {
+    <header class="head">
+      <h1 #heading tabindex="-1">
+        {{ t.exam.score(i18n.num(now.right()), i18n.num(now.total())) }}
+      </h1>
+      <p class="lead">{{ passed() ? t.exam.passed : t.exam.failed }}</p>
+    </header>
+    <div class="actions">
+      <button type="button" ahButton (click)="again()">
+        {{ t.exam.again }}
+      </button>
+      <a ahButton="secondary" routerLink="..">{{ t.practice.title }}</a>
+    </div>
+    @if (review().length) {
+      <section class="section">
+        <h2>{{ t.exam.review }}</h2>
+        <ol class="review">
+          @for (item of review(); track $index) {
+            <li class="card">
+              <div class="asked" lang="ar" dir="rtl">
+                @if (item.question.sign; as sign) {
+                  <cr-sign [code]="sign.code" />
+                }
+                <strong>{{ item.question.text }}</strong>
+              </div>
+              <p class="said" [class.right]="item.right">
+                <cr-icon [name]="item.right ? 'check' : 'close'" />
+                <span>
+                  {{ t.exam.yours }}:
+                  @if (item.answer === null) {
+                    {{ t.exam.none }}
+                  } @else {
+                    <bdi lang="ar">{{
+                      item.question.options[item.answer]
+                    }}</bdi>
+                  }
+                </span>
+              </p>
+              @if (!item.right) {
+                <p>
+                  {{ t.exam.answer }}:
+                  <bdi lang="ar">{{
+                    item.question.options[item.question.answer]
+                  }}</bdi>
+                </p>
+              }
+              <p class="quiet" lang="ar" dir="rtl">{{ item.question.why }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  } @else {
+    @let question = now.question();
+    <header class="top">
+      <h1 #heading tabindex="-1">
+        {{
+          now.kind === 'survival'
+            ? t.exam.questionOnly(i18n.num(now.index() + 1))
+            : t.exam.question(
+                i18n.num(now.index() + 1),
+                i18n.num(now.questions.length)
+              )
+        }}
+      </h1>
+      <p class="quiet">{{ title() }}</p>
+    </header>
+    @if (now.timed()) {
+      <div class="time" [class.short]="now.seconds() <= 10">
+        <ah-progress-bar
+          [value]="now.seconds()"
+          [max]="most()"
+          [label]="t.exam.timeLeft"
+          [hideLabel]="true"
+          size="sm"
+        />
+        <span>{{ i18n.fact({ value: now.seconds(), unit: 's' }) }}</span>
+      </div>
+    }
+    <section class="card question">
+      <div class="asked" lang="ar" dir="rtl">
+        @if (question.sign; as sign) {
+          <cr-sign class="big" [code]="sign.code" />
+        }
+        <p id="question">{{ question.text }}</p>
+      </div>
+      <div
+        class="options"
+        role="group"
+        aria-labelledby="question"
+        lang="ar"
+        dir="rtl"
+      >
+        @for (option of question.options; track $index) {
+          <button
+            type="button"
+            [class.right]="now.given() !== null && $index === question.answer"
+            [class.wrong]="now.given() === $index && $index !== question.answer"
+            [attr.aria-disabled]="now.given() !== null"
+            (click)="now.answer($index)"
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+    </section>
+    <div role="status">
+      @if (now.given() !== null) {
+        <p class="verdict">
+          <strong>{{
+            now.given() === question.answer ? t.exam.right : t.exam.wrong
+          }}</strong>
+          @if (now.given() !== question.answer) {
+            {{ t.exam.answer }}:
+            <bdi lang="ar">{{ question.options[question.answer] }}</bdi>
+          }
+        </p>
+        <p lang="ar" dir="rtl">{{ question.why }}</p>
+      }
+    </div>
+    <div class="actions">
+      @if (now.given() !== null) {
+        <button type="button" ahButton #nextButton (click)="now.next()">
+          {{
+            now.answers().length === now.questions.length
+              ? t.exam.finish
+              : t.exam.next
+          }}
+        </button>
+      } @else {
+        <button type="button" ahButton="ghost" (click)="now.answer(null)">
+          {{ t.exam.skip }}
+        </button>
+      }
+    </div>
+  }
+</div>

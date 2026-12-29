@@ -1,0 +1,109 @@
+@let t = i18n.t();
+@let it = chapter();
+<div class="screen">
+  <header class="head">
+    <a class="back" routerLink=".."
+      ><cr-icon name="back" />{{ t.code.title }}</a
+    >
+    <p class="quiet">{{ t.code.chapter(i18n.num(number())) }}</p>
+    <h1 lang="ar" dir="rtl">{{ it.title }}</h1>
+    @if (counts().all) {
+      <p class="quiet">
+        {{ t.code.known(i18n.num(counts().known), i18n.num(counts().all)) }}
+      </p>
+    }
+  </header>
+  @if (it.checkTheLaw) {
+    <ah-alert variant="warning">{{ t.code.checkLaw }}</ah-alert>
+  }
+
+  @for (section of it.sections; track section.id) {
+    <section class="section" [attr.aria-labelledby]="section.id">
+      <h2 [id]="section.id" lang="ar" dir="rtl">{{ section.title }}</h2>
+      @switch (section.kind) {
+        @case ('rules') {
+          <div class="grid rules">
+            @for (rule of section.rules; track rule.id) {
+              <cr-rule-card
+                [rule]="rule"
+                [attr.data-anchor]="rule.id"
+                tabindex="-1"
+                [known]="progress.known().has(rule.id)"
+                (knownChange)="progress.setKnown(rule.id, $event)"
+              />
+            }
+          </div>
+        }
+        @case ('crossroads') {
+          <div class="grid rules">
+            @for (scenario of scenarios; track scenario.id) {
+              @let open = shown().has(scenario.id);
+              <article
+                class="card"
+                tabindex="-1"
+                [attr.data-anchor]="scenario.id"
+              >
+                <h3 lang="ar" dir="rtl">{{ scenario.title }}</h3>
+                <cr-crossroads
+                  [cars]="scenario.cars"
+                  [layout]="scenario.layout"
+                  [places]="open ? scenario.places : none"
+                />
+                <div class="actions">
+                  <button
+                    type="button"
+                    ahButton="secondary"
+                    [attr.aria-expanded]="open"
+                    (click)="toggle(scenario.id)"
+                  >
+                    {{ open ? t.code.hideOrder : t.code.order }}
+                  </button>
+                </div>
+                @if (open) {
+                  <p lang="ar" dir="rtl">{{ scenario.why }}</p>
+                }
+              </article>
+            }
+          </div>
+        }
+        @case ('signs') {
+          <ul class="grid signs">
+            @for (sign of signsOf(section.family); track sign.code) {
+              <li class="card" tabindex="-1" [attr.data-anchor]="sign.code">
+                <cr-sign [code]="sign.code" />
+                <div lang="ar" dir="rtl">
+                  <strong>{{ sign.name }}</strong>
+                  <p>{{ sign.text }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+
+  <div class="actions">
+    <a
+      ahButton
+      [routerLink]="'../../tests/practice'"
+      [queryParams]="{ chapter: it.id }"
+    >
+      {{ t.code.test }}
+    </a>
+  </div>
+  <nav class="turn" [attr.aria-label]="t.code.title">
+    @if (before(); as other) {
+      <a [routerLink]="['..', other.id]"
+        ><span class="quiet">{{ t.code.previous }}</span
+        ><span lang="ar" dir="rtl">{{ other.title }}</span></a
+      >
+    }
+    @if (after(); as other) {
+      <a class="after" [routerLink]="['..', other.id]"
+        ><span class="quiet">{{ t.code.next }}</span
+        ><span lang="ar" dir="rtl">{{ other.title }}</span></a
+      >
+    }
+  </nav>
+</div>

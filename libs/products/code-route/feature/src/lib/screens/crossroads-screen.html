@@ -1,0 +1,46 @@
+@let t = i18n.t();
+<div class="screen">
+  <header class="head">
+    <a class="back" routerLink=".."
+      ><cr-icon name="back" />{{ t.practice.title }}</a
+    >
+    <h1>{{ t.crossroads.title }}</h1>
+    <p class="lead">{{ t.crossroads.lead }}</p>
+  </header>
+  <div class="split">
+    <cr-crossroads
+      [cars]="round().cars"
+      [places]="places()"
+      [live]="true"
+      (picked)="pick($event)"
+    />
+    <div class="side">
+      <div role="status">
+        @if (done()) {
+          <p class="right">
+            <cr-icon name="check" /><strong>{{ t.crossroads.right }}</strong>
+          </p>
+          <ol>
+            @for (line of why(); track line) {
+              <li>{{ line }}</li>
+            }
+          </ol>
+        } @else if (missed(); as line) {
+          <p class="wrong"><cr-icon name="close" />{{ line }}</p>
+        }
+      </div>
+      @if (streak() > 1) {
+        <p class="quiet">{{ t.crossroads.streak(i18n.num(streak())) }}</p>
+      }
+      <div class="actions">
+        <button
+          type="button"
+          [ahButton]="done() ? 'primary' : 'secondary'"
+          (click)="next()"
+        >
+          {{ t.crossroads.next }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
