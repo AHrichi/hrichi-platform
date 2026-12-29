@@ -458,7 +458,7 @@ def cable_page(c):
     for i, words in enumerate((
         "The openings and the loops belong to step 1 of the sewing, while the cloth is still flat.",
         "Each pod comes with its cable soldered on. Lead the free end through the loops and the left opening into the pocket.",
-        "Fix each cable to its pod's ring with a cable tie, and leave a loose bend of 3 cm below each shoulder. Then a pull never reaches the solder.",
+        "Tie each cable to its pod's light core, inside the pod, with a cable tie, and leave a loose bend of 3 cm below each shoulder. Then a pull never reaches the solder.",
         "Write 1 to 4 on the plugs: they look the same, and they sit side by side in the box.",
         "Switch on and test all four pods before you press the lining on.",
     ), 1):
