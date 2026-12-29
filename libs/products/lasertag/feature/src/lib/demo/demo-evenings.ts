@@ -16,9 +16,10 @@ import {
 import type { LasertagService } from '@ah/products/lasertag/server/in-browser';
 
 /**
- * The movable arena's part of the made-up venue (ADR-0070): an evening with
- * friends weeks ago, a tournament that is being played right now, the next
- * evening to come to, and one the manager is still preparing.
+ * The evenings of the made-up venue (ADR-0070, ADR-0073): one with friends
+ * weeks ago, four that people paid for, a tournament that is being played
+ * right now, the next evening to come to, and one the manager is still
+ * preparing.
  */
 export interface Cast {
   readonly service: LasertagService;
@@ -38,21 +39,35 @@ export const PRETEND_PUSH = {
   send: async () => 'sent' as const,
 };
 
-/** What the team has done so far: it is getting ready for its first cup. */
+/** What the team has done so far: it is playing its first cup. */
 const DONE: readonly VenueCheck[] = [
-  'minors-law',
-  'toy-law',
-  'land',
-  'safety-asked',
-  'shell-printed',
+  'partners-page',
+  'law-asked',
+  'parts-bought',
+  'first-hit',
   'range-night',
-  'range-day',
+  'toy-law',
+  'shell-printed',
   'stats-tried',
-  'materials',
-  'set-up-timed',
-  'wind-tried',
+  'place-lent',
+  'place-walked',
+  'players-asked',
+  'minors-law',
+  'place-agreed',
   'insurance',
-  'full-arena',
+  'fire-safety',
+  'gear-test',
+  'gear-care',
+  'own-company',
+  'rehearsal',
+];
+
+/** The evenings people paid for, by the day of the season they were on. */
+const PAID: readonly (readonly [string, number])[] = [
+  ['First open evening', 5],
+  ['Second open evening', 9],
+  ['Third open evening', 13],
+  ['Fourth open evening', 17],
 ];
 
 const TEAMS = [
@@ -107,13 +122,32 @@ async function announce(
   }
 }
 
-/** The season's first days: friends try the arena, and ask for more. */
+/** The season's first days: friends try the game, and ask for more. */
 export async function firstEvening(
   cast: Cast,
   seasonStart: number,
+  today: Date,
   friends: readonly string[],
 ): Promise<void> {
   const { service, token, venue } = cast;
+  // Announced before anyone follows, so no inbox fills with old evenings.
+  // A season that began this week has had none yet.
+  for (const [title, day] of PAID) {
+    if (seasonStart + (day + 1) * DAY > today.getTime()) break;
+    const paid = await plan(cast, {
+      kind: 'open',
+      title,
+      place: PLACE,
+      mapUrl: null,
+      start: evening(seasonStart, day),
+      hours: 3,
+      places: 24,
+      price: FIRST_VENUE_BOOKING.prices.open,
+      theme: null,
+      note: '',
+    });
+    await announce(cast, paid, []);
+  }
   const id = await plan(cast, {
     kind: 'demo',
     title: 'First evening with friends',

@@ -4,7 +4,7 @@
 }
 @if (way.phases()) {
   <section class="card" aria-labelledby="way-now" data-tour="way-now">
-    <ol class="stages">
+    <ol class="stages" [style.--stages]="stages().length">
       @for (stage of stages(); track stage.id) {
         <li>
           <button

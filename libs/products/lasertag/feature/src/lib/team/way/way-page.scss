@@ -1,11 +1,12 @@
-// Six circles on a line: how far the project is, before any word.
+// One circle for each stage, on a line: how far the project is, before any
+// word. The template says how many there are.
 .stages {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--stages), minmax(0, 1fr));
   gap: var(--space-2);
   justify-items: center;
-  max-inline-size: 30rem;
+  max-inline-size: 35rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14,7 +15,7 @@
 .stages::before {
   position: absolute;
   inset-block-start: calc(50% - 1px);
-  inset-inline: calc(100% / 12);
+  inset-inline: calc(50% / var(--stages));
   block-size: 2px;
   background: var(--color-border-default);
   content: '';
