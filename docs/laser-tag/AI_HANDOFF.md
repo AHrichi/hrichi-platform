@@ -7,8 +7,8 @@ Last updated 2026-12-29.
 - **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
 - **Live too: P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md), [#172](https://github.com/AHrichi/hrichi-platform/pull/172)), since 2026-12-28. Notifications are on, and players see the first step only, "Games and their numbers", since 2026-12-29.
 - **Live too:** a role given on another device ([#174](https://github.com/AHrichi/hrichi-platform/pull/174)), since 2026-12-29.
-- **Merged 2026-12-29: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), see section 2. Check both addresses below if nothing here says they were checked live.
-- **Next to merge: start small** ([ADR-0073](../adr/0073-lasertag-start-small.md), branch `claude/lasertag-start-small`): seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
+- **Live too: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), [#175](https://github.com/AHrichi/hrichi-platform/pull/175), `be187e57`), since 2026-12-29 and checked that day as a visitor (both demos, old `/staff` links, the passkey file). Signing in to the team's app with a real passkey was not checked. See section 2.
+- **Merged with [#176](https://github.com/AHrichi/hrichi-platform/pull/176): start small** ([ADR-0073](../adr/0073-lasertag-start-small.md)), not checked live unless a line here says so: seven stages with the arena sixth, two games first, the place's part of a ticket. See section 2.
 
 - Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
 - Team's app: https://product-lasertag-team.ahmed-hrichi.workers.dev
@@ -54,8 +54,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | P8a Movable arena: draw, check, simulate, light, buy, themes    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8b Evenings, news on phones, one tournament                    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
-| P9 Two apps, players and team                                   | **Merged** (#175, 2026-12-29); no migration     |
-| P10 Start small: seven stages, two games first                  | **Built and tested**, not merged; no migration  |
+| P9 Two apps, players and team                                   | **Live** (#175), checked 2026-12-29             |
+| P10 Start small: seven stages, two games first                  | **Merged** (#176); no migration                 |
 
 **Start small (2026-12-29, [ADR-0073](../adr/0073-lasertag-start-small.md)):** there is no budget for an arena yet. The owner wants a prototype first, then evenings with friends at a partner's place, then paid ones, and the arena once people have shown that they want to play.
 
