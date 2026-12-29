@@ -14,7 +14,7 @@ import {
   signUpElsewhere,
   write,
 } from '../../testing/evenings';
-import { asManager, setupBarq, signUpHere } from '../../testing/fake-backend';
+import { asManager, setupTeam, signUpHere } from '../../testing/fake-backend';
 
 /** Saturday 1 May 2027, eleven in the morning at the venue. */
 beforeEach(() => {
@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LIST = '/staff/venue/events';
+const LIST = '/venue/events';
 const DRAFT: EventBody = {
   kind: 'demo',
   title: 'A first try',
@@ -81,7 +81,7 @@ describe('an evening, from its draft to the day', () => {
     });
     expect(page(h)).toContain(`/events/${event.id}`);
     expect(pressable(h, 'See it as a player')?.getAttribute('href')).toBe(
-      `/events/${event.id}`,
+      `http://localhost:4315/events/${event.id}`,
     );
 
     // The next one is open to all, where this one is.
@@ -166,7 +166,7 @@ describe('an evening, from its draft to the day', () => {
   }, 20_000);
 
   it('lets a game master read them, and change nothing', async () => {
-    const v = setupBarq();
+    const v = setupTeam();
     const boss = await managerElsewhere(v);
     const id = await announced(v, boss);
     await signUpHere('helper_1');
@@ -280,7 +280,7 @@ describe('does an evening pay?', () => {
     type(h, 'The place', '500');
     await shows(h, 'more than it brings.');
 
-    await h.navigateByUrl('/staff/venue');
+    await h.navigateByUrl('/venue');
     await h.navigateByUrl(MONEY);
     await shows(h, 'more than it brings.');
     expect(

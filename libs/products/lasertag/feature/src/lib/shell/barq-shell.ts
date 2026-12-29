@@ -15,30 +15,22 @@ import {
   Router,
   RouterLink,
   RouterLinkActive,
-  RouterOutlet,
 } from '@angular/router';
-import type { Lang, LaunchFeature } from '@ah/products/lasertag/domain';
-import { AhSegmentedControl } from '@ah/ui';
+import type { LaunchFeature } from '@ah/products/lasertag/domain';
 import { DemoMode } from '../demo/demo-mode';
-import { BARQ_LANGUAGES, BarqI18n } from '../i18n/barq-i18n';
+import { BarqI18n } from '../i18n/barq-i18n';
 import { EVENING_EN } from '../i18n/evening-words';
 import { themeLine } from '../i18n/theme-line';
 import { AppInstall } from '../state/app-install';
-import {
-  BarqSession,
-  type DemoRole,
-  SESSION_STORAGE,
-} from '../state/barq-session';
+import { ADDRESS_IN } from '../state/barq-app';
+import { BarqSession, SESSION_STORAGE } from '../state/barq-session';
 import { InboxCount } from '../state/inbox-count';
 import { phoneFlag } from '../state/phone-flag';
 import type { PhoneNews } from '../state/phone-news';
 import { VenueToday } from '../state/venue-today';
-import { TourLayer } from '../tours/tour-layer';
-import { TourStarter } from '../tours/tour-starter';
-import { BoltMark } from '../ui/bolt-mark';
 import { type IconName, LtIcon } from '../ui/icon';
 import { MenuDetails } from '../ui/menu-details';
-import { KeepPlace } from './keep-place';
+import { AppFrame } from './app-frame';
 
 interface Place {
   readonly path: string;
@@ -53,44 +45,25 @@ interface Place {
 /** Kept on screen; the others wait behind "More". */
 const EVERYDAY = ['/book', '/clan', '/games', '/badge'];
 
-/**
- * BARQ's frame: the brand, the places to go, the language, the page. In the
- * team's part the player's places move into the menu, so there is one row of
- * places on screen, never two.
- */
+/** The players' app: the places to go, and the theme the arena wears. */
 @Component({
   selector: 'lt-shell',
-  imports: [
-    AhSegmentedControl,
-    BoltMark,
-    KeepPlace,
-    LtIcon,
-    MenuDetails,
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-    TourLayer,
-  ],
+  imports: [AppFrame, LtIcon, MenuDetails, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './barq-shell.html',
-  styleUrl: './barq-shell.scss',
-  // The theme of the day recolours everything under the shell (ADR-0033).
-  host: { '[attr.data-look]': 'venue.theme()?.look ?? null' },
+  styleUrls: ['./menu.scss', './barq-shell.scss'],
 })
 export class BarqShell {
   protected readonly i18n = inject(BarqI18n);
   protected readonly session = inject(BarqSession);
-  protected readonly demo = inject(DemoMode);
-  protected readonly tour = inject(TourStarter);
+  private readonly demo = inject(DemoMode);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly storage = inject(SESSION_STORAGE);
   protected readonly inbox = inject(InboxCount);
-  protected readonly venue = inject(VenueToday);
+  private readonly venue = inject(VenueToday);
   private readonly more = viewChild('more', { read: MenuDetails });
-  private readonly langs = viewChild('langs', { read: MenuDetails });
   private readonly url = signal(this.router.url);
-  protected readonly inTeam = computed(() => /^\/staff\b/.test(this.url()));
 
   /** Said where it matters: at the door and when choosing a day. */
   protected readonly banner = computed(() => {
@@ -105,10 +78,11 @@ export class BarqShell {
     };
   });
 
-  protected readonly languages = BARQ_LANGUAGES.map((l) => ({
-    value: l.id,
-    label: l.nativeName,
-  }));
+  /** The team's own app, for those who are in the team. */
+  private readonly teamAddress = inject(ADDRESS_IN)('team', '/');
+  protected readonly teamApp = computed(() =>
+    this.session.staffVenues().length > 0 ? this.teamAddress : null,
+  );
   private readonly events: Place = {
     path: '/events',
     name: EVENING_EN.title,
@@ -138,26 +112,21 @@ export class BarqShell {
     const t = this.i18n.t().app;
     const home: Place = { path: '/', name: t.home, icon: 'home' };
     if (!this.session.player()) return [home];
-    const team = this.session.staffVenues().length > 0;
     return [
       home,
       this.events,
       ...this.mine()
         .filter((p) => EVERYDAY.includes(p.path))
-        .slice(0, team ? 1 : 2),
+        .slice(0, 2),
       { path: '/inbox', name: t.inbox, icon: 'inbox' },
-      ...(team
-        ? [{ path: '/staff', name: t.staff, icon: 'venue' } as const]
-        : []),
     ];
   });
-  /** The rest, behind one button; all of them while the team's tabs show. */
+  /** The rest, behind one button. */
   protected readonly rest = computed<readonly Place[]>(() => {
     const shown = this.places();
     const claim = { path: '/claim', name: this.i18n.t().app.claim };
     if (!this.session.player()) return [this.events, claim];
     return [
-      ...(this.inTeam() ? shown.filter((p) => p.path !== '/staff') : []),
       ...this.mine().filter((p) => !shown.some((s) => s.path === p.path)),
       claim,
     ];
@@ -169,10 +138,6 @@ export class BarqShell {
       const t = this.i18n.t();
       title.setTitle(`${t.app.name} · ${t.app.tagline}`);
     });
-    // Learn early whether the service is on, so the banner can say so.
-    void this.session.api();
-    // And whether they joined the team since, for the way in to its pages.
-    void this.session.refresh();
     // The browser offers to install the app once, early.
     inject(AppInstall);
     void this.phone().then((phone) => phone?.keepUp());
@@ -182,25 +147,7 @@ export class BarqShell {
       this.url.set(event.urlAfterRedirects);
       this.more()?.close();
       void this.inbox.refresh(event.urlAfterRedirects.startsWith('/inbox'));
-      // The demo's door asks nobody anything.
-      if (!/^\/demo\b/.test(event.urlAfterRedirects)) {
-        void this.venue.refresh();
-      }
     });
-  }
-
-  /**
-   * Past the header, on this page: every link is read from the app's root
-   * (`<base href="/">`), so its address alone would lead home.
-   */
-  protected skip(event: Event, main: HTMLElement): void {
-    event.preventDefault();
-    main.focus();
-  }
-
-  protected setLanguage(lang: Lang): void {
-    this.i18n.setLanguage(lang);
-    this.langs()?.close();
   }
 
   protected async signOut(): Promise<void> {
@@ -222,22 +169,5 @@ export class BarqShell {
       // No connection to load it with: the next visit does.
       return null;
     }
-  }
-
-  /** The other side of the demo, at that side's first page. */
-  protected async switchDemo(as: DemoRole): Promise<void> {
-    if (await this.demo.start(as)) {
-      await this.router.navigateByUrl(as === 'manager' ? '/staff' : '/');
-    }
-  }
-
-  /** Walks through this side of the demo, one page after the other. */
-  protected showAround(as: DemoRole, opener: HTMLElement): void {
-    void this.tour.start(as === 'manager' ? 'team' : 'player', opener);
-  }
-
-  protected leaveDemo(): void {
-    this.demo.leave();
-    void this.router.navigateByUrl('/demo');
   }
 }

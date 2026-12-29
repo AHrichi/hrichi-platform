@@ -50,7 +50,7 @@ const CARDS = ['shot', 'parts', 'wiring', 'shell', 'test'] as const;
       <ul class="links">
         @for (guide of guides; track guide.id) {
           <li>
-            <a [routerLink]="['/staff/guides', guide.id]">{{
+            <a [routerLink]="['/guides', guide.id]">{{
               team.guides()[guide.id].title
             }}</a>
           </li>

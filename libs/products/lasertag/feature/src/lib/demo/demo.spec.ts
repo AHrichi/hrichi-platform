@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
 import { BarqSession } from '../state/barq-session';
-import { setupBarq } from '../testing/fake-backend';
+import { setupBarq, setupTeam } from '../testing/fake-backend';
 import { DemoMode } from './demo-mode';
 import { buildDemoVenue, DEMO_MANAGER, DEMO_PLAYER } from './demo-venue';
 
@@ -84,12 +84,12 @@ describe('the made-up venue', () => {
 
 describe('the demo mode', () => {
   it('opens from a link, shows its banner, and stores nothing', async () => {
-    const backend = setupBarq();
+    const backend = setupTeam();
     const network = vi.fn(backend.fetcher);
     vi.stubGlobal('fetch', network);
     const harness = await RouterTestingHarness.create('/demo?as=manager');
     const session = TestBed.inject(BarqSession);
-    await until(() => TestBed.inject(Router).url === '/staff');
+    await until(() => TestBed.inject(Router).url === '/');
     await harness.fixture.whenStable();
     const shows = (words: string) =>
       until(() => {
@@ -97,7 +97,7 @@ describe('the demo mode', () => {
         return text(harness).includes(words);
       });
     await shows('A session is open: 4 of 10 players.');
-    await harness.navigateByUrl('/staff/counter');
+    await harness.navigateByUrl('/counter');
     await shows('V-04');
     expect(session.player()?.handle).toBe(DEMO_MANAGER);
     expect(harness.fixture.nativeElement.textContent).toContain(
@@ -105,6 +105,28 @@ describe('the demo mode', () => {
     );
     expect(backend.storage.getItem('barq.session.v1')).toBeNull();
     expect(network).not.toHaveBeenCalled();
+    // The player's side is in the players' app.
+    const other = harness.fixture.nativeElement.querySelector(
+      '[data-tour="demo-switch"]',
+    );
+    expect(other.href).toBe('http://localhost:4315/demo?as=player');
+    expect(backend.left).toEqual([]);
+  });
+
+  it('leaves for the team’s app when a link asks for the manager', async () => {
+    const backend = setupBarq();
+    const harness = await RouterTestingHarness.create('/demo?as=manager');
+    await harness.fixture.whenStable();
+    expect(backend.left).toEqual(['http://localhost:4321/demo?as=manager']);
+    expect(TestBed.inject(BarqSession).demo()).toBeNull();
+    // Both ways in are there for someone who stayed.
+    const links = [
+      ...harness.fixture.nativeElement.querySelectorAll('.sides a'),
+    ].map((a) => (a as HTMLAnchorElement).href);
+    expect(links).toEqual([
+      'http://localhost:4321/demo?as=manager',
+      'http://localhost:4321/workshop',
+    ]);
   });
 
   it('gives the real session back when it ends', async () => {
@@ -118,12 +140,12 @@ describe('the demo mode', () => {
       country: 'TN',
     });
     const mode = TestBed.inject(DemoMode);
-    expect(await mode.start('player')).toBe(true);
+    expect(await mode.start()).toBe(true);
     expect(session.player()?.handle).toBe(DEMO_PLAYER);
-    expect(mode.remembered()).toBe('player');
+    expect(mode.remembered()).toBe(true);
     mode.leave();
     expect(session.player()?.handle).toBe('real_one');
-    expect(mode.remembered()).toBeNull();
+    expect(mode.remembered()).toBe(false);
     // The real service answers again.
     expect((await (await session.api()).me()).player.handle).toBe('real_one');
   });

@@ -11,12 +11,12 @@
       }}
     </p>
     <div class="actions">
-      <a ahButton routerLink="/staff/counter">{{ t.today.toCounter }}</a>
+      <a ahButton routerLink="/counter">{{ t.today.toCounter }}</a>
     </div>
   } @else if (desk.readyVests() === 0) {
     <p>{{ t.today.noneReady }}</p>
     <div class="actions">
-      <a ahButton="secondary" routerLink="/staff/venue" fragment="kits">{{
+      <a ahButton="secondary" routerLink="/venue" fragment="kits">{{
         t.today.toKits
       }}</a>
     </div>
@@ -79,7 +79,7 @@
     }
     <ul class="links">
       <li>
-        <a routerLink="/staff/venue" fragment="kits">{{ t.today.toKits }}</a>
+        <a routerLink="/venue" fragment="kits">{{ t.today.toKits }}</a>
       </li>
     </ul>
   </section>
@@ -131,7 +131,7 @@
   }
   <ul class="links">
     <li>
-      <a routerLink="/staff/way">{{ t.way.all }}</a>
+      <a routerLink="/way">{{ t.way.all }}</a>
     </li>
   </ul>
 </section>
@@ -141,7 +141,7 @@
   <ul class="links">
     @for (guide of guides; track guide.id) {
       <li>
-        <a [routerLink]="['/staff/guides', guide.id]">{{
+        <a [routerLink]="['/guides', guide.id]">{{
           team.guides()[guide.id].title
         }}</a>
       </li>

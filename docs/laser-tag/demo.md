@@ -2,14 +2,21 @@
 
 ## The quick way: no set-up
 
-Open `/demo` in the app, on any device. It needs no account and no server, and nothing is saved.
+Open `/demo` in either app, on any device. It needs no account and no server, and nothing is saved. The players' app shows the player's side and the team's app the manager's ([ADR-0072](../adr/0072-lasertag-two-apps.md)); a link in the banner goes from one to the other.
 
-1. **As the manager**, then **Show me around**: 23 short steps through the day, the movable arena, the gear, the 3D studio, the evenings and the venue. You can stop at any step.
+1. **As the manager** (it opens the team's app), then **Show me around**: 23 short steps through the day, the movable arena, the gear, the 3D studio, the evenings and the venue. You can stop at any step.
 2. **See the player's side**, then **Show me around** again: the badge, a booking, a game, progress and the clan.
 3. To play with the gear without any: **Workshop → Gear test → Use pretend gear**, then **Counter → Play a match**, and choose the gear instead of the simulator.
-4. To follow one evening from both sides: as the manager, **Venue → Events → New event**, save the draft and announce it. Then **See the player's side**, open **Events** and press **I'm coming**. Back on the manager's side, the place is taken.
+4. To see how an evening is announced: as the manager, **Venue → Events → New event**, save the draft and announce it. The two sides are two apps, each with its own made-up venue, so this evening doesn't show on the player's side. There, open **Events → BARQ Cup** and press **I'm coming**. To follow one evening from both sides, use the full demo below.
 
-Links to share: `/demo?as=manager`, `/demo?as=player`, `/staff/arena` to draw an arena and `/staff/workshop` for how the gear is made. The last two need no account either. Reloading starts the made-up venue again.
+Links to share:
+
+- the player: https://product-lasertag.ahmed-hrichi.workers.dev/demo?as=player
+- the manager: https://product-lasertag-team.ahmed-hrichi.workers.dev/demo?as=manager
+- to draw an arena: https://product-lasertag-team.ahmed-hrichi.workers.dev/arena
+- how the gear is made: https://product-lasertag-team.ahmed-hrichi.workers.dev/workshop
+
+The last two need no account either. Reloading starts the made-up venue again.
 
 ## The movable arena, in ten minutes
 
@@ -36,7 +43,7 @@ A 15-minute demo for a venue partner or an investor. It runs on the simulator, s
    - **Deployed:** after the owner's go-live steps (done: the app is live).
 2. **Claim the venue on the laptop:**
    1. On the home page, open **For the venue’s team** and choose **Create my badge**.
-   2. You come back to the team's page: type the set-up code, then **Become manager**.
+   2. You are now in the team's app: type the set-up code, then **Become manager**.
 3. **Say which kits work.** A new venue has none, and the counter opens no session without one. For a demo on the simulator, open **Venue → Kits** and press **Kit 01 is built** up to **Kit 04 is built**. Afterwards set them back to **Not built yet**, or **From start to finish** will think you have them.
 4. **Make a demo coupon** in the counter's **Coupons** section (press its line to open it): label "Demo 20 %", kind percent, value 20, campaign code `BARQ-DEMO`.
 5. **Plug in the TV** as a second screen.

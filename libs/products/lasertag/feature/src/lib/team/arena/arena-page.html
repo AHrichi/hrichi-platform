@@ -12,7 +12,7 @@
       <p class="hint">{{ t.drawingUnsaved }}</p>
     }
     <div class="actions">
-      <a ahButton routerLink="/staff/arena/plan">{{ t.draw }}</a>
+      <a ahButton routerLink="/arena/plan">{{ t.draw }}</a>
     </div>
   </section>
 
@@ -160,7 +160,7 @@
   <ul class="links">
     @for (guide of guides; track guide.id) {
       <li>
-        <a [routerLink]="['/staff/guides', guide.id]">{{
+        <a [routerLink]="['/guides', guide.id]">{{
           team.guides()[guide.id].title
         }}</a>
       </li>

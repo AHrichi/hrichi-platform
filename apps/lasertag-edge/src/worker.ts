@@ -50,6 +50,12 @@ export interface Env {
   readonly RP_ID: string;
   readonly RP_NAME: string;
   /**
+   * Other addresses that may use those passkeys, comma-separated: the
+   * team's app (ADR-0072). Browsers check it themselves too, in the
+   * relying party's `/.well-known/webauthn`.
+   */
+  readonly RELATED_ORIGINS?: string;
+  /**
    * Web Push keys (base64url), so news reaches phones (ADR-0070). Unset,
    * news stays in the app. `node tools/scripts/lasertag-push.mjs` makes them.
    */
@@ -104,10 +110,25 @@ async function allows(
   return fallbackLimit(key, limit, now);
 }
 
-function origins(env: Env): string[] {
-  return env.ALLOWED_ORIGINS.split(',')
+const listed = (value = ''): string[] =>
+  value
+    .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
+
+const origins = (env: Env): string[] => listed(env.ALLOWED_ORIGINS);
+
+/** Where a passkey may be used: on the relying party, or where it says. */
+export function passkeyOrigins(env: Env): string[] {
+  const related = listed(env.RELATED_ORIGINS);
+  return origins(env).filter((o) => {
+    const host = new URL(o).hostname;
+    return (
+      host === env.RP_ID ||
+      host.endsWith(`.${env.RP_ID}`) ||
+      related.includes(o)
+    );
+  });
 }
 
 export function isReady(env: Env): boolean {
@@ -165,11 +186,7 @@ export function serviceFor(env: Env, now?: () => Date): LasertagService {
     passkeys: simpleWebAuthnPasskeys({
       id: env.RP_ID,
       name: env.RP_NAME,
-      // A passkey ceremony may only come from a page on the relying party.
-      origins: origins(env).filter((o) => {
-        const host = new URL(o).hostname;
-        return host === env.RP_ID || host.endsWith(`.${env.RP_ID}`);
-      }),
+      origins: passkeyOrigins(env),
     }),
     secret: env.LASERTAG_TOKEN_SECRET ?? '',
     bootstrapCode: env.LASERTAG_BOOTSTRAP_CODE ?? null,

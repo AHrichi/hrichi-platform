@@ -55,9 +55,14 @@
   ],
   "triggers": { "crons": ["41 2 * * *"] },
   "vars": {
-    "ALLOWED_ORIGINS": "https://product-lasertag.ahmed-hrichi.workers.dev,http://localhost:4315",
-    // Passkeys belong to this domain. .dev.vars sets localhost for wrangler dev.
+    // The players' app and the team's (ADR-0072), live and on a computer.
+    "ALLOWED_ORIGINS": "https://product-lasertag.ahmed-hrichi.workers.dev,https://product-lasertag-team.ahmed-hrichi.workers.dev,http://localhost:4315,http://localhost:4321",
+    // Passkeys belong to this domain: changing it would lock everyone out.
+    // .dev.vars sets localhost for wrangler dev.
     "RP_ID": "product-lasertag.ahmed-hrichi.workers.dev",
+    // Other addresses that may use them. The players' app must name the same
+    // ones in apps/products/lasertag/web/public/.well-known/webauthn.
+    "RELATED_ORIGINS": "https://product-lasertag-team.ahmed-hrichi.workers.dev",
     "RP_NAME": "BARQ",
   },
 }

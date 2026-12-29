@@ -6,14 +6,16 @@ Last updated 2026-12-29.
 
 - **Live:** P1 to P6 (the proof of concept, [AHrichi/hrichi-platform#58](https://github.com/AHrichi/hrichi-platform/pull/58)), P7 (the team's areas, the demo, the gear and the 3D studio, [ADR-0069](../adr/0069-lasertag-gear-and-team-areas.md), [#168](https://github.com/AHrichi/hrichi-platform/pull/168)) and the first-visit pages ([#171](https://github.com/AHrichi/hrichi-platform/pull/171)).
 - **Live too: P8**, the movable arena, evenings and launch steps ([ADR-0070](../adr/0070-lasertag-movable-arena.md), [#172](https://github.com/AHrichi/hrichi-platform/pull/172)), since 2026-12-28. Notifications are on, and players see the first step only, "Games and their numbers", since 2026-12-29.
-- **Next to merge:** a role given on another device (branch `fix/lasertag-fresh-role`), see section 2.
+- **Live too:** a role given on another device ([#174](https://github.com/AHrichi/hrichi-platform/pull/174)), since 2026-12-29.
+- **Next to merge: two apps**, one for the players and one for the team ([ADR-0072](../adr/0072-lasertag-two-apps.md), branch `claude/lasertag-two-apps`), see section 2.
 
-- App: https://product-lasertag.ahmed-hrichi.workers.dev
+- Players' app: https://product-lasertag.ahmed-hrichi.workers.dev
+- Team's app, once merged: https://product-lasertag-team.ahmed-hrichi.workers.dev
 - Worker: https://lasertag-edge.ahmed-hrichi.workers.dev/health
 
 ## 0. Resume in five minutes
 
-1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `fix/lasertag-fresh-role` is still open. Check `git worktree list` first: one agent per checkout.
+1. **Branch:** start a new one from `main`, in `.claude/worktrees/lasertag-p1`, unless `claude/lasertag-two-apps` is still open. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
 3. **Check it's green:**
 
@@ -23,14 +25,14 @@ Last updated 2026-12-29.
    CI=1 pnpm exec playwright test -c apps/products/lasertag/web-e2e/playwright.config.mts --reporter=line --trace off
    ```
 
-   The e2e starts its own Worker (fresh local D1, test-only secrets) on :8790 and the production build on :4315. Free both ports first. On Windows, stopping `wrangler dev` can leave `workerd.exe` holding :8790: stop it by its process id.
+   The e2e starts its own Worker (fresh local D1, test-only secrets) on :8790 and the production builds on :4315 (players) and :4321 (team). Free the three ports first. On Windows, stopping `wrangler dev` can leave `workerd.exe` holding :8790: stop it by its process id.
 
 4. **See it:**
    1. Copy `apps/lasertag-edge/.dev.vars.example` to `.dev.vars`.
    2. Run `pnpm nx serve lasertag-edge` (migrations, then wrangler dev on :8790).
-   3. Run `pnpm nx run product-lasertag:serve-static`, then open `http://localhost:4315`.
+   3. Run `pnpm nx run product-lasertag:serve-static` for the players' app (`http://localhost:4315`), or `product-lasertag-team:serve-static` for the team's (`http://localhost:4321`).
 
-   Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue at `/staff` with the code in `.dev.vars`. **Quicker: `/demo` needs no Worker and no account.**
+   Passkeys need a real authenticator. The desktop browser pane has none, so sign up in Chrome or on a phone. The first manager claims the venue in the team's app, on **Venue**, with the code in `.dev.vars`. **Quicker: `/demo` needs no Worker and no account.**
 
 **Private material:** the business case lives in `docs/laser-tag/private/` (git-ignored) on the owner's machine, and in the local-only branch `plan/laser-tag-poc`. Never commit or push it.
 
@@ -43,14 +45,26 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | Slice                                                           | State                                           |
 | --------------------------------------------------------------- | ----------------------------------------------- |
 | P1 to P6: players, matches, progress, clans, bookings, lobby TV | **Live** (#58, 2026-11-29)                      |
-| P7a Demo with no account, guided tours                          | **Built and tested** (#168)                     |
+| P7a Demo with no account, guided tours                          | **Live** (#168, 2026-12-27)                     |
 | P7b Gear: protocol, firmware, referee, printed shell            | **Built, compiles in CI. Never run on a board** |
-| P7c Venue management (hours, prices, kits, team, list)          | **Built and tested** (#168); migration 0008     |
-| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Built and tested** (#168)                     |
+| P7c Venue management (hours, prices, kits, team, list)          | **Live** (#168, 2026-12-27); migration 0008     |
+| P7d Workshop, Guides, 3D studio with Blender and Claude         | **Live** (#168, 2026-12-27)                     |
 | First visit, manager's way in, leaks and speed                  | **Live** (#171), checked 2026-12-28             |
 | P8a Movable arena: draw, check, simulate, light, buy, themes    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8b Evenings, news on phones, one tournament                    | **Live** (#172, 2026-12-28); migration 0009     |
 | P8c Start to finish, launch steps, kits "Not built yet"         | **Live** (#172, 2026-12-28); migration 0010     |
+| P9 Two apps, players and team                                   | **Built and tested**, not merged; no migration  |
+
+**Two apps (2026-12-29, [ADR-0072](../adr/0072-lasertag-two-apps.md)):** the owner asked for the team's app and the players' app to be separate.
+
+- `product-lasertag-team` is a new application, with its own Worker, address and icon. The merge creates that Worker. Older notes below say `/staff/…`: that is now the team's app, without the prefix.
+- One library, two entries: `LASERTAG_ROUTES` with `providePlayersApp()`, and `TEAM_APP_ROUTES` with `provideTeamApp()` from `@ah/products/lasertag/feature/team`. What differs is the token `BARQ_APP` (`state/barq-app.ts`). A page of the other app is `inject(ADDRESS_IN)(side, path)`, never a `routerLink`.
+- `shell/app-frame` is the frame of both; `BarqShell` and `TeamShell` fill it.
+- `/staff/**` and `/lobby` in the players' app go on to the team's (`screens/moved`), and hand over what the team kept on the device in the link's `#kept=` (`state/carry.ts`).
+- **Passkeys stay with the players' address** (`RP_ID`): changing it locks everyone out. The team's app is allowed through `/.well-known/webauthn` and the Worker's `RELATED_ORIGINS`. `serve-static` serves that file with the wrong type, which doesn't matter on localhost.
+- The demo's two sides are two apps with a venue each: a booking on one doesn't show on the other.
+- `VenueDesk.recheck()` runs at each page change, so someone added to or removed from the team sees it without reloading.
+- The players' app went from 81 script files (2.39 MB) to 37 (1.14 MB), before compression.
 
 **A role given on another device (2026-12-29):** the app kept the roles it learned at sign-in, and only "My badge" asked again. The owner, manager since the day before, read "Only a manager can change this page" on a browser that had signed in earlier; someone added to the team saw no "Venue" tab.
 
@@ -92,8 +106,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 **First visit (2026-12-27, [AHrichi/hrichi-platform#171](https://github.com/AHrichi/hrichi-platform/pull/171)):**
 
 - **Home** (`screens/welcome/`): a visitor sees what BARQ is, the demo of either side and a door for the venue's team; a player sees every place as a tile.
-- **Manager's way in:** `/staff` signs people in on the spot and shows two steps. `/join?next=/staff` comes back after sign-up; `state/next-page.ts` lets only `/staff…` paths through.
-- **Menus** (`shell/`, `team/team-frame`): one compact header. On a phone the places sit at the bottom, and inside `/staff` the team's tabs take their place. `details[ltMenu]` closes on Escape and on a press outside.
+- **Manager's way in:** the team's app signs people in on the spot and shows two steps. `/join?next=…` comes back after sign-up; `asks` in `BARQ_APP` lets only that app's own pages through.
+- **Menus** (`shell/`, `team/team-frame`): one compact header. On a phone the places sit at the bottom; in the team's app they are its tabs. `details[ltMenu]` closes on Escape and on a press outside.
 - **Long pages:** Venue is five folds with a one-line summary each; the counter folds the TV, coupons and recovery. A tour opens the fold it points at (`AH_REVEAL`, in `libs/platform/tour`). Booking starts on the first day with room.
 - **"Handle" is "username"** in the English the reader sees. The code, the API and the consent text keep the old word.
 - **Leaks fixed:** a closed 3D view stayed in memory whole, for two reasons: `OrbitControls` asks for the root node after the canvas has left the page (`keepRoot`), and three keeps each renderer's listener on its shared lighting table (`sharedTable`), both in `libs/three/engine`. The app frame also kept listening to the router after the lobby replaced it. `/staff` also reloads its data when the signed-in player changes.
@@ -138,7 +152,8 @@ A player app and venue system for a laser tag business in Tunisia, brand **BARQ*
 | `lasertag-edge`                | The Worker: D1 migrations (first venue: 12 vests, 12 blasters), D1 store, CORS, caps, rate limits, masked logs, daily sweep; `deploy.mjs` skips until the database exists                                                              |
 | `product-lasertag-data-access` | API client, passkey wrapper (`@simplewebauthn/browser`), session storage                                                                                                                                                               |
 | `product-lasertag-feature`     | Shell, welcome, sign-up (Signal Forms), badge, claim, recovery, staff counter; copy in Arabic, French and English                                                                                                                      |
-| `product-lasertag`             | The standalone PWA on :4315 with its icon set. Deployed by CI from `main`                                                                                                                                                              |
+| `product-lasertag`             | The players' app, a PWA on :4315. Deployed by CI from `main`                                                                                                                                                                           |
+| `product-lasertag-team`        | The team's app, a PWA on :4321 with its own icon and Worker. Deployed by CI from `main`                                                                                                                                                |
 | `product-lasertag-e2e`         | Playwright with a virtual passkey authenticator                                                                                                                                                                                        |
 
 **P2 pieces (2026-11-29):**

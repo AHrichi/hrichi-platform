@@ -1,47 +1,33 @@
 @let t = i18n.t();
-<a class="skip" href="#barq-main" (click)="skip($event, main)">{{
-  t.app.skip
-}}</a>
-<header class="header">
-  <!-- Named by its visible text (WCAG 2.5.3); the nav has its own Home. -->
-  <a class="brand" routerLink="/">
-    <lt-bolt-mark class="bolt" />
-    <span class="wordmark">BARQ</span>
-    <span class="wordmark-ar" lang="ar">برق</span>
-  </a>
+<lt-app-frame [overBar]="session.player() !== null">
   <nav class="nav" [attr.aria-label]="t.app.nav">
-    <!-- On a phone these sit at the bottom, under the thumb. In the team's
-         part its own tabs take that place: one menu at a time. -->
-    @if (!inTeam()) {
-      <div class="places" [class.bar]="session.player() !== null">
-        @for (place of places(); track place.path) {
-          <a
-            [routerLink]="place.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: place.path === '/' }"
-            [attr.aria-label]="
-              place.icon === 'inbox' && inbox.unread() > 0
-                ? t.app.inboxCount(i18n.num(inbox.unread()))
-                : null
-            "
-          >
-            @if (place.icon; as icon) {
-              <lt-icon class="icon" [name]="icon" />
-            }
-            <span [attr.lang]="place.english ? 'en' : null">{{
-              place.name
-            }}</span
-            >&ngsp;
-            @if (place.icon === 'inbox' && inbox.unread() > 0) {
-              <span class="count" aria-hidden="true">{{
-                i18n.num(inbox.unread())
-              }}</span>
-            }
-          </a>
-        }
-      </div>
-    }
+    <!-- On a phone these sit at the bottom, under the thumb. -->
+    <div class="places" [class.bar]="session.player() !== null">
+      @for (place of places(); track place.path) {
+        <a
+          [routerLink]="place.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: place.path === '/' }"
+          [attr.aria-label]="
+            place.icon === 'inbox' && inbox.unread() > 0
+              ? t.app.inboxCount(i18n.num(inbox.unread()))
+              : null
+          "
+        >
+          @if (place.icon; as icon) {
+            <lt-icon class="icon" [name]="icon" />
+          }
+          <span [attr.lang]="place.english ? 'en' : null">{{ place.name }}</span
+          >&ngsp;
+          @if (place.icon === 'inbox' && inbox.unread() > 0) {
+            <span class="count" aria-hidden="true">{{
+              i18n.num(inbox.unread())
+            }}</span>
+          }
+        </a>
+      }
+    </div>
     <details class="menu" name="barq-menu" ltMenu #more>
       <summary><lt-icon class="icon" name="menu" />{{ t.app.more }}</summary>
       <div class="sheet">
@@ -54,6 +40,9 @@
             >{{ place.name }}</a
           >
         }
+        @if (teamApp(); as address) {
+          <a [href]="address">{{ t.app.staff }}</a>
+        }
         @if (session.player()) {
           <button type="button" class="sign-out" (click)="signOut()">
             {{ t.app.signOut }}
@@ -62,66 +51,11 @@
       </div>
     </details>
   </nav>
-  <details class="menu langs" name="barq-menu" ltMenu #langs>
-    <summary>
-      <lt-icon class="icon" name="language" />
-      <span class="unseen">{{ t.app.language }}</span>
-      {{ i18n.lang() }}
-    </summary>
-    <div class="sheet end">
-      <ah-segmented-control
-        [options]="languages"
-        [value]="i18n.lang()"
-        (valueChange)="setLanguage($event)"
-        [label]="t.app.language"
-      />
-    </div>
-  </details>
-</header>
 
-@if (session.demo(); as side) {
-  <aside class="demo-banner" [attr.aria-label]="t.demo.banner">
-    <p>{{ t.demo.banner }}</p>
-    <div class="demo-actions">
-      <button type="button" #around (click)="showAround(side.as, around)">
-        {{ t.demo.tour }}
-      </button>
-      <button
-        type="button"
-        data-tour="demo-switch"
-        [disabled]="demo.starting() !== null"
-        (click)="switchDemo(side.as === 'player' ? 'manager' : 'player')"
-      >
-        {{ side.as === 'player' ? t.demo.toManager : t.demo.toPlayer }}
-      </button>
-      <button type="button" class="leave" (click)="leaveDemo()">
-        <lt-icon class="icon" name="close" />
-        <span>{{ t.demo.leave }}</span>
-      </button>
-    </div>
-  </aside>
-}
-@if (!session.serviceOn()) {
-  <p class="banner" role="status">{{ t.app.unavailable }}</p>
-}
-@if (banner(); as b) {
-  <aside class="theme-banner" [attr.aria-label]="b.name">
-    <strong [attr.lang]="b.english ? 'en' : null">{{ b.name }}</strong>
-    · {{ b.featured }}
-  </aside>
-}
-
-<main
-  #main
-  ltKeepPlace
-  id="barq-main"
-  class="main"
-  [class.over-bar]="!inTeam() && session.player() !== null"
-  tabindex="-1"
->
-  <router-outlet />
-</main>
-
-@defer (when tour.asked()) {
-  <lt-tour-layer />
-}
+  @if (banner(); as b) {
+    <aside class="theme-banner" [attr.aria-label]="b.name">
+      <strong [attr.lang]="b.english ? 'en' : null">{{ b.name }}</strong>
+      · {{ b.featured }}
+    </aside>
+  }
+</lt-app-frame>

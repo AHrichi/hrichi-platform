@@ -70,8 +70,14 @@ export class VenueDesk {
     }
   }
 
+  private loading: Promise<void> = Promise.resolve();
+
   /** The venue, and who is asking: their role may have changed elsewhere. */
-  async load(): Promise<void> {
+  load(): Promise<void> {
+    return (this.loading = this.ask());
+  }
+
+  private async ask(): Promise<void> {
     this.problem.set(null);
     if (!this.session.player()) {
       this.state.set('signed-out');
@@ -97,6 +103,19 @@ export class VenueDesk {
         this.state.set('not-staff');
       }
     }
+  }
+
+  /**
+   * On the way to another page: has the manager added them to the team, or
+   * taken them off it, since? The app stays open for days on the counter.
+   */
+  async recheck(): Promise<void> {
+    await this.loading;
+    if (this.state() === 'ready') {
+      await this.session.refresh();
+      if (this.session.staffVenues().some((s) => s.venue === this.slug)) return;
+    }
+    await this.load();
   }
 
   async claimVenue(code: string): Promise<void> {

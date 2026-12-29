@@ -11,7 +11,8 @@ import {
 import { PreferencesStore } from '@ah/shared/state';
 import type { Subject } from 'rxjs';
 import { BarqSession } from '../state/barq-session';
-import { BOOTSTRAP, setupBarq } from '../testing/fake-backend';
+import { unpackKept } from '../state/carry';
+import { BOOTSTRAP, setupBarq, setupTeam } from '../testing/fake-backend';
 import { qrPath } from '../ui/qr-code';
 
 /** Waits for async work and renders: zoneless, so stability is explicit. */
@@ -127,7 +128,7 @@ describe('the badge', () => {
 
 describe('the frame', () => {
   it('lets go of the router when the lobby replaces it', async () => {
-    setupBarq();
+    setupTeam();
     const events = TestBed.inject(Router).events as Subject<unknown>;
     const harness = await RouterTestingHarness.create('/');
     await settle(harness, 4);
@@ -137,6 +138,62 @@ describe('the frame', () => {
       await harness.navigateByUrl('/');
     }
     expect(events.observers.length).toBe(listening);
+  });
+
+  it('shows the way to the team’s app to someone added to the team since', async () => {
+    const v = setupBarq();
+    await signUp(TestBed.inject(BarqSession), 'boss_1');
+    const harness = await RouterTestingHarness.create('/');
+    const team = () =>
+      [...document.querySelectorAll<HTMLAnchorElement>('.sheet a')].find(
+        (a) => a.href === 'http://localhost:4321/',
+      );
+    await settle(harness, 8);
+    expect(team()).toBeUndefined();
+    const token = TestBed.inject(BarqSession).session()?.token ?? '';
+    await v.service.staffClaim(token, FIRST_VENUE_SLUG, { code: BOOTSTRAP });
+    await TestBed.inject(BarqSession).refresh();
+    await settle(harness, 4);
+    expect(team()?.textContent).toContain('Venue');
+    // The same places at the bottom as everyone else's.
+    expect(
+      [...document.querySelectorAll('.bar a')].map((a) =>
+        a.textContent?.trim(),
+      ),
+    ).toEqual(['Home', 'Events', 'Book', 'Clan', 'Inbox']);
+  });
+
+  it.each([
+    ['/staff', '/'],
+    ['/staff/arena/plan', '/arena/plan'],
+    ['/staff/venue?day=2027-01-02#kits', '/venue?day=2027-01-02#kits'],
+    ['/staff/guides/build-vest', '/guides/build-vest'],
+    ['/staff//evil.example', '/'],
+    ['/lobby?demo=1', '/lobby?demo=1'],
+  ])('sends the old link %s on to the team’s app', async (old, page) => {
+    const v = setupBarq();
+    const harness = await RouterTestingHarness.create(old);
+    await settle(harness, 4);
+    const there = `http://localhost:4321${page}`;
+    expect(v.left).toEqual([there]);
+    // And for a browser that didn't go there:
+    expect(
+      harness.routeNativeElement?.querySelector('main a')?.getAttribute('href'),
+    ).toBe(there);
+  });
+
+  it('hands over what the team kept on this device', async () => {
+    localStorage.setItem('barq.team.prices.v1', '{"esp32":30}');
+    const v = setupBarq();
+    const harness = await RouterTestingHarness.create('/staff/workshop/parts');
+    await settle(harness, 4);
+    localStorage.clear();
+    expect(v.left[0]).toMatch(
+      /^http:\/\/localhost:4321\/workshop\/parts#kept=/,
+    );
+    expect(unpackKept(new URL(v.left[0]).hash, localStorage)).toBe('');
+    expect(localStorage.getItem('barq.team.prices.v1')).toBe('{"esp32":30}');
+    localStorage.clear();
   });
 });
 
@@ -157,7 +214,7 @@ describe('Arabic', () => {
 
 describe('the staff counter', () => {
   it('claims the venue, opens a session and checks a player in by code', async () => {
-    const backend = setupBarq();
+    const backend = setupTeam();
     const session = TestBed.inject(BarqSession);
 
     // A player signs up on their own phone (the same fake server).
@@ -180,7 +237,7 @@ describe('the staff counter', () => {
 
     // Staff sign up here, and claim the empty venue with the set-up code.
     await signUp(session, 'boss_1');
-    const harness = await RouterTestingHarness.create('/staff/counter');
+    const harness = await RouterTestingHarness.create('/counter');
     await settle(harness, 8);
     let root = harness.routeNativeElement as HTMLElement;
     type(root.querySelector('#staff-claim') as HTMLInputElement, BOOTSTRAP);

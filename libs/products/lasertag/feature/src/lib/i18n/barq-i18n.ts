@@ -4,6 +4,7 @@ import { PreferencesStore, type SiteLanguage } from '@ah/shared/state';
 import { AR } from './copy.ar';
 import { type BarqCopy, EN } from './copy.en';
 import { FR } from './copy.fr';
+import { EVENING_EN } from './evening-words';
 
 export interface BarqLanguage {
   readonly id: Lang;
@@ -136,7 +137,11 @@ export class BarqI18n {
 
   /** The words for a failed call: the server's code, or a passkey's reason. */
   error(code: string | undefined): string {
-    const errors = this.t().errors as Record<string, string>;
+    const errors: Record<string, string> = {
+      // English only so far, like the rest of `EVENING_EN`.
+      ...EVENING_EN.errors,
+      ...this.t().errors,
+    };
     return (code && errors[code]) || errors['generic'];
   }
 

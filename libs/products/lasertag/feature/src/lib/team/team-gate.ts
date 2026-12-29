@@ -49,13 +49,13 @@ import { TeamI18n } from './team-i18n';
       <p class="hint">{{ own.gate.free }}</p>
       <ul class="links">
         <li>
-          <a routerLink="/staff/arena">{{ own.areas.arena }}</a>
+          <a routerLink="/arena">{{ own.areas.arena }}</a>
         </li>
         <li>
-          <a routerLink="/staff/workshop">{{ own.areas.workshop }}</a>
+          <a routerLink="/workshop">{{ own.areas.workshop }}</a>
         </li>
         <li>
-          <a routerLink="/staff/guides">{{ own.areas.guides }}</a>
+          <a routerLink="/guides">{{ own.areas.guides }}</a>
         </li>
         <li>
           <a routerLink="/demo">{{ own.gate.demo }}</a>

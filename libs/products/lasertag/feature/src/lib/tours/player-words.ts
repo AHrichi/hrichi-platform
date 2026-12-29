@@ -1,6 +1,6 @@
 import type { TourStepText } from '@ah/platform/tour';
 import type { Lang } from '@ah/products/lasertag/domain';
-import type { PLAYER_TOUR } from './tours';
+import type { PLAYER_TOUR } from './player-tour';
 
 /** What a player can do here: the tour's steps, and the home page's cards. */
 export type PlayerPlace = (typeof PLAYER_TOUR)['steps'][number]['id'];

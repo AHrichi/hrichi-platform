@@ -3,7 +3,12 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
 import { fakeCredential } from '@ah/products/lasertag/server/testing';
 import { BarqSession } from '../state/barq-session';
-import { BOOTSTRAP, fakeBackend, setupBarq } from '../testing/fake-backend';
+import {
+  BOOTSTRAP,
+  fakeBackend,
+  setupBarq,
+  setupTeam,
+} from '../testing/fake-backend';
 
 type Backend = ReturnType<typeof fakeBackend>;
 
@@ -59,8 +64,8 @@ async function phoneSignUp(backend: Backend, handle: string) {
   });
 }
 
-async function signedIn(handle: string) {
-  const backend = setupBarq();
+async function signedIn(handle: string, setup = setupBarq) {
+  const backend = setup();
   const session = TestBed.inject(BarqSession);
   await session.signUp({
     handle,
@@ -189,7 +194,7 @@ describe('the inbox', () => {
 
 describe('the counter', () => {
   it('lets a manager make a coupon and shows the code once', async () => {
-    const { backend, session } = await signedIn('boss_1');
+    const { backend, session } = await signedIn('boss_1', setupTeam);
     await backend.service.staffClaim(
       session.session()?.token ?? '',
       FIRST_VENUE_SLUG,
@@ -198,7 +203,7 @@ describe('the counter', () => {
       },
     );
     await session.refresh();
-    const harness = await RouterTestingHarness.create('/staff/counter');
+    const harness = await RouterTestingHarness.create('/counter');
     await settle(harness, 12);
     expect(text(harness)).toContain('Bookings of the day');
     type(harness, '#coupon-label', 'Birthday game');

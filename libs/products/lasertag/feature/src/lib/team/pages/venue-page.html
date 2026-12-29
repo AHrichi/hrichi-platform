@@ -253,7 +253,7 @@
         <p>{{ team.t().arena.nowPlan(arena.name) }}</p>
         <ul class="links">
           <li>
-            <a routerLink="/staff/arena">{{ t.toArena }}</a>
+            <a routerLink="/arena">{{ t.toArena }}</a>
           </li>
         </ul>
       </div>
@@ -348,9 +348,7 @@
       <ul class="links">
         @for (id of guides; track id) {
           <li>
-            <a [routerLink]="['/staff/guides', id]">{{
-              team.guides()[id].title
-            }}</a>
+            <a [routerLink]="['/guides', id]">{{ team.guides()[id].title }}</a>
           </li>
         }
       </ul>

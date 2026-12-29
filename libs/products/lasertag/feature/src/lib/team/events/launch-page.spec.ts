@@ -7,11 +7,11 @@ import {
   pressable,
   shows,
 } from '../../testing/evenings';
-import { asManager, setupBarq } from '../../testing/fake-backend';
+import { asManager, setupTeam } from '../../testing/fake-backend';
 
 beforeEach(() => localStorage.clear());
 
-const URL = '/staff/venue/launch';
+const URL = '/venue/launch';
 
 describe('opening the app one step at a time', () => {
   it('starts with the games, opens the next step, and closes it', async () => {
@@ -51,7 +51,7 @@ describe('opening the app one step at a time', () => {
   }, 20_000);
 
   it('is for the team alone', async () => {
-    await managerElsewhere(setupBarq());
+    await managerElsewhere(setupTeam());
     const h = await RouterTestingHarness.create(URL);
     await shows(h, 'This page needs an account of the venue’s team.');
     expect(pressable(h, 'Show only games and numbers')).toBeUndefined();

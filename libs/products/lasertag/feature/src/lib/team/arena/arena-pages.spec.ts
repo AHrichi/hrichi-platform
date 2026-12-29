@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { FIRST_VENUE_SLUG } from '@ah/products/lasertag/domain';
-import { asManager, setupBarq } from '../../testing/fake-backend';
+import { asManager, setupTeam } from '../../testing/fake-backend';
 import { ArenaDesk } from './arena-desk';
 
 const root = (h: RouterTestingHarness) => h.routeNativeElement as HTMLElement;
@@ -41,8 +41,8 @@ beforeEach(() => localStorage.clear());
 
 describe('drawing the arena', () => {
   it('puts, turns, moves and removes a wall with the buttons alone', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/arena/plan');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/arena/plan');
     await shows(h, 'All good for these players.');
     const desk = TestBed.inject(ArenaDesk);
     press(h, 'Empty the floor');
@@ -69,8 +69,8 @@ describe('drawing the arena', () => {
   }, 20_000);
 
   it('follows a finger: tap to put, drag to move, and says when it can’t', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/arena/plan');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/arena/plan');
     await shows(h, 'All good for these players.');
     const desk = TestBed.inject(ArenaDesk);
     press(h, 'Empty the floor');
@@ -114,7 +114,7 @@ describe('drawing the arena', () => {
 
   it('saves for the team, and sets the venue up like it', async () => {
     const { service, token } = await asManager();
-    const h = await RouterTestingHarness.create('/staff/arena/plan');
+    const h = await RouterTestingHarness.create('/arena/plan');
     await shows(h, 'All good for these players.');
     const name = root(h).querySelector<HTMLInputElement>('#arena-name');
     if (!name) throw new Error('No name');
@@ -128,7 +128,7 @@ describe('drawing the arena', () => {
     const venue = await service.venue(token, FIRST_VENUE_SLUG);
     expect(venue.maps[0].plan?.name).toBe('Demo night');
 
-    await h.navigateByUrl('/staff/arena');
+    await h.navigateByUrl('/arena');
     await shows(h, 'Set up as “Demo night”.');
     await shows(h, 'In use');
     press(h, 'Delete Demo night');
@@ -140,8 +140,8 @@ describe('drawing the arena', () => {
 
 describe('the game simulator', () => {
   it('watches one game, then plays twenty and says what they show', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/arena/simulator');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/arena/simulator');
     await shows(h, 'Watch a game');
     press(h, 'Watch a game');
     await shows(h, 'Red 0, Blue 0');
@@ -164,8 +164,8 @@ describe('the game simulator', () => {
 
 describe('the light, the materials and the themes', () => {
   it('say what is enough for this arena at each hour', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/arena/light');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/arena/light');
     await shows(h, 'Full sun: “Shade net, 80 %” is enough.');
     const range = root(h).querySelector<HTMLInputElement>('input');
     if (!range) throw new Error('No range');
@@ -179,8 +179,8 @@ describe('the light, the materials and the themes', () => {
   }, 20_000);
 
   it('list what to buy, and what holds it in a stronger wind', async () => {
-    setupBarq();
-    const h = await RouterTestingHarness.create('/staff/arena/materials');
+    setupTeam();
+    const h = await RouterTestingHarness.create('/arena/materials');
     await shows(h, 'For “Starter”, 10 × 10 m');
     const bags = () => Number(/brace: (\d+) bags/.exec(text(h))?.[1]);
     const calm = bags();
@@ -202,7 +202,7 @@ describe('the light, the materials and the themes', () => {
 
   it('dress the players’ app in a theme, and take it off again', async () => {
     const { service, token } = await asManager();
-    const h = await RouterTestingHarness.create('/staff/arena/themes');
+    const h = await RouterTestingHarness.create('/arena/themes');
     await shows(h, 'Put it on the app');
     press(h, 'Put it on the app');
     await shows(h, 'The app wears “Circus” now.');

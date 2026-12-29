@@ -7,6 +7,10 @@ import { WAY_EN } from './way.en';
 
 /** The team pages' words in English; French and Arabic have this shape. */
 export const TEAM_EN = {
+  app: {
+    part: 'Team',
+    players: 'Open the players’ app',
+  },
   areas: {
     label: 'Team areas',
     today: 'Today',

@@ -13,7 +13,7 @@ const MOVES = ['wheel', 'pointerdown', 'keydown'];
  * The router puts a page in its place once, as it opens: at its top, or
  * where one was ("back"). A page that asks the server for its lists is still
  * short then and grows afterwards, so the place is kept while it loads. So
- * is a section that a link names, as `/staff/venue#kits` does: it comes into
+ * is a section that a link names, as `/venue#kits` does: it comes into
  * view once it is there. The reader's first move ends it.
  */
 @Directive({ selector: 'main[ltKeepPlace]' })

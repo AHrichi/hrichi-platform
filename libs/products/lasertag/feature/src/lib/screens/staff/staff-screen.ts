@@ -14,6 +14,7 @@ import {
 } from '@ah/products/lasertag/domain';
 import { AhAlert, AhButton, AhFoldSection, AhSegmentedControl } from '@ah/ui';
 import { BarqI18n } from '../../i18n/barq-i18n';
+import { ADDRESS_IN } from '../../state/barq-app';
 import { BarqSession, type DemoSide } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { TeamI18n } from '../../team/team-i18n';
@@ -77,12 +78,13 @@ export class StaffScreen {
     return map ? arenaOf(map) : null;
   });
 
-  /** Where the guest's QR sends them: the claim page, code filled in. */
+  private readonly address = inject(ADDRESS_IN);
+  /** Where the guest's QR sends them: the players' app, code filled in. */
   protected readonly guestLink = computed(() => {
     const guest = this.guest();
-    if (!guest) return '';
-    const base = globalThis.document?.baseURI ?? 'http://localhost/';
-    return new URL(`claim#code=${guest.claimCode}`, base).toString();
+    return guest
+      ? this.address('players', `/claim#code=${guest.claimCode}`)
+      : '';
   });
 
   /** The words for the desk's last failure. */

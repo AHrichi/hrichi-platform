@@ -48,8 +48,6 @@ export const EN = {
     toPlayer: 'See the player’s side',
     toManager: 'See the manager’s side',
     leave: 'Leave the demo',
-    shared:
-      'Both sides share the venue: what Nour books shows at Karim’s counter.',
     tryBadge: 'Use Nour’s badge',
     fresh: 'Reloading the page starts the venue again.',
   },

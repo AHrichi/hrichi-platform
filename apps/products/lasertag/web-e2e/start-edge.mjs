@@ -21,7 +21,7 @@ writeFileSync(
   [
     'LASERTAG_TOKEN_SECRET=e2e-secret-that-is-long-enough-for-hmac-signing',
     'LASERTAG_BOOTSTRAP_CODE=e2e-warehouse-claim-code',
-    'ALLOWED_ORIGINS=http://localhost:4315',
+    'ALLOWED_ORIGINS=http://localhost:4315,http://localhost:4321',
     'RP_ID=localhost',
     'RP_NAME=BARQ (e2e)',
     '',

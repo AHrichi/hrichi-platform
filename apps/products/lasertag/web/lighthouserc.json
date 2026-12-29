@@ -9,7 +9,7 @@
         "http://localhost:4315/join",
         "http://localhost:4315/recover",
         "http://localhost:4315/claim",
-        "http://localhost:4315/lobby"
+        "http://localhost:4315/demo"
       ],
       "numberOfRuns": 3,
       "settings": {
