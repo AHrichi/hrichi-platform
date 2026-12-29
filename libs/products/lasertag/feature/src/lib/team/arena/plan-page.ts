@@ -35,6 +35,7 @@ import {
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { VenueDesk } from '../../state/venue-desk';
 import { TeamI18n } from '../team-i18n';
+import { ArenaWords } from './arena-words';
 import type { ArenaSceneParams } from '../three/arena-scene';
 import { ArenaCanvas, type ArenaTool } from './arena-canvas';
 import { ArenaDesk, MOST_PLAYERS, type Picked } from './arena-desk';
@@ -94,6 +95,7 @@ const PAD = [
 export class ArenaPlanPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly words = inject(ArenaWords);
   protected readonly desk = inject(ArenaDesk);
   protected readonly venue = inject(VenueDesk);
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
@@ -105,7 +107,7 @@ export class ArenaPlanPage {
 
   protected readonly tool = signal<ArenaTool>('move');
   protected readonly tools = computed(() => {
-    const t = this.team.t().arena.plan.tool;
+    const t = this.words.t().plan.tool;
     return TOOLS.map((value) => ({ value, label: t[value] }));
   });
   protected readonly wallTurn = signal<Piece['turn']>('v');
@@ -134,9 +136,9 @@ export class ArenaPlanPage {
     const plan = this.plan();
     const count = (kind: Piece['kind']) =>
       this.i18n.num(plan.pieces.filter((p) => p.kind === kind).length);
-    return this.team
+    return this.words
       .t()
-      .arena.plan.summary(
+      .plan.summary(
         count('wall'),
         count('tower'),
         count('low'),
@@ -146,14 +148,14 @@ export class ArenaPlanPage {
   protected readonly pictured = computed(() => {
     const { name, widthM, lengthM } = this.plan();
     const num = (n: number) => this.i18n.num(n);
-    const t = this.team.t().arena;
+    const t = this.words.t();
     return `${t.picture(name, num(widthM), num(lengthM))} ${this.counts()}`;
   });
 
   protected readonly checks = computed(() =>
     checkLines(
       checkArena(this.plan(), this.desk.players()),
-      this.team.t().arena.checks,
+      this.words.t().checks,
       this.i18n,
     ),
   );
@@ -186,11 +188,11 @@ export class ArenaPlanPage {
     label: `${value} m`,
   }));
   protected readonly roofs = computed(() => {
-    const t = this.team.t().arena.plan.roofs;
+    const t = this.words.t().plan.roofs;
     return ROOFS.map((value) => ({ value, label: t[value] }));
   });
   protected readonly sizeSum = computed(() => {
-    const t = this.team.t().arena;
+    const t = this.words.t();
     const { widthM, lengthM, wallM, roof } = this.plan();
     const num = (n: number) => this.i18n.num(n);
     return t.plan.sizeSum(
@@ -217,7 +219,7 @@ export class ArenaPlanPage {
   }
 
   private nameOf(thing: NonNullable<Picked>): string {
-    const t = this.team.t().arena.plan;
+    const t = this.words.t().plan;
     if (typeof thing === 'string') {
       const { x, y } = this.plan()[thing];
       return t.at(t.things[thing], this.i18n.num(x), this.i18n.num(y));
@@ -237,7 +239,7 @@ export class ArenaPlanPage {
 
   protected answer(done: boolean): void {
     this.changed();
-    if (!done) this.said.set(this.team.t().arena.plan.noRoom);
+    if (!done) this.said.set(this.words.t().plan.noRoom);
   }
 
   protected addOne(): void {
@@ -345,7 +347,7 @@ export class ArenaPlanPage {
   protected async save(asNew = false): Promise<void> {
     this.changed();
     if (await this.desk.save(asNew)) {
-      this.said.set(this.team.t().arena.plan.savedNow);
+      this.said.set(this.words.t().plan.savedNow);
     }
   }
 

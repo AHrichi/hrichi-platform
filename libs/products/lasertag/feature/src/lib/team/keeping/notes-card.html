@@ -1,0 +1,68 @@
+@let t = words();
+<section class="card" aria-labelledby="notes-title" data-tour="project-notes">
+  <div>
+    <h2 id="notes-title">{{ t.title }}</h2>
+    <p class="hint">{{ t.who }}</p>
+  </div>
+  @if (draft(); as draft) {
+    <form (submit)="$event.preventDefault(); save()">
+      <label for="notes-text">{{ t.label }}</label>
+      <textarea
+        #text
+        id="notes-text"
+        class="input"
+        rows="14"
+        dir="auto"
+        aria-describedby="notes-how"
+        [attr.maxlength]="max"
+        [value]="draft.text"
+        (input)="type(text.value)"
+      ></textarea>
+      <p id="notes-how" class="hint">{{ t.how }} {{ left() }}</p>
+      @if (problem(); as message) {
+        <ah-alert variant="danger">{{ message }}</ah-alert>
+      }
+      <div class="actions">
+        <button ahButton type="submit" [disabled]="busy()">{{ t.save }}</button>
+        <button ahButton="ghost" type="button" (click)="leave()">
+          {{ t.cancel }}
+        </button>
+      </div>
+    </form>
+  } @else if (notes(); as notes) {
+    @if (notes.text) {
+      <div class="note" dir="auto">
+        @for (block of blocks(); track $index) {
+          @switch (block.kind) {
+            @case ('title') {
+              <h3>{{ block.text }}</h3>
+            }
+            @case ('list') {
+              <ul class="points">
+                @for (item of block.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            }
+            @case ('text') {
+              <p class="typed">{{ block.text }}</p>
+            }
+          }
+        }
+      </div>
+      <p class="hint">{{ saved() }}</p>
+    } @else {
+      <p>{{ t.empty }}</p>
+    }
+    <div class="actions">
+      <button ahButton="secondary" type="button" (click)="write()">
+        {{ notes.text ? t.change : t.write }}
+      </button>
+    </div>
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+  <p class="status" role="status">{{ said() }}</p>
+</section>

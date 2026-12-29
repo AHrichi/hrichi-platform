@@ -58,7 +58,7 @@
   inset-block-start: 0;
   inset-inline: 0;
   block-size: 13rem;
-  mask-image: linear-gradient(to bottom, black 45%, transparent);
+  mask-image: linear-gradient(to bottom, currentcolor 45%, transparent);
 }
 
 // The words stay readable: the drawing fades out before they start.

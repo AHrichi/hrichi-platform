@@ -3,6 +3,7 @@
   @for (area of areas; track area.key) {
     <a
       [routerLink]="area.path"
+      [class.wide-only]="!onPhones.includes(area.area)"
       [class.active]="page().area === area.area"
       [attr.aria-current]="page().area === area.area ? 'page' : null"
     >
@@ -10,6 +11,16 @@
       {{ t.areas[area.area] }}
     </a>
   }
+  <button
+    type="button"
+    data-tour="team-find"
+    [class.elsewhere]="!onPhones.includes(page().area)"
+    aria-haspopup="dialog"
+    (click)="finder.open.set(true)"
+  >
+    <lt-icon class="icon" name="search" />
+    {{ t.areas.all }}
+  </button>
 </nav>
 
 <div class="screen wide">
@@ -41,6 +52,19 @@
     <lt-team-gate />
   }
 </div>
+
+<ah-modal
+  [(open)]="finder.open"
+  size="lg"
+  [title]="t.find"
+  [closeLabel]="t.help.close"
+>
+  @defer (when finder.open()) {
+    <lt-find-panel />
+  } @placeholder {
+    <p class="hint" role="status">…</p>
+  }
+</ah-modal>
 
 <ah-modal
   [(open)]="helpOpen"

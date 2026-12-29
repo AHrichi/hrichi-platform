@@ -23,6 +23,7 @@ import { copyText } from '../../ui/copy-text';
 import { kept } from '../kept';
 import { keptPrices } from '../prices';
 import { TeamI18n } from '../team-i18n';
+import { ArenaWords } from './arena-words';
 import { ArenaDesk } from './arena-desk';
 
 const GROUPS: readonly SupplyGroup[] = [
@@ -66,6 +67,7 @@ function anchoringOf(given: unknown, before: Anchoring): Anchoring {
 export class MaterialsPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly words = inject(ArenaWords);
   private readonly desk = inject(ArenaDesk);
 
   protected readonly wind = WIND;
@@ -83,16 +85,16 @@ export class MaterialsPage {
   );
 
   protected readonly of = computed(() => {
-    const t = this.team.t().arena;
+    const t = this.words.t();
     const { name, widthM, lengthM } = this.desk.plan();
     const size = t.size(this.i18n.num(widthM), this.i18n.num(lengthM));
     return t.materials.of(name, size);
   });
   protected readonly hold = computed(() => {
     const plan = this.desk.plan();
-    return this.team
+    return this.words
       .t()
-      .arena.materials.hold(
+      .materials.hold(
         this.i18n.num(holdBay(plan.wallM, this.how()).weightKg),
         this.i18n.num(weightsPerPost(plan, this.how())),
       );
@@ -102,7 +104,7 @@ export class MaterialsPage {
     suppliesFor(this.desk.plan(), this.how()),
   );
   protected readonly groups = computed(() => {
-    const t = this.team.t().arena.materials;
+    const t = this.words.t().materials;
     const prices = this.typed.prices();
     return GROUPS.map((id) => ({
       id,
@@ -125,15 +127,15 @@ export class MaterialsPage {
 
   protected readonly time = computed(() => {
     const all = setUpMinutes(this.desk.plan(), this.how(), this.people());
-    return this.team
+    return this.words
       .t()
-      .arena.materials.time(
+      .materials.time(
         this.i18n.num(Math.floor(all / 60)),
         String(all % 60).padStart(all >= 60 ? 2 : 1, '0'),
       );
   });
   protected readonly jobs = computed(() => {
-    const t = this.team.t().arena.materials;
+    const t = this.words.t().materials;
     return setUpWork(this.desk.plan(), this.how()).map(({ job, minutes }) =>
       t.job(t.jobs[job], this.i18n.num(minutes)),
     );

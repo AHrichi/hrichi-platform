@@ -153,6 +153,11 @@ export const TEAM_APP_ROUTES: Routes = [
               import('./team/pages/guides-page').then((m) => m.GuidesPage),
           },
           {
+            path: 'guides/words',
+            loadComponent: () =>
+              import('./team/pages/words-page').then((m) => m.WordsPage),
+          },
+          {
             path: 'guides/:id',
             loadComponent: () =>
               import('./team/pages/guide-run-page').then((m) => m.GuideRunPage),
@@ -183,6 +188,16 @@ export const TEAM_APP_ROUTES: Routes = [
             path: 'venue/launch',
             loadComponent: () =>
               import('./team/events/launch-page').then((m) => m.LaunchPage),
+          },
+          {
+            path: 'venue/project',
+            loadComponent: () =>
+              import('./team/keeping/project-page').then((m) => m.ProjectPage),
+          },
+          {
+            path: 'venue/app',
+            loadComponent: () =>
+              import('./team/keeping/app-page').then((m) => m.AppPage),
           },
         ],
       },

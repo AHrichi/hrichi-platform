@@ -19,7 +19,10 @@ export const TEAM_EN = {
     workshop: 'Workshop',
     guides: 'Guides',
     venue: 'Venue',
+    all: 'All pages',
   },
+  /** Opens the list of every page, guide and word. */
+  find: 'What do you want to do?',
   help: {
     open: 'How this page works',
     close: 'Close',
@@ -172,6 +175,15 @@ export const TEAM_EN = {
         'You can leave and come back: the guide remembers your step.',
       ],
     },
+    words: {
+      title: 'Words we use',
+      line: 'Every special word of the app, in plain language.',
+      steps: [
+        'Find the word in its group, or search for it from “All pages”.',
+        'Read what it means, in one or two short sentences.',
+        'Open the page beside it to see the real thing.',
+      ],
+    },
     venue: {
       title: 'Venue',
       line: 'Hours, prices, arena, kits and team, in one place.',
@@ -197,6 +209,24 @@ export const TEAM_EN = {
         'Start with two games and their numbers.',
         'When people know what they have, open the next step.',
         'You can close a step again: nothing is lost.',
+      ],
+    },
+    project: {
+      title: 'Our project',
+      line: 'What it is, how we go about it, and why.',
+      steps: [
+        'Read “In short” first: it is enough to explain the project.',
+        'See where we are, and what nobody has tried yet.',
+        'Managers can keep private notes here, like money and agreements.',
+      ],
+    },
+    app: {
+      title: 'How the app runs',
+      line: 'Where it lives, what it costs, its limits, and why.',
+      steps: [
+        'Look at the numbers: they say how full the free plans are.',
+        'Press a part to read its limit and why it is there.',
+        'If something breaks, the last section says what to do.',
       ],
     },
   },
@@ -608,6 +638,8 @@ My first idea: `,
     cards: {
       events: 'Demo evenings, open evenings and tournaments, and their news.',
       launch: 'Choose what players find in the app, one step at a time.',
+      project: 'The report: what we do, in which order, and why.',
+      app: 'Where the app lives, what it costs and its limits.',
     },
     opening: 'Before opening day',
     openingSum: (done: string, all: string) => `${done} of ${all} done`,

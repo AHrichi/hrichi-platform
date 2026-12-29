@@ -1,4 +1,14 @@
 @let t = team.t();
+<button type="button" class="ask" (click)="finder.open.set(true)">
+  <lt-icon class="icon" name="search" />
+  {{ t.find }}
+</button>
+
+<!-- Nothing to run yet: the project's next step is what the day is for. -->
+@if (building()) {
+  <ng-container [ngTemplateOutlet]="wayCard" />
+}
+
 <section class="card" aria-labelledby="today-now" data-tour="today-now">
   <h2 id="today-now">{{ t.today.now }}</h2>
   @if (desk.current(); as current) {
@@ -109,32 +119,9 @@
   </section>
 }
 
-<section class="card" aria-labelledby="today-way">
-  <h2 id="today-way">{{ t.way.title }}</h2>
-  @if (way.phases()) {
-    <ah-progress-bar
-      [value]="way.done()"
-      [max]="way.all().length"
-      [label]="t.way.sum(i18n.num(way.done()), i18n.num(way.all().length))"
-    />
-    @if (next(); as step) {
-      <p>
-        <strong>{{ t.way.next }}:</strong> {{ step }}
-      </p>
-    } @else {
-      <p class="status">{{ t.way.finished }}</p>
-    }
-  } @else if (way.problem(); as problem) {
-    <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
-  } @else {
-    <p class="hint" role="status">…</p>
-  }
-  <ul class="links">
-    <li>
-      <a routerLink="/way">{{ t.way.all }}</a>
-    </li>
-  </ul>
-</section>
+@if (!building()) {
+  <ng-container [ngTemplateOutlet]="wayCard" />
+}
 
 <section class="card" aria-labelledby="today-guides">
   <h2 id="today-guides">{{ t.today.guides }}</h2>
@@ -148,3 +135,35 @@
     }
   </ul>
 </section>
+
+<ng-template #wayCard>
+  <section class="card" aria-labelledby="today-way">
+    <h2 id="today-way">{{ t.way.title }}</h2>
+    @if (way.phases()) {
+      <ah-progress-bar
+        [value]="way.done()"
+        [max]="way.all().length"
+        [label]="t.way.sum(i18n.num(way.done()), i18n.num(way.all().length))"
+      />
+      @if (next(); as step) {
+        <p>
+          <strong>{{ t.way.next }}:</strong> {{ step.label }}
+        </p>
+        @if (building()) {
+          <p class="hint">{{ step.hint }}</p>
+        }
+      } @else {
+        <p class="status">{{ t.way.finished }}</p>
+      }
+    } @else if (way.problem(); as problem) {
+      <ah-alert variant="danger">{{ team.problem(problem) }}</ah-alert>
+    } @else {
+      <p class="hint" role="status">…</p>
+    }
+    <ul class="links">
+      <li>
+        <a routerLink="/way">{{ t.way.all }}</a>
+      </li>
+    </ul>
+  </section>
+</ng-template>

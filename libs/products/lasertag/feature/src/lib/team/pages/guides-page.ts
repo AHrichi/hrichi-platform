@@ -8,7 +8,9 @@ import { RouterLink } from '@angular/router';
 import { type GuideKind, GUIDES } from '@ah/products/lasertag/domain/gear';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { GuideMemory } from '../guide-memory';
+import { GuideBook } from '../guide-words';
 import { TeamI18n } from '../team-i18n';
+import { pageOf } from '../team-map';
 
 const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
 
@@ -43,6 +45,12 @@ const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
         </ul>
       </section>
     }
+    <ul class="links">
+      <li>
+        <a [routerLink]="words.path">{{ team.t().pages.words.title }}</a>
+        <span class="hint">{{ team.t().pages.words.line }}</span>
+      </li>
+    </ul>
   `,
   styleUrls: ['../../screens/screen.scss', './pages.scss'],
   styles: `
@@ -60,10 +68,12 @@ const KINDS: readonly GuideKind[] = ['run', 'arena', 'build', 'care'];
 export class GuidesPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  private readonly book = inject(GuideBook);
   private readonly memory = inject(GuideMemory);
+  protected readonly words = pageOf('words');
 
   protected readonly groups = computed(() => {
-    const words = this.team.guides();
+    const words = this.book.guides();
     const at = this.memory.steps();
     return KINDS.map((kind) => ({
       kind,

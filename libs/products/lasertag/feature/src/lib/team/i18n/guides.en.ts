@@ -1,12 +1,16 @@
 import type { GuideId, GuideWords } from '@ah/products/lasertag/domain/gear';
+import type { Spoken } from '../team-i18n';
 
-export type GuidesCopy = Readonly<Record<GuideId, GuideWords>>;
+export type GuideStepsCopy = Readonly<
+  Record<GuideId, Omit<GuideWords, 'title' | 'use'>>
+>;
 
-/** The guides in English. Drafts until the owner approves them. */
-export const GUIDES_EN: GuidesCopy = {
+/**
+ * What each guide asks for, step by step; its name is in `guide-names`.
+ * Drafts until the owner approves them.
+ */
+const GUIDES_EN: GuideStepsCopy = {
   'open-day': {
-    title: 'Open the venue',
-    use: 'Every opening day, an hour before the first booking.',
     before: [
       'You have the keys and the counter’s computer',
       'The kits charged overnight, with someone in the building',
@@ -30,8 +34,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'run-match': {
-    title: 'Run a match',
-    use: 'From the players’ arrival to the scores.',
     before: [
       'A session is open on the Counter page',
       'For players under 18, the consent your lawyer asked for is signed',
@@ -54,8 +56,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'close-day': {
-    title: 'Close the venue',
-    use: 'After the last match.',
     before: ['The last players have left'],
     steps: [
       'Release every vest on the Counter page and close the session.',
@@ -71,8 +71,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'run-tournament': {
-    title: 'Run a tournament',
-    use: 'The day itself, from the first team to the winner.',
     before: [
       'The event is announced, with its day, place and price',
       'The arena is up, and someone walked round it',
@@ -101,8 +99,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'arena-up': {
-    title: 'Put the arena up',
-    use: 'Before every evening, with the drawing in your hand.',
     before: [
       'The owner of the place said yes in writing, and a professional has seen how the arena stands',
       'The drawing is saved, and you have its list from “What to buy”',
@@ -132,8 +128,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'arena-down': {
-    title: 'Take the arena down',
-    use: 'After the last game, or as soon as the wind rises.',
     before: ['Everybody else is out', 'The kits are back in their boxes'],
     steps: [
       'Switch the power off at the breaker and roll up the cables. Keep a hand lamp each.',
@@ -154,8 +148,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'measure-light': {
-    title: 'Measure the light',
-    use: 'Once for each place, at the hour you want to play.',
     before: [
       'One kit that works, and the gateway',
       'A phone with a free light meter app',
@@ -179,8 +171,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'build-blaster': {
-    title: 'Build a blaster',
-    use: 'The first time, or to replace one.',
     before: [
       'The parts of the Parts page and the Wiring page open',
       'A soldering iron, a multimeter, heat-shrink tube, glasses',
@@ -210,8 +200,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'build-vest': {
-    title: 'Build a vest',
-    use: 'One for each blaster.',
     before: [
       'Seven sensors, four 100 Ω resistors, four 4.7 µF capacitors',
       'Seven printed sensor cups',
@@ -239,8 +227,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'load-firmware': {
-    title: 'Load the program',
-    use: 'On every new board, and when the program changes.',
     before: [
       'A computer and a USB cable that carries data',
       'PlatformIO, from platformio.org (free)',
@@ -257,8 +243,6 @@ export const GUIDES_EN: GuidesCopy = {
     never: ['Give two kits the same number'],
   },
   'connect-gateway': {
-    title: 'Connect the gateway',
-    use: 'So the app hears the kits.',
     before: [
       'A board with the program “gateway”',
       'Chrome or Edge on the counter’s computer',
@@ -276,8 +260,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'print-shell': {
-    title: 'Print the shell',
-    use: 'One per blaster, and seven sensor cups per vest.',
     before: [
       'Every check in the 3D studio is green',
       'PETG in a bright colour',
@@ -303,8 +285,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'blender-claude': {
-    title: 'Design the shell with Claude and Blender',
-    use: 'To change the shape in your own words.',
     before: [
       'Claude Desktop, any plan. It doesn’t work from claude.ai in a browser',
       'Blender. Read on its page which version the connector needs',
@@ -330,8 +310,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'range-test': {
-    title: 'Test the range',
-    use: 'With the first kit, and after any change to the light.',
     before: ['One blaster, one vest, the gateway', 'A tape measure'],
     steps: [
       'Hang the vest on a chair at chest height, in the arena’s own light.',
@@ -348,8 +326,6 @@ export const GUIDES_EN: GuidesCopy = {
     never: ['Put more current through the LED than its data sheet allows'],
   },
   'battery-care': {
-    title: 'Look after the batteries',
-    use: 'Every week, and when a kit gets warm.',
     before: ['A metal or ceramic tray', 'A lithium-safe bag or a sand bucket'],
     steps: [
       'Look at each battery: no swelling, no dent, wrapper whole.',
@@ -369,8 +345,6 @@ export const GUIDES_EN: GuidesCopy = {
     ],
   },
   'broken-kit': {
-    title: 'A kit doesn’t work',
-    use: 'Between two matches, or at the workbench.',
     before: ['Its state is “Repair” on the Venue page'],
     steps: [
       'No light at all: charge it for ten minutes, then try the switch.',
@@ -387,3 +361,5 @@ export const GUIDES_EN: GuidesCopy = {
     never: ['Open a kit while it is charging'],
   },
 };
+
+export const GUIDE_STEPS: Spoken<GuideStepsCopy> = { en: GUIDES_EN };

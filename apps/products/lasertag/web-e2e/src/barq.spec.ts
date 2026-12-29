@@ -68,7 +68,7 @@ async function signUp(page: Page, handle: string, birthYear?: string) {
 async function readInArabic(page: Page) {
   await page.locator('summary', { hasText: 'Language' }).click();
   await expectAccessible(page);
-  await page.getByRole('radio', { name: 'العربية' }).click();
+  await page.getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 }
 

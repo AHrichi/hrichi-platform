@@ -1,0 +1,24 @@
+form,
+.note {
+  display: grid;
+  gap: var(--space-3);
+}
+
+label {
+  font-weight: var(--font-weight-semibold);
+}
+
+textarea {
+  box-sizing: border-box;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.typed {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.status:empty {
+  display: none;
+}

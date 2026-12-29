@@ -130,6 +130,9 @@ const TEAM_PAGES = [
   ['/workshop/wiring', 'Wiring'],
   ['/venue', 'Venue'],
   ['/venue/launch', 'What the app shows'],
+  ['/venue/project', 'Our project'],
+  ['/venue/app', 'How the app runs'],
+  ['/guides/words', 'Words we use'],
   ['/venue/events/new', 'New event'],
   ['/venue/events', 'Events'],
 ] as const;

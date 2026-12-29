@@ -200,6 +200,13 @@
   }
 }
 
+@media (48rem <= width < 64rem) {
+  .header {
+    column-gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+}
+
 @media (width < 48rem) {
   .over-bar {
     padding-block-end: calc(3.5rem + env(safe-area-inset-bottom, 0));

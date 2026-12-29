@@ -1,0 +1,170 @@
+@let t = words();
+<section class="card" aria-labelledby="app-short" data-tour="app-short">
+  <h2 id="app-short">{{ t.short.title }}</h2>
+  <p class="big">{{ t.short.cost }}</p>
+  <ul class="points">
+    @for (line of t.short.lines; track $index) {
+      <li>{{ line }}</li>
+    }
+  </ul>
+  <p class="hint">{{ checked() }}</p>
+</section>
+
+<section class="card" aria-labelledby="app-now">
+  <h2 id="app-now">{{ t.now.title }}</h2>
+  @if (held(); as held) {
+    <dl class="numbers">
+      @for (count of counts(); track count.name) {
+        <div>
+          <dt>{{ count.name }}</dt>
+          <dd>{{ count.n }}</dd>
+        </div>
+      }
+    </dl>
+    @if (used(); as mb) {
+      <ah-progress-bar
+        [value]="mb"
+        [max]="room"
+        [label]="t.now.size(i18n.num(mb), i18n.num(room))"
+      />
+    } @else {
+      <p class="hint">{{ t.now.noSize }}</p>
+    }
+    <p>{{ held.newsOn ? t.now.newsOn : t.now.newsOff }}</p>
+  } @else if (problem(); as message) {
+    <ah-alert variant="danger">{{ message }}</ah-alert>
+  } @else {
+    <p class="hint" role="status">…</p>
+  }
+</section>
+
+<section class="card" aria-labelledby="app-drawing">
+  <h2 id="app-drawing">{{ t.drawing.title }}</h2>
+  <ol class="layers">
+    @for (layer of t.drawing.layers; track layer.name) {
+      <li>
+        <div class="layer">
+          <span class="hint">{{ layer.name }}</span>
+          <span class="boxes">
+            @for (box of layer.boxes; track box) {
+              <strong>{{ box }}</strong>
+            }
+          </span>
+        </div>
+        @if (layer.link) {
+          <span class="down">{{ layer.link }}</span>
+        }
+      </li>
+    }
+  </ol>
+  <h3>{{ t.drawing.score }}</h3>
+  <lt-flow [stops]="t.drawing.scoreSteps" [links]="t.drawing.scoreLinks" />
+  <h3>{{ t.drawing.change }}</h3>
+  <lt-flow [stops]="t.drawing.changeSteps" [links]="t.drawing.changeLinks" />
+</section>
+
+<section class="group" aria-labelledby="app-parts">
+  <h2 id="app-parts">{{ t.parts.title }}</h2>
+  <p class="hint">{{ t.parts.lead }}</p>
+  @for (part of t.parts.list; track part.id) {
+    <ah-fold-section
+      class="card"
+      [level]="3"
+      [heading]="part.name"
+      [summary]="part.where"
+      [open]="false"
+    >
+      <dl class="facts">
+        <div>
+          <dt>{{ t.parts.where }}</dt>
+          <dd>{{ part.where }}</dd>
+        </div>
+        <div>
+          <dt>{{ t.parts.free }}</dt>
+          <dd>{{ part.free }}</dd>
+        </div>
+        <div>
+          <dt>{{ t.parts.full }}</dt>
+          <dd>{{ part.full }}</dd>
+        </div>
+        <div>
+          <dt>{{ t.parts.why }}</dt>
+          <dd>{{ part.why }}</dd>
+        </div>
+      </dl>
+    </ah-fold-section>
+  }
+</section>
+
+<ah-fold-section
+  class="card"
+  [heading]="t.why.title"
+  [summary]="t.why.sum"
+  [open]="false"
+>
+  <ul class="points">
+    @for (choice of t.why.list; track choice[0]) {
+      <li>
+        <strong>{{ choice[0] }}</strong>
+        {{ t.why.reason }} {{ choice[1] }}
+        <span class="quiet">{{ t.why.price }} {{ choice[2] }}</span>
+      </li>
+    }
+  </ul>
+</ah-fold-section>
+
+<ah-fold-section
+  class="card"
+  [heading]="t.later.title"
+  [summary]="t.later.sum"
+  [open]="false"
+>
+  <ul class="points">
+    @for (item of t.later.list; track item[0]) {
+      <li>
+        <strong>{{ item[0] }}</strong>
+        {{ item[1] }}
+      </li>
+    }
+  </ul>
+</ah-fold-section>
+
+<ah-fold-section
+  class="card"
+  [heading]="t.limits.title"
+  [summary]="t.limits.sum"
+  [open]="false"
+>
+  <ul class="points">
+    @for (line of t.limits.list; track $index) {
+      <li>{{ line }}</li>
+    }
+  </ul>
+</ah-fold-section>
+
+<ah-fold-section class="card" [heading]="t.keep.title" [summary]="t.keep.sum">
+  <div class="group">
+    <h3>{{ t.keep.month }}</h3>
+    <ol class="points">
+      @for (line of t.keep.monthList; track $index) {
+        <li>{{ line }}</li>
+      }
+    </ol>
+    <h3>{{ t.keep.broken }}</h3>
+    <ol class="points">
+      @for (line of t.keep.brokenList; track $index) {
+        <li>{{ line }}</li>
+      }
+    </ol>
+    <h3>{{ t.keep.links }}</h3>
+    <ul class="links">
+      @for (link of links(); track link.href) {
+        <li>
+          <a [href]="link.href" target="_blank" rel="noopener">{{
+            link.name
+          }}</a>
+        </li>
+      }
+    </ul>
+  </div>
+</ah-fold-section>

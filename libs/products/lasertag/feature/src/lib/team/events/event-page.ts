@@ -22,6 +22,7 @@ import { ADDRESS_IN } from '../../state/barq-app';
 import { BarqSession } from '../../state/barq-session';
 import { VenueDesk } from '../../state/venue-desk';
 import { copyText } from '../../ui/copy-text';
+import { ArenaWords } from '../arena/arena-words';
 import { TeamI18n } from '../team-i18n';
 import { pageOf } from '../team-map';
 import { EventDesk } from './event-desk';
@@ -49,6 +50,7 @@ type Asking = 'announce' | 'delete' | 'cancel';
 export class EventPage {
   protected readonly i18n = inject(BarqI18n);
   protected readonly team = inject(TeamI18n);
+  protected readonly arena = inject(ArenaWords);
   protected readonly venue = inject(VenueDesk);
   protected readonly desk = inject(EventDesk);
   private readonly router = inject(Router);
@@ -113,7 +115,7 @@ export class EventPage {
             ? t.events.free
             : this.i18n.money(price, this.desk.view()?.currency ?? 'TND'),
       places: event.status === 'draft' ? this.i18n.num(event.places) : null,
-      theme: event.theme && t.arena.themes.names[event.theme],
+      theme: event.theme && this.arena.t().themes.names[event.theme],
       state:
         this.over() && event.status === 'announced'
           ? t.events.over

@@ -1,0 +1,55 @@
+<search>
+  <form (submit)="first($event)">
+    <label for="find-box">{{ words().label }}</label>
+    <input
+      #box
+      id="find-box"
+      class="input"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="go"
+      [placeholder]="words().placeholder"
+      (input)="typed.set(box.value)"
+    />
+  </form>
+</search>
+<p class="sr" role="status">{{ typed().trim() ? said() : '' }}</p>
+
+@if (typed().trim()) {
+  @if (results().length === 0) {
+    <p>{{ said() }}</p>
+  }
+  <ul class="results">
+    @for (thing of results(); track thing.id) {
+      <li>
+        <a
+          [routerLink]="thing.path"
+          [fragment]="thing.fragment"
+          (click)="close()"
+        >
+          <strong>{{ thing.title }}</strong>
+          @if (kindOf(thing); as kind) {
+            <span class="kind">{{ kind }}</span>
+          }
+          <span class="hint">{{ thing.line }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  @for (area of areas(); track area.key) {
+    <section [attr.aria-labelledby]="'find-' + area.key">
+      <h3 [id]="'find-' + area.key">{{ area.name }}</h3>
+      <ul class="results">
+        @for (page of area.pages; track page.id) {
+          <li>
+            <a [routerLink]="page.path" (click)="close()">
+              <strong>{{ page.title }}</strong>
+              <span class="hint">{{ page.line }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

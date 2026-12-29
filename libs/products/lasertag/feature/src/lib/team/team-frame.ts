@@ -23,19 +23,30 @@ import { VenueDesk } from '../state/venue-desk';
 import { TourStarter } from '../tours/tour-starter';
 import { LtIcon } from '../ui/icon';
 import { EventDesk } from './events/event-desk';
+import { FindPanel } from './find/find-panel';
+import { Finder } from './find/finder';
 import { TeamGate } from './team-gate';
 import { TeamI18n } from './team-i18n';
-import { AREAS, insideOf, pageAt, pageOf } from './team-map';
+import { AREAS, insideOf, ON_PHONES, pageAt, pageOf } from './team-map';
 import { WayDesk } from './way/way-desk';
 
 /**
- * The frame around every team page: six tabs, the page's title and one
- * line, the "?" that explains it, and the way back to its area. The venue's
- * desk is loaded once here and shared by the pages.
+ * The frame around every team page: a tab for each area and one for every
+ * page there is, the page's title and one line, the "?" that explains it,
+ * and the way back to its area. The venue's desk is loaded once here and
+ * shared by the pages.
  */
 @Component({
   selector: 'lt-team-frame',
-  imports: [AhButton, AhModal, LtIcon, RouterLink, RouterOutlet, TeamGate],
+  imports: [
+    AhButton,
+    AhModal,
+    FindPanel,
+    LtIcon,
+    RouterLink,
+    RouterOutlet,
+    TeamGate,
+  ],
   providers: [VenueDesk, EventDesk, WayDesk],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team-frame.html',
@@ -51,7 +62,10 @@ export class TeamFrame {
   private readonly tour = inject(TourStarter);
   private readonly help = viewChild<ElementRef<HTMLElement>>('help');
 
+  protected readonly finder = inject(Finder);
+
   protected readonly areas = AREAS;
+  protected readonly onPhones = ON_PHONES;
   protected readonly helpOpen = signal(false);
 
   private readonly url = toSignal(
@@ -105,6 +119,10 @@ export class TeamFrame {
         skip(1),
         takeUntilDestroyed(),
       )
-      .subscribe(() => void this.desk.recheck());
+      .subscribe(() => {
+        // The phone's Back button leaves the page, and the list with it.
+        this.finder.open.set(false);
+        void this.desk.recheck();
+      });
   }
 }

@@ -50,7 +50,7 @@ import { pageOf } from '../team-map';
 type Section = 'opening' | 'calendar' | 'map' | 'kits' | 'team';
 
 /** Pages of their own under the Venue. */
-const CARDS = ['events', 'launch'] as const;
+const CARDS = ['events', 'launch', 'project', 'app'] as const;
 
 /** Monday first, as the week is lived here; the numbers are JavaScript's. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];

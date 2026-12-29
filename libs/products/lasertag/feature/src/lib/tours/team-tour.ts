@@ -9,9 +9,10 @@ import { type AppTour, wordsIn, type WordsOf } from './app-tour';
 export const TEAM_TOUR = {
   app: 'lasertag',
   id: 'team',
-  version: 1,
+  version: 2,
   steps: [
     { id: 'areas', targets: ['team-tabs'], route: { path: '/' } },
+    { id: 'find', targets: ['team-find'], route: { path: '/' } },
     { id: 'today', targets: ['today-now'], route: { path: '/' } },
     {
       id: 'counter',
@@ -89,6 +90,11 @@ export const TEAM_TOUR = {
       targets: ['guides-list'],
       route: { path: '/guides' },
     },
+    {
+      id: 'words',
+      targets: ['words-first'],
+      route: { path: '/guides/words' },
+    },
     { id: 'way', targets: ['way-now'], route: { path: '/way' } },
     {
       id: 'events',
@@ -99,6 +105,16 @@ export const TEAM_TOUR = {
       id: 'launch',
       targets: ['launch-steps'],
       route: { path: '/venue/launch' },
+    },
+    {
+      id: 'project',
+      targets: ['project-short'],
+      route: { path: '/venue/project' },
+    },
+    {
+      id: 'app',
+      targets: ['app-short'],
+      route: { path: '/venue/app' },
     },
     {
       id: 'opening',
@@ -116,8 +132,12 @@ export const TEAM_TOUR = {
 /** In English for everyone until the team pages speak more languages. */
 const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
   areas: {
-    title: 'Six places, by what you came to do',
-    body: 'Today, the counter, the Arena, the Workshop, the Guides and the Venue. The “?” beside each title explains the page.',
+    title: 'Places, by what you came to do',
+    body: 'Today, the counter, the guides, the venue. The “?” beside each title explains the page.',
+  },
+  find: {
+    title: 'Lost? Say what you want to do',
+    body: 'Every page is in here. Type “price” or “battery”, and it finds the page, the guide or what the word means.',
   },
   today: {
     title: 'Start here every day',
@@ -187,6 +207,10 @@ const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
     title: 'Every task, step by step',
     body: 'Open the venue, build a blaster, repair a kit. One step at a time, and it remembers where you stopped.',
   },
+  words: {
+    title: 'What does that word mean?',
+    body: 'Kit, vest, session, passkey: each one in a sentence or two, with the page where you meet it.',
+  },
   way: {
     title: 'From start to finish',
     body: 'Seven stages, from one kit on a table to a company. The first card says what to do next.',
@@ -198,6 +222,14 @@ const TEAM_TOUR_EN: WordsOf<typeof TEAM_TOUR> = {
   launch: {
     title: 'Open the app one step at a time',
     body: 'Start with two games and their numbers. Open the leaderboard, the clans and the rest when people are ready.',
+  },
+  project: {
+    title: 'The project, explained',
+    body: 'What we do, in which order and why. Managers keep their private notes at the bottom.',
+  },
+  app: {
+    title: 'How the app itself runs',
+    body: 'Where it lives, what it costs, how full it is, and what to do if something breaks.',
   },
   opening: {
     title: 'Before the first day',

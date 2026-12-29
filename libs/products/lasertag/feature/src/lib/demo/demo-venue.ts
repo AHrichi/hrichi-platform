@@ -319,6 +319,16 @@ export async function buildDemoVenue(
     slots: [inTwo[4], inFive[5]],
   });
 
+  // An example of what managers write for themselves.
+  await service.saveNotes(boss, VENUE, {
+    rev: 0,
+    text: `# An example
+Only managers read this. The real one is yours to write.
+- What the place keeps of each ticket
+- What the first kit cost, and where we bought it
+- Who said yes, and on which day`,
+  });
+
   // Clan life: a chat, and a meeting with a plan already on its board.
   const chat: readonly (readonly [string, string])[] = [
     ['sami_3', 'Good game last night! The left side was wide open.'],
