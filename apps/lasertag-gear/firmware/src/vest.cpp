@@ -9,6 +9,10 @@ constexpr uint8_t PIXELS = 8;
 constexpr uint16_t SILENCE_US = 3000;
 // The same shot on the same group again is an echo off a wall.
 constexpr uint32_t ECHO_MS = 200;
+// How long a hit turns the lights white. Quick hits join into one long flash,
+// because more than three flashes a second can start a seizure (WCAG 2.3.1).
+constexpr uint32_t HIT_LIGHT_MS = 350;
+static_assert(3 * HIT_LIGHT_MS >= 1000, "Never more than 3 flashes a second");
 
 static Device device;
 static Pixels lights;
@@ -138,7 +142,7 @@ void loop() {
                 3);
     // Felt at once; whether it counts is the app's answer.
     if (state == State::Ready) {
-      hurtUntil = millis() + 120;
+      hurtUntil = millis() + HIT_LIGHT_MS;
       motor.start(80);
     }
   }
