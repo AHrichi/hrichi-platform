@@ -43,7 +43,6 @@ import { LtIcon } from '../../ui/icon';
       <a class="card level" routerLink="/progress">
         <strong>{{ t.progress.level(i18n.num(p.level)) }}</strong>
         <ah-progress-bar
-          variant="accent"
           [value]="p.xp - p.levelStartXp"
           [max]="p.nextLevelXp - p.levelStartXp"
           [hideLabel]="true"
@@ -110,7 +109,7 @@ import { LtIcon } from '../../ui/icon';
 
     .tiles {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
       gap: var(--space-3);
       margin: 0;
       padding: 0;

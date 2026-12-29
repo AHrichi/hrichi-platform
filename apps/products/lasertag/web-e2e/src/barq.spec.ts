@@ -101,7 +101,7 @@ test.describe('BARQ', () => {
     await withPasskeys(page);
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: 'One badge for every game' }),
+      page.getByRole('heading', { name: 'Play laser tag, keep every score' }),
     ).toBeVisible();
     await expectAccessible(page);
 
@@ -245,12 +245,12 @@ test.describe('BARQ', () => {
     await expect(lobby.getByText(/^MVP: /)).toBeVisible();
     await lobby.close();
 
-    // The player finds it in My games, with their own stats and heat map.
+    // The player finds it in Games, with their own stats and heat map.
     await player.page.goto('/games');
     await expect(player.page.getByText('Team match')).toBeVisible();
     await player.page.getByRole('link', { name: /^Game of / }).click();
     await expect(
-      player.page.getByRole('heading', { name: 'Your game' }),
+      player.page.getByRole('button', { name: 'Share my result' }),
     ).toBeVisible();
     await expect(
       player.page.getByRole('img', { name: /^You spent \d+ % of the game/ }),

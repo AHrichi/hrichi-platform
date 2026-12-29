@@ -27,7 +27,7 @@ import { BarqI18n } from '../i18n/barq-i18n';
       }}</span>
       <span class="what">
         <strong>{{ t.place(g.placement, g.players) }}</strong>
-        <span>{{ t.tally(i18n.num(g.tags), i18n.num(g.deaths)) }}</span>
+        <span>{{ tally() }}</span>
         <span class="when"
           >{{ mode() }} · {{ i18n.dateTime(g.startedAt) }}</span
         >
@@ -41,7 +41,7 @@ import { BarqI18n } from '../i18n/barq-i18n';
 
     .game {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr);
       gap: var(--space-4);
       align-items: center;
       padding: var(--space-3) var(--space-4);
@@ -62,7 +62,6 @@ import { BarqI18n } from '../i18n/barq-i18n';
     }
 
     .outcome {
-      min-inline-size: 4rem;
       padding-block: var(--space-1);
       padding-inline: var(--space-2);
       border-radius: var(--radius-pill);
@@ -92,6 +91,12 @@ import { BarqI18n } from '../i18n/barq-i18n';
 export class GameCard {
   protected readonly i18n = inject(BarqI18n);
   readonly game = input.required<MatchListItem>();
+  /** Label first: no "1 tags", in any language. */
+  protected readonly tally = computed(() => {
+    const { tags, deaths } = this.game();
+    const label = this.i18n.t().game.columns;
+    return `${label.tags} ${this.i18n.num(tags)} · ${label.deaths} ${this.i18n.num(deaths)}`;
+  });
   protected readonly mode = computed(() => {
     const id = this.game().mode;
     return this.i18n.t().modes[id as ModeId] ?? id;

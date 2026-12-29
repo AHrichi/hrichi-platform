@@ -65,6 +65,7 @@
 }
 
 .three dd {
+  white-space: nowrap;
   margin: 0;
   font-size: var(--font-size-600);
   font-weight: var(--font-weight-bold);
@@ -195,12 +196,19 @@ tr.you {
 // On a phone: who, which team, how many tags and points. The rest is one
 // turn of the phone away, and the reader's own is under "All my numbers".
 @media (width < 40rem) {
+  th,
+  td {
+    padding-inline: var(--space-1);
+  }
+
   .wide {
     display: none;
   }
 
-  tbody th {
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .note,
+  .mvp {
+    display: block;
+    inline-size: fit-content;
+    margin-inline-start: 0;
   }
 }

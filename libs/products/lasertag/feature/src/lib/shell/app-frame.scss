@@ -193,11 +193,14 @@
   outline: none;
 }
 
-@media (width < 48rem) {
+// The places need the room in the longer languages.
+@media (width < 64rem) {
   .wordmark-ar {
     display: none;
   }
+}
 
+@media (width < 48rem) {
   .over-bar {
     padding-block-end: calc(3.5rem + env(safe-area-inset-bottom, 0));
   }
@@ -230,6 +233,14 @@
   .demo-actions a,
   .demo-actions button {
     text-align: start;
+  }
+
+  // Two short lines on the narrowest phones, one from 360 px.
+  @media (width >= 22.5rem) {
+    .demo-actions a,
+    .demo-actions button {
+      white-space: nowrap;
+    }
   }
 
   .demo-actions .leave {

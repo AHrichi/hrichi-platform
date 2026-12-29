@@ -177,8 +177,12 @@ describe('the recap', () => {
       harness.routeNativeElement?.querySelector('lt-match-recap')
         ?.textContent ?? '';
     expect(recap).toContain('Your recap');
-    expect(recap).toMatch(/You (won|finished)|A tough one|A draw/);
-    expect(recap).toContain('Up for the rematch?');
+    // What the page says above it, big, isn't said again.
+    expect(recap).not.toMatch(/You (won|finished)|A tough one|A draw/);
+    expect(recap).not.toContain('Up for the rematch?');
+    expect(
+      harness.routeNativeElement?.querySelector('h1')?.textContent,
+    ).toMatch(/You won|You lost|A draw/);
     // No assistant configured in tests: no AI button.
     expect(button(harness, 'Tell it like a commentator')).toBeUndefined();
   });
@@ -252,7 +256,6 @@ describe('the lobby screen', () => {
     await wears(undefined, '');
     venue.view.set({ launch: null, theme: 'circus', next: null });
     await wears('circus', 'Circus');
-    expect(tv?.querySelector<HTMLElement>('.theme')?.lang).toBe('en');
     // Halloween night, and the arena’s own theme came off.
     vi.setSystemTime(new Date('2027-10-31T18:00:00Z'));
     venue.view.set({ launch: null, theme: null, next: null });

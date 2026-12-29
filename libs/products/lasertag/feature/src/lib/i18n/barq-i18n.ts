@@ -184,6 +184,14 @@ export class BarqI18n {
       : dateFormat(this.locale(), { timeStyle: 'short' }).format(date);
   }
 
+  /** A day, where the hour would only be noise. */
+  date(iso: string): string {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? iso
+      : dateFormat(this.locale(), { dateStyle: 'medium' }).format(date);
+  }
+
   dateTime(iso: string): string {
     const date = new Date(iso);
     return Number.isNaN(date.getTime())

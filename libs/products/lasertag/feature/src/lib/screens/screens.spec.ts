@@ -8,8 +8,8 @@ import {
   parseBadge,
   verifyBadge,
 } from '@ah/products/lasertag/domain';
-import { PreferencesStore } from '@ah/shared/state';
 import type { Subject } from 'rxjs';
+import { BarqI18n } from '../i18n/barq-i18n';
 import { BarqSession } from '../state/barq-session';
 import { unpackKept } from '../state/carry';
 import { BOOTSTRAP, setupBarq, setupTeam } from '../testing/fake-backend';
@@ -160,7 +160,7 @@ describe('the frame', () => {
       [...document.querySelectorAll('.bar a')].map((a) =>
         a.textContent?.trim(),
       ),
-    ).toEqual(['Home', 'Events', 'Book', 'Clan', 'Inbox']);
+    ).toEqual(['Home', 'Events', 'Games', 'Badge', 'Inbox']);
   });
 
   it.each([
@@ -200,7 +200,7 @@ describe('the frame', () => {
 describe('Arabic', () => {
   it('speaks Arabic right to left, with handles kept left to right', async () => {
     setupBarq();
-    TestBed.inject(PreferencesStore).setLanguage('ar');
+    await TestBed.inject(BarqI18n).setLanguage('ar');
     await signUp(TestBed.inject(BarqSession), 'nour_7');
     const harness = await RouterTestingHarness.create('/badge');
     await settle(harness, 8);
@@ -208,7 +208,7 @@ describe('Arabic', () => {
     expect(text(harness)).toContain('بطاقتي');
     const handle = harness.routeNativeElement?.querySelector('#badge-handle');
     expect(handle?.getAttribute('dir')).toBe('ltr');
-    TestBed.inject(PreferencesStore).setLanguage('en');
+    await TestBed.inject(BarqI18n).setLanguage('en');
   });
 });
 

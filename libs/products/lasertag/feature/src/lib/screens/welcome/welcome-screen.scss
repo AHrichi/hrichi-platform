@@ -55,22 +55,13 @@
 
 .scene {
   position: absolute;
-  inset: 0;
-  opacity: 0.55;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 13rem;
+  mask-image: linear-gradient(to bottom, black 45%, transparent);
 }
 
-// The words stay readable over the drawing: it fades out under them.
-.hero:not(.small)::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in srgb, var(--color-stage-bg) 88%, transparent) 45%
-  );
-  content: '';
-}
-
+// The words stay readable: the drawing fades out before they start.
 .hero > :not(.scene) {
   position: relative;
   z-index: 1;
@@ -78,7 +69,7 @@
 
 // The drawing shows above the words, not behind them.
 .hero:not(.small) {
-  padding-block-start: 7.5rem;
+  padding-block-start: 10.5rem;
 }
 
 // Kept for the last game, so what is under it doesn't jump.

@@ -16,15 +16,15 @@
       <p class="window" [class.open]="m.window.open">
         {{
           m.window.open
-            ? t.clans.windowOpen(i18n.dateTime(m.window.until))
-            : t.clans.windowClosed(i18n.dateTime(m.window.until))
+            ? t.clans.windowOpen(i18n.date(m.window.until))
+            : t.clans.windowClosed(i18n.date(m.window.until))
         }}
         <br />
         <span class="hint">{{ t.clans.windowHint }}</span>
       </p>
       @if (m.cooldownUntil; as until) {
         <ah-alert variant="warning">{{
-          t.clans.cooldown(i18n.dateTime(until))
+          t.clans.cooldown(i18n.date(until))
         }}</ah-alert>
       }
 

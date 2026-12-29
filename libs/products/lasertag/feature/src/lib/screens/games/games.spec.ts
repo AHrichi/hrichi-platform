@@ -172,7 +172,12 @@ describe('my games', () => {
     await harness.navigateByUrl(`/games/${saved.matchId}`);
     await settle(harness);
     const page = text(harness);
-    expect(page).toContain('Your game');
+    // How it ended comes first, then everyone, then all the numbers.
+    expect(
+      harness.routeNativeElement?.querySelector('h1')?.textContent,
+    ).toMatch(/You won|You lost|A draw/);
+    expect(button(harness, 'Share my result')).toBeDefined();
+    expect(page).toContain('All my numbers');
     expect(page).toContain('@nour_7 (you)');
     expect(page).toContain('Bot 2 (bot)');
     // The sign is +, minus (U+2212) or plus-minus (U+00B1).
@@ -196,7 +201,7 @@ describe('before the heat map opens', () => {
     );
     await settle(harness, 12);
     const page = text(harness);
-    expect(page).toContain('Your game');
+    expect(page).toContain('All my numbers');
     expect(page).toContain('Distance');
     expect(page).not.toContain('Where you went');
     expect(page).not.toMatch(/% of the game in the/);

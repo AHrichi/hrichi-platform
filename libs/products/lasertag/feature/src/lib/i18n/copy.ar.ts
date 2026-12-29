@@ -378,8 +378,6 @@ export const AR: BarqCopy = {
     none: 'لا مباريات بعد. تظهر هنا بعد أن تلعب.',
     see: 'شاهد السهرات القادمة',
     more: 'أرقام أخرى',
-    tally: (tags: string, deaths: string) =>
-      `${tags} إصابات، وأُصبت ${deaths} مرات`,
     career: 'المسيرة',
     matches: 'المباريات',
     wins: 'الانتصارات',

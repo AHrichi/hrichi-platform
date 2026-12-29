@@ -85,6 +85,11 @@ export class GameScreen {
     );
   });
 
+  /** Best first, as people read a scoreboard. */
+  protected readonly ranked = computed(() =>
+    [...(this.game()?.players ?? [])].sort((a, b) => a.placement - b.placement),
+  );
+
   /** How it ended for the reader. */
   protected readonly verdict = computed(() => {
     const game = this.game();
@@ -114,7 +119,10 @@ export class GameScreen {
         overallLabel: t.game.columns.tags,
         attributes: [
           { label: t.game.columns.deaths, value: n(stats.deaths) },
-          { label: t.game.stats.accuracy, value: this.percent(stats.accuracy) },
+          {
+            label: t.game.stats.accuracy,
+            value: this.wholePercent(stats.accuracy),
+          },
           { label: t.game.stats.streak, value: n(stats.longestStreak) },
           { label: t.game.stats.score, value: n(stats.score) },
         ],
@@ -174,6 +182,10 @@ export class GameScreen {
 
   protected team(id: string): string {
     return (this.i18n.t().teams as Record<string, string>)[id] ?? id;
+  }
+
+  protected wholePercent(share: number): string {
+    return `${this.i18n.num(Math.round(share * 100))} %`;
   }
 
   protected percent(share: number): string {

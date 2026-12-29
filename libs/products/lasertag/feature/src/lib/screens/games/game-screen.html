@@ -22,7 +22,7 @@
           </div>
           <div>
             <dt>{{ t.game.stats.accuracy }}</dt>
-            <dd dir="ltr">{{ percent(mine.stats.accuracy) }}</dd>
+            <dd dir="ltr">{{ wholePercent(mine.stats.accuracy) }}</dd>
           </div>
         </dl>
         <div class="actions">
@@ -88,15 +88,15 @@
               <th scope="col">{{ t.game.columns.place }}</th>
               <th scope="col">{{ t.game.columns.name }}</th>
               <th scope="col">{{ t.game.columns.team }}</th>
+              <th scope="col">{{ t.game.columns.score }}</th>
               <th scope="col">{{ t.game.columns.tags }}</th>
               <th scope="col" class="wide">{{ t.game.columns.deaths }}</th>
               <th scope="col" class="wide">{{ t.game.columns.assists }}</th>
               <th scope="col" class="wide">{{ t.game.columns.accuracy }}</th>
-              <th scope="col">{{ t.game.columns.score }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (p of game.players; track p.slot) {
+            @for (p of ranked(); track p.slot) {
               <tr [class.you]="p.you">
                 <td>{{ p.placement }}</td>
                 <th scope="row" dir="auto">
@@ -112,11 +112,11 @@
                   }
                 </th>
                 <td>{{ team(p.team) }}</td>
+                <td>{{ p.score }}</td>
                 <td>{{ p.tags }}</td>
                 <td class="wide">{{ p.deaths }}</td>
                 <td class="wide">{{ p.assists }}</td>
                 <td class="wide" dir="ltr">{{ percent(p.accuracy) }}</td>
-                <td>{{ p.score }}</td>
               </tr>
             }
           </tbody>
