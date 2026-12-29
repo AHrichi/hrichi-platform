@@ -353,6 +353,8 @@ test.describe('the team’s pages', () => {
     await expect(title(page, 'Welcome back, Nour')).toBeVisible();
     const main = page.getByRole('main');
     await page.getByRole('link', { name: 'Games', exact: true }).click();
+    // The home page links to a game too: wait until it is gone.
+    await expect(title(page, 'My games')).toBeVisible();
     const games = main.locator('a[href^="/games/"]');
     await expect(games.last()).toBeVisible();
     const left = await leaveBy(page, games.last());

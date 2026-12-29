@@ -21,7 +21,9 @@ What the research says, and how sure it is:
 
 Arabic, French, English, Italian and German: the languages the site already has. Each is its own download, so nobody waits for four they don't read, and English comes with the app in case another can't be fetched. The type of the English words makes a missing phrase a build error.
 
-**The team's app stays in English for now.** Its guides are instructions for building and using the gear, where a wrong word can hurt someone, so a person who knows both languages has to write them. `node tools/scripts/lasertag-words.mjs` makes the table they fill in (about 13,500 words), and a language joins once every piece is there.
+**The team's app stays in English for now.** Its guides are instructions for building and using the gear, where a wrong word can hurt someone, so a person who knows both languages has to write them. `node tools/scripts/lasertag-words.mjs` makes the table they fill in and reads it back.
+
+**Changed the same day: a language joins part by part.** The first version waited until all 14,000 words were there. Now the table has nine parts. A language appears once the four parts that every page needs are whole; the guides, the words, the tour and the two pages about the project join one by one, and stay in English, marked as English, until then. A line whose English has changed loses its translation, because an old instruction is worse than an English one. Until a language is there, the pages say in the reader's language that they are in English.
 
 ### 2. The players' app: the score first
 

@@ -264,7 +264,10 @@ test.describe('BARQ', () => {
     ).toBeVisible();
     await expect(
       player.page.getByRole('region', { name: 'Your recap' }),
-    ).toContainText(/\d+ % of the game/);
+      // Four facts at most: the best ones of a match nobody can foresee.
+    ).toContainText(
+      /% of the game|MVP|in a row|shots hit|headshots|assists|tags/,
+    );
     await expectAccessible(player.page);
 
     // The game moved them up: XP, a first badge, and a place on the board.

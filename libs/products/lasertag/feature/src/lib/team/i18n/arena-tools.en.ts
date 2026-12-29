@@ -15,7 +15,7 @@ import type {
   WallCloth,
 } from '@ah/products/lasertag/domain/arena';
 import { EVENING_EN } from '../../i18n/evening-words';
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 type Pair = readonly [string, string];
 
@@ -501,4 +501,7 @@ const ARENA_TOOLS_EN = {
 };
 
 export type ArenaToolsCopy = typeof ARENA_TOOLS_EN;
-export const ARENA_TOOLS: Spoken<ArenaToolsCopy> = { en: ARENA_TOOLS_EN };
+export const ARENA_TOOLS: Piece<ArenaToolsCopy> = {
+  id: 'arena-tools',
+  en: ARENA_TOOLS_EN,
+};

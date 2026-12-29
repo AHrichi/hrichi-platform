@@ -84,12 +84,15 @@ import { pageOf } from '../team-map';
       }
     }
   `,
+  // English inside a page in another language, until someone translates it.
+  host: { '[attr.lang]': 'voice.lang()', '[attr.dir]': 'voice.dir()' },
 })
 export class WordsPage {
   private readonly team = inject(TeamI18n);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   private readonly words = this.team.pick(WORDS);
+  protected readonly voice = this.team.voice(WORDS);
 
   /** The word a link asked for. */
   protected readonly asked = toSignal(inject(ActivatedRoute).fragment);

@@ -1,5 +1,5 @@
 import type { GuideId, GuideWords } from '@ah/products/lasertag/domain/gear';
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 export type GuideStepsCopy = Readonly<
   Record<GuideId, Omit<GuideWords, 'title' | 'use'>>
@@ -362,4 +362,7 @@ const GUIDES_EN: GuideStepsCopy = {
   },
 };
 
-export const GUIDE_STEPS: Spoken<GuideStepsCopy> = { en: GUIDES_EN };
+export const GUIDE_STEPS: Piece<GuideStepsCopy> = {
+  id: 'guides',
+  en: GUIDES_EN,
+};

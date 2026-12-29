@@ -73,14 +73,15 @@ export class GuidesPage {
   protected readonly words = pageOf('words');
 
   protected readonly groups = computed(() => {
+    const names = this.team.guides();
     const words = this.book.guides();
     const at = this.memory.steps();
     return KINDS.map((kind) => ({
       kind,
       guides: GUIDES.filter((g) => g.kind === kind).map(({ id }) => ({
         id,
-        title: words[id].title,
-        use: words[id].use,
+        title: names[id].title,
+        use: names[id].use,
         count: words[id].steps.length,
         at: at[id],
       })),

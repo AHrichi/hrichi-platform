@@ -39,6 +39,8 @@ export class FindPanel {
 
   protected readonly words = this.team.pick(FIND);
   private readonly glossary = this.team.pick(WORDS);
+  /** The meanings may still be in English beside translated pages. */
+  protected readonly voice = this.team.voice(WORDS);
   protected readonly typed = signal('');
 
   private readonly pages = computed<readonly Findable[]>(() =>

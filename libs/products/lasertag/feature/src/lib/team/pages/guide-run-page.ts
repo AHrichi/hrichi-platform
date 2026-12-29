@@ -26,7 +26,6 @@ import { map } from 'rxjs';
 import { BarqI18n } from '../../i18n/barq-i18n';
 import { GuideMemory } from '../guide-memory';
 import { GuideBook } from '../guide-words';
-import { TeamI18n } from '../team-i18n';
 
 /** The page a guide is about, if the app has one. */
 const PAGE_OF: Partial<Record<GuideId, string>> = {
@@ -53,13 +52,16 @@ const PAGE_OF: Partial<Record<GuideId, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guide-run-page.html',
   styleUrls: ['../../screens/screen.scss', './pages.scss', './guide-run.scss'],
+  // English inside a page in another language, until someone translates it.
+  host: { '[attr.lang]': 'voice.lang()', '[attr.dir]': 'voice.dir()' },
 })
 export class GuideRunPage {
   protected readonly i18n = inject(BarqI18n);
-  protected readonly team = inject(TeamI18n);
   private readonly memory = inject(GuideMemory);
   private readonly injector = inject(Injector);
   private readonly book = inject(GuideBook);
+  protected readonly voice = this.book.voice;
+  protected readonly labels = this.book.labels;
 
   private readonly param = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id'))),

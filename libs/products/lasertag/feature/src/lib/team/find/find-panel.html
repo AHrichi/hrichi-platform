@@ -27,11 +27,17 @@
           [fragment]="thing.fragment"
           (click)="close()"
         >
-          <strong>{{ thing.title }}</strong>
+          <strong [attr.lang]="thing.kind === 'word' ? voice.lang() : null">{{
+            thing.title
+          }}</strong>
           @if (kindOf(thing); as kind) {
             <span class="kind">{{ kind }}</span>
           }
-          <span class="hint">{{ thing.line }}</span>
+          <span
+            class="hint"
+            [attr.lang]="thing.kind === 'word' ? voice.lang() : null"
+            >{{ thing.line }}</span
+          >
         </a>
       </li>
     }

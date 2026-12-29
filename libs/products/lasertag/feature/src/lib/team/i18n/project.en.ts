@@ -1,5 +1,5 @@
 import type { ManualCheck } from '@ah/products/lasertag/domain';
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 /**
  * Our project (ADR-0074): what it is, how we go about it and why. This file
@@ -159,4 +159,4 @@ const PROJECT_EN = {
   },
 };
 export type ProjectCopy = typeof PROJECT_EN;
-export const PROJECT: Spoken<ProjectCopy> = { en: PROJECT_EN };
+export const PROJECT: Piece<ProjectCopy> = { id: 'project', en: PROJECT_EN };

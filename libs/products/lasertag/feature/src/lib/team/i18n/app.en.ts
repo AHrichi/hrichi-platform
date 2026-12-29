@@ -1,4 +1,4 @@
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 /**
  * How the app runs (ADR-0074): where it lives, what it costs, its limits,
@@ -241,4 +241,4 @@ const APP_EN = {
   },
 };
 export type AppCopy = typeof APP_EN;
-export const APP: Spoken<AppCopy> = { en: APP_EN };
+export const APP: Piece<AppCopy> = { id: 'app', en: APP_EN };

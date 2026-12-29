@@ -24,6 +24,11 @@
 </nav>
 
 <div class="screen wide">
+  @if (team.notice(); as notice) {
+    <p class="hint" [attr.lang]="notice.lang" [attr.dir]="notice.dir">
+      {{ notice.text }}
+    </p>
+  }
   @if (above(); as up) {
     <a class="back" [routerLink]="up.path">{{ t.help.back(up.name) }}</a>
   }

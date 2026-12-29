@@ -5,7 +5,7 @@ import { EVENTS_EN } from './events.en';
 import { LAUNCH_EN } from './launch.en';
 import { WAY_EN } from './way.en';
 
-/** The team pages' words in English; French and Arabic have this shape. */
+/** The team pages' words in English; every language is laid over these. */
 export const TEAM_EN = {
   app: {
     part: 'Team',

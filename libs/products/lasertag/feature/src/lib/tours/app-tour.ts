@@ -1,3 +1,4 @@
+import type { Injector } from '@angular/core';
 import type { TourDefinition, TourStepText } from '@ah/platform/tour';
 import type { AppLang } from '../i18n/barq-i18n';
 
@@ -10,7 +11,7 @@ export interface TourWords {
 /** One app's guided tour (ADR-0072): its steps and their words. */
 export interface AppTour {
   readonly definition: TourDefinition;
-  readonly words: (lang: AppLang) => TourWords;
+  readonly words: (lang: AppLang, injector: Injector) => TourWords;
 }
 
 /** Words for every step of a tour. */

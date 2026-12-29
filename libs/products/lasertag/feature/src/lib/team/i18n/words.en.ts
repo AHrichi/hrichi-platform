@@ -1,5 +1,5 @@
 import type { PageKey } from '../team-map';
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 export interface WordEntry {
   /** Where the word lives in an address: `/guides/words#kit`. */
@@ -265,4 +265,4 @@ const WORDS_EN: readonly WordGroup[] = [
   },
 ];
 
-export const WORDS: Spoken<readonly WordGroup[]> = { en: WORDS_EN };
+export const WORDS: Piece<readonly WordGroup[]> = { id: 'words', en: WORDS_EN };

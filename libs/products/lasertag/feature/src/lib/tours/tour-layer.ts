@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   inject,
+  Injector,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TourHost, type TourRoute } from '@ah/platform/tour';
@@ -30,11 +31,12 @@ import { TourStarter } from './tour-starter';
 export class TourLayer {
   private readonly i18n = inject(BarqI18n);
   private readonly starter = inject(TourStarter);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
   protected readonly words = computed(
-    () => this.starter.tour()?.words(this.i18n.lang()) ?? null,
+    () => this.starter.tour()?.words(this.i18n.lang(), this.injector) ?? null,
   );
   /** The header stays on top; on a phone, the places stay at the bottom. */
   protected readonly insets = () => ({

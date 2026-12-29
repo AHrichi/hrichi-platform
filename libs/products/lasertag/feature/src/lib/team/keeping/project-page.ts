@@ -30,6 +30,8 @@ import { NotesCard } from './notes-card';
     './keeping.scss',
     './project-page.scss',
   ],
+  // English inside a page in another language, until someone translates it.
+  host: { '[attr.lang]': 'voice.lang()', '[attr.dir]': 'voice.dir()' },
 })
 export class ProjectPage {
   protected readonly i18n = inject(BarqI18n);
@@ -39,6 +41,7 @@ export class ProjectPage {
   private readonly steps = inject(WayWords);
 
   protected readonly words = this.team.pick(PROJECT);
+  protected readonly voice = this.team.voice(PROJECT);
 
   protected readonly stage = computed(() => {
     const now = this.way.now();

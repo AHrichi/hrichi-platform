@@ -1,7 +1,6 @@
 import { type Provider, provideEnvironmentInitializer } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { resumeDemo } from './demo/demo-mode';
-import { provideBarqWords } from './i18n/barq-i18n';
 import { TeamShell } from './shell/team-shell';
 import { BARQ_APP, type BarqApp } from './state/barq-app';
 import { deviceStorage, unpackKept } from './state/carry';
@@ -11,6 +10,7 @@ import './state/lobby-name';
 import { TodayPage } from './team/pages/today-page';
 import { ArenaPage } from './team/arena/arena-page';
 import { TeamFrame } from './team/team-frame';
+import { provideTeamWords } from './team/team-i18n';
 import { insideOf, TEAM_PAGES } from './team/team-map';
 
 /** The team's app (ADR-0072). */
@@ -27,7 +27,7 @@ export const TEAM_APP: BarqApp = {
 export const provideTeamApp = () => [
   { provide: BARQ_APP, useValue: TEAM_APP } satisfies Provider,
   provideEnvironmentInitializer(takeKept),
-  provideBarqWords(),
+  provideTeamWords(),
 ];
 
 /** Before any page reads what is kept here: see `state/carry.ts`. */

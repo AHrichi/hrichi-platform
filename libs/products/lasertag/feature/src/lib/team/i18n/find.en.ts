@@ -1,5 +1,5 @@
 import type { PageKey } from '../team-map';
-import type { Spoken } from '../team-i18n';
+import type { Piece } from './filled/filled';
 
 /** The finder's words, loaded the first time someone opens it. */
 const FIND_EN = {
@@ -49,4 +49,4 @@ const FIND_EN = {
   } satisfies Record<PageKey, string>,
 };
 export type FindCopy = typeof FIND_EN;
-export const FIND: Spoken<FindCopy> = { en: FIND_EN };
+export const FIND: Piece<FindCopy> = { id: 'find', en: FIND_EN };

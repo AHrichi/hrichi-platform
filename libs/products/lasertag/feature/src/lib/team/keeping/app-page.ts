@@ -33,6 +33,8 @@ import { LtFlow } from './flow';
     './keeping.scss',
     './app-page.scss',
   ],
+  // English inside a page in another language, until someone translates it.
+  host: { '[attr.lang]': 'voice.lang()', '[attr.dir]': 'voice.dir()' },
 })
 export class AppPage {
   protected readonly i18n = inject(BarqI18n);
@@ -42,6 +44,7 @@ export class AppPage {
   private readonly address = inject(ADDRESS_IN);
 
   protected readonly words = this.team.pick(APP);
+  protected readonly voice = this.team.voice(APP);
   protected readonly checked = computed(() =>
     this.words().short.checked(this.i18n.day(CHECKED)),
   );

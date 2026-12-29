@@ -52,7 +52,7 @@ const WORDS: Readonly<Record<AppLang, () => Promise<BarqCopy>>> = {
 };
 
 /** On a very slow line, English shows after this and the words follow. */
-const WAIT_MS = 2_500;
+export const WAIT_MS = 2_500;
 
 /** Left-to-right isolate and its pop: a handle stays whole in Arabic. */
 const LRI = String.fromCharCode(0x2066);
