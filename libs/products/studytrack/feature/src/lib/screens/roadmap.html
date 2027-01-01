@@ -45,7 +45,7 @@
     <ng-template let-id>
       <div class="st-card detail">
         @if (skillOf(id); as n) {
-          <h3 #detail tabindex="-1">{{ f.skill(n) }}</h3>
+          <h3 #detail tabindex="-1">{{ f.skill(n, store.state()) }}</h3>
           <st-skill-guide [skill]="n" [brief]="true" (go)="show($event)" />
         } @else {
           @let g = gateOf(id);

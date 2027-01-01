@@ -7,7 +7,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { guideOf, parkedSkills } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
-import { StudyActions } from '../state/study-actions';
+import { PlanEditor } from '../state/plan-editor';
 import { StudyStore } from '../state/study-store';
 import { F } from './format';
 
@@ -21,9 +21,8 @@ import { F } from './format';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="st-small st-muted">
-      Out of the totals and the end date, with every hour and tick kept. A skill
-      you bring back joins the end of the plan, so it never delays a gate before
-      the last.
+      Out of the totals and the end date, with every hour and tick kept. When
+      you bring one back, you choose its phase and its hours.
     </p>
     <ul>
       @for (s of rows(); track s.n) {
@@ -34,7 +33,7 @@ import { F } from './format';
               routerLink="/learn"
               [queryParams]="{ skill: s.n }"
               fragment="skill"
-              >{{ f.skill(s.n) }}</a
+              >{{ f.skill(s.n, store.state()) }}</a
             >
             <span class="st-small st-muted st-num"> {{ s.hours }}</span>
             <div class="st-small">{{ s.why }}</div>
@@ -43,10 +42,11 @@ import { F } from './format';
             ahButton="secondary"
             size="sm"
             type="button"
-            (click)="actions.setParked(s.n, false)"
+            aria-haspopup="dialog"
+            (click)="editor.edit(s.n)"
           >
             Bring back<span class="ah-visually-hidden">
-              {{ f.skill(s.n) }}</span
+              {{ f.skill(s.n, store.state()) }}</span
             >
           </button>
         </li>
@@ -99,8 +99,8 @@ import { F } from './format';
   `,
 })
 export class ParkedList {
-  private readonly store = inject(StudyStore);
-  protected readonly actions = inject(StudyActions);
+  protected readonly store = inject(StudyStore);
+  protected readonly editor = inject(PlanEditor);
   protected readonly f = F;
 
   protected readonly rows = computed(() => {

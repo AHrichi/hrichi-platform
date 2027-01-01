@@ -34,7 +34,7 @@ const QUICK_HOURS = 0.5;
             routerLink="/learn"
             [queryParams]="{ skill: b.skill }"
             fragment="skill"
-            >{{ f.skill(b.skill) }}</a
+            >{{ f.skill(b.skill, store.state()) }}</a
           >
           <div class="st-small st-muted st-tabular">
             {{ f.h2(b.logged) }} of {{ f.h2(b.planned) }} h this week
@@ -51,7 +51,7 @@ const QUICK_HOURS = 0.5;
             (click)="actions.logPlanned(b.skill, quick)"
           >
             Log {{ f.h(quick) }} h<span class="ah-visually-hidden">
-              of {{ f.skill(b.skill) }}</span
+              of {{ f.skill(b.skill, store.state()) }}</span
             >
           </button>
         }
@@ -73,7 +73,7 @@ const QUICK_HOURS = 0.5;
   `,
 })
 export class WeeklyBlocks {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   protected readonly actions = inject(StudyActions);
   protected readonly f = F;
   protected readonly quick = QUICK_HOURS;

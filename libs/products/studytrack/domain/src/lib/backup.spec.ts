@@ -197,11 +197,13 @@ const restored = (): TrackState =>
 
 describe('a backup from before the plan changed', () => {
   it('loses nothing: every field comes back as it was', () => {
-    const { can, park, plan, jobs, jt, ver, ...rest } = restored();
+    const { can, park, pos, own, plan, jobs, jt, ver, ...rest } = restored();
     expect(rest).toEqual(BEFORE);
-    expect({ can, park, plan, jobs, jt, ver }).toEqual({
+    expect({ can, park, pos, own, plan, jobs, jt, ver }).toEqual({
       can: {},
       park: {},
+      pos: {},
+      own: {},
       plan: PLAN_VERSION,
       jobs: {},
       jt: {},

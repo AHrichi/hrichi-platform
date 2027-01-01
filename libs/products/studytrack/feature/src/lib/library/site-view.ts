@@ -73,7 +73,7 @@ type Panel = 'explain' | 'study';
   },
 })
 export class SiteView {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   private readonly prefs = inject(StudyPrefs);
   private readonly views = inject(MaterialViews);
   private readonly links = inject(StudyLmLinks);
@@ -173,7 +173,7 @@ export class SiteView {
         this.tutor.clear();
         this.tutor.material.set({
           title: this.material()?.title ?? '',
-          skill: F.skill(this.skill()),
+          skill: F.skill(this.skill(), this.store.state()),
         });
       });
     });

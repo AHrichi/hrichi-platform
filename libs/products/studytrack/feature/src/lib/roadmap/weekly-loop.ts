@@ -202,7 +202,7 @@ export class WeeklyLoop {
     const aim = weeklyApplications(week);
     const blocks = weeklyBlocks(state, week, week).map((b) => ({
       mark: String(b.skill.n),
-      name: shortName(b.skill.n),
+      name: shortName(this.store.state(), b.skill.n),
       note:
         b.skill.n === 42
           ? `${sent}${aim ? ` of ${aim}` : ''} sent this week`

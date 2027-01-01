@@ -13,6 +13,7 @@ import {
   weeklySkills,
 } from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
+import { F } from './format';
 
 /**
  * A skill picker: the plan's by phase, in study order, then the weekly ones
@@ -27,7 +28,7 @@ import { StudyStore } from '../state/study-store';
         <optgroup [label]="g.label">
           @for (s of g.skills; track s.n) {
             <option [value]="s.n" [selected]="s.n === value()">
-              #{{ s.n }} {{ s.name }}
+              {{ f.skill(s.n, store.state()) }}
             </option>
           }
         </optgroup>
@@ -41,7 +42,8 @@ import { StudyStore } from '../state/study-store';
   `,
 })
 export class SkillSelect {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
+  protected readonly f = F;
   readonly value = input.required<number>();
   /** The select's id, for its label's \`for\`. */
   readonly selectId = input.required<string>();

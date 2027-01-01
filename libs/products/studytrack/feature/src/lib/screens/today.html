@@ -32,7 +32,7 @@
               [class]="f.line(item[0], store.state())"
             ></span>
             <div class="st-grow">
-              <b>{{ f.skill(item[0]) }}</b>
+              <b>{{ f.skill(item[0], store.state()) }}</b>
               <div class="st-small st-muted st-num">
                 {{ f.h(model().logged[item[0]] ?? 0) }} of
                 {{ f.h(model().estimate[item[0]]) }} h logged
@@ -74,7 +74,7 @@
                     [class]="f.line(item[0], store.state())"
                   ></span>
                   <div class="st-grow">
-                    <b>{{ f.skill(item[0]) }}</b>
+                    <b>{{ f.skill(item[0], store.state()) }}</b>
                   </div>
                   <span class="st-num">{{ f.h(item[1]) }} h</span>
                 </div>
@@ -205,7 +205,7 @@
                   [class]="f.line(log.s, store.state())"
                 ></span>
                 <div class="st-grow">
-                  {{ f.skill(log.s) }}
+                  {{ f.skill(log.s, store.state()) }}
                   @if (log.n) {
                     <div class="st-small st-muted">{{ log.n }}</div>
                   }
@@ -245,7 +245,8 @@
               routerLink="/learn"
               [queryParams]="{ skill: block.skill }"
               fragment="skill"
-              >What to learn in #{{ block.skill }}, and every material</a
+              >What to learn in {{ f.tag(block.skill, store.state()) }}, and
+              every material</a
             >
           </p>
         } @empty {
@@ -263,7 +264,7 @@
         @for (n of finishing().skills; track n) {
           <div class="finish">
             @if (finishing().skills.length > 1) {
-              <p class="st-h">{{ f.skill(n) }}</p>
+              <p class="st-h">{{ f.skill(n, store.state()) }}</p>
             }
             <st-finish-line [skill]="n" />
           </div>

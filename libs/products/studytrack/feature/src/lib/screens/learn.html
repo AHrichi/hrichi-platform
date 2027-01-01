@@ -25,7 +25,7 @@
       id="skill"
       heading="Skill by skill"
       key="learn:skill"
-      [summary]="f.short(shown())"
+      [summary]="f.short(shown(), store.state())"
     >
       <label class="st-field pick" for="guide-skill">
         Skill
@@ -36,7 +36,7 @@
         />
       </label>
       <h4 class="guide-title" #guideTitle tabindex="-1">
-        {{ f.skill(shown()) }}
+        {{ f.skill(shown(), store.state()) }}
       </h4>
       <st-skill-guide [skill]="shown()" (go)="follow($event)" />
     </st-fold-card>
@@ -72,7 +72,8 @@
                 [checked]="m.done"
                 (toggled)="actions.setMilestone(+m.id, $event)"
               >
-                <span class="st-muted">#{{ m.n }}</span> {{ m.text }}
+                <span class="st-muted">{{ f.tag(m.n, store.state()) }}</span>
+                {{ m.text }}
               </st-check>
             }
           </div>
@@ -120,7 +121,7 @@
                   class="st-dot"
                   [class]="f.line(g.skill, store.state())"
                 ></span>
-                <b>{{ f.skill(g.skill) }}</b>
+                <b>{{ f.skill(g.skill, store.state()) }}</b>
                 <span class="st-small st-muted">{{ g.when }}</span>
               </div>
               <st-chapters [skill]="g.skill" />

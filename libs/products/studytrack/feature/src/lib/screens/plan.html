@@ -3,12 +3,23 @@
     <div>
       <h2 class="st-title" id="plan-title">The plan</h2>
       <p class="st-sub">
-        Change an estimate, finish a skill early or park one, and every date in
-        the tracker moves with it. When you fall behind, park the skills tagged
-        "drop first"; the ones tagged "never drop" stay.
+        Move a skill, change its hours, park it or add one of your own, and
+        every date in the tracker moves with it. When you fall behind, park the
+        skills tagged "drop first"; the ones tagged "never drop" stay.
       </p>
     </div>
-    <st-fold-all [cards]="cards()" />
+    <div class="st-row">
+      <button
+        ahButton="secondary"
+        size="sm"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="editor.add()"
+      >
+        Add a skill
+      </button>
+      <st-fold-all [cards]="cards()" />
+    </div>
   </div>
 
   <div class="st-stack">
@@ -29,17 +40,28 @@
             >{{ f.h(p.hours.done) }} of {{ f.h(p.hours.total) }} plan hours ·
             {{ p.gateText }}</span
           >
+          <button
+            ahButton="ghost"
+            size="sm"
+            type="button"
+            aria-haspopup="dialog"
+            (click)="movingGate.set(p.phase.n)"
+          >
+            Move Gate {{ p.phase.n }}
+          </button>
         </p>
         <div class="st-bar" aria-hidden="true">
           <i [style.inline-size.%]="p.pct"></i>
         </div>
-        <p class="main st-small">
-          Main material:
-          @for (m of p.main; track m.id; let last = $last) {
-            <a class="st-link" [routerLink]="views.link(m)">{{ m.title }}</a
-            >{{ last ? '' : ' · ' }}
-          }
-        </p>
+        @if (p.main.length) {
+          <p class="main st-small">
+            Main material:
+            @for (m of p.main; track m.id; let last = $last) {
+              <a class="st-link" [routerLink]="views.link(m)">{{ m.title }}</a
+              >{{ last ? '' : ' · ' }}
+            }
+          </p>
+        }
         <div class="skills">
           @for (s of p.skills; track s.n) {
             <div class="skill">
@@ -53,6 +75,9 @@
                 >
                 @if (s.keep) {
                   <span class="st-tag">never drop</span>
+                }
+                @if (s.own) {
+                  <span class="st-tag">added by you</span>
                 }
                 @if (s.drop) {
                   <span class="st-tag">drop first</span>
@@ -75,9 +100,7 @@
                       max="400"
                       step="1"
                       [value]="s.estimate"
-                      [attr.aria-label]="
-                        'Estimate for skill ' + s.n + ' in hours'
-                      "
+                      [attr.aria-label]="'Estimate for ' + s.name + ' in hours'"
                       (change)="setEstimate(s.n, $event)"
                     />
                     h
@@ -89,6 +112,16 @@
                     (click)="actions.toggleDone(s.n)"
                   >
                     {{ s.done ? 'Undo done' : 'Mark done' }}
+                  </button>
+                  <button
+                    ahButton="ghost"
+                    size="sm"
+                    type="button"
+                    aria-haspopup="dialog"
+                    (click)="editor.edit(s.n)"
+                  >
+                    {{ s.own ? 'Change' : 'Move'
+                    }}<span class="ah-visually-hidden"> {{ s.name }}</span>
                   </button>
                   @if (!s.done) {
                     <button
@@ -120,7 +153,7 @@
               }
             </div>
           } @empty {
-            <p class="st-empty">Every skill of this phase is parked.</p>
+            <p class="st-empty">No skill is in this phase now.</p>
           }
         </div>
         <div class="skill gate">
@@ -149,7 +182,7 @@
               routerLink="/learn"
               [queryParams]="{ skill: s.n }"
               fragment="skill"
-              >{{ f.skill(s.n) }}</a
+              >{{ f.skill(s.n, store.state()) }}</a
             >
             <div class="st-small st-muted st-tabular">
               {{ f.h(s.hours) }} h in a full week · {{ f.h(s.logged) }} h logged
@@ -162,7 +195,9 @@
             type="button"
             (click)="actions.setParked(s.n, true)"
           >
-            Park<span class="ah-visually-hidden"> {{ f.skill(s.n) }}</span>
+            Park<span class="ah-visually-hidden">
+              {{ f.skill(s.n, store.state()) }}</span
+            >
           </button>
         </div>
       } @empty {
@@ -178,6 +213,33 @@
     >
       <st-parked-list />
     </st-fold-card>
+
+    @if (changes(); as c) {
+      <st-fold-card
+        heading="Your changes to the plan"
+        key="plan:changes"
+        [foldedByDefault]="true"
+        [summary]="c.summary"
+      >
+        <dl class="changes">
+          @for (row of c.rows; track row.what) {
+            <div>
+              <dt class="st-small st-muted">{{ row.what }}</dt>
+              <dd>{{ row.which }}</dd>
+            </div>
+          }
+        </dl>
+        <button
+          ahButton="secondary"
+          size="sm"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="restoring.set(true)"
+        >
+          Back to the built-in plan
+        </button>
+      </st-fold-card>
+    }
 
     <st-fold-card
       heading="Settings"
@@ -297,3 +359,26 @@
     </st-fold-card>
   </div>
 </section>
+
+@defer (when movingGate() !== null; prefetch on idle) {
+  <st-gate-dialog [(phase)]="movingGate" />
+}
+<ah-modal
+  [(open)]="restoring"
+  title="Back to the built-in plan?"
+  closeLabel="Close, keep my plan"
+>
+  <p>
+    Skills go back to their phases and turns, with the plan's own hours and gate
+    dates. The ones you added or brought back are parked.
+  </p>
+  <p>Every hour, tick, card and finished skill stays.</p>
+  <div modal-actions class="st-row">
+    <button ahButton="secondary" type="button" (click)="restoring.set(false)">
+      Keep my plan
+    </button>
+    <button ahButton type="button" (click)="restorePlan()">
+      Use the built-in plan
+    </button>
+  </div>
+</ah-modal>

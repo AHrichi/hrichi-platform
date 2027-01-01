@@ -66,7 +66,7 @@ import { TutorFold } from './tutor-fold';
             <h2 class="st-title" id="study-title">{{ m.title }}</h2>
             <p class="st-sub">
               <span class="st-tag">{{ types[m.type] }}</span>
-              {{ f.skill(skill()) }}
+              {{ f.skill(skill(), store.state()) }}
               @if (meta()) {
                 · {{ meta() }}
               }
@@ -221,7 +221,7 @@ import { TutorFold } from './tutor-fold';
   `,
 })
 export class StudyScreen {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   private readonly prefs = inject(StudyPrefs);
   private readonly views = inject(MaterialViews);
   protected readonly files = inject(StudyFiles);

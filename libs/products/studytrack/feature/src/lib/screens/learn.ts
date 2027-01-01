@@ -17,6 +17,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import {
   allMaterials,
+  allSkills,
   chaptersRead,
   currentSkill,
   dayNumber,
@@ -41,12 +42,10 @@ import {
   plural,
   searching,
   type Skill,
-  SKILLS,
   skillMaterials,
   START,
   startSkill,
-  STUDY_ORDER,
-  studyRank,
+  studyOrder,
   weeklySkills,
 } from '@ah/products/studytrack/domain';
 import { AhButton } from '@ah/ui';
@@ -243,7 +242,9 @@ export class LearnScreen {
   readonly skill = input<string>();
   private readonly chosen = linkedSignal<number | null>(() => {
     const n = Number(this.skill());
-    return SKILLS.some((s) => s.n === n) ? n : null;
+    // Only the address chooses: a change to the tracker keeps the choice.
+    const skills = untracked(() => allSkills(this.store.state()));
+    return skills.some((s) => s.n === n) ? n : null;
   });
   /** The one chosen, or the one to study now. */
   protected readonly shown = computed(
@@ -296,7 +297,7 @@ export class LearnScreen {
       [doing, 'in progress'],
       [
         materialsFor(now, all).filter((m) => state.res[m.id] !== 'done').length,
-        `left for ${F.short(now)}`,
+        `left for ${F.short(now, state)}`,
       ],
       [state.myres.length, 'added by you'],
     ] as const;
@@ -355,14 +356,15 @@ export class LearnScreen {
     for (let d = Math.max(a, model.today); d < b; d++) {
       for (const [n, h] of model.plan.alloc[d] ?? []) add(n, 'planned', h);
     }
+    const order = studyOrder(state).map((s) => s.n);
     const skills = Object.keys(hours)
       .map(Number)
-      .sort((p, q) => studyRank(p) - studyRank(q));
+      .sort((p, q) => order.indexOf(p) - order.indexOf(q));
     const total = skills.reduce(
       (s, n) => s + hours[n].logged + hours[n].planned,
       0,
     );
-    const finishing = STUDY_ORDER.map((s) => s.n).filter((n) => {
+    const finishing = order.filter((n) => {
       const e = state.done[n] ? model.doneDay[n] : model.plan.end[n];
       return e !== undefined && e >= a && e < b;
     });
@@ -397,7 +399,7 @@ export class LearnScreen {
         (b > model.today && a <= model.today ? ', logged and planned' : '') +
         '.' +
         (finishing.length
-          ? ` Finish ${finishing.map((n) => `#${n}`).join(', ')}.`
+          ? ` Finish ${finishing.map((n) => F.tag(n, state)).join(', ')}.`
           : '') +
         gates
           .map(
@@ -472,7 +474,7 @@ export class LearnScreen {
     const state = this.store.state();
     const all = this.all();
     const current = currentSkill(this.store.model());
-    const open = current === null ? 0 : phaseOf(current).n;
+    const open = current === null ? 0 : phaseOf(this.store.state(), current).n;
     const group = (
       name: string,
       line: string,
@@ -499,7 +501,7 @@ export class LearnScreen {
           `Phase ${p.n} · ${p.name}`,
           `st-p${p.n}`,
           planSkills(state, p.n),
-          mainMaterials(p.n),
+          mainMaterials(state, p.n),
           p.n === open,
         ),
       ),

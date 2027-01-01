@@ -27,6 +27,7 @@ export class StudyLmLinks {
   forSkill(skill: number, options: FocusOptions = {}): string {
     if (!inStudyLm(skill)) return '';
     return studyLmLink(
+      this.store.state(),
       studyLmBase(this.location),
       skill,
       studyLmFocus(this.store.state(), skill, options),

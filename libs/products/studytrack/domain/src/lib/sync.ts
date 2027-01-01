@@ -68,6 +68,10 @@ export const STUDY_SYNC = {
     'can-do': { maxBytes: 256 },
     /** By skill: parked by the learner, or brought back (ADR-0059). */
     parked: { maxBytes: 128 },
+    /** By skill: its phase and its rank there, once moved (ADR-0075). */
+    'skill-place': { maxBytes: 128 },
+    /** By number: a skill the learner added (ADR-0075). */
+    'own-skill': { maxBytes: 512 },
   },
   // What Claude may read and change (ADR-0064): the applications, and
   // nothing about the studies.
@@ -145,6 +149,8 @@ export function studyParts(state: TrackState): StudyPart[] {
   each('gate-check', state.gc, day);
   each('can-do', state.can, day);
   each('parked', state.park, (p) => ({ p }));
+  each('skill-place', state.pos, (place) => place);
+  each('own-skill', state.own, (own) => own);
   for (const app of state.apps) {
     parts.push({ kind: 'application', key: app.id, data: app });
   }
@@ -170,7 +176,7 @@ const HABITS_BEFORE: readonly string[] = HABITS.slice(0, 3);
 
 /**
  * The records an earlier version can't hold, whichever it is (ADR-0059,
- * ADR-0063): it reads the tracker without them, and loses them when it
+ * ADR-0063, ADR-0075): it reads the tracker without them, and loses them when it
  * saves it. The device keeps them aside, for the day a tab left open in
  * that version does. The texts aren't among them: they have a place of
  * their own on the device, where an earlier version doesn't write.
@@ -181,6 +187,8 @@ export function newerParts(state: TrackState): StudyPart[] {
       case 'can-do':
       case 'parked':
       case 'job-track':
+      case 'skill-place':
+      case 'own-skill':
         return true;
       // It would read both as sent.
       case 'application':
@@ -337,6 +345,20 @@ export function applyParts(
           next.park,
           key,
           normalizeState({ park: { [key]: raw('p') } }).park[key],
+        );
+        break;
+      case 'skill-place':
+        setOrDelete(
+          next.pos,
+          key,
+          normalizeState({ pos: { [key]: data } }).pos[key],
+        );
+        break;
+      case 'own-skill':
+        setOrDelete(
+          next.own,
+          key,
+          normalizeState({ own: { [key]: data } }).own[key],
         );
         break;
       case 'chapter':

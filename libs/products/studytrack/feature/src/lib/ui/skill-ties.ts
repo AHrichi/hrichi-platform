@@ -32,7 +32,9 @@ import { F } from './format';
               <button type="button" (click)="go.emit(l.skill)">
                 <span class="st-dot" [class]="l.line"></span>
                 <span
-                  ><span class="name">{{ f.short(l.skill) }}</span>
+                  ><span class="name">{{
+                    f.short(l.skill, store.state())
+                  }}</span>
                   @if (l.state) {
                     <span class="st-tag">{{ l.state }}</span>
                   }
@@ -99,7 +101,7 @@ import { F } from './format';
   `,
 })
 export class SkillTies {
-  private readonly store = inject(StudyStore);
+  protected readonly store = inject(StudyStore);
   protected readonly f = F;
   readonly skill = input.required<number>();
   /** The skill chosen. */

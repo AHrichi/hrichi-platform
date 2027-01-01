@@ -8,7 +8,7 @@ import {
   formatDay,
   formatDayYear,
   formatWeekday,
-  gateChecks,
+  gateCount,
   gateStanding,
   lateness,
   parseDay,
@@ -153,13 +153,13 @@ export class ProgressScreen {
     return PHASES.map((p, i) => {
       const projected = model.gates[i];
       const target = model.targets.gates[i];
-      const checks = gateChecks(state, p).filter((c) => !c.retired);
+      const checks = gateCount(state, p);
       return {
         phase: p,
         target: formatDay(target),
         projected: projected === null ? 'unknown' : formatDay(projected),
         standing: gateStanding(projected === null ? null : projected - target),
-        checks: `${checks.filter((c) => c.done).length} of ${checks.length}`,
+        checks: `${checks.done} of ${checks.total}`,
       };
     });
   });
@@ -214,8 +214,15 @@ export class ProgressScreen {
 
   /** What the plan line and the gates' dates are. */
   protected readonly basis = computed(() => {
-    const { moved, since } = this.store.model().targets;
+    const { byHand, moved, since } = this.store.model().targets;
     const day = formatDay(since);
+    if (byHand) {
+      return {
+        line: 'Your own dates, with the buffer week',
+        gates:
+          'You put at least one of these gates on a day of your own, in Plan. Up to 3 days late still counts as on track.',
+      };
+    }
     return moved
       ? {
           line: `Your dates from ${day}, with the buffer week`,

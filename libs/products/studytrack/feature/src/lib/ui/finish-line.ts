@@ -24,14 +24,22 @@ import { TitleLine } from './title-line';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = proof();
-    <div class="count st-small">
-      <b class="st-num">{{ p.ticked }} of {{ p.total }}</b> ticked
-      <div class="st-bar" [class]="line()" aria-hidden="true">
-        <i [style.inline-size.%]="(p.ticked / p.total) * 100"></i>
+    @if (p.total) {
+      <div class="count st-small">
+        <b class="st-num">{{ p.ticked }} of {{ p.total }}</b> ticked
+        <div class="st-bar" [class]="line()" aria-hidden="true">
+          <i [style.inline-size.%]="(p.ticked / p.total) * 100"></i>
+        </div>
       </div>
-    </div>
+    } @else {
+      <p class="st-small st-muted">
+        You added this skill, so you decide when it's finished.
+      </p>
+    }
 
-    <h4 class="st-h">You should be able to</h4>
+    @if (p.can.length) {
+      <h4 class="st-h">You should be able to</h4>
+    }
     @for (c of p.can; track c.id; let i = $index) {
       <st-check
         [checked]="c.done"
@@ -80,11 +88,13 @@ import { TitleLine } from './title-line';
             type="button"
             (click)="actions.toggleDone(skill())"
           >
-            {{ p.ready ? 'Mark it finished' : 'Finish it anyway' }}
+            {{ p.ready || !p.total ? 'Mark it finished' : 'Finish it anyway' }}
           </button>
-          <span class="st-small st-muted">{{
-            p.ready ? 'Everything is ticked.' : p.total - p.ticked + ' to go'
-          }}</span>
+          @if (p.total) {
+            <span class="st-small st-muted">{{
+              p.ready ? 'Everything is ticked.' : p.total - p.ticked + ' to go'
+            }}</span>
+          }
         }
       </div>
     }

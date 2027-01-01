@@ -47,6 +47,7 @@ import { SiteView } from '../library/site-view';
 import { StudyLmView } from '../library/study-lm-view';
 import { StudySession } from '../library/study-session';
 import { SessionBar } from '../library/study-panel';
+import { PlanEditor } from '../state/plan-editor';
 import { LOOKS, StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 import { StudyUpdates } from '../state/study-updates';
@@ -54,6 +55,7 @@ import { provideStudySync } from '../sync/study-sync';
 import { SYNC_LINE } from '../sync/sync-line';
 import { F } from '../ui/format';
 import { Metro } from '../ui/metro';
+import { SkillDialog } from '../plan/skill-dialog';
 import { RecalculateDialog } from './recalculate-dialog';
 import { VIEWS } from './views';
 
@@ -78,6 +80,7 @@ const TOAST_MS = 6000;
     RouterOutlet,
     SessionBar,
     SiteView,
+    SkillDialog,
     StudyLmView,
   ],
   providers: [provideStudySync()],
@@ -160,7 +163,11 @@ export class StudyShell {
       why: whyNoEnd(model),
       target:
         formatDayYear(targets.end) +
-        (targets.moved ? `, recalculated ${formatDay(targets.since)}` : ''),
+        (targets.byHand
+          ? ', set by you'
+          : targets.moved
+            ? `, recalculated ${formatDay(targets.since)}`
+            : ''),
       basis: model.usesPace
         ? 'at your 14-day pace'
         : 'at your planned hours a week',
@@ -172,6 +179,8 @@ export class StudyShell {
     return model.today >= START && model.remainingTotal > 0;
   });
   protected readonly recalculating = signal(false);
+  /** Adds, moves and brings back skills, from any view (ADR-0075). */
+  protected readonly editor = inject(PlanEditor);
 
   /** Everything logged against everything planned, the weekly skills too. */
   protected readonly stats = computed(() => {

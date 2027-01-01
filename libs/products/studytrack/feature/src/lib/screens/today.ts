@@ -19,7 +19,6 @@ import {
   PLAN_START,
   plural,
   searching,
-  skill,
   skillMaterials,
   skillProof,
   startSkill,
@@ -210,8 +209,9 @@ export class TodayScreen {
         ? `Week ${week} of ${weeks}`
         : `Week ${week}, after the planned end`;
     if (cur === null) return `${when} · every skill is done`;
-    const s = skill(cur);
-    return `${when} · Phase ${s.phase}, ${phaseOf(cur).name} · now on #${s.n} ${s.name}`;
+    const state = this.store.state();
+    const phase = phaseOf(state, cur);
+    return `${when} · Phase ${phase.n}, ${phase.name} · now on ${F.skill(cur, state)}`;
   });
 
   protected readonly capacity = computed(() =>
@@ -280,7 +280,7 @@ export class TodayScreen {
     return {
       heading:
         proofs.length === 1
-          ? `What finishes ${F.short(this.skills()[0])}`
+          ? `What finishes ${F.short(this.skills()[0], state)}`
           : proofs.length
             ? 'What finishes these skills'
             : 'Every skill is finished',

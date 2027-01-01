@@ -14,6 +14,7 @@ import {
 } from '@ah/products/studytrack/domain';
 import { AhButton, AhModal } from '@ah/ui';
 import type { DraftCard } from '../state/study-actions';
+import { StudyStore } from '../state/study-store';
 import { F } from '../ui/format';
 import { StudySession } from './study-session';
 
@@ -182,6 +183,7 @@ export const DRAFTS_MAX = 5;
   `,
 })
 export class RecallDialog {
+  private readonly store = inject(StudyStore);
   protected readonly session = inject(StudySession);
   protected readonly recallMax = RECALL_MAX;
   protected readonly questionMax = QUESTION_MAX;
@@ -195,7 +197,9 @@ export class RecallDialog {
 
   protected readonly eyebrow = computed(() => {
     const s = this.session.current();
-    return s ? `Before you log · ${F.skill(s.skill)}` : 'Before you log';
+    return s
+      ? `Before you log · ${F.skill(s.skill, this.store.state())}`
+      : 'Before you log';
   });
   protected readonly logLabel = computed(() => {
     const cards = this.drafts().length + (this.q().trim() ? 1 : 0);

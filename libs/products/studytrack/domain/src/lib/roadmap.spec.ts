@@ -1,6 +1,6 @@
 import { PLAN_START } from './dates';
 import { currentSkill, trackModel } from './model';
-import { MILESTONES, SKILLS, studyRank } from './plan.data';
+import { MILESTONES, SKILLS, STUDY_ORDER } from './plan.data';
 import {
   currentTitle,
   guideOf,
@@ -8,7 +8,6 @@ import {
   needsOf,
   searchWords,
   shortName,
-  skillLabel,
   skillProof,
   stageOf,
   titleAfter,
@@ -19,9 +18,10 @@ import {
 } from './roadmap';
 import { FIRST_SEARCH, FIRST_TITLE, SKILL_GUIDES } from './roadmap.data';
 import { blankState, type TrackState } from './state';
-import { planSkills } from './tracks';
+import { planSkills, skillLabel } from './tracks';
 
 const DAY = '2027-01-10';
+const studyRank = (n: number) => STUDY_ORDER.findIndex((s) => s.n === n);
 
 function finished(...skills: number[]): TrackState {
   const state = blankState();
@@ -111,7 +111,7 @@ describe('how skills connect', () => {
     // Parked skills aren't something to look forward to.
     expect(unlocks(state, 23)).toEqual([]);
     expect(unlocks({ ...state, park: { 24: 0 } }, 23)[0].skill).toBe(24);
-    expect(skillLabel(14)).toBe('#14 Java and Spring Boot');
+    expect(skillLabel(blankState(), 14)).toBe('#14 Java and Spring Boot');
   });
 
   it('says where each skill stands', () => {
@@ -195,10 +195,12 @@ describe('the ladder of titles', () => {
 describe('the short names', () => {
   it('fit on the map, for every skill on it', () => {
     for (const s of planSkills(blankState())) {
-      expect(shortName(s.n).length, s.name).toBeLessThanOrEqual(18);
+      expect(shortName(blankState(), s.n).length, s.name).toBeLessThanOrEqual(
+        18,
+      );
     }
-    expect(shortName(14)).toBe('Java + Spring Boot');
-    expect(shortName(10)).toBe('RAG');
+    expect(shortName(blankState(), 14)).toBe('Java + Spring Boot');
+    expect(shortName(blankState(), 10)).toBe('RAG');
   });
 });
 

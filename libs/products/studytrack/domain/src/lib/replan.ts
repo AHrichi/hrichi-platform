@@ -1,8 +1,10 @@
 import { isoDay, parseDay, PLAN_START, weekEnd } from './dates';
 import { JOB_WEEK, planWeek } from './hours';
 import { estimateOf, type TrackModel, trackModel } from './model';
-import { PLAN_VERSION, skill, SKILLS } from './plan.data';
+import { isOwnSkill, PLAN_VERSION, skill, SKILLS } from './plan.data';
 import type { Replan, TrackState } from './state';
+import { dueHours } from './targets';
+import { placeOf, planSkills, skillOf, trackOf } from './tracks';
 
 /** The hours a week the settings take. */
 export const HOURS_MIN = 1;
@@ -99,26 +101,21 @@ export function hoursToEndBy(
 }
 
 /**
- * The tracker with a skill parked, or brought back. Dates the learner moved
- * stay on their days; the hours due by them change with the skill's.
+ * What a skill has in the dates of `re`: hours due once its phase ends, and
+ * before that only what was done when the dates were moved.
  */
-export function withParked(
+function shareOf(
   state: TrackState,
+  re: Replan,
   n: number,
-  parked: boolean,
-): TrackState {
-  const { track, phase } = skill(n);
-  const park = { ...state.park };
-  if (parked === (track === 'parked')) delete park[n];
-  else park[n] = parked ? 1 : 0;
-  const next = { ...state, park };
-  const { re } = state;
-  if (re?.v !== PLAN_VERSION || track === 'weekly') return next;
-  const estimate = estimateOf(state, n);
+  estimate: number,
+): { h: number; p: number[] } {
+  if (trackOf(state, n) !== 'plan') return { h: 0, p: re.p.map(() => 0) };
   const done = state.done[n];
-  // What it had when the dates were moved.
-  const before =
-    done && done < re.d
+  // The plan's own dates ask for no hours done before them.
+  const before = re.hand
+    ? 0
+    : done && done < re.d
       ? estimate
       : Math.min(
           estimate,
@@ -127,17 +124,59 @@ export function withParked(
             0,
           ),
         );
-  const sign = parked ? -1 : 1;
-  const h = Math.max(0, round(re.h + sign * before));
-  let last = h;
-  const p = re.p.map((due, i) => {
-    last = Math.max(
-      last,
-      round(due + sign * (i + 1 >= phase ? estimate : before)),
-    );
-    return last;
-  });
-  return { ...next, re: { ...re, h, p } };
+  const { f: phase } = placeOf(state, n);
+  return {
+    h: before,
+    p: re.p.map((_, i) => (i + 1 >= phase ? estimate : before)),
+  };
+}
+
+/**
+ * `after` with the dates of `before` brought in step: dates the learner
+ * moved stay on their days, and the hours due by each change with the skills
+ * that came, went or changed phase. For a skill that was in them and stays,
+ * a new estimate asks for no more by a gate (ADR-0058), unless the learner
+ * added it or brought it back.
+ */
+export function withDates(before: TrackState, after: TrackState): TrackState {
+  const { re } = before;
+  if (re?.v !== PLAN_VERSION) return after;
+  const numbers = new Set(
+    [...planSkills(before), ...planSkills(after)].map((s) => s.n),
+  );
+  let { h } = re;
+  const p = [...re.p];
+  for (const n of numbers) {
+    const kept =
+      trackOf(before, n) === 'plan' &&
+      !isOwnSkill(n) &&
+      skill(n).track === 'plan';
+    const hours = (state: TrackState) =>
+      re.hand ? dueHours(state, skillOf(state, n)) : estimateOf(state, n);
+    const was = shareOf(before, re, n, hours(before));
+    const now = shareOf(after, re, n, hours(kept ? before : after));
+    h += now.h - was.h;
+    p.forEach((_, i) => (p[i] += now.p[i] - was.p[i]));
+  }
+  let last = Math.max(0, round(h));
+  const start = last;
+  const due = p.map((hours) => (last = Math.max(last, round(hours))));
+  if (start === re.h && due.every((hours, i) => hours === re.p[i]))
+    return after;
+  return { ...after, re: { ...re, h: start, p: due } };
+}
+
+/** The tracker with a skill parked, or brought back to where it was. */
+export function withParked(
+  state: TrackState,
+  n: number,
+  parked: boolean,
+): TrackState {
+  const park = { ...state.park };
+  if (parked === (!isOwnSkill(n) && skill(n).track === 'parked'))
+    delete park[n];
+  else park[n] = parked ? 1 : 0;
+  return withDates(state, { ...state, park });
 }
 
 /** Study hours a week beside a job. */

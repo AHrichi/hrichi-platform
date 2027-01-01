@@ -92,6 +92,7 @@ describe('parking a skill', () => {
     );
     expect(text(row)).toContain('2 of 10 h kept');
     await press(/^Bring back/, row);
+    await press(/^Bring it back/);
     expect(store.model().totalEstimate).toBe(totalEstimate);
     expect(store.model().logged[17]).toBe(2);
 

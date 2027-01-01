@@ -12,7 +12,7 @@
       <div class="st-card" aria-live="polite">
         @if (card(); as c) {
           <div class="meta st-small">
-            <span class="st-tag">{{ f.skill(c.s) }}</span>
+            <span class="st-tag">{{ f.skill(c.s, store.state()) }}</span>
             <span class="st-muted st-num"
               >Card {{ reviewed() + 1 }} of
               {{ reviewed() + queue().length }}</span
@@ -235,7 +235,7 @@
                     </button>
                   </div>
                   <div class="st-small st-muted">
-                    {{ f.skill(c.s) }} · {{ dueIn(c) }}
+                    {{ f.skill(c.s, store.state()) }} · {{ dueIn(c) }}
                     @if (c.n) {
                       · reviewed {{ c.n }}×
                     }

@@ -3,12 +3,19 @@
 import { formatDayYear, formatMonth } from './dates';
 import { allMaterials, materialsFor } from './materials';
 import { FLUENT_CORE, type Material, MATERIAL_TYPES } from './materials.data';
-import { estimateOf } from './model';
-import { MILESTONES, PHASES, SKILLS } from './plan.data';
+import { estimateOf, gateChecks } from './model';
+import { isSkillNumber, MILESTONES, PHASES } from './plan.data';
 import { guideOf } from './roadmap';
 import type { TrackState } from './state';
 import { targetsOf } from './targets';
-import { planSkills, trackOf } from './tracks';
+import {
+  phaseOf,
+  planSkills,
+  type PlanShape,
+  skillLabel,
+  skillOf,
+  trackOf,
+} from './tracks';
 
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
@@ -205,9 +212,9 @@ export function studyLmFocus(
   skill: number,
   options: FocusOptions = {},
 ): string {
-  const s = SKILLS.find((k) => k.n === skill);
-  const phase = PHASES.find((p) => p.n === s?.phase);
-  if (!s || !phase) return '';
+  if (!isSkillNumber(skill)) return '';
+  const s = skillOf(state, skill);
+  const phase = phaseOf(state, skill);
   const planned = estimateOf(state, skill);
   const logged = state.logs
     .filter((l) => l.s === skill)
@@ -220,7 +227,7 @@ export function studyLmFocus(
   const targets = targetsOf(state, () => 1);
   const track = trackOf(state, s.n);
   const order = planSkills(state);
-  const place = order.indexOf(s);
+  const place = order.findIndex((other) => other.n === skill);
   add(
     `My plan: ${PHASES.length} phases from December 2026 to ${formatMonth(targets.end, true)} (${PHASES.map((p) => p.name).join(', then ')}).`,
     5,
@@ -243,7 +250,9 @@ export function studyLmFocus(
   const guide = guideOf(skill);
   const goals = 'By the end I must be able to:';
   for (const can of guide.can) add(`- ${can}`, 1, goals);
-  add(`What to cover, in order: ${guide.learn.join('; ')}.`, 2);
+  if (guide.learn.length) {
+    add(`What to cover, in order: ${guide.learn.join('; ')}.`, 2);
+  }
 
   const from = 'I study from, in this order:';
   const materials = materialsFor(skill, allMaterials(state)).filter(
@@ -283,8 +292,8 @@ export function studyLmFocus(
   }
   if (track === 'plan') {
     const gate = `The phase ${phase.n} gate checks:`;
-    for (const check of phase.checks) {
-      if (!check.retired) add(`- ${check.text}`, 5, gate);
+    for (const check of gateChecks(state, phase)) {
+      if (!check.retired && !check.parked) add(`- ${check.text}`, 5, gate);
     }
   }
 
@@ -298,7 +307,7 @@ export function studyLmFocus(
     );
   }
   const next = track === 'plan' ? order[place + 1] : undefined;
-  if (next) add(`Next in my plan: #${next.n} ${next.name}.`, 7);
+  if (next) add(`Next in my plan: ${skillLabel(state, next.n)}.`, 7);
   add(
     'Make it practical: sections that build toward what I must be able to do, in the order of my materials, without programming basics, and flashcards and quiz questions on the same.',
     0,
@@ -341,13 +350,16 @@ export function studyLmFocus(
  * nothing from a PDF.
  */
 export function studyLmLink(
+  state: PlanShape,
   base: string,
   skill: number,
   focus: string,
 ): string {
-  const s = SKILLS.find((k) => k.n === skill);
   const url = new URL('/roadmap', base);
-  url.searchParams.set('new', s?.name ?? `Skill ${skill}`);
+  url.searchParams.set(
+    'new',
+    isSkillNumber(skill) ? skillOf(state, skill).name : `Skill ${skill}`,
+  );
   url.searchParams.set(
     'domain',
     STUDYLM_DOMAINS[skill] ?? 'languages-runtimes',

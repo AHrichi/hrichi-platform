@@ -1692,11 +1692,3 @@ export const FLUENT_SKILLS: readonly number[] = [
 export const MATERIAL_BY_ID: ReadonlyMap<string, Material> = new Map(
   MATERIALS.map((m) => [m.id, m]),
 );
-
-/** A phase's main materials. */
-export function mainMaterials(phase: PhaseNumber): Material[] {
-  return PHASE_MAIN[phase].flatMap((id) => {
-    const found = MATERIAL_BY_ID.get(id);
-    return found ? [found] : [];
-  });
-}
