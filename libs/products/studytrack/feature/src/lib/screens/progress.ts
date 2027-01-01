@@ -12,7 +12,7 @@ import {
   gateStanding,
   lateness,
   parseDay,
-  PHASES,
+  phasesOf,
   planStanding,
   plural,
   weekHours,
@@ -150,7 +150,7 @@ export class ProgressScreen {
   protected readonly gates = computed(() => {
     const state = this.store.state();
     const model = this.store.model();
-    return PHASES.map((p, i) => {
+    return phasesOf(state).map((p, i) => {
       const projected = model.gates[i];
       const target = model.targets.gates[i];
       const checks = gateCount(state, p);

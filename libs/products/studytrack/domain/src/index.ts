@@ -1,5 +1,6 @@
 export * from './lib/dates';
 export * from './lib/plan.data';
+export * from './lib/phases';
 export * from './lib/tracks';
 export * from './lib/hours';
 export * from './lib/roadmap.data';
@@ -10,6 +11,7 @@ export * from './lib/targets';
 export * from './lib/model';
 export * from './lib/replan';
 export * from './lib/plan-edit';
+export * from './lib/phase-edit';
 export * from './lib/jobs';
 export * from './lib/follow-up';
 export * from './lib/materials';

@@ -36,7 +36,7 @@ import {
   milestonesOf,
   parkedSkills,
   parseDay,
-  PHASES,
+  phasesOf,
   phaseOf,
   planSkills,
   plural,
@@ -368,8 +368,8 @@ export class LearnScreen {
       const e = state.done[n] ? model.doneDay[n] : model.plan.end[n];
       return e !== undefined && e >= a && e < b;
     });
-    const gates = PHASES.filter((p) => {
-      const g = model.targets.gates[p.n - 1];
+    const gates = phasesOf(state).filter((p) => {
+      const g = model.targets.gates[p.at - 1];
       return g >= a && g < b;
     });
     if (!skills.length && !finishing.length) {
@@ -404,7 +404,7 @@ export class LearnScreen {
         gates
           .map(
             (p) =>
-              ` Gate ${p.n}, ${p.name}, is on ${formatWeekday(model.targets.gates[p.n - 1])}.`,
+              ` Gate ${p.at}, ${p.name}, is on ${formatWeekday(model.targets.gates[p.at - 1])}.`,
           )
           .join('') +
         (b > model.today && searching(state)
@@ -496,10 +496,10 @@ export class LearnScreen {
       };
     };
     return [
-      ...PHASES.map((p) =>
+      ...phasesOf(state).map((p) =>
         group(
-          `Phase ${p.n} · ${p.name}`,
-          `st-p${p.n}`,
+          `Phase ${p.at} · ${p.name}`,
+          `st-p${p.tone}`,
           planSkills(state, p.n),
           mainMaterials(state, p.n),
           p.n === open,

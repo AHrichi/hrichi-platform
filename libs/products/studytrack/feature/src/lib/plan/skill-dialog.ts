@@ -20,10 +20,12 @@ import {
   lastIn,
   oneDecimal,
   OWN_NAME_MAX,
+  OWN_FIRST,
   ownNumber,
   phaseHours,
-  type PhaseNumber,
-  PHASES,
+  phaseOf,
+  type PhaseId,
+  phasesOf,
   planSkills,
   SKILL_HOURS_MAX,
   type SkillEdit,
@@ -42,9 +44,8 @@ import { StudyActions } from '../state/study-actions';
 import { StudyStore } from '../state/study-store';
 import { keepFocus } from './keep-focus';
 
-/** What a new skill starts with: small, and where it delays no gate. */
+/** What a new skill starts with: small, and last, where it delays no gate. */
 const NEW_HOURS = 10;
-const NEW_PHASE: PhaseNumber = 4;
 
 /**
  * One form for a skill's place in the plan (ADR-0075): add one, move one,
@@ -89,9 +90,9 @@ const NEW_PHASE: PhaseNumber = 4;
         <label class="st-field">
           Phase
           <select (change)="setPhase($event)">
-            @for (p of phases; track p.n) {
+            @for (p of phases(); track p.n) {
               <option [value]="p.n" [selected]="p.n === phase()">
-                {{ p.n }} · {{ p.name }}
+                {{ p.at }} · {{ p.name }}
               </option>
             }
           </select>
@@ -217,7 +218,7 @@ export class SkillDialog {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly editor = inject(PlanEditor);
-  protected readonly phases = PHASES;
+  protected readonly phases = computed(() => phasesOf(this.store.state()));
   protected readonly nameMax = OWN_NAME_MAX;
   protected readonly hoursMax = SKILL_HOURS_MAX;
 
@@ -247,12 +248,13 @@ export class SkillDialog {
     return untracked(() => {
       const state = this.store.state();
       if (n === null) {
+        const last = this.phases()[this.phases().length - 1].n;
         return {
           editing,
           name: '',
           hours: NEW_HOURS,
-          phase: NEW_PHASE,
-          after: lastIn(state, NEW_PHASE, null),
+          phase: last,
+          after: lastIn(state, last, null),
         };
       }
       return {
@@ -265,9 +267,7 @@ export class SkillDialog {
   });
   protected readonly name = linkedSignal(() => this.start().name);
   protected readonly hours = linkedSignal(() => String(this.start().hours));
-  protected readonly phase = linkedSignal<PhaseNumber>(
-    () => this.start().phase,
-  );
+  protected readonly phase = linkedSignal<PhaseId>(() => this.start().phase);
   protected readonly after = linkedSignal(() => this.start().after);
   /** Save was pressed: now say what is missing. */
   protected readonly tried = linkedSignal({
@@ -311,7 +311,7 @@ export class SkillDialog {
   });
 
   protected setPhase(event: Event): void {
-    const phase = Number(this.value(event)) as PhaseNumber;
+    const phase = Number(this.value(event));
     const start = this.start();
     this.phase.set(phase);
     // Back to its own phase, back to its turn; elsewhere it joins the end.
@@ -351,7 +351,8 @@ export class SkillDialog {
         : withSkill(state, n, edit);
     const now = this.store.model();
     const then = trackModel(next, now.today);
-    const at = edit.phase - 1;
+    const number = phaseOf(next, n ?? OWN_FIRST).at;
+    const at = number - 1;
     const gate = then.gates[at];
     const target = then.targets.gates[at];
     const { total } = phaseHours(next, then, edit.phase);
@@ -359,7 +360,7 @@ export class SkillDialog {
       then.end === null || now.end === null ? null : then.end - now.end;
     return {
       standing: gateStanding(gate === null ? null : gate - target),
-      gate: `Phase ${edit.phase} would hold ${oneDecimal(total)} h. Gate ${edit.phase} projected ${gate === null ? 'unknown' : formatWeekday(gate)}, target ${formatWeekday(target)}.`,
+      gate: `Phase ${number} would hold ${oneDecimal(total)} h. Gate ${number} projected ${gate === null ? 'unknown' : formatWeekday(gate)}, target ${formatWeekday(target)}.`,
       end:
         then.end === null
           ? 'No projected end at your current pace.'

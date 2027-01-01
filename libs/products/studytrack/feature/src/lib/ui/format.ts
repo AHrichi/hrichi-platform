@@ -67,6 +67,6 @@ export const F = {
   /** The class of a skill's line: its phase (`st-p2`), weekly or parked. */
   line: (n: number, state: PlanShape) => {
     const track = trackOf(state, n);
-    return track === 'plan' ? `st-p${phaseOf(state, n).n}` : `st-${track}`;
+    return track === 'plan' ? `st-p${phaseOf(state, n).tone}` : `st-${track}`;
   },
 } as const;

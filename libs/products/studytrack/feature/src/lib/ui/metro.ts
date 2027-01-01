@@ -10,7 +10,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { formatDay, phaseHours, PHASES } from '@ah/products/studytrack/domain';
+import {
+  formatDay,
+  phaseHours,
+  phasesOf,
+  plural,
+} from '@ah/products/studytrack/domain';
 import { StudyPrefs } from '../state/study-prefs';
 import { StudyStore } from '../state/study-store';
 
@@ -18,7 +23,7 @@ const MARGIN = 16;
 const LINE_Y = 40;
 
 /**
- * The track as a metro line: four coloured phases sized by their hours,
+ * The track as a metro line: coloured phases sized by their hours,
  * each gate a station, the learner a train at the plan hours done, and a
  * ring where the plan expects them today. The train glides to its place.
  */
@@ -31,7 +36,7 @@ const LINE_Y = 40;
         @for (p of g.phases; track p.n) {
           <line
             class="rail"
-            [class]="'st-p' + p.n"
+            [class]="'st-p' + p.tone"
             [attr.x1]="p.x"
             [attr.x2]="p.x + p.w"
             [attr.y1]="y"
@@ -40,7 +45,7 @@ const LINE_Y = 40;
           @if (p.done > 0) {
             <line
               class="done"
-              [class]="'st-p' + p.n"
+              [class]="'st-p' + p.tone"
               [attr.x1]="p.x"
               [attr.x2]="p.x + p.done"
               [attr.y1]="y"
@@ -52,7 +57,7 @@ const LINE_Y = 40;
         @for (p of g.phases; track p.n) {
           <circle
             class="station"
-            [class]="'st-p' + p.n"
+            [class]="'st-p' + p.tone"
             [attr.cx]="p.gx"
             [attr.cy]="y"
             r="7"
@@ -61,7 +66,7 @@ const LINE_Y = 40;
             class="gate"
             [attr.x]="p.tx"
             y="16"
-            [attr.text-anchor]="p.n === 4 ? 'end' : 'middle'"
+            [attr.text-anchor]="$last ? 'end' : 'middle'"
           >
             {{ p.label }}
           </text>
@@ -169,16 +174,19 @@ export class Metro {
     const model = this.store.model();
     const usable = width - 2 * MARGIN;
     const total = model.totalEstimate || 1;
-    const big = width >= 640;
+    // Room for a gate's date beside each of them.
+    const big = width >= 160 * phasesOf(state).length;
     let x = MARGIN;
-    const phases = PHASES.map((phase, i) => {
+    const plan = phasesOf(state);
+    const phases = plan.map((phase, i) => {
       const { done, total: hours } = phaseHours(state, model, phase.n);
       const w = (usable * hours) / total;
       const start = x;
       x += w;
-      const last = i === PHASES.length - 1;
+      const last = i === plan.length - 1;
       return {
         n: phase.n,
+        tone: phase.tone,
         x: start,
         w,
         done: hours ? (w * done) / hours : 0,
@@ -187,8 +195,8 @@ export class Metro {
           ? width - MARGIN
           : Math.min(Math.max(x, MARGIN + 24), width - MARGIN - 24),
         label: big
-          ? `Gate ${phase.n} · ${formatDay(model.targets.gates[i])}`
-          : `G${phase.n}`,
+          ? `Gate ${phase.at} · ${formatDay(model.targets.gates[i])}`
+          : `G${phase.at}`,
       };
     });
     const you = MARGIN + usable * Math.min(1, model.earned / total);
@@ -211,7 +219,7 @@ export class Metro {
     const expected = Math.round(
       Math.min(1, model.expected / (model.targets.hours || 1)) * 100,
     );
-    return `Progress along the four phases: ${done}% of the plan hours done; the plan expects ${expected}% by today.`;
+    return `Progress along the ${plural(phasesOf(this.store.state()).length, 'phase')} of the plan: ${done}% of the plan hours done; the plan expects ${expected}% by today.`;
   });
 
   constructor() {

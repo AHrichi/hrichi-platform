@@ -1,7 +1,6 @@
 import {
   isOwnSkill,
-  type Phase,
-  type PhaseNumber,
+  type PhaseId,
   PHASES,
   type Skill,
   skill,
@@ -9,14 +8,15 @@ import {
   type SkillTrack,
   STUDY_ORDER,
 } from './plan.data';
+import { homeOf, phasesOf, type PlanPhase } from './phases';
 import type { Place, TrackState } from './state';
 
 /**
  * The part of the tracker that shapes the plan (ADR-0075): what the learner
- * parked, moved and added. With it, the functions here say what the plan is
+ * parked, moved and added, phases too (ADR-0076). With it, the functions here say what the plan is
  * for this learner; plan.data.ts only says how it was built.
  */
-export type PlanShape = Pick<TrackState, 'park' | 'pos' | 'own'>;
+export type PlanShape = Pick<TrackState, 'park' | 'pos' | 'own' | 'ph'>;
 
 /** The name kept for hours logged on a skill removed on another device. */
 const REMOVED = 'A skill you removed';
@@ -51,8 +51,8 @@ export function skillOf(state: PlanShape, n: number): Skill {
 }
 
 /** The phase a skill is in for this learner. */
-export function phaseOf(state: PlanShape, n: number): Phase {
-  return PHASES[placeOf(state, n).f - 1];
+export function phaseOf(state: PlanShape, n: number): PlanPhase {
+  return homeOf(state, placeOf(state, n).f);
 }
 
 /** `#14 Java and Spring Boot`; a skill of their own goes by its name. */
@@ -77,13 +77,16 @@ const BUILT: ReadonlyMap<number, Place> = new Map(
 
 /**
  * A skill's place: the one the learner gave it, else the plan's. Without
- * either, it comes after the others of its phase, by number.
+ * either, it comes after the others of its phase, by number. In a phase
+ * that is gone, it goes where the phase went.
  */
-export function placeOf(state: Pick<PlanShape, 'pos'>, n: number): Place {
-  return (
-    state.pos[n] ??
-    BUILT.get(n) ?? { f: isOwnSkill(n) ? 4 : skill(n).phase, o: 1_000 + n }
-  );
+export function placeOf(
+  state: Pick<PlanShape, 'pos' | 'ph'>,
+  n: number,
+): Place {
+  const { f, o } = state.pos[n] ??
+    BUILT.get(n) ?? { f: isOwnSkill(n) ? 4 : skill(n).phase, o: 1_000 + n };
+  return { f: homeOf(state, f).n, o };
 }
 
 /** Every skill there is for this learner, the plan's first. */
@@ -97,8 +100,10 @@ export function allSkills(state: PlanShape): readonly Skill[] {
 /** The skills studied in the plan (or in one phase), in study order. */
 export function planSkills(
   state: PlanShape,
-  phase?: PhaseNumber,
+  phase?: PhaseId,
 ): readonly Skill[] {
+  const turn = new Map(phasesOf(state).map((p) => [p.n, p.at]));
+  const at = (s: Skill) => turn.get(s.phase) ?? 0;
   return allSkills(state)
     .filter(
       (s) =>
@@ -106,7 +111,7 @@ export function planSkills(
         (phase === undefined || s.phase === phase),
     )
     .map((s) => ({ s, o: placeOf(state, s.n).o }))
-    .sort((a, b) => a.s.phase - b.s.phase || a.o - b.o || a.s.n - b.s.n)
+    .sort((a, b) => at(a.s) - at(b.s) || a.o - b.o || a.s.n - b.s.n)
     .map(({ s }) => s);
 }
 

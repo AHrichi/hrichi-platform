@@ -5,7 +5,11 @@ import {
   inject,
   output,
 } from '@angular/core';
-import { currentTitle, titleLadder } from '@ah/products/studytrack/domain';
+import {
+  currentTitle,
+  phaseOf,
+  titleLadder,
+} from '@ah/products/studytrack/domain';
 import { StudyStore } from '../state/study-store';
 
 /**
@@ -233,12 +237,12 @@ export class TitleLadder {
       title: r.title,
       reached: r.reached,
       now: i === now,
-      line: `st-p${r.steps[0].skill.phase}`,
+      line: `st-p${phaseOf(state, r.steps[0].skill.n).tone}`,
       steps: r.steps.map((s) => ({
         skill: s.skill.n,
         plus: s.plus,
         done: s.done,
-        line: `st-p${s.skill.phase}`,
+        line: `st-p${phaseOf(state, s.skill.n).tone}`,
       })),
     }));
   });

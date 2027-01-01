@@ -27,8 +27,14 @@ export const TEXTS_KEY = 'studytrack.job-texts';
 export const OUTBOX_KEY = 'studytrack.outbox';
 /** When each record last changed, so a device joining a space sends true times. */
 export const STAMPS_KEY = 'studytrack.stamps';
-/** What an earlier version can't hold, for the day one saves. */
-export const KEEP_KEY = 'studytrack.keep';
+/** Where versions before DATA_VERSION 5 kept what one before them drops. */
+export const OLD_KEEP_KEY = 'studytrack.keep';
+/**
+ * What an earlier version can't hold, for the day one saves. Each version
+ * has a place of its own: the one before writes what *it* knows to its own,
+ * and would take away the rest.
+ */
+export const KEEP_KEY = `${OLD_KEEP_KEY}.${DATA_VERSION}`;
 /** Set when an earlier version saved here, until the next start. */
 export const MISSED_KEY = 'studytrack.missed';
 /** A record never edited here: any real edit elsewhere is newer. */
@@ -95,7 +101,10 @@ export class StudyLocal {
     });
     if (!savedByOlder()) return state;
     const stamps = read<Stamps>(STAMPS_KEY, {});
-    const kept = read<unknown>(KEEP_KEY, []);
+    const kept = read<unknown>(
+      text(KEEP_KEY) === null ? OLD_KEEP_KEY : KEEP_KEY,
+      [],
+    );
     return applyParts(
       state,
       // One changed since, there or on another device, isn't put back.

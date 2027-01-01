@@ -1,10 +1,11 @@
 // Study Track's library (ADR-0036): what plays in the app, what takes a
 // PDF, and the link that hands a skill to StudyLM.
-import { formatDayYear, formatMonth } from './dates';
+import { formatDayYear, formatMonth, plural } from './dates';
 import { allMaterials, materialsFor } from './materials';
 import { FLUENT_CORE, type Material, MATERIAL_TYPES } from './materials.data';
-import { estimateOf, gateChecks } from './model';
-import { isSkillNumber, MILESTONES, PHASES } from './plan.data';
+import { estimateOf, gateChecks, isAsked } from './model';
+import { phasesOf } from './phases';
+import { isSkillNumber, MILESTONES } from './plan.data';
 import { guideOf } from './roadmap';
 import type { TrackState } from './state';
 import { targetsOf } from './targets';
@@ -215,6 +216,7 @@ export function studyLmFocus(
   if (!isSkillNumber(skill)) return '';
   const s = skillOf(state, skill);
   const phase = phaseOf(state, skill);
+  const phases = phasesOf(state);
   const planned = estimateOf(state, skill);
   const logged = state.logs
     .filter((l) => l.s === skill)
@@ -229,12 +231,12 @@ export function studyLmFocus(
   const order = planSkills(state);
   const place = order.findIndex((other) => other.n === skill);
   add(
-    `My plan: ${PHASES.length} phases from December 2026 to ${formatMonth(targets.end, true)} (${PHASES.map((p) => p.name).join(', then ')}).`,
+    `My plan: ${plural(phases.length, 'phase')} from December 2026 to ${formatMonth(targets.end, true)} (${phases.map((p) => p.name).join(', then ')}).`,
     5,
   );
   const standing =
     track === 'plan'
-      ? `This subject is skill ${place + 1} of ${order.length} in my plan, "${s.name}", in phase ${phase.n}, ${phase.name}, whose gate is on ${formatDayYear(targets.gates[phase.n - 1])}. `
+      ? `This subject is skill ${place + 1} of ${order.length} in my plan, "${s.name}", in phase ${phase.at}, ${phase.name}, whose gate is on ${formatDayYear(targets.gates[phase.at - 1])}. `
       : track === 'weekly'
         ? `This subject, "${s.name}", is one I practise every week beside my plan. `
         : `This subject, "${s.name}", is set aside in my plan for now. `;
@@ -291,9 +293,9 @@ export function studyLmFocus(
     if (m.skill === skill && !m.retired) add(`- ${m.text}`, 4, builds);
   }
   if (track === 'plan') {
-    const gate = `The phase ${phase.n} gate checks:`;
+    const gate = `The phase ${phase.at} gate checks:`;
     for (const check of gateChecks(state, phase)) {
-      if (!check.retired && !check.parked) add(`- ${check.text}`, 5, gate);
+      if (isAsked(check)) add(`- ${check.text}`, 5, gate);
     }
   }
 

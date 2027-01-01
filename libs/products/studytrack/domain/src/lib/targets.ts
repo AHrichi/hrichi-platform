@@ -1,7 +1,8 @@
-import { parseDay, PLAN_START, weekOf } from './dates';
+import { isoDay, parseDay, PLAN_START, weekOf } from './dates';
 import { baseHours } from './hours';
-import { PHASES, PLAN_VERSION, type Skill } from './plan.data';
-import type { TrackState } from './state';
+import { type PhaseId, PHASES, PLAN_VERSION, type Skill } from './plan.data';
+import { phasesOf } from './phases';
+import type { Replan, TrackState } from './state';
 import { planSkills } from './tracks';
 
 /**
@@ -15,9 +16,9 @@ export interface Targets {
   readonly moved: boolean;
   /** They put gates on days of their own; nothing was counted again. */
   readonly byHand: boolean;
-  /** Each gate's target day, phases 1 to 4. */
+  /** Each gate's target day, in the order of the phases. */
   readonly gates: readonly number[];
-  /** Gate 4, the catch-up week included. */
+  /** The last gate, the catch-up week included. */
   readonly end: number;
   /** Weeks from the plan's start to the end. */
   readonly weeks: number;
@@ -57,13 +58,98 @@ export function dueHours(state: TrackState, s: Skill): number {
   return state.est[s.n] ?? s.hours;
 }
 
-/** The hours due by each of the plan's gates, for the skills in it now. */
+/** The hours due by each phase's gate, for the skills in the plan now. */
 export function planDue(state: TrackState): number[] {
-  return PHASES.map((phase) =>
-    planSkills(state)
-      .filter((s) => s.phase <= phase.n)
-      .reduce((sum, s) => sum + dueHours(state, s), 0),
-  );
+  const skills = planSkills(state);
+  let due = 0;
+  return phasesOf(state).map((phase) => {
+    for (const s of skills) {
+      if (s.phase === phase.n) due += dueHours(state, s);
+    }
+    return due;
+  });
+}
+
+/** A phase's gate: its day, and the plan hours due by then. */
+export interface GateDue {
+  readonly n: PhaseId;
+  readonly day: number;
+  readonly due: number;
+}
+
+/**
+ * The gates in force, one for each phase, in order. Dates come from records
+ * of their own (ADR-0076), so a phase can be here before its date, or after
+ * a version that keeps none for it: it then shares the next gate's, or the
+ * one before when it is the last. Whatever arrives, the days and the hours
+ * only grow.
+ */
+export function gatesDue(state: TrackState): GateDue[] {
+  const phases = phasesOf(state);
+  const { re } = state;
+  const mine = re?.v === PLAN_VERSION ? re : null;
+  const planned = planDue(state);
+  const known = new Map<PhaseId, { day: number; due: number }>();
+  PHASES.forEach((phase, i) => {
+    known.set(
+      phase.n,
+      mine
+        ? { day: parseDay(mine.g[i]), due: mine.p[i] }
+        : { day: PLAN_GATES[i], due: 0 },
+    );
+  });
+  for (const { f, g, p } of mine?.x ?? [])
+    known.set(f, { day: parseDay(g), due: p });
+  let day = -Infinity;
+  let due = 0;
+  return phases.map(({ n }, i) => {
+    const own = known.get(n);
+    const next = phases.slice(i + 1).find((p) => known.has(p.n));
+    day = Math.max(day, own?.day ?? (next && known.get(next.n)?.day) ?? day);
+    if (day === -Infinity) day = PLAN_END;
+    if (!mine) due = planned[i];
+    else if (own) due = Math.max(due, own.due);
+    else {
+      const added = planned[i] - (planned[i - 1] ?? 0);
+      const most = next && known.get(next.n)?.due;
+      due = Math.max(due, Math.min(due + added, most ?? Infinity));
+    }
+    return { n, day, due };
+  });
+}
+
+/**
+ * Dates as they are kept: `g` and `p` for the plan's four phases, and every
+ * phase in `x` once they are others. A version that knows only four reads
+ * the nearest to it, always in order.
+ */
+export function keptDates(
+  gates: readonly GateDue[],
+): Pick<Replan, 'g' | 'p' | 'x'> {
+  const same =
+    gates.length === PHASES.length &&
+    gates.every((gate, i) => gate.n === PHASES[i].n);
+  if (same) {
+    return {
+      g: gates.map((gate) => isoDay(gate.day)),
+      p: gates.map((gate) => gate.due),
+    };
+  }
+  let last = gates[0];
+  const four = PHASES.map((phase, i) => {
+    // The last of the four is the end, whichever phase it is now.
+    const gate =
+      i === PHASES.length - 1
+        ? gates[gates.length - 1]
+        : gates.find((g) => g.n === phase.n);
+    if (gate && gate.day >= last.day && gate.due >= last.due) last = gate;
+    return last;
+  });
+  return {
+    g: four.map((gate) => isoDay(gate.day)),
+    p: four.map((gate) => gate.due),
+    x: gates.map(({ n, day, due }) => ({ f: n, g: isoDay(day), p: due })),
+  };
 }
 
 /**
@@ -73,9 +159,9 @@ export function planDue(state: TrackState): number[] {
 function through(dates: Dates, capacity: (day: number) => number): Targets {
   const { since, moved, byHand, gates, before, due } = dates;
   const end = gates[gates.length - 1];
-  // The last study day is a week before Gate 4, the catch-up week, so a
-  // short phase 4 can end with phase 3. A gate that adds no hours was
-  // finished before: its date shapes nothing.
+  // The last study day is a week before the last gate, the catch-up week, so
+  // a short last phase can end with the one before. A gate that adds no
+  // hours was finished before: its date shapes nothing.
   const stops: { day: number; due: number }[] = [];
   gates.forEach((gate, i) => {
     // A date set by hand can be closer than that week.
@@ -123,15 +209,18 @@ export function targetsOf(
   capacity: (day: number) => number,
 ): Targets {
   const { re } = state;
+  const gates = gatesDue(state);
+  const days = gates.map((gate) => gate.day);
+  const due = gates.map((gate) => gate.due);
   if (re?.v !== PLAN_VERSION) {
     return through(
       {
         since: PLAN_START,
         moved: false,
         byHand: false,
-        gates: PLAN_GATES,
+        gates: days,
         before: 0,
-        due: planDue(state),
+        due,
       },
       baseHours,
     );
@@ -141,9 +230,9 @@ export function targetsOf(
       since: parseDay(re.d),
       moved: true,
       byHand: re.hand === true,
-      gates: re.g.map(parseDay),
+      gates: days,
       before: re.h,
-      due: re.p,
+      due,
     },
     capacity,
   );

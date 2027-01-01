@@ -10,6 +10,7 @@ import {
 } from '@ah/platform/sync';
 import {
   blankState,
+  newerParts,
   partId,
   replanAt,
   START,
@@ -23,6 +24,7 @@ import { provideStudySync } from '../sync/study-sync';
 import {
   KEEP_KEY,
   MISSED_KEY,
+  OLD_KEEP_KEY,
   STAMPS_KEY,
   STATE_KEY,
   StudyLocal,
@@ -51,8 +53,11 @@ function full(): TrackState {
   state.ms = { 47: '2026-12-31' };
   state.can = { '36-0': '2026-12-30' };
   state.park = { 17: 1 };
-  state.pos = { 21: { f: 4, o: 3.5 }, 100007: { f: 2, o: 3 } };
+  state.pos = { 21: { f: 10005, o: 0 }, 100007: { f: 2, o: 3 } };
   state.own = { 100007: { name: 'Kafka', h: 12 } };
+  state.ph = { 10005: { name: 'AI quality', o: 3.5 }, 1: { name: 'Basics' } };
+  state.ck = { c1: { f: 10005, t: 'Show the report', d: '2027-01-02' } };
+  state.off = { '1-2': 1 };
   state.hab = { 4: { noai: true, french: true } };
   state.set = { ...state.set, wh: 18, same: true };
   state.re = replanAt(state, START + 24, 18);
@@ -75,9 +80,30 @@ function kept({ jt, ...state }: TrackState): Omit<TrackState, 'jt'> {
 const stored = <T>(key: string): T =>
   JSON.parse(localStorage.getItem(key) ?? 'null') as T;
 
+/**
+ * What the version just before ADR-0076 does: it knows four phases, and
+ * keeps aside what it knows of, in its own place.
+ */
+function beforePhases(value: TrackState) {
+  const { ph, ck, off, ...state } = structuredClone(value);
+  void [ph, ck, off];
+  for (const [n, place] of Object.entries(state.pos))
+    if (place.f > 4) delete state.pos[n];
+  if (state.re) delete state.re.x;
+  localStorage.setItem(
+    OLD_KEEP_KEY,
+    JSON.stringify(
+      newerParts({ ...blankState(), ...state }).filter(
+        (part) => part.kind !== 'skill-place' || part.key in state.pos,
+      ),
+    ),
+  );
+  return { ...state, ver: 4 };
+}
+
 /** What the version just before ADR-0075 does: it knows the plan's skills. */
 function beforeEditing(value: TrackState) {
-  const { pos, own, ...state } = structuredClone(value);
+  const { pos, own, ...state } = beforePhases(value);
   void [pos, own];
   state.logs = state.logs.filter((l) => l.s <= 42);
   return { ...state, ver: 3 };
@@ -210,6 +236,32 @@ describe('an older version saving the tracker', () => {
     expect(local().load()).toEqual(state);
     expect(local().mend()).toBe(true);
     expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
+  });
+
+  it('loses no change to the phases when it is the one just before (ADR-0076)', () => {
+    const state = full();
+    expect(state.re?.x).toHaveLength(5);
+    local().save(blankState(), state, at);
+    const older = beforePhases(stored<TrackState>(STATE_KEY));
+    expect(older.pos).not.toHaveProperty('21');
+    localStorage.setItem(STATE_KEY, JSON.stringify(older));
+    expect(local().load()).toEqual(state);
+    expect(local().mend()).toBe(true);
+    expect(stored<TrackState>(STATE_KEY)).toEqual(kept(state));
+  });
+
+  it('is read from where the one before kept it, the first time', () => {
+    const state = full();
+    local().save(blankState(), state, at);
+    localStorage.removeItem(KEEP_KEY);
+    olderSaves();
+    localStorage.setItem(
+      OLD_KEEP_KEY,
+      JSON.stringify(
+        newerParts(state).map((part) => ({ ...part, at: at.toISOString() })),
+      ),
+    );
+    expect(local().load()).toEqual(state);
   });
 
   it('is not suspected of a new or an empty tracker', () => {

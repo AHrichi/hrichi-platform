@@ -17,8 +17,8 @@ import {
   lateness,
   oneDecimal,
   outlook,
-  parseDay,
-  PHASES,
+  phasesOf,
+  replanDays,
   PLAN_END,
   plural,
   replanAt,
@@ -113,16 +113,18 @@ function shift(days: number): string {
 
         @if (dates(); as d) {
           <p class="result" aria-live="polite">
-            <span class="st-small st-muted">New target date, Gate 4</span>
+            <span class="st-small st-muted"
+              >New target date, Gate {{ d.gates.length }}</span
+            >
             <b>{{ d.end }}</b>
             <span class="st-small st-muted">{{ d.note }}</span>
           </p>
           <ul class="gates" aria-label="Each gate's new date">
             @for (g of d.gates; track g.n) {
-              <li [class]="'st-p' + g.n">
+              <li [class]="'st-p' + g.tone">
                 <span class="st-dot" aria-hidden="true"></span>
                 <span class="name"
-                  ><b>Gate {{ g.n }}</b>
+                  ><b>Gate {{ g.at }}</b>
                   <span class="st-small st-muted">{{ g.name }}</span></span
                 >
                 <span class="move st-num">
@@ -418,7 +420,7 @@ export class RecalculateDialog {
     const replan = replanAt(state, this.store.today(), wanted);
     if (!replan) return null;
     const { targets } = this.store.model();
-    const days = replan.g.map(parseDay);
+    const days = replanDays(state, replan);
     const end = days[days.length - 1];
     const studyDays = state.set.days.filter(Boolean).length;
     const text = (day: number) =>
@@ -430,8 +432,10 @@ export class RecalculateDialog {
         wanted === null
           ? "In the plan's weeks"
           : `${oneDecimal(wanted / studyDays)} h on each of your ${plural(studyDays, 'study day')} a week`,
-      gates: PHASES.map((phase, i) => ({
+      gates: phasesOf(state).map((phase, i) => ({
         n: phase.n,
+        at: phase.at,
+        tone: phase.tone,
         name: phase.name,
         from: text(targets.gates[i]),
         to: text(days[i]),

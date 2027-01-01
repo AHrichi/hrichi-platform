@@ -21,7 +21,7 @@ import {
   needsOf,
   parkedSkills,
   parseDay,
-  PHASES,
+  phasesOf,
   phaseHours,
   planSkills,
   plural,
@@ -86,15 +86,15 @@ export class RoadmapScreen {
     const state = this.store.state();
     const model = this.store.model();
     const first = firstDays(model);
-    return PHASES.map((p, i) => {
+    return phasesOf(state).map((p, i) => {
       const hours = phaseHours(state, model, p.n);
       const checks = gateCount(state, p);
       return {
         id: `phase-${p.n}`,
         label: p.name,
-        mark: String(p.n),
+        mark: String(p.at),
         note: `${F.h(hours.done)} of ${F.h(hours.total)} h`,
-        color: `var(--st-p${p.n})`,
+        color: `var(--st-p${p.tone})`,
         stops: [
           ...planSkills(state, p.n).map(({ n }) => {
             const stage = stageOf(state, model, n);
@@ -121,8 +121,8 @@ export class RoadmapScreen {
           }),
           {
             id: gateId(p.n),
-            label: `Gate ${p.n}`,
-            mark: `G${p.n}`,
+            label: `Gate ${p.at}`,
+            mark: `G${p.at}`,
             note: `${F.whole(formatDay(model.targets.gates[i]))}, ${F.whole(`${checks.done} of ${checks.total}`)}`,
             kind: 'gate' as const,
             state:
@@ -139,7 +139,10 @@ export class RoadmapScreen {
 
   /** Where the learner is: the skill to study now, or the last gate. */
   protected readonly start = computed(() =>
-    String(currentSkill(this.store.model()) ?? gateId(PHASES.length)),
+    String(
+      currentSkill(this.store.model()) ??
+        gateId(phasesOf(this.store.state()).at(-1)?.n ?? 1),
+    ),
   );
 
   /** The skill behind a stop, or null for a gate. */
@@ -149,10 +152,11 @@ export class RoadmapScreen {
   }
 
   protected gateOf(stop: string) {
-    const phase = PHASES.find((p) => gateId(p.n) === stop) ?? PHASES[0];
+    const phases = phasesOf(this.store.state());
+    const phase = phases.find((p) => gateId(p.n) === stop) ?? phases[0];
     const model = this.store.model();
-    const projected = model.gates[phase.n - 1];
-    const target = model.targets.gates[phase.n - 1];
+    const projected = model.gates[phase.at - 1];
+    const target = model.targets.gates[phase.at - 1];
     return {
       phase,
       standing: gateStanding(projected === null ? null : projected - target),

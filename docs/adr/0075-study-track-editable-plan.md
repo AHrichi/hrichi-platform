@@ -26,8 +26,8 @@ Not chosen:
 
 - drag and drop: it needs a second way for the keyboard anyway, and the list is that way;
 - a whole plan as one record: two devices changing two skills would lose one of the changes;
-- new phases, or their names: four gates are in the saved dates and in every check's id, and no one has needed it;
-- milestones and checks of their own: a skill they add is finished when they say so.
+- new phases, or their names: four gates are in the saved dates and in every check's id, and no one has needed it (needed the same day: [ADR-0076](0076-study-track-editable-phases.md));
+- milestones and checks of their own: a skill they add is finished when they say so (ADR-0076 brings gate checks of their own).
 
 ## Consequences
 

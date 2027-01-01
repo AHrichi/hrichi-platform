@@ -45,9 +45,11 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-editable-plan`, from `main`: changing the plan in the app ([ADR-0075](../adr/0075-study-track-editable-plan.md)). Open as [PR #178](https://github.com/AHrichi/hrichi-platform/pull/178) (2027-01-01), set to merge when its checks pass, as the owner asked.
+**Working branch:** `feat/studytrack-editable-phases`, from `main`: changing the phases in the app ([ADR-0076](../adr/0076-study-track-editable-phases.md)), set to merge when its checks pass, as the owner asked (2027-01-01).
 
-**Before it:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
+**Before it:** `feat/studytrack-editable-plan`: changing the skills and the gates in the app ([ADR-0075](../adr/0075-study-track-editable-plan.md)), merged and live as [PR #178](https://github.com/AHrichi/hrichi-platform/pull/178) (2027-01-01).
+
+**Before that:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
 1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-job-tracking-56f52f`, `feat/studytrack-claude-connector`, `claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -87,6 +89,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 - **Plan:**
   - phases with skills, estimates, Mark done, Park, milestones and gate checks, then the weekly and the parked skills;
   - **the plan is the learner's to change (ADR-0075):** Move a skill to another phase or turn, Add a skill of their own, bring a parked one back into any phase, Move a gate, and "Back to the built-in plan", which keeps everything studied;
+  - **and so are its phases (ADR-0076):** Add a phase with its gate date and skills, Change phase (name, turn, date, checks of their own or taken out), and remove one, which moves its skills to the phase beside it;
   - settings: hours (the plan's own weeks, or the same every week), study days, end-date mode, referrals;
   - backup and restore (the single-page tracker's backups work);
   - **Your devices**, which is device sync.
@@ -126,7 +129,8 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
 | Job applications followed up and kept (ADR-0063) | **Live (PR #157)**             |
 | Claude adds and updates applications (ADR-0064)  | **Live (PR #157)**             |
-| The plan changed in the app (ADR-0075)           | **On its branch**              |
+| The plan changed in the app (ADR-0075)           | **Live (PR #178)**             |
+| The phases changed in the app (ADR-0076)         | **On its branch**              |
 
 **Verified (2026-12-08):**
 
@@ -517,7 +521,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 **Not verified yet, from that session:** a real phone, and the live site.
 
-**Verified in the eighteenth session (2027-01-01), changing the plan in the app (ADR-0075), on its branch:**
+**Verified in the eighteenth session (2027-01-01), changing the plan in the app (ADR-0075):**
 
 - Unit tests:
   - domain, 236 (adds 26, `plan-edit.spec.ts`): moves and turns, 200 moves into the same gap, moves merged from two devices, hours due with the plan's dates and with moved ones, a skill of their own from adding to removing, checks and main materials that follow their skill, gates by hand, the way back, and a tracker saved by the version before (`SAVED_BY_3`, written by that version) that opens whole and stands where that version had it;
@@ -525,10 +529,17 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 - The real code of the version before, bundled beside this one: a tracker with a record on all 42 skills gives the same hours, gates, schedule and ends in both; that version takes this one's changes without an error or a loss, and its own edits come back.
 - Lint, strict stylelint, `check:zoneless`, and the production build (initial 841 kB raw, 213 kB transferred; the two forms load apart, 5 kB).
 
-**Not verified yet:**
+- In CI: `plan-edit.spec.ts` of the e2e (the forms at 390 px and 1280 px with axe, the keyboard alone, two devices), and Lighthouse.
+- On the live site, 500 px wide, with a made-up tracker and no device linked: move, add, bring back, move a gate, a reload, and the way back.
 
-- `plan-edit.spec.ts` of the e2e (the forms at 390 px and 1280 px with axe, the keyboard alone, two devices) was written where no browser could be installed: CI runs it first. Nobody has looked at the forms on a screen yet.
-- Lighthouse, in CI too.
+**Verified in the same session, changing the phases in the app (ADR-0076), on its branch:**
+
+- Unit tests:
+  - domain, 268 (adds 32, `phase-edit.spec.ts`): phases added first, between and last, renamed, moved, 80 moves into the same gap, removed into either neighbour, down to one, checks written and taken out, dates recalculated with five phases, records arriving in any order, two devices, and a tracker saved by the version before (`SAVED_BY_4`, written by that version) that opens whole and stands where that version had it;
+  - feature, 164 (adds 9): the form through the real routes, each view drawn with five phases, and a tab of the version before saving over the new records.
+- The real code of the version before, bundled beside this one: 150 random trackers with their changes give the same hours, gates, schedule and ends in both. That version takes this one's phases without an error or a loss, still has dates, and sends back only its own edits.
+
+**Not verified yet:** `phase-edit.spec.ts` of the e2e, which CI runs first, and the form on the live site.
 
 ## 3. Code map
 
@@ -540,7 +551,8 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 | `…/domain/src/lib/targets.ts`, `replan.ts`                          | `targetsOf`: the dates in force; `replanAt`, `hoursToEndBy`, `outlook` (ADR-0058)                                          |
 | `…/domain/src/lib/tracks.ts`, `hours.ts`                            | The plan as this learner has it: `planSkills`, `skillOf`, `phaseOf`, `trackOf`; `weekHours`: a week's hours                |
 | `…/domain/src/lib/plan-edit.ts`                                     | Every change to the plan: `withSkill`, `withOwnSkill`, `withGates`, `withBuiltPlan` (ADR-0075)                             |
-| `…/feature/src/lib/plan/`, `state/plan-editor.ts`                   | The form that adds, moves and brings back skills (`PlanEditor` opens it from any view), and the gate's                     |
+| `…/domain/src/lib/phases.ts`, `phase-edit.ts`                       | The phases as this learner has them: `phasesOf`, `homeOf`; `withPhase`, `withoutPhase`, `withCheck` (ADR-0076)             |
+| `…/feature/src/lib/plan/`, `state/plan-editor.ts`                   | The form that adds, moves and brings back skills (`PlanEditor` opens it from any view), the gate's, and the phase's        |
 | `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`                                        |
 | `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                                                        |
 | `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from                                             |
@@ -583,7 +595,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
   - no `innerHTML`, no `@angular/animations`, zoneless;
   - axe-clean.
 - Skills, milestones, gate checks and "can do" items are kept by number: add new ones at the end, never in between, and never give a number a new meaning. Drop one with `retired`, or park the skill. A new gate check names its `skill`, so that it goes where the skill goes. `plan.spec.ts` holds the numbers from before ADR-0059.
-- `plan.data.ts` is the plan as built. Which phase a skill is in, and what comes after it, is the learner's: ask `tracks.ts` with the state (ADR-0075). A change to the plan goes through `plan-edit.ts` or `withParked`, which keep the hours due in step.
+- `plan.data.ts` is the plan as built. Which phase a skill is in, and what comes after it, is the learner's: ask `tracks.ts` with the state (ADR-0075). So are the phases: `phasesOf(state)`, never `PHASES`, and a list of gates is read by a phase's `at`, never by its number (ADR-0076). A change to the plan goes through `plan-edit.ts`, `phase-edit.ts` or `withParked`, which keep the hours due in step.
 - The repo is public. Nothing about the owner's own progress (hours, pace, applications) goes in code, tests, docs or commits: make test data up.
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
@@ -611,7 +623,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 - Keys 1 to 8 open the views, except on Review, where they grade the card. A site that has the focus gets the keys instead.
 - **Framing in tests:** a refused frame fires `load` like any other, and ends on `chrome-error://`; only a browser can tell, from outside. In jsdom, stub the frame's `contentDocument` as `null` before its `load`, or the view takes it for the blank page every frame starts with. When a test answers for a site, match its address from the start (`^https://react.dev/`): StudyLM's address carries the notes, and they name the sites.
 - After adding a material, put its site in one of `sites.ts`'s lists (a test insists) and run `pnpm check:study-sites`.
-- The tracker carries `ver: 3` (`DATA_VERSION`). A stored tracker without it was last saved by an earlier version: the next start repairs it. Raise that number, and extend `newerParts`, when a later version adds something an earlier one would drop. Leave `plan: 2` (`PLAN_VERSION`) alone unless the plan itself changes: recalculated dates hold only for the plan's number they were made with.
+- The tracker carries `ver: 5` (`DATA_VERSION`). A stored tracker without it was last saved by an earlier version: the next start repairs it. Raise that number, and extend `newerParts`, when a later version adds something an earlier one would drop. Leave `plan: 2` (`PLAN_VERSION`) alone unless the plan itself changes: recalculated dates hold only for the plan's number they were made with.
 - `nx build product-studytrack` alone empties `dist` and doesn't write `site-config.json` or `_headers`: a server already on :4316 then serves the app without its backends or its CSP, and the e2e fails in odd places (Explain says it isn't available). After a change, stop the server and start `serve-static` again.
 - The reader isn't view-encapsulated (`ViewEncapsulation.None`, styles scoped under `st-read`): pdf.js builds the text layer's spans itself, so they carry no component attribute.
 - pdf.js is loaded from `pdfjs/pdf.min.mjs` by URL, not bundled; only its types are imported. After upgrading `pdfjs-dist`, check `getDocument`'s options; v6 dropped `isEvalSupported`, for one.
@@ -619,7 +631,7 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Changing the plan in the app (ADR-0075)** is on its branch. [PR #178](https://github.com/AHrichi/hrichi-platform/pull/178) merges when its checks pass. Next: look at the forms on the live site, on a phone and a laptop, with a made-up tracker. Then update every device (open the app, press Reload) before changing the plan on any: one on the version before doesn't show the changes until it updates.
+0. **Changing the phases in the app (ADR-0076)** is on its branch, and merges when its checks pass. Next: look at the form on the live site, on a phone and a laptop, with a made-up tracker. Then update every device (open the app, press Reload) before changing the plan on any: one on the version before doesn't show the changes until it updates.
 
    **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
 

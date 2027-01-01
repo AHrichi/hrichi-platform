@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import {
   parkedSkills,
-  PHASES,
+  phasesOf,
   planSkills,
   weeklySkills,
 } from '@ah/products/studytrack/domain';
@@ -52,8 +52,8 @@ export class SkillSelect {
   protected readonly groups = computed(() => {
     const state = this.store.state();
     return [
-      ...PHASES.map((p) => ({
-        label: `Phase ${p.n} · ${p.name}`,
+      ...phasesOf(state).map((p) => ({
+        label: `Phase ${p.at} · ${p.name}`,
         skills: planSkills(state, p.n),
       })),
       { label: 'Every week', skills: weeklySkills(state) },

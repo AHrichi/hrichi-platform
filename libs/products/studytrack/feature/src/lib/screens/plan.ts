@@ -23,10 +23,11 @@ import {
   parkedSkills,
   parseDay,
   phaseHours,
-  type PhaseNumber,
+  type PhaseId,
   phaseOf,
+  phasesOf,
+  PHASES_MAX,
   planChanges,
-  PHASES,
   planSkills,
   plural,
   weekHours,
@@ -37,6 +38,7 @@ import { RouterLink } from '@angular/router';
 import { AhButton, AhModal, AhSegmentedControl } from '@ah/ui';
 import { MaterialViews } from '../library/material-views';
 import { GateDialog } from '../plan/gate-dialog';
+import { PhaseDialog, type PhaseEditing } from '../plan/phase-dialog';
 import { keepFocus } from '../plan/keep-focus';
 import { PlanEditor } from '../state/plan-editor';
 import { StudyActions } from '../state/study-actions';
@@ -50,7 +52,7 @@ import { ParkedList } from '../ui/parked-list';
 
 /**
  * The plan: each phase with its skills, estimates, milestones and gate
- * checks, all of it the learner's to change (ADR-0075); what runs every week
+ * checks, all of it the learner's to change (ADR-0075, ADR-0076); what runs every week
  * and what is parked; the settings every date
  * follows; backups; and device sync.
  */
@@ -66,6 +68,7 @@ import { ParkedList } from '../ui/parked-list';
     GateChecks,
     GateDialog,
     ParkedList,
+    PhaseDialog,
     RouterLink,
     SyncPanel,
   ],
@@ -227,7 +230,7 @@ export class PlanScreen {
   protected readonly cards = computed(
     () =>
       [
-        ...PHASES.map(
+        ...phasesOf(this.store.state()).map(
           (p) => [`plan:phase-${p.n}`, p.n !== this.currentPhase()] as const,
         ),
         ['plan:every-week', true],
@@ -241,7 +244,7 @@ export class PlanScreen {
   protected readonly phases = computed(() => {
     const state = this.store.state();
     const model = this.store.model();
-    return PHASES.map((p, i) => {
+    return phasesOf(state).map((p, i) => {
       const hours = phaseHours(state, model, p.n);
       const projected = model.gates[i];
       const gate = model.targets.gates[i];
@@ -255,7 +258,7 @@ export class PlanScreen {
         standing,
         hours,
         pct: hours.total ? (hours.done / hours.total) * 100 : 0,
-        gateText: `Gate ${p.n} target ${formatWeekday(gate)}, projected ${
+        gateText: `Gate ${p.at} target ${formatWeekday(gate)}, projected ${
           projected === null ? 'unknown' : formatWeekday(projected)
         }`,
         summary: `${F.h(hours.done)} of ${F.h(hours.total)} h · ${standing.label}`,
@@ -317,7 +320,12 @@ export class PlanScreen {
   // The learner's own version of the plan (ADR-0075)
 
   /** The phase whose gate is being moved. */
-  protected readonly movingGate = signal<PhaseNumber | null>(null);
+  protected readonly movingGate = signal<PhaseId | null>(null);
+  /** The phase being changed, or a new one (ADR-0076). */
+  protected readonly editingPhase = signal<PhaseEditing | null>(null);
+  protected readonly canAddPhase = computed(
+    () => phasesOf(this.store.state()).length < PHASES_MAX,
+  );
   protected readonly restoring = signal(false);
 
   /** What differs from the plan as built, by name; null when nothing does. */
@@ -330,6 +338,19 @@ export class PlanScreen {
     return {
       summary: plural(changes.count, 'change'),
       rows: [
+        { what: 'Phases you added', which: changes.phases.added.join(', ') },
+        {
+          what: 'Phases you changed',
+          which: changes.phases.changed.join(', '),
+        },
+        {
+          what: 'Phases you removed',
+          which: changes.phases.removed.join(', '),
+        },
+        {
+          what: 'Gate checks',
+          which: changes.checks ? plural(changes.checks, 'change') : '',
+        },
         { what: 'Added by you', which: names(changes.added) },
         { what: 'Brought back', which: names(changes.back) },
         { what: 'Moved', which: names(changes.moved) },
