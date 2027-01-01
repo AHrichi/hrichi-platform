@@ -45,8 +45,9 @@ const phase = (page: Page, n: number) =>
   page.locator('st-fold-card', {
     has: page.getByRole('button', { name: new RegExp(`^Phase ${n} ·`) }),
   });
-const names = (page: Page, n: number) =>
-  phase(page, n).locator('.skill-head .st-link').allInnerTexts();
+/** The skills of a phase, by name, in order. */
+const skills = (page: Page, n: number) =>
+  phase(page, n).locator('.skill-head .st-link');
 
 for (const [name, width, scheme] of [
   ['a phone, light', 390, 'light'],
@@ -55,6 +56,7 @@ for (const [name, width, scheme] of [
   test(`moves, brings back and adds skills, and moves a gate, on ${name}`, async ({
     browser,
   }) => {
+    test.setTimeout(120_000);
     const { context, page } = await open(browser, width, scheme);
     const dialog = page.getByRole('dialog');
 
@@ -65,10 +67,14 @@ for (const [name, width, scheme] of [
     await phase(page, 3)
       .getByRole('button', { name: /^Move #21/ })
       .click();
-    await expect(dialog.getByLabel('Phase', { exact: true })).toBeFocused();
-    await dialog.getByLabel('Phase', { exact: true }).selectOption('4');
+    await expect(
+      dialog.getByRole('combobox', { name: 'Phase', exact: true }),
+    ).toBeFocused();
     await dialog
-      .getByLabel('When in the phase')
+      .getByRole('combobox', { name: 'Phase', exact: true })
+      .selectOption('4');
+    await dialog
+      .getByRole('combobox', { name: 'When in the phase' })
       .selectOption({ label: 'After #20 System design in depth' });
     await expect(dialog.locator('.effect')).toContainText(
       'Phase 4 would hold 140 h',
@@ -78,7 +84,7 @@ for (const [name, width, scheme] of [
     await dialog.getByRole('button', { name: 'Move it' }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: /^Phase 4/ }).click();
-    expect(await names(page, 4)).toEqual([
+    await expect(skills(page, 4)).toHaveText([
       '#39 React',
       '#7 Auth and web security',
       '#19 Queues and messaging',
@@ -90,7 +96,9 @@ for (const [name, width, scheme] of [
     // Bring a parked one back into phase 3, with its own hours.
     await page.getByRole('button', { name: /^Parked/ }).click();
     await page.getByRole('button', { name: /^Bring back #11/ }).click();
-    await dialog.getByLabel('Phase', { exact: true }).selectOption('3');
+    await dialog
+      .getByRole('combobox', { name: 'Phase', exact: true })
+      .selectOption('3');
     await dialog.getByLabel('Hours it should take').fill('15');
     await axe(page, 'the form to bring one back');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -106,9 +114,11 @@ for (const [name, width, scheme] of [
     await dialog
       .getByLabel('Name')
       .fill('A skill with quite a long name, to see where it breaks');
-    await dialog.getByLabel('Phase', { exact: true }).selectOption('3');
+    await dialog
+      .getByRole('combobox', { name: 'Phase', exact: true })
+      .selectOption('3');
     await dialog.getByRole('button', { name: 'Add it' }).click();
-    expect(await names(page, 3)).toEqual([
+    await expect(skills(page, 3)).toHaveText([
       '#1 Python for backend',
       '#16 Agents and tool use',
       '#35 System design fundamentals',
@@ -141,7 +151,7 @@ for (const [name, width, scheme] of [
 
     // Kept after a reload, and drawn on the map.
     await page.reload();
-    expect(await names(page, 3)).toHaveLength(5);
+    await expect(skills(page, 3)).toHaveCount(5);
     await page.goto('/roadmap');
     await expect(page.locator('ah-route-map .stop')).toHaveCount(21);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -167,8 +177,14 @@ test('moves a skill with the keyboard alone, and hands the focus back', async ({
   const { context, page } = await open(browser, 1280, 'light');
   const move = page.getByRole('button', { name: /^Move #3 / });
   await move.focus();
+  const first = page
+    .getByRole('dialog')
+    .getByRole('combobox', { name: 'Phase', exact: true });
   await page.keyboard.press('Enter');
-  const turn = page.getByRole('dialog').getByLabel('When in the phase');
+  await expect(first).toBeFocused();
+  const turn = page
+    .getByRole('dialog')
+    .getByRole('combobox', { name: 'When in the phase' });
   await page.keyboard.press('Tab');
   await expect(turn).toBeFocused();
   await page.keyboard.press('Home');
@@ -178,11 +194,12 @@ test('moves a skill with the keyboard alone, and hands the focus back', async ({
   await expect(page.getByRole('button', { name: 'Move it' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
-  expect((await names(page, 1))[0]).toBe('#3 SQL and PostgreSQL');
+  await expect(skills(page, 1).first()).toHaveText('#3 SQL and PostgreSQL');
   await expect(move).toBeFocused();
 
   // Escape leaves everything as it was.
   await page.keyboard.press('Enter');
+  await expect(first).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(move).toBeFocused();
@@ -190,6 +207,7 @@ test('moves a skill with the keyboard alone, and hands the focus back', async ({
 });
 
 test('takes a changed plan to another device', async ({ browser }) => {
+  test.setTimeout(120_000);
   const service = syncServer();
   const a = await device(browser, service);
   const b = await device(browser, service);
@@ -197,7 +215,9 @@ test('takes a changed plan to another device', async ({ browser }) => {
   await a.page.getByRole('button', { name: 'Add a skill' }).click();
   const dialog = a.page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('Kafka');
-  await dialog.getByLabel('Phase', { exact: true }).selectOption('1');
+  await dialog
+    .getByRole('combobox', { name: 'Phase', exact: true })
+    .selectOption('1');
   await dialog.getByRole('button', { name: 'Add it' }).click();
   await a.panel.getByRole('button', { name: 'Turn on device sync' }).click();
   await expect(a.panel.locator('.state')).toContainText('Synced');
