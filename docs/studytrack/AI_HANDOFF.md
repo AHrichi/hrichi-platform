@@ -2,7 +2,7 @@
 
 A briefing for whichever AI agent picks up Study Track, the owner's study plan tracker. It assumes no memory of earlier sessions. [AGENTS.md](../../AGENTS.md) has the protocol, [ADR-0034](../adr/0034-study-track.md) the decisions.
 
-Last updated 2026-12-25 (seventeenth session).
+Last updated 2027-01-01 (eighteenth session).
 
 **On `main`:**
 
@@ -45,7 +45,9 @@ PR #66's system design as a fundamental (ADR-0034's amendment):
 
 ## 0. Resume in five minutes
 
-**Working branch:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
+**Working branch:** `feat/studytrack-editable-plan`, from `main`: changing the plan in the app ([ADR-0075](../adr/0075-study-track-editable-plan.md)). Open as a draft; the owner decides when it is merged.
+
+**Before it:** `feat/studytrack-view-papers`, from `main`: reading the CV and the cover letter in the app (ADR-0063's amendment). It also holds the notes of `docs/studytrack-connector-live`, which needs no PR of its own. Open as [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (2026-12-25); the owner decides when it is merged. Everything before it is on `main`, up to following applications up and the connector for Claude (ADR-0063 and ADR-0064, [PR #157](https://github.com/AHrichi/hrichi-platform/pull/157)).
 
 1. **Branch:** start a new one from `main`. The old ones (`claude/study-track-job-tracking-56f52f`, `feat/studytrack-claude-connector`, `claude/study-track-features-d9dbc1`, `claude/project-thread-ryaagm`, `feat/studytrack-explain`, `fix/studytrack-explain-panel`, `feat/studytrack-job-first`, `feat/studytrack-in-app-sites`) hold work that is already on `main`; leave them. The library touches StudyLM too (`libs/products/studylm/feature`), so still check StudyLM with `-p "product-studylm*"`. ADR-0060 also changes how StudyLM and the portfolio are deployed (`--framed-by`), so all three deploy together. Check `git worktree list` first: one agent per checkout.
 2. **Install:** `pnpm install --frozen-lockfile`.
@@ -84,6 +86,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
   - **Study in StudyLM** on each skill and in the library's views. It opens StudyLM inside the app (`/studylm/:skill`), at its New Subject filled in with detailed notes (the plan, the skill's milestones and gate, the materials in order, where you are), and StudyLM's own AI makes the roadmap, flashcards and quizzes. It works on while you read: StudyLM stays loaded, one for each skill and three at most.
 - **Plan:**
   - phases with skills, estimates, Mark done, Park, milestones and gate checks, then the weekly and the parked skills;
+  - **the plan is the learner's to change (ADR-0075):** Move a skill to another phase or turn, Add a skill of their own, bring a parked one back into any phase, Move a gate, and "Back to the built-in plan", which keeps everything studied;
   - settings: hours (the plan's own weeks, or the same every week), study days, end-date mode, referrals;
   - backup and restore (the single-page tracker's backups work);
   - **Your devices**, which is device sync.
@@ -123,6 +126,7 @@ The owner's study plan, to 22 August 2027: a full-stack job first (Angular by ha
 | Websites and StudyLM inside the app (ADR-0060)   | **Live (PR #152)**             |
 | Job applications followed up and kept (ADR-0063) | **Live (PR #157)**             |
 | Claude adds and updates applications (ADR-0064)  | **Live (PR #157)**             |
+| The plan changed in the app (ADR-0075)           | **On its branch**              |
 
 **Verified (2026-12-08):**
 
@@ -513,6 +517,19 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 **Not verified yet, from that session:** a real phone, and the live site.
 
+**Verified in the eighteenth session (2027-01-01), changing the plan in the app (ADR-0075), on its branch:**
+
+- Unit tests:
+  - domain, 236 (adds 26, `plan-edit.spec.ts`): moves and turns, 200 moves into the same gap, moves merged from two devices, hours due with the plan's dates and with moved ones, a skill of their own from adding to removing, checks and main materials that follow their skill, gates by hand, the way back, and a tracker saved by the version before (`SAVED_BY_3`, written by that version) that opens whole and stands where that version had it;
+  - feature, 155 (adds 7): every form through the real routes, each view drawn with a skill of their own, and an older tab or device dropping the new records and getting them back.
+- The real code of the version before, bundled beside this one: a tracker with a record on all 42 skills gives the same hours, gates, schedule and ends in both; that version takes this one's changes without an error or a loss, and its own edits come back.
+- Lint, strict stylelint, `check:zoneless`, and the production build (initial 841 kB raw, 213 kB transferred; the two forms load apart, 5 kB).
+
+**Not verified yet:**
+
+- `plan-edit.spec.ts` of the e2e (the forms at 390 px and 1280 px with axe, the keyboard alone, two devices) was written where no browser could be installed: CI runs it first. Nobody has looked at the forms on a screen yet.
+- Lighthouse, in CI too.
+
 ## 3. Code map
 
 | Where                                                               | What                                                                                                                       |
@@ -521,7 +538,9 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 | `…/domain/src/lib/materials.data.ts`                                | 122 materials, in the order to use them; paid ones hidden unless in use; the chapters                                      |
 | `…/domain/src/lib/model.ts`                                         | `trackModel`: fill, pace, gates, end, series; standings                                                                    |
 | `…/domain/src/lib/targets.ts`, `replan.ts`                          | `targetsOf`: the dates in force; `replanAt`, `hoursToEndBy`, `outlook` (ADR-0058)                                          |
-| `…/domain/src/lib/tracks.ts`, `hours.ts`                            | `trackOf`: plan, weekly or parked; `weekHours`: a week's hours and the search's share                                      |
+| `…/domain/src/lib/tracks.ts`, `hours.ts`                            | The plan as this learner has it: `planSkills`, `skillOf`, `phaseOf`, `trackOf`; `weekHours`: a week's hours                |
+| `…/domain/src/lib/plan-edit.ts`                                     | Every change to the plan: `withSkill`, `withOwnSkill`, `withGates`, `withBuiltPlan` (ADR-0075)                             |
+| `…/feature/src/lib/plan/`, `state/plan-editor.ts`                   | The form that adds, moves and brings back skills (`PlanEditor` opens it from any view), and the gate's                     |
 | `…/domain/src/lib/roadmap.data.ts`, `roadmap.ts`                    | Each skill's guide, "can do" list, links and job title; `skillProof`, `titleLadder`                                        |
 | `…/domain/src/lib/jobs.ts`                                          | Applications by week, the odds, and what the numbers say to do next                                                        |
 | `…/domain/src/lib/follow-up.ts`                                     | An application's stage, next step, day, history, and the message to start from                                             |
@@ -563,7 +582,8 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
   - tokens-only `.scss` and logical properties (strict stylelint);
   - no `innerHTML`, no `@angular/animations`, zoneless;
   - axe-clean.
-- Skills, milestones, gate checks and "can do" items are kept by number: add new ones at the end, never in between, and never give a number a new meaning. Drop one with `retired`, or park the skill. `plan.spec.ts` holds the numbers from before ADR-0059.
+- Skills, milestones, gate checks and "can do" items are kept by number: add new ones at the end, never in between, and never give a number a new meaning. Drop one with `retired`, or park the skill. A new gate check names its `skill`, so that it goes where the skill goes. `plan.spec.ts` holds the numbers from before ADR-0059.
+- `plan.data.ts` is the plan as built. Which phase a skill is in, and what comes after it, is the learner's: ask `tracks.ts` with the state (ADR-0075). A change to the plan goes through `plan-edit.ts` or `withParked`, which keep the hours due in step.
 - The repo is public. Nothing about the owner's own progress (hours, pace, applications) goes in code, tests, docs or commits: make test data up.
 - Every change goes through `StudyStore.commit`, which saves, queues sync and records the projected end. Never write localStorage from a screen.
 - A new kind of data needs a record kind in `STUDY_SYNC`, a case in `applyParts`, and a test.
@@ -599,7 +619,9 @@ The limits are a median of 75 and 4.5 s. Accessibility, best practices and SEO a
 
 ## 6. Next step
 
-0. **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
+0. **Changing the plan in the app (ADR-0075)** is on its branch. Next: look at the forms on a phone and a laptop, and merge it when CI passes, if the owner says so. Then update every device (open the app, press Reload) before changing the plan on any: one on the version before doesn't show the changes until it updates.
+
+   **Reading the CV and the letter in the app** is in [PR #158](https://github.com/AHrichi/hrichi-platform/pull/158) (§0). Next: merge it when CI passes, if the owner says so; then check it on the live site with a made-up tracker.
 
    **Following applications up (ADR-0063) and the connector for Claude (ADR-0064)** are live and checked (§2). Left:
    - the owner turns device sync on, chooses Connect Claude and pastes the key into Claude themselves. Then: add an application from a chat, and see it in Jobs.
